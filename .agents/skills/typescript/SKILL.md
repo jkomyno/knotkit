@@ -1,49 +1,22 @@
 ---
 name: typescript
-description: Guide strict TypeScript work in this pnpm monorepo. Use when fixing typecheck, isolatedDeclarations, isolatedModules, or verbatimModuleSyntax errors; designing or reviewing exported APIs; changing package boundaries or project references; or handling unknown, any, assertions, type-only imports, and declaration emit. Do not use for routine edits that only follow nearby code.
+description: Implement or review strict TypeScript in Knotkit. Use for exported APIs, package boundaries, project references, declaration emit, compiler failures, type-only imports, unsafe values, assertions, or changes involving isolatedDeclarations, isolatedModules, and verbatimModuleSyntax. Do not use for routine edits that follow nearby code.
 ---
 
 # TypeScript
 
-## Scope
+Keep changes compatible with Knotkit's strict ESM workspace and public package boundaries.
 
-Follow root `AGENTS.md` for repository-wide tooling, testing, and verification rules. Add this guidance for typecheck failures, public API design, unsafe boundary cleanup, declaration emit, and workspace package boundaries.
+## Workflow
 
-## Start With Evidence
+1. Read the owning package manifest, TypeScript configuration, public entrypoint, nearby code, and tests.
+2. Reproduce compiler failures with the narrowest package typecheck.
+3. Infer local types. Give exported values explicit types when declaration emit or public clarity requires them.
+4. Treat untrusted values as `unknown` and narrow or decode them. Confine unavoidable assertions or `any` to the smallest boundary.
+5. Update package dependencies, project references, and export maps together when a boundary changes.
 
-- Read the owning package's `package.json`, applicable `tsconfig*.json` files, public entrypoint, and nearby code before changing a TypeScript pattern.
-- Confirm whether the file belongs to production, tests, build configuration, or tooling; each may use a different root config.
-- Reproduce type errors with the narrowest owning-package typecheck before changing code.
-- Let oxfmt and oxlint decide formatting and import ordering.
+Use `import type` under `verbatimModuleSyntax`. Prefer named library exports and consume workspace packages through declared entrypoints.
 
-## Types And Type Safety
+Model variants with discriminated unions. Use interfaces for extensible public object contracts and type aliases for unions, intersections, and mapped types. Prefer `as const satisfies` for checked literals. Use a reasoned `@ts-expect-error` only when the incompatibility cannot be expressed safely.
 
-- Let TypeScript infer local implementation details. Add explicit exported value and return types when `isolatedDeclarations` requires them or when they clarify the public contract.
-- Prefer `unknown` for untrusted values, then narrow or decode before use. Avoid `any`; when compatibility requires it, confine it to the smallest boundary and convert it immediately.
-- Prefer `Record<string, unknown>` to vague `object` types for generic records.
-- Use `interface` for extensible object-shaped public inputs and service contracts. Use `type` for unions, intersections, mapped types, conditional types, and aliases.
-- Model variants with discriminated unions instead of parallel booleans, loose strings, or meaningless optional values.
-- Prefer `as const satisfies SomeShape` when a literal must retain narrow values while checking its shape.
-- Replace broad assertions and non-null assertions with narrowing when practical. Keep unavoidable assertions beside the evidence that makes them safe.
-- Prefer `@ts-expect-error` to `@ts-ignore`, add a short reason, and remove the directive when the underlying incompatibility disappears.
-
-## Imports, Exports, And Packages
-
-- Use `import type { ... }` for type-only imports under `verbatimModuleSyntax`.
-- Prefer named exports for library code. Use default exports only where a configuration or framework convention benefits from them.
-- Export public symbols from the package entrypoint and consume other workspace packages through their declared exports.
-- Do not bypass a package's `exports` map with relative paths into its source or build directories.
-- Update project references, package dependencies, and export maps together when a package boundary changes.
-- Search for existing package-local or shared helpers before adding a duplicate guard, parser, normalizer, or utility type.
-
-## Code Structure
-
-- Keep functions small enough that inputs, outputs, and failure behavior remain obvious.
-- Prefer option objects and destructuring when a call has several parameters or likely extension points.
-- Name domain-significant constants instead of scattering magic strings or numbers.
-- Keep environment, clock, random, network, filesystem, and process access behind explicit boundaries when deterministic tests need control.
-- Pair public behavior changes with the [`testing` skill](../testing/SKILL.md).
-
-## Verification
-
-Run the narrowest package typecheck while iterating. Before handoff for code changes, use the full verification set in root `AGENTS.md`.
+Keep clocks, randomness, networks, filesystems, environment values, and process state behind explicit boundaries when tests need control. Apply the `testing` skill for behavior changes.
