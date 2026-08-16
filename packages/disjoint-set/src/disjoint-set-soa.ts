@@ -1,3 +1,24 @@
+/*
+ * Storage layout, drawn for the same two sets as `disjoint-set.ts`, {a, b, c}
+ * and {d, e}, where the letters are the elements and the numbers are the
+ * indices the registry assigned them.
+ *
+ *   The forest, in which every root is its own parent:
+ *
+ *       0 (a)        3 (d)
+ *       /   \            \
+ *    1 (b)  2 (c)        4 (e)
+ *
+ *   Two buffers indexed by element, and no per-element object at all:
+ *
+ *     index       0    1    2    3    4
+ *     parents [   0    0    0    3    3 ]   Int32Array, 4 bytes per element
+ *     ranks   [   1    0    0    1    0 ]   Uint8Array, 1 byte per element
+ *
+ * Reading a parent is one indexed load, and walking up a tree stays inside the
+ * same buffer.
+ */
+
 import type { DisjointSet } from './disjoint-set'
 import { createElementRegistry, groupByRepresentative } from './internal/element-registry'
 

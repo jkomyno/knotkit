@@ -1,3 +1,26 @@
+/*
+ * Storage layout, drawn for two sets over five elements, {a, b, c} and {d, e},
+ * where the letters are the elements and the numbers are the indices the
+ * registry assigned them.
+ *
+ *   The forest, in which every root is its own parent:
+ *
+ *       0 (a)        3 (d)
+ *       /   \            \
+ *    1 (b)  2 (c)        4 (e)
+ *
+ *   One heap object per element, reached through a pointer held in `nodes`:
+ *
+ *     nodes[0] -> { parent: 0, rank: 1 }
+ *     nodes[1] -> { parent: 0, rank: 0 }
+ *     nodes[2] -> { parent: 0, rank: 0 }
+ *     nodes[3] -> { parent: 3, rank: 1 }
+ *     nodes[4] -> { parent: 3, rank: 0 }
+ *
+ * Reading a parent follows that pointer, so walking up a tree hops around the
+ * heap. See `disjoint-set-soa.ts` for the same forest in two typed arrays.
+ */
+
 import { createElementRegistry, groupByRepresentative } from './internal/element-registry'
 
 /**
