@@ -1,45 +1,24 @@
-# Vitest Basics
+# Vitest patterns
 
-Open this reference when writing regular Vitest tests, setup and teardown, spies, globals, async assertions, or module-isolation fixtures.
+## Assertions and boundaries
 
-Keep setup local to a test file unless several files genuinely share the same fixture.
+- Assert returned values, thrown errors, emitted messages, persisted state, or public type contracts.
+- Prefer an integration assertion when behavior crosses a package boundary.
+- Mock controllable external boundaries. Do not mock an internal helper only to assert that it was called.
+- Await `resolves`, `rejects`, and all asynchronous work triggered by the scenario.
+- Keep assertions unconditional so a branch cannot silently skip part of the scenario.
 
-```ts
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+## Isolation
 
-beforeEach(() => {
-  vi.clearAllMocks()
-})
+- Keep fixtures local unless several files share the same stable setup.
+- Restore spies, fake timers, globals, environment variables, temporary files, and other mutable state.
+- Use fake timers for delays and scheduling. Never wait for wall-clock time.
+- Use `vi.resetModules()` and re-import only when module state requires isolation.
+- Prefer dependency injection or `vi.spyOn` over broad module mocks.
 
-afterEach(() => {
-  vi.restoreAllMocks()
-})
+## Test shape
 
-describe('normalizeName', () => {
-  it('trims and lowercases input', () => {
-    expect(' Ada '.trim().toLowerCase()).toBe('ada')
-  })
-})
-```
-
-Prefer dependency injection or `vi.spyOn` over broad module mocks when a boundary can be replaced narrowly.
-
-```ts
-import { expect, it, vi } from 'vitest'
-
-it('loads a user through the client boundary', async () => {
-  const client = {
-    fetchUser: (_id: string): Promise<{ readonly name: string }> => Promise.resolve({ name: 'Ada' }),
-  }
-  const fetchUser = vi.spyOn(client, 'fetchUser').mockResolvedValue({ name: 'Lin' })
-
-  await expect(client.fetchUser('user-1')).resolves.toEqual({ name: 'Lin' })
-  expect(fetchUser).toHaveBeenCalledWith('user-1')
-})
-```
-
-- Use `expect(...).resolves` and `expect(...).rejects` so asynchronous assertions are awaited.
-- Use `vi.stubGlobal` for browser or runtime globals and restore them after the test.
-- Use `vi.resetModules()` and re-import inside a test only when module state must be isolated.
-- Prefer explicit fixtures over shared mutable objects.
-- Use `test.each` or `it.each` when several examples verify one rule; keep separate tests when scenarios have different failure meanings.
+- Use parameterized tests when several inputs prove one invariant.
+- Use separate tests when failures have different meanings.
+- Prefer focused assertions over broad snapshots. Review an intentional snapshot update as a contract change.
+- Keep regression tests small and explicit.

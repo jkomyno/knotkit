@@ -24,7 +24,7 @@ export const baseTestConfig = {
  * must be set on each project definition.
  */
 export const baseResolveConfig = {
-  conditions: ['@jkomyno/source', ...defaultServerConditions],
+  conditions: ['@knotkit/source', ...defaultServerConditions],
 } as const
 
 /**

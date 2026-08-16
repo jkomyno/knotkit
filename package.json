@@ -1,9 +1,9 @@
 {
   "private": true,
   "type": "module",
-  "name": "@jkomyno/pnpm-monorepo-template",
-  "description": "Pragmatic TypeScript monorepo template with pnpm, Turborepo, and Vitest",
-  "repository": "https://github.com/jkomyno/pnpm-monorepo-template.git",
+  "name": "knotkit",
+  "description": "TypeScript data structures, algorithms, and utilities for browsers and Node.js",
+  "repository": "https://github.com/jkomyno/knotkit.git",
   "author": {
     "name": "Alberto Schiabel",
     "email": "alberto.schiabel@gmail.com"
@@ -27,7 +27,7 @@
     "bench:watch": "turbo run bench:watch",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install",
-    "release": "pnpm build && pnpm -r --filter='!@jkomyno/example' exec -- npm publish --provenance"
+    "release": "pnpm build && pnpm -r exec -- npm publish --provenance"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",

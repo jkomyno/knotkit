@@ -1,45 +1,32 @@
-# Repository Guidance
+# Repository guidance
 
-`AGENTS.md` is the canonical repository-wide AI guidance file. `CLAUDE.md` is a symlink to this file so Claude Code and other agents read the same instructions without duplication.
+`AGENTS.md` is the canonical repository-wide AI guidance file. `CLAUDE.md` is a symlink to it.
 
-## Guidance Hierarchy
+## Project
 
-Treat every `AGENTS.md` as a binding contract for its subtree. Before editing, read the guidance files from the repository root down to the target path. The closest file controls local details without weakening parent rules.
+Knotkit is a TypeScript collection of data structures, algorithms, and utilities for browsers and Node.js. Packages are published independently under `@knotkit/*`.
 
-After meaningful changes, update the closest owning guidance when purpose, durable structure, contracts, workflows, verification, or generated artifacts change. Keep guidance concise and operational.
+Keep modules focused, deterministic, and readable. Add a shared abstraction only after more than one package needs the contract.
 
-## Child Guidance Index
+## Rules
 
-| Path                                                   | Scope                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------- |
-| [`.agents/skills/AGENTS.md`](.agents/skills/AGENTS.md) | Repository-local skills, references, and agent metadata |
-
-## Project Identity
-
-This repository is a pragmatic TypeScript monorepo template built around pnpm workspaces, Turborepo, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise. Preserve its value as a reusable starting point: examples should teach a pattern without assuming a specific product domain.
-
-## Tooling Rules
-
-- Treat `.mise.toml` as the source of truth for Node.js and pnpm versions. Keep the root `packageManager` version aligned with it.
-- Use pnpm for dependency and workspace commands. Reuse existing root and package scripts before inventing ad hoc commands.
-- Keep shared configuration at the repository root and package-specific configuration beside the owning package.
-- Keep the pre-commit hook in `lefthook.yml` and its staged-file checks in the root `lint-staged` configuration.
-- Let oxfmt and oxlint enforce formatting and lint style.
+- Put each module in `packages/<name>`. Expose deliberate entrypoints with the `@knotkit/source` condition.
+- Import workspace packages through their public entrypoints. Never reach into another package's source or build output.
+- Keep browser-compatible packages free of Node.js-only APIs unless their contract requires them. Avoid runtime dependencies when a small local implementation is clearer.
+- Document complexity, mutation, and failure behavior when consumers need them for correct use.
+- Property-test every data structure with `fast-check` and `@fast-check/vitest`. Cover public invariants, reference-model equivalence, and generated operation sequences for stateful APIs. Keep explicit edge-case and regression tests.
+- Follow the strict root TypeScript configuration and project references. Keep declaration emit valid.
+- Use pnpm and existing scripts. Keep shared configuration at the root and package configuration beside its owner.
+- Treat `.mise.toml` as the Node.js and pnpm source of truth. Keep `packageManager` aligned with it.
+- Keep hooks in `lefthook.yml` and staged checks in the root `lint-staged` configuration.
 - Do not edit generated output, dependency directories, or lockfile sections by hand.
+- Add a changeset for consumer-visible changes after the affected package is published.
 
-## TypeScript Rules
+## Local skills
 
-- Follow the strict compiler options and project-reference structure already defined by the root `tsconfig*.json` files.
-- Preserve package boundaries. Import through public workspace entrypoints instead of reaching into another package's internals.
-- Design exported APIs deliberately and keep declaration emit valid under `isolatedDeclarations`, `isolatedModules`, and `verbatimModuleSyntax`.
-- Use the repository-local [`typescript` skill](.agents/skills/typescript/SKILL.md) for typecheck failures, exported API design, unsafe boundaries, or non-trivial TypeScript changes.
-
-## Testing Rules
-
-- Put unit tests in `__tests__/unit` and integration tests in `__tests__/integration`.
-- Keep unit tests deterministic and free of live network, real-time waits, and leaked process-wide state.
-- Test behavior through public APIs when the contract crosses a package boundary.
-- Use the repository-local [`testing` skill](.agents/skills/testing/SKILL.md) when adding, changing, debugging, or reviewing tests.
+- Read `.agents/skills/typescript/SKILL.md` for exported APIs, package boundaries, unsafe values, declaration emit, or typecheck failures.
+- Read `.agents/skills/testing/SKILL.md` when adding, changing, debugging, or reviewing tests.
+- Apply both when a change affects TypeScript behavior and its verification.
 
 ## Verification
 
@@ -52,4 +39,4 @@ pnpm test
 pnpm build
 ```
 
-For documentation-only changes, `pnpm lint:ci` is sufficient unless the documentation describes executable commands or configuration that also needs validation.
+For documentation-only changes, run `pnpm lint:ci` unless the documentation describes executable behavior that needs another check.

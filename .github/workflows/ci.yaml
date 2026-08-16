@@ -58,5 +58,5 @@ jobs:
         run: pnpm test
 
       - name: '📦 pkg.pr.new (preview release)'
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && hashFiles('packages/*/package.json') != ''
         run: pnpm exec pkg-pr-new publish './packages/*' --packageManager=pnpm

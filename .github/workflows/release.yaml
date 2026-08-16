@@ -17,7 +17,7 @@ env:
 
 jobs:
   release:
-    # Disabled by default in this template.
+    # Publishing stays disabled until the initial packages and trusted publishers exist.
     # To enable: set up npm trusted publishing (OIDC), remove this guard,
     # and uncomment the Changesets step below.
     if: false

@@ -4,7 +4,7 @@
     // Use custom import conditions to resolve paths to the source directory.
     // Useful to prevent "Go to definition" from navigating to the `build` folder of an imported package from this monorepo.
     // Reference: Chapter 5 of https://colinhacks.com/essays/live-types-typescript-monorepo
-    "customConditions": ["@jkomyno/source"],
+    "customConditions": ["@knotkit/source"],
     // Map `src/...` import specifiers to each package's own `src/` directory, so tests
     // avoid long relative imports. `${configDir}` resolves to the directory of the final
     // extending tsconfig, i.e. the package root. Mirrored at runtime by the `srcAlias`
