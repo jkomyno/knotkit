@@ -10,10 +10,10 @@ import { disjointSet } from './disjoint-set'
  * The two arrays are parallel and always have the same length. `labels[i]` is
  * the group of `elements[i]`. Labels are opaque. Two elements share a set when
  * their labels are equal, and nothing else about the value is meaningful.
- * `toSnapshot` emits dense labels counting from 0, and `fromSnapshot` accepts
- * any numbers and groups them by equality.
+ * `serialize` emits dense labels counting from 0, and `deserialize` accepts any
+ * numbers and groups them by equality.
  */
-export interface DisjointSetSnapshot<T> {
+export interface SerializedDisjointSet<T> {
   /** Every element, in the order it was added. */
   readonly elements: readonly T[]
   /** The group label of the element at the same position. */
@@ -21,16 +21,16 @@ export interface DisjointSetSnapshot<T> {
 }
 
 /**
- * Capture the partition of a disjoint set as a {@link DisjointSetSnapshot}.
+ * Capture the partition of a disjoint set as a {@link SerializedDisjointSet}.
  * O(n * alpha(n)) time and O(n) space.
  *
  * Only the partition is captured. The internal tree shape, the ranks, and the
  * choice of representative are not, because none of them are observable through
  * {@link DisjointSet}. Labels are assigned from 0 upwards in order of first
  * appearance, so two structures with the same partition and the same element
- * order produce identical snapshots.
+ * order serialize identically.
  */
-export function toSnapshot<T>(set: DisjointSet<T>): DisjointSetSnapshot<T> {
+export function serialize<T>(set: DisjointSet<T>): SerializedDisjointSet<T> {
   const elements = [...set.elements()]
   const labels: number[] = []
   const labelByRepresentative = new Map<T, number>()
@@ -51,28 +51,28 @@ export function toSnapshot<T>(set: DisjointSet<T>): DisjointSetSnapshot<T> {
 }
 
 /**
- * Rebuild a disjoint set from a {@link DisjointSetSnapshot}. O(n * alpha(n))
+ * Rebuild a disjoint set from a {@link SerializedDisjointSet}. O(n * alpha(n))
  * time.
  *
- * Elements are added in snapshot order, then every element is merged with the
- * first element carrying its label. Round-tripping through `toSnapshot` and
- * `fromSnapshot` preserves `size`, `setCount`, element order, and connectivity.
+ * Elements are added in serialized order, then every element is merged with the
+ * first element carrying its label. A round trip through `serialize` and
+ * `deserialize` preserves `size`, `setCount`, element order, and connectivity.
  * It does not preserve which member is the representative.
  *
- * @param snapshot - The partition to restore.
+ * @param serialized - The partition to restore.
  * @param create - Which implementation to build. Defaults to {@link disjointSet}.
  * @throws {Error} When the two arrays have different lengths, or when
- * `snapshot.elements` contains the same element twice.
+ * `serialized.elements` contains the same element twice.
  */
-export function fromSnapshot<T>(
-  snapshot: DisjointSetSnapshot<T>,
+export function deserialize<T>(
+  serialized: SerializedDisjointSet<T>,
   create: DisjointSetFactory = disjointSet,
 ): DisjointSet<T> {
-  const { elements, labels } = snapshot
+  const { elements, labels } = serialized
 
   if (elements.length !== labels.length) {
     throw new Error(
-      `Snapshot must carry one label per element, but element count ${elements.length} and label count ${labels.length} differ`,
+      `A serialized disjoint set must carry one label per element, but element count ${elements.length} and label count ${labels.length} differ`,
     )
   }
 

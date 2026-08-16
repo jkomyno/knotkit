@@ -406,13 +406,13 @@ describe.each(factories)('%s', (_name, create) => {
       }
     })
 
-    it('returns a snapshot that a later merge does not change', () => {
+    it('returns a copy that a later merge does not change', () => {
       const set = create(['a', 'b', 'c'])
-      const snapshot = set.getSets()
+      const groups = set.getSets()
 
       set.unite('a', 'b')
 
-      expect(snapshot).toEqual(
+      expect(groups).toEqual(
         new Map([
           ['a', ['a']],
           ['b', ['b']],
@@ -422,13 +422,13 @@ describe.each(factories)('%s', (_name, create) => {
       expect(set.getSets().size).toBe(2)
     })
 
-    it('returns a snapshot that a later add does not change', () => {
+    it('returns a copy that a later add does not change', () => {
       const set = create(['a'])
-      const snapshot = set.getSets()
+      const groups = set.getSets()
 
       set.add('b')
 
-      expect(snapshot).toEqual(new Map([['a', ['a']]]))
+      expect(groups).toEqual(new Map([['a', ['a']]]))
       expect(set.getSets().size).toBe(2)
     })
 

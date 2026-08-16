@@ -419,7 +419,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // `getSets` over a chain broken every tenth link, so the snapshot holds
+  // `getSets` over a chain broken every tenth link, so the result holds
   // `size / 10` groups of ten. The timed body includes the rebuild and the
   // merges; `unite chain` is close enough to serve as the baseline, since it
   // runs the same loop minus the skipped links.

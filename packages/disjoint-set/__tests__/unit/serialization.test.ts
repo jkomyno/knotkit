@@ -1,9 +1,9 @@
-import { type DisjointSet, disjointSet, disjointSetSoA, fromSnapshot, toSnapshot } from 'src'
+import { type DisjointSet, disjointSet, disjointSetSoA, deserialize, serialize } from 'src'
 import { factories, throughJson } from './helpers/harness'
 import { canonicalPartition } from './helpers/model'
 
 const DUPLICATE = 'Element is already part of the disjoint set'
-const LENGTH_MISMATCH = 'Snapshot must carry one label per element'
+const LENGTH_MISMATCH = 'A serialized disjoint set must carry one label per element'
 
 /**
  * A view of the partition that ignores which member represents each set and in
@@ -12,7 +12,7 @@ const LENGTH_MISMATCH = 'Snapshot must carry one label per element'
  */
 const partitionSignature = <T>(set: DisjointSet<T>): string => canonicalPartition(set.getSets().values())
 
-describe.each(factories)('snapshots of %s', (_name, create) => {
+describe.each(factories)('serialization of %s', (_name, create) => {
   it('round-trips size, setCount, element order, and connectivity', () => {
     const set = create(['a', 'b', 'c', 'd', 'e'])
     set.unite('a', 'c')
@@ -20,7 +20,7 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
     set.unite('b', 'd')
 
     const elements = [...set.elements()]
-    const restored = fromSnapshot(toSnapshot(set), create)
+    const restored = deserialize(serialize(set), create)
 
     expect(restored.size).toBe(set.size)
     expect(restored.setCount).toBe(set.setCount)
@@ -40,7 +40,7 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
     set.unite('a', 'b')
     set.unite('b', 'c')
 
-    const restored = fromSnapshot(toSnapshot(set), create)
+    const restored = deserialize(serialize(set), create)
     const representative = restored.find('a')
 
     // Which member represents a set is an implementation detail, so the round
@@ -54,11 +54,11 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
   })
 
   it('round-trips an empty structure', () => {
-    const snapshot = toSnapshot(create<string>())
+    const serialized = serialize(create<string>())
 
-    expect(snapshot).toEqual({ elements: [], labels: [] })
+    expect(serialized).toEqual({ elements: [], labels: [] })
 
-    const restored = fromSnapshot(snapshot, create)
+    const restored = deserialize(serialized, create)
 
     expect(restored.size).toBe(0)
     expect(restored.setCount).toBe(0)
@@ -67,11 +67,11 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
   })
 
   it('round-trips a single element', () => {
-    const snapshot = toSnapshot(create(['only']))
+    const serialized = serialize(create(['only']))
 
-    expect(snapshot).toEqual({ elements: ['only'], labels: [0] })
+    expect(serialized).toEqual({ elements: ['only'], labels: [0] })
 
-    const restored = fromSnapshot(snapshot, create)
+    const restored = deserialize(serialized, create)
 
     expect(restored.size).toBe(1)
     expect(restored.setCount).toBe(1)
@@ -83,7 +83,7 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
     set.unite('a', 'c')
     set.unite('b', 'd')
 
-    expect(toSnapshot(set)).toEqual({ elements: ['a', 'b', 'c', 'd'], labels: [0, 1, 0, 1] })
+    expect(serialize(set)).toEqual({ elements: ['a', 'b', 'c', 'd'], labels: [0, 1, 0, 1] })
   })
 
   it('labels every element of a fully merged structure 0', () => {
@@ -91,27 +91,27 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
     set.unite('a', 'b')
     set.unite('b', 'c')
 
-    expect(toSnapshot(set)).toEqual({ elements: ['a', 'b', 'c'], labels: [0, 0, 0] })
+    expect(serialize(set)).toEqual({ elements: ['a', 'b', 'c'], labels: [0, 0, 0] })
   })
 
   it('labels singletons in insertion order', () => {
-    expect(toSnapshot(create(['a', 'b', 'c']))).toEqual({ elements: ['a', 'b', 'c'], labels: [0, 1, 2] })
+    expect(serialize(create(['a', 'b', 'c']))).toEqual({ elements: ['a', 'b', 'c'], labels: [0, 1, 2] })
   })
 
-  it('captures a snapshot that later mutations do not change', () => {
+  it('captures a value that later mutations do not change', () => {
     const set = create(['a', 'b', 'c'])
-    const snapshot = toSnapshot(set)
+    const serialized = serialize(set)
 
     set.unite('a', 'b')
     set.add('d')
     set.unite('c', 'd')
 
-    expect(snapshot).toEqual({ elements: ['a', 'b', 'c'], labels: [0, 1, 2] })
+    expect(serialized).toEqual({ elements: ['a', 'b', 'c'], labels: [0, 1, 2] })
   })
 
   it('restores a structure independent of its source', () => {
     const set = create(['a', 'b', 'c'])
-    const restored = fromSnapshot(toSnapshot(set), create)
+    const restored = deserialize(serialize(set), create)
 
     set.unite('a', 'b')
 
@@ -126,13 +126,13 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
     expect(set.setCount).toBe(2)
   })
 
-  it('re-snapshots a restored structure identically', () => {
+  it('re-serializes a restored structure identically', () => {
     const set = create(['a', 'b', 'c', 'd'])
     set.unite('b', 'd')
 
-    const snapshot = toSnapshot(set)
+    const serialized = serialize(set)
 
-    expect(toSnapshot(fromSnapshot(snapshot, create))).toEqual(snapshot)
+    expect(serialize(deserialize(serialized, create))).toEqual(serialized)
   })
 
   it('round-trips past the storage growth boundary', () => {
@@ -143,7 +143,7 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
       set.unite(value - 1, value)
     }
 
-    const restored = fromSnapshot(toSnapshot(set), create)
+    const restored = deserialize(serialize(set), create)
 
     expect(restored.size).toBe(count)
     expect(restored.setCount).toBe(1)
@@ -152,8 +152,8 @@ describe.each(factories)('snapshots of %s', (_name, create) => {
   })
 })
 
-describe('snapshot determinism', () => {
-  it('produces deep-equal snapshots for the same partition reached differently', () => {
+describe('serialization determinism', () => {
+  it('produces deep-equal output for the same partition reached differently', () => {
     const left = disjointSet(['a', 'b', 'c', 'd'])
     left.unite('a', 'c')
     left.unite('b', 'd')
@@ -164,15 +164,15 @@ describe('snapshot determinism', () => {
     right.unite('d', 'b')
     right.unite('c', 'a')
 
-    expect(toSnapshot(left)).toEqual(toSnapshot(right))
-    expect(toSnapshot(left).labels).toEqual([0, 1, 0, 1])
+    expect(serialize(left)).toEqual(serialize(right))
+    expect(serialize(left).labels).toEqual([0, 1, 0, 1])
   })
 
-  it('repeats the same snapshot for an unchanged structure', () => {
+  it('repeats the same output for an unchanged structure', () => {
     const set = disjointSet([1, 2, 3, 4])
     set.unite(1, 4)
 
-    expect(toSnapshot(set)).toEqual(toSnapshot(set))
+    expect(serialize(set)).toEqual(serialize(set))
   })
 
   it('distinguishes different partitions of the same elements', () => {
@@ -180,50 +180,50 @@ describe('snapshot determinism', () => {
     const right = disjointSet(['a', 'b'])
     right.unite('a', 'b')
 
-    expect(toSnapshot(left)).not.toEqual(toSnapshot(right))
+    expect(serialize(left)).not.toEqual(serialize(right))
   })
 })
 
 describe('cross-implementation restore', () => {
-  it('restores one snapshot into either implementation', () => {
+  it('restores one serialized value into either implementation', () => {
     const source = disjointSet(['a', 'b', 'c', 'd'])
     source.unite('a', 'b')
     source.unite('c', 'd')
 
-    const snapshot = toSnapshot(source)
-    const intoObject = fromSnapshot(snapshot, disjointSet)
-    const intoSoA = fromSnapshot(snapshot, disjointSetSoA)
+    const serialized = serialize(source)
+    const intoObject = deserialize(serialized, disjointSet)
+    const intoSoA = deserialize(serialized, disjointSetSoA)
 
     expect(partitionSignature(intoObject)).toBe(partitionSignature(source))
     expect(partitionSignature(intoSoA)).toBe(partitionSignature(source))
     expect(intoSoA.setCount).toBe(intoObject.setCount)
-    expect(toSnapshot(intoSoA)).toEqual(toSnapshot(intoObject))
+    expect(serialize(intoSoA)).toEqual(serialize(intoObject))
   })
 
-  it('carries a snapshot taken from the SoA layout into the object layout', () => {
+  it('carries a value serialized from the SoA layout into the object layout', () => {
     const source = disjointSetSoA([1, 2, 3, 4, 5])
     source.unite(1, 5)
     source.unite(2, 3)
 
-    const restored = fromSnapshot(toSnapshot(source), disjointSet)
+    const restored = deserialize(serialize(source), disjointSet)
 
     expect(restored.setCount).toBe(source.setCount)
     expect(partitionSignature(restored)).toBe(partitionSignature(source))
   })
 
-  it('carries a snapshot taken from the object layout into the SoA layout', () => {
+  it('carries a value serialized from the object layout into the SoA layout', () => {
     const source = disjointSet([1, 2, 3, 4, 5])
     source.unite(1, 5)
     source.unite(2, 3)
 
-    const restored = fromSnapshot(toSnapshot(source), disjointSetSoA)
+    const restored = deserialize(serialize(source), disjointSetSoA)
 
     expect(restored.setCount).toBe(source.setCount)
     expect(partitionSignature(restored)).toBe(partitionSignature(source))
   })
 
   it('defaults to disjointSet', () => {
-    const restored = fromSnapshot(toSnapshot(disjointSetSoA(['a', 'b'])))
+    const restored = deserialize(serialize(disjointSetSoA(['a', 'b'])))
 
     expect(restored.size).toBe(2)
     expect(restored.setCount).toBe(2)
@@ -231,16 +231,16 @@ describe('cross-implementation restore', () => {
   })
 })
 
-describe('snapshot serializability', () => {
+describe('transport safety', () => {
   it('survives JSON round-tripping', () => {
     const set = disjointSet(['a', 'b', 'c', 'd'])
     set.unite('a', 'c')
 
-    const snapshot = toSnapshot(set)
-    const parsed = throughJson(snapshot)
-    const restored = fromSnapshot(parsed)
+    const serialized = serialize(set)
+    const parsed = throughJson(serialized)
+    const restored = deserialize(parsed)
 
-    expect(parsed).toEqual(snapshot)
+    expect(parsed).toEqual(serialized)
     expect(restored.size).toBe(set.size)
     expect(restored.setCount).toBe(set.setCount)
     expect([...restored.elements()]).toEqual([...set.elements()])
@@ -252,7 +252,7 @@ describe('snapshot serializability', () => {
     const [first, second] = [...set.elements()]
     set.unite(first, second)
 
-    const restored = fromSnapshot(throughJson(toSnapshot(set)))
+    const restored = deserialize(throughJson(serialize(set)))
 
     expect(restored.size).toBe(3)
     expect(restored.setCount).toBe(2)
@@ -267,52 +267,52 @@ describe('snapshot serializability', () => {
     const set = disjointSet([1, 2, 3])
     set.unite(2, 3)
 
-    const snapshot = toSnapshot(set)
-    const cloned = structuredClone(snapshot)
-    const restored = fromSnapshot(cloned)
+    const serialized = serialize(set)
+    const cloned = structuredClone(serialized)
+    const restored = deserialize(cloned)
 
-    expect(cloned).toEqual(snapshot)
+    expect(cloned).toEqual(serialized)
     expect(restored.setCount).toBe(set.setCount)
     expect(partitionSignature(restored)).toBe(partitionSignature(set))
   })
 })
 
-describe('fromSnapshot validation', () => {
+describe('deserialize validation', () => {
   it('throws when elements outnumber labels', () => {
-    expect(() => fromSnapshot({ elements: ['a', 'b'], labels: [0] })).toThrow(LENGTH_MISMATCH)
+    expect(() => deserialize({ elements: ['a', 'b'], labels: [0] })).toThrow(LENGTH_MISMATCH)
   })
 
   it('reports both counts in the length mismatch message', () => {
-    expect(() => fromSnapshot({ elements: ['a', 'b'], labels: [0] })).toThrow(/element count 2 and label count 1/)
+    expect(() => deserialize({ elements: ['a', 'b'], labels: [0] })).toThrow(/element count 2 and label count 1/)
   })
 
   it('throws when labels outnumber elements', () => {
-    expect(() => fromSnapshot({ elements: ['a'], labels: [0, 0] })).toThrow(LENGTH_MISMATCH)
+    expect(() => deserialize({ elements: ['a'], labels: [0, 0] })).toThrow(LENGTH_MISMATCH)
   })
 
   it('throws for a length mismatch whichever implementation is requested', () => {
-    expect(() => fromSnapshot({ elements: ['a', 'b'], labels: [] }, disjointSetSoA)).toThrow(LENGTH_MISMATCH)
+    expect(() => deserialize({ elements: ['a', 'b'], labels: [] }, disjointSetSoA)).toThrow(LENGTH_MISMATCH)
   })
 
   it('throws when elements contain a duplicate', () => {
-    expect(() => fromSnapshot({ elements: ['a', 'a'], labels: [0, 0] })).toThrow(DUPLICATE)
-    expect(() => fromSnapshot({ elements: ['a', 'a'], labels: [0, 1] }, disjointSetSoA)).toThrow(DUPLICATE)
+    expect(() => deserialize({ elements: ['a', 'a'], labels: [0, 0] })).toThrow(DUPLICATE)
+    expect(() => deserialize({ elements: ['a', 'a'], labels: [0, 1] }, disjointSetSoA)).toThrow(DUPLICATE)
   })
 
   it('rejects a duplicate under SameValueZero, not reference equality', () => {
-    expect(() => fromSnapshot({ elements: [0, -0], labels: [0, 1] })).toThrow(DUPLICATE)
-    expect(() => fromSnapshot({ elements: [Number.NaN, Number.NaN], labels: [0, 1] })).toThrow(DUPLICATE)
+    expect(() => deserialize({ elements: [0, -0], labels: [0, 1] })).toThrow(DUPLICATE)
+    expect(() => deserialize({ elements: [Number.NaN, Number.NaN], labels: [0, 1] })).toThrow(DUPLICATE)
   })
 
-  it('accepts an empty snapshot', () => {
-    const restored = fromSnapshot({ elements: [], labels: [] })
+  it('accepts an empty serialized value', () => {
+    const restored = deserialize({ elements: [], labels: [] })
 
     expect(restored.size).toBe(0)
     expect(restored.setCount).toBe(0)
   })
 
   it('treats labels as opaque group tokens', () => {
-    const restored = fromSnapshot({ elements: ['a', 'b', 'c', 'd'], labels: [7, 7, -3, 1.5] })
+    const restored = deserialize({ elements: ['a', 'b', 'c', 'd'], labels: [7, 7, -3, 1.5] })
 
     expect(restored.setCount).toBe(3)
     expect(restored.areConnected('a', 'b')).toBe(true)

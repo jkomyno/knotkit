@@ -4,7 +4,7 @@
 
 The structure is also known as union-find. It sits under Kruskal's minimum spanning tree, cycle detection in undirected graphs, connected components, percolation models, image segmentation, and any equivalence relation that only ever grows by merging.
 
-The package ships two implementations of the same `DisjointSet<T>` contract. `disjointSet` stores one `{ parent, rank }` object per element. `disjointSetSoA` stores parent pointers and ranks in typed arrays. Both use union by rank and path halving. `toSnapshot` and `fromSnapshot` move a partition between the two layouts, or in and out of storage.
+The package ships two implementations of the same `DisjointSet<T>` contract. `disjointSet` stores one `{ parent, rank }` object per element. `disjointSetSoA` stores parent pointers and ranks in typed arrays. Both use union by rank and path halving. `serialize` and `deserialize` move a partition between the two layouts, or in and out of storage.
 
 ## Install
 
@@ -104,27 +104,27 @@ All operations mutate in place. `find` and `areConnected` compress paths, so the
 
 ## Save and restore a partition
 
-`toSnapshot` and `fromSnapshot` live outside the structure and work with either implementation.
+`serialize` and `deserialize` live outside the structure and work with either implementation.
 
 ```ts
-import { disjointSet, disjointSetSoA, fromSnapshot, toSnapshot } from '@knotkit/disjoint-set'
+import { deserialize, disjointSet, disjointSetSoA, serialize } from '@knotkit/disjoint-set'
 
 const network = disjointSet(['a', 'b', 'c', 'd'])
 network.unite('a', 'b')
 
-const snapshot = toSnapshot(network)
+const serialized = serialize(network)
 // { elements: ['a', 'b', 'c', 'd'], labels: [0, 0, 1, 2] }
 
-const restored = fromSnapshot(snapshot)
-const asTypedArrays = fromSnapshot(snapshot, disjointSetSoA)
+const restored = deserialize(serialized)
+const asTypedArrays = deserialize(serialized, disjointSetSoA)
 ```
 
-A snapshot is two parallel arrays. `elements` holds every element in insertion order, and `labels[i]` is the group of `elements[i]`. Labels are opaque integers assigned from 0 in order of first appearance, so equal labels mean the same set and nothing more. The value holds no behavior and no reference back to the structure, so it survives `structuredClone`, `postMessage`, and `JSON.stringify` whenever the elements themselves do.
+A serialized disjoint set is two parallel arrays. `elements` holds every element in insertion order, and `labels[i]` is the group of `elements[i]`. Labels are opaque integers assigned from 0 in order of first appearance, so equal labels mean the same set and nothing more. The value holds no behavior and no reference back to the structure, so it survives `structuredClone`, `postMessage`, and `JSON.stringify` whenever the elements themselves do.
 
-| Function                          | Description                                              | Complexity                        |
-| --------------------------------- | -------------------------------------------------------- | --------------------------------- |
-| `toSnapshot(set)`                 | Captures the partition as a `DisjointSetSnapshot<T>`     | O(n \* alpha(n)) time, O(n) space |
-| `fromSnapshot(snapshot, create?)` | Rebuilds a structure. `create` defaults to `disjointSet` | O(n \* alpha(n))                  |
+| Function                           | Description                                              | Complexity                        |
+| ---------------------------------- | -------------------------------------------------------- | --------------------------------- |
+| `serialize(set)`                   | Captures the partition as a `SerializedDisjointSet<T>`   | O(n \* alpha(n)) time, O(n) space |
+| `deserialize(serialized, create?)` | Rebuilds a structure. `create` defaults to `disjointSet` | O(n \* alpha(n))                  |
 
 A round trip preserves `size`, `setCount`, element order, and connectivity. It does not preserve which member is the representative, or the internal tree shape and ranks, because none of those are observable through `DisjointSet`.
 

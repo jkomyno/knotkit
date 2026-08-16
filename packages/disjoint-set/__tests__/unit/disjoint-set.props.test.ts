@@ -1,5 +1,5 @@
 import { fc, test } from '@fast-check/vitest'
-import { type DisjointSet, disjointSet, disjointSetSoA, fromSnapshot, toSnapshot } from 'src'
+import { type DisjointSet, disjointSet, disjointSetSoA, deserialize, serialize } from 'src'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
@@ -164,11 +164,11 @@ describe.each(factories)('%s', (_name, create) => {
     )
   })
 
-  test.prop([elementsArb, requestsArb])('round-trips through a snapshot', (elements, requests) => {
+  test.prop([elementsArb, requestsArb])('round-trips through serialization', (elements, requests) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const restored = fromSnapshot(toSnapshot(set), create)
+    const restored = deserialize(serialize(set), create)
 
     return (
       restored.size === set.size &&
@@ -179,37 +179,40 @@ describe.each(factories)('%s', (_name, create) => {
     )
   })
 
-  test.prop([elementsArb, requestsArb])('re-snapshots a restored structure identically', (elements, requests) => {
+  test.prop([elementsArb, requestsArb])('re-serializes a restored structure identically', (elements, requests) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const snapshot = toSnapshot(set)
-    const restored = fromSnapshot(snapshot, create)
+    const serialized = serialize(set)
+    const restored = deserialize(serialized, create)
 
-    return JSON.stringify(toSnapshot(restored)) === JSON.stringify(snapshot)
+    return JSON.stringify(serialize(restored)) === JSON.stringify(serialized)
   })
 
-  test.prop([elementsArb, requestsArb])('captures a snapshot that later merges cannot change', (elements, requests) => {
-    const set = create(elements)
-    applyUnions(set, resolveUnions(elements, requests))
+  test.prop([elementsArb, requestsArb])(
+    'captures a serialized value that later merges cannot change',
+    (elements, requests) => {
+      const set = create(elements)
+      applyUnions(set, resolveUnions(elements, requests))
 
-    const snapshot = toSnapshot(set)
-    const captured = JSON.stringify(snapshot)
+      const serialized = serialize(set)
+      const captured = JSON.stringify(serialized)
 
-    // Collapse the whole structure into one set, which changes every partition
-    // that was not already trivial.
-    for (const element of elements) {
-      set.unite(elements[0], element)
-    }
+      // Collapse the whole structure into one set, which changes every partition
+      // that was not already trivial.
+      for (const element of elements) {
+        set.unite(elements[0], element)
+      }
 
-    return set.setCount === 1 && JSON.stringify(snapshot) === captured
-  })
+      return set.setCount === 1 && JSON.stringify(serialized) === captured
+    },
+  )
 
   test.prop([elementsArb, requestsArb])('restores an equivalent structure through JSON', (elements, requests) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const restored = fromSnapshot(throughJson(toSnapshot(set)), create)
+    const restored = deserialize(throughJson(serialize(set)), create)
 
     return (
       restored.size === set.size &&
@@ -255,36 +258,36 @@ describe('cross-implementation equivalence', () => {
     )
   })
 
+  test.prop([elementsArb, requestsArb])('serializes either implementation identically', (elements, requests) => {
+    const objectSet = disjointSet(elements)
+    const soaSet = disjointSetSoA(elements)
+    const unions = resolveUnions(elements, requests)
+
+    applyUnions(objectSet, unions)
+    applyUnions(soaSet, unions)
+
+    return JSON.stringify(serialize(objectSet)) === JSON.stringify(serialize(soaSet))
+  })
+
   test.prop([elementsArb, requestsArb])(
-    'captures the same snapshot from either implementation',
+    'restores one serialized value into either implementation',
     (elements, requests) => {
-      const objectSet = disjointSet(elements)
-      const soaSet = disjointSetSoA(elements)
-      const unions = resolveUnions(elements, requests)
+      const source = disjointSet(elements)
+      applyUnions(source, resolveUnions(elements, requests))
 
-      applyUnions(objectSet, unions)
-      applyUnions(soaSet, unions)
+      const serialized = serialize(source)
+      const intoObject = deserialize(serialized, disjointSet)
+      const intoSoA = deserialize(serialized, disjointSetSoA)
 
-      return JSON.stringify(toSnapshot(objectSet)) === JSON.stringify(toSnapshot(soaSet))
+      return (
+        intoObject.setCount === source.setCount &&
+        intoSoA.setCount === source.setCount &&
+        samePartition(intoObject.getSets().values(), source.getSets().values()) &&
+        samePartition(intoSoA.getSets().values(), source.getSets().values()) &&
+        samePartition(intoObject.getSets().values(), intoSoA.getSets().values())
+      )
     },
   )
-
-  test.prop([elementsArb, requestsArb])('restores one snapshot into either implementation', (elements, requests) => {
-    const source = disjointSet(elements)
-    applyUnions(source, resolveUnions(elements, requests))
-
-    const snapshot = toSnapshot(source)
-    const intoObject = fromSnapshot(snapshot, disjointSet)
-    const intoSoA = fromSnapshot(snapshot, disjointSetSoA)
-
-    return (
-      intoObject.setCount === source.setCount &&
-      intoSoA.setCount === source.setCount &&
-      samePartition(intoObject.getSets().values(), source.getSets().values()) &&
-      samePartition(intoSoA.getSets().values(), source.getSets().values()) &&
-      samePartition(intoObject.getSets().values(), intoSoA.getSets().values())
-    )
-  })
 })
 
 type Model = ReferenceDisjointSet<number>
@@ -403,24 +406,24 @@ const elementsCommand = (): fc.Command<Model, Real> => ({
   toString: () => 'elements()',
 })
 
-const snapshotCommand = (): fc.Command<Model, Real> => ({
+const serializationCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const snapshot = toSnapshot(real)
-    const restored = fromSnapshot(snapshot)
+    const serialized = serialize(real)
+    const restored = deserialize(serialized)
 
     invariant(restored.size === real.size, `restored size ${restored.size} !== ${real.size}`)
     invariant(restored.setCount === real.setCount, `restored setCount ${restored.setCount} !== ${real.setCount}`)
     invariant(
-      snapshot.elements.every((element, index) => element === model.elements[index]),
-      'the snapshot lost the insertion order',
+      serialized.elements.every((element, index) => element === model.elements[index]),
+      'serialization lost the insertion order',
     )
     invariant(
       samePartition(restored.getSets().values(), model.partition()),
-      'the snapshot round trip changed the partition',
+      'the serialization round trip changed the partition',
     )
   },
-  toString: () => 'fromSnapshot(toSnapshot())',
+  toString: () => 'deserialize(serialize())',
 })
 
 const commandsArb = fc.commands<Model, Real>(
@@ -432,7 +435,7 @@ const commandsArb = fc.commands<Model, Real>(
     fc.nat().map(duplicateAddCommand),
     fc.constant(getSetsCommand()),
     fc.constant(elementsCommand()),
-    fc.constant(snapshotCommand()),
+    fc.constant(serializationCommand()),
   ],
   { size: '+1' },
 )
