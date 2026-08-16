@@ -6,6 +6,10 @@ Knotkit is a collection of data structures, algorithms, and utilities written in
 
 Each module lives in a focused package under the `@knotkit` npm scope. The package set is being rebuilt from the previous Knotkit codebase and will be documented here as modules are added.
 
+## Modules
+
+- [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation for reproducible simulations, procedural content, and deterministic tests.
+
 ## Development
 
 The repository uses pnpm workspaces, Turborepo, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise.

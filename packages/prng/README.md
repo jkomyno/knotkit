@@ -1,0 +1,35 @@
+# `@knotkit/prng`
+
+`@knotkit/prng` provides seeded pseudorandom number generators for work that needs repeatable output. It currently exposes SplitMix32, a 32-bit generator suited to simulations, procedural generation, and deterministic test fixtures.
+
+## Install
+
+```bash
+pnpm add @knotkit/prng
+```
+
+## Use SplitMix32
+
+```ts
+import { splitmix32 } from '@knotkit/prng'
+
+const random = splitmix32(42)
+
+random() // 0.12848330102860928
+random() // 0.03353364090435207
+```
+
+Each generator keeps its own private state. Reusing a seed replays the same sequence. Every call runs in constant time, mutates that private state, and returns a number in `[0, 1)`.
+
+The seed is coerced to a signed 32-bit integer. Fractional values are truncated, and integers that differ by a multiple of 2^32 produce the same sequence.
+
+SplitMix32 is not cryptographically secure. Use [`crypto.getRandomValues()`](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues) when values must be unpredictable.
+
+## References
+
+- [Fast Splittable Pseudorandom Number Generators](https://dl.acm.org/doi/10.1145/2660193.2660195), the 2014 paper by Steele, Lea, and Flood that introduced the SplitMix family.
+- [hash-prospector](https://github.com/skeeto/hash-prospector), the search project behind the 32-bit mixing constants used here.
+
+## License
+
+`@knotkit/prng` is available under the [MIT License](./LICENSE).
