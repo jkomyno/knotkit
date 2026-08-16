@@ -45,7 +45,7 @@ Both factories return the same interface, so switching between them is a one-wor
 
 | Situation                                                                                           | Implementation   |
 | --------------------------------------------------------------------------------------------------- | ---------------- |
-| Up to a few thousand elements, where the layouts measure within 6% of each other                    | `disjointSet`    |
+| Up to a few thousand elements, where the layouts measure within 4% of each other                    | `disjointSet`    |
 | Tens of thousands of elements or more                                                               | `disjointSetSoA` |
 | Memory budget is the binding constraint, such as a browser tab, a mobile device, or an edge runtime | `disjointSetSoA` |
 | Merge-heavy work over scattered pairs                                                               | `disjointSetSoA` |
@@ -61,22 +61,24 @@ Speed is the part that varies by machine, and most of the gap below is garbage c
 
 Measured on an Apple M1 Pro with 32 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/disjoint-set bench`.
 
-Every timed body rebuilds its structure from scratch, so each row includes construction, and the rows below the union rows include those unions too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage collection.
+Every timed body rebuilds its structure from scratch, so each row includes construction, and the lookup rows include their merges too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage collection.
 
-| Workload over 100,000 elements    | `disjointSet` | `disjointSetSoA` | Naive `Map<T, Set<T>>` |
-| --------------------------------- | ------------- | ---------------- | ---------------------- |
-| Construct                         | 7.37          | 6.51             | 7.21                   |
-| Unite along a chain               | 12.03         | 11.15            | 19.48                  |
-| Unite scattered pairs             | 20.91         | 18.01            | 55.44                  |
-| Find every element after a chain  | 16.16         | 14.96            | 23.81                  |
-| Check connectivity across a chain | 18.86         | 17.46            | 26.45                  |
-| Group 10,000 sets with `getSets`  | 14.24         | 14.29            | 21.96                  |
+The two merge shapes matter, because union by rank decides how tall a tree is allowed to get. Uniting ascending pairs leaves a star of depth 1, since every merge after the first attaches a fresh singleton under the one tall root. Merging in doubling strides always pairs trees of equal rank, the only case that adds a level, and leaves a depth of 16 at 100,000 elements. The lookup rows use that second shape, so they measure path halving doing real work instead of one-hop lookups.
 
-On fastest samples the typed arrays lead by 8% to 16% on five of the six workloads and tie on `getSets`. On mean times the gap widens to between 1.13x and 1.63x, and most of that extra distance is collection work the object layout pays for allocating 100,000 nodes. The mean is also the noisier statistic. The `disjointSet` construction mean landed at 12.4 ms with a relative margin of error of 21%, against a fastest sample of 7.37 ms.
+| Workload over 100,000 elements           | `disjointSet` | `disjointSetSoA` | Naive `Map<T, Set<T>>` |
+| ---------------------------------------- | ------------- | ---------------- | ---------------------- |
+| Construct                                | 6.96          | 6.70             | 7.64                   |
+| Unite ascending pairs                    | 12.35         | 11.35            | 25.04                  |
+| Unite scattered pairs                    | 25.38         | 18.59            | 74.26                  |
+| Find every element after balanced merges | 18.95         | 17.38            | 82.22                  |
+| Check connectivity after balanced merges | 21.59         | 19.62            | 85.72                  |
+| Group 10,000 sets with `getSets`         | 14.95         | 14.11            | 24.85                  |
 
-At 1,000 elements the two layouts land within 6% of each other on fastest samples, and construction is a tie.
+On fastest samples the typed arrays lead every workload, by 4% on construction and by 37% on scattered unions. On mean times the gap runs between 1.19x and 1.60x, and most of that extra distance is collection work the object layout pays for allocating 100,000 nodes. The mean is also the noisier statistic. The `disjointSet` construction mean landed at 11.5 ms with a relative margin of error of 22%, against a fastest sample of 6.96 ms.
 
-The naive baseline constructs about as fast as either layout, since it only fills a `Map` with singleton `Set`s. At 1,000 elements its `areConnected` matched the object layout too, because one lookup and a reference comparison beat walking a tree. Merging is where it loses. On scattered unions at 100,000 elements it runs 3.08x behind `disjointSetSoA`.
+At 1,000 elements the two layouts land within 4% of each other on every workload.
+
+The naive baseline constructs within 14% of either layout, since it only fills a `Map` with singleton `Set`s, and its `areConnected` is one lookup and a reference comparison with no tree to walk. Merging is where it loses, because a weighted merge rewrites the map entry of every element it moves. On scattered unions it runs 4.00x behind `disjointSetSoA`, and after balanced merges, which move the most elements, 4.73x.
 
 Construction is dominated by the `Map` that both layouts share for the element-to-index mapping. That `Map` also caps what any change of layout can save on the other operations.
 

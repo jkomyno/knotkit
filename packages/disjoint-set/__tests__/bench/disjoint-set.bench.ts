@@ -131,7 +131,7 @@ const range = (size: number): number[] => Array.from({ length: size }, (_, index
  */
 const scatteredPartner = (index: number, size: number): number => (index * 48_271 + 11) % size
 
-/** Break every tenth link, so a chain over `size` elements leaves `size / 10` sets. */
+/** Break every tenth link, so ascending pairs over `size` elements leave `size / 10` sets. */
 const isChainBreak = (index: number): boolean => index % 10 === 9
 
 for (const { size, options } of CONFIGS) {
@@ -167,11 +167,13 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // `unite` over a linear chain, the shape that grows the deepest trees when
-  // nothing compresses them. The timed body rebuilds the structure every
-  // iteration, so it measures construction plus `size - 1` merges; subtract the
-  // matching `construct` result to isolate the merges.
-  describe(`unite chain (N = ${label})`, () => {
+  // `unite` over ascending pairs. Union by rank collapses this into a star of
+  // depth 1, because every merge after the first attaches a fresh singleton to
+  // the one tall root, so it measures merge throughput and not deep trees. The
+  // timed body rebuilds the structure every iteration, so it costs construction
+  // plus `size - 1` merges. Subtract the matching `construct` result to isolate
+  // the merges.
+  describe(`unite ascending pairs (N = ${label})`, () => {
     bench(
       'disjointSet',
       () => {
@@ -280,20 +282,22 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // `find` on a freshly chained structure: the pass over the elements is the
-  // path-compression-heavy one. Rebuilding inside the timed body is deliberate,
-  // since reusing one structure across iterations would measure an already
+  // `find` over the deepest forest union by rank permits. Merging in doubling
+  // strides always pairs trees of equal rank, which is the only case that grows
+  // a tree taller, and leaves a depth of log2(N). Rebuilding inside the timed
+  // body is deliberate, since reusing one structure would measure an already
   // flattened tree from the second iteration onwards. Construction and the
-  // chain merges are therefore included, and `unite chain` is the baseline to
-  // subtract.
-  describe(`find after chain (N = ${label})`, () => {
+  // merges are therefore included in every row of this group.
+  describe(`find after balanced merges (N = ${label})`, () => {
     bench(
       'disjointSet',
       () => {
         const structure = disjointSet(elements)
 
-        for (let index = 0; index < size - 1; index += 1) {
-          structure.unite(index, index + 1)
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
         }
 
         let checksum = 0
@@ -312,8 +316,10 @@ for (const { size, options } of CONFIGS) {
       () => {
         const structure = disjointSetSoA(elements)
 
-        for (let index = 0; index < size - 1; index += 1) {
-          structure.unite(index, index + 1)
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
         }
 
         let checksum = 0
@@ -332,8 +338,10 @@ for (const { size, options } of CONFIGS) {
       () => {
         const structure = naiveDisjointSet(elements)
 
-        for (let index = 0; index < size - 1; index += 1) {
-          structure.unite(index, index + 1)
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
         }
 
         let checksum = 0
@@ -348,17 +356,19 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // `areConnected` over long-range pairs on a freshly chained structure. Every
-  // pair is connected, so each call resolves two roots and compresses the paths
-  // it walks. Same rebuild caveat as `find after chain`.
-  describe(`areConnected after chain (N = ${label})`, () => {
+  // `areConnected` over long-range pairs on the same deep forest. Every pair is
+  // connected, so each call resolves two roots and halves the paths it walks.
+  // Same rebuild caveat as the `find` group.
+  describe(`areConnected after balanced merges (N = ${label})`, () => {
     bench(
       'disjointSet',
       () => {
         const structure = disjointSet(elements)
 
-        for (let index = 0; index < size - 1; index += 1) {
-          structure.unite(index, index + 1)
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
         }
 
         let connected = 0
@@ -379,8 +389,10 @@ for (const { size, options } of CONFIGS) {
       () => {
         const structure = disjointSetSoA(elements)
 
-        for (let index = 0; index < size - 1; index += 1) {
-          structure.unite(index, index + 1)
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
         }
 
         let connected = 0
@@ -401,8 +413,10 @@ for (const { size, options } of CONFIGS) {
       () => {
         const structure = naiveDisjointSet(elements)
 
-        for (let index = 0; index < size - 1; index += 1) {
-          structure.unite(index, index + 1)
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
         }
 
         let connected = 0
@@ -419,10 +433,9 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // `getSets` over a chain broken every tenth link, so the result holds
-  // `size / 10` groups of ten. The timed body includes the rebuild and the
-  // merges; `unite chain` is close enough to serve as the baseline, since it
-  // runs the same loop minus the skipped links.
+  // `getSets` over ascending pairs broken at every tenth link, so the result
+  // holds `size / 10` groups of ten. The timed body includes the rebuild and
+  // the merges.
   describe(`getSets over ${(size / 10).toLocaleString()} sets (N = ${label})`, () => {
     bench(
       'disjointSet',
