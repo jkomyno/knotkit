@@ -121,41 +121,29 @@ export interface SnapshotSet<T> {
   valuesAt(id: number): IterableIterator<T>
 }
 
-/** Storage layouts provided by this package. Only `'version-chain'` ships today; see KTD-5 in the plan. */
+/** Storage layouts provided by this package. Only `'version-chain'` ships today. */
 export type SnapshotSetKind = 'version-chain'
 
 /**
- * Yield the values at the given registry indices, in order. The indices are
- * computed by the caller *before* this generator is created, so the presence
- * check they encode happens synchronously at call time — not lazily inside
- * this generator body, which only starts running on the first `.next()` and
- * would otherwise read live (possibly since-mutated) state.
- */
-function* yieldValuesAt<T>(registry: ValueRegistry<T>, indices: readonly number[]): IterableIterator<T> {
-  for (const index of indices) {
-    yield registry.valueAt(index)
-  }
-}
-
-/**
- * Snapshot the registry indices currently present, among the first `bound`
- * registry indices. O(bound).
+ * Collect the values present among the first `bound` registry indices, in
+ * registry order. O(bound).
  *
- * Called synchronously by `values()` before it returns, so the result is a
- * frozen list unaffected by mutations performed after the call — including a
- * `remove` of a value that was present when `values()` was invoked, which a
- * live per-step parity read would otherwise silently drop from the walk.
+ * Runs synchronously to completion before `values()` returns, so the result
+ * is a frozen list unaffected by mutations performed after the call —
+ * including a `remove` of a value that was present when `values()` was
+ * invoked, which a live per-step parity read would otherwise silently drop
+ * from the walk.
  */
-function presentIndices(history: readonly number[][], bound: number): number[] {
-  const indices: number[] = []
+function presentValues<T>(registry: ValueRegistry<T>, history: readonly number[][], bound: number): T[] {
+  const values: T[] = []
 
   for (let index = 0; index < bound; index += 1) {
     if (history[index].length % 2 === 1) {
-      indices.push(index)
+      values.push(registry.valueAt(index))
     }
   }
 
-  return indices
+  return values
 }
 
 /**
@@ -215,8 +203,8 @@ function* historicalValues<T>(
  * `serialize`/`deserialize` (`./serialization.ts`) can read and rebuild it
  * without the public `SnapshotSet<T>` interface exposing any of it. The
  * interface intentionally has no accessor for the toggle history, the minted
- * ids, or the version counter — those are storage encoding, not contract
- * (KTD-6) — so this type and the two functions below exist solely to give
+ * ids, or the version counter — those are storage encoding, not contract —
+ * so this type and the two functions below exist solely to give
  * `serialization.ts` a narrow, explicit back door.
  */
 export interface InternalState<T> {
@@ -234,7 +222,7 @@ export interface InternalState<T> {
  * {@link InternalState} directly to the returned object, read back by
  * {@link getInternalState}.
  *
- * This is the mechanism KTD-6 chose so `serialize`/`deserialize` can reach
+ * This is the mechanism chosen so `serialize`/`deserialize` can reach
  * state that has no place in the public interface, without widening that
  * interface or resorting to `instanceof`-style dispatch. Only
  * `./serialization.ts` is expected to call the two functions below; nothing
@@ -250,6 +238,10 @@ export interface InternalState<T> {
  * copy in the same realm, matching this repo's own convention of dispatching
  * on a serializable discriminant rather than on identity that "does not
  * survive serialization, realms, or duplicate bundle copies."
+ *
+ * Reading or writing state through this key is unsupported and unversioned:
+ * only `deserialize()` validates untrusted input, so mutating state reached
+ * this way can silently break an invariant `SnapshotSet`'s methods assume.
  */
 const INTERNAL_STATE_KEY = Symbol.for('@knotkit/set/internal-state@1')
 
@@ -288,6 +280,28 @@ export function getInternalState<T>(set: SnapshotSet<T>): InternalState<T> {
 function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
   const { registry, history } = state
 
+  /**
+   * Toggle the registry entry at `index` when its current parity matches
+   * `requiredParity` (0 = absent, 1 = present): bump the version, append it
+   * to the entry's history, and adjust `state.size` by `sizeDelta`. Returns
+   * whether the toggle was effective. Shared by `add` and `remove`, which
+   * differ only in the parity they require and the direction of the size
+   * change.
+   */
+  function toggle(index: number, requiredParity: 0 | 1, sizeDelta: 1 | -1): boolean {
+    const entries = history[index]
+
+    if (entries.length % 2 !== requiredParity) {
+      return false
+    }
+
+    state.version += 1
+    entries.push(state.version)
+    state.size += sizeDelta
+
+    return true
+  }
+
   function add(value: T): boolean {
     let index = registry.indexOf(value)
 
@@ -296,19 +310,7 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
       history.push([])
     }
 
-    const entries = history[index]
-
-    // Even length (0, 2, ...) means absent, so this add is effective.
-    if (entries.length % 2 === 0) {
-      state.version += 1
-      entries.push(state.version)
-      state.size += 1
-
-      return true
-    }
-
-    // Odd length means already present: a no-op.
-    return false
+    return toggle(index, 0, 1)
   }
 
   function remove(value: T): boolean {
@@ -318,19 +320,7 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
       return false
     }
 
-    const entries = history[index]
-
-    // Odd length means present, so this remove is effective.
-    if (entries.length % 2 === 1) {
-      state.version += 1
-      entries.push(state.version)
-      state.size -= 1
-
-      return true
-    }
-
-    // Even length means already absent, or never registered: a no-op.
-    return false
+    return toggle(index, 1, -1)
   }
 
   function has(value: T): boolean {
@@ -373,9 +363,9 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
 
   /**
    * Count registry indices whose first toggle version is at or below `id`.
-   * Sound because first-registration order (KTD-4) makes a value's first
-   * toggle version strictly increasing by registry index, so this is the
-   * cutoff beyond which no value can possibly be present at `id`.
+   * Sound because first-registration order makes a value's first toggle
+   * version strictly increasing by registry index, so this is the cutoff
+   * beyond which no value can possibly be present at `id`.
    */
   function registeredCountAtOrBefore(id: number): number {
     return upperBound(registry.size, (index) => history[index][0], id)
@@ -399,7 +389,7 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
     remove,
 
     values(): IterableIterator<T> {
-      return yieldValuesAt(registry, presentIndices(history, registry.size))
+      return presentValues(registry, history, registry.size).values()
     },
 
     snapshot,
