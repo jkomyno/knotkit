@@ -1,5 +1,5 @@
 import { fc, test } from '@fast-check/vitest'
-import { snapshotSet } from 'src'
+import { deserialize, serialize, snapshotSet } from 'src'
 import { referenceSnapshotSet } from './helpers/model'
 
 /** Values small enough that generated operation sequences produce meaningful overlap. */
@@ -211,4 +211,37 @@ describe('minted snapshot ids', () => {
 
     return mintedIds.every((id, index) => index === 0 || id > mintedIds[index - 1])
   })
+})
+
+describe('serialization round trip', () => {
+  test.prop([setOperationsArb])(
+    'deserialize(serialize(set)) agrees with the original on size, has, values(), and every minted hasAt/valuesAt',
+    (operations) => {
+      const set = snapshotSet<number>()
+      const mintedIds: number[] = []
+
+      for (const operation of operations) {
+        const id = applySetOperation(set, operation)
+
+        if (id !== undefined) {
+          mintedIds.push(id)
+        }
+      }
+
+      const restored = deserialize(serialize(set))
+
+      const sizeAgrees = restored.size === set.size
+      const hasAgrees = domain.every((value) => restored.has(value) === set.has(value))
+      const valuesAgree = JSON.stringify([...restored.values()]) === JSON.stringify([...set.values()])
+
+      const mintedAgree = mintedIds.every((id) => {
+        const hasAtAgrees = domain.every((value) => restored.hasAt(id, value) === set.hasAt(id, value))
+        const valuesAtAgree = JSON.stringify([...restored.valuesAt(id)]) === JSON.stringify([...set.valuesAt(id)])
+
+        return hasAtAgrees && valuesAtAgree
+      })
+
+      return sizeAgrees && hasAgrees && valuesAgree && mintedAgree
+    },
+  )
 })

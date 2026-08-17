@@ -186,26 +186,64 @@ function* historicalValues<T>(
 }
 
 /**
- * Create a {@link SnapshotSet} backed by one toggle-version history per value,
- * optionally pre-populated from an iterable.
- *
- * Diverges from `@knotkit/disjoint-set`'s `disjointSet`: a duplicate value in
- * the initial iterable is a silent no-op, matching `add`'s no-op-on-present
- * rule (R4), rather than a throw.
- *
- * @param values - Values to insert, in iteration order.
+ * The state a {@link SnapshotSet} closure holds, gathered into one shape so
+ * `serialize`/`deserialize` (`./serialization.ts`) can read and rebuild it
+ * without the public `SnapshotSet<T>` interface exposing any of it. The
+ * interface intentionally has no accessor for the toggle history, the minted
+ * ids, or the version counter — those are storage encoding, not contract
+ * (KTD-6) — so this type and the two functions below exist solely to give
+ * `serialization.ts` a narrow, explicit back door.
  */
-export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
-  const registry = createValueRegistry<T>()
-  // One toggle-version list per registered value, indexed the same way as the registry.
-  const history: number[][] = []
-  // Ids `snapshot()` has returned. Membership in this set is the whole validity
-  // check (KTD-3): it rejects a non-integer, a negative number, an id above
-  // the current version, and a real version number some mutation passed
-  // through but that no `snapshot()` call ever returned, all in one lookup.
-  const mintedIds = new Set<number>()
-  let version = 0
-  let size = 0
+export interface InternalState<T> {
+  readonly registry: ValueRegistry<T>
+  /** One toggle-version list per registered value, indexed the same way as the registry. */
+  readonly history: number[][]
+  /** Ids `snapshot()` has returned, in the order they were minted (ascending). */
+  readonly mintedIds: Set<number>
+  version: number
+  size: number
+}
+
+/**
+ * Module-private link between a returned {@link SnapshotSet} object and the
+ * closure state backing it. Populated at construction time by
+ * {@link buildSnapshotSet}, and read by {@link getInternalState}.
+ *
+ * This is the mechanism KTD-6 chose so `serialize`/`deserialize` can reach
+ * state that has no place in the public interface, without widening that
+ * interface or resorting to `instanceof`-style dispatch. Only
+ * `./serialization.ts` is expected to call the two functions below; nothing
+ * here is re-exported from `src/index.ts`.
+ */
+const internalStateByInstance = new WeakMap<SnapshotSet<unknown>, InternalState<unknown>>()
+
+/**
+ * Read the {@link InternalState} backing a {@link SnapshotSet}. Internal to
+ * this package; only `./serialization.ts` calls it.
+ *
+ * @throws {Error} When `set` was not produced by this module's own factories.
+ * Unreachable for any `SnapshotSet<T>` returned by {@link snapshotSet} or
+ * {@link restoreSnapshotSet}.
+ */
+export function getInternalState<T>(set: SnapshotSet<T>): InternalState<T> {
+  const state = internalStateByInstance.get(set as SnapshotSet<unknown>)
+
+  if (state === undefined) {
+    throw new Error('Internal invariant violated: no internal state registered for this SnapshotSet')
+  }
+
+  return state as InternalState<T>
+}
+
+/**
+ * Build the `SnapshotSet<T>` object and its methods around a given
+ * {@link InternalState}, registering the pair in {@link internalStateByInstance}.
+ * Shared by {@link snapshotSet} (fresh state, then replay an initial
+ * iterable) and {@link restoreSnapshotSet} (state rebuilt directly from a
+ * validated serialized payload, no replay).
+ */
+function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
+  const { registry, history } = state
 
   function add(value: T): boolean {
     let index = registry.indexOf(value)
@@ -219,9 +257,9 @@ export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
 
     // Even length (0, 2, ...) means absent, so this add is effective.
     if (entries.length % 2 === 0) {
-      version += 1
-      entries.push(version)
-      size += 1
+      state.version += 1
+      entries.push(state.version)
+      state.size += 1
 
       return true
     }
@@ -241,9 +279,9 @@ export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
 
     // Odd length means present, so this remove is effective.
     if (entries.length % 2 === 1) {
-      version += 1
-      entries.push(version)
-      size -= 1
+      state.version += 1
+      entries.push(state.version)
+      state.size -= 1
 
       return true
     }
@@ -263,16 +301,16 @@ export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
   }
 
   function assertMinted(id: number): void {
-    if (!mintedIds.has(id)) {
+    if (!state.mintedIds.has(id)) {
       throw new Error(`Snapshot id ${id} was never returned by snapshot()`)
     }
   }
 
   function snapshot(): number {
-    version += 1
-    mintedIds.add(version)
+    state.version += 1
+    state.mintedIds.add(state.version)
 
-    return version
+    return state.version
   }
 
   function hasAt(id: number, value: T): boolean {
@@ -316,17 +354,11 @@ export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
     return historicalValues(registry, history, registeredCountAtOrBefore(id), id)
   }
 
-  if (values !== undefined) {
-    for (const value of values) {
-      add(value)
-    }
-  }
-
-  return {
+  const set: SnapshotSet<T> = {
     kind: 'version-chain',
 
     get size(): number {
-      return size
+      return state.size
     },
 
     has,
@@ -341,4 +373,50 @@ export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
     hasAt,
     valuesAt,
   }
+
+  internalStateByInstance.set(set as SnapshotSet<unknown>, state as InternalState<unknown>)
+
+  return set
+}
+
+/**
+ * Create a {@link SnapshotSet} backed by one toggle-version history per value,
+ * optionally pre-populated from an iterable.
+ *
+ * Diverges from `@knotkit/disjoint-set`'s `disjointSet`: a duplicate value in
+ * the initial iterable is a silent no-op, matching `add`'s no-op-on-present
+ * rule (R4), rather than a throw.
+ *
+ * @param values - Values to insert, in iteration order.
+ */
+export function snapshotSet<T>(values?: Iterable<T>): SnapshotSet<T> {
+  const state: InternalState<T> = {
+    registry: createValueRegistry<T>(),
+    history: [],
+    mintedIds: new Set<number>(),
+    version: 0,
+    size: 0,
+  }
+
+  const set = buildSnapshotSet(state)
+
+  if (values !== undefined) {
+    for (const value of values) {
+      set.add(value)
+    }
+  }
+
+  return set
+}
+
+/**
+ * Rebuild a {@link SnapshotSet} directly from pre-built {@link InternalState} —
+ * registry entries, per-value history, minted ids, and version already
+ * computed — bypassing `add`/`remove` replay entirely. Internal to this
+ * package; only `./serialization.ts` calls it, so a restored structure's
+ * version numbers and minted ids are exact, not recomputed from a replayed
+ * mutation sequence.
+ */
+export function restoreSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
+  return buildSnapshotSet(state)
 }
