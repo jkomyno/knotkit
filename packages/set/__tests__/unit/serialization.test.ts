@@ -114,6 +114,31 @@ describe('round trip', () => {
   })
 })
 
+describe('duplicate module copies', () => {
+  it('serializes a set through a separately re-evaluated copy of the module', async () => {
+    // Simulates two loaded copies of @knotkit/set in the same realm (a
+    // hoisting mismatch, a bundler duplicating the package): resetting the
+    // module registry and re-importing gives a fresh top-level module
+    // evaluation, the same relationship a genuine duplicate copy would have
+    // to the original. serialize() reads internal state through a
+    // Symbol.for key, which resolves to the same symbol across both
+    // evaluations, unlike a plain module-scoped Symbol() or WeakMap would.
+    vi.resetModules()
+    const duplicate: typeof import('src') = await import('src')
+
+    const set = snapshotSet(['a'])
+    set.snapshot()
+
+    expect(duplicate.serialize(set)).toEqual({
+      kind: 'version-chain',
+      values: ['a'],
+      history: [[1]],
+      snapshots: [2],
+      version: 2,
+    })
+  })
+})
+
 describe('untyped input', () => {
   it('returns a working SnapshotSet<unknown> without an isElement guard', () => {
     const serialized = serialize(snapshotSet(['a', 'b']))

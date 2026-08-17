@@ -229,17 +229,32 @@ export interface InternalState<T> {
 }
 
 /**
- * Module-private link between a returned {@link SnapshotSet} object and the
- * closure state backing it. Populated at construction time by
- * {@link buildSnapshotSet}, and read by {@link getInternalState}.
+ * Key under which {@link buildSnapshotSet} attaches a {@link SnapshotSet}'s
+ * {@link InternalState} directly to the returned object, read back by
+ * {@link getInternalState}.
  *
  * This is the mechanism KTD-6 chose so `serialize`/`deserialize` can reach
  * state that has no place in the public interface, without widening that
  * interface or resorting to `instanceof`-style dispatch. Only
  * `./serialization.ts` is expected to call the two functions below; nothing
  * here is re-exported from `src/index.ts`.
+ *
+ * `Symbol.for` (the global symbol registry), not a plain module-scoped
+ * `Symbol()` or a module-scoped `WeakMap`, because either of those is keyed
+ * to *this specific loaded copy* of the module: two copies of `@knotkit/set`
+ * loaded into the same realm (a hoisting mismatch, a bundler duplicating the
+ * package) would each mint a distinct plain symbol or `WeakMap`, so a
+ * `SnapshotSet` built by one copy would fail `getInternalState` under the
+ * other. `Symbol.for` resolves to the same symbol value across every module
+ * copy in the same realm, matching this repo's own convention of dispatching
+ * on a serializable discriminant rather than on identity that "does not
+ * survive serialization, realms, or duplicate bundle copies."
  */
-const internalStateByInstance = new WeakMap<SnapshotSet<unknown>, InternalState<unknown>>()
+const INTERNAL_STATE_KEY = Symbol.for('@knotkit/set/internal-state@1')
+
+interface WithInternalState<T> {
+  [INTERNAL_STATE_KEY]?: InternalState<T>
+}
 
 /**
  * Read the {@link InternalState} backing a {@link SnapshotSet}. Internal to
@@ -250,18 +265,18 @@ const internalStateByInstance = new WeakMap<SnapshotSet<unknown>, InternalState<
  * {@link restoreSnapshotSet}.
  */
 export function getInternalState<T>(set: SnapshotSet<T>): InternalState<T> {
-  const state = internalStateByInstance.get(set as SnapshotSet<unknown>)
+  const state = (set as WithInternalState<T>)[INTERNAL_STATE_KEY]
 
   if (state === undefined) {
     throw new Error('Internal invariant violated: no internal state registered for this SnapshotSet')
   }
 
-  return state as InternalState<T>
+  return state
 }
 
 /**
  * Build the `SnapshotSet<T>` object and its methods around a given
- * {@link InternalState}, registering the pair in {@link internalStateByInstance}.
+ * {@link InternalState}, attaching it under {@link INTERNAL_STATE_KEY}.
  * Shared by {@link snapshotSet} (fresh state, then replay an initial
  * iterable) and {@link restoreSnapshotSet} (state rebuilt directly from a
  * validated serialized payload, no replay).
@@ -385,7 +400,13 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
     valuesAt,
   }
 
-  internalStateByInstance.set(set as SnapshotSet<unknown>, state as InternalState<unknown>)
+  // Non-enumerable: excluded from `Object.keys`, `for...in`, `JSON.stringify`,
+  // and object-spread/`Object.assign` copies of `set`, so it does not leak
+  // into the public surface those operations observe.
+  Object.defineProperty(set, INTERNAL_STATE_KEY, {
+    value: state,
+    enumerable: false,
+  })
 
   return set
 }
