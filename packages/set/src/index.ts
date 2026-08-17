@@ -1,2 +1,2 @@
-/** @knotkit/set placeholder entrypoint; U2 replaces this. */
-export type SnapshotSetPlaceholder = never
+export type { SnapshotSet, SnapshotSetFactory, SnapshotSetKind } from './snapshot-set'
+export { snapshotSet } from './snapshot-set'
