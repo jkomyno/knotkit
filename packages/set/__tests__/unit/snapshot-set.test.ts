@@ -114,6 +114,16 @@ describe('values', () => {
     expect([...set.values()]).toEqual(['a', 'b'])
     expect([...first]).toEqual(['b'])
   })
+
+  it('is unaffected by a removal of an already-present value after the call was made', () => {
+    const set = snapshotSet(['a', 'b'])
+    const iterator = set.values()
+
+    set.remove('a')
+
+    expect([...iterator]).toEqual(['a', 'b'])
+    expect([...set.values()]).toEqual(['b'])
+  })
 })
 
 describe('construction', () => {

@@ -124,21 +124,37 @@ export interface SnapshotSet<T> {
 export type SnapshotSetKind = 'version-chain'
 
 /**
- * Yield the values present among the first `bound` registry indices. Taking
- * `bound` as an argument freezes it when the generator is created rather than
- * when it is first advanced, so values registered afterward are excluded even
- * though presence itself is still read live at each step.
+ * Yield the values at the given registry indices, in order. The indices are
+ * computed by the caller *before* this generator is created, so the presence
+ * check they encode happens synchronously at call time — not lazily inside
+ * this generator body, which only starts running on the first `.next()` and
+ * would otherwise read live (possibly since-mutated) state.
  */
-function* presentValues<T>(
-  registry: ValueRegistry<T>,
-  history: readonly number[][],
-  bound: number,
-): IterableIterator<T> {
+function* yieldValuesAt<T>(registry: ValueRegistry<T>, indices: readonly number[]): IterableIterator<T> {
+  for (const index of indices) {
+    yield registry.valueAt(index)
+  }
+}
+
+/**
+ * Snapshot the registry indices currently present, among the first `bound`
+ * registry indices. O(bound).
+ *
+ * Called synchronously by `values()` before it returns, so the result is a
+ * frozen list unaffected by mutations performed after the call — including a
+ * `remove` of a value that was present when `values()` was invoked, which a
+ * live per-step parity read would otherwise silently drop from the walk.
+ */
+function presentIndices(history: readonly number[][], bound: number): number[] {
+  const indices: number[] = []
+
   for (let index = 0; index < bound; index += 1) {
     if (history[index].length % 2 === 1) {
-      yield registry.valueAt(index)
+      indices.push(index)
     }
   }
+
+  return indices
 }
 
 /**
@@ -361,7 +377,7 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
     remove,
 
     values(): IterableIterator<T> {
-      return presentValues(registry, history, registry.size)
+      return yieldValuesAt(registry, presentIndices(history, registry.size))
     },
 
     snapshot,

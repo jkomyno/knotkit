@@ -76,6 +76,17 @@ export function serialize<T>(set: SnapshotSet<T>): SerializedSnapshotSet<T> {
   }
 }
 
+/**
+ * Whether `value` is safe to use as a version or toggle-version number: a
+ * non-negative integer below `Number.MAX_SAFE_INTEGER`. Rejecting exactly
+ * `Number.MAX_SAFE_INTEGER` keeps every restored counter able to take at
+ * least one more `+= 1` without losing precision and silently minting a
+ * duplicate id.
+ */
+function isSafeNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER
+}
+
 function validateSerialized(value: unknown): asserts value is SerializedSnapshotSet<unknown> {
   if (typeof value !== 'object' || value === null) {
     throw new Error('A serialized snapshot set must be an object')
@@ -101,12 +112,12 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     )
   }
 
-  if (!Array.isArray(candidate.snapshots) || !candidate.snapshots.every((id) => typeof id === 'number')) {
-    throw new Error('A serialized snapshot set must carry a numeric snapshots array')
+  if (!Array.isArray(candidate.snapshots) || !candidate.snapshots.every(isSafeNonNegativeInteger)) {
+    throw new Error('A serialized snapshot set must carry a snapshots array of non-negative safe integers')
   }
 
-  if (typeof candidate.version !== 'number') {
-    throw new Error('A serialized snapshot set must carry a numeric version')
+  if (!isSafeNonNegativeInteger(candidate.version)) {
+    throw new Error('A serialized snapshot set must carry a version that is a non-negative safe integer')
   }
 
   const { history, snapshots, version } = candidate as {
@@ -115,11 +126,22 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     version: number
   }
 
+  // Tracks the previous value's first toggle version, so this loop enforces
+  // the cross-value invariant `registeredCountAtOrBefore`'s binary search
+  // depends on (KTD-4): a value's first toggle version is strictly increasing
+  // by registry index. Without this check, a payload could pass every
+  // per-value history check individually while still breaking `valuesAt`.
+  let previousFirstToggle = -1
+
   for (let index = 0; index < history.length; index += 1) {
     const entries = history[index]
 
-    if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === 'number')) {
-      throw new Error(`Serialized history entry at index ${index} must be a numeric array`)
+    if (!Array.isArray(entries) || !entries.every(isSafeNonNegativeInteger)) {
+      throw new Error(`Serialized history entry at index ${index} must be an array of non-negative safe integers`)
+    }
+
+    if (entries.length === 0) {
+      throw new Error(`Serialized history for value at index ${index} must not be empty`)
     }
 
     for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
@@ -135,6 +157,16 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
         )
       }
     }
+
+    const firstToggle = entries[0] as number
+
+    if (firstToggle <= previousFirstToggle) {
+      throw new Error(
+        `Serialized history for value at index ${index} starts at toggle version ${firstToggle}, which is not greater than the previous value's first toggle version ${previousFirstToggle}`,
+      )
+    }
+
+    previousFirstToggle = firstToggle
   }
 
   for (let index = 0; index < snapshots.length; index += 1) {
@@ -218,10 +250,12 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
  * decoded as `unknown`.
  * @param options - Runtime decoding options for untyped input.
  * @throws {Error} When the serialized shape is malformed: a non-object
- * payload, an unknown `kind`, a `values`/`history` length mismatch, a history
- * entry that is not strictly increasing, a history or snapshot entry above
- * `version`, a duplicate value, or (with `options.isElement` supplied) a
- * value that fails validation.
+ * payload, an unknown `kind`, a `values`/`history` length mismatch, a version
+ * or toggle-version entry that is not a non-negative safe integer, a history
+ * entry that is empty or not strictly increasing, a history or snapshot entry
+ * above `version`, a value's first toggle version not strictly greater than
+ * the previous value's, a duplicate value, or (with `options.isElement`
+ * supplied) a value that fails validation.
  */
 export function deserialize<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T>
 export function deserialize<T>(serialized: unknown, options: DeserializeOptions<T>): SnapshotSet<T>

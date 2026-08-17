@@ -208,4 +208,77 @@ describe('deserialize validation', () => {
       }),
     ).toThrow(/duplicate value/)
   })
+
+  it('rejects a values array that is not an array', () => {
+    expect(() => deserialize({ kind: 'version-chain', values: 'a', history: [], snapshots: [], version: 0 })).toThrow(
+      /must carry a values array/,
+    )
+  })
+
+  it('rejects a history array that is not an array', () => {
+    expect(() => deserialize({ kind: 'version-chain', values: [], history: 'a', snapshots: [], version: 0 })).toThrow(
+      /must carry a history array/,
+    )
+  })
+
+  it('rejects a snapshots array that is not an array of non-negative safe integers', () => {
+    expect(() => deserialize({ kind: 'version-chain', values: [], history: [], snapshots: ['a'], version: 0 })).toThrow(
+      /non-negative safe integers/,
+    )
+
+    expect(() => deserialize({ kind: 'version-chain', values: [], history: [], snapshots: [-1], version: 0 })).toThrow(
+      /non-negative safe integers/,
+    )
+
+    expect(() => deserialize({ kind: 'version-chain', values: [], history: [], snapshots: [1.5], version: 2 })).toThrow(
+      /non-negative safe integers/,
+    )
+  })
+
+  it('rejects a version that is not a non-negative safe integer', () => {
+    expect(() => deserialize({ kind: 'version-chain', values: [], history: [], snapshots: [], version: 'a' })).toThrow(
+      /version that is a non-negative safe integer/,
+    )
+
+    expect(() => deserialize({ kind: 'version-chain', values: [], history: [], snapshots: [], version: -1 })).toThrow(
+      /version that is a non-negative safe integer/,
+    )
+  })
+
+  it('rejects a version at Number.MAX_SAFE_INTEGER, which the next mutation could not safely increment past', () => {
+    expect(() =>
+      deserialize({ kind: 'version-chain', values: [], history: [], snapshots: [], version: Number.MAX_SAFE_INTEGER }),
+    ).toThrow(/version that is a non-negative safe integer/)
+  })
+
+  it('rejects a history entry that is not an array of non-negative safe integers', () => {
+    expect(() =>
+      deserialize({ kind: 'version-chain', values: ['a'], history: ['x'], snapshots: [], version: 1 }),
+    ).toThrow(/non-negative safe integers/)
+
+    expect(() =>
+      deserialize({ kind: 'version-chain', values: ['a'], history: [[-1]], snapshots: [], version: 1 }),
+    ).toThrow(/non-negative safe integers/)
+  })
+
+  it('rejects an empty history entry for a registered value', () => {
+    expect(() =>
+      deserialize({ kind: 'version-chain', values: ['a'], history: [[]], snapshots: [], version: 0 }),
+    ).toThrow(/must not be empty/)
+  })
+
+  it('rejects a history whose first toggle version is not increasing across registry index', () => {
+    // Individually each value's own history is strictly increasing and within
+    // version, but 'c' (index 2) starts before 'b' (index 1) -- the cross-value
+    // invariant registeredCountAtOrBefore's binary search depends on (KTD-4).
+    expect(() =>
+      deserialize({
+        kind: 'version-chain',
+        values: ['a', 'b', 'c'],
+        history: [[1], [3], [2]],
+        snapshots: [],
+        version: 3,
+      }),
+    ).toThrow(/not greater than the previous value's first toggle version/)
+  })
 })
