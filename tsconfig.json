@@ -7,6 +7,9 @@
     },
     {
       "path": "packages/prng"
+    },
+    {
+      "path": "packages/set"
     }
   ]
 }
