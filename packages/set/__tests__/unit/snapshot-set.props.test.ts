@@ -76,7 +76,7 @@ describe('size tracks toggle-history parity', () => {
   test.prop([operationsArb])('equals the count of values whose effective-mutation count is odd', (operations) => {
     const set = snapshotSet<number>()
     // Independent bookkeeping: count effective (non-no-op) toggles per value,
-    // exactly mirroring KTD-1's alternation rule, without touching the
+    // exactly mirroring the alternation rule, without touching the
     // implementation's internals.
     const toggles = new Map<number, number>()
 

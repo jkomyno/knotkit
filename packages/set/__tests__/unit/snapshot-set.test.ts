@@ -71,7 +71,7 @@ describe('SameValueZero equality', () => {
 })
 
 describe('values', () => {
-  it('covers AE6: yields values in first-registration order, not Set reinsertion order', () => {
+  it('yields values in first-registration order, not Set reinsertion order', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
@@ -164,7 +164,7 @@ describe('kind', () => {
 })
 
 describe('snapshot / hasAt / valuesAt', () => {
-  it('covers AE1: a snapshot survives a later removal', () => {
+  it('a snapshot survives a later removal', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
@@ -175,7 +175,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     expect(set.hasAt(s1, 'a')).toBe(true)
   })
 
-  it('covers AE2: snapshots either side of a no-op add yield the same values', () => {
+  it('snapshots either side of a no-op add yield the same values', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
@@ -186,7 +186,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     expect([...set.valuesAt(s1)]).toEqual([...set.valuesAt(s2)])
   })
 
-  it('covers AE3: a re-added value resolves per snapshot', () => {
+  it('a re-added value resolves per snapshot', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
@@ -201,7 +201,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     expect(set.hasAt(s3, 'a')).toBe(true)
   })
 
-  it('covers AE4: an id strictly between two minted ids throws from hasAt and valuesAt', () => {
+  it('an id strictly between two minted ids throws from hasAt and valuesAt', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
@@ -221,7 +221,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     expect(() => set.valuesAt(between)).toThrow(/was never returned by snapshot/)
   })
 
-  it('covers AE4: a negative id throws', () => {
+  it('a negative id throws', () => {
     const set = snapshotSet<string>()
     set.snapshot()
 
@@ -229,7 +229,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     expect(() => set.valuesAt(-1)).toThrow(/was never returned by snapshot/)
   })
 
-  it('covers AE4: a non-integer id throws', () => {
+  it('a non-integer id throws', () => {
     const set = snapshotSet<string>()
     set.snapshot()
 
@@ -237,7 +237,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     expect(() => set.valuesAt(0.5)).toThrow(/was never returned by snapshot/)
   })
 
-  it('covers AE4: an id above the current version throws', () => {
+  it('an id above the current version throws', () => {
     const set = snapshotSet<string>()
     const s1 = set.snapshot()
 

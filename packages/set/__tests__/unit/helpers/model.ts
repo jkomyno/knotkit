@@ -6,7 +6,7 @@
  * make it an oracle for current-state membership: obviously correct by
  * inspection, which is the only property an oracle needs.
  *
- * `Set` does not preserve first-registration order on re-insertion (KTD-4), so
+ * `Set` does not preserve first-registration order on re-insertion, so
  * this model additionally tracks insertion order itself for iteration-order
  * checks; a value keeps its original position even after being removed and
  * re-added.

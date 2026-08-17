@@ -7,7 +7,7 @@ const isString = (value: unknown): value is string => typeof value === 'string'
 const domain = ['a', 'b', 'c', 'd', 'z']
 
 describe('round trip', () => {
-  it('covers AE5: a set with several snapshots and a removed-then-re-added value round-trips every minted id', () => {
+  it('round-trips every minted id for a set with several snapshots and a removed-then-re-added value', () => {
     const set = snapshotSet<string>()
     const ids: number[] = []
 
@@ -295,7 +295,7 @@ describe('deserialize validation', () => {
   it('rejects a history whose first toggle version is not increasing across registry index', () => {
     // Individually each value's own history is strictly increasing and within
     // version, but 'c' (index 2) starts before 'b' (index 1) -- the cross-value
-    // invariant registeredCountAtOrBefore's binary search depends on (KTD-4).
+    // invariant registeredCountAtOrBefore's binary search depends on.
     expect(() =>
       deserialize({
         kind: 'version-chain',
