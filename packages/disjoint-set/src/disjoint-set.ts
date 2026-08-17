@@ -1,0 +1,232 @@
+/*
+ * Storage layout, drawn for two sets over five elements, {a, b, c} and {d, e},
+ * where the letters are the elements and the numbers are the indices the
+ * registry assigned them.
+ *
+ *   The forest, in which every root is its own parent:
+ *
+ *       0 (a)        3 (d)
+ *       /   \            \
+ *    1 (b)  2 (c)        4 (e)
+ *
+ *   One heap object per element, reached through a pointer held in `nodes`:
+ *
+ *     nodes[0] -> { parent: 0, rank: 1 }
+ *     nodes[1] -> { parent: 0, rank: 0 }
+ *     nodes[2] -> { parent: 0, rank: 0 }
+ *     nodes[3] -> { parent: 3, rank: 1 }
+ *     nodes[4] -> { parent: 3, rank: 0 }
+ *
+ * Reading a parent follows that pointer, so walking up a tree hops around the
+ * heap. See `disjoint-set-soa.ts` for the same forest in two typed arrays.
+ */
+
+import { createElementRegistry, groupByRepresentative } from './internal/element-registry'
+
+/**
+ * A collection of elements partitioned into disjoint sets, also known as
+ * union-find.
+ *
+ * Every element belongs to exactly one set, and each set is identified by one
+ * of its members, its representative. Two elements are connected when they
+ * resolve to the same representative. Which member acts as the representative
+ * is an implementation detail. It can change after any `unite` call, so treat
+ * it as a comparable token rather than a stable identity.
+ *
+ * Elements are compared with `SameValueZero`, the same equality that `Map` and
+ * `Set` use. `NaN` equals itself, and `0` equals `-0`.
+ *
+ * All implementations mutate in place. Complexities below are stated for `n`
+ * elements. `alpha` is the inverse Ackermann function, which stays below 5 for
+ * every practical input size, so the amortized bounds are constant in practice.
+ */
+export interface DisjointSet<T> {
+  /** Stable identifier for the implementation's storage layout. */
+  readonly kind: DisjointSetKind
+  /** Number of elements across all sets. O(1). */
+  readonly size: number
+  /** Number of disjoint sets. O(1). */
+  readonly setCount: number
+  /** Return `true` when the element belongs to the disjoint set. O(1) average. */
+  has(element: T): boolean
+  /**
+   * Add an element as its own singleton set. O(1) amortized.
+   *
+   * An implementation may restrict its element domain. In particular,
+   * `indexedDisjointSet` accepts only the next dense integer index.
+   *
+   * @throws {Error} When the element is already present or outside the
+   * implementation's supported domain.
+   */
+  add(element: T): void
+  /**
+   * Merge the sets containing `x` and `y`. O(alpha(n)) amortized.
+   *
+   * @returns `true` when two distinct sets were merged, `false` when both
+   * elements already belonged to the same set.
+   * @throws {Error} When either element is absent.
+   */
+  unite(x: T, y: T): boolean
+  /**
+   * Return `true` when `x` and `y` belong to the same set. O(alpha(n))
+   * amortized.
+   *
+   * @throws {Error} When either element is absent.
+   */
+  areConnected(x: T, y: T): boolean
+  /**
+   * Return the representative of the set containing the element. O(alpha(n))
+   * amortized.
+   *
+   * @throws {Error} When the element is absent.
+   */
+  find(element: T): T
+  /**
+   * Iterate over every element in insertion order. O(1) per step, O(n) total.
+   *
+   * The iterator covers the elements present when the call was made, so adding
+   * elements while iterating does not extend the walk.
+   */
+  elements(): IterableIterator<T>
+  /**
+   * Collect every set into a `Map` keyed by representative. Members appear in
+   * insertion order. O(n * alpha(n)) time and O(n) space. The result is a copy
+   * and does not track later mutations.
+   */
+  getSets(): Map<T, T[]>
+}
+
+/** Storage layouts provided by this package. */
+export type DisjointSetKind = 'indexed' | 'object' | 'soa'
+
+/**
+ * Create a {@link DisjointSet} from an optional iterable of elements, each
+ * starting in its own singleton set.
+ */
+export type DisjointSetFactory = <T>(elements?: Iterable<T>) => DisjointSet<T>
+
+/** Parent pointer and rank of a single node, stored as one object per element. */
+interface Node {
+  parent: number
+  rank: number
+}
+
+/**
+ * Create a {@link DisjointSet} backed by one `{ parent, rank }` object per
+ * element, optionally pre-populated with elements that each start in their own
+ * singleton set.
+ *
+ * Merges follow union by rank. The shorter tree is attached under the taller
+ * one, so tree height grows only when two trees of equal rank meet. Lookups
+ * follow path halving, a single-pass compression that repoints every node it
+ * visits to its grandparent and then continues from that grandparent. Together
+ * they bound each operation at O(alpha(n)) amortized time.
+ *
+ * Prefer {@link indexedDisjointSet} when elements are the dense integer range
+ * `0..size - 1`, or {@link disjointSetSoA} for large generic element counts.
+ *
+ * @param elements - Elements to insert, each in its own singleton set.
+ * @throws {Error} When `elements` yields the same element twice.
+ */
+export function disjointSet<T>(elements?: Iterable<T>): DisjointSet<T> {
+  const registry = createElementRegistry<T>()
+  const nodes: Node[] = []
+  let setCount = 0
+
+  function addNode(element: T): void {
+    const index = registry.register(element)
+    nodes.push({ parent: index, rank: 0 })
+    setCount += 1
+  }
+
+  /**
+   * Resolve an index to the index of its representative, halving the path it
+   * walks along the way.
+   */
+  function findIndex(index: number): number {
+    let node = nodes[index]
+    let parent = node.parent
+
+    while (index !== parent) {
+      const grandparent = nodes[parent].parent
+      node.parent = grandparent
+      index = grandparent
+      node = nodes[index]
+      parent = node.parent
+    }
+
+    return index
+  }
+
+  if (elements !== undefined) {
+    for (const element of elements) {
+      addNode(element)
+    }
+  }
+
+  return {
+    kind: 'object',
+
+    get size(): number {
+      return registry.size
+    },
+
+    get setCount(): number {
+      return setCount
+    },
+
+    has(element: T): boolean {
+      return registry.has(element)
+    },
+
+    add(element: T): void {
+      addNode(element)
+    },
+
+    unite(x: T, y: T): boolean {
+      const rootX = findIndex(registry.indexOf(x))
+      const rootY = findIndex(registry.indexOf(y))
+
+      if (rootX === rootY) {
+        return false
+      }
+
+      const nodeX = nodes[rootX]
+      const nodeY = nodes[rootY]
+      const rankX = nodeX.rank
+      const rankY = nodeY.rank
+
+      // Union by rank: the shorter tree hangs under the taller one.
+      if (rankX < rankY) {
+        nodeX.parent = rootY
+      } else {
+        nodeY.parent = rootX
+
+        // Equal ranks are the only case where the merged tree gains a level.
+        if (rankX === rankY) {
+          nodeX.rank = rankX + 1
+        }
+      }
+
+      setCount -= 1
+
+      return true
+    },
+
+    areConnected(x: T, y: T): boolean {
+      return findIndex(registry.indexOf(x)) === findIndex(registry.indexOf(y))
+    },
+
+    find(element: T): T {
+      return registry.elementAt(findIndex(registry.indexOf(element)))
+    },
+
+    elements(): IterableIterator<T> {
+      return registry.elements()
+    },
+
+    getSets(): Map<T, T[]> {
+      return groupByRepresentative(registry, findIndex)
+    },
+  }
+}

@@ -3,6 +3,9 @@
   "files": [],
   "references": [
     {
+      "path": "packages/disjoint-set"
+    },
+    {
       "path": "packages/prng"
     }
   ]
