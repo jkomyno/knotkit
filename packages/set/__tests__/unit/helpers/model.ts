@@ -11,8 +11,11 @@
  * checks; a value keeps its original position even after being removed and
  * re-added.
  *
- * U3 extends this model with a full copy per `snapshot()` call, once
- * `snapshotSet` grows a snapshot API.
+ * `snapshot()` records a full copy of `present` plus the registration order
+ * frozen at that moment, keyed by the model's own independent id counter.
+ * Properties call `set.snapshot()` and `model.snapshot()` in lockstep and
+ * compare the two ids' *answers*, not the id values themselves, so the model
+ * does not need to mint the same numbers `snapshotSet` does.
  */
 export interface ReferenceSnapshotSet<T> {
   /** Number of values currently present. */
@@ -33,6 +36,23 @@ export interface ReferenceSnapshotSet<T> {
   remove(value: T): boolean
   /** Values present, in first-registration order. */
   values(): T[]
+  /**
+   * Record a full copy of the current state, keyed by a model-local id.
+   *
+   * @returns the model-local id recorded for this call.
+   */
+  snapshot(): number
+  /**
+   * Return `true` when the value was present at the recorded snapshot.
+   *
+   * @throws {Error} When `id` was never returned by `snapshot()`.
+   */
+  hasAt(id: number, value: T): boolean
+  /** Values present at the recorded snapshot, in first-registration order.
+   *
+   * @throws {Error} When `id` was never returned by `snapshot()`.
+   */
+  valuesAt(id: number): T[]
 }
 
 /** Create a {@link ReferenceSnapshotSet}, optionally pre-populated. */
@@ -40,6 +60,8 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
   const present = new Set<T>()
   const registrationOrder: T[] = []
   const registered = new Set<T>()
+  const snapshots = new Map<number, { present: Set<T>; registrationOrder: T[] }>()
+  let nextSnapshotId = 0
 
   const add = (value: T): boolean => {
     if (!registered.has(value)) {
@@ -58,6 +80,16 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
 
   const remove = (value: T): boolean => {
     return present.delete(value)
+  }
+
+  const getSnapshot = (id: number): { present: Set<T>; registrationOrder: T[] } => {
+    const snapshot = snapshots.get(id)
+
+    if (snapshot === undefined) {
+      throw new Error(`Model snapshot id ${id} was never returned by snapshot()`)
+    }
+
+    return snapshot
   }
 
   if (values !== undefined) {
@@ -80,6 +112,24 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
 
     values(): T[] {
       return registrationOrder.filter((value) => present.has(value))
+    },
+
+    snapshot(): number {
+      const id = nextSnapshotId
+      nextSnapshotId += 1
+      snapshots.set(id, { present: new Set(present), registrationOrder: [...registrationOrder] })
+
+      return id
+    },
+
+    hasAt(id: number, value: T): boolean {
+      return getSnapshot(id).present.has(value)
+    },
+
+    valuesAt(id: number): T[] {
+      const snapshot = getSnapshot(id)
+
+      return snapshot.registrationOrder.filter((value) => snapshot.present.has(value))
     },
   }
 }

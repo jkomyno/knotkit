@@ -151,3 +151,157 @@ describe('kind', () => {
     expect(snapshotSet().kind).toBe('version-chain')
   })
 })
+
+describe('snapshot / hasAt / valuesAt', () => {
+  it('covers AE1: a snapshot survives a later removal', () => {
+    const set = snapshotSet<string>()
+
+    set.add('a')
+    const s1 = set.snapshot()
+    set.remove('a')
+
+    expect(set.has('a')).toBe(false)
+    expect(set.hasAt(s1, 'a')).toBe(true)
+  })
+
+  it('covers AE2: snapshots either side of a no-op add yield the same values', () => {
+    const set = snapshotSet<string>()
+
+    set.add('a')
+    const s1 = set.snapshot()
+    set.add('a')
+    const s2 = set.snapshot()
+
+    expect([...set.valuesAt(s1)]).toEqual([...set.valuesAt(s2)])
+  })
+
+  it('covers AE3: a re-added value resolves per snapshot', () => {
+    const set = snapshotSet<string>()
+
+    set.add('a')
+    const s1 = set.snapshot()
+    set.remove('a')
+    const s2 = set.snapshot()
+    set.add('a')
+    const s3 = set.snapshot()
+
+    expect(set.hasAt(s1, 'a')).toBe(true)
+    expect(set.hasAt(s2, 'a')).toBe(false)
+    expect(set.hasAt(s3, 'a')).toBe(true)
+  })
+
+  it('covers AE4: an id strictly between two minted ids throws from hasAt and valuesAt', () => {
+    const set = snapshotSet<string>()
+
+    set.add('a')
+    const s1 = set.snapshot() // 2
+    set.add('b')
+    set.add('c')
+    set.add('d')
+    set.add('e')
+    const s2 = set.snapshot() // 7
+
+    expect(s1).toBeLessThan(s2)
+
+    const between = s1 + 1
+
+    expect(between).toBeLessThan(s2)
+    expect(() => set.hasAt(between, 'a')).toThrow(/was never returned by snapshot/)
+    expect(() => set.valuesAt(between)).toThrow(/was never returned by snapshot/)
+  })
+
+  it('covers AE4: a negative id throws', () => {
+    const set = snapshotSet<string>()
+    set.snapshot()
+
+    expect(() => set.hasAt(-1, 'a')).toThrow(/was never returned by snapshot/)
+    expect(() => set.valuesAt(-1)).toThrow(/was never returned by snapshot/)
+  })
+
+  it('covers AE4: a non-integer id throws', () => {
+    const set = snapshotSet<string>()
+    set.snapshot()
+
+    expect(() => set.hasAt(0.5, 'a')).toThrow(/was never returned by snapshot/)
+    expect(() => set.valuesAt(0.5)).toThrow(/was never returned by snapshot/)
+  })
+
+  it('covers AE4: an id above the current version throws', () => {
+    const set = snapshotSet<string>()
+    const s1 = set.snapshot()
+
+    expect(() => set.hasAt(s1 + 100, 'a')).toThrow(/was never returned by snapshot/)
+    expect(() => set.valuesAt(s1 + 100)).toThrow(/was never returned by snapshot/)
+  })
+
+  it('returns different ids for consecutive snapshots with no intervening mutation, agreeing on every value', () => {
+    const set = snapshotSet<string>()
+
+    set.add('a')
+    set.add('b')
+    const s1 = set.snapshot()
+    const s2 = set.snapshot()
+
+    expect(s1).not.toBe(s2)
+    expect(set.hasAt(s1, 'a')).toBe(set.hasAt(s2, 'a'))
+    expect(set.hasAt(s1, 'b')).toBe(set.hasAt(s2, 'b'))
+    expect([...set.valuesAt(s1)]).toEqual([...set.valuesAt(s2)])
+  })
+
+  it('reports no values and no membership for a snapshot of an empty set', () => {
+    const set = snapshotSet<string>()
+    const s1 = set.snapshot()
+
+    expect([...set.valuesAt(s1)]).toEqual([])
+    expect(set.hasAt(s1, 'a')).toBe(false)
+  })
+
+  it('reports false for a value first added after the snapshot was minted', () => {
+    const set = snapshotSet<string>()
+    const s1 = set.snapshot()
+    set.add('a')
+
+    expect(set.hasAt(s1, 'a')).toBe(false)
+  })
+
+  it('yields values in first-registration order, excluding late registrations and early removals', () => {
+    const set = snapshotSet<string>()
+
+    set.add('a')
+    set.add('b')
+    set.remove('b')
+    set.add('c')
+    const s1 = set.snapshot()
+    set.add('d')
+
+    expect([...set.valuesAt(s1)]).toEqual(['a', 'c'])
+  })
+
+  it('includes a value registered immediately before the snapshot and excludes one registered immediately after', () => {
+    const set = snapshotSet<string>()
+
+    set.add('before')
+    const s1 = set.snapshot()
+    set.add('after')
+
+    expect([...set.valuesAt(s1)]).toEqual(['before'])
+  })
+
+  it('is unaffected by mutations performed during iteration', () => {
+    const set = snapshotSet<string>()
+
+    set.add('a')
+    set.add('b')
+    const s1 = set.snapshot()
+
+    const seen: string[] = []
+
+    for (const value of set.valuesAt(s1)) {
+      seen.push(value)
+      set.add(`${value}-extra`)
+      set.remove(value)
+    }
+
+    expect(seen).toEqual(['a', 'b'])
+  })
+})
