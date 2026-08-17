@@ -123,9 +123,6 @@ export interface SnapshotSet<T> {
 /** Storage layouts provided by this package. Only `'version-chain'` ships today; see KTD-5 in the plan. */
 export type SnapshotSetKind = 'version-chain'
 
-/** Create a {@link SnapshotSet} from an optional iterable of values. */
-export type SnapshotSetFactory = <T>(values?: Iterable<T>) => SnapshotSet<T>
-
 /**
  * Yield the values present among the first `bound` registry indices. Taking
  * `bound` as an argument freezes it when the generator is created rather than
@@ -145,18 +142,21 @@ function* presentValues<T>(
 }
 
 /**
- * Count the entries of a strictly increasing array that are at or below
- * `id`, by binary-searching for `id`'s upper bound (insertion point). O(log
- * entries.length).
+ * Binary-search the upper bound (insertion point) of `id` over a strictly
+ * increasing sequence of `length` keys, read through `keyAt`. O(log length).
+ *
+ * Shared by {@link countAtOrBelow} (keys are one value's toggle versions) and
+ * `registeredCountAtOrBefore` in {@link buildSnapshotSet} (keys are each
+ * value's first toggle version) — the same search over two different arrays.
  */
-function countAtOrBelow(entries: readonly number[], id: number): number {
+function upperBound(length: number, keyAt: (index: number) => number, id: number): number {
   let low = 0
-  let high = entries.length
+  let high = length
 
   while (low < high) {
     const mid = (low + high) >>> 1
 
-    if (entries[mid] <= id) {
+    if (keyAt(mid) <= id) {
       low = mid + 1
     } else {
       high = mid
@@ -164,6 +164,14 @@ function countAtOrBelow(entries: readonly number[], id: number): number {
   }
 
   return low
+}
+
+/**
+ * Count the entries of a strictly increasing array that are at or below
+ * `id`. O(log entries.length).
+ */
+function countAtOrBelow(entries: readonly number[], id: number): number {
+  return upperBound(entries.length, (index) => entries[index], id)
 }
 
 /**
@@ -332,20 +340,7 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
    * cutoff beyond which no value can possibly be present at `id`.
    */
   function registeredCountAtOrBefore(id: number): number {
-    let low = 0
-    let high = registry.size
-
-    while (low < high) {
-      const mid = (low + high) >>> 1
-
-      if (history[mid][0] <= id) {
-        low = mid + 1
-      } else {
-        high = mid
-      }
-    }
-
-    return low
+    return upperBound(registry.size, (index) => history[index][0], id)
   }
 
   function valuesAt(id: number): IterableIterator<T> {

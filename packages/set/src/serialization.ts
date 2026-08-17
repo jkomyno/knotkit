@@ -61,9 +61,11 @@ export function serialize<T>(set: SnapshotSet<T>): SerializedSnapshotSet<T> {
   const state = getInternalState(set)
   const values = [...state.registry.values()]
   const history = state.history.map((entries) => [...entries])
-  // `toSorted` needs ES2023; this package targets ES2022, so sort a copy instead.
-  // oxlint-disable-next-line unicorn/no-array-sort
-  const snapshots = [...state.mintedIds].sort((a, b) => a - b)
+  // `mintedIds` is always populated in ascending order — by `snapshot()`,
+  // which only ever inserts a strictly larger version, and by `restore`
+  // below, which sorts once at deserialize time — so `Set` insertion order
+  // (which `[...state.mintedIds]` reflects) is already ascending here.
+  const snapshots = [...state.mintedIds]
 
   return {
     kind: set.kind,
@@ -177,11 +179,16 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
   }
 
   const history = serialized.history.map((entries) => [...entries])
-  const mintedIds = new Set(serialized.snapshots)
+  // Sorted once here, rather than on every later `serialize()` call, so a
+  // hand-crafted out-of-order `snapshots` payload can't leave `mintedIds`
+  // insertion order (and therefore future `serialize()` output) unsorted.
+  // `toSorted` needs ES2023; this package targets ES2022, so sort a copy instead.
+  // oxlint-disable-next-line unicorn/no-array-sort
+  const mintedIds = new Set([...serialized.snapshots].sort((a, b) => a - b))
   // Recomputed from history parity rather than trusted from the payload, so a
   // corrupted or malicious payload cannot assert a cardinality its own toggle
   // history contradicts.
-  const size = history.filter((entries) => entries.length % 2 === 1).length
+  const size = history.reduce((count, entries) => count + (entries.length % 2), 0)
 
   const state: InternalState<T> = {
     registry,
