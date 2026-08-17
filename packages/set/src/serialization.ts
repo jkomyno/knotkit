@@ -182,9 +182,7 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
   // Sorted once here, rather than on every later `serialize()` call, so a
   // hand-crafted out-of-order `snapshots` payload can't leave `mintedIds`
   // insertion order (and therefore future `serialize()` output) unsorted.
-  // `toSorted` needs ES2023; this package targets ES2022, so sort a copy instead.
-  // oxlint-disable-next-line unicorn/no-array-sort
-  const mintedIds = new Set([...serialized.snapshots].sort((a, b) => a - b))
+  const mintedIds = new Set(serialized.snapshots.toSorted((a, b) => a - b))
   // Recomputed from history parity rather than trusted from the payload, so a
   // corrupted or malicious payload cannot assert a cardinality its own toggle
   // history contradicts.

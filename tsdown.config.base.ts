@@ -18,7 +18,7 @@ export const baseConfig = {
   clean: true,
   sourcemap: true,
   minify: false,
-  target: 'es2022',
+  target: 'es2023',
 
   onSuccess() {
     console.info('Build succeeded!')
