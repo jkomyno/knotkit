@@ -8,7 +8,7 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 
 ## Modules
 
-- [`@knotkit/disjoint-set`](./packages/disjoint-set) tracks which elements belong to the same set as connections arrive, with union by rank and path halving, in an object layout and a typed-array layout.
+- [`@knotkit/disjoint-set`](./packages/disjoint-set) tracks which elements belong to the same set, with a dense numeric implementation and generic object or typed-array layouts.
 - [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation for reproducible simulations, procedural content, and deterministic tests.
 
 ## Development

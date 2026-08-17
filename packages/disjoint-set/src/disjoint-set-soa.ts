@@ -34,11 +34,12 @@ const INITIAL_CAPACITY = 16
  * halving, and the observable behavior is identical. Only the memory layout
  * differs, with two consequences at scale:
  *
- * - **Memory.** A `{ parent, rank }` object plus its slot in the backing array
+ * - **Node memory.** A `{ parent, rank }` object plus its slot in the backing array
  *   measures 48 bytes per element on Node.js 24 (arm64), once the object
  *   header, the hidden-class pointer, and alignment are counted. The typed
  *   arrays cost exactly 5 bytes per element, so node storage shrinks by about
- *   9x. At a million elements that is 5 MB instead of 48 MB.
+ *   9x. Both generic layouts additionally keep the same element registry. Use
+ *   {@link indexedDisjointSet} to remove that registry for dense integer IDs.
  * - **Locality.** Parent pointers sit in one contiguous buffer, so the pointer
  *   chase inside `find` walks cache lines instead of scattered heap objects,
  *   and each read compiles to an indexed load rather than a property lookup.
@@ -103,6 +104,8 @@ export function disjointSetSoA<T>(elements?: Iterable<T>): DisjointSet<T> {
   }
 
   return {
+    kind: 'soa',
+
     get size(): number {
       return registry.size
     },

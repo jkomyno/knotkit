@@ -258,16 +258,27 @@ describe('cross-implementation equivalence', () => {
     )
   })
 
-  test.prop([elementsArb, requestsArb])('serializes either implementation identically', (elements, requests) => {
-    const objectSet = disjointSet(elements)
-    const soaSet = disjointSetSoA(elements)
-    const unions = resolveUnions(elements, requests)
+  test.prop([elementsArb, requestsArb])(
+    'serializes either implementation with identical partition data',
+    (elements, requests) => {
+      const objectSet = disjointSet(elements)
+      const soaSet = disjointSetSoA(elements)
+      const unions = resolveUnions(elements, requests)
 
-    applyUnions(objectSet, unions)
-    applyUnions(soaSet, unions)
+      applyUnions(objectSet, unions)
+      applyUnions(soaSet, unions)
 
-    return JSON.stringify(serialize(objectSet)) === JSON.stringify(serialize(soaSet))
-  })
+      const objectSerialized = serialize(objectSet)
+      const soaSerialized = serialize(soaSet)
+
+      return (
+        objectSerialized.kind === 'object' &&
+        soaSerialized.kind === 'soa' &&
+        JSON.stringify(objectSerialized.elements) === JSON.stringify(soaSerialized.elements) &&
+        JSON.stringify(objectSerialized.labels) === JSON.stringify(soaSerialized.labels)
+      )
+    },
+  )
 
   test.prop([elementsArb, requestsArb])(
     'restores one serialized value into either implementation',

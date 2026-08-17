@@ -1,5 +1,6 @@
-export type { DisjointSet, DisjointSetFactory } from './disjoint-set'
+export type { DisjointSet, DisjointSetFactory, DisjointSetKind } from './disjoint-set'
 export { disjointSet } from './disjoint-set'
 export { disjointSetSoA } from './disjoint-set-soa'
-export type { SerializedDisjointSet } from './serialization'
+export { indexedDisjointSet } from './indexed-disjoint-set'
+export type { DeserializeOptions, SerializedDisjointSet } from './serialization'
 export { deserialize, serialize } from './serialization'

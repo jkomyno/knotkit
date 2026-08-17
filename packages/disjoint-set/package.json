@@ -2,7 +2,7 @@
   "private": false,
   "name": "@knotkit/disjoint-set",
   "version": "0.1.0",
-  "description": "Disjoint set (union-find) with union by rank and path halving, in object and typed-array layouts",
+  "description": "Disjoint set (union-find) for dense integer indices or arbitrary values",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",

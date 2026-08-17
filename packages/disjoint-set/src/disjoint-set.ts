@@ -41,6 +41,8 @@ import { createElementRegistry, groupByRepresentative } from './internal/element
  * every practical input size, so the amortized bounds are constant in practice.
  */
 export interface DisjointSet<T> {
+  /** Stable identifier for the implementation's storage layout. */
+  readonly kind: DisjointSetKind
   /** Number of elements across all sets. O(1). */
   readonly size: number
   /** Number of disjoint sets. O(1). */
@@ -50,7 +52,11 @@ export interface DisjointSet<T> {
   /**
    * Add an element as its own singleton set. O(1) amortized.
    *
-   * @throws {Error} When the element is already present.
+   * An implementation may restrict its element domain. In particular,
+   * `indexedDisjointSet` accepts only the next dense integer index.
+   *
+   * @throws {Error} When the element is already present or outside the
+   * implementation's supported domain.
    */
   add(element: T): void
   /**
@@ -90,6 +96,9 @@ export interface DisjointSet<T> {
   getSets(): Map<T, T[]>
 }
 
+/** Storage layouts provided by this package. */
+export type DisjointSetKind = 'indexed' | 'object' | 'soa'
+
 /**
  * Create a {@link DisjointSet} from an optional iterable of elements, each
  * starting in its own singleton set.
@@ -113,8 +122,8 @@ interface Node {
  * visits to its grandparent and then continues from that grandparent. Together
  * they bound each operation at O(alpha(n)) amortized time.
  *
- * Prefer {@link disjointSetSoA} for large element counts, where its typed-array
- * layout uses an order of magnitude less memory.
+ * Prefer {@link indexedDisjointSet} when elements are the dense integer range
+ * `0..size - 1`, or {@link disjointSetSoA} for large generic element counts.
  *
  * @param elements - Elements to insert, each in its own singleton set.
  * @throws {Error} When `elements` yields the same element twice.
@@ -156,6 +165,8 @@ export function disjointSet<T>(elements?: Iterable<T>): DisjointSet<T> {
   }
 
   return {
+    kind: 'object',
+
     get size(): number {
       return registry.size
     },

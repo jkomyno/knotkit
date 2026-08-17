@@ -1,5 +1,5 @@
 import { bench, describe } from 'vitest'
-import { disjointSet, disjointSetSoA } from 'src'
+import { disjointSet, disjointSetSoA, indexedDisjointSet } from 'src'
 
 /**
  * Scratch slot that every timed body writes a checksum into, so the optimiser
@@ -139,8 +139,10 @@ for (const { size, options } of CONFIGS) {
   const elements = range(size)
   const halfSize = size >>> 1
 
-  // Construction only: registering `size` elements, each in its own singleton
-  // set. Reading `size` back keeps the structure observable.
+  // Construction only: creating `size` singleton sets. The generic
+  // implementations register every element, while the indexed implementation
+  // initializes its parent array directly. Reading `size` back keeps the
+  // structure observable.
   describe(`construct (N = ${label})`, () => {
     bench(
       'disjointSet',
@@ -154,6 +156,14 @@ for (const { size, options } of CONFIGS) {
       'disjointSetSoA',
       () => {
         benchmarkSink[0] = disjointSetSoA(elements).size
+      },
+      options,
+    )
+
+    bench(
+      'indexedDisjointSet',
+      () => {
+        benchmarkSink[0] = indexedDisjointSet(size).size
       },
       options,
     )
@@ -195,6 +205,23 @@ for (const { size, options } of CONFIGS) {
       'disjointSetSoA',
       () => {
         const structure = disjointSetSoA(elements)
+        let merged = 0
+
+        for (let index = 0; index < size - 1; index += 1) {
+          if (structure.unite(index, index + 1)) {
+            merged += 1
+          }
+        }
+
+        benchmarkSink[0] = merged
+      },
+      options,
+    )
+
+    bench(
+      'indexedDisjointSet',
+      () => {
+        const structure = indexedDisjointSet(size)
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -265,6 +292,23 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
+      'indexedDisjointSet',
+      () => {
+        const structure = indexedDisjointSet(size)
+        let merged = 0
+
+        for (let index = 0; index < size; index += 1) {
+          if (structure.unite(index, scatteredPartner(index, size))) {
+            merged += 1
+          }
+        }
+
+        benchmarkSink[0] = merged
+      },
+      options,
+    )
+
+    bench(
       'naive Map<T, Set<T>>',
       () => {
         const structure = naiveDisjointSet(elements)
@@ -315,6 +359,28 @@ for (const { size, options } of CONFIGS) {
       'disjointSetSoA',
       () => {
         const structure = disjointSetSoA(elements)
+
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
+        }
+
+        let checksum = 0
+
+        for (let index = 0; index < size; index += 1) {
+          checksum += structure.find(index)
+        }
+
+        benchmarkSink[0] = checksum
+      },
+      options,
+    )
+
+    bench(
+      'indexedDisjointSet',
+      () => {
+        const structure = indexedDisjointSet(size)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -409,6 +475,30 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
+      'indexedDisjointSet',
+      () => {
+        const structure = indexedDisjointSet(size)
+
+        for (let stride = 1; stride < size; stride *= 2) {
+          for (let index = 0; index + stride < size; index += stride * 2) {
+            structure.unite(index, index + stride)
+          }
+        }
+
+        let connected = 0
+
+        for (let index = 0; index < size; index += 1) {
+          if (structure.areConnected(index, (index + halfSize) % size)) {
+            connected += 1
+          }
+        }
+
+        benchmarkSink[0] = connected
+      },
+      options,
+    )
+
+    bench(
       'naive Map<T, Set<T>>',
       () => {
         const structure = naiveDisjointSet(elements)
@@ -457,6 +547,22 @@ for (const { size, options } of CONFIGS) {
       'disjointSetSoA',
       () => {
         const structure = disjointSetSoA(elements)
+
+        for (let index = 0; index < size - 1; index += 1) {
+          if (!isChainBreak(index)) {
+            structure.unite(index, index + 1)
+          }
+        }
+
+        benchmarkSink[0] = structure.getSets().size
+      },
+      options,
+    )
+
+    bench(
+      'indexedDisjointSet',
+      () => {
+        const structure = indexedDisjointSet(size)
 
         for (let index = 0; index < size - 1; index += 1) {
           if (!isChainBreak(index)) {
