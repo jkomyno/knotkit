@@ -1,5 +1,5 @@
-import { type SnapshotSet, deserialize, serialize, snapshotSet } from 'src'
-import { throughJson } from './helpers/harness'
+import { type SnapshotSet, SnapshotSetParseError, deserialize, serialize, snapshotSet } from 'src'
+import { captureError, throughJson } from './helpers/harness'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 
@@ -305,5 +305,13 @@ describe('deserialize validation', () => {
         version: 3,
       }),
     ).toThrow(/not greater than the previous value's first toggle version/)
+  })
+
+  it('rejects a malformed payload with a SnapshotSetParseError carrying a machine-readable code', () => {
+    const error = captureError(() => deserialize({ kind: 'hamt', values: [], history: [], snapshots: [], version: 0 }))
+
+    expect(error).toBeInstanceOf(SnapshotSetParseError)
+    expect((error as SnapshotSetParseError)._tag).toBe('ParseError')
+    expect((error as SnapshotSetParseError).code).toBe('UNKNOWN_KIND')
   })
 })

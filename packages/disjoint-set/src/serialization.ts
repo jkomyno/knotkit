@@ -1,6 +1,7 @@
 import type { DisjointSet, DisjointSetFactory, DisjointSetKind } from './disjoint-set'
 import { disjointSet } from './disjoint-set'
 import { disjointSetSoA } from './disjoint-set-soa'
+import { DisjointSetParseError } from './errors'
 import { indexedDisjointSet } from './indexed-disjoint-set'
 
 /**
@@ -70,27 +71,27 @@ function factoryForKind(kind: Exclude<DisjointSetKind, 'indexed'>): DisjointSetF
     case 'soa':
       return disjointSetSoA
     default:
-      throw new Error(`Unknown disjoint-set kind: ${String(kind)}`)
+      throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${String(kind)}`)
   }
 }
 
 function validateSerialized(value: unknown): asserts value is SerializedDisjointSet<unknown> {
   if (typeof value !== 'object' || value === null) {
-    throw new Error('A serialized disjoint set must be an object')
+    throw new DisjointSetParseError('INVALID_SHAPE', 'A serialized disjoint set must be an object')
   }
 
   const candidate = value as Record<string, unknown>
 
   if (candidate.kind !== 'indexed' && candidate.kind !== 'object' && candidate.kind !== 'soa') {
-    throw new Error(`Unknown disjoint-set kind: ${String(candidate.kind)}`)
+    throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${String(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.elements)) {
-    throw new Error('A serialized disjoint set must carry an elements array')
+    throw new DisjointSetParseError('MISSING_ELEMENTS', 'A serialized disjoint set must carry an elements array')
   }
 
   if (!Array.isArray(candidate.labels) || !candidate.labels.every((label) => typeof label === 'number')) {
-    throw new Error('A serialized disjoint set must carry a numeric labels array')
+    throw new DisjointSetParseError('INVALID_LABELS', 'A serialized disjoint set must carry a numeric labels array')
   }
 }
 
@@ -98,7 +99,8 @@ function validateIndexedElements(elements: readonly unknown[]): asserts elements
   const invalidIndex = elements.findIndex((element, index) => element !== index)
 
   if (invalidIndex !== -1) {
-    throw new Error(
+    throw new DisjointSetParseError(
+      'INVALID_INDEXED_ELEMENT',
       `An indexed disjoint set must contain the dense range 0..size - 1; invalid element at index ${invalidIndex}`,
     )
   }
@@ -111,7 +113,7 @@ function validateElements<T>(
   const invalidIndex = elements.findIndex((element) => !isElement(element))
 
   if (invalidIndex !== -1) {
-    throw new Error(`Serialized element at index ${invalidIndex} failed validation`)
+    throw new DisjointSetParseError('INVALID_ELEMENT', `Serialized element at index ${invalidIndex} failed validation`)
   }
 }
 
@@ -119,7 +121,8 @@ function restore<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFa
   const { kind, elements, labels } = serialized
 
   if (elements.length !== labels.length) {
-    throw new Error(
+    throw new DisjointSetParseError(
+      'ELEMENTS_LABELS_LENGTH_MISMATCH',
       `A serialized disjoint set must carry one label per element, but element count ${elements.length} and label count ${labels.length} differ`,
     )
   }
@@ -170,8 +173,10 @@ function restore<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFa
  * decoded as `unknown`.
  * @param createOrOptions - An implementation override for statically typed
  * input, or runtime decoding options for untyped input.
- * @throws {Error} When the serialized shape or an element is invalid, the two
- * arrays have different lengths, or an element occurs twice.
+ * @throws {DisjointSetParseError} When the serialized shape or an element is
+ * invalid, or the two arrays have different lengths. Distinguish causes with
+ * `error.code`, one of {@link DisjointSetErrorCode}.
+ * @throws {DisjointSetInvalidInputError} When an element occurs twice.
  */
 export function deserialize<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFactory): DisjointSet<T>
 export function deserialize<T>(serialized: unknown, options: DeserializeOptions<T>): DisjointSet<T>

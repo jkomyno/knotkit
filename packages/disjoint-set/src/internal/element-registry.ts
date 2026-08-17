@@ -1,3 +1,5 @@
+import { DisjointSetInvalidInputError } from '../errors'
+
 /**
  * Two-way mapping between elements and the dense integer indices that the
  * disjoint set implementations store internally.
@@ -17,7 +19,7 @@ export interface ElementRegistry<T> {
   /**
    * Return the index assigned to the element. O(1) average.
    *
-   * @throws {Error} When the element is not registered.
+   * @throws {DisjointSetInvalidInputError} When the element is not registered.
    */
   indexOf(element: T): number
   /** Return the element assigned to the index. O(1). */
@@ -25,7 +27,7 @@ export interface ElementRegistry<T> {
   /**
    * Assign the next free index to the element and return it. O(1) amortized.
    *
-   * @throws {Error} When the element is already registered.
+   * @throws {DisjointSetInvalidInputError} When the element is already registered.
    */
   register(element: T): number
   /**
@@ -65,7 +67,7 @@ export function createElementRegistry<T>(): ElementRegistry<T> {
       const index = indexByElement.get(element)
 
       if (index === undefined) {
-        throw new Error('Element is not part of the disjoint set')
+        throw new DisjointSetInvalidInputError('ELEMENT_NOT_FOUND', 'Element is not part of the disjoint set')
       }
 
       return index
@@ -77,7 +79,10 @@ export function createElementRegistry<T>(): ElementRegistry<T> {
 
     register(element: T): number {
       if (indexByElement.has(element)) {
-        throw new Error('Element is already part of the disjoint set')
+        throw new DisjointSetInvalidInputError(
+          'ELEMENT_ALREADY_REGISTERED',
+          'Element is already part of the disjoint set',
+        )
       }
 
       const index = elements.length

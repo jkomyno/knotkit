@@ -40,6 +40,9 @@
     },
     "./package.json": "./package.json"
   },
+  "dependencies": {
+    "@knotkit/errors": "workspace:*"
+  },
   "scripts": {
     "clean": "rimraf build .turbo",
     "build": "tsdown",

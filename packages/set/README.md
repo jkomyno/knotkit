@@ -109,7 +109,7 @@ const restoredStrings = deserialize(decoded, {
 // SnapshotSet<string>
 ```
 
-`deserialize` rejects a malformed payload with a message naming the specific cause: a non-object payload, an unknown `kind`, a `values`/`history` length mismatch, a history entry that is not strictly increasing, a history or snapshot entry above `version`, or a duplicate value.
+`deserialize` rejects a malformed payload with a `SnapshotSetParseError` naming the specific cause: a non-object payload, an unknown `kind`, a `values`/`history` length mismatch, a history entry that is not strictly increasing, a history or snapshot entry above `version`, or a duplicate value.
 
 | Function                         | Description                                                   | Complexity |
 | -------------------------------- | ------------------------------------------------------------- | ---------- |
@@ -118,6 +118,24 @@ const restoredStrings = deserialize(decoded, {
 | `deserialize(unknown, options?)` | Validates decoded input and optionally narrows the value type | O(k + m)   |
 
 `k` is the number of registered values and `m` is the total number of effective mutations recorded across their histories.
+
+## Errors
+
+`@knotkit/set` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SnapshotSetInvalidInputError` for a caller misusing the live API (a snapshot id `snapshot()` never minted) and `SnapshotSetParseError` for `deserialize` rejecting a malformed payload. Both carry a `code` from `SetErrorCode` and a `_tag` for discriminated matching.
+
+```ts
+import { SnapshotSetInvalidInputError, snapshotSet } from '@knotkit/set'
+
+const set = snapshotSet(['a'])
+
+try {
+  set.hasAt(999, 'a')
+} catch (error) {
+  if (error instanceof SnapshotSetInvalidInputError) {
+    error.code // 'SNAPSHOT_ID_NOT_MINTED'
+  }
+}
+```
 
 **Serialization is faithful, not canonical.** Two structures with identical observable behavior can serialize differently if they took different mutation paths — an `add` followed by a `remove` of the same value between two snapshots leaves two toggle entries behind that a canonicalized form would collapse away. Canonicalizing would mean renumbering versions, which would invalidate ids a caller already holds. This is the opposite trade from `@knotkit/disjoint-set`, whose serialization _is_ canonical: that package exposes no ids, so nothing constrains it to preserve a numbering scheme, and two structures with the same partition always serialize identically.
 

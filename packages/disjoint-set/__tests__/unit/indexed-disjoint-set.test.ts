@@ -1,4 +1,5 @@
-import { type DisjointSet, indexedDisjointSet } from 'src'
+import { type DisjointSet, DisjointSetInvalidInputError, indexedDisjointSet } from 'src'
+import { captureError } from './helpers/harness'
 
 const ABSENT = 'Element is not part of the disjoint set'
 const DUPLICATE = 'Element is already part of the disjoint set'
@@ -23,7 +24,15 @@ describe('indexedDisjointSet', () => {
   })
 
   it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 0x80000000])('rejects invalid size %s', (size) => {
-    expect(() => indexedDisjointSet(size)).toThrow(RangeError)
+    expect(() => indexedDisjointSet(size)).toThrow(DisjointSetInvalidInputError)
+  })
+
+  it('throws a DisjointSetInvalidInputError carrying a machine-readable code', () => {
+    const error = captureError(() => indexedDisjointSet(-1))
+
+    expect(error).toBeInstanceOf(DisjointSetInvalidInputError)
+    expect((error as DisjointSetInvalidInputError)._tag).toBe('InvalidInputError')
+    expect((error as DisjointSetInvalidInputError).code).toBe('SIZE_OUT_OF_RANGE')
   })
 
   it('supports an empty range', () => {

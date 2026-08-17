@@ -52,7 +52,7 @@ const INITIAL_CAPACITY = 16
  * amortized O(1) and leaves at most 2x the needed capacity allocated.
  *
  * @param elements - Elements to insert, each in its own singleton set.
- * @throws {Error} When `elements` yields the same element twice.
+ * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.
  */
 export function disjointSetSoA<T>(elements?: Iterable<T>): DisjointSet<T> {
   const registry = createElementRegistry<T>()

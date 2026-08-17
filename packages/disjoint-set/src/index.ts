@@ -1,6 +1,8 @@
 export type { DisjointSet, DisjointSetFactory, DisjointSetKind } from './disjoint-set'
 export { disjointSet } from './disjoint-set'
 export { disjointSetSoA } from './disjoint-set-soa'
+export type { DisjointSetErrorCode } from './errors'
+export { DISJOINT_SET_ERROR_CODES, DisjointSetInvalidInputError, DisjointSetParseError } from './errors'
 export { indexedDisjointSet } from './indexed-disjoint-set'
 export type { DeserializeOptions, SerializedDisjointSet } from './serialization'
 export { deserialize, serialize } from './serialization'

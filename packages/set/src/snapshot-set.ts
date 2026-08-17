@@ -30,6 +30,7 @@
  * length.
  */
 
+import { SnapshotSetInvalidInputError } from './errors'
 import { type ValueRegistry, createValueRegistry } from './internal/value-registry'
 
 /**
@@ -97,7 +98,7 @@ export interface SnapshotSet<T> {
    * Return `true` when the value was present at the given snapshot.
    * O(log h), where h is the number of times that value has toggled.
    *
-   * @throws {Error} When `id` was never returned by `snapshot()`.
+   * @throws {SnapshotSetInvalidInputError} When `id` was never returned by `snapshot()`.
    */
   hasAt(id: number, value: T): boolean
   /**
@@ -115,7 +116,7 @@ export interface SnapshotSet<T> {
    * The iterator covers the registry prefix that existed when the call was
    * made; mutating the set while iterating does not change the walk.
    *
-   * @throws {Error} When `id` was never returned by `snapshot()`.
+   * @throws {SnapshotSetInvalidInputError} When `id` was never returned by `snapshot()`.
    */
   valuesAt(id: number): IterableIterator<T>
 }
@@ -260,15 +261,18 @@ interface WithInternalState<T> {
  * Read the {@link InternalState} backing a {@link SnapshotSet}. Internal to
  * this package; only `./serialization.ts` calls it.
  *
- * @throws {Error} When `set` was not produced by this module's own factories.
- * Unreachable for any `SnapshotSet<T>` returned by {@link snapshotSet} or
- * {@link restoreSnapshotSet}.
+ * @throws {SnapshotSetInvalidInputError} When `set` was not produced by this
+ * module's own factories. Unreachable for any `SnapshotSet<T>` returned by
+ * {@link snapshotSet} or {@link restoreSnapshotSet}.
  */
 export function getInternalState<T>(set: SnapshotSet<T>): InternalState<T> {
   const state = (set as WithInternalState<T>)[INTERNAL_STATE_KEY]
 
   if (state === undefined) {
-    throw new Error('Internal invariant violated: no internal state registered for this SnapshotSet')
+    throw new SnapshotSetInvalidInputError(
+      'FOREIGN_SNAPSHOT_SET',
+      'No internal state registered for this SnapshotSet: it was not produced by snapshotSet() or restoreSnapshotSet()',
+    )
   }
 
   return state
@@ -341,7 +345,10 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
 
   function assertMinted(id: number): void {
     if (!state.mintedIds.has(id)) {
-      throw new Error(`Snapshot id ${id} was never returned by snapshot()`)
+      throw new SnapshotSetInvalidInputError(
+        'SNAPSHOT_ID_NOT_MINTED',
+        `Snapshot id ${id} was never returned by snapshot()`,
+      )
     }
   }
 

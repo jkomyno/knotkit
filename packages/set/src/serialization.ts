@@ -1,3 +1,4 @@
+import { SnapshotSetParseError } from './errors'
 import { createValueRegistry } from './internal/value-registry'
 import type { InternalState, SnapshotSet, SnapshotSetKind } from './snapshot-set'
 import { getInternalState, restoreSnapshotSet } from './snapshot-set'
@@ -89,35 +90,42 @@ function isSafeNonNegativeInteger(value: unknown): value is number {
 
 function validateSerialized(value: unknown): asserts value is SerializedSnapshotSet<unknown> {
   if (typeof value !== 'object' || value === null) {
-    throw new Error('A serialized snapshot set must be an object')
+    throw new SnapshotSetParseError('INVALID_SHAPE', 'A serialized snapshot set must be an object')
   }
 
   const candidate = value as Record<string, unknown>
 
   if (candidate.kind !== 'version-chain') {
-    throw new Error(`Unknown snapshot-set kind: ${String(candidate.kind)}`)
+    throw new SnapshotSetParseError('UNKNOWN_KIND', `Unknown snapshot-set kind: ${String(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.values)) {
-    throw new Error('A serialized snapshot set must carry a values array')
+    throw new SnapshotSetParseError('MISSING_VALUES', 'A serialized snapshot set must carry a values array')
   }
 
   if (!Array.isArray(candidate.history)) {
-    throw new Error('A serialized snapshot set must carry a history array')
+    throw new SnapshotSetParseError('MISSING_HISTORY', 'A serialized snapshot set must carry a history array')
   }
 
   if (candidate.values.length !== candidate.history.length) {
-    throw new Error(
+    throw new SnapshotSetParseError(
+      'VALUES_HISTORY_LENGTH_MISMATCH',
       `A serialized snapshot set must carry one history entry per value, but value count ${candidate.values.length} and history count ${candidate.history.length} differ`,
     )
   }
 
   if (!Array.isArray(candidate.snapshots) || !candidate.snapshots.every(isSafeNonNegativeInteger)) {
-    throw new Error('A serialized snapshot set must carry a snapshots array of non-negative safe integers')
+    throw new SnapshotSetParseError(
+      'INVALID_SNAPSHOTS',
+      'A serialized snapshot set must carry a snapshots array of non-negative safe integers',
+    )
   }
 
   if (!isSafeNonNegativeInteger(candidate.version)) {
-    throw new Error('A serialized snapshot set must carry a version that is a non-negative safe integer')
+    throw new SnapshotSetParseError(
+      'INVALID_VERSION',
+      'A serialized snapshot set must carry a version that is a non-negative safe integer',
+    )
   }
 
   const { history, snapshots, version } = candidate as {
@@ -137,22 +145,32 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     const entries = history[index]
 
     if (!Array.isArray(entries) || !entries.every(isSafeNonNegativeInteger)) {
-      throw new Error(`Serialized history entry at index ${index} must be an array of non-negative safe integers`)
+      throw new SnapshotSetParseError(
+        'INVALID_HISTORY_ENTRY',
+        `Serialized history entry at index ${index} must be an array of non-negative safe integers`,
+      )
     }
 
     if (entries.length === 0) {
-      throw new Error(`Serialized history for value at index ${index} must not be empty`)
+      throw new SnapshotSetParseError(
+        'EMPTY_HISTORY_ENTRY',
+        `Serialized history for value at index ${index} must not be empty`,
+      )
     }
 
     for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
       const entry = entries[entryIndex] as number
 
       if (entryIndex > 0 && entry <= (entries[entryIndex - 1] as number)) {
-        throw new Error(`Serialized history for value at index ${index} is not strictly increasing`)
+        throw new SnapshotSetParseError(
+          'HISTORY_NOT_STRICTLY_INCREASING',
+          `Serialized history for value at index ${index} is not strictly increasing`,
+        )
       }
 
       if (entry > version) {
-        throw new Error(
+        throw new SnapshotSetParseError(
+          'HISTORY_EXCEEDS_VERSION',
           `Serialized history for value at index ${index} contains toggle version ${entry}, greater than the serialized version ${version}`,
         )
       }
@@ -161,7 +179,8 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     const firstToggle = entries[0] as number
 
     if (firstToggle <= previousFirstToggle) {
-      throw new Error(
+      throw new SnapshotSetParseError(
+        'HISTORY_ORDER_VIOLATION',
         `Serialized history for value at index ${index} starts at toggle version ${firstToggle}, which is not greater than the previous value's first toggle version ${previousFirstToggle}`,
       )
     }
@@ -173,7 +192,8 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     const id = snapshots[index]
 
     if (id > version) {
-      throw new Error(
+      throw new SnapshotSetParseError(
+        'SNAPSHOT_EXCEEDS_VERSION',
         `Serialized snapshot at index ${index} has id ${id}, greater than the serialized version ${version}`,
       )
     }
@@ -185,7 +205,10 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     const element = candidate.values[index]
 
     if (seen.has(element)) {
-      throw new Error(`Serialized snapshot set contains a duplicate value at index ${index}`)
+      throw new SnapshotSetParseError(
+        'DUPLICATE_VALUE',
+        `Serialized snapshot set contains a duplicate value at index ${index}`,
+      )
     }
 
     seen.add(element)
@@ -199,7 +222,7 @@ function validateElements<T>(
   const invalidIndex = values.findIndex((value) => !isElement(value))
 
   if (invalidIndex !== -1) {
-    throw new Error(`Serialized value at index ${invalidIndex} failed validation`)
+    throw new SnapshotSetParseError('INVALID_ELEMENT', `Serialized value at index ${invalidIndex} failed validation`)
   }
 }
 
@@ -249,13 +272,14 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
  * @param serialized - The structure to restore, either statically typed or
  * decoded as `unknown`.
  * @param options - Runtime decoding options for untyped input.
- * @throws {Error} When the serialized shape is malformed: a non-object
- * payload, an unknown `kind`, a `values`/`history` length mismatch, a version
- * or toggle-version entry that is not a non-negative safe integer, a history
- * entry that is empty or not strictly increasing, a history or snapshot entry
- * above `version`, a value's first toggle version not strictly greater than
- * the previous value's, a duplicate value, or (with `options.isElement`
- * supplied) a value that fails validation.
+ * @throws {SnapshotSetParseError} When the serialized shape is malformed: a
+ * non-object payload, an unknown `kind`, a `values`/`history` length
+ * mismatch, a version or toggle-version entry that is not a non-negative safe
+ * integer, a history entry that is empty or not strictly increasing, a
+ * history or snapshot entry above `version`, a value's first toggle version
+ * not strictly greater than the previous value's, a duplicate value, or (with
+ * `options.isElement` supplied) a value that fails validation. Distinguish
+ * causes with `error.code`, one of {@link SetErrorCode}.
  */
 export function deserialize<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T>
 export function deserialize<T>(serialized: unknown, options: DeserializeOptions<T>): SnapshotSet<T>

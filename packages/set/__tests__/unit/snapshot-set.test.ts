@@ -1,4 +1,5 @@
-import { snapshotSet } from 'src'
+import { SnapshotSetInvalidInputError, snapshotSet } from 'src'
+import { captureError } from './helpers/harness'
 
 describe('add', () => {
   it('returns true on the first insertion and false on a repeat', () => {
@@ -242,6 +243,15 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     expect(() => set.hasAt(s1 + 100, 'a')).toThrow(/was never returned by snapshot/)
     expect(() => set.valuesAt(s1 + 100)).toThrow(/was never returned by snapshot/)
+  })
+
+  it('throws a SnapshotSetInvalidInputError carrying a machine-readable code', () => {
+    const set = snapshotSet<string>()
+    const error = captureError(() => set.hasAt(999, 'a'))
+
+    expect(error).toBeInstanceOf(SnapshotSetInvalidInputError)
+    expect((error as SnapshotSetInvalidInputError)._tag).toBe('InvalidInputError')
+    expect((error as SnapshotSetInvalidInputError).code).toBe('SNAPSHOT_ID_NOT_MINTED')
   })
 
   it('returns different ids for consecutive snapshots with no intervening mutation, agreeing on every value', () => {

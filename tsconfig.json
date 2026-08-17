@@ -6,6 +6,9 @@
       "path": "packages/disjoint-set"
     },
     {
+      "path": "packages/errors"
+    },
+    {
       "path": "packages/prng"
     },
     {
