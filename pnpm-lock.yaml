@@ -119,6 +119,19 @@ importers:
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0))
 
   packages/disjoint-set:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+
+  packages/errors:
     devDependencies:
       '@fast-check/vitest':
         specifier: 'catalog:'
@@ -128,6 +141,19 @@ importers:
         version: 4.9.0
 
   packages/prng:
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+
+  packages/set:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
     devDependencies:
       '@fast-check/vitest':
         specifier: 'catalog:'

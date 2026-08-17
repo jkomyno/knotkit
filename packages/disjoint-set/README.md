@@ -162,6 +162,32 @@ A factory chooses the Knotkit implementation but cannot prove the element type. 
 
 A round trip preserves the implementation kind, `size`, `setCount`, element order, and connectivity. It does not preserve which member is the representative, or the internal tree shape and ranks, because none of those are observable through `DisjointSet`.
 
+## Errors
+
+`@knotkit/disjoint-set` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `DisjointSetInvalidInputError` for a caller misusing the live API (an absent element, a duplicate, a size out of range) and `DisjointSetParseError` for `deserialize` rejecting a malformed payload. Both carry a `code` from `DisjointSetErrorCode` and a `_tag` for discriminated matching.
+
+```ts
+import { DisjointSetInvalidInputError, DisjointSetParseError, deserialize, disjointSet } from '@knotkit/disjoint-set'
+
+const network = disjointSet(['a'])
+
+try {
+  network.find('missing')
+} catch (error) {
+  if (error instanceof DisjointSetInvalidInputError) {
+    error.code // 'ELEMENT_NOT_FOUND'
+  }
+}
+
+try {
+  deserialize({ kind: 'unknown' })
+} catch (error) {
+  if (error instanceof DisjointSetParseError) {
+    error.code // 'UNKNOWN_KIND'
+  }
+}
+```
+
 ## How it works
 
 Each set is a tree of parent pointers, and the root of the tree is the representative. Left alone, that tree degenerates into a linked list and every lookup walks it. Two optimizations keep it flat.

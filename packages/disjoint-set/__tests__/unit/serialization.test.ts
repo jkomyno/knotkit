@@ -1,5 +1,14 @@
-import { type DisjointSet, disjointSet, disjointSetSoA, deserialize, indexedDisjointSet, serialize } from 'src'
-import { factories, throughJson } from './helpers/harness'
+import {
+  type DisjointSet,
+  DisjointSetInvalidInputError,
+  DisjointSetParseError,
+  disjointSet,
+  disjointSetSoA,
+  deserialize,
+  indexedDisjointSet,
+  serialize,
+} from 'src'
+import { captureError, factories, throughJson } from './helpers/harness'
 import { canonicalPartition } from './helpers/model'
 
 const DUPLICATE = 'Element is already part of the disjoint set'
@@ -414,5 +423,21 @@ describe('deserialize validation', () => {
     expect(() => deserialize({ kind: 'indexed', elements: [0, 2], labels: [0, 1] })).toThrow(
       'invalid element at index 1',
     )
+  })
+
+  it('rejects a malformed payload with a DisjointSetParseError carrying a machine-readable code', () => {
+    const error = captureError(() => deserialize({ kind: 'custom', elements: [], labels: [] }))
+
+    expect(error).toBeInstanceOf(DisjointSetParseError)
+    expect((error as DisjointSetParseError)._tag).toBe('ParseError')
+    expect((error as DisjointSetParseError).code).toBe('UNKNOWN_KIND')
+  })
+
+  it('rejects a duplicate element with a DisjointSetInvalidInputError carrying a machine-readable code', () => {
+    const error = captureError(() => deserialize({ kind: 'object', elements: ['a', 'a'], labels: [0, 0] }))
+
+    expect(error).toBeInstanceOf(DisjointSetInvalidInputError)
+    expect((error as DisjointSetInvalidInputError)._tag).toBe('InvalidInputError')
+    expect((error as DisjointSetInvalidInputError).code).toBe('ELEMENT_ALREADY_REGISTERED')
   })
 })

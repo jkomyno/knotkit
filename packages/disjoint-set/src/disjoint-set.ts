@@ -55,7 +55,7 @@ export interface DisjointSet<T> {
    * An implementation may restrict its element domain. In particular,
    * `indexedDisjointSet` accepts only the next dense integer index.
    *
-   * @throws {Error} When the element is already present or outside the
+   * @throws {DisjointSetInvalidInputError} When the element is already present or outside the
    * implementation's supported domain.
    */
   add(element: T): void
@@ -64,21 +64,21 @@ export interface DisjointSet<T> {
    *
    * @returns `true` when two distinct sets were merged, `false` when both
    * elements already belonged to the same set.
-   * @throws {Error} When either element is absent.
+   * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
   unite(x: T, y: T): boolean
   /**
    * Return `true` when `x` and `y` belong to the same set. O(alpha(n))
    * amortized.
    *
-   * @throws {Error} When either element is absent.
+   * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
   areConnected(x: T, y: T): boolean
   /**
    * Return the representative of the set containing the element. O(alpha(n))
    * amortized.
    *
-   * @throws {Error} When the element is absent.
+   * @throws {DisjointSetInvalidInputError} When the element is absent.
    */
   find(element: T): T
   /**
@@ -126,7 +126,7 @@ interface Node {
  * `0..size - 1`, or {@link disjointSetSoA} for large generic element counts.
  *
  * @param elements - Elements to insert, each in its own singleton set.
- * @throws {Error} When `elements` yields the same element twice.
+ * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.
  */
 export function disjointSet<T>(elements?: Iterable<T>): DisjointSet<T> {
   const registry = createElementRegistry<T>()

@@ -48,6 +48,7 @@
     "no-shadow-restricted-names": "error",
     "no-this-before-super": "error",
     "no-undef": "error",
+    "no-underscore-dangle": ["error", { "allow": ["_tag"] }],
     "no-unreachable": "error",
     "no-unsafe-finally": "error",
     "no-unsafe-negation": "error",

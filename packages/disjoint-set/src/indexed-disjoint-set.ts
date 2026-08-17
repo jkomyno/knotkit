@@ -1,11 +1,15 @@
 import type { DisjointSet } from './disjoint-set'
+import { DisjointSetInvalidInputError } from './errors'
 
 const INITIAL_CAPACITY = 16
 const MAX_SIZE = 0x7fffffff
 
 function validateSize(size: number): void {
   if (!Number.isSafeInteger(size) || size < 0 || size > MAX_SIZE) {
-    throw new RangeError(`Indexed disjoint-set size must be a safe integer between 0 and ${MAX_SIZE}`)
+    throw new DisjointSetInvalidInputError(
+      'SIZE_OUT_OF_RANGE',
+      `Indexed disjoint-set size must be a safe integer between 0 and ${MAX_SIZE}`,
+    )
   }
 }
 
@@ -23,8 +27,8 @@ function* indices(count: number): IterableIterator<number> {
  * index, so `set.add(set.size)` is valid and every other new value is rejected.
  *
  * @param size - Initial number of elements.
- * @throws {RangeError} When `size` is not a safe integer in the supported
- * `Int32Array` index range.
+ * @throws {DisjointSetInvalidInputError} When `size` is not a safe integer in
+ * the supported `Int32Array` index range.
  */
 export function indexedDisjointSet(size: number): DisjointSet<number> {
   validateSize(size)
@@ -44,7 +48,7 @@ export function indexedDisjointSet(size: number): DisjointSet<number> {
 
   function indexOf(element: number): number {
     if (!has(element)) {
-      throw new Error('Element is not part of the disjoint set')
+      throw new DisjointSetInvalidInputError('ELEMENT_NOT_FOUND', 'Element is not part of the disjoint set')
     }
 
     return element
@@ -55,7 +59,10 @@ export function indexedDisjointSet(size: number): DisjointSet<number> {
     const nextCapacity = Math.min(Math.max(INITIAL_CAPACITY, currentCapacity * 2), MAX_SIZE)
 
     if (nextCapacity <= currentCapacity) {
-      throw new RangeError(`Indexed disjoint sets cannot contain more than ${MAX_SIZE} elements`)
+      throw new DisjointSetInvalidInputError(
+        'MAX_SIZE_EXCEEDED',
+        `Indexed disjoint sets cannot contain more than ${MAX_SIZE} elements`,
+      )
     }
 
     const grownParents = new Int32Array(nextCapacity)
@@ -95,11 +102,17 @@ export function indexedDisjointSet(size: number): DisjointSet<number> {
 
     add(element: number): void {
       if (has(element)) {
-        throw new Error('Element is already part of the disjoint set')
+        throw new DisjointSetInvalidInputError(
+          'ELEMENT_ALREADY_REGISTERED',
+          'Element is already part of the disjoint set',
+        )
       }
 
       if (element !== elementCount) {
-        throw new Error(`Indexed disjoint sets can only append index ${elementCount}`)
+        throw new DisjointSetInvalidInputError(
+          'NON_SEQUENTIAL_APPEND',
+          `Indexed disjoint sets can only append index ${elementCount}`,
+        )
       }
 
       if (elementCount === parents.length) {
