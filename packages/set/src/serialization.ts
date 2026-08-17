@@ -1,3 +1,4 @@
+import { assertElements } from '@knotkit/errors'
 import { SnapshotSetParseError } from './errors'
 import { createValueRegistry } from './internal/value-registry'
 import type { InternalState, SnapshotSet, SnapshotSetKind } from './snapshot-set'
@@ -17,7 +18,7 @@ import { getInternalState, restoreSnapshotSet } from './snapshot-set'
  * every id `snapshot()` has minted, ascending. `version` is the current
  * version counter.
  *
- * Serialization here is **faithful, not canonical** (KTD-8): two structures
+ * Serialization here is **faithful, not canonical**: two structures
  * with identical observable behavior can serialize differently if they took
  * different mutation paths. An `add` followed by a `remove` of the same value
  * between two snapshots leaves two toggle entries behind that a canonicalized
@@ -136,15 +137,15 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
 
   // Tracks the previous value's first toggle version, so this loop enforces
   // the cross-value invariant `registeredCountAtOrBefore`'s binary search
-  // depends on (KTD-4): a value's first toggle version is strictly increasing
-  // by registry index. Without this check, a payload could pass every
+  // depends on: a value's first toggle version is strictly increasing by
+  // registry index. Without this check, a payload could pass every
   // per-value history check individually while still breaking `valuesAt`.
   let previousFirstToggle = -1
 
   for (let index = 0; index < history.length; index += 1) {
     const entries = history[index]
 
-    if (!Array.isArray(entries) || !entries.every(isSafeNonNegativeInteger)) {
+    if (!Array.isArray(entries)) {
       throw new SnapshotSetParseError(
         'INVALID_HISTORY_ENTRY',
         `Serialized history entry at index ${index} must be an array of non-negative safe integers`,
@@ -158,10 +159,22 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
       )
     }
 
+    // Fused into one pass: type/range, strictly-increasing, and
+    // version-bound checks each entry once instead of walking `entries`
+    // twice (an `.every()` pass, then a separate `for` pass).
+    let previousEntry = -1
+
     for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
       const entry = entries[entryIndex] as number
 
-      if (entryIndex > 0 && entry <= (entries[entryIndex - 1] as number)) {
+      if (!isSafeNonNegativeInteger(entry)) {
+        throw new SnapshotSetParseError(
+          'INVALID_HISTORY_ENTRY',
+          `Serialized history entry at index ${index} must be an array of non-negative safe integers`,
+        )
+      }
+
+      if (entryIndex > 0 && entry <= previousEntry) {
         throw new SnapshotSetParseError(
           'HISTORY_NOT_STRICTLY_INCREASING',
           `Serialized history for value at index ${index} is not strictly increasing`,
@@ -174,6 +187,8 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
           `Serialized history for value at index ${index} contains toggle version ${entry}, greater than the serialized version ${version}`,
         )
       }
+
+      previousEntry = entry
     }
 
     const firstToggle = entries[0] as number
@@ -212,17 +227,6 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     }
 
     seen.add(element)
-  }
-}
-
-function validateElements<T>(
-  values: readonly unknown[],
-  isElement: (value: unknown) => value is T,
-): asserts values is readonly T[] {
-  const invalidIndex = values.findIndex((value) => !isElement(value))
-
-  if (invalidIndex !== -1) {
-    throw new SnapshotSetParseError('INVALID_ELEMENT', `Serialized value at index ${invalidIndex} failed validation`)
   }
 }
 
@@ -292,7 +296,12 @@ export function deserialize<T>(
 
   if (options !== undefined) {
     const { values } = serialized
-    validateElements(values, options.isElement)
+    assertElements(
+      values,
+      options.isElement,
+      (invalidIndex) =>
+        new SnapshotSetParseError('INVALID_ELEMENT', `Serialized value at index ${invalidIndex} failed validation`),
+    )
 
     return restore({ ...serialized, values })
   }

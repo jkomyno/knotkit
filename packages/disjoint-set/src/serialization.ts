@@ -1,3 +1,4 @@
+import { assertElements } from '@knotkit/errors'
 import type { DisjointSet, DisjointSetFactory, DisjointSetKind } from './disjoint-set'
 import { disjointSet } from './disjoint-set'
 import { disjointSetSoA } from './disjoint-set-soa'
@@ -106,17 +107,6 @@ function validateIndexedElements(elements: readonly unknown[]): asserts elements
   }
 }
 
-function validateElements<T>(
-  elements: readonly unknown[],
-  isElement: (value: unknown) => value is T,
-): asserts elements is readonly T[] {
-  const invalidIndex = elements.findIndex((element) => !isElement(element))
-
-  if (invalidIndex !== -1) {
-    throw new DisjointSetParseError('INVALID_ELEMENT', `Serialized element at index ${invalidIndex} failed validation`)
-  }
-}
-
 function restore<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFactory): DisjointSet<T> {
   const { kind, elements, labels } = serialized
 
@@ -189,7 +179,12 @@ export function deserialize<T>(
 
   if (typeof createOrOptions === 'object' && createOrOptions !== null) {
     const elements = serialized.elements
-    validateElements(elements, createOrOptions.isElement)
+    assertElements(
+      elements,
+      createOrOptions.isElement,
+      (invalidIndex) =>
+        new DisjointSetParseError('INVALID_ELEMENT', `Serialized element at index ${invalidIndex} failed validation`),
+    )
 
     return restore({ kind: serialized.kind, elements, labels: serialized.labels }, createOrOptions.create)
   }

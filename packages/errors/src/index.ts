@@ -54,3 +54,24 @@ export abstract class ParseError<Code extends string> extends KnotkitError {
     super(message)
   }
 }
+
+/**
+ * Assert that every element of `values` satisfies `isElement`, narrowing its
+ * type. Throws the error `makeError` builds for the first element that
+ * fails, naming its index.
+ *
+ * Factored out because more than one package builds this same
+ * find-the-first-invalid-element check around its own {@link ParseError}
+ * subclass when decoding a serialized payload's element array.
+ */
+export function assertElements<T>(
+  values: readonly unknown[],
+  isElement: (value: unknown) => value is T,
+  makeError: (invalidIndex: number) => KnotkitError,
+): asserts values is readonly T[] {
+  const invalidIndex = values.findIndex((value) => !isElement(value))
+
+  if (invalidIndex !== -1) {
+    throw makeError(invalidIndex)
+  }
+}

@@ -38,17 +38,6 @@ export interface ElementRegistry<T> {
   elements(): IterableIterator<T>
 }
 
-/**
- * Yield the first `count` entries of an array that only ever grows. Taking
- * `count` as an argument freezes the bound when the generator is created rather
- * than when it is first advanced.
- */
-function* takeFirst<T>(source: readonly T[], count: number): IterableIterator<T> {
-  for (let index = 0; index < count; index += 1) {
-    yield source[index]
-  }
-}
-
 /** Create an empty {@link ElementRegistry}. */
 export function createElementRegistry<T>(): ElementRegistry<T> {
   const indexByElement = new Map<T, number>()
@@ -93,7 +82,9 @@ export function createElementRegistry<T>(): ElementRegistry<T> {
     },
 
     elements(): IterableIterator<T> {
-      return takeFirst(elements, elements.length)
+      // `.slice()` copies the array at call time, freezing the bound before
+      // returning rather than reading live (possibly since-mutated) state.
+      return elements.slice().values()
     },
   }
 }
