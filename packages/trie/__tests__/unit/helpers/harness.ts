@@ -1,7 +1,16 @@
-import { type SegmentedTrieEntry, type SegmentedTrieFactory, type SerializedSegmentedTrie, segmentedTrie } from 'src'
+import {
+  type SegmentedTrieEntry,
+  type SegmentedTrieFactory,
+  type SerializedSegmentedTrie,
+  segmentedTrie,
+  segmentedTrieCompressed,
+} from 'src'
 
 /** Every factory implements the same contract, so every suite runs against each. */
-export const factories: [name: string, create: SegmentedTrieFactory][] = [['segmentedTrie', segmentedTrie]]
+export const factories: [name: string, create: SegmentedTrieFactory][] = [
+  ['segmentedTrie', segmentedTrie],
+  ['segmentedTrieCompressed', segmentedTrieCompressed],
+]
 
 /** The entry shape tests build inputs from, with the key split on the delimiter under test. */
 export const entry = <V>(key: string, value: V): SegmentedTrieEntry<V> => ({

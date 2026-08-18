@@ -1,4 +1,4 @@
-import { SegmentedTrieInvalidInputError, type SegmentedKey } from 'src'
+import { SegmentedTrieInvalidInputError, type SegmentedKey, segmentedTrie, segmentedTrieCompressed } from 'src'
 import { captureError, entry, factories } from './helpers/harness'
 
 const INVALID_KEY = 'A segmented-trie key must be an array of segments'
@@ -40,7 +40,6 @@ describe.each(factories)('%s', (_name, create) => {
     it('starts empty without arguments', () => {
       const trie = create<string>()
 
-      expect(trie.kind).toBe('hash-map')
       expect(trie.size).toBe(0)
       expect([...trie.keys()]).toEqual([])
       expect(trie.longestPrefix(['anything'])).toBeUndefined()
@@ -350,6 +349,90 @@ describe.each(factories)('%s', (_name, create) => {
       }
 
       expect(seen).toEqual(['a'])
+    })
+  })
+
+  describe('storage layouts', () => {
+    it('carries a stable kind discriminant per factory', () => {
+      expect(segmentedTrie<number>().kind).toBe('segment')
+      expect(segmentedTrieCompressed<number>().kind).toBe('compressed')
+    })
+
+    it('packs a non-branching run into one edge and still resolves it', () => {
+      const trie = segmentedTrieCompressed([entry('a_b_c', 1), entry('a_b_d', 2)])
+
+      expect(trie.size).toBe(2)
+      expect(trie.get(['a', 'b', 'c'])).toBe(1)
+      expect(trie.get(['a', 'b', 'd'])).toBe(2)
+      expect(trie.longestPrefix(['a', 'b', 'c', 'tail'])).toEqual({ segments: ['a', 'b', 'c'], value: 1 })
+      // The shared run is not itself a key until something stores it.
+      expect(trie.has(['a', 'b'])).toBe(false)
+      expect(trie.longestPrefix(['a', 'b', 'x'])).toBeUndefined()
+    })
+
+    it('splits an edge when a key ends inside it', () => {
+      const trie = segmentedTrieCompressed([entry('a_b_c', 1)])
+
+      trie.set(['a', 'b'], 2)
+
+      expect(trie.size).toBe(2)
+      expect(trie.get(['a', 'b'])).toBe(2)
+      expect(trie.get(['a', 'b', 'c'])).toBe(1)
+      expect([...trie.keys()]).toEqual([
+        ['a', 'b'],
+        ['a', 'b', 'c'],
+      ])
+    })
+
+    it('splits an edge when a key diverges inside it', () => {
+      const trie = segmentedTrieCompressed([entry('a_b_c', 1)])
+
+      trie.set(['a', 'x'], 2)
+
+      expect(trie.size).toBe(2)
+      expect(trie.get(['a', 'x'])).toBe(2)
+      expect(trie.get(['a', 'b', 'c'])).toBe(1)
+      expect(trie.has(['a', 'b'])).toBe(false)
+    })
+
+    it('reports a miss when a key or query ends inside an edge', () => {
+      const trie = segmentedTrieCompressed([entry('a_b_c', 1)])
+
+      expect(trie.has(['a', 'b'])).toBe(false)
+      expect(trie.get(['a'])).toBeUndefined()
+      expect(trie.delete(['a', 'b'])).toBe(false)
+      expect(trie.size).toBe(1)
+    })
+
+    it('prunes emptied edges and re-splits on re-insert', () => {
+      const trie = segmentedTrieCompressed([entry('a_b_c', 1), entry('a_b_d', 2)])
+
+      expect(trie.delete(['a', 'b', 'c'])).toBe(true)
+      expect(trie.get(['a', 'b', 'd'])).toBe(2)
+
+      expect(trie.delete(['a', 'b', 'd'])).toBe(true)
+      expect(trie.size).toBe(0)
+      expect([...trie.keys()]).toEqual([])
+
+      trie.set(['a', 'b'], 3)
+      expect(trie.get(['a', 'b'])).toBe(3)
+      expect([...trie.keys()]).toEqual([['a', 'b']])
+    })
+
+    it('keeps iteration depth-first with keys before extensions', () => {
+      const trie = segmentedTrieCompressed([entry('a_b_c', 1), entry('a', 2), entry('z', 3)])
+
+      expect([...trie.keys()]).toEqual([['a'], ['a', 'b', 'c'], ['z']])
+    })
+
+    it('agrees with the uncompressed layout on a shared-prefix workload', () => {
+      const words = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7']
+      const keys = words.map((_, depth) => words.slice(0, depth + 1))
+      const plain = segmentedTrie(keys.map((segments, index) => ({ segments, value: index })))
+      const compressed = segmentedTrieCompressed(keys.map((segments, index) => ({ segments, value: index })))
+
+      expect([...compressed.entries()]).toEqual([...plain.entries()])
+      expect(compressed.longestPrefix([...words, 'tail'])).toEqual(plain.longestPrefix([...words, 'tail']))
     })
   })
 

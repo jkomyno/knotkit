@@ -8,5 +8,6 @@ export type {
   SegmentedTrieKind,
 } from './segmented-trie'
 export { segmentedTrie } from './segmented-trie'
+export { segmentedTrieCompressed } from './segmented-trie-compressed'
 export type { DeserializeOptions, SerializedSegmentedTrie } from './serialization'
 export { deserialize, serialize } from './serialization'

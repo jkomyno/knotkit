@@ -1,5 +1,6 @@
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from './segmented-trie'
 import { segmentedTrie } from './segmented-trie'
+import { segmentedTrieCompressed } from './segmented-trie-compressed'
 import { SegmentedTrieParseError } from './errors'
 
 /**
@@ -48,12 +49,23 @@ function validateShell(value: unknown): asserts value is SerializedSegmentedTrie
 
   const candidate = value as Record<string, unknown>
 
-  if (candidate.kind !== 'hash-map') {
+  if (candidate.kind !== 'segment' && candidate.kind !== 'compressed') {
     throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${String(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.entries)) {
     throw new SegmentedTrieParseError('MISSING_ENTRIES', 'A serialized segmented trie must carry an entries array')
+  }
+}
+
+function factoryForKind(kind: SegmentedTrieKind): SegmentedTrieFactory {
+  switch (kind) {
+    case 'segment':
+      return segmentedTrie
+    case 'compressed':
+      return segmentedTrieCompressed
+    default:
+      throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${String(kind)}`)
   }
 }
 
@@ -85,7 +97,7 @@ function valueOf(entry: unknown): unknown {
 }
 
 function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTrieFactory): SegmentedTrie<V> {
-  const trie = create !== undefined ? create<V>() : segmentedTrie<V>()
+  const trie = create !== undefined ? create<V>() : factoryForKind(serialized.kind)<V>()
   // Canonical form of an already-validated segment array; the JSON encoding
   // of a string array is injective, so equal keys collide exactly.
   const firstIndexOfKey = new Map<string, number>()

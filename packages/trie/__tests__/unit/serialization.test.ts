@@ -15,7 +15,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
   it('round-trips an empty trie', () => {
     const serialized = serialize(create<number>())
 
-    expect(serialized).toEqual({ kind: 'hash-map', entries: [] })
+    expect(serialized).toEqual({ kind: create().kind, entries: [] })
 
     const restored = deserialize(serialized, create)
 
@@ -26,7 +26,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
   it('round-trips a single entry', () => {
     const serialized = serialize(create([entry('only', 'value')]))
 
-    expect(serialized).toEqual({ kind: 'hash-map', entries: [{ segments: ['only'], value: 'value' }] })
+    expect(serialized).toEqual({ kind: create().kind, entries: [{ segments: ['only'], value: 'value' }] })
 
     const restored = deserialize(serialized, create)
 
@@ -53,7 +53,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     trie.set(['c'], 3)
 
     expect(serialized).toEqual({
-      kind: 'hash-map',
+      kind: create().kind,
       entries: [
         { segments: ['a'], value: 1 },
         { segments: ['a', 'b'], value: 2 },
@@ -179,7 +179,7 @@ describe('deserialize validation', () => {
   })
 
   it('returns unknown values for untyped input', () => {
-    const decoded: unknown = JSON.parse('{"kind":"hash-map","entries":[{"segments":["a"],"value":1}]}')
+    const decoded: unknown = JSON.parse('{"kind":"segment","entries":[{"segments":["a"],"value":1}]}')
     const restored = deserialize(decoded)
 
     expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<unknown>>()
@@ -187,7 +187,7 @@ describe('deserialize validation', () => {
   })
 
   it('returns typed values after validating untyped input', () => {
-    const decoded: unknown = JSON.parse('{"kind":"hash-map","entries":[{"segments":["a"],"value":"x"}]}')
+    const decoded: unknown = JSON.parse('{"kind":"segment","entries":[{"segments":["a"],"value":"x"}]}')
     const restored = deserialize(decoded, { isValue: (value): value is string => typeof value === 'string' })
 
     expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<string>>()
@@ -195,7 +195,7 @@ describe('deserialize validation', () => {
   })
 
   it('rejects a value that fails runtime validation', () => {
-    const decoded: unknown = { kind: 'hash-map', entries: [{ segments: ['a'], value: 'x' }] }
+    const decoded: unknown = { kind: 'segment', entries: [{ segments: ['a'], value: 'x' }] }
 
     expect(() => deserialize(decoded, { isValue: (value): value is number => typeof value === 'number' })).toThrow(
       'Value at index 0 failed validation',
@@ -204,21 +204,21 @@ describe('deserialize validation', () => {
 
   it('rejects malformed outer data', () => {
     expect(() => deserialize(null)).toThrow('must be an object')
-    expect(() => deserialize({ kind: 'hash-map', entries: 'not-an-array' })).toThrow('must carry an entries array')
+    expect(() => deserialize({ kind: 'segment', entries: 'not-an-array' })).toThrow('must carry an entries array')
     expect(() => deserialize({ kind: 'custom', entries: [] })).toThrow('Unknown segmented-trie kind: custom')
   })
 
   it('rejects a malformed entry shape', () => {
-    expect(() => deserialize({ kind: 'hash-map', entries: ['a'] })).toThrow(
+    expect(() => deserialize({ kind: 'segment', entries: ['a'] })).toThrow(
       'Serialized entry at index 0 must be an object carrying a segments array',
     )
-    expect(() => deserialize({ kind: 'hash-map', entries: [{ value: 1 }] })).toThrow(
+    expect(() => deserialize({ kind: 'segment', entries: [{ value: 1 }] })).toThrow(
       'Serialized entry at index 0 must be an object carrying a segments array',
     )
   })
 
   it('rejects a non-string segment', () => {
-    expect(() => deserialize({ kind: 'hash-map', entries: [{ segments: ['a', 5], value: 1 }] })).toThrow(
+    expect(() => deserialize({ kind: 'segment', entries: [{ segments: ['a', 5], value: 1 }] })).toThrow(
       'Segment at index 1 of serialized entry 0 is not a string',
     )
   })
@@ -230,20 +230,20 @@ describe('deserialize validation', () => {
       { segments: ['a'], value: 3 },
     ]
 
-    expect(() => deserialize({ kind: 'hash-map', entries })).toThrow(
+    expect(() => deserialize({ kind: 'segment', entries })).toThrow(
       'Serialized entry at index 2 repeats the key first stored at index 0',
     )
   })
 
   it('accepts an empty serialized value', () => {
-    const restored = deserialize({ kind: 'hash-map', entries: [] })
+    const restored = deserialize({ kind: 'segment', entries: [] })
 
     expect(restored.size).toBe(0)
   })
 
   it('accepts the empty key and empty segments in decoded data', () => {
     const restored = deserialize({
-      kind: 'hash-map',
+      kind: 'segment',
       entries: [
         { segments: [], value: 1 },
         { segments: ['a', ''], value: 2 },
@@ -258,7 +258,7 @@ describe('deserialize validation', () => {
   it('restores the serialized implementation by default', () => {
     const restored = deserialize(serialize(segmentedTrie([entry('a', 1)])))
 
-    expect(restored.kind).toBe('hash-map')
+    expect(restored.kind).toBe('segment')
   })
 
   it('accepts a factory override for typed input', () => {
@@ -279,12 +279,12 @@ describe('deserialize validation', () => {
   it('covers every parse rejection with its own code', () => {
     expect(codeOf(null)).toBe('INVALID_SHAPE')
     expect(codeOf({ kind: 'custom', entries: [] })).toBe('UNKNOWN_KIND')
-    expect(codeOf({ kind: 'hash-map' })).toBe('MISSING_ENTRIES')
-    expect(codeOf({ kind: 'hash-map', entries: [7] })).toBe('INVALID_ENTRY')
-    expect(codeOf({ kind: 'hash-map', entries: [{ segments: [7], value: 1 }] })).toBe('INVALID_SEGMENT')
+    expect(codeOf({ kind: 'segment' })).toBe('MISSING_ENTRIES')
+    expect(codeOf({ kind: 'segment', entries: [7] })).toBe('INVALID_ENTRY')
+    expect(codeOf({ kind: 'segment', entries: [{ segments: [7], value: 1 }] })).toBe('INVALID_SEGMENT')
     expect(
       codeOf({
-        kind: 'hash-map',
+        kind: 'segment',
         entries: [
           { segments: ['a'], value: 1 },
           { segments: ['a'], value: 2 },
@@ -294,7 +294,7 @@ describe('deserialize validation', () => {
 
     const invalidValueError = captureError(() =>
       deserialize(
-        { kind: 'hash-map', entries: [{ segments: ['a'], value: 'x' }] },
+        { kind: 'segment', entries: [{ segments: ['a'], value: 'x' }] },
         {
           isValue: (value): value is number => typeof value === 'number',
         },

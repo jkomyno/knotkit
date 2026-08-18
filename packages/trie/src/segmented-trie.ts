@@ -128,7 +128,7 @@ export interface SegmentedTrie<V> {
 }
 
 /** Storage layouts provided by this package. */
-export type SegmentedTrieKind = 'hash-map'
+export type SegmentedTrieKind = 'segment' | 'compressed'
 
 /**
  * Create a {@link SegmentedTrie} from an optional iterable of entries,
@@ -156,8 +156,10 @@ function createNode<V>(): TrieNode<V> {
  * Reject a key that could not be stored faithfully: not an array, or holding
  * a segment that is not a string. Runs before any node is created, so a
  * rejected `set` or `delete` leaves the trie untouched.
+ *
+ * Shared by both storage layouts, which validate keys identically.
  */
-function validateKey(segments: SegmentedKey): void {
+export function validateKey(segments: SegmentedKey): void {
   if (!Array.isArray(segments)) {
     throw new SegmentedTrieInvalidInputError('INVALID_KEY', 'A segmented-trie key must be an array of segments')
   }
@@ -225,9 +227,11 @@ function* walkTrie<T, V>(root: TrieNode<V>, project: (segments: readonly string[
  * prefix, each holding its children in a `Map` keyed by the next segment.
  *
  * Shared key prefixes are stored once and looked up once, which is what turns
- * longest-prefix resolution into a single top-down walk. Prefer a plain
- * `Map<string, V>` keyed on the joined string when only exact matches are
- * needed; the trie earns its keep when prefixes must resolve.
+ * longest-prefix resolution into a single top-down walk. Prefer
+ * {@link segmentedTrieCompressed} when keys are deep or mostly non-branching,
+ * which is when packing segment runs into edge labels pays for its split
+ * bookkeeping; prefer a plain `Map<string, V>` keyed on the joined string
+ * when only exact matches are needed.
  *
  * @param entries - Key-value pairs to store, in iteration order. A repeated
  * key overwrites the earlier value, mirroring `Map`, and entries before an
@@ -294,7 +298,7 @@ export function segmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): Seg
   }
 
   return {
-    kind: 'hash-map',
+    kind: 'segment',
 
     get size(): number {
       return count

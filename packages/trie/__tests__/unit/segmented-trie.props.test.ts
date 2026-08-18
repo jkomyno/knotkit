@@ -1,5 +1,5 @@
 import { fc, test } from '@fast-check/vitest'
-import { type SegmentedTrie, deserialize, serialize } from 'src'
+import { type SegmentedTrie, deserialize, segmentedTrie, segmentedTrieCompressed, serialize } from 'src'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceTrie, isSegmentPrefix, referenceTrie, sameEntry, sameKeySet } from './helpers/model'
 
@@ -284,6 +284,91 @@ describe.each(factories)('%s', (_name, create) => {
         restored.size === trie.size &&
         JSON.stringify([...restored.entries()]) === JSON.stringify([...trie.entries()]) &&
         queries.every((query) => sameEntry(restored.longestPrefix(query), trie.longestPrefix(query)))
+      )
+    },
+  )
+})
+
+describe('cross-implementation equivalence', () => {
+  test.prop([entriesArb, operationsArb, queriesArb])(
+    'produces the same entries and answers in either layout',
+    (entries, operations, queries) => {
+      const plain = segmentedTrie(entries)
+      const compressed = segmentedTrieCompressed(entries)
+      applyOperations(plain, referenceTrie(entries), operations)
+      applyOperations(compressed, referenceTrie(entries), operations)
+
+      return (
+        plain.size === compressed.size &&
+        // The same insertion sequence lands in the same child order in both
+        // layouts, so the walks agree entry for entry.
+        JSON.stringify([...plain.entries()]) === JSON.stringify([...compressed.entries()]) &&
+        probeKeys(entries, operations, queries).every(
+          (key) => plain.has(key) === compressed.has(key) && plain.get(key) === compressed.get(key),
+        ) &&
+        queries.every((query) => sameEntry(plain.longestPrefix(query), compressed.longestPrefix(query)))
+      )
+    },
+  )
+
+  test.prop([entriesArb, operationsArb, queriesArb])(
+    'keeps the layouts equivalent when entries arrive late',
+    (entries, operations, queries) => {
+      const plain = segmentedTrie<number>()
+      const compressed = segmentedTrieCompressed<number>()
+
+      for (const e of entries) {
+        plain.set(e.segments, e.value)
+        compressed.set(e.segments, e.value)
+      }
+
+      applyOperations(plain, referenceTrie(), operations)
+      applyOperations(compressed, referenceTrie(), operations)
+
+      return (
+        plain.size === compressed.size &&
+        JSON.stringify([...plain.entries()]) === JSON.stringify([...compressed.entries()]) &&
+        queries.every((query) => sameEntry(plain.longestPrefix(query), compressed.longestPrefix(query)))
+      )
+    },
+  )
+
+  test.prop([entriesArb, operationsArb])('serializes either layout with the same entry data', (entries, operations) => {
+    const plain = segmentedTrie(entries)
+    const compressed = segmentedTrieCompressed(entries)
+    applyOperations(plain, referenceTrie(entries), operations)
+    applyOperations(compressed, referenceTrie(entries), operations)
+
+    const plainSerialized = serialize(plain)
+    const compressedSerialized = serialize(compressed)
+
+    return (
+      plainSerialized.kind === 'segment' &&
+      compressedSerialized.kind === 'compressed' &&
+      JSON.stringify(plainSerialized.entries) === JSON.stringify(compressedSerialized.entries)
+    )
+  })
+
+  test.prop([entriesArb, operationsArb, queriesArb])(
+    'restores one serialized value into either layout',
+    (entries, operations, queries) => {
+      const source = segmentedTrie(entries)
+      applyOperations(source, referenceTrie(entries), operations)
+
+      const serialized = serialize(source)
+      const intoPlain = deserialize(serialized, segmentedTrie)
+      const intoCompressed = deserialize(serialized, segmentedTrieCompressed)
+
+      return (
+        intoPlain.size === source.size &&
+        intoCompressed.size === source.size &&
+        JSON.stringify([...intoPlain.entries()]) === JSON.stringify([...source.entries()]) &&
+        JSON.stringify([...intoCompressed.entries()]) === JSON.stringify([...source.entries()]) &&
+        queries.every(
+          (query) =>
+            sameEntry(intoPlain.longestPrefix(query), source.longestPrefix(query)) &&
+            sameEntry(intoCompressed.longestPrefix(query), source.longestPrefix(query)),
+        )
       )
     },
   )
