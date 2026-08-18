@@ -12,6 +12,7 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 - [`@knotkit/errors`](./packages/errors) provides the shared error base classes and code discriminants other knotkit packages throw.
 - [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation for reproducible simulations, procedural content, and deterministic tests.
 - [`@knotkit/set`](./packages/set) is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure, with O(1) mutation and snapshot cost.
+- [`@knotkit/trie`](./packages/trie) resolves delimiter-separated token keys by longest prefix in a single walk, with one-node-per-segment and path-compressed layouts behind one contract.
 
 ## Development
 
