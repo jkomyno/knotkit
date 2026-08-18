@@ -1,3 +1,5 @@
+export type { BinaryHeap, BinaryHeapKind } from './binary-heap'
+export { maxBinaryHeap, minBinaryHeap } from './binary-heap'
 export type { HeapErrorCode } from './errors'
 export { HEAP_ERROR_CODES, HeapInvalidInputError, HeapParseError } from './errors'
 export type { Order } from './order'
