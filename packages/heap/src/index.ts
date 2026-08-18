@@ -6,3 +6,11 @@ export type { Heap, KHeap, KHeapKind } from './k-heap'
 export { maxKHeap, minKHeap } from './k-heap'
 export type { Order } from './order'
 export { makeOrder, mapInputOrder, numberOrder, reverseOrder, stringOrder } from './order'
+export type {
+  BinaryPriorityQueue,
+  BinaryPriorityQueueKind,
+  KPriorityQueue,
+  KPriorityQueueKind,
+  PriorityQueue,
+} from './priority-queue'
+export { maxKPriorityQueue, maxPriorityQueue, minKPriorityQueue, minPriorityQueue } from './priority-queue'
