@@ -2,7 +2,7 @@
  * Specialized sift kernels, one concrete implementation per layout shape.
  *
  * These were originally written once, generically, over a driver object
- * (nodes, shouldSwap, parentOf/childAt, place). The U9 A/B benchmark
+ * (nodes, shouldSwap, parentOf/childAt, place). Internal A/B benchmarks
  * against the vendored class-based reference measured that design 3–4×
  * slower on plain heaps and 1.5–2× slower on priority-queue update sweeps:
  * each factory minted fresh per-instance closures for the index arithmetic
@@ -23,8 +23,8 @@
  *
  * Index arithmetic: binary kernels use `(i - 1) >>> 1` and `2 * i + 1`.
  * JavaScript array indices are bounded by 2^32 - 1 by construction, so the
- * unsigned shift cannot wrap for any array that can exist — the float-safe
- * guarantee KTD11 asks for, by bound rather than by `Math.floor`. The k-ary
+ * unsigned shift cannot wrap for any array that can exist — a float-safety
+ * guarantee by bound rather than by `Math.floor`. The k-ary
  * kernels keep `Math.floor((i - 1) / k)` and `k * i + j + 1`, which stay
  * exact for every index a real array can hold.
  */
