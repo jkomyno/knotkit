@@ -64,8 +64,16 @@ export interface BinaryHeap<in out A> {
    * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
    */
   pop(): A
-  /** Insert an element and restore the heap invariant. O(log n). */
-  push(value: A): void
+  /**
+   * Insert an element and restore the heap invariant. O(log n).
+   *
+   * Declared in property syntax on purpose: method-syntax parameters compare
+   * bivariantly, which would let `BinaryHeap<Dog>` widen into
+   * `Heap<Animal>` through the union's apparent members and defeat the
+   * invariance `in out A` exists to enforce. Property syntax keeps the
+   * parameter contravariant under `strictFunctionTypes`.
+   */
+  push: (value: A) => void
 }
 
 /** Storage layouts and extraction directions of the binary heap factories. */

@@ -68,8 +68,15 @@ export interface KHeap<in out A> {
    * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
    */
   pop(): A
-  /** Insert an element and restore the heap invariant. O(k log_k n) — sift-up compares once per level. */
-  push(value: A): void
+  /**
+   * Insert an element and restore the heap invariant. O(k log_k n) — sift-up
+   * compares once per level.
+   *
+   * Declared in property syntax for the same reason as `BinaryHeap#push`:
+   * method-syntax bivariance would let `KHeap<Dog>` widen into
+   * `Heap<Animal>` through the union's apparent members.
+   */
+  push: (value: A) => void
 }
 
 /** Storage layouts and extraction directions of the k-ary heap factories. */
