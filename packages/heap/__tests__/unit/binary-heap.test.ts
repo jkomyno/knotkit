@@ -11,24 +11,8 @@ import {
   numberOrder,
   stringOrder,
 } from 'src'
+import { captureError } from './helpers/harness'
 import { getInternalState, restoreBinaryHeap } from 'src/binary-heap'
-
-/**
- * Run `fn` and return the error it throws, so assertions on the error's shape
- * run unconditionally rather than inside a `try`/`catch` (which `expect`
- * cannot see into, and which vitest's `no-conditional-expect` rule flags).
- *
- * @throws {Error} When `fn` does not throw.
- */
-function captureError(fn: () => void): unknown {
-  try {
-    fn()
-  } catch (error) {
-    return error
-  }
-
-  throw new Error('Expected function to throw')
-}
 
 /** Assert `fn` throws a `HeapInvalidInputError` carrying exactly `code`. */
 function expectInvalidInput(fn: () => void, code: string): void {
