@@ -79,13 +79,20 @@ function validatedSegments(entry: unknown, index: number): readonly string[] {
   }
 
   const segments = (entry as { segments: unknown[] }).segments
-  const invalidSegmentIndex = segments.findIndex((segment) => typeof segment !== 'string')
 
-  if (invalidSegmentIndex !== -1) {
-    throw new SegmentedTrieParseError(
-      'INVALID_SEGMENT',
-      `Segment at index ${invalidSegmentIndex} of serialized entry ${index} is not a string`,
-    )
+  // An indexed read, not `findIndex`: callback-based iteration skips the
+  // holes of a sparse array, while reading a hole yields `undefined` and
+  // fails the string check, so a decoded key cannot smuggle a non-string
+  // segment past validation.
+  for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex += 1) {
+    const segment = segments[segmentIndex]
+
+    if (typeof segment !== 'string') {
+      throw new SegmentedTrieParseError(
+        'INVALID_SEGMENT',
+        `Segment at index ${segmentIndex} of serialized entry ${index} is not a string`,
+      )
+    }
   }
 
   return segments as readonly string[]

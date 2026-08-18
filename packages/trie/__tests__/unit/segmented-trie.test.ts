@@ -126,6 +126,19 @@ describe.each(factories)('%s', (_name, create) => {
       expect([...trie.keys()]).toEqual([])
     })
 
+    it('rejects the holes of a sparse array key', () => {
+      const trie = create<number>()
+      const sparse = ['a', 'b']
+      sparse.length = 3 // index 2 is now a hole, which reads as `undefined`
+      const allHoles: string[] = []
+      allHoles.length = 2
+
+      expect(() => trie.set(sparse, 1)).toThrow(INVALID_SEGMENT)
+      expect(() => trie.delete(allHoles)).toThrow(INVALID_SEGMENT)
+      expect(trie.size).toBe(0)
+      expect([...trie.keys()]).toEqual([])
+    })
+
     it('carries a machine-readable code on invalid-input errors', () => {
       const error = captureError(() => create<number>().set(42 as unknown as SegmentedKey, 1))
 
@@ -417,6 +430,22 @@ describe.each(factories)('%s', (_name, create) => {
       trie.set(['a', 'b'], 3)
       expect(trie.get(['a', 'b'])).toBe(3)
       expect([...trie.keys()]).toEqual([['a', 'b']])
+    })
+
+    it('merges a single-child chain back after a delete and re-splits on re-insert', () => {
+      const trie = segmentedTrieCompressed([entry('a', 1), entry('a_b', 2), entry('a_b_c', 3)])
+
+      expect(trie.delete(['a', 'b'])).toBe(true)
+
+      expect(trie.size).toBe(2)
+      expect([...trie.keys()]).toEqual([['a'], ['a', 'b', 'c']])
+      expect(trie.get(['a', 'b', 'c'])).toBe(3)
+      expect(trie.longestPrefix(['a', 'b', 'c', 'tail'])).toEqual({ segments: ['a', 'b', 'c'], value: 3 })
+      expect(trie.has(['a', 'b'])).toBe(false)
+
+      trie.set(['a', 'b'], 4)
+      expect([...trie.keys()]).toEqual([['a'], ['a', 'b'], ['a', 'b', 'c']])
+      expect(trie.get(['a', 'b'])).toBe(4)
     })
 
     it('keeps iteration depth-first with keys before extensions', () => {

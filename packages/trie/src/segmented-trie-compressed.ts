@@ -166,10 +166,9 @@ function* walkCompressed<T, V>(
  *
  * A node exists only where keys branch or end. Keys always end at nodes: an
  * insert whose key runs out inside an edge splits the edge around a fresh
- * node. `delete` prunes nodes it empties but never merges a single-child run
- * back into its parent's edge, so a trie with a delete history can hold more
- * nodes than one built from the same keys without deletes. Both are correct;
- * only memory differs.
+ * node. `delete` prunes nodes it empties and folds a resulting single-child
+ * chain back into its parent's edge, so the layout holds one node per branch
+ * point or key end of the live keys, whatever the operation history.
  *
  * The observable contract matches {@link segmentedTrie} exactly. The trade is
  * in the constants: fewer nodes, and one `Map` lookup per edge instead of one
@@ -298,15 +297,37 @@ export function segmentedTrieCompressed<V>(entries?: Iterable<SegmentedTrieEntry
       count -= 1
 
       // Prune from the deepest node upwards, stopping at the first node that
-      // still carries an entry or a child. The root itself is never pruned,
-      // and remaining single-child runs are left unmerged.
-      for (let index = path.length - 1; index >= 0; index -= 1) {
+      // still carries an entry or a child. The root itself is never pruned.
+      let index = path.length - 1
+
+      for (; index >= 0; index -= 1) {
         if (node.children.size > 0 || node.hasEntry) {
           break
         }
 
         const step = path[index]
         step.parent.children.delete(step.key)
+        node = step.parent
+      }
+
+      // Fold a node left with neither an entry nor a branch into its parent's
+      // edge, so a delete history cannot accumulate pass-through nodes. The
+      // folded child takes the emptied node's slot, and the walk continues
+      // upward in case the parent in turn lost its last branch.
+      for (; index >= 0; index -= 1) {
+        if (node === root || node.hasEntry || node.children.size !== 1) {
+          break
+        }
+
+        const step = path[index]
+        const child = node.children.values().next().value
+
+        if (child === undefined) {
+          break
+        }
+
+        child.edge = node.edge.concat(child.edge)
+        step.parent.children.set(step.key, child)
         node = step.parent
       }
 

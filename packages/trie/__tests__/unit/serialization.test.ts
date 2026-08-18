@@ -1,4 +1,11 @@
-import { type SegmentedTrie, SegmentedTrieParseError, deserialize, segmentedTrie, serialize } from 'src'
+import {
+  type SegmentedTrie,
+  SegmentedTrieParseError,
+  deserialize,
+  segmentedTrie,
+  segmentedTrieCompressed,
+  serialize,
+} from 'src'
 import { captureError, entry, factories, throughJson } from './helpers/harness'
 
 describe.each(factories)('serialization of %s', (_name, create) => {
@@ -194,6 +201,18 @@ describe('deserialize validation', () => {
     expect(restored.get(['a'])).toBe('x')
   })
 
+  it('combines runtime value validation with a factory override', () => {
+    const decoded: unknown = JSON.parse('{"kind":"segment","entries":[{"segments":["a"],"value":1}]}')
+    const restored = deserialize(decoded, {
+      isValue: (value): value is number => typeof value === 'number',
+      create: segmentedTrieCompressed,
+    })
+
+    expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<number>>()
+    expect(restored.kind).toBe('compressed')
+    expect(restored.get(['a'])).toBe(1)
+  })
+
   it('rejects a value that fails runtime validation', () => {
     const decoded: unknown = { kind: 'segment', entries: [{ segments: ['a'], value: 'x' }] }
 
@@ -220,6 +239,15 @@ describe('deserialize validation', () => {
   it('rejects a non-string segment', () => {
     expect(() => deserialize({ kind: 'segment', entries: [{ segments: ['a', 5], value: 1 }] })).toThrow(
       'Segment at index 1 of serialized entry 0 is not a string',
+    )
+  })
+
+  it('rejects the holes of a sparse segments array', () => {
+    const segments = ['a', 'b']
+    segments.length = 3 // index 2 is now a hole, which reads as `undefined`
+
+    expect(() => deserialize({ kind: 'segment', entries: [{ segments, value: 1 }] })).toThrow(
+      'Segment at index 2 of serialized entry 0 is not a string',
     )
   })
 

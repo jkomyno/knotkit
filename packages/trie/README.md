@@ -71,7 +71,7 @@ On the benchmark corpora, that difference leaves far fewer nodes alive. Counting
 
 Every node owns a `Map`, so node count is the memory story: on deep keys compression holds around 7x fewer. On branchy slug keys the two come within 12%, because most nodes there are key ends, which neither layout can drop.
 
-`segmentedTrieCompressed` never merges a single-child run back into its parent's edge after a delete, so a trie with a delete history can hold more nodes than one built from the same keys without deletes. Both are correct; only memory differs.
+`delete` prunes emptied nodes and merges a single-child run back into its parent's edge, so a trie with a delete history holds the same nodes as one built from the same keys.
 
 ## Performance
 
@@ -111,17 +111,17 @@ Speed varies by machine. Re-run `pnpm bench` on the hardware and runtime you dep
 
 `segmentedTrie<V>(entries?)` and `segmentedTrieCompressed<V>(entries?)` return `SegmentedTrie<V>`. Both accept an optional iterable of `{ segments, value }` entries, stored in iteration order; a repeated key overwrites the earlier value, mirroring `Map`.
 
-| Member                    | Description                                                        | Complexity    |
-| ------------------------- | ------------------------------------------------------------------ | ------------- |
-| `kind`                    | `'segment'` or `'compressed'`, the storage layout                  | O(1)          |
-| `size`                    | Number of stored keys                                              | O(1)          |
-| `has(segments)`           | Whether the exact key is stored                                    | O(m) expected |
-| `get(segments)`           | The value under the exact key, or `undefined`                      | O(m) expected |
-| `set(segments, value)`    | Stores or overwrites a value                                       | O(m) expected |
-| `delete(segments)`        | Removes a key, prunes its emptied branch. Returns what was removed | O(m) expected |
-| `longestPrefix(segments)` | Longest stored key that prefixes the query, with its value         | O(m) expected |
-| `keys()`                  | Iterates every stored key, depth-first                             | O(k) total    |
-| `entries()`               | Iterates every key-value pair in the order `keys()` documents      | O(k) total    |
+| Member                    | Description                                                                            | Complexity    |
+| ------------------------- | -------------------------------------------------------------------------------------- | ------------- |
+| `kind`                    | `'segment'` or `'compressed'`, the storage layout                                      | O(1)          |
+| `size`                    | Number of stored keys                                                                  | O(1)          |
+| `has(segments)`           | Whether the exact key is stored                                                        | O(m) expected |
+| `get(segments)`           | The value under the exact key, or `undefined`                                          | O(m) expected |
+| `set(segments, value)`    | Stores or overwrites a value                                                           | O(m) expected |
+| `delete(segments)`        | Removes a key, prunes its emptied branch. Returns `true` when a stored key was removed | O(m) expected |
+| `longestPrefix(segments)` | Longest stored key that prefixes the query, with its value                             | O(m) expected |
+| `keys()`                  | Iterates every stored key, depth-first                                                 | O(k) total    |
+| `entries()`               | Iterates every key-value pair in the order `keys()` documents                          | O(k) total    |
 
 `m` is the number of segments in the key or query, `k` the total number of stored segments. Iteration is depth-first with each node's children in insertion order, so a key always precedes its extensions. The iterators cover the keys present when the call was made: mutating the trie mid-iteration neither extends nor disturbs the walk, and each yielded array is fresh and safe to keep. `longestPrefix` returns a fresh prefix of the query array, so callers may keep or mutate it without touching the trie.
 
@@ -226,7 +226,6 @@ Walking a query then costs one `Map` lookup per edge rather than one per segment
 
 ## Deferred work
 
-- **Merging single-child runs back on `delete`.** `segmentedTrieCompressed` prunes emptied nodes but never re-merges a chain into its parent's edge. Trigger: a workload that deletes and re-inserts heavily and holds tries long enough for the slack to matter.
 - **A prefix-presence query** ("does any stored key extend this prefix?"). Cheap to add to either layout, and distinct from `has`, which is exact. Trigger: a second caller that needs it — autocomplete-style consumers are the likely shape.
 - **A cache-friendlier children layout** (sorted parallel arrays, or a double-array). Prototypes of both ran slower than `Map` children on these corpora, because string hashing in V8 is fast and fan-out is modest; the win, if any, is in memory density. Trigger: a memory-bound deployment where node count, not walk speed, is the limit.
 - **Fuzzy or bounded-edit-distance matching.** Character-level concern, orthogonal to segment keys, and available in dedicated search packages. Trigger: a caller needing typo-tolerant slug resolution, which would justify its own package rather than a `kind` here.

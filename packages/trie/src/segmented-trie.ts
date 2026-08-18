@@ -62,9 +62,9 @@ export interface SegmentedTrieEntry<V> {
  * them against a `Set`.
  *
  * All operations mutate in place and run in O(m) expected time for a key or
- * query of `m` segments, one `Map` operation per level. Lookups allocate only
- * the arrays they return. Space is one node per distinct prefix of the stored
- * keys, so keys that share a leading path share their nodes.
+ * query of `m` segments. Lookups allocate only the arrays they return. How
+ * keys share structure along a common prefix is each layout's choice, which
+ * its factory documents.
  *
  * Mutating methods validate their key and throw on a non-array key or a
  * non-string segment. Reading methods treat such input as a miss instead,
@@ -92,8 +92,8 @@ export interface SegmentedTrie<V> {
    */
   set(segments: SegmentedKey, value: V): void
   /**
-   * Remove the key and its value. Empty branches are pruned so memory tracks
-   * live keys, while prefixes of the removed key stay stored. O(m) expected.
+   * Remove the key and its value. Empty branches are pruned, while prefixes
+   * of the removed key stay stored. O(m) expected.
    *
    * @returns `true` when a stored key was removed.
    * @throws {SegmentedTrieInvalidInputError} When the key is not an array of
@@ -104,8 +104,8 @@ export interface SegmentedTrie<V> {
    * Resolve the longest stored key that is a segment-wise prefix of the query,
    * including the query itself and the empty key. O(m) expected.
    *
-   * The walk visits one node per segment and stops at the first missing
-   * segment, because no deeper key can prefix the query. Returns the matched
+   * The walk stops at the first missing segment, because no deeper key can
+   * prefix the query. Returns the matched
    * key as a fresh prefix of the query array together with its value, or
    * `undefined` when no stored key prefixes the query.
    */
@@ -164,13 +164,18 @@ export function validateKey(segments: SegmentedKey): void {
     throw new SegmentedTrieInvalidInputError('INVALID_KEY', 'A segmented-trie key must be an array of segments')
   }
 
-  const invalidIndex = segments.findIndex((segment) => typeof segment !== 'string')
+  // An indexed read, not `findIndex`: callback-based iteration skips the
+  // holes of a sparse array, while reading a hole yields `undefined` and
+  // fails the string check, so the rejection covers every index.
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index]
 
-  if (invalidIndex !== -1) {
-    throw new SegmentedTrieInvalidInputError(
-      'INVALID_SEGMENT',
-      `A segmented-trie key must hold only string segments, but index ${invalidIndex} holds ${typeof segments[invalidIndex]}`,
-    )
+    if (typeof segment !== 'string') {
+      throw new SegmentedTrieInvalidInputError(
+        'INVALID_SEGMENT',
+        `A segmented-trie key must hold only string segments, but index ${index} holds ${typeof segment}`,
+      )
+    }
   }
 }
 
