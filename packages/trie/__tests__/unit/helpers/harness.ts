@@ -1,4 +1,4 @@
-import { type SegmentedTrieEntry, type SegmentedTrieFactory, segmentedTrie } from 'src'
+import { type SegmentedTrieEntry, type SegmentedTrieFactory, type SerializedSegmentedTrie, segmentedTrie } from 'src'
 
 /** Every factory implements the same contract, so every suite runs against each. */
 export const factories: [name: string, create: SegmentedTrieFactory][] = [['segmentedTrie', segmentedTrie]]
@@ -8,6 +8,11 @@ export const entry = <V>(key: string, value: V): SegmentedTrieEntry<V> => ({
   segments: key.split('_'),
   value,
 })
+
+/** Send a serialized segmented trie through JSON, the way a caller persisting one would. */
+export const throughJson = <T>(serialized: SerializedSegmentedTrie<T>): SerializedSegmentedTrie<T> =>
+  // JSON.parse is untyped by construction. The shape is checked by the assertions that follow.
+  JSON.parse(JSON.stringify(serialized)) as SerializedSegmentedTrie<T>
 
 /**
  * Run `fn` and return the error it throws, so assertions on the error's shape
