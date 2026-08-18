@@ -188,11 +188,11 @@ function makeDeepCorpus(count: number, seed: number): string[] {
 }
 
 /**
- * Toolkit-slug-style queries: a stored base plus one or two trailing action
- * words, so the longest match sits one or two segments below the full query,
- * exactly where a tool slug sits below its toolkit. Neither the full query
- * nor the empty prefix can match, which keeps the naive scan and the trie
- * walk in agreement.
+ * Slug-style queries: a stored base plus one or two trailing action words,
+ * so the longest match sits one or two segments below the full query,
+ * exactly where a command name sits below its catalog entry. Neither the
+ * full query nor the empty prefix can match, which keeps the naive scan and
+ * the trie walk in agreement.
  */
 function makeHitQueries(bases: readonly string[], count: number, seed: number, suffix: string): string[] {
   const next = makeRandom(seed)
@@ -232,7 +232,8 @@ function makeMissQueries(bases: readonly string[], count: number, seed: number, 
 }
 
 /**
- * Naive baseline: the slice-and-rejoin scan the motivating CLI codebase uses.
+ * Naive baseline: the slice-and-rejoin scan a caller writes before reaching
+ * for a trie.
  * It builds a `Set` of joined keys, then resolves a query by testing
  * ever-shorter re-joined prefixes against it, from the full length minus one
  * down to a single segment. Each candidate costs one slice, one join over a
@@ -267,7 +268,7 @@ function trieEntriesOf(slugs: readonly string[], delimiter: string): SegmentedTr
 for (const { size, construct, lookup } of CONFIGS) {
   const label = size.toLocaleString()
 
-  // The slug corpus models a toolkit catalog: mixed 1..4-word keys. The deep
+  // The slug corpus models a command catalog: mixed 1..4-word keys. The deep
   // corpus isolates the depth asymptotic with 8..12-component paths.
   const slugs = makeSlugCorpus(size, 1, 4, 2_026_081_8)
   const paths = makeDeepCorpus(size, 902_107)

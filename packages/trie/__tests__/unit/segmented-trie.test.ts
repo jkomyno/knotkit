@@ -174,9 +174,9 @@ describe.each(factories)('%s', (_name, create) => {
       expect(trie.longestPrefix(['google', 'sheets', 'read'])).toEqual({ segments: ['google'], value: 1 })
     })
 
-    it('resolves the composio-style slug workload', () => {
-      const knownToolkits = ['google', 'google_analytics', 'zoho', 'zoho_crm', 'composio_search']
-      const trie = create(knownToolkits.map((slug, index) => entry(slug, index)))
+    it('resolves a slug-catalog workload', () => {
+      const knownSlugs = ['google', 'google_analytics', 'zoho', 'zoho_crm', 'internal_search']
+      const trie = create(knownSlugs.map((slug, index) => entry(slug, index)))
 
       const resolve = (toolSlug: string) => {
         const match = trie.longestPrefix(toolSlug.toLowerCase().split('_'))

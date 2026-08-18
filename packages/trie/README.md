@@ -2,7 +2,7 @@
 
 `@knotkit/trie` resolves delimiter-separated token keys by longest prefix. Build it once from a known key set, then resolve any query with a single top-down walk: `GOOGLE_ANALYTICS_RUN_REPORT` resolves to `google_analytics` even though `google` is also a key, and no lookup slices or rejoins the query to get there.
 
-The structure is a trie keyed on segments, not characters — one level per token. That is the shape behind slug-to-toolkit resolution, file-path and package-name matching, locale and header fallbacks, and any lookup where the answer is the longest known prefix of the query. The naive alternative, a `Set` of joined keys plus a loop that re-joins ever-shorter prefixes until one hits, allocates O(m²) string bytes per query and hashes every candidate; the trie pays one `Map` operation per segment and stops at the first mismatch.
+The structure is a trie keyed on segments, not characters — one level per token. That is the shape behind resolving tool slugs against a known catalog, file-path and package-name matching, locale and header fallbacks, and any lookup where the answer is the longest known prefix of the query. The naive alternative, a `Set` of joined keys plus a loop that re-joins ever-shorter prefixes until one hits, allocates O(m²) string bytes per query and hashes every candidate; the trie pays one `Map` operation per segment and stops at the first mismatch.
 
 The package ships two storage layouts behind one contract: `segmentedTrie`, with one node per segment, and `segmentedTrieCompressed`, which packs runs of non-branching segments into edge labels the way a radix tree packs character runs. Both are mutable, serialize through the same entry-list format, and pass the same property suites against a reference model.
 
@@ -19,18 +19,18 @@ Split keys once, on the delimiter you choose, and let the trie walk the segments
 ```ts
 import { segmentedTrie } from '@knotkit/trie'
 
-const toolkits = segmentedTrie(
-  ['google', 'google_analytics', 'zoho', 'zoho_crm', 'composio_search'].map((slug, index) => ({
+const catalog = segmentedTrie(
+  ['google', 'google_analytics', 'zoho', 'zoho_crm', 'internal_search'].map((slug, index) => ({
     segments: slug.split('_'),
     value: index,
   })),
 )
 
-toolkits.longestPrefix('GOOGLE_ANALYTICS_RUN_REPORT'.toLowerCase().split('_'))
+catalog.longestPrefix('GOOGLE_ANALYTICS_RUN_REPORT'.toLowerCase().split('_'))
 // { segments: ['google', 'analytics'], value: 1 } — the longest stored prefix wins
-toolkits.longestPrefix(['zoho', 'sheets', 'read'])
+catalog.longestPrefix(['zoho', 'sheets', 'read'])
 // { segments: ['zoho'], value: 2 }
-toolkits.longestPrefix(['zillow', 'list'])
+catalog.longestPrefix(['zillow', 'list'])
 // undefined — no stored key prefixes the query
 ```
 
@@ -134,11 +134,11 @@ Speed varies by machine. Re-run `pnpm bench` on the hardware and runtime you dep
 ```ts
 import { deserialize, segmentedTrie, segmentedTrieCompressed, serialize } from '@knotkit/trie'
 
-const toolkits = segmentedTrie([
+const catalog = segmentedTrie([
   /* ... */
 ])
 
-const serialized = serialize(toolkits)
+const serialized = serialize(catalog)
 // { kind: 'segment', entries: [{ segments: ['google'], value: 0 }, ...] }
 
 const restored = deserialize(serialized)
@@ -222,7 +222,7 @@ root
         └── 'd': 2
 ```
 
-Walking a query then costs one `Map` lookup per edge rather than one per segment, and the skipped labels are compared with `===` instead of being hashed. That is the same trade a character radix tree such as zbsearch's makes, moved up from characters to whole tokens, which is why it pays on deep keys and barely moves on branchy ones.
+Walking a query then costs one `Map` lookup per edge rather than one per segment, and the skipped labels are compared with `===` instead of being hashed. That is the same trade a character-keyed radix tree makes, moved up from characters to whole tokens, which is why it pays on deep keys and barely moves on branchy ones.
 
 ## Deferred work
 
@@ -233,7 +233,6 @@ Walking a query then costs one `Map` lookup per edge rather than one per segment
 
 ## References
 
-- [zbsearch's radix tree](https://github.com/micheleriva/zbsearch/blob/main/packages/zbsearch/src/trees/radix.ts), the character-keyed path-compressed trie this package's compressed layout learned from, including what its structural serialization and prefix-based `contains` would cost if ported.
 - [Radix tree](https://en.wikipedia.org/wiki/Radix_tree), the path-compression technique and its node-splitting invariants.
 - [PATRICIA — A Machine Method for Processing Text](https://dl.acm.org/doi/10.1145/321439.321447), Morrison's 1968 paper that introduced compressed tries.
 
