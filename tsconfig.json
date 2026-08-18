@@ -9,6 +9,9 @@
       "path": "packages/errors"
     },
     {
+      "path": "packages/heap"
+    },
+    {
       "path": "packages/prng"
     },
     {
