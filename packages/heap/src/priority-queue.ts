@@ -37,6 +37,7 @@ import { type InternalState, readInternalState } from './binary-heap'
 import type { Order } from './order'
 import {
   type ShouldSwap,
+  assertArity,
   buildBinaryHeap as floydBuildBinary,
   buildKHeap as floydBuildKHeap,
   siftDownIndexedBinary,
@@ -185,18 +186,6 @@ export type KPriorityQueueKind = 'pq-k-min' | 'pq-k-max'
 
 /** Any indexed priority queue this package ships: binary or k-ary, min or max. */
 export type PriorityQueue<K, V> = BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>
-
-/** Whether `k` is usable as an arity: a safe integer of at least 2. */
-function isValidArity(k: number): boolean {
-  return Number.isSafeInteger(k) && k >= 2
-}
-
-/** Assert {@link isValidArity}, naming the rejected value. */
-function assertArity(k: number): void {
-  if (!isValidArity(k)) {
-    throw new HeapInvalidInputError('INVALID_ARITY', `Arity must be a safe integer >= 2, got ${String(k)}`)
-  }
-}
 
 /**
  * Copy the initial entries into a fresh entry array, rejecting duplicate
@@ -483,13 +472,18 @@ function buildKPriorityQueue<K, V>(
   return queue
 }
 
+/** Derive the direction-specific entry predicate: compares keys directly, never through an entry-comparator wrapper. Generic through the entry's value type so no cast is needed at the four call sites. */
+function createEntryShouldSwap<K, V>(direction: 1 | -1, keyOrder: Order<K>): ShouldSwap<PQEntry<K, V>> {
+  return (parent, child): boolean => keyOrder(parent.key, child.key) === direction
+}
+
 /**
  * Create a {@link BinaryPriorityQueue} for a `kind`, optionally
  * pre-populated from entries.
  *
  * Construction is map-light: the entries are copied and checked for
  * duplicate values in one pass, Floyd's bottom-up O(n) heapification runs
- * on a map-free driver, and the value-to-index overlay is built in a single
+ * on a map-free kernel, and the value-to-index overlay is built in a single
  * O(n) sweep afterwards — so heapification itself performs zero overlay
  * operations instead of O(n log n) tracked moves.
  *
@@ -499,11 +493,6 @@ function buildKPriorityQueue<K, V>(
  * @throws {HeapInvalidInputError} With code `DUPLICATE_VALUE` when `entries`
  * carries one value twice.
  */
-/** Derive the direction-specific entry predicate: compares keys directly, never through an entry-comparator wrapper. */
-function createEntryShouldSwap<K>(direction: 1 | -1, keyOrder: Order<K>): ShouldSwap<PQEntry<K, unknown>> {
-  return (parent, child): boolean => keyOrder(parent.key, child.key) === direction
-}
-
 function createBinaryPriorityQueue<K, V>(
   kind: BinaryPriorityQueueKind,
   keyOrder: Order<K>,
@@ -511,7 +500,7 @@ function createBinaryPriorityQueue<K, V>(
 ): BinaryPriorityQueue<K, V> {
   const nodes = fillEntries(entries)
   const direction: 1 | -1 = kind === 'pq-binary-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
+  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
 
   // Map-light construction: the Floyd pass runs on the plain (overlay-free)
   // kernel; the overlay is rebuilt in one sweep afterwards.
@@ -542,11 +531,11 @@ function createKPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries?: Iterable<readonly [K, V]>,
 ): KPriorityQueue<K, V> {
-  assertArity(k)
+  assertArity(k, HeapInvalidInputError)
 
   const nodes = fillEntries(entries)
   const direction: 1 | -1 = kind === 'pq-k-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
+  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
 
   floydBuildKHeap(nodes, shouldSwap, k)
 
@@ -675,7 +664,7 @@ export function restoreBinaryPriorityQueue<K, V>(
   entries: PQEntry<K, V>[],
 ): BinaryPriorityQueue<K, V> {
   const direction: 1 | -1 = kind === 'pq-binary-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
+  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
   const valueToIndex = indexValues(entries)
 
   return buildBinaryPriorityQueue(kind, shouldSwap, keyOrder, direction, valueToIndex, { nodes: entries })
@@ -695,10 +684,10 @@ export function restoreKPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries: PQEntry<K, V>[],
 ): KPriorityQueue<K, V> {
-  assertArity(k)
+  assertArity(k, HeapInvalidInputError)
 
   const direction: 1 | -1 = kind === 'pq-k-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
+  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
   const valueToIndex = indexValues(entries)
 
   return buildKPriorityQueue(kind, k, shouldSwap, keyOrder, direction, valueToIndex, { nodes: entries })

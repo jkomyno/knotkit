@@ -1,11 +1,8 @@
 import { splitmix32 } from '@knotkit/prng'
 import {
-  HeapInvalidInputError,
-  type Heap,
   type KHeap,
   type KHeapKind,
   type Order,
-  makeOrder,
   mapInputOrder,
   maxBinaryHeap,
   maxKHeap,
@@ -14,27 +11,10 @@ import {
   numberOrder,
   stringOrder,
 } from 'src'
-import { captureError } from './helpers/harness'
+import { drain, expectInvalidInput, undefinedLast } from './helpers/harness'
 import { getInternalState, restoreKHeap } from 'src/k-heap'
 
-/** Assert `fn` throws a `HeapInvalidInputError` carrying exactly `code`. */
-function expectInvalidInput(fn: () => void, code: string): void {
-  const error = captureError(fn)
-
-  expect(error).toBeInstanceOf(HeapInvalidInputError)
-  expect((error as HeapInvalidInputError).code).toBe(code)
-}
-
-/** Drain `heap` via repeated `pop` until empty, preserving extraction order. */
-function drain<A>(heap: Heap<A>): A[] {
-  const drained: A[] = []
-
-  while (!heap.isEmpty()) {
-    drained.push(heap.pop())
-  }
-
-  return drained
-}
+/** Deterministic pseudo-random permutation of the first `n` naturals. */
 
 /** Deterministic pseudo-random permutation of the first `n` naturals. */
 function permutation(n: number, seed: number): number[] {
@@ -284,17 +264,7 @@ describe('undefined as an element', () => {
   // `undefined` is a legitimate element (KTD10); a custom order totally
   // orders it last. Exercised at k=3 so the physically last node can sit in
   // a mid-level position after heapification.
-  const undefinedLast = makeOrder<number | undefined>((self, that) => {
-    if (self === undefined) {
-      return that === undefined ? 0 : 1
-    }
-
-    if (that === undefined) {
-      return -1
-    }
-
-    return self < that ? -1 : self > that ? 1 : 0
-  })
+  // `undefinedLast` itself lives in the shared harness.
 
   it('pops correctly when the physically last node is undefined', () => {
     const heap = minKHeap(3, undefinedLast, [3, undefined, 1])

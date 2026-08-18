@@ -1,26 +1,16 @@
 import { splitmix32 } from '@knotkit/prng'
 import {
-  HeapInvalidInputError,
   type BinaryHeap,
   type BinaryHeapKind,
   type Order,
-  makeOrder,
   mapInputOrder,
   maxBinaryHeap,
   minBinaryHeap,
   numberOrder,
   stringOrder,
 } from 'src'
-import { captureError } from './helpers/harness'
+import { drain, expectInvalidInput, undefinedLast } from './helpers/harness'
 import { getInternalState, restoreBinaryHeap } from 'src/binary-heap'
-
-/** Assert `fn` throws a `HeapInvalidInputError` carrying exactly `code`. */
-function expectInvalidInput(fn: () => void, code: string): void {
-  const error = captureError(fn)
-
-  expect(error).toBeInstanceOf(HeapInvalidInputError)
-  expect((error as HeapInvalidInputError).code).toBe(code)
-}
 
 const kinds: readonly BinaryHeapKind[] = ['binary-min', 'binary-max']
 
@@ -255,17 +245,7 @@ describe('undefined as an element', () => {
   // return it on empty, so nothing about the contract excludes it. A custom
   // order totally orders it last; without the size-only pop guard this
   // fixture used to return the root twice and strand `undefined` forever.
-  const undefinedLast = makeOrder<number | undefined>((self, that) => {
-    if (self === undefined) {
-      return that === undefined ? 0 : 1
-    }
-
-    if (that === undefined) {
-      return -1
-    }
-
-    return self < that ? -1 : self > that ? 1 : 0
-  })
+  // The order itself lives in the shared harness (`undefinedLast`).
 
   it('pops correctly when the physically last node is undefined', () => {
     const heap = minBinaryHeap(undefinedLast, [3, undefined, 1])
@@ -387,17 +367,6 @@ describe('invariant smoke loop', () => {
     expect(drained).toEqual([...mirror].toSorted((a, b) => a - b))
   })
 })
-
-/** Drain `heap` via repeated `pop` until empty, preserving extraction order. */
-function drain<A>(heap: BinaryHeap<A>): A[] {
-  const drained: A[] = []
-
-  while (!heap.isEmpty()) {
-    drained.push(heap.pop())
-  }
-
-  return drained
-}
 
 /**
  * Assert the heap invariant over every parent-child pair of the internal

@@ -29,7 +29,36 @@
  * exact for every index a real array can hold.
  */
 
-import type { PQEntry } from '../priority-queue'
+/**
+ * One keyed occupant of a priority queue's entry array, structural so the
+ * internal kernels can consume it without importing the public module that
+ * owns the full entry interface. The kernels only read `key` and `value`;
+ * the public shape is assignable to this one.
+ */
+export interface IndexedEntry<K, V> {
+  readonly key: K
+  readonly value: V
+}
+
+/**
+ * Whether `k` is usable as an arity: a safe integer of at least 2. Shared by
+ * the k-ary factories (INVALID_ARITY at factory time) and the serialization
+ * validators (INVALID_ARITY at parse time) so the two never drift.
+ */
+export function isSafeArity(k: number): boolean {
+  return Number.isSafeInteger(k) && k >= 2
+}
+
+/**
+ * Throw `INVALID_ARITY` for an unusable arity, naming the rejected value.
+ * Callers pass their own error constructor so the kernel stays free of the
+ * error-module dependency.
+ */
+export function assertArity(k: number, invalidArity: new (code: 'INVALID_ARITY', message: string) => Error): void {
+  if (!isSafeArity(k)) {
+    throw new invalidArity('INVALID_ARITY', `Arity must be a safe integer >= 2, got ${String(k)}`)
+  }
+}
 
 /**
  * Fires when `parent` must move below `child` for the invariant to hold.
@@ -170,10 +199,10 @@ export function buildKHeap<A>(nodes: A[], shouldSwap: ShouldSwap<A>, k: number):
  * achieved).
  */
 function placeIndexed<K, V>(
-  nodes: PQEntry<K, V>[],
+  nodes: IndexedEntry<K, V>[],
   valueToIndex: Map<V, number>,
   index: number,
-  entry: PQEntry<K, V>,
+  entry: IndexedEntry<K, V>,
 ): void {
   nodes[index] = entry
   valueToIndex.set(entry.value, index)
@@ -181,8 +210,8 @@ function placeIndexed<K, V>(
 
 /** Indexed sift-up over a binary priority-queue layout. */
 export function siftUpIndexedBinary<K, V>(
-  nodes: PQEntry<K, V>[],
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
+  nodes: IndexedEntry<K, V>[],
+  shouldSwap: ShouldSwap<IndexedEntry<K, V>>,
   valueToIndex: Map<V, number>,
   index: number,
 ): void {
@@ -205,8 +234,8 @@ export function siftUpIndexedBinary<K, V>(
 
 /** Indexed sift-down over a binary priority-queue layout. */
 export function siftDownIndexedBinary<K, V>(
-  nodes: PQEntry<K, V>[],
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
+  nodes: IndexedEntry<K, V>[],
+  shouldSwap: ShouldSwap<IndexedEntry<K, V>>,
   valueToIndex: Map<V, number>,
   index: number,
 ): void {
@@ -241,8 +270,8 @@ export function siftDownIndexedBinary<K, V>(
 
 /** Indexed sift-up over a k-ary priority-queue layout. */
 export function siftUpIndexedK<K, V>(
-  nodes: PQEntry<K, V>[],
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
+  nodes: IndexedEntry<K, V>[],
+  shouldSwap: ShouldSwap<IndexedEntry<K, V>>,
   valueToIndex: Map<V, number>,
   k: number,
   index: number,
@@ -266,8 +295,8 @@ export function siftUpIndexedK<K, V>(
 
 /** Indexed sift-down over a k-ary priority-queue layout. */
 export function siftDownIndexedK<K, V>(
-  nodes: PQEntry<K, V>[],
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
+  nodes: IndexedEntry<K, V>[],
+  shouldSwap: ShouldSwap<IndexedEntry<K, V>>,
   valueToIndex: Map<V, number>,
   k: number,
   index: number,

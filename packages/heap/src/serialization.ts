@@ -19,6 +19,7 @@ import { assertElements } from '@knotkit/errors'
 import { HeapInvalidInputError, HeapParseError } from './errors'
 import { type BinaryHeapKind, readInternalState, restoreBinaryHeap } from './binary-heap'
 import { type Heap, type KHeapKind, restoreKHeap } from './k-heap'
+import { isSafeArity as isSafeArityOf } from './internal/heap-kernel'
 import type { Order } from './order'
 import {
   type PQEntry,
@@ -126,9 +127,29 @@ function requireObject(value: unknown, family: string): void {
   }
 }
 
-/** Whether `k` is usable as a serialized arity: a safe integer of at least 2. */
+/**
+ * Stringify a payload-derived value for an error message without letting
+ * its `toString`/`Symbol.toPrimitive` throw: a hostile payload can define
+ * either, and an unguarded `String(x)` would escape the validation path as
+ * a raw `TypeError` instead of the coded {@link HeapParseError} the caller
+ * is catching. Falls back to a type-descriptive literal when
+ * stringification fails, so the message still says something was rejected.
+ */
+function safeString(value: unknown): string {
+  try {
+    return String(value)
+  } catch {
+    return '[unstringifiable]'
+  }
+}
+
+/**
+ * Whether a serialized arity is usable: a safe integer of at least 2.
+ * Delegates to the kernel predicate the live factories use, so the parse-
+ * time rule can never drift from the factory-time one.
+ */
 function isSafeArity(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 2
+  return typeof value === 'number' && isSafeArityOf(value)
 }
 
 /**
@@ -177,14 +198,14 @@ function validateHeapPayload(value: unknown): HeapLayout {
     if (!isSafeArity(arity)) {
       throw new HeapParseError(
         'INVALID_ARITY',
-        `Serialized k-heap arity must be a safe integer >= 2, got ${String(arity)}`,
+        `Serialized k-heap arity must be a safe integer >= 2, got ${safeString(arity)}`,
       )
     }
 
     return { kind, arity, nodes }
   }
 
-  throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${String(kind)}`)
+  throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
 }
 
 /**
@@ -227,14 +248,14 @@ function validatePriorityQueuePayload(value: unknown): PriorityQueueLayout {
     if (!isSafeArity(arity)) {
       throw new HeapParseError(
         'INVALID_ARITY',
-        `Serialized k-ary priority-queue arity must be a safe integer >= 2, got ${String(arity)}`,
+        `Serialized k-ary priority-queue arity must be a safe integer >= 2, got ${safeString(arity)}`,
       )
     }
 
     return { kind, arity, entries }
   }
 
-  throw new HeapParseError('UNKNOWN_KIND', `Unknown priority-queue kind: ${String(kind)}`)
+  throw new HeapParseError('UNKNOWN_KIND', `Unknown priority-queue kind: ${safeString(kind)}`)
 }
 
 /**
@@ -263,7 +284,7 @@ function assertSerializedHeapInvariant<A>(
     if (comparison === violationSign) {
       throw new HeapParseError(
         'HEAP_INVARIANT_VIOLATION',
-        `Serialized heap invariant violated at node index ${child}: parent ${String(parent)} vs child ${String(nodes[child])} under the supplied order`,
+        `Serialized heap invariant violated at node index ${child}: parent ${safeString(parent)} vs child ${safeString(nodes[child])} under the supplied order`,
       )
     }
   }
@@ -290,7 +311,7 @@ function assertSerializedEntryInvariant<K>(
     if (comparison === violationSign) {
       throw new HeapParseError(
         'HEAP_INVARIANT_VIOLATION',
-        `Serialized priority-queue invariant violated at entry index ${child}: key ${String(parent)} vs key ${String(keys[child])} under the supplied key order`,
+        `Serialized priority-queue invariant violated at entry index ${child}: key ${safeString(parent)} vs key ${safeString(keys[child])} under the supplied key order`,
       )
     }
   }
@@ -405,40 +426,42 @@ export function deserializeHeap<A>(payload: unknown, order: Order<A>, options?: 
   const layout = validateHeapPayload(payload)
   const { nodes } = layout
 
-  let elements: readonly A[]
+  // The copy is built from the payload array's iterator BEFORE any
+  // element-level validation runs, and every later stage — the element
+  // guards, the invariant walk, and restore — reads that same copy. An
+  // exotic array-like (a Proxy, say) can make its iterator yield different
+  // values than its index reads; walking one view and adopting the other
+  // would validate content that never gets restored. One copy closes that
+  // window by construction and matches {@link deserializePriorityQueue}'s
+  // snapshot-then-walk ordering. The caller keeps owning the payload they
+  // handed us; the heap keeps owning its storage.
+  //
+  // Without guards the element type is the static claim carried by `order`
+  // — the same trust split as `@knotkit/set`'s `deserialize`. Shape, kind,
+  // arity, and the invariant are still validated.
+  const elements = [...nodes] as A[]
 
-  if (options === undefined) {
-    // Without guards the element type is the static claim carried by
-    // `order` — the same trust split as `@knotkit/set`'s `deserialize`.
-    // Shape, kind, arity, and the invariant are still validated.
-    elements = nodes as readonly A[]
-  } else {
+  if (options !== undefined) {
     assertElements(
-      nodes,
+      elements,
       options.isElement,
       (invalidIndex) =>
         new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${invalidIndex} failed validation`),
     )
-
-    elements = nodes
   }
-
-  // The payload's array is copied, never adopted: the caller keeps owning
-  // the object they handed us, and the heap keeps owning its storage.
-  const nodesCopy = [...elements]
 
   switch (layout.kind) {
     case 'binary-min':
     case 'binary-max': {
       assertSerializedHeapInvariant(layout.kind, 2, order, elements)
 
-      return restoreBinaryHeap(layout.kind, order, nodesCopy)
+      return restoreBinaryHeap(layout.kind, order, elements)
     }
     case 'k-min':
     case 'k-max': {
       assertSerializedHeapInvariant(layout.kind, layout.arity, order, elements)
 
-      return restoreKHeap(layout.kind, layout.arity, order, nodesCopy)
+      return restoreKHeap(layout.kind, layout.arity, order, elements)
     }
   }
 }

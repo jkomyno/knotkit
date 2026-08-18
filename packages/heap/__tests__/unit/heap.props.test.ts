@@ -3,7 +3,6 @@ import {
   type BinaryHeap,
   type Heap,
   type KHeap,
-  type Order,
   HeapInvalidInputError,
   maxBinaryHeap,
   maxKHeap,
@@ -13,7 +12,7 @@ import {
   stringOrder,
 } from 'src'
 import { expectTypeOf } from 'vitest'
-import { captureError, factories } from './helpers/harness'
+import { captureError, drain, factories, isNondecreasing } from './helpers/harness'
 import { type ReferenceHeap, referenceHeap, sameMultiset } from './helpers/model'
 
 /**
@@ -26,22 +25,6 @@ const valuesArb = fc.array(valueArb, { maxLength: 64 })
 
 /** Narrower domain, so duplicates dominate: multiset behavior under ties (R10). */
 const duplicateHeavyArb = fc.array(fc.integer({ min: 0, max: 6 }), { minLength: 1, maxLength: 64 })
-
-/** Whether `values` never decreases front to back under `order`. */
-function isNondecreasing(values: readonly number[], order: Order<number>): boolean {
-  return values.every((value, index) => index === 0 || order(values[index - 1], value) !== 1)
-}
-
-/** Drain `heap` via repeated `pop` until empty, preserving extraction order. */
-function drain(heap: Heap<number>): number[] {
-  const drained: number[] = []
-
-  while (!heap.isEmpty()) {
-    drained.push(heap.pop())
-  }
-
-  return drained
-}
 
 describe.each(factories)('%s', (_name, make, effective) => {
   /**

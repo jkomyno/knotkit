@@ -1,6 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
 import {
-  HeapInvalidInputError,
   type Order,
   type PriorityQueue,
   makeOrder,
@@ -13,27 +12,7 @@ import {
   stringOrder,
 } from 'src'
 import { type PQEntry, getInternalState, restoreBinaryPriorityQueue, restoreKPriorityQueue } from 'src/priority-queue'
-import { captureError } from './helpers/harness'
-
-/** Assert `fn` throws a `HeapInvalidInputError` carrying exactly `code`. */
-function expectInvalidInput(fn: () => void, code: string): void {
-  const error = captureError(fn)
-
-  expect(error).toBeInstanceOf(HeapInvalidInputError)
-  expect((error as HeapInvalidInputError).code).toBe(code)
-}
-
-/** Drain `pq` via repeated `popEntry` until empty, preserving extraction order. */
-function drainEntries<K, V>(pq: PriorityQueue<K, V>): Array<readonly [K, V]> {
-  const drained: Array<readonly [K, V]> = []
-
-  while (!pq.isEmpty()) {
-    drained.push(pq.popEntry())
-  }
-
-  return drained
-}
-
+import { drainEntries, expectInvalidInput } from './helpers/harness'
 /**
  * C++ lineage fixture: keys 0..6 paired with the letters of "minheap" in the
  * order the old package's tests used them.

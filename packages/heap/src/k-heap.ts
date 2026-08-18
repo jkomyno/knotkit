@@ -24,10 +24,10 @@
  */
 
 import { HeapInvalidInputError } from './errors'
-import { type InternalState, readInternalState } from './binary-heap'
+import { type InternalState, assembleHeap, readInternalState } from './binary-heap'
 import type { BinaryHeap } from './binary-heap'
 import type { Order } from './order'
-import { type ShouldSwap, buildKHeap as floydBuildKHeap, siftDownK, siftUpK } from './internal/heap-kernel'
+import { type ShouldSwap, assertArity, buildKHeap as floydBuildKHeap, siftDownK, siftUpK } from './internal/heap-kernel'
 
 /**
  * A mutable k-ary heap: like a binary heap, but every node holds up to `k`
@@ -69,8 +69,9 @@ export interface KHeap<in out A> {
    */
   pop(): A
   /**
-   * Insert an element and restore the heap invariant. O(k log_k n) — sift-up
-   * compares once per level.
+   * Insert an element and restore the heap invariant. O(log_k n) — sift-up
+   * compares once per level, and a k-ary tree has fewer levels than a
+   * binary one.
    *
    * Declared in property syntax for the same reason as `BinaryHeap#push`:
    * method-syntax bivariance would let `KHeap<Dog>` widen into
@@ -84,18 +85,6 @@ export type KHeapKind = 'k-min' | 'k-max'
 
 /** Any heap this package ships: binary or k-ary, min or max. */
 export type Heap<A> = BinaryHeap<A> | KHeap<A>
-
-/** Whether `k` is usable as an arity: a safe integer of at least 2. */
-function isValidArity(k: number): boolean {
-  return Number.isSafeInteger(k) && k >= 2
-}
-
-/** Assert {@link isValidArity}, naming the rejected value. */
-function assertArity(k: number): void {
-  if (!isValidArity(k)) {
-    throw new HeapInvalidInputError('INVALID_ARITY', `Arity must be a safe integer >= 2, got ${String(k)}`)
-  }
-}
 
 /**
  * Read the {@link InternalState} backing a {@link KHeap}. Internal to this
@@ -122,80 +111,19 @@ function createShouldSwap<A>(kind: KHeapKind, order: Order<A>): ShouldSwap<A> {
 }
 
 /**
- * Build the `KHeap<A>` object and its methods around `nodes`, its
- * predicate, and its state, attaching the state under the package's
- * internal-state key. The nodes are assumed to already satisfy the heap
- * invariant: this function never heapifies. Shared by the public factories
- * (which Floyd-build first) and {@link restoreKHeap} (which validates
- * instead).
+ * Build the `KHeap<A>` object around `nodes`, its predicate, and its state.
+ * The nodes are assumed to already satisfy the heap invariant: this
+ * function never heapifies. Shared by the public factories (which
+ * Floyd-build first) and {@link restoreKHeap} (which validates instead).
+ * Delegates to the shared assembler with the k-ary kernels bound.
  */
 function assembleKHeap<A>(kind: KHeapKind, k: number, shouldSwap: ShouldSwap<A>, state: InternalState<A>): KHeap<A> {
-  const { nodes } = state
-
-  function peek(): A {
-    if (nodes.length === 0) {
-      throw new HeapInvalidInputError('EMPTY', 'Cannot peek an empty heap')
-    }
-
-    return nodes[0]
+  const sift = {
+    siftUp: (nodes: A[], index: number) => siftUpK(nodes, shouldSwap, k, index),
+    siftDown: (nodes: A[], index: number) => siftDownK(nodes, shouldSwap, k, index),
   }
 
-  function pop(): A {
-    if (nodes.length === 0) {
-      throw new HeapInvalidInputError('EMPTY', 'Cannot pop from an empty heap')
-    }
-
-    const root = nodes[0]
-
-    // A single-element heap is its own root: the array empties and nothing
-    // needs sifting. For larger heaps the last element is read and the array
-    // truncated, rather than `pop()`-ed, because the last element can
-    // legitimately *be* `undefined` (element types may include it), so the
-    // move-and-sift decision is guarded on size, never on the popped value.
-    if (nodes.length > 1) {
-      const last = nodes[nodes.length - 1]
-      nodes.length -= 1
-      nodes[0] = last
-      siftDownK(nodes, shouldSwap, k, 0)
-    } else {
-      nodes.length = 0
-    }
-
-    return root
-  }
-
-  function push(value: A): void {
-    nodes.push(value)
-    siftUpK(nodes, shouldSwap, k, nodes.length - 1)
-  }
-
-  const heap: KHeap<A> = {
-    kind,
-    arity: k,
-
-    get size(): number {
-      return nodes.length
-    },
-
-    isEmpty(): boolean {
-      return nodes.length === 0
-    },
-
-    peek,
-    pop,
-    push,
-  }
-
-  // Non-enumerable: excluded from `Object.keys`, `for...in`, `JSON.stringify`,
-  // and object-spread/`Object.assign` copies of `heap`, so it does not leak
-  // into the public surface those operations observe. Same key as the binary
-  // heap: the bridge is package-wide, one symbol for every structure.
-  Object.defineProperty(heap, Symbol.for('@knotkit/heap/internal-state@1'), {
-    value: state,
-    enumerable: false,
-  })
-
-  return heap
+  return assembleHeap(kind, k, sift, state) as unknown as KHeap<A>
 }
 
 /**
@@ -213,7 +141,7 @@ function assembleKHeap<A>(kind: KHeapKind, k: number, shouldSwap: ShouldSwap<A>,
  * heap leaves nothing behind.
  */
 function createKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, items?: Iterable<A>): KHeap<A> {
-  assertArity(k)
+  assertArity(k, HeapInvalidInputError)
 
   const nodes: A[] = items === undefined ? [] : [...items]
   const state: InternalState<A> = { nodes }
@@ -277,7 +205,7 @@ export function maxKHeap<A>(k: number, order: Order<A>, items?: Iterable<A>): KH
  * internal storage, and mutating it afterwards is unsupported.
  */
 export function restoreKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, nodes: A[]): KHeap<A> {
-  assertArity(k)
+  assertArity(k, HeapInvalidInputError)
 
   const state: InternalState<A> = { nodes }
 

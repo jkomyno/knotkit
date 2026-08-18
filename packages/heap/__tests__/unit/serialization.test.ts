@@ -84,6 +84,42 @@ function expectInvalidInput(fn: () => void, code: string): void {
   expect((error as HeapInvalidInputError).code).toBe(code)
 }
 
+/**
+ * A Proxy over an array whose index reads (the numeric-key get trap) and
+ * whose spread iterator disagree — the shape a hostile payload uses to make
+ * validation and adoption read different content.
+ */
+function disagreeingProxy(indexValues: readonly unknown[], iteratorValues: readonly unknown[]): unknown[] {
+  const backing = [...iteratorValues]
+
+  return new Proxy(backing, {
+    get(target, property) {
+      // The iterator is bound to the target, so spreading the proxy yields
+      // iteratorValues, not the trap's indexValues.
+      if (property === Symbol.iterator) {
+        return target[Symbol.iterator].bind(target)
+      }
+
+      const index = typeof property === 'string' ? Number(property) : Number.NaN
+
+      if (Number.isInteger(index) && index >= 0 && index < indexValues.length) {
+        return indexValues[index]
+      }
+
+      return Reflect.get(target, property)
+    },
+  })
+}
+
+/** An object whose stringification throws, exercising message sites that interpolate payload values. */
+function unstringifiable(): object {
+  return {
+    toString() {
+      throw new Error('boom')
+    },
+  }
+}
+
 const heapData = [30, 1, 50, 20, 10, 40]
 
 const pqEntries: readonly (readonly [number, string])[] = [
@@ -516,6 +552,79 @@ describe('heap invariant validation', () => {
   })
 })
 
+describe('hostile payloads: validation and adoption read one array', () => {
+  it('rejects a payload whose iterator yields an invalid heap even though its index reads look valid', () => {
+    const nodes = disagreeingProxy([1, 2, 3], [3, 2, 1])
+
+    expectParseError(
+      () => deserializeHeap({ kind: 'binary-min', nodes }, numberOrder),
+      'HEAP_INVARIANT_VIOLATION',
+      /index 1/,
+    )
+  })
+
+  it('restores the iterator-yielded values when the index reads disagree, not the index reads', () => {
+    const nodes = disagreeingProxy([3, 2, 1], [1, 2, 3])
+
+    const restored = deserializeHeap({ kind: 'binary-min', nodes }, numberOrder)
+
+    expect(serializeHeap(restored).nodes).toEqual([1, 2, 3])
+    expect(drainHeap(restored)).toEqual([1, 2, 3])
+  })
+})
+
+describe('hostile payloads: throwing stringification cannot escape the validation path', () => {
+  it('rejects a heap kind whose String() throws with UNKNOWN_KIND, never a raw TypeError', () => {
+    const error = captureError(() => deserializeHeap({ kind: unstringifiable(), nodes: [] }, numberOrder))
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('UNKNOWN_KIND')
+    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+  })
+
+  it('rejects a priority-queue kind whose String() throws with UNKNOWN_KIND', () => {
+    const error = captureError(() => deserializePriorityQueue({ kind: unstringifiable(), entries: [] }, numberOrder))
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('UNKNOWN_KIND')
+    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+  })
+
+  it('rejects a heap arity whose String() throws with INVALID_ARITY', () => {
+    const error = captureError(() =>
+      deserializeHeap({ kind: 'k-min', arity: unstringifiable(), nodes: [] }, numberOrder),
+    )
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('INVALID_ARITY')
+    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+  })
+
+  it('rejects a priority-queue arity whose String() throws with INVALID_ARITY', () => {
+    const error = captureError(() =>
+      deserializePriorityQueue({ kind: 'pq-k-min', arity: unstringifiable(), entries: [] }, numberOrder),
+    )
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('INVALID_ARITY')
+    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+  })
+
+  it('reports an invariant violation over throwing-toString elements without escaping', () => {
+    // Two distinct unstringifiable objects, so makeOrder's referential
+    // short-circuit never fires; the always-1 order violates at index 1 and
+    // the violation message must stringify both elements safely.
+    const alwaysGreater = makeOrder<object>(() => 1)
+    const payload = { kind: 'binary-min', nodes: [unstringifiable(), unstringifiable()] }
+
+    const error = captureError(() => deserializeHeap(payload, alwaysGreater))
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('HEAP_INVARIANT_VIOLATION')
+    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+  })
+})
+
 describe('direction lives in the payload kind', () => {
   it('restores a max-kind payload with the plain base order and drains descending', () => {
     const payload = serializeHeap(maxBinaryHeap(numberOrder, heapData))
@@ -682,5 +791,95 @@ describe('string elements', () => {
     }
 
     expect(drained).toEqual(['apple', 'fig', 'pear'])
+  })
+})
+
+/** An order that throws on any invocation, pinning must-not-compare paths. */
+function makeThrowingOrder<T>(): Order<T> {
+  return (self, that) => {
+    throw new Error(`order must not be invoked on this path: ${String(self)} vs ${String(that)}`)
+  }
+}
+
+describe('guards run before the supplied order is ever invoked', () => {
+  // The contract promises validation order: element/key/value guards run
+  // before the caller-supplied order is invoked to walk the heap invariant.
+  // If a guard failure were checked after the invariant walk, a payload
+  // carrying an element the guard rejects (but which the order would happily
+  // compare) would either run user comparison code on unvalidated data or
+  // surface the wrong error code. A throwing order pins the ordering: it
+  // must never fire on the guard-failure path, and must fire on the
+  // success path (proving the walk did run).
+  const throwingOrder: Order<number> = makeThrowingOrder()
+
+  it('rejects a failing heap element guard without invoking the order', () => {
+    const payload = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
+
+    const error = captureError(() =>
+      deserializeHeap(payload, throwingOrder, { isElement: (value): value is number => typeof value === 'string' }),
+    )
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('INVALID_ELEMENT')
+  })
+
+  it('rejects a failing PQ key guard without invoking the key order', () => {
+    const payload = throughJson(
+      serializePriorityQueue(
+        minPriorityQueue(numberOrder, [
+          [2, 'a'],
+          [1, 'b'],
+        ]),
+      ),
+    )
+
+    const error = captureError(() =>
+      deserializePriorityQueue(payload, throwingOrder, {
+        isKey: (value): value is number => typeof value === 'string',
+        isValue: (value): value is string => typeof value === 'string',
+      }),
+    )
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('INVALID_KEY')
+  })
+
+  it('rejects a failing PQ value guard without invoking the key order', () => {
+    const payload = throughJson(
+      serializePriorityQueue(
+        minPriorityQueue(numberOrder, [
+          [2, 'a'],
+          [1, 'b'],
+        ]),
+      ),
+    )
+
+    const error = captureError(() =>
+      deserializePriorityQueue(payload, throwingOrder, {
+        isKey: (value): value is number => typeof value === 'number',
+        isValue: (value): value is string => typeof value === 'number',
+      }),
+    )
+
+    expect(error).toBeInstanceOf(HeapParseError)
+    expect((error as HeapParseError).code).toBe('INVALID_VALUE')
+  })
+
+  it('invokes the order on the success path, proving the invariant walk ran', () => {
+    const payload = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
+
+    // If validation never reached the invariant walk, this restore would
+    // silently skip it; the counting order distinguishes "validated" from
+    // "skipped".
+    let invocations = 0
+    const countingOrder: Order<number> = (self, that) => {
+      invocations += 1
+      return numberOrder(self, that)
+    }
+
+    const restored = deserializeHeap(payload, countingOrder, { isElement: isNumber })
+
+    expect(restored.size).toBe(2)
+    expect(invocations).toBeGreaterThan(0)
   })
 })

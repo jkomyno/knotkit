@@ -10,11 +10,10 @@ import {
   numberOrder,
   type Order,
   type PriorityQueue,
-  reverseOrder,
   stringOrder,
 } from 'src'
 import { expectTypeOf } from 'vitest'
-import { captureError } from './helpers/harness'
+import { captureError, drainEntries, isNondecreasing, pqFactories } from './helpers/harness'
 import {
   type ReferenceEntry,
   type ReferencePriorityQueue,
@@ -39,45 +38,6 @@ const keyArb = fc.integer({ min: 0, max: 24 })
 const VALUE_POOL_SIZE = 24
 
 const valueArb = fc.integer({ min: 0, max: VALUE_POOL_SIZE - 1 }).map((index) => `v${index}`)
-
-/**
- * One priority-queue factory per row: both directions and both layouts,
- * mirroring the heap harness table. `make` constructs a
- * `PriorityQueue<number, string>` from optional initial entries — the k-ary
- * rows close over their arity. `effective` is the factory's *effective* key
- * order: the base order for min kinds, `reverseOrder` of it for max kinds.
- * Every monotonicity and key-equality assertion runs under `effective`, so
- * min and max rows run identical assertions and differ only in direction.
- */
-type PqFactoryRow = readonly [
-  name: string,
-  make: (entries?: Iterable<readonly [number, string]>) => PriorityQueue<number, string>,
-  effective: Order<number>,
-]
-
-const pqFactories: readonly PqFactoryRow[] = [
-  ['minPriorityQueue', (entries) => minPriorityQueue(numberOrder, entries), numberOrder],
-  ['maxPriorityQueue', (entries) => maxPriorityQueue(numberOrder, entries), reverseOrder(numberOrder)],
-  ['minKPriorityQueue(4)', (entries) => minKPriorityQueue(4, numberOrder, entries), numberOrder],
-  ['maxKPriorityQueue(4)', (entries) => maxKPriorityQueue(4, numberOrder, entries), reverseOrder(numberOrder)],
-]
-
-/** Whether `keys` never decreases front to back under `order`. */
-function isNondecreasing(keys: readonly number[], order: Order<number>): boolean {
-  return keys.every((key, index) => index === 0 || order(keys[index - 1], key) !== 1)
-}
-
-/** Drain `queue` via repeated `popEntry` until empty, preserving extraction order. */
-function drainEntries(queue: PriorityQueue<number, string>): Array<readonly [number, string]> {
-  const drained: Array<readonly [number, string]> = []
-
-  while (!queue.isEmpty()) {
-    const [key, value] = queue.popEntry()
-    drained.push([key, value])
-  }
-
-  return drained
-}
 
 /** Pair form of a model drain, for multiset comparison against the real one. */
 function modelPairs(entries: readonly ReferenceEntry<number, string>[]): Array<readonly [number, string]> {

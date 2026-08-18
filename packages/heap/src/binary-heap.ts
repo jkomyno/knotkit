@@ -11,9 +11,10 @@
  *        20
  *
  * The children of node i live at 2i + 1 and 2i + 2, so the parent of node i
- * is Math.floor((i - 1) / 2). Index arithmetic deliberately uses Math.floor
- * division and plain multiplication rather than >>/| 0/<<, which coerce to
- * signed 32-bit integers and wrap for arrays larger than 2^31 elements.
+ * is (i - 1) >>> 1. The binary sift kernels use the unsigned shift — safe
+ * for every index a JavaScript array can hold, because array length is
+ * bounded by 2^32 - 1 — while the k-ary kernels keep Math.floor division
+ * (see ./internal/heap-kernel.ts for the full rationale).
  *
  * `push` appends at the end and sifts the new leaf up; `pop` saves the root,
  * moves the last element to the root, and sifts it down. Both sifts use the
@@ -96,7 +97,7 @@ export interface InternalState<A> {
 }
 
 /**
- * Key under which {@link buildBinaryHeap} attaches a {@link BinaryHeap}'s
+ * Key under which {@link assembleBinaryHeap} attaches a {@link BinaryHeap}'s
  * {@link InternalState} directly to the returned object, read back by
  * {@link getInternalState}.
  *
@@ -186,7 +187,31 @@ function assembleBinaryHeap<A>(
   shouldSwap: ShouldSwap<A>,
   state: InternalState<A>,
 ): BinaryHeap<A> {
+  const siftUp = (nodes: A[], index: number) => siftUpBinary(nodes, shouldSwap, index)
+  const siftDown = (nodes: A[], index: number) => siftDownBinary(nodes, shouldSwap, index)
+
+  return assembleHeap(kind, undefined, { siftUp, siftDown }, state)
+}
+
+/**
+ * The shared heap assembler both layouts funnel through: methods over the
+ * node array plus the layout-specific sift closures and an optional arity.
+ * `siftUp`/`siftDown` are passed as already-bound closures so this function
+ * stays layout-agnostic. Exported for `./k-heap.ts`, which binds the k-ary
+ * kernels the same way; the return type carries an optional `arity` so the
+ * k-ary cast at the call site stays honest.
+ */
+export function assembleHeap<A>(
+  kind: string,
+  arity: number | undefined,
+  sift: {
+    readonly siftUp: (nodes: A[], index: number) => void
+    readonly siftDown: (nodes: A[], index: number) => void
+  },
+  state: InternalState<A>,
+): BinaryHeap<A> & { readonly arity?: number } {
   const { nodes } = state
+  const { siftUp, siftDown } = sift
 
   function peek(): A {
     if (nodes.length === 0) {
@@ -212,7 +237,7 @@ function assembleBinaryHeap<A>(
       const last = nodes[nodes.length - 1]
       nodes.length -= 1
       nodes[0] = last
-      siftDownBinary(nodes, shouldSwap, 0)
+      siftDown(nodes, 0)
     } else {
       nodes.length = 0
     }
@@ -222,11 +247,12 @@ function assembleBinaryHeap<A>(
 
   function push(value: A): void {
     nodes.push(value)
-    siftUpBinary(nodes, shouldSwap, nodes.length - 1)
+    siftUp(nodes, nodes.length - 1)
   }
 
-  const heap: BinaryHeap<A> = {
-    kind,
+  const heap: BinaryHeap<A> & { readonly arity?: number } = {
+    kind: kind as BinaryHeapKind,
+    ...(arity === undefined ? {} : { arity }),
 
     get size(): number {
       return nodes.length
