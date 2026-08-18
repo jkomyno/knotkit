@@ -13,6 +13,9 @@
     },
     {
       "path": "packages/set"
+    },
+    {
+      "path": "packages/trie"
     }
   ]
 }
