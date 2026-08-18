@@ -14,3 +14,14 @@ export type {
   PriorityQueue,
 } from './priority-queue'
 export { maxKPriorityQueue, maxPriorityQueue, minKPriorityQueue, minPriorityQueue } from './priority-queue'
+export type {
+  DeserializeHeapOptions,
+  DeserializePriorityQueueOptions,
+  SerializedBinaryHeap,
+  SerializedBinaryPriorityQueue,
+  SerializedHeap,
+  SerializedKHeap,
+  SerializedKPriorityQueue,
+  SerializedPriorityQueue,
+} from './serialization'
+export { deserializeHeap, deserializePriorityQueue, serializeHeap, serializePriorityQueue } from './serialization'
