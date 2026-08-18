@@ -24,7 +24,12 @@
 
 import { HeapInvalidInputError } from './errors'
 import type { Order } from './order'
-import { type HeapDriver, buildHeap, siftDown, siftUp } from './internal/heap-kernel'
+import {
+  type ShouldSwap,
+  buildBinaryHeap as floydBuildBinary,
+  siftDownBinary,
+  siftUpBinary,
+} from './internal/heap-kernel'
 
 /**
  * A mutable binary heap: the extreme element under the factory's order sits
@@ -158,36 +163,30 @@ export function getInternalState<A>(heap: BinaryHeap<A>): InternalState<A> {
 }
 
 /**
- * Build the driver for a binary layout over `nodes`: `shouldSwap` is derived
- * once, direction-specific (min kinds fire when the parent is greater, max
- * kinds when it is smaller), so no hot-path comparison pays a
- * `reverseOrder` wrapper call. The `place` writer is a bare array write for
- * a plain heap.
+ * Derive the direction-specific swap predicate once per heap: min kinds
+ * fire when the parent is greater, max kinds when it is smaller, so no
+ * hot-path comparison pays a `reverseOrder` wrapper call.
  */
-function createBinaryHeapDriver<A>(kind: BinaryHeapKind, order: Order<A>, nodes: A[]): HeapDriver<A> {
+function createShouldSwap<A>(kind: BinaryHeapKind, order: Order<A>): ShouldSwap<A> {
   const direction: 1 | -1 = kind === 'binary-min' ? 1 : -1
 
-  return {
-    nodes,
-    shouldSwap: (parent: A, child: A): boolean => order(parent, child) === direction,
-    arity: 2,
-    parentOf: (index: number): number => Math.floor((index - 1) / 2),
-    childAt: (index: number, child: number): number => 2 * index + child + 1,
-    place: (index: number, value: A): void => {
-      nodes[index] = value
-    },
-  }
+  return (parent: A, child: A): boolean => order(parent, child) === direction
 }
 
 /**
- * Build the `BinaryHeap<A>` object and its methods around a driver and its
- * state, attaching the state under {@link INTERNAL_STATE_KEY}. The nodes are
- * assumed to already satisfy the heap invariant: this function never
- * heapifies. Shared by the public factories (which Floyd-build first) and
- * {@link restoreBinaryHeap} (which validates instead).
+ * Build the `BinaryHeap<A>` object and its methods around `nodes`, its
+ * predicate, and its state, attaching the state under
+ * {@link INTERNAL_STATE_KEY}. The nodes are assumed to already satisfy the
+ * heap invariant: this function never heapifies. Shared by the public
+ * factories (which Floyd-build first) and {@link restoreBinaryHeap} (which
+ * validates instead).
  */
-function buildBinaryHeap<A>(kind: BinaryHeapKind, driver: HeapDriver<A>, state: InternalState<A>): BinaryHeap<A> {
-  const { nodes, place } = driver
+function assembleBinaryHeap<A>(
+  kind: BinaryHeapKind,
+  shouldSwap: ShouldSwap<A>,
+  state: InternalState<A>,
+): BinaryHeap<A> {
+  const { nodes } = state
 
   function peek(): A {
     if (nodes.length === 0) {
@@ -212,8 +211,8 @@ function buildBinaryHeap<A>(kind: BinaryHeapKind, driver: HeapDriver<A>, state: 
     if (nodes.length > 1) {
       const last = nodes[nodes.length - 1]
       nodes.length -= 1
-      place(0, last)
-      siftDown(driver, 0)
+      nodes[0] = last
+      siftDownBinary(nodes, shouldSwap, 0)
     } else {
       nodes.length = 0
     }
@@ -223,7 +222,7 @@ function buildBinaryHeap<A>(kind: BinaryHeapKind, driver: HeapDriver<A>, state: 
 
   function push(value: A): void {
     nodes.push(value)
-    siftUp(driver, nodes.length - 1)
+    siftUpBinary(nodes, shouldSwap, nodes.length - 1)
   }
 
   const heap: BinaryHeap<A> = {
@@ -262,11 +261,11 @@ function buildBinaryHeap<A>(kind: BinaryHeapKind, driver: HeapDriver<A>, state: 
 function createBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, items?: Iterable<A>): BinaryHeap<A> {
   const nodes: A[] = items === undefined ? [] : [...items]
   const state: InternalState<A> = { nodes }
-  const driver = createBinaryHeapDriver(kind, order, nodes)
+  const shouldSwap = createShouldSwap(kind, order)
 
-  buildHeap(driver)
+  floydBuildBinary(nodes, shouldSwap)
 
-  return buildBinaryHeap(kind, driver, state)
+  return assembleBinaryHeap(kind, shouldSwap, state)
 }
 
 /**
@@ -316,5 +315,5 @@ export function maxBinaryHeap<A>(order: Order<A>, items?: Iterable<A>): BinaryHe
 export function restoreBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, nodes: A[]): BinaryHeap<A> {
   const state: InternalState<A> = { nodes }
 
-  return buildBinaryHeap(kind, createBinaryHeapDriver(kind, order, nodes), state)
+  return assembleBinaryHeap(kind, createShouldSwap(kind, order), state)
 }

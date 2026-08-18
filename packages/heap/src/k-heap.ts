@@ -27,7 +27,7 @@ import { HeapInvalidInputError } from './errors'
 import { type InternalState, readInternalState } from './binary-heap'
 import type { BinaryHeap } from './binary-heap'
 import type { Order } from './order'
-import { type HeapDriver, buildHeap, siftDown, siftUp } from './internal/heap-kernel'
+import { type ShouldSwap, buildKHeap as floydBuildKHeap, siftDownK, siftUpK } from './internal/heap-kernel'
 
 /**
  * A mutable k-ary heap: like a binary heap, but every node holds up to `k`
@@ -111,35 +111,26 @@ export function getInternalState<A>(heap: KHeap<A>): InternalState<A> {
 }
 
 /**
- * Build the driver for a k-ary layout over `nodes`: `shouldSwap` is derived
- * once, direction-specific (min kinds fire when the parent is greater, max
- * kinds when it is smaller), so no hot-path comparison pays a `reverseOrder`
- * wrapper call. The `place` writer is a bare array write for a plain heap.
+ * Derive the direction-specific swap predicate once per heap: min kinds
+ * fire when the parent is greater, max kinds when it is smaller, so no
+ * hot-path comparison pays a `reverseOrder` wrapper call.
  */
-function createKHeapDriver<A>(kind: KHeapKind, k: number, order: Order<A>, nodes: A[]): HeapDriver<A> {
+function createShouldSwap<A>(kind: KHeapKind, order: Order<A>): ShouldSwap<A> {
   const direction: 1 | -1 = kind === 'k-min' ? 1 : -1
 
-  return {
-    nodes,
-    shouldSwap: (parent: A, child: A): boolean => order(parent, child) === direction,
-    arity: k,
-    parentOf: (index: number): number => Math.floor((index - 1) / k),
-    childAt: (index: number, child: number): number => k * index + child + 1,
-    place: (index: number, value: A): void => {
-      nodes[index] = value
-    },
-  }
+  return (parent: A, child: A): boolean => order(parent, child) === direction
 }
 
 /**
- * Build the `KHeap<A>` object and its methods around a driver and its state,
- * attaching the state under the package's internal-state key. The nodes are
- * assumed to already satisfy the heap invariant: this function never
- * heapifies. Shared by the public factories (which Floyd-build first) and
- * {@link restoreKHeap} (which validates instead).
+ * Build the `KHeap<A>` object and its methods around `nodes`, its
+ * predicate, and its state, attaching the state under the package's
+ * internal-state key. The nodes are assumed to already satisfy the heap
+ * invariant: this function never heapifies. Shared by the public factories
+ * (which Floyd-build first) and {@link restoreKHeap} (which validates
+ * instead).
  */
-function buildKHeap<A>(kind: KHeapKind, k: number, driver: HeapDriver<A>, state: InternalState<A>): KHeap<A> {
-  const { nodes, place } = driver
+function assembleKHeap<A>(kind: KHeapKind, k: number, shouldSwap: ShouldSwap<A>, state: InternalState<A>): KHeap<A> {
+  const { nodes } = state
 
   function peek(): A {
     if (nodes.length === 0) {
@@ -164,8 +155,8 @@ function buildKHeap<A>(kind: KHeapKind, k: number, driver: HeapDriver<A>, state:
     if (nodes.length > 1) {
       const last = nodes[nodes.length - 1]
       nodes.length -= 1
-      place(0, last)
-      siftDown(driver, 0)
+      nodes[0] = last
+      siftDownK(nodes, shouldSwap, k, 0)
     } else {
       nodes.length = 0
     }
@@ -175,7 +166,7 @@ function buildKHeap<A>(kind: KHeapKind, k: number, driver: HeapDriver<A>, state:
 
   function push(value: A): void {
     nodes.push(value)
-    siftUp(driver, nodes.length - 1)
+    siftUpK(nodes, shouldSwap, k, nodes.length - 1)
   }
 
   const heap: KHeap<A> = {
@@ -226,11 +217,11 @@ function createKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, items?: Ite
 
   const nodes: A[] = items === undefined ? [] : [...items]
   const state: InternalState<A> = { nodes }
-  const driver = createKHeapDriver(kind, k, order, nodes)
+  const shouldSwap = createShouldSwap(kind, order)
 
-  buildHeap(driver)
+  floydBuildKHeap(nodes, shouldSwap, k)
 
-  return buildKHeap(kind, k, driver, state)
+  return assembleKHeap(kind, k, shouldSwap, state)
 }
 
 /**
@@ -290,5 +281,5 @@ export function restoreKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, nod
 
   const state: InternalState<A> = { nodes }
 
-  return buildKHeap(kind, k, createKHeapDriver(kind, k, order, nodes), state)
+  return assembleKHeap(kind, k, createShouldSwap(kind, order), state)
 }

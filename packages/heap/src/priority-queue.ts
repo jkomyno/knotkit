@@ -35,7 +35,15 @@
 import { HeapInvalidInputError } from './errors'
 import { type InternalState, readInternalState } from './binary-heap'
 import type { Order } from './order'
-import { type HeapDriver, buildHeap, siftDown, siftUp } from './internal/heap-kernel'
+import {
+  type ShouldSwap,
+  buildBinaryHeap as floydBuildBinary,
+  buildKHeap as floydBuildKHeap,
+  siftDownIndexedBinary,
+  siftDownIndexedK,
+  siftUpIndexedBinary,
+  siftUpIndexedK,
+} from './internal/heap-kernel'
 
 /**
  * One keyed occupant of the entry array. The `value` is the queue's
@@ -228,63 +236,37 @@ function indexValues<K, V>(nodes: readonly PQEntry<K, V>[]): Map<V, number> {
   return valueToIndex
 }
 
-/** The indexed `place` the live drivers use: one array write plus one overlay refresh. */
-function indexedPlace<K, V>(nodes: PQEntry<K, V>[], valueToIndex: Map<V, number>): HeapDriver<PQEntry<K, V>>['place'] {
-  return (index, entry) => {
-    nodes[index] = entry
-    valueToIndex.set(entry.value, index)
-  }
-}
-
-/** A binary-layout driver whose `place` writes the array but skips the overlay — the Floyd pass. */
-function binaryPqDriver<K, V>(
-  shouldSwapKey: (parent: K, child: K) => boolean,
-  nodes: PQEntry<K, V>[],
-  place: HeapDriver<PQEntry<K, V>>['place'],
-): HeapDriver<PQEntry<K, V>> {
-  return {
-    nodes,
-    shouldSwap: (parent: PQEntry<K, V>, child: PQEntry<K, V>): boolean => shouldSwapKey(parent.key, child.key),
-    arity: 2,
-    parentOf: (index: number): number => Math.floor((index - 1) / 2),
-    childAt: (index: number, child: number): number => 2 * index + child + 1,
-    place,
-  }
-}
-
-/** A k-ary-layout driver whose `place` is injected: map-free for Floyd, indexed for live use. */
-function kPqDriver<K, V>(
-  k: number,
-  shouldSwapKey: (parent: K, child: K) => boolean,
-  nodes: PQEntry<K, V>[],
-  place: HeapDriver<PQEntry<K, V>>['place'],
-): HeapDriver<PQEntry<K, V>> {
-  return {
-    nodes,
-    shouldSwap: (parent: PQEntry<K, V>, child: PQEntry<K, V>): boolean => shouldSwapKey(parent.key, child.key),
-    arity: k,
-    parentOf: (index: number): number => Math.floor((index - 1) / k),
-    childAt: (index: number, child: number): number => k * index + child + 1,
-    place,
-  }
-}
-
 /**
  * The method closures every layout shares. The variant builders spread this
  * object — all plain function properties — and add their own `kind`/`arity`
  * plus a live `size` getter, so nothing is duplicated per layout except the
  * layout facts themselves.
  *
- * `direction` is the sign the driver's `shouldSwap` fires on: `1` for min
- * kinds (parent key greater than child key), `-1` for max kinds.
+ * `k` is `undefined` for the binary layout; the specialized indexed kernels
+ * are selected once here, so the per-operation bodies below are shared. The
+ * k-ary selection binds `k` in a once-per-queue wrapper — one monomorphic
+ * call layer, not the per-level indirection the pre-specialization driver
+ * paid.
  */
+type IndexedSift<K, V> = (
+  nodes: PQEntry<K, V>[],
+  shouldSwap: ShouldSwap<PQEntry<K, V>>,
+  valueToIndex: Map<V, number>,
+  index: number,
+) => void
+
 function createPqMethods<K, V>(
-  driver: HeapDriver<PQEntry<K, V>>,
+  nodes: PQEntry<K, V>[],
+  shouldSwap: ShouldSwap<PQEntry<K, V>>,
   keyOrder: Order<K>,
   direction: 1 | -1,
   valueToIndex: Map<V, number>,
+  k: number | undefined,
 ): Omit<PriorityQueueSurface<K, V>, 'size'> {
-  const { nodes, place } = driver
+  const siftUpIndexed: IndexedSift<K, V> =
+    k === undefined ? siftUpIndexedBinary<K, V> : (ns, ss, map, i) => siftUpIndexedK(ns, ss, map, k, i)
+  const siftDownIndexed: IndexedSift<K, V> =
+    k === undefined ? siftDownIndexedBinary<K, V> : (ns, ss, map, i) => siftDownIndexedK(ns, ss, map, k, i)
 
   function peekEntryOf(): PQEntry<K, V> {
     if (nodes.length === 0) {
@@ -314,8 +296,9 @@ function createPqMethods<K, V>(
     if (nodes.length > 1) {
       const last = nodes[nodes.length - 1]
       nodes.length -= 1
-      place(0, last)
-      siftDown(driver, 0)
+      nodes[0] = last
+      valueToIndex.set(last.value, 0)
+      siftDownIndexed(nodes, shouldSwap, valueToIndex, 0)
     } else {
       nodes.length = 0
     }
@@ -335,9 +318,9 @@ function createPqMethods<K, V>(
 
     nodes.push({ key, value })
 
-    // The sift's final `place` writes the overlay entry for the pushed
+    // The sift's final placement writes the overlay entry for the pushed
     // value at its settled index, so no separate `set` is needed here.
-    siftUp(driver, nodes.length - 1)
+    siftUpIndexed(nodes, shouldSwap, valueToIndex, nodes.length - 1)
   }
 
   function updateKey(key: K, value: V): void {
@@ -352,9 +335,10 @@ function createPqMethods<K, V>(
 
     const previous = nodes[index]
 
-    // Replace the entry object first: the overlay write inside `place` is a
-    // same-index refresh, harmless whether a sift follows or not.
-    place(index, { key, value })
+    // Replace the entry object first: the overlay write is a same-index
+    // refresh, harmless whether a sift follows or not.
+    nodes[index] = { key, value }
+    valueToIndex.set(value, index)
 
     // One comparison decides everything. `keyOrder(oldKey, newKey) ===
     // direction` means the old key must move below the new one, so the new
@@ -365,9 +349,9 @@ function createPqMethods<K, V>(
     const comparison = keyOrder(previous.key, key)
 
     if (comparison === direction) {
-      siftUp(driver, index)
+      siftUpIndexed(nodes, shouldSwap, valueToIndex, index)
     } else if (comparison === -direction) {
-      siftDown(driver, index)
+      siftDownIndexed(nodes, shouldSwap, valueToIndex, index)
     }
   }
 
@@ -446,17 +430,17 @@ export function getInternalState<K, V>(queue: PriorityQueue<K, V>): InternalStat
  */
 function buildBinaryPriorityQueue<K, V>(
   kind: BinaryPriorityQueueKind,
-  driver: HeapDriver<PQEntry<K, V>>,
+  shouldSwap: ShouldSwap<PQEntry<K, V>>,
   keyOrder: Order<K>,
   direction: 1 | -1,
   valueToIndex: Map<V, number>,
   state: InternalState<PQEntry<K, V>>,
 ): BinaryPriorityQueue<K, V> {
-  const { nodes } = driver
+  const { nodes } = state
 
   const queue: BinaryPriorityQueue<K, V> = {
     kind,
-    ...createPqMethods(driver, keyOrder, direction, valueToIndex),
+    ...createPqMethods(nodes, shouldSwap, keyOrder, direction, valueToIndex, undefined),
 
     get size(): number {
       return nodes.length
@@ -476,18 +460,18 @@ function buildBinaryPriorityQueue<K, V>(
 function buildKPriorityQueue<K, V>(
   kind: KPriorityQueueKind,
   k: number,
-  driver: HeapDriver<PQEntry<K, V>>,
+  shouldSwap: ShouldSwap<PQEntry<K, V>>,
   keyOrder: Order<K>,
   direction: 1 | -1,
   valueToIndex: Map<V, number>,
   state: InternalState<PQEntry<K, V>>,
 ): KPriorityQueue<K, V> {
-  const { nodes } = driver
+  const { nodes } = state
 
   const queue: KPriorityQueue<K, V> = {
     kind,
     arity: k,
-    ...createPqMethods(driver, keyOrder, direction, valueToIndex),
+    ...createPqMethods(nodes, shouldSwap, keyOrder, direction, valueToIndex, k),
 
     get size(): number {
       return nodes.length
@@ -515,6 +499,11 @@ function buildKPriorityQueue<K, V>(
  * @throws {HeapInvalidInputError} With code `DUPLICATE_VALUE` when `entries`
  * carries one value twice.
  */
+/** Derive the direction-specific entry predicate: compares keys directly, never through an entry-comparator wrapper. */
+function createEntryShouldSwap<K>(direction: 1 | -1, keyOrder: Order<K>): ShouldSwap<PQEntry<K, unknown>> {
+  return (parent, child): boolean => keyOrder(parent.key, child.key) === direction
+}
+
 function createBinaryPriorityQueue<K, V>(
   kind: BinaryPriorityQueueKind,
   keyOrder: Order<K>,
@@ -522,24 +511,15 @@ function createBinaryPriorityQueue<K, V>(
 ): BinaryPriorityQueue<K, V> {
   const nodes = fillEntries(entries)
   const direction: 1 | -1 = kind === 'pq-binary-min' ? 1 : -1
-  const shouldSwapKey = (parent: K, child: K): boolean => keyOrder(parent, child) === direction
+  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
 
-  buildHeap(
-    binaryPqDriver(shouldSwapKey, nodes, (index, entry) => {
-      nodes[index] = entry
-    }),
-  )
+  // Map-light construction: the Floyd pass runs on the plain (overlay-free)
+  // kernel; the overlay is rebuilt in one sweep afterwards.
+  floydBuildBinary(nodes, shouldSwap)
 
   const valueToIndex = indexValues(nodes)
 
-  return buildBinaryPriorityQueue(
-    kind,
-    binaryPqDriver(shouldSwapKey, nodes, indexedPlace(nodes, valueToIndex)),
-    keyOrder,
-    direction,
-    valueToIndex,
-    { nodes },
-  )
+  return buildBinaryPriorityQueue(kind, shouldSwap, keyOrder, direction, valueToIndex, { nodes })
 }
 
 /**
@@ -566,25 +546,13 @@ function createKPriorityQueue<K, V>(
 
   const nodes = fillEntries(entries)
   const direction: 1 | -1 = kind === 'pq-k-min' ? 1 : -1
-  const shouldSwapKey = (parent: K, child: K): boolean => keyOrder(parent, child) === direction
+  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
 
-  buildHeap(
-    kPqDriver(k, shouldSwapKey, nodes, (index, entry) => {
-      nodes[index] = entry
-    }),
-  )
+  floydBuildKHeap(nodes, shouldSwap, k)
 
   const valueToIndex = indexValues(nodes)
 
-  return buildKPriorityQueue(
-    kind,
-    k,
-    kPqDriver(k, shouldSwapKey, nodes, indexedPlace(nodes, valueToIndex)),
-    keyOrder,
-    direction,
-    valueToIndex,
-    { nodes },
-  )
+  return buildKPriorityQueue(kind, k, shouldSwap, keyOrder, direction, valueToIndex, { nodes })
 }
 
 /**
@@ -707,17 +675,10 @@ export function restoreBinaryPriorityQueue<K, V>(
   entries: PQEntry<K, V>[],
 ): BinaryPriorityQueue<K, V> {
   const direction: 1 | -1 = kind === 'pq-binary-min' ? 1 : -1
-  const shouldSwapKey = (parent: K, child: K): boolean => keyOrder(parent, child) === direction
+  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
   const valueToIndex = indexValues(entries)
 
-  return buildBinaryPriorityQueue(
-    kind,
-    binaryPqDriver(shouldSwapKey, entries, indexedPlace(entries, valueToIndex)),
-    keyOrder,
-    direction,
-    valueToIndex,
-    { nodes: entries },
-  )
+  return buildBinaryPriorityQueue(kind, shouldSwap, keyOrder, direction, valueToIndex, { nodes: entries })
 }
 
 /**
@@ -737,16 +698,8 @@ export function restoreKPriorityQueue<K, V>(
   assertArity(k)
 
   const direction: 1 | -1 = kind === 'pq-k-min' ? 1 : -1
-  const shouldSwapKey = (parent: K, child: K): boolean => keyOrder(parent, child) === direction
+  const shouldSwap = createEntryShouldSwap(direction, keyOrder) as ShouldSwap<PQEntry<K, V>>
   const valueToIndex = indexValues(entries)
 
-  return buildKPriorityQueue(
-    kind,
-    k,
-    kPqDriver(k, shouldSwapKey, entries, indexedPlace(entries, valueToIndex)),
-    keyOrder,
-    direction,
-    valueToIndex,
-    { nodes: entries },
-  )
+  return buildKPriorityQueue(kind, k, shouldSwap, keyOrder, direction, valueToIndex, { nodes: entries })
 }
