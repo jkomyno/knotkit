@@ -117,6 +117,28 @@ interface WithInternalState<A> {
 }
 
 /**
+ * Read whatever {@link InternalState} a structure carries under the
+ * package-wide bridge key. Shared by the per-layout `getInternalState`
+ * wrappers (`./binary-heap.ts`, `./k-heap.ts`); only `./serialization.ts`
+ * and tests call those wrappers.
+ *
+ * @throws {HeapInvalidInputError} With code `FOREIGN_STRUCTURE` when
+ * `structure` was not produced by this package's own factories.
+ */
+export function readInternalState<A>(structure: object): InternalState<A> {
+  const state = (structure as WithInternalState<A>)[INTERNAL_STATE_KEY]
+
+  if (state === undefined) {
+    throw new HeapInvalidInputError(
+      'FOREIGN_STRUCTURE',
+      'No internal state registered for this structure: it was not produced by the @knotkit/heap factories',
+    )
+  }
+
+  return state
+}
+
+/**
  * Read the {@link InternalState} backing a {@link BinaryHeap}. Internal to
  * this package; only `./serialization.ts` calls it.
  *
@@ -124,16 +146,7 @@ interface WithInternalState<A> {
  * was not produced by this module's own factories.
  */
 export function getInternalState<A>(heap: BinaryHeap<A>): InternalState<A> {
-  const state = (heap as WithInternalState<A>)[INTERNAL_STATE_KEY]
-
-  if (state === undefined) {
-    throw new HeapInvalidInputError(
-      'FOREIGN_STRUCTURE',
-      'No internal state registered for this heap: it was not produced by the @knotkit/heap factories',
-    )
-  }
-
-  return state
+  return readInternalState<A>(heap)
 }
 
 /**
