@@ -27,7 +27,13 @@ import { HeapInvalidInputError } from './errors'
 import { type InternalState, assembleHeap, readInternalState } from './binary-heap'
 import type { BinaryHeap } from './binary-heap'
 import type { Order } from './order'
-import { type ShouldSwap, assertArity, buildKHeap as floydBuildKHeap, siftDownK, siftUpK } from './internal/heap-kernel'
+import {
+  type Direction,
+  assertArity,
+  buildKHeapDirect as floydBuildKHeapDirect,
+  siftDownKDirect,
+  siftUpKDirect,
+} from './internal/heap-kernel'
 
 /**
  * A mutable k-ary heap: like a binary heap, but every node holds up to `k`
@@ -100,27 +106,27 @@ export function getInternalState<A>(heap: KHeap<A>): InternalState<A> {
 }
 
 /**
- * Derive the direction-specific swap predicate once per heap: min kinds
- * fire when the parent is greater, max kinds when it is smaller, so no
- * hot-path comparison pays a `reverseOrder` wrapper call.
+ * Derive the direction once per heap: min kinds fire when the parent is
+ * greater, max kinds when it is smaller. Passed straight into the
+ * `order`-direct kernels so every sift comparison calls `order` once,
+ * instead of calling a `shouldSwap` closure that itself calls `order`.
  */
-function createShouldSwap<A>(kind: KHeapKind, order: Order<A>): ShouldSwap<A> {
-  const direction: 1 | -1 = kind === 'k-min' ? 1 : -1
-
-  return (parent: A, child: A): boolean => order(parent, child) === direction
+function directionOf(kind: KHeapKind): Direction {
+  return kind === 'k-min' ? 1 : -1
 }
 
 /**
- * Build the `KHeap<A>` object around `nodes`, its predicate, and its state.
+ * Build the `KHeap<A>` object around `nodes`, its order, and its state.
  * The nodes are assumed to already satisfy the heap invariant: this
  * function never heapifies. Shared by the public factories (which
  * Floyd-build first) and {@link restoreKHeap} (which validates instead).
  * Delegates to the shared assembler with the k-ary kernels bound.
  */
-function assembleKHeap<A>(kind: KHeapKind, k: number, shouldSwap: ShouldSwap<A>, state: InternalState<A>): KHeap<A> {
+function assembleKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, state: InternalState<A>): KHeap<A> {
+  const direction = directionOf(kind)
   const sift = {
-    siftUp: (nodes: A[], index: number) => siftUpK(nodes, shouldSwap, k, index),
-    siftDown: (nodes: A[], index: number) => siftDownK(nodes, shouldSwap, k, index),
+    siftUp: (nodes: A[], index: number) => siftUpKDirect(nodes, order, direction, k, index),
+    siftDown: (nodes: A[], index: number) => siftDownKDirect(nodes, order, direction, k, index),
   }
 
   return assembleHeap(kind, k, sift, state) as unknown as KHeap<A>
@@ -145,11 +151,10 @@ function createKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, items?: Ite
 
   const nodes: A[] = items === undefined ? [] : [...items]
   const state: InternalState<A> = { nodes }
-  const shouldSwap = createShouldSwap(kind, order)
 
-  floydBuildKHeap(nodes, shouldSwap, k)
+  floydBuildKHeapDirect(nodes, order, directionOf(kind), k)
 
-  return assembleKHeap(kind, k, shouldSwap, state)
+  return assembleKHeap(kind, k, order, state)
 }
 
 /**
@@ -209,5 +214,5 @@ export function restoreKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, nod
 
   const state: InternalState<A> = { nodes }
 
-  return assembleKHeap(kind, k, createShouldSwap(kind, order), state)
+  return assembleKHeap(kind, k, order, state)
 }

@@ -36,14 +36,14 @@ import { HeapInvalidInputError } from './errors'
 import { type InternalState, readInternalState } from './binary-heap'
 import type { Order } from './order'
 import {
-  type ShouldSwap,
+  type Direction,
   assertArity,
-  buildBinaryHeap as floydBuildBinary,
-  buildKHeap as floydBuildKHeap,
-  siftDownIndexedBinary,
-  siftDownIndexedK,
-  siftUpIndexedBinary,
-  siftUpIndexedK,
+  buildBinaryHeapEntriesDirect as floydBuildBinaryEntriesDirect,
+  buildKHeapEntriesDirect as floydBuildKHeapEntriesDirect,
+  siftDownIndexedBinaryDirect,
+  siftDownIndexedKDirect,
+  siftUpIndexedBinaryDirect,
+  siftUpIndexedKDirect,
 } from './internal/heap-kernel'
 
 /**
@@ -237,25 +237,29 @@ function indexValues<K, V>(nodes: readonly PQEntry<K, V>[]): Map<V, number> {
  * call layer, not the per-level indirection the pre-specialization driver
  * paid.
  */
-type IndexedSift<K, V> = (
+type IndexedSiftDirect<K, V> = (
   nodes: PQEntry<K, V>[],
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
+  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  direction: Direction,
   valueToIndex: Map<V, number>,
   index: number,
 ) => void
 
 function createPqMethods<K, V>(
   nodes: PQEntry<K, V>[],
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
   keyOrder: Order<K>,
-  direction: 1 | -1,
+  direction: Direction,
   valueToIndex: Map<V, number>,
   k: number | undefined,
 ): Omit<PriorityQueueSurface<K, V>, 'size'> {
-  const siftUpIndexed: IndexedSift<K, V> =
-    k === undefined ? siftUpIndexedBinary<K, V> : (ns, ss, map, i) => siftUpIndexedK(ns, ss, map, k, i)
-  const siftDownIndexed: IndexedSift<K, V> =
-    k === undefined ? siftDownIndexedBinary<K, V> : (ns, ss, map, i) => siftDownIndexedK(ns, ss, map, k, i)
+  const siftUpIndexed: IndexedSiftDirect<K, V> =
+    k === undefined
+      ? siftUpIndexedBinaryDirect<K, V>
+      : (ns, ko, dir, map, i) => siftUpIndexedKDirect(ns, ko, dir, map, k, i)
+  const siftDownIndexed: IndexedSiftDirect<K, V> =
+    k === undefined
+      ? siftDownIndexedBinaryDirect<K, V>
+      : (ns, ko, dir, map, i) => siftDownIndexedKDirect(ns, ko, dir, map, k, i)
 
   function peekEntryOf(): PQEntry<K, V> {
     if (nodes.length === 0) {
@@ -287,7 +291,7 @@ function createPqMethods<K, V>(
       nodes.length -= 1
       nodes[0] = last
       valueToIndex.set(last.value, 0)
-      siftDownIndexed(nodes, shouldSwap, valueToIndex, 0)
+      siftDownIndexed(nodes, keyOrder, direction, valueToIndex, 0)
     } else {
       nodes.length = 0
     }
@@ -309,7 +313,7 @@ function createPqMethods<K, V>(
 
     // The sift's final placement writes the overlay entry for the pushed
     // value at its settled index, so no separate `set` is needed here.
-    siftUpIndexed(nodes, shouldSwap, valueToIndex, nodes.length - 1)
+    siftUpIndexed(nodes, keyOrder, direction, valueToIndex, nodes.length - 1)
   }
 
   function updateKey(key: K, value: V): void {
@@ -338,9 +342,9 @@ function createPqMethods<K, V>(
     const comparison = keyOrder(previous.key, key)
 
     if (comparison === direction) {
-      siftUpIndexed(nodes, shouldSwap, valueToIndex, index)
+      siftUpIndexed(nodes, keyOrder, direction, valueToIndex, index)
     } else if (comparison === -direction) {
-      siftDownIndexed(nodes, shouldSwap, valueToIndex, index)
+      siftDownIndexed(nodes, keyOrder, direction, valueToIndex, index)
     }
   }
 
@@ -419,9 +423,8 @@ export function getInternalState<K, V>(queue: PriorityQueue<K, V>): InternalStat
  */
 function buildBinaryPriorityQueue<K, V>(
   kind: BinaryPriorityQueueKind,
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
   keyOrder: Order<K>,
-  direction: 1 | -1,
+  direction: Direction,
   valueToIndex: Map<V, number>,
   state: InternalState<PQEntry<K, V>>,
 ): BinaryPriorityQueue<K, V> {
@@ -429,7 +432,7 @@ function buildBinaryPriorityQueue<K, V>(
 
   const queue: BinaryPriorityQueue<K, V> = {
     kind,
-    ...createPqMethods(nodes, shouldSwap, keyOrder, direction, valueToIndex, undefined),
+    ...createPqMethods(nodes, keyOrder, direction, valueToIndex, undefined),
 
     get size(): number {
       return nodes.length
@@ -449,9 +452,8 @@ function buildBinaryPriorityQueue<K, V>(
 function buildKPriorityQueue<K, V>(
   kind: KPriorityQueueKind,
   k: number,
-  shouldSwap: ShouldSwap<PQEntry<K, V>>,
   keyOrder: Order<K>,
-  direction: 1 | -1,
+  direction: Direction,
   valueToIndex: Map<V, number>,
   state: InternalState<PQEntry<K, V>>,
 ): KPriorityQueue<K, V> {
@@ -460,7 +462,7 @@ function buildKPriorityQueue<K, V>(
   const queue: KPriorityQueue<K, V> = {
     kind,
     arity: k,
-    ...createPqMethods(nodes, shouldSwap, keyOrder, direction, valueToIndex, k),
+    ...createPqMethods(nodes, keyOrder, direction, valueToIndex, k),
 
     get size(): number {
       return nodes.length
@@ -470,11 +472,6 @@ function buildKPriorityQueue<K, V>(
   attachInternalState(queue, state)
 
   return queue
-}
-
-/** Derive the direction-specific entry predicate: compares keys directly, never through an entry-comparator wrapper. Generic through the entry's value type so no cast is needed at the four call sites. */
-function createEntryShouldSwap<K, V>(direction: 1 | -1, keyOrder: Order<K>): ShouldSwap<PQEntry<K, V>> {
-  return (parent, child): boolean => keyOrder(parent.key, child.key) === direction
 }
 
 /**
@@ -499,16 +496,15 @@ function createBinaryPriorityQueue<K, V>(
   entries?: Iterable<readonly [K, V]>,
 ): BinaryPriorityQueue<K, V> {
   const nodes = fillEntries(entries)
-  const direction: 1 | -1 = kind === 'pq-binary-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
+  const direction: Direction = kind === 'pq-binary-min' ? 1 : -1
 
   // Map-light construction: the Floyd pass runs on the plain (overlay-free)
   // kernel; the overlay is rebuilt in one sweep afterwards.
-  floydBuildBinary(nodes, shouldSwap)
+  floydBuildBinaryEntriesDirect(nodes, keyOrder, direction)
 
   const valueToIndex = indexValues(nodes)
 
-  return buildBinaryPriorityQueue(kind, shouldSwap, keyOrder, direction, valueToIndex, { nodes })
+  return buildBinaryPriorityQueue(kind, keyOrder, direction, valueToIndex, { nodes })
 }
 
 /**
@@ -534,14 +530,13 @@ function createKPriorityQueue<K, V>(
   assertArity(k, HeapInvalidInputError)
 
   const nodes = fillEntries(entries)
-  const direction: 1 | -1 = kind === 'pq-k-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
+  const direction: Direction = kind === 'pq-k-min' ? 1 : -1
 
-  floydBuildKHeap(nodes, shouldSwap, k)
+  floydBuildKHeapEntriesDirect(nodes, keyOrder, direction, k)
 
   const valueToIndex = indexValues(nodes)
 
-  return buildKPriorityQueue(kind, k, shouldSwap, keyOrder, direction, valueToIndex, { nodes })
+  return buildKPriorityQueue(kind, k, keyOrder, direction, valueToIndex, { nodes })
 }
 
 /**
@@ -663,11 +658,10 @@ export function restoreBinaryPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries: PQEntry<K, V>[],
 ): BinaryPriorityQueue<K, V> {
-  const direction: 1 | -1 = kind === 'pq-binary-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
+  const direction: Direction = kind === 'pq-binary-min' ? 1 : -1
   const valueToIndex = indexValues(entries)
 
-  return buildBinaryPriorityQueue(kind, shouldSwap, keyOrder, direction, valueToIndex, { nodes: entries })
+  return buildBinaryPriorityQueue(kind, keyOrder, direction, valueToIndex, { nodes: entries })
 }
 
 /**
@@ -686,9 +680,8 @@ export function restoreKPriorityQueue<K, V>(
 ): KPriorityQueue<K, V> {
   assertArity(k, HeapInvalidInputError)
 
-  const direction: 1 | -1 = kind === 'pq-k-min' ? 1 : -1
-  const shouldSwap = createEntryShouldSwap<K, V>(direction, keyOrder)
+  const direction: Direction = kind === 'pq-k-min' ? 1 : -1
   const valueToIndex = indexValues(entries)
 
-  return buildKPriorityQueue(kind, k, shouldSwap, keyOrder, direction, valueToIndex, { nodes: entries })
+  return buildKPriorityQueue(kind, k, keyOrder, direction, valueToIndex, { nodes: entries })
 }
