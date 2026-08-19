@@ -1,8 +1,8 @@
-import { numberOrder } from '@knotkit/heap'
 import { MstInvalidInputError } from './errors'
 import type { Graph } from './graph'
 import type { PriorityQueueFactory } from './injection'
 import { type MstResult, NO_PARENT } from './mst-result'
+import { weightOrder } from './weight-order'
 
 /** Dependencies {@link prim} takes by injection. */
 export interface PrimOptions {
@@ -60,7 +60,7 @@ export function prim(graph: Graph, options: PrimOptions): MstResult {
   }
 
   const source = 0
-  const queue = options.priorityQueue(numberOrder, seedEntries(vertexCount, source))
+  const queue = options.priorityQueue(weightOrder, seedEntries(vertexCount, source))
   // A typed-array flag beats `queue.has(v)` in the hottest loop here, and says
   // the same thing: eager seeding puts every vertex in the queue up front, so
   // "not resident" and "already visited" describe the same set.
