@@ -14,6 +14,12 @@ import { integerScanner } from './internal/parse'
  * The **edge-list view** (`edgeU`, `edgeV`, `edgeW`) is what Kruskal sorts:
  * one entry per input edge, in file order.
  *
+ * CSR rather than an adjacency matrix because the vendored graphs are sparse
+ * (`m ≈ 1.33n`): the largest would need `n²` matrix cells where CSR needs
+ * `n + 2m`. A matrix's only advantage, `O(1)` "is there an edge (u, v)?"
+ * lookup, goes unused here, since Prim iterates a vertex's whole row and
+ * Kruskal iterates the whole edge list.
+ *
  * Both views are built in a single parse so no solver pays for a
  * representation conversion inside a timed region, and so both families
  * measure against byte-identical input. The value is immutable. It is data,
