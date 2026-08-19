@@ -93,6 +93,8 @@ At a thousand vertices the naive baseline is already about 1 300× slower than K
 
 ### What the numbers do not say
 
+**Kruskal's reported time includes tree orientation.** Kruskal learns the tree's shape but not its orientation, so it ends with one `O(n)` breadth-first pass that roots the accepted edges. Measured separately, that pass is 6.7–7.6% of Kruskal's total at every size on the ladder. It stays inside the timed region deliberately: Prim produces a rooted tree as it goes, so moving the pass out would make the two families measure different deliverables. It is also identical work across all three disjoint-set layouts, so it compresses the ratios between them slightly and cannot reorder them.
+
 **Do not read the two tables against each other.** Kruskal looks several times faster than Prim here, and that comparison is close to meaningless: Kruskal's cost on these graphs is dominated by sorting ~130 000 integers, which no injected layout varies, while Prim's is dominated by queue operations, which is the thing being varied. The families are set up to measure _within_ themselves. Across them, this is a fact about these sparse graphs (`m ≈ 1.33n`) and a fast sort, not a verdict on the algorithms.
 
 **This is one machine, one run, one dataset shape.** A `vitest bench` sweep is a directional signal about constant factors, not a claim about asymptotic behavior. The graphs are sparse and randomly generated; a dense or adversarial graph could reorder these rows.
