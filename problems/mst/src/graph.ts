@@ -16,7 +16,7 @@ import { integerScanner } from './internal/parse'
  *
  * CSR rather than an adjacency matrix because the vendored graphs are sparse
  * (`m ≈ 1.33n`). For the largest graph (`n = 100,000`, `m = 133,127`) that is
- * the difference between a 40 GB matrix and about 2.5 MB of typed arrays. A
+ * the difference between a 40 GB matrix and about 4 MB of typed arrays. A
  * matrix's only advantage, `O(1)` "is there an edge (u, v)?" lookup, goes
  * unused here. Prim iterates a vertex's whole row and Kruskal iterates the
  * whole edge list.
