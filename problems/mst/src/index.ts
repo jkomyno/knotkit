@@ -12,3 +12,9 @@ export {
   objectDisjointSetFactory,
   soaDisjointSetFactory,
 } from './injectables'
+export type { KruskalOptions } from './kruskal'
+export { kruskal } from './kruskal'
+export type { MstResult } from './mst-result'
+export { NO_PARENT } from './mst-result'
+export type { PrimOptions } from './prim'
+export { prim } from './prim'
