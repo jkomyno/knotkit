@@ -5,11 +5,10 @@ import type { Order, PriorityQueue } from '@knotkit/heap'
  * Constructor-shaped dependency for {@link prim}: anything that builds an
  * indexed min priority queue keyed by edge weight and holding vertex ids.
  *
- * Deliberately monomorphic. MST fixes both type parameters (keys are edge
- * weights, values are vertex ids, both `number`), so a generic function
- * *type* passed around as a value would buy genericity nothing exercises
- * while forcing every preset to carry an explicit annotation to satisfy
- * `isolatedDeclarations`.
+ * The factory is deliberately specialized to `number`. MST uses numbers for
+ * both edge weights and vertex IDs, so a generic factory would add type
+ * parameters without adding useful flexibility. The specialized type also
+ * keeps declaration output simple under `isolatedDeclarations`.
  *
  * `entries` is optional but the solvers always supply it: bulk construction
  * lets an implementation Floyd-heapify in O(n) instead of paying n sift-ups.

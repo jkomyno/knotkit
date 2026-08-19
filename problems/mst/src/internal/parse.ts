@@ -17,8 +17,6 @@ import { MstParseError } from '../errors'
 export interface IntegerScanner {
   /** 1-based line number of the token most recently read, for error messages. */
   readonly line: number
-  /** Return `true` when at least one more token remains. */
-  hasNext(): boolean
   /**
    * Read the next integer and advance past it.
    *
@@ -71,11 +69,6 @@ export function integerScanner(text: string): IntegerScanner {
   return {
     get line(): number {
       return line
-    },
-
-    hasNext(): boolean {
-      skipWhitespace()
-      return cursor < length
     },
 
     next(): number {

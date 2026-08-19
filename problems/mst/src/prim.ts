@@ -25,15 +25,12 @@ function* seedEntries(vertexCount: number, source: number): IterableIterator<rea
  * Compute a minimum spanning tree of `graph` with Prim's algorithm, running
  * over whichever priority-queue layout `options.priorityQueue` builds.
  *
- * Eager (decrease-key), not lazy: all `n` vertices are seeded into the queue
- * up front (source at key `0`, the rest at `Infinity`) and each relaxation
- * calls `updateKey` rather than pushing a duplicate. Two reasons. Knotkit's
- * priority queues reject duplicate values outright, so the lazy variant would
- * need a parallel staleness filter. And `updateKey` is precisely the
- * operation that distinguishes an *indexed* priority queue from a plain heap,
- * so a lazy formulation would stop measuring the thing under test. Seeding in
- * one bulk construction also lets the implementation Floyd-heapify in O(n)
- * instead of paying `n` sift-ups.
+ * Prim uses the eager form of the algorithm. It puts every vertex in the
+ * queue once, then lowers a vertex's key when a cheaper connecting edge is
+ * found. This matches the `updateKey` operation we want to measure. A lazy
+ * version would push duplicates and require a separate check for stale
+ * entries. Bulk construction also lets the queue Floyd-heapify in `O(n)`
+ * instead of paying for `n` individual sift-ups.
  *
  * Runs in `O(m log n)` over a binary layout and `O(m log_k n + n k log_k n)`
  * over arity `k`. The k-ary tree is shallower, so decrease-key gets cheaper
