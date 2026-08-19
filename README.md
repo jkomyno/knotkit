@@ -15,6 +15,12 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 - [`@knotkit/set`](./packages/set) is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure, with O(1) mutation and snapshot cost.
 - [`@knotkit/trie`](./packages/trie) resolves delimiter-separated token keys by longest prefix in a single walk, with one-node-per-segment and path-compressed layouts behind one contract.
 
+## Problems
+
+The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. These packages consume `@knotkit/*` through its public entrypoints and are private, never published, and never built.
+
+- [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `@knotkit/heap` priority-queue layout into Prim and each `@knotkit/disjoint-set` layout into Kruskal.
+
 ## Development
 
 The repository uses pnpm workspaces, Turborepo, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise.
