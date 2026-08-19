@@ -140,6 +140,25 @@ importers:
         specifier: 'catalog:'
         version: 4.9.0
 
+  packages/heap:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      '@knotkit/prng':
+        specifier: workspace:*
+        version: link:../prng
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+      heap-js:
+        specifier: ^2.7.1
+        version: 2.7.1
+
   packages/prng:
     devDependencies:
       '@fast-check/vitest':
@@ -1366,6 +1385,10 @@ packages:
   has-flag@4.0.0:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
     engines: {node: '>=8'}
+
+  heap-js@2.7.1:
+    resolution: {integrity: sha512-EQfezRg0NCZGNlhlDR3Evrw1FVL2G3LhU7EgPoxufQKruNBSYA8MiRPHeWbU+36o+Fhel0wMwM+sLEiBAlNLJA==}
+    engines: {node: '>=10.0.0'}
 
   highlight.js@10.7.3:
     resolution: {integrity: sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A==}
@@ -3206,6 +3229,8 @@ snapshots:
   graceful-fs@4.2.11: {}
 
   has-flag@4.0.0: {}
+
+  heap-js@2.7.1: {}
 
   highlight.js@10.7.3: {}
 
