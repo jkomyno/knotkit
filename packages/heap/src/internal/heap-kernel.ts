@@ -238,19 +238,18 @@ export function buildKHeapDirect<A>(
 }
 
 /**
- * Write `entry` at `index` and refresh its overlay mapping. Inlined into
- * the indexed kernels below rather than passed as a closure, so an indexed
- * sift level costs exactly one array write plus one `Map.set` — no indirect
- * call (the same economy `heap-js`'s inlined prototype method achieves).
+ * Write `entry` at `index` and refresh its overlay mapping when indexed mode
+ * is active. Inlined into the indexed kernels below rather than passed as a
+ * closure, so the non-indexed path pays only the array write.
  */
 function placeIndexed<K, V>(
   nodes: IndexedEntry<K, V>[],
-  valueToIndex: Map<V, number>,
+  valueToIndex: Map<V, number> | undefined,
   index: number,
   entry: IndexedEntry<K, V>,
 ): void {
   nodes[index] = entry
-  valueToIndex.set(entry.value, index)
+  valueToIndex?.set(entry.value, index)
 }
 
 /**
@@ -360,7 +359,7 @@ export function siftUpIndexedBinaryDirect<K, V>(
   nodes: IndexedEntry<K, V>[],
   keyOrder: (self: K, that: K) => -1 | 0 | 1,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  valueToIndex: Map<V, number> | undefined,
   index: number,
 ): void {
   let current = index
@@ -385,7 +384,7 @@ export function siftDownIndexedBinaryDirect<K, V>(
   nodes: IndexedEntry<K, V>[],
   keyOrder: (self: K, that: K) => -1 | 0 | 1,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  valueToIndex: Map<V, number> | undefined,
   index: number,
 ): void {
   const length = nodes.length
@@ -422,7 +421,7 @@ export function siftUpIndexedKDirect<K, V>(
   nodes: IndexedEntry<K, V>[],
   keyOrder: (self: K, that: K) => -1 | 0 | 1,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  valueToIndex: Map<V, number> | undefined,
   k: number,
   index: number,
 ): void {
@@ -448,7 +447,7 @@ export function siftDownIndexedKDirect<K, V>(
   nodes: IndexedEntry<K, V>[],
   keyOrder: (self: K, that: K) => -1 | 0 | 1,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  valueToIndex: Map<V, number> | undefined,
   k: number,
   index: number,
 ): void {

@@ -13,23 +13,21 @@
  * through a direction-specific predicate (min kinds: the parent key must
  * move below the child key when it compares greater; max kinds: when it
  * compares smaller — never a `reverseOrder` wrapper on the hot path), plus
- * a `Map<V, number>` overlay from value to live index that gives
- * `has`/`keyOf`/`updateKey` their O(1) average lookups. Values are the
- * queue's identity: unique by SameValueZero (the equality `Map` itself
- * uses), while keys may duplicate freely.
+ * a `Set<V>` for membership and a lazily-created `Map<V, number>` from value
+ * to live index for `keyOf`/`updateKey`. Values are the queue's identity:
+ * unique by SameValueZero (the equality `Set` and `Map` themselves use),
+ * while keys may duplicate freely.
  *
- * Every structural write goes through the indexed `place`: one entry-array
- * write plus one `Map.set` for the entry that moved, so the overlay tracks
- * each sift exactly — the hole technique halves map traffic versus swap-
- * based movement. The one entry no `place` ever mentions is the root
- * extracted by `pop`/`popEntry`: its stale overlay entry is deleted after
- * the sift, once every surviving value's index has settled.
+ * Membership is tracked separately from the optional index overlay. Before
+ * an indexed lookup is requested, structural writes use only the membership
+ * set, so a construct-and-drain workload pays no index-map writes. The first
+ * `keyOf` or `updateKey` builds the map in O(n); after that, every structural
+ * write goes through the indexed `place` and keeps the overlay exact.
  *
  * Bulk construction — initial entries here, deserialization in
- * `./serialization.ts` — is map-light: fill the entry array while checking
- * value duplicates against a `Set` in the same pass, Floyd-heapify with a
- * map-free `place`, then build the overlay in one O(n) sweep. Zero map
- * operations during heapification itself.
+ * `./serialization.ts` — fills the entry array while checking value
+ * duplicates against a `Set` in the same pass, then Floyd-heapifies without
+ * any index map. The overlay is built only if an indexed lookup is needed.
  */
 
 import { HeapInvalidInputError } from './errors'
@@ -193,25 +191,29 @@ export type PriorityQueue<K, V> = BinaryPriorityQueue<K, V> | KPriorityQueue<K, 
  * the overlay uses — so what construction rejects is exactly what a later
  * `push` would.
  */
-function fillEntries<K, V>(entries: Iterable<readonly [K, V]> | undefined): PQEntry<K, V>[] {
+function fillEntries<K, V>(
+  entries: Iterable<readonly [K, V]> | undefined,
+): {
+  nodes: PQEntry<K, V>[]
+  values: Set<V>
+} {
   const nodes: PQEntry<K, V>[] = []
+  const values = new Set<V>()
 
   if (entries === undefined) {
-    return nodes
+    return { nodes, values }
   }
 
-  const seen = new Set<V>()
-
   for (const [key, value] of entries) {
-    if (seen.has(value)) {
+    if (values.has(value)) {
       throw new HeapInvalidInputError('DUPLICATE_VALUE', `Duplicate value in the initial entries: ${String(value)}`)
     }
 
-    seen.add(value)
+    values.add(value)
     nodes.push({ key, value })
   }
 
-  return nodes
+  return { nodes, values }
 }
 
 /** Build the value-to-index overlay for an entry array in one O(n) sweep. */
@@ -241,7 +243,7 @@ type IndexedSiftDirect<K, V> = (
   nodes: PQEntry<K, V>[],
   keyOrder: (self: K, that: K) => -1 | 0 | 1,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  valueToIndex: Map<V, number> | undefined,
   index: number,
 ) => void
 
@@ -249,7 +251,8 @@ function createPqMethods<K, V>(
   nodes: PQEntry<K, V>[],
   keyOrder: Order<K>,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  values: Set<V>,
+  valueToIndex: Map<V, number> | undefined,
   k: number | undefined,
 ): Omit<PriorityQueueSurface<K, V>, 'size'> {
   const siftUpIndexed: IndexedSiftDirect<K, V> =
@@ -290,19 +293,20 @@ function createPqMethods<K, V>(
       const last = nodes[nodes.length - 1]
       nodes.length -= 1
       nodes[0] = last
-      valueToIndex.set(last.value, 0)
+      valueToIndex?.set(last.value, 0)
       siftDownIndexed(nodes, keyOrder, direction, valueToIndex, 0)
     } else {
       nodes.length = 0
     }
 
-    valueToIndex.delete(root.value)
+    values.delete(root.value)
+    valueToIndex?.delete(root.value)
 
     return root
   }
 
   function push(key: K, value: V): void {
-    if (valueToIndex.has(value)) {
+    if (values.has(value)) {
       throw new HeapInvalidInputError(
         'DUPLICATE_VALUE',
         `Value already present in the priority queue: ${String(value)}`,
@@ -310,6 +314,7 @@ function createPqMethods<K, V>(
     }
 
     nodes.push({ key, value })
+    values.add(value)
 
     // The sift's final placement writes the overlay entry for the pushed
     // value at its settled index, so no separate `set` is needed here.
@@ -317,6 +322,7 @@ function createPqMethods<K, V>(
   }
 
   function updateKey(key: K, value: V): void {
+    valueToIndex ??= indexValues(nodes)
     const index = valueToIndex.get(value)
 
     if (index === undefined) {
@@ -349,6 +355,7 @@ function createPqMethods<K, V>(
   }
 
   function keyOf(value: V): K {
+    valueToIndex ??= indexValues(nodes)
     const index = valueToIndex.get(value)
 
     if (index === undefined) {
@@ -388,7 +395,7 @@ function createPqMethods<K, V>(
     keyOf,
 
     has(value: V): boolean {
-      return valueToIndex.has(value)
+      return values.has(value)
     },
   }
 }
@@ -425,14 +432,15 @@ function buildBinaryPriorityQueue<K, V>(
   kind: BinaryPriorityQueueKind,
   keyOrder: Order<K>,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  values: Set<V>,
+  valueToIndex: Map<V, number> | undefined,
   state: InternalState<PQEntry<K, V>>,
 ): BinaryPriorityQueue<K, V> {
   const { nodes } = state
 
   const queue: BinaryPriorityQueue<K, V> = {
     kind,
-    ...createPqMethods(nodes, keyOrder, direction, valueToIndex, undefined),
+    ...createPqMethods(nodes, keyOrder, direction, values, valueToIndex, undefined),
 
     get size(): number {
       return nodes.length
@@ -454,7 +462,8 @@ function buildKPriorityQueue<K, V>(
   k: number,
   keyOrder: Order<K>,
   direction: Direction,
-  valueToIndex: Map<V, number>,
+  values: Set<V>,
+  valueToIndex: Map<V, number> | undefined,
   state: InternalState<PQEntry<K, V>>,
 ): KPriorityQueue<K, V> {
   const { nodes } = state
@@ -462,7 +471,7 @@ function buildKPriorityQueue<K, V>(
   const queue: KPriorityQueue<K, V> = {
     kind,
     arity: k,
-    ...createPqMethods(nodes, keyOrder, direction, valueToIndex, k),
+    ...createPqMethods(nodes, keyOrder, direction, values, valueToIndex, k),
 
     get size(): number {
       return nodes.length
@@ -478,11 +487,11 @@ function buildKPriorityQueue<K, V>(
  * Create a {@link BinaryPriorityQueue} for a `kind`, optionally
  * pre-populated from entries.
  *
- * Construction is map-light: the entries are copied and checked for
+ * Construction is index-lazy: the entries are copied and checked for
  * duplicate values in one pass, Floyd's bottom-up O(n) heapification runs
- * on a map-free kernel, and the value-to-index overlay is built in a single
- * O(n) sweep afterwards — so heapification itself performs zero overlay
- * operations instead of O(n log n) tracked moves.
+ * without an index map, and the value-to-index overlay is built only when
+ * `keyOf` or `updateKey` first needs it. A construct-and-drain workload
+ * therefore performs no positional map writes.
  *
  * @param keyOrder - Total ordering over the keys.
  * @param entries - Optional initial `[key, value]` pairs, in iteration order.
@@ -495,21 +504,18 @@ function createBinaryPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries?: Iterable<readonly [K, V]>,
 ): BinaryPriorityQueue<K, V> {
-  const nodes = fillEntries(entries)
+  const { nodes, values } = fillEntries(entries)
   const direction: Direction = kind === 'pq-binary-min' ? 1 : -1
 
-  // Map-light construction: the Floyd pass runs on the plain (overlay-free)
-  // kernel; the overlay is rebuilt in one sweep afterwards.
+  // Index-lazy construction: Floyd runs without a positional overlay.
   floydBuildBinaryEntriesDirect(nodes, keyOrder, direction)
 
-  const valueToIndex = indexValues(nodes)
-
-  return buildBinaryPriorityQueue(kind, keyOrder, direction, valueToIndex, { nodes })
+  return buildBinaryPriorityQueue(kind, keyOrder, direction, values, undefined, { nodes })
 }
 
 /**
  * Create a {@link KPriorityQueue} for a `kind`, optionally pre-populated
- * from entries. Same map-light construction and duplicate-value contract as
+ * from entries. Same index-lazy construction and duplicate-value contract as
  * {@link createBinaryPriorityQueue}.
  *
  * @param k - Arity: children per node. Must be a safe integer >= 2.
@@ -529,14 +535,12 @@ function createKPriorityQueue<K, V>(
 ): KPriorityQueue<K, V> {
   assertArity(k, HeapInvalidInputError)
 
-  const nodes = fillEntries(entries)
+  const { nodes, values } = fillEntries(entries)
   const direction: Direction = kind === 'pq-k-min' ? 1 : -1
 
   floydBuildKHeapEntriesDirect(nodes, keyOrder, direction, k)
 
-  const valueToIndex = indexValues(nodes)
-
-  return buildKPriorityQueue(kind, k, keyOrder, direction, valueToIndex, { nodes })
+  return buildKPriorityQueue(kind, k, keyOrder, direction, values, undefined, { nodes })
 }
 
 /**
@@ -659,9 +663,9 @@ export function restoreBinaryPriorityQueue<K, V>(
   entries: PQEntry<K, V>[],
 ): BinaryPriorityQueue<K, V> {
   const direction: Direction = kind === 'pq-binary-min' ? 1 : -1
-  const valueToIndex = indexValues(entries)
+  const values = new Set(entries.map(({ value }) => value))
 
-  return buildBinaryPriorityQueue(kind, keyOrder, direction, valueToIndex, { nodes: entries })
+  return buildBinaryPriorityQueue(kind, keyOrder, direction, values, undefined, { nodes: entries })
 }
 
 /**
@@ -681,7 +685,7 @@ export function restoreKPriorityQueue<K, V>(
   assertArity(k, HeapInvalidInputError)
 
   const direction: Direction = kind === 'pq-k-min' ? 1 : -1
-  const valueToIndex = indexValues(entries)
+  const values = new Set(entries.map(({ value }) => value))
 
-  return buildKPriorityQueue(kind, k, keyOrder, direction, valueToIndex, { nodes: entries })
+  return buildKPriorityQueue(kind, k, keyOrder, direction, values, undefined, { nodes: entries })
 }
