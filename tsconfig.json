@@ -19,6 +19,9 @@
     },
     {
       "path": "packages/trie"
+    },
+    {
+      "path": "problems/mst"
     }
   ]
 }

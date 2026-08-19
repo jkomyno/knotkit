@@ -1,0 +1,34 @@
+{
+  "private": true,
+  "name": "@knotkit-problems/mst",
+  "version": "0.0.0",
+  "description": "Minimum spanning tree solved seven ways over injected knotkit data structures, benchmarked against the algorithms-hw1 datasets",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/mst"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/disjoint-set": "workspace:*",
+    "@knotkit/heap": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build .turbo",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run --project bench",
+    "bench:watch": "vitest bench --project bench"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "fast-check": "catalog:"
+  }
+}

@@ -1,5 +1,6 @@
 packages:
   - 'packages/*'
+  - 'problems/*'
 
 catalog:
   '@arethetypeswrong/cli': ^0.18.2

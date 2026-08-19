@@ -11,6 +11,7 @@ Keep modules focused, deterministic, and readable. Add a shared abstraction only
 ## Rules
 
 - Put each module in `packages/<name>`. Expose deliberate entrypoints with the `@knotkit/source` condition.
+- Put each benchmarked problem solution in `problems/<name>`. These packages are private, never published, and never built — they consume `@knotkit/*` through public entrypoints and exist to measure real workloads against the shipped structures.
 - Import workspace packages through their public entrypoints. Never reach into another package's source or build output.
 - Keep browser-compatible packages free of Node.js-only APIs unless their contract requires them. Avoid runtime dependencies when a small local implementation is clearer.
 - Expose a stateful data structure as a factory function returning a documented interface, not a class. Keep state and helpers in closure scope, so the declaration emit carries the contract and nothing else, and so a factory stays a value that callers, tests, and deserializers can pass around.
