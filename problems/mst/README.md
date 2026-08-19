@@ -10,7 +10,7 @@ This package is **private and never published**. It consumes `@knotkit/heap` and
 
 `@knotkit/heap` and `@knotkit/disjoint-set` each ship their own micro-benchmarks, and those measure `pop` and `unite` in isolation. They do not answer the question a caller actually has, which is which layout wins inside an algorithm whose access pattern interleaves those operations against a graph's structure.
 
-MST is a good workload for that. Prim's inner loop is `popEntry` and `updateKey` against an indexed priority queue, and Kruskal's is `unite` against a disjoint set. Each family has exactly one axis of variation and the graphs are fixed, so what moves between rows is the data structure and nothing else.
+Prim's inner loop is `popEntry` and `updateKey` against an indexed priority queue, and Kruskal's is `unite` against a disjoint set. Each family has exactly one axis of variation and the graphs are fixed, so what moves between rows is the data structure and nothing else.
 
 ## Variants
 
@@ -45,21 +45,13 @@ pnpm --filter @knotkit-problems/mst bench
 
 ## Correctness
 
-Three independent oracles, so a defect has to fool all of them at once.
+Three independent oracles:
 
-1. **The vendored ground truth.** All 68 graphs, each paired with its exact recorded MST weight. Every graph runs under every variant.
+1. **The vendored ground truth.** All 68 graphs with their exact recorded MST weights, from `jkomyno/algorithms-hw1`'s `test/` directory. Every graph runs under every variant, and a provenance guard pins `input_random_1_10.txt` (10 edges, MST `-7430`) because upstream `datasets/` holds different graphs under the same names.
 2. **The naive reference.** `kruskalNaive` shares no machinery with the injected solvers, no disjoint set and no priority queue, just a DFS over accepted edges. A bug inside either knotkit package cannot push it wrong in the same direction.
 3. **Property tests.** Generated connected graphs, checked for cross-variant weight agreement, spanning-tree structure, no fabricated edges, the cut and cycle properties, and identical `DISCONNECTED_GRAPH` failure across all seven variants.
 
 The naive reference runs in the conformance sweep only up to 2 000 vertices. Above that its `O(m · n)` cost is impractical, and the suite names the graphs it skipped rather than dropping them quietly.
-
-### Fixture provenance
-
-The 68 inputs and 68 expected weights are vendored verbatim from the **`test/`** directory of `jkomyno/algorithms-hw1`, fetched from the `master` branch on 2026-08-19. That is 23 890 338 bytes of inputs and 604 bytes of expected weights, byte-identical to upstream. Upstream is MIT licensed, as is this repository.
-
-Anyone refreshing these fixtures must pull from upstream `test/`, **not** from `datasets/`. Both directories hold 68 similarly named graphs across the same size ladder, but they are different graph sets. `test/` pairs every input with an expected weight in one consistent index format. `datasets/` ships no expected weights at all, and its `input_random_01_10.txt` is a different graph entirely, a 9-edge path with MST `29316` where the vendored `input_random_1_10.txt` has 10 edges including the self-loop `2 2 2795` and MST `-7430`. Re-vendoring both halves from `datasets/` would produce a suite that is internally consistent and silently checking the wrong graphs. `__tests__/dataset/conformance.test.ts` carries a provenance guard pinned to `input_random_1_10.txt` that fires on exactly that mistake.
-
-An input file `input_random_<index>_<vertexCount>.txt` holds an `n m` header followed by `m` lines of `u v w`, one undirected edge between 1-based vertices `u` and `v` with a signed integer weight `w`. Self-loops (`u === v`) and parallel edges both occur in the data, and the expected weights were computed with them present, so the parser preserves both. Each `output_random_<index>_<vertexCount>.txt` file holds a single signed integer, the exact total weight of a minimum spanning tree of the paired input.
 
 ## Results
 
