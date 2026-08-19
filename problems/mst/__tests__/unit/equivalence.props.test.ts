@@ -8,7 +8,7 @@ import {
   withWeights,
 } from './helpers/connected-graph'
 import { hasConsistentWeight, isSpanningTree, treeEdges } from './helpers/graphs'
-import { SOLVERS } from './helpers/solvers'
+import { NAIVE_SOLVER, SOLVERS } from './helpers/solvers'
 
 /** Run every injected variant over `graph`. */
 function solveAll(graph: Graph): MstResult[] {
@@ -205,7 +205,7 @@ describe('disconnected graphs', () => {
   test.prop([disconnectedGraphArb])('makes every variant fail the same way', (generated: GeneratedGraph) => {
     const graph = toGraph(generated)
 
-    const codes = [...SOLVERS, ['kruskal/naive', kruskalNaive] as const].map(([, solve]) => {
+    const codes = [...SOLVERS, NAIVE_SOLVER].map(([, solve]) => {
       try {
         solve(graph)
         return 'no-throw'
