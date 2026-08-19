@@ -10,16 +10,16 @@ import type { MstResult } from './mst-result'
  * connected.
  *
  * Takes no injection, and that is the point. It shares no machinery with
- * {@link kruskal} or {@link prim} — no disjoint set, no priority queue — so a
+ * {@link kruskal} or {@link prim} (no disjoint set, no priority queue), so a
  * defect inside `@knotkit/disjoint-set` or `@knotkit/heap` cannot push this
  * implementation's answer wrong in the same direction as theirs. That makes it
  * usable as the reference model in property tests and as the algorithmic
  * baseline the benchmark's fastest tier is measured against.
  *
- * Runs in `O(m log m + m · n)`: the sort, then one `O(n)` connectivity search
- * per candidate edge. That is genuinely slow — the conformance sweep runs it
- * only on the smaller graphs, and the benchmark reports it only at the
- * smallest size.
+ * Runs in `O(m log m + m · n)`, the sort followed by one `O(n)` connectivity
+ * search per candidate edge. That is genuinely slow. The conformance sweep
+ * runs it only on the smaller graphs, and the benchmark reports it only at
+ * the smallest size.
  *
  * Does not mutate `graph`.
  *

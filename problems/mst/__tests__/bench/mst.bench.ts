@@ -4,7 +4,7 @@ import { type BenchGraph, NAIVE_BENCH_VERTEX_LIMIT, benchmarkSink, loadBenchGrap
 
 const benchGraphs = loadBenchGraphs()
 
-/** `input_random_65_100000.txt (n = 100,000, m = 133,127)` — enough to identify the graph in a bench row. */
+/** `input_random_65_100000.txt (n = 100,000, m = 133,127)`, enough to identify the graph in a bench row. */
 function describeGraph({ name, vertexCount, graph }: BenchGraph): string {
   return `${name} (n = ${vertexCount.toLocaleString()}, m = ${graph.edgeCount.toLocaleString()})`
 }
@@ -12,7 +12,7 @@ function describeGraph({ name, vertexCount, graph }: BenchGraph): string {
 for (const benchGraph of benchGraphs) {
   const { graph, options } = benchGraph
 
-  describe(`Prim by priority-queue layout — ${describeGraph(benchGraph)}`, () => {
+  describe(`Prim by priority-queue layout: ${describeGraph(benchGraph)}`, () => {
     for (const [preset, priorityQueue] of Object.entries(PRIORITY_QUEUE_PRESETS)) {
       bench(
         `prim / ${preset}`,
@@ -24,7 +24,7 @@ for (const benchGraph of benchGraphs) {
     }
   })
 
-  describe(`Kruskal by disjoint-set layout — ${describeGraph(benchGraph)}`, () => {
+  describe(`Kruskal by disjoint-set layout: ${describeGraph(benchGraph)}`, () => {
     for (const [preset, disjointSet] of Object.entries(DISJOINT_SET_PRESETS)) {
       bench(
         `kruskal / ${preset}`,
@@ -42,7 +42,7 @@ for (const benchGraph of benchGraphs) {
 for (const benchGraph of benchGraphs.filter((candidate) => candidate.vertexCount <= NAIVE_BENCH_VERTEX_LIMIT)) {
   const { graph, options } = benchGraph
 
-  describe(`Naive Kruskal baseline (not comparable at scale) — ${describeGraph(benchGraph)}`, () => {
+  describe(`Naive Kruskal baseline (not comparable at scale): ${describeGraph(benchGraph)}`, () => {
     bench(
       'kruskal / naive',
       () => {

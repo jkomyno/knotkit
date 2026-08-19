@@ -57,7 +57,7 @@ describe('every variant agrees with the naive reference', () => {
 describe('minimum spanning tree characterizations', () => {
   test.prop([connectedGraphArb, fc.nat()])('respects the cut property', (generated, subsetSeed) => {
     const graph = toGraph(generated)
-    // A deterministic, seed-derived subset — every other vertex offset by the seed.
+    // A deterministic, seed-derived subset. Every other vertex is offset by the seed.
     const inSubset = Array.from({ length: graph.vertexCount }, (_u, vertex) => (vertex + subsetSeed) % 3 === 0)
 
     let lightest = Number.POSITIVE_INFINITY
@@ -91,7 +91,7 @@ describe('minimum spanning tree characterizations', () => {
     const results = solveAll(graph).map(edgeKeys)
 
     // A strictly unique lightest crossing edge is in every minimum spanning
-    // tree; when the minimum ties, it is only guaranteed to be in some.
+    // tree. When the minimum ties, it is only guaranteed to be in some.
     return lightestCount === 1
       ? results.every((keys) => keys.has(lightestKey))
       : results.some((keys) => [...keys].some((key) => key === lightestKey))
@@ -148,7 +148,7 @@ describe('minimum spanning tree characterizations', () => {
     const heaviestEdges = cycleEdges.filter(([, weight]) => weight === heaviest)
 
     // Only a *strictly* heaviest edge of a cycle is excluded from every
-    // minimum spanning tree; a tied maximum may legitimately appear.
+    // minimum spanning tree. A tied maximum may legitimately appear.
     if (heaviestEdges.length !== 1) {
       return true
     }
@@ -156,7 +156,7 @@ describe('minimum spanning tree characterizations', () => {
     const [excludedKey] = heaviestEdges[0]
     // A parallel copy of the same vertex pair elsewhere in the graph, at a
     // lighter weight, would put that key in a minimum spanning tree
-    // legitimately — the excluded *edge* is still absent, but the key cannot
+    // legitimately. The excluded *edge* is still absent, but the key cannot
     // tell the two copies apart. Only check when the pair occurs once.
     const occurrences = edges.filter(([u, v]) => (u < v ? `${u}-${v}` : `${v}-${u}`) === excludedKey).length
 

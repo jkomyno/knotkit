@@ -5,8 +5,8 @@ import type { Order, PriorityQueue } from '@knotkit/heap'
  * Constructor-shaped dependency for {@link prim}: anything that builds an
  * indexed min priority queue keyed by edge weight and holding vertex ids.
  *
- * Deliberately monomorphic. MST fixes both type parameters — keys are edge
- * weights, values are vertex ids, both `number` — so a generic function
+ * Deliberately monomorphic. MST fixes both type parameters (keys are edge
+ * weights, values are vertex ids, both `number`), so a generic function
  * *type* passed around as a value would buy genericity nothing exercises
  * while forcing every preset to carry an explicit annotation to satisfy
  * `isolatedDeclarations`.
@@ -30,7 +30,7 @@ export type PriorityQueueFactory = (
  * Monomorphic for the same reason as {@link PriorityQueueFactory}, and
  * count-shaped rather than iterable-shaped because every MST caller has a
  * vertex count and no interesting element type. `indexedDisjointSet` already
- * has this signature; `disjointSet` and `disjointSetSoA` take an
+ * has this signature. `disjointSet` and `disjointSetSoA` take an
  * `Iterable<T>`, and `./injectables` absorbs that difference.
  *
  * Note this shadows the `DisjointSetFactory` name `@knotkit/disjoint-set`

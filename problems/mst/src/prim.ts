@@ -26,17 +26,17 @@ function* seedEntries(vertexCount: number, source: number): IterableIterator<rea
  * over whichever priority-queue layout `options.priorityQueue` builds.
  *
  * Eager (decrease-key), not lazy: all `n` vertices are seeded into the queue
- * up front — source at key `0`, the rest at `Infinity` — and each relaxation
+ * up front (source at key `0`, the rest at `Infinity`) and each relaxation
  * calls `updateKey` rather than pushing a duplicate. Two reasons. Knotkit's
  * priority queues reject duplicate values outright, so the lazy variant would
- * need a parallel staleness filter; and `updateKey` is precisely the
+ * need a parallel staleness filter. And `updateKey` is precisely the
  * operation that distinguishes an *indexed* priority queue from a plain heap,
  * so a lazy formulation would stop measuring the thing under test. Seeding in
  * one bulk construction also lets the implementation Floyd-heapify in O(n)
  * instead of paying `n` sift-ups.
  *
  * Runs in `O(m log n)` over a binary layout and `O(m log_k n + n k log_k n)`
- * over arity `k` — the k-ary tree is shallower, so decrease-key gets cheaper
+ * over arity `k`. The k-ary tree is shallower, so decrease-key gets cheaper
  * while each pop's sift-down compares up to `k` children per level. Which
  * side wins for a real graph's access pattern is the constant factor this
  * package's benchmark exists to measure.
@@ -71,8 +71,8 @@ export function prim(graph: Graph, options: PrimOptions): MstResult {
     const [key, vertex] = queue.popEntry()
 
     // Popping an infinite key means no unvisited vertex is adjacent to the
-    // tree built so far, while unvisited vertices remain — the definition of
-    // a disconnected graph. Detecting it here rather than after the drain
+    // tree built so far, while unvisited vertices remain. That is the
+    // definition of a disconnected graph. Detecting it here rather than after the drain
     // stops the walk at the first component boundary.
     if (key === Number.POSITIVE_INFINITY) {
       throw new MstInvalidInputError(

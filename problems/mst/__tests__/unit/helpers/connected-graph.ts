@@ -14,7 +14,7 @@ import { type Graph, parseGraph } from 'src'
  */
 export interface GeneratedGraph {
   readonly vertexCount: number
-  /** Parent of each vertex in the seeding tree; `treeParents[0]` is `-1`. */
+  /** Parent of each vertex in the seeding tree. `treeParents[0]` is `-1`. */
   readonly treeParents: readonly number[]
   /** Every edge as 0-based `[u, v, weight]`, the seeding tree first. */
   readonly edges: readonly (readonly [number, number, number])[]
@@ -38,7 +38,7 @@ export function withWeights(generated: GeneratedGraph, weights: readonly number[
 const WEIGHT = fc.integer({ min: -1_000, max: 1_000 })
 
 /**
- * Connected weighted graphs of up to 60 vertices — small enough that the
+ * Connected weighted graphs of up to 60 vertices, small enough that the
  * `O(m · n)` naive reference stays inside a default `fast-check` run.
  */
 export const connectedGraphArb: fc.Arbitrary<GeneratedGraph> = fc

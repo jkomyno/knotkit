@@ -6,7 +6,7 @@ import type { DisjointSetFactory, PriorityQueueFactory } from './injection'
  * The only module in this package that names a concrete knotkit structure.
  * Every solver takes its structure as a {@link PriorityQueueFactory} or
  * {@link DisjointSetFactory} parameter, so swapping a layout never touches an
- * algorithm body — which is the whole point of the benchmark.
+ * algorithm body, which is the whole point of the benchmark.
  */
 
 /** Lazily yield the dense range `0..count - 1`, for the iterable-shaped disjoint-set factories. */
@@ -28,7 +28,7 @@ export const binaryPriorityQueue: PriorityQueueFactory = (
  * that tradeoff wins for MST's access pattern is what the benchmark measures.
  *
  * Arity validation belongs to `@knotkit/heap`, which throws
- * `HeapInvalidInputError` with code `INVALID_ARITY`; this wrapper does not
+ * `HeapInvalidInputError` with code `INVALID_ARITY`. This wrapper does not
  * re-check it, so the failure surfaces from the owning package.
  */
 export function kPriorityQueue(k: number): PriorityQueueFactory {
@@ -36,7 +36,7 @@ export function kPriorityQueue(k: number): PriorityQueueFactory {
     minKPriorityQueue(k, order, entries)
 }
 
-/** Kruskal over the dense typed-array disjoint set — no element-to-index map at all. */
+/** Kruskal over the dense typed-array disjoint set, with no element-to-index map at all. */
 export const indexedDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
   indexedDisjointSet(vertexCount)
 

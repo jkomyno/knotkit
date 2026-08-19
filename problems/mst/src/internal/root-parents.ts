@@ -6,12 +6,12 @@ import { NO_PARENT } from '../mst-result'
  *
  * Kruskal accepts edges in weight order, so it learns the tree's shape
  * without ever learning its orientation. Rather than track orientation inside
- * the union loop — where it would cost something on every accepted edge — the
+ * the union loop, where it would cost something on every accepted edge, the
  * whole tree is oriented once at the end by a breadth-first walk from the
  * root, in `O(n)` time and space.
  *
- * `treeU` and `treeV` must describe a spanning tree of `0..vertexCount - 1`;
- * callers establish that by counting accepted unions before calling.
+ * `treeU` and `treeV` must describe a spanning tree of `0..vertexCount - 1`.
+ * Callers establish that by counting accepted unions before calling.
  */
 export function rootParents(vertexCount: number, treeU: Int32Array, treeV: Int32Array): Int32Array {
   const parents = new Int32Array(vertexCount).fill(NO_PARENT)
@@ -49,7 +49,7 @@ export function rootParents(vertexCount: number, treeU: Int32Array, treeV: Int32
   }
 
   // Breadth-first from the root. `visited` is what stops the walk turning
-  // back along the edge it arrived on; the root has no parent to compare against.
+  // back along the edge it arrived on. The root has no parent to compare against.
   const visited = new Uint8Array(vertexCount)
   const queue = new Int32Array(vertexCount)
   let head = 0

@@ -16,7 +16,7 @@ import { integerScanner } from './internal/parse'
  *
  * Both views are built in a single parse so no solver pays for a
  * representation conversion inside a timed region, and so both families
- * measure against byte-identical input. The value is immutable — it is data,
+ * measure against byte-identical input. The value is immutable. It is data,
  * not a stateful structure, so it is a plain interface rather than a factory
  * result. Weights are `Int32Array` because the dataset contract is signed
  * integer weights: accumulation stays exact against the vendored expected
@@ -24,7 +24,7 @@ import { integerScanner } from './internal/parse'
  *
  * Self-loops and parallel edges are preserved rather than filtered. Both occur
  * in the vendored data and the expected weights were computed with them
- * present; the solvers reject them structurally (a self-loop never leaves its
+ * present. The solvers reject them structurally (a self-loop never leaves its
  * component, the heavier parallel edge never unites two components) rather
  * than through a deduplication pass.
  */
@@ -63,7 +63,7 @@ const INT32_MAX = 2_147_483_647
  * how much of the file describes the graph.
  *
  * Runs in O(n + m) time and allocates O(n + m) typed-array storage, in two
- * passes — one to read edges and count degrees, one to fill the CSR arrays
+ * passes: one to read edges and count degrees, one to fill the CSR arrays
  * behind a prefix sum.
  *
  * @throws {MstParseError} With code `PARSE_ERROR` when the header is negative

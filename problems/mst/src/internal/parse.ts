@@ -6,7 +6,7 @@ import { MstParseError } from '../errors'
  * Reads character codes straight off the source string rather than
  * `split`ting it and mapping `Number` over the pieces. At 2.3 MB per graph
  * the tokenizer dominates parsing, and the split-and-map shape allocates one
- * string per token — hundreds of thousands of them — which shows up as GC
+ * string per token, hundreds of thousands of them, which shows up as GC
  * pressure inside a benchmark process that is supposed to be measuring
  * something else.
  *

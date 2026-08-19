@@ -73,7 +73,7 @@ export function isSpanningTree(graph: Graph, result: MstResult): boolean {
   }
 
   // Walking upward from every vertex must terminate at the root within
-  // `vertexCount` steps; a cycle or a stray second root shows up as an overrun.
+  // `vertexCount` steps. A cycle or a stray second root shows up as an overrun.
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {
     let steps = 0
     let current = vertex

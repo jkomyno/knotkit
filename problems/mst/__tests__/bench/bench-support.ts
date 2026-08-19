@@ -49,8 +49,8 @@ export interface BenchGraph {
 /**
  * Load the ladder: the lowest-indexed vendored graph at each target size.
  *
- * Parsing happens here, at module scope, and never inside a `bench` body —
- * the tokenizer would otherwise dominate the measurement of the smaller
+ * Parsing happens here, at module scope, and never inside a `bench` body.
+ * The tokenizer would otherwise dominate the measurement of the smaller
  * graphs and hide exactly the differences the suite is looking for.
  */
 export function loadBenchGraphs(): readonly BenchGraph[] {

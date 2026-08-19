@@ -18,5 +18,5 @@ export type MstErrorCode = (typeof MST_ERROR_CODES)[number]
 /** Thrown when graph text is malformed: a bad header, a truncated edge list, or a non-integer token. */
 export class MstParseError extends ParseError<MstErrorCode> {}
 
-/** Thrown when a solver is handed a graph that has no spanning tree — an empty graph, or one with more than one component. */
+/** Thrown when a solver is handed a graph that has no spanning tree: an empty graph, or one with more than one component. */
 export class MstInvalidInputError extends InvalidInputError<MstErrorCode> {}

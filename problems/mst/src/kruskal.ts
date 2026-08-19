@@ -19,8 +19,8 @@ export interface KruskalOptions {
  * returning `true`. The sweep stops as soon as `n - 1` edges are accepted
  * rather than draining the remaining list.
  *
- * Runs in `O(m log m)` — dominated by the sort — plus `O(m α(n))` for the
- * unions. The injected layout moves only the union term; the sort term is
+ * Runs in `O(m log m)`, dominated by the sort, plus `O(m α(n))` for the
+ * unions. The injected layout moves only the union term, and the sort term is
  * identical across all three, which is worth remembering when reading the
  * benchmark: a layout that halves union cost still moves the total by much
  * less than half.
@@ -67,7 +67,7 @@ export function kruskal(graph: Graph, options: KruskalOptions): MstResult {
     const v = edgeV[edge]
 
     // A self-loop unites a vertex with itself and a redundant parallel edge
-    // unites two already-joined components; both return `false`, so neither
+    // unites two already-joined components. Both return `false`, so neither
     // needs a filtering pass of its own.
     if (components.unite(u, v)) {
       treeU[accepted] = u
