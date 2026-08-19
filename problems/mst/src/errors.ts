@@ -2,7 +2,7 @@ import { InvalidInputError, ParseError } from '@knotkit/errors'
 
 /**
  * The canonical, ordered list of machine-readable error codes emitted by
- * `@knotkit-problems/mst`.
+ * `@knotkit/problem-mst`.
  *
  * The list spans both throwing classes: {@link MstParseError} for malformed
  * graph text (`PARSE_ERROR`) and {@link MstInvalidInputError} for graphs no
@@ -12,7 +12,7 @@ import { InvalidInputError, ParseError } from '@knotkit/errors'
  */
 export const MST_ERROR_CODES = ['PARSE_ERROR', 'EMPTY_GRAPH', 'DISCONNECTED_GRAPH'] as const
 
-/** A machine-readable error code emitted by `@knotkit-problems/mst`, derived from {@link MST_ERROR_CODES}. */
+/** A machine-readable error code emitted by `@knotkit/problem-mst`, derived from {@link MST_ERROR_CODES}. */
 export type MstErrorCode = (typeof MST_ERROR_CODES)[number]
 
 /** Thrown when graph text is malformed: a bad header, a truncated edge list, or a non-integer token. */

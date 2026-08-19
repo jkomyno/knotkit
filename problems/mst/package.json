@@ -1,6 +1,6 @@
 {
   "private": true,
-  "name": "@knotkit-problems/mst",
+  "name": "@knotkit/problem-mst",
   "version": "0.0.0",
   "description": "Minimum spanning tree solved seven ways over injected knotkit data structures, benchmarked against the algorithms-hw1 datasets",
   "type": "module",

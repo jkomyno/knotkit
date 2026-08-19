@@ -1,4 +1,4 @@
-# 🌲 `@knotkit-problems/mst`
+# 🌲 `@knotkit/problem-mst`
 
 Minimum spanning tree, solved seven ways over the same vendored graphs, so the knotkit data structures can be compared inside a real workload instead of a micro-benchmark.
 
@@ -23,7 +23,7 @@ Prim's inner loop is `popEntry` and `updateKey` against an indexed priority queu
 ## Usage
 
 ```ts
-import { DISJOINT_SET_PRESETS, PRIORITY_QUEUE_PRESETS, kruskal, parseGraph, prim } from '@knotkit-problems/mst'
+import { DISJOINT_SET_PRESETS, PRIORITY_QUEUE_PRESETS, kruskal, parseGraph, prim } from '@knotkit/problem-mst'
 
 const graph = parseGraph(await readFile('fixtures/input_random_1_10.txt', 'utf8'))
 
@@ -38,9 +38,9 @@ Prim is **eager** (decrease-key), not lazy (push-duplicates). Knotkit's priority
 Run the suites:
 
 ```bash
-pnpm --filter @knotkit-problems/mst test:unit         # fast: examples and properties
-pnpm --filter @knotkit-problems/mst test:integration  # the 68-graph sweep, ~25s
-pnpm --filter @knotkit-problems/mst bench
+pnpm --filter @knotkit/problem-mst test:unit         # fast: examples and properties
+pnpm --filter @knotkit/problem-mst test:integration  # the 68-graph sweep, ~25s
+pnpm --filter @knotkit/problem-mst bench
 ```
 
 ## Correctness
@@ -98,12 +98,6 @@ At a thousand vertices the naive baseline is already about 1 300× slower than K
 **Do not read the two tables against each other.** Kruskal looks several times faster than Prim here, and that comparison is close to meaningless. Kruskal's cost on these graphs is dominated by sorting ~130 000 integers, which no injected layout varies, while Prim's is dominated by queue operations, which is the thing being varied. The families are set up to measure within themselves. Across them, this is a fact about these sparse graphs (`m ≈ 1.33n`) and a fast sort, not a verdict on the algorithms.
 
 **This is one machine, one run, one dataset shape.** A `vitest bench` sweep is a directional signal about constant factors, not a claim about asymptotic behavior. The graphs are sparse and randomly generated, so a dense or adversarial graph could reorder these rows.
-
-## Deviation from the C++ lineage
-
-The upstream repository compared `KruskalUnionFind` (union by size) against `KruskalUnionFindCompressed` (union by rank plus path compression). That axis has no counterpart here, because all three `@knotkit/disjoint-set` kinds are union by rank with path halving and differ only in storage layout.
-
-So the port swaps the axis. It benchmarks layout instead of union strategy, and keeps naive Kruskal as the separate algorithmic baseline. Benchmarking the axis the library actually exposes is the useful measurement, and reimplementing union-by-size inside this package would benchmark code that nobody ships. The old repository's archived benchmark CSVs are therefore related lineage rather than a comparable baseline, with a different language, different hardware, and a different variant set.
 
 ## Layout
 
