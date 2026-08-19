@@ -26,10 +26,10 @@
 import { HeapInvalidInputError } from './errors'
 import type { Order } from './order'
 import {
-  type ShouldSwap,
-  buildBinaryHeap as floydBuildBinary,
-  siftDownBinary,
-  siftUpBinary,
+  type Direction,
+  buildBinaryHeapDirect as floydBuildBinaryDirect,
+  siftDownBinaryDirect,
+  siftUpBinaryDirect,
 } from './internal/heap-kernel'
 
 /**
@@ -164,31 +164,27 @@ export function getInternalState<A>(heap: BinaryHeap<A>): InternalState<A> {
 }
 
 /**
- * Derive the direction-specific swap predicate once per heap: min kinds
- * fire when the parent is greater, max kinds when it is smaller, so no
- * hot-path comparison pays a `reverseOrder` wrapper call.
+ * Derive the direction once per heap: min kinds fire when the parent is
+ * greater, max kinds when it is smaller. Passed straight into the
+ * `order`-direct kernels so every sift comparison calls `order` once,
+ * instead of calling a `shouldSwap` closure that itself calls `order`.
  */
-function createShouldSwap<A>(kind: BinaryHeapKind, order: Order<A>): ShouldSwap<A> {
-  const direction: 1 | -1 = kind === 'binary-min' ? 1 : -1
-
-  return (parent: A, child: A): boolean => order(parent, child) === direction
+function directionOf(kind: BinaryHeapKind): Direction {
+  return kind === 'binary-min' ? 1 : -1
 }
 
 /**
  * Build the `BinaryHeap<A>` object and its methods around `nodes`, its
- * predicate, and its state, attaching the state under
+ * order, and its state, attaching the state under
  * {@link INTERNAL_STATE_KEY}. The nodes are assumed to already satisfy the
  * heap invariant: this function never heapifies. Shared by the public
  * factories (which Floyd-build first) and {@link restoreBinaryHeap} (which
  * validates instead).
  */
-function assembleBinaryHeap<A>(
-  kind: BinaryHeapKind,
-  shouldSwap: ShouldSwap<A>,
-  state: InternalState<A>,
-): BinaryHeap<A> {
-  const siftUp = (nodes: A[], index: number) => siftUpBinary(nodes, shouldSwap, index)
-  const siftDown = (nodes: A[], index: number) => siftDownBinary(nodes, shouldSwap, index)
+function assembleBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, state: InternalState<A>): BinaryHeap<A> {
+  const direction = directionOf(kind)
+  const siftUp = (nodes: A[], index: number) => siftUpBinaryDirect(nodes, order, direction, index)
+  const siftDown = (nodes: A[], index: number) => siftDownBinaryDirect(nodes, order, direction, index)
 
   return assembleHeap(kind, undefined, { siftUp, siftDown }, state)
 }
@@ -287,11 +283,10 @@ export function assembleHeap<A>(
 function createBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, items?: Iterable<A>): BinaryHeap<A> {
   const nodes: A[] = items === undefined ? [] : [...items]
   const state: InternalState<A> = { nodes }
-  const shouldSwap = createShouldSwap(kind, order)
 
-  floydBuildBinary(nodes, shouldSwap)
+  floydBuildBinaryDirect(nodes, order, directionOf(kind))
 
-  return assembleBinaryHeap(kind, shouldSwap, state)
+  return assembleBinaryHeap(kind, order, state)
 }
 
 /**
@@ -341,5 +336,5 @@ export function maxBinaryHeap<A>(order: Order<A>, items?: Iterable<A>): BinaryHe
 export function restoreBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, nodes: A[]): BinaryHeap<A> {
   const state: InternalState<A> = { nodes }
 
-  return assembleBinaryHeap(kind, createShouldSwap(kind, order), state)
+  return assembleBinaryHeap(kind, order, state)
 }
