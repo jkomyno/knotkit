@@ -14,8 +14,8 @@ import {
 import { type PQEntry, getInternalState, restoreBinaryPriorityQueue, restoreKPriorityQueue } from 'src/priority-queue'
 import { drainEntries, expectInvalidInput } from './helpers/harness'
 /**
- * C++ lineage fixture: keys 0..6 paired with the letters of "minheap" in the
- * order the old package's tests used them.
+ * Compatibility fixture: keys 0..6 paired with the letters of "minheap" in
+ * the order the old package's tests used them.
  */
 const MINHEAP_ENTRIES: ReadonlyArray<readonly [number, string]> = [
   [5, 'm'],
@@ -126,7 +126,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     expectInvalidInput(() => pq.popEntry(), 'EMPTY')
   })
 
-  it('builds from the C++ fixture and drains in effective key order', () => {
+  it('builds from the compatibility fixture and drains in effective key order', () => {
     const pq = make(MINHEAP_ENTRIES)
 
     expect(pq.size).toBe(7)
