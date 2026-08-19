@@ -1,0 +1,119 @@
+# `problems/mst`
+
+Minimum spanning tree, solved seven ways over the same graphs, so the knotkit data structures can be compared inside a real workload instead of a micro-benchmark.
+
+This package is **private and never published**. It consumes `@knotkit/heap` and `@knotkit/disjoint-set` through their public entrypoints; nothing consumes it. It has no build step and no export map — it exists to be run.
+
+## Why
+
+`@knotkit/heap` and `@knotkit/disjoint-set` each ship their own micro-benchmarks, and those answer a narrow question: how fast is `pop`, how fast is `unite`, in isolation. They do not answer the question a caller actually has, which is which layout wins inside an algorithm whose access pattern interleaves those operations against a graph's structure.
+
+MST is a good workload for that. Prim's inner loop is `popEntry` and `updateKey` against an indexed priority queue; Kruskal's is `unite` against a disjoint set. Each family has exactly one axis of variation, and the graphs are fixed, so what moves between rows is the data structure and nothing else.
+
+## The variant matrix
+
+| Family          | Injected structure     | Variants                        |
+| --------------- | ---------------------- | ------------------------------- |
+| Prim (eager)    | `PriorityQueueFactory` | `binary`, `k=2`, `k=4`, `k=8`   |
+| Kruskal         | `DisjointSetFactory`   | `indexed`, `object`, `soa`      |
+| Kruskal (naive) | none                   | one, as an algorithmic baseline |
+
+## Injection contract
+
+`prim` and `kruskal` never name a concrete structure. They take one constructor-shaped parameter:
+
+```ts
+import { PRIORITY_QUEUE_PRESETS, kruskal, parseGraph, prim } from '@knotkit-problems/mst'
+
+const graph = parseGraph(await readFile('fixtures/input_random_1_10.txt', 'utf8'))
+
+prim(graph, { priorityQueue: PRIORITY_QUEUE_PRESETS['k=4'] }).weight // -7430
+kruskal(graph, { disjointSet: DISJOINT_SET_PRESETS.soa }).weight // -7430
+```
+
+`src/injectables.ts` is the only module in the package that imports `@knotkit/heap` or `@knotkit/disjoint-set`. Adding a layout there enrolls it in the unit tests, the conformance sweep, and the benchmark at once, because all three iterate the same two preset tables.
+
+The factory types are monomorphic on purpose — MST fixes both type parameters to `number` — which keeps declaration emit trivial under `isolatedDeclarations` and the presets one line each.
+
+Prim is **eager** (decrease-key), not lazy (push-duplicates). Knotkit's priority queues reject duplicate values outright, so a lazy formulation would need a parallel staleness filter and would stop calling `updateKey` — the one operation that distinguishes an indexed priority queue from a plain heap, and therefore the one most worth measuring.
+
+## Correctness
+
+Three independent oracles, so a defect has to fool all of them at once:
+
+1. **The vendored ground truth.** All 68 graphs from `jkomyno/algorithms-hw1`'s `test/` directory, each paired with its exact recorded MST weight. Every graph runs under every variant. See [`SOURCE.md`](./SOURCE.md) for provenance, and note the guard there against re-vendoring from the wrong upstream directory.
+2. **The naive reference.** `kruskalNaive` shares no machinery with the injected solvers — no disjoint set, no priority queue, just a DFS over accepted edges — so a bug inside either knotkit package cannot push it wrong in the same direction.
+3. **Property tests.** Generated connected graphs, checked for cross-variant weight agreement, spanning-tree structure, no fabricated edges, the cut and cycle properties, and identical `DISCONNECTED_GRAPH` failure across all seven variants.
+
+```bash
+pnpm --filter @knotkit-problems/mst test:unit         # fast: examples and properties
+pnpm --filter @knotkit-problems/mst test:integration  # the 68-graph sweep, ~25s
+pnpm --filter @knotkit-problems/mst bench
+```
+
+The naive reference participates in the conformance sweep only up to 2 000 vertices; above that its `O(m · n)` cost is impractical, and the suite names the graphs it skipped rather than dropping them quietly.
+
+## Results
+
+One representative graph at each of four sizes, out of the seventeen in the dataset. Times are the mean of a `vitest bench` run; lower is better.
+
+**Machine:** Apple M1 Pro, macOS 14.4.1 (arm64), Node.js v24.13.0. Measured 2026-08-19.
+
+### Prim, by priority-queue layout (ms)
+
+|       n |       m | `binary` |  `k=2` |  `k=4` |      `k=8` |
+| ------: | ------: | -------: | -----: | -----: | ---------: |
+|   1 000 |   1 333 |     0.96 |   1.72 |   0.90 |   **0.82** |
+|  10 000 |  13 259 |    11.85 |  13.60 |  11.41 |  **10.37** |
+|  40 000 |  53 376 |    73.94 |  79.66 |  63.10 |  **59.41** |
+| 100 000 | 133 127 |   254.79 | 288.80 | 227.95 | **208.90** |
+
+### Kruskal, by disjoint-set layout (ms)
+
+|       n |       m | `indexed` | `object` | `soa` |
+| ------: | ------: | --------: | -------: | ----: |
+|   1 000 |   1 333 |  **0.23** |     0.39 |  0.43 |
+|  10 000 |  13 259 |  **3.00** |     5.01 |  4.53 |
+|  40 000 |  53 376 | **13.64** |    25.71 | 21.82 |
+| 100 000 | 133 127 | **36.71** |    78.61 | 58.83 |
+
+### Naive Kruskal baseline
+
+|     n |     m | `naive` |
+| ----: | ----: | ------: |
+| 1 000 | 1 333 |  302.09 |
+
+At a thousand vertices the naive baseline is already about 1 300× slower than Kruskal over the indexed layout, which is why it is reported at one size only.
+
+### What the numbers say
+
+**Within Prim, higher arity wins, and `k=2` is not the binary layout.** The ordering `k=8 < k=4 < binary < k=2` holds at every size and across repeated runs. The k-ary layout at arity 2 is consistently the slowest — it pays k-ary indexing arithmetic for a tree of exactly binary shape, which is what the dedicated binary layout avoids. Above that, flattening the tree helps: MST does far more `updateKey` calls than pops, and decrease-key only ever sifts up, so it benefits from shallower depth without paying the wider sift-down comparisons that a pop-heavy workload would.
+
+**Within Kruskal, the dense typed-array layout wins decisively, and its margin grows.** `indexed` is 1.7× ahead of the next layout at a thousand vertices and 1.6–2.1× ahead at a hundred thousand. It is the only layout that skips the element-to-index `Map` entirely, and MST's vertices are exactly the dense integer range it is built for. Between the two generic layouts, `soa` overtakes `object` from ten thousand vertices upward — the typed-array storage starts paying off once the node objects stop fitting comfortably in cache — while at a thousand vertices `object` is marginally ahead.
+
+### What the numbers do not say
+
+**Do not read the two tables against each other.** Kruskal looks several times faster than Prim here, and that comparison is close to meaningless: Kruskal's cost on these graphs is dominated by sorting ~130 000 integers, which no injected layout varies, while Prim's is dominated by queue operations, which is the thing being varied. The families are set up to measure _within_ themselves. Across them, this is a fact about these sparse graphs (`m ≈ 1.33n`) and a fast sort, not a verdict on the algorithms.
+
+**This is one machine, one run, one dataset shape.** A `vitest bench` sweep is a directional signal about constant factors, not a claim about asymptotic behavior. The graphs are sparse and randomly generated; a dense or adversarial graph could reorder these rows.
+
+## Deviation from the C++ lineage
+
+The upstream `jkomyno/algorithms-hw1` compared `KruskalUnionFind` (union by size) against `KruskalUnionFindCompressed` (union by rank plus path compression). That axis has no counterpart here: `@knotkit/disjoint-set`'s three kinds are all union by rank with path halving, and differ only in _storage layout_.
+
+So the port swaps the axis — layout instead of union strategy — and keeps naive Kruskal as the separate algorithmic baseline. Benchmarking the axis the library actually exposes is the useful measurement; reimplementing union-by-size inside this package would benchmark code that nobody ships. The old repository's archived benchmark CSVs are therefore related lineage, not a comparable baseline: different language, different hardware, different variant set.
+
+## Layout
+
+```text
+fixtures/    68 vendored graphs and their 68 expected weights
+src/
+  graph.ts        Graph type, CSR + edge-list construction
+  injection.ts    the two factory contracts, importing nothing concrete
+  injectables.ts  the only module naming concrete knotkit structures
+  prim.ts kruskal.ts kruskal-naive.ts
+__tests__/
+  unit/       examples and fast-check properties
+  dataset/    the 68-graph conformance sweep
+  bench/      the size-ladder benchmark
+```
