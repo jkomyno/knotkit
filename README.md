@@ -17,9 +17,9 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 
 ## Problems
 
-The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. These packages consume `@knotkit/*` through its public entrypoints; they are private, never published, and never built.
+The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. These packages consume `@knotkit/*` through its public entrypoints and are private, never published, and never built.
 
-- [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the same graphs, injecting each `@knotkit/heap` priority-queue layout into Prim and each `@knotkit/disjoint-set` layout into Kruskal.
+- [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `@knotkit/heap` priority-queue layout into Prim and each `@knotkit/disjoint-set` layout into Kruskal.
 
 ## Development
 
