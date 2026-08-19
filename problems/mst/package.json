@@ -16,6 +16,7 @@
   "license": "MIT",
   "dependencies": {
     "@knotkit/disjoint-set": "workspace:*",
+    "@knotkit/errors": "workspace:*",
     "@knotkit/heap": "workspace:*"
   },
   "scripts": {

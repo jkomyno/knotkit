@@ -199,6 +199,9 @@ importers:
       '@knotkit/disjoint-set':
         specifier: workspace:*
         version: link:../../packages/disjoint-set
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../../packages/errors
       '@knotkit/heap':
         specifier: workspace:*
         version: link:../../packages/heap
