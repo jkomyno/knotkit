@@ -14,6 +14,7 @@ export {
 } from './injectables'
 export type { KruskalOptions } from './kruskal'
 export { kruskal } from './kruskal'
+export { kruskalNaive } from './kruskal-naive'
 export type { MstResult } from './mst-result'
 export { NO_PARENT } from './mst-result'
 export type { PrimOptions } from './prim'
