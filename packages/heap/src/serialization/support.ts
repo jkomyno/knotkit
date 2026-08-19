@@ -1,0 +1,144 @@
+/*
+ * Shared, family-agnostic helpers used by all three serialization modules
+ * (./binary-heap.ts, ./k-heap.ts, ./priority-queue.ts): payload shape
+ * guards, safe stringification, and the direction-aware invariant walks
+ * both heap and priority-queue payloads share.
+ */
+
+import { HeapParseError } from '../errors'
+import { isSafeArity as isSafeArityOf } from '../internal/heap-kernel'
+import type { Order } from '../order'
+
+/** Reject a payload that is not an object, with the family named in the message. */
+export function requireObject(value: unknown, family: string): void {
+  if (typeof value !== 'object' || value === null) {
+    throw new HeapParseError('INVALID_SHAPE', `A serialized ${family} must be an object`)
+  }
+}
+
+/** Reject a non-object payload, then hand back its fields for shape narrowing. */
+export function asRecord(value: unknown, family: string): Record<string, unknown> {
+  requireObject(value, family)
+
+  return value as Record<string, unknown>
+}
+
+/** Runtime decoding options for heap payloads whose element type is not yet known. */
+export interface DeserializeHeapOptions<A> {
+  /** Prove the type of every decoded element. */
+  readonly isElement: (value: unknown) => value is A
+}
+
+/**
+ * Read `candidate[fieldName]` and reject it unless it is an array, naming the
+ * carrying kind and field in the error. Shared by every payload validator's
+ * "must carry a nodes/entries array" check.
+ */
+export function requireArray(
+  candidate: Record<string, unknown>,
+  fieldName: 'nodes' | 'entries',
+  kind: string,
+  code: 'MISSING_NODES' | 'MISSING_ENTRIES',
+  family: string,
+): readonly unknown[] {
+  const value = candidate[fieldName]
+
+  if (!Array.isArray(value)) {
+    throw new HeapParseError(code, `A serialized ${family} of kind ${kind} must carry a ${fieldName} array`)
+  }
+
+  return value
+}
+
+/**
+ * Stringify a payload-derived value for an error message without letting
+ * its `toString`/`Symbol.toPrimitive` throw: a hostile payload can define
+ * either, and an unguarded `String(x)` would escape the validation path as
+ * a raw `TypeError` instead of the coded {@link HeapParseError} the caller
+ * is catching. Falls back to a type-descriptive literal when
+ * stringification fails, so the message still says something was rejected.
+ */
+export function safeString(value: unknown): string {
+  try {
+    return String(value)
+  } catch {
+    return '[unstringifiable]'
+  }
+}
+
+/**
+ * Whether a serialized arity is usable: a safe integer of at least 2.
+ * Delegates to the kernel predicate the live factories use, so the parse-
+ * time rule can never drift from the factory-time one.
+ */
+export function isSafeArity(value: unknown): value is number {
+  return typeof value === 'number' && isSafeArityOf(value)
+}
+
+/**
+ * Whether `kind` extracts the minimum first — the four `-min` discriminants
+ * across both families. The serialized walk treats a `-max` kind as the
+ * mirror: every parent must compare *at least* its child, not at most.
+ */
+export function isMinKind(kind: string): boolean {
+  return kind === 'binary-min' || kind === 'k-min' || kind === 'pq-binary-min' || kind === 'pq-k-min'
+}
+
+/**
+ * Walk every parent-child pair of `nodes` under `order`, in the direction
+ * `kind` fixes, and reject the first violation by naming the child's index.
+ * O(n) comparisons: every non-root node has exactly one parent, so one pass
+ * over child indices 1..n-1 covers the whole tree for any arity. A k-ary
+ * layout is walked with k-ary parent arithmetic (`Math.floor((i - 1) / k)`),
+ * a binary layout with k = 2 — the same formula.
+ *
+ * This is the first place the supplied order is invoked; every guard and
+ * shape check runs before it.
+ */
+export function assertSerializedHeapInvariant<A>(
+  kind: string,
+  arity: number,
+  order: Order<A>,
+  nodes: readonly A[],
+): void {
+  const violationSign = isMinKind(kind) ? 1 : -1
+
+  for (let child = 1; child < nodes.length; child += 1) {
+    const parent = nodes[Math.floor((child - 1) / arity)]
+    const comparison = order(parent, nodes[child])
+
+    if (comparison === violationSign) {
+      throw new HeapParseError(
+        'HEAP_INVARIANT_VIOLATION',
+        `Serialized heap invariant violated at node index ${child}: parent ${safeString(parent)} vs child ${safeString(nodes[child])} under the supplied order`,
+      )
+    }
+  }
+}
+
+/**
+ * The same walk over a priority-queue payload's keys: every parent key must
+ * compare correctly against every child key under the direction `kind`
+ * fixes. The message names entry indices, since keys are what the walk
+ * reads.
+ */
+export function assertSerializedEntryInvariant<K>(
+  kind: string,
+  arity: number,
+  keyOrder: Order<K>,
+  keys: readonly K[],
+): void {
+  const violationSign = isMinKind(kind) ? 1 : -1
+
+  for (let child = 1; child < keys.length; child += 1) {
+    const parent = keys[Math.floor((child - 1) / arity)]
+    const comparison = keyOrder(parent, keys[child])
+
+    if (comparison === violationSign) {
+      throw new HeapParseError(
+        'HEAP_INVARIANT_VIOLATION',
+        `Serialized priority-queue invariant violated at entry index ${child}: key ${safeString(parent)} vs key ${safeString(keys[child])} under the supplied key order`,
+      )
+    }
+  }
+}
