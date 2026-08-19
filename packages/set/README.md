@@ -185,17 +185,17 @@ Version chains win on mutation and snapshot cost and lose on `valuesAt`, which w
 
 ## Performance
 
-Measured on an Apple M1 Pro with 32 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/set bench`. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine; re-run the benchmark on the hardware you deploy to.
+Measured on this machine (Apple M4 Pro, 24 GB), running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/set bench`. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine; re-run the benchmark on the hardware you deploy to.
 
 The naive baseline is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set` — the full-copy strategy from the table above.
 
 | Workload over 100,000 elements                  | `snapshotSet` | Naive full-copy `Set`/`Map` |
 | ----------------------------------------------- | ------------- | --------------------------- |
-| Construct                                       | 10.21         | 3.89                        |
-| Mutate, no snapshots                            | 16.66         | 10.95                       |
-| Mutate with a snapshot every 10,000 operations  | 17.16         | 32.75                       |
-| `hasAt` against the oldest snapshot after churn | 33.48         | 27.72                       |
-| `valuesAt` on the oldest snapshot after churn   | 31.46         | 25.23                       |
+| Construct                                       | 12.87         | 3.37                        |
+| Mutate, no snapshots                            | 17.79         | 10.03                       |
+| Mutate with a snapshot every 10,000 operations  | 17.17         | 33.67                       |
+| `hasAt` against the oldest snapshot after churn | 33.18         | 24.73                       |
+| `valuesAt` on the oldest snapshot after churn   | 30.98         | 22.47                       |
 
 Plain construction and mutation favor the naive baseline: a raw `Set` has no registry indirection or toggle-history bookkeeping to pay for. The picture flips once snapshots enter the workload — cloning a 100,000-element `Set` on every snapshot costs roughly twice what `snapshotSet`'s O(1) `snapshot()` costs, and the gap widens with size and snapshot frequency. `hasAt`/`valuesAt` after heavy churn cost more for `snapshotSet` than a single hash lookup into an already-cloned `Set`, which is the O(log h) and O(r log h) prices this design chooses to pay in exchange for O(1) mutation and snapshot cost.
 

@@ -75,7 +75,7 @@ Speed varies by machine. The indexed implementation's main advantage is avoiding
 
 ## Performance
 
-Measured on an Apple M1 Pro with 32 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/disjoint-set bench`.
+Measured on this machine (Apple M4 Pro, 24 GB), running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/disjoint-set bench`.
 
 Every timed body rebuilds its structure from scratch, so each row includes construction, and the lookup rows include their merges too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage collection.
 
@@ -83,16 +83,16 @@ The two merge shapes matter, because union by rank decides how tall a tree is al
 
 | Workload over 100,000 elements           | `indexedDisjointSet` | `disjointSet` | `disjointSetSoA` | Naive `Map<T, Set<T>>` |
 | ---------------------------------------- | -------------------- | ------------- | ---------------- | ---------------------- |
-| Construct                                | 0.10                 | 7.22          | 6.48             | 7.59                   |
-| Unite ascending pairs                    | 1.61                 | 12.53         | 11.70            | 25.30                  |
-| Unite scattered pairs                    | 5.42                 | 23.20         | 19.04            | 78.20                  |
-| Find every element after balanced merges | 2.68                 | 19.57         | 17.63            | 85.03                  |
-| Check connectivity after balanced merges | 3.09                 | 22.00         | 19.81            | 87.33                  |
-| Group 10,000 sets with `getSets`         | 2.91                 | 15.30         | 13.97            | 25.77                  |
+| Construct                                | 0.05                 | 6.90          | 5.77             | 10.47                  |
+| Unite ascending pairs                    | 0.95                 | 11.70         | 10.35            | 19.52                  |
+| Unite scattered pairs                    | 3.68                 | 21.75         | 15.53            | 55.98                  |
+| Find every element after balanced merges | 1.62                 | 16.76         | 14.92            | 61.10                  |
+| Check connectivity after balanced merges | 1.75                 | 18.59         | 17.12            | 60.87                  |
+| Group 10,000 sets with `getSets`         | 1.77                 | 13.04         | 11.75            | 18.19                  |
 
-On fastest samples, removing the generic registry makes `indexedDisjointSet` between 3.5x and 65x faster than the best generic implementation at 100,000 elements. Construction shows the largest gap because it initializes two typed arrays without inserting 100,000 `Map` entries. Workloads that rebuild, merge, and inspect the structure still run 3.5x to 7.3x faster.
+On fastest samples, removing the generic registry makes `indexedDisjointSet` between roughly 4.2x and 138x faster than the best generic implementation at 100,000 elements. Construction shows the largest gap because it initializes two typed arrays without inserting 100,000 `Map` entries. Workloads that rebuild, merge, and inspect the structure still run 4.2x to 9.8x faster.
 
-At 1,000 elements, `indexedDisjointSet` ran 4.2x to 25x faster than `disjointSetSoA`. The generic object and SoA layouts remain close enough at that size that identifier requirements and debuggability should decide between them.
+At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range versus generic layouts. The generic object and SoA layouts remain close enough at that size that identifier requirements and debuggability should decide between them.
 
 ## API
 
