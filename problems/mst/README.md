@@ -57,7 +57,7 @@ The naive reference runs in the conformance sweep only up to 2 000 vertices. Abo
 
 One representative graph at each of four sizes, out of the seventeen in the dataset. Times are the mean of a `vitest bench` run. Lower is better.
 
-**Machine:** Apple M4 Pro (24 GB), macOS 14.4.1 (arm64), Node.js v24.13.0. Measured 2026-08-19.
+**Machine:** Measured on an Apple M4 Pro with 24 GB of memory, macOS 14.4.1 (arm64), Node.js v24.13.0. Measured 2026-08-19.
 
 ### Prim, by priority-queue layout (ms)
 

@@ -200,7 +200,7 @@ Priority queues store `{ key, value }` entries in the same array layout, compare
 
 ## Performance
 
-Measured on this machine (Apple M4 Pro, 10-core) with Node.js v24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/heap bench`, seeded `splitmix32` data. Timed bodies build their structure from scratch unless noted, so push/drain rows include per-call dispatch on fresh instances. Milliseconds per operation set; speed varies by machine — re-run on the hardware you deploy to.
+Measured on an Apple M4 Pro with 24 GB of memory, with Node.js v24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/heap bench`, seeded `splitmix32` data. Timed bodies build their structure from scratch unless noted, so push/drain rows include per-call dispatch on fresh instances. Milliseconds per operation set; speed varies by machine — re-run on the hardware you deploy to.
 
 The reference column is the [`heap-js`](https://www.npmjs.com/package/heap-js) npm package (v2.7.1), installed as a devDependency, used as a real external baseline — a `Heap` built with a min comparator for the plain-heap rows, and a `Heap` over `{ key, value }` entries compared by key for the priority-queue rows. `heap-js` has no k-ary heap and no indexed decrease-key, so the k=4 rows have no `heap-js` counterpart, and the PQ update row uses `remove` + `push` as the honest baseline for a generic heap library without a value-to-index overlay. The sort baseline is `[...data].toSorted((a, b) => a - b)` plus an index walk — the "just sort it" answer that wins when you only ever need everything in order once.
 

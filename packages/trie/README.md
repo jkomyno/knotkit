@@ -75,7 +75,7 @@ Every node owns a `Map`, so node count is the memory story: on deep keys compres
 
 ## Performance
 
-Measured on this machine (Apple M4 Pro, 24 GB), running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/trie bench`.
+Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/trie bench`.
 
 The lookup bodies resolve 10,000 queries against a matcher built once outside the timed body, which is the workload the package exists for. The construct rows time a whole build. Each number is the fastest sample of each benchmark, in milliseconds, which is the sample least disturbed by garbage collection. Queries tokenize with one `split` per query in every implementation, so that cost is shared.
 

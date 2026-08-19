@@ -185,7 +185,7 @@ Version chains win on mutation and snapshot cost and lose on `valuesAt`, which w
 
 ## Performance
 
-Measured on this machine (Apple M4 Pro, 24 GB), running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/set bench`. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine; re-run the benchmark on the hardware you deploy to.
+Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/set bench`. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine; re-run the benchmark on the hardware you deploy to.
 
 The naive baseline is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set` — the full-copy strategy from the table above.
 
