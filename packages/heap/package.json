@@ -59,6 +59,7 @@
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
     "@knotkit/prng": "workspace:*",
-    "fast-check": "catalog:"
+    "fast-check": "catalog:",
+    "heap-js": "^2.7.1"
   }
 }

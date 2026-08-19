@@ -1,29 +1,17 @@
+import { Heap } from 'heap-js'
 import { bench, describe } from 'vitest'
 import { minKPriorityQueue, minPriorityQueue, numberOrder } from 'src'
+import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, benchmarkSink } from './bench-support'
 import { randomArray } from './random-array'
-import { oldMinPriorityQueue } from './reference/old-priority-queue'
 
-/**
- * Scratch slot that every timed body writes a checksum into, so the optimiser
- * cannot drop work whose result is otherwise unobserved.
- */
-const benchmarkSink = new Float64Array(1)
+/** `{key, value}` entry compared by key, mirroring the closure PQ's overlay-free layout. */
+interface Entry {
+  readonly key: number
+  readonly value: number
+}
 
-/** Sample counts scaled to the workload. */
-const BENCH_OPTIONS = {
-  iterations: 200,
-  time: 0,
-  warmupIterations: 20,
-  warmupTime: 0,
-} as const
-
-/** Lower sample count for the 10_000-element workloads. */
-const LARGE_BENCH_OPTIONS = {
-  iterations: 40,
-  time: 0,
-  warmupIterations: 5,
-  warmupTime: 0,
-} as const
+/** Min-heap comparator over `Entry`, comparing by key only. */
+const entryComparator = (a: Entry, b: Entry): number => a.key - b.key
 
 for (const N of [1_000, 10_000]) {
   const data = randomArray(N)
@@ -69,12 +57,14 @@ for (const N of [1_000, 10_000]) {
     )
 
     bench(
-      'vendored class PQ (KTD4 baseline)',
+      'heap-js reference',
       () => {
-        const pq = oldMinPriorityQueue(numberOrder, entries)
+        const heapEntries: Entry[] = entries.map(([key, value]) => ({ key, value }))
+        const pq = new Heap(entryComparator)
+        pq.init(heapEntries)
         let checksum = 0
         while (!pq.isEmpty()) {
-          checksum += pq.pop()
+          checksum += (pq.pop() as Entry).value
         }
         benchmarkSink[0] = checksum
       },
@@ -108,13 +98,36 @@ for (const N of [1_000, 10_000]) {
     )
 
     bench(
-      'vendored class PQ (KTD4 baseline)',
+      /**
+       * heap-js has no indexed decrease-key, so the honest baseline for a
+       * generic heap library without a value-to-entry index is `remove` (an
+       * O(n) scan by object identity via `Heap.defaultIsEqual`, `a === b`)
+       * followed by `push`. The `Map<number, Entry>` below tracks each
+       * value's *current entry object* (not an index) purely so the timed
+       * body can hand `remove` the right object identity to find.
+       */
+      'heap-js reference (remove+push, unindexed)',
       () => {
-        const pq = oldMinPriorityQueue(numberOrder, entries)
+        const pq = new Heap(entryComparator)
+        const byValue = new Map<number, Entry>()
+        const heapEntries: Entry[] = entries.map(([key, value]) => {
+          const entry = { key, value }
+          byValue.set(value, entry)
+          return entry
+        })
+        pq.init(heapEntries)
+
         for (const [key, value] of updates) {
-          pq.updateKey(key, value)
+          const oldEntry = byValue.get(value)
+          if (oldEntry === undefined) {
+            throw new Error('missing entry')
+          }
+          pq.remove(oldEntry)
+          const newEntry: Entry = { key, value }
+          byValue.set(value, newEntry)
+          pq.push(newEntry)
         }
-        benchmarkSink[0] = pq.size
+        benchmarkSink[0] = pq.length
       },
       options,
     )

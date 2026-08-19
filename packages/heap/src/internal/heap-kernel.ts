@@ -3,17 +3,22 @@
  *
  * These were originally written once, generically, over a driver object
  * (nodes, shouldSwap, parentOf/childAt, place). Internal A/B benchmarks
- * against the vendored class-based reference measured that design 3–4×
- * slower on plain heaps and 1.5–2× slower on priority-queue update sweeps:
- * each factory minted fresh per-instance closures for the index arithmetic
- * and the place writer, so the shared kernel's call sites went megamorphic
- * across heap instances, while the old class's prototype methods stayed
+ * against a class-based reference measured that design 3–4× slower on
+ * plain heaps and 1.5–2× slower on priority-queue update sweeps: each
+ * factory minted fresh per-instance closures for the index arithmetic and
+ * the place writer, so the shared kernel's call sites went megamorphic
+ * across heap instances, while the class's prototype methods stayed
  * monomorphic and inlined. The kernels are therefore specialized per shape
  * — binary and k-ary, plain and indexed — with the tree-shape arithmetic
  * written lexically and the priority queue's overlay updates inlined. The
- * per-instance `shouldSwap` closure is kept deliberately: the class
- * reference pays the same per-instance comparator cost, so it is equal
- * footing, and it is what carries the caller's order.
+ * same reasoning holds against the `heap-js` npm package used as this
+ * package's current bench reference (see `packages/heap/README.md`):
+ * `heap-js`'s prototype methods stay monomorphic the same way, so
+ * specializing the kernels keeps this package on equal footing rather than
+ * conceding megamorphic dispatch by comparison. The per-instance
+ * `shouldSwap` closure is kept deliberately: the `heap-js` reference pays
+ * the same per-instance comparator cost, so it is equal footing, and it is
+ * what carries the caller's order.
  *
  * All kernels use the **hole technique**: the value being settled is held
  * aside, each level performs one write moving an element into the vacated
@@ -195,8 +200,7 @@ export function buildKHeap<A>(nodes: A[], shouldSwap: ShouldSwap<A>, k: number):
  * Write `entry` at `index` and refresh its overlay mapping. Inlined into
  * the indexed kernels below rather than passed as a closure, so an indexed
  * sift level costs exactly one array write plus one `Map.set` — no indirect
- * call (the same economy the class reference's inlined prototype method
- * achieved).
+ * call (the same economy `heap-js`'s inlined prototype method achieves).
  */
 function placeIndexed<K, V>(
   nodes: IndexedEntry<K, V>[],
