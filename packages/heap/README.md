@@ -200,22 +200,22 @@ Priority queues store `{ key, value }` entries in the same array layout, compare
 
 ## Performance
 
-Measured on an Apple M1 Pro (10-core) with Node.js v24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/heap bench`, seeded `splitmix32` data. Timed bodies build their structure from scratch unless noted, so push/drain rows include per-call dispatch on fresh instances. Milliseconds per operation set; speed varies by machine — re-run on the hardware you deploy to.
+Measured on an Apple M4 Pro with 24 GB of memory, with Node.js v24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/heap bench`, seeded `splitmix32` data. Timed bodies build their structure from scratch unless noted, so push/drain rows include per-call dispatch on fresh instances. Milliseconds per operation set; speed varies by machine — re-run on the hardware you deploy to.
 
 The reference column is the [`heap-js`](https://www.npmjs.com/package/heap-js) npm package (v2.7.1), installed as a devDependency, used as a real external baseline — a `Heap` built with a min comparator for the plain-heap rows, and a `Heap` over `{ key, value }` entries compared by key for the priority-queue rows. `heap-js` has no k-ary heap and no indexed decrease-key, so the k=4 rows have no `heap-js` counterpart, and the PQ update row uses `remove` + `push` as the honest baseline for a generic heap library without a value-to-index overlay. The sort baseline is `[...data].toSorted((a, b) => a - b)` plus an index walk — the "just sort it" answer that wins when you only ever need everything in order once.
 
 | Workload, N = 10,000                           | Closure kernels | heap-js reference | Sort baseline |
 | ---------------------------------------------- | --------------- | ----------------- | ------------- |
-| Construct (Floyd), binary                      | 0.10            | 0.22              | 1.76          |
-| Construct (Floyd), k=4                         | 0.06            | —                 | —             |
-| Construct-and-drain, binary                    | 1.34            | 1.07              | 1.73          |
-| Construct-and-drain, k=4                       | 1.52            | —                 | —             |
-| PQ construct-and-drain, binary                 | 3.44            | 1.50              | —             |
-| PQ construct-and-drain, k=4                    | 3.43            | —                 | —             |
-| PQ updateKey sweep (build + N updates), binary | 2.09            | 4,944.86          | —             |
-| PQ updateKey sweep (build + N updates), k=4    | 2.06            | —                 | —             |
+| Construct (Floyd), binary                      | 0.039           | 0.131             | 1.533         |
+| Construct (Floyd), k=4                         | 0.027           | —                 | —             |
+| Construct-and-drain, binary                    | 0.931           | 0.717             | 1.499         |
+| Construct-and-drain, k=4                       | 1.047           | —                 | —             |
+| PQ construct-and-drain, binary                 | 2.005           | 1.134             | —             |
+| PQ construct-and-drain, k=4                    | 2.171           | —                 | —             |
+| PQ updateKey sweep (build + N updates), binary | 1.670           | 3,521.80          | —             |
+| PQ updateKey sweep (build + N updates), k=4    | 1.626           | —                 | —             |
 
-Reading the table honestly: `heap-js` construction and construct-and-drain sit ahead of this package on both plain-heap and priority-queue rows, which tracks with its prototype-method dispatch staying monomorphic across a benchmark that only ever builds one kind of heap; the sort baseline lands close behind construct-and-drain at N = 10,000. Inlining the comparator (above) narrowed the plain-heap construct-and-drain gap from ~1.4× to ~1.25× (binary) and ~1.4× (k=4). Lazy indexing cuts the binary priority-queue construct-and-drain row from 5.53ms to 3.44ms and the k=4 row from 4.89ms to 3.43ms by removing positional map writes from workloads that never call indexed lookup operations. The PQ updateKey sweep remains the key indexed-operation result: `heap-js` has no indexed decrease-key, so its baseline does an O(n) `remove` scan per update, while this package activates its index once and then performs O(log n) updates. Plain-binary push/drain rows built on fresh instances still trail `heap-js` somewhat — that residual gap is per-call dispatch (each fresh factory result mints new function identities, so a shared call site goes megamorphic), not algorithmic work: the single-instance group above isolates it, and on those stable call sites the closure heap sits within ~1.2× of `heap-js` while the factory-over-class architecture — this repository's convention — stays intact. At N = 1,000 the heap is ahead of the sort baseline even for one shot.
+Reading the table honestly: `heap-js` still wins on these construction and construct-and-drain rows on some variants, while this package is much faster than sort on both heap rows by a wide margin. Inlining the comparator (above) narrowed the plain-heap construct-and-drain gap. Lazy indexing avoids positional map writes on construct-and-drain rows that do not query by value. The PQ updateKey sweep remains the key indexed-operation result: `heap-js` has no indexed decrease-key, so its baseline does an O(n) `remove` scan per update, while this package activates its index once and then performs O(log n) updates. Plain-binary push/drain rows built on fresh instances still trail `heap-js` somewhat — that residual gap is per-call dispatch (each fresh factory result mints new function identities, so a shared call site goes megamorphic), not algorithmic work: the single-instance group above isolates it, and on those stable call sites the closure heap sits within roughly a similar constant factor of `heap-js` while the factory-over-class architecture — this repository's convention — stays intact.
 
 ## Deferred work
 

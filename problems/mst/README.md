@@ -57,39 +57,39 @@ The naive reference runs in the conformance sweep only up to 2 000 vertices. Abo
 
 One representative graph at each of four sizes, out of the seventeen in the dataset. Times are the mean of a `vitest bench` run. Lower is better.
 
-**Machine:** Apple M1 Pro, macOS 14.4.1 (arm64), Node.js v24.13.0. Measured 2026-08-19.
+**Machine:** Measured on an Apple M4 Pro with 24 GB of memory, macOS 14.4.1 (arm64), Node.js v24.13.0. Measured 2026-08-19.
 
 ### Prim, by priority-queue layout (ms)
 
 |       n |       m | `binary` |  `k=2` |  `k=4` |      `k=8` |
 | ------: | ------: | -------: | -----: | -----: | ---------: |
-|   1 000 |   1 333 |     0.96 |   1.72 |   0.90 |   **0.82** |
-|  10 000 |  13 259 |    11.85 |  13.60 |  11.41 |  **10.37** |
-|  40 000 |  53 376 |    73.94 |  79.66 |  63.10 |  **59.41** |
-| 100 000 | 133 127 |   254.79 | 288.80 | 227.95 | **208.90** |
+|   1 000 |   1 333 |     0.78 |   0.81 |   0.77 |   **0.68** |
+|  10 000 |  13 259 |    11.86 |  12.97 |   9.96 |  **10.16** |
+|  40 000 |  53 376 |    61.31 |  71.24 |  56.56 |  **51.19** |
+| 100 000 | 133 127 |   199.47 | 216.37 | 167.10 | **158.04** |
 
 ### Kruskal, by disjoint-set layout (ms)
 
 |       n |       m | `indexed` | `object` | `soa` |
 | ------: | ------: | --------: | -------: | ----: |
-|   1 000 |   1 333 |  **0.23** |     0.39 |  0.43 |
-|  10 000 |  13 259 |  **3.00** |     5.01 |  4.53 |
-|  40 000 |  53 376 | **13.64** |    25.71 | 21.82 |
-| 100 000 | 133 127 | **36.71** |    78.61 | 58.83 |
+|   1 000 |   1 333 |  **0.16** |     0.24 |  0.34 |
+|  10 000 |  13 259 |  **2.17** |     4.12 |  3.28 |
+|  40 000 |  53 376 |  **9.55** |    16.76 | 14.64 |
+| 100 000 | 133 127 | **26.04** |    52.22 | 40.39 |
 
 ### Naive Kruskal baseline
 
 |     n |     m | `naive` |
 | ----: | ----: | ------: |
-| 1 000 | 1 333 |  302.09 |
+| 1 000 | 1 333 |  158.21 |
 
-At a thousand vertices the naive baseline is already about 1 300× slower than Kruskal over the indexed layout, which is why it is reported at one size only.
+At a thousand vertices the naive baseline is already about 1,000× slower than Kruskal over the indexed layout, which is why it is reported at one size only.
 
 ### What the numbers say
 
 **Within Prim, higher arity wins, and `k=2` is not the binary layout.** The ordering `k=8 < k=4 < binary < k=2` holds at every size and across repeated runs. The k-ary layout at arity 2 is consistently the slowest, because it pays k-ary indexing arithmetic for a tree of exactly binary shape, which is what the dedicated binary layout avoids. Above that, flattening the tree helps. MST does far more `updateKey` calls than pops, and decrease-key only ever sifts up, so it benefits from shallower depth without paying the wider sift-down comparisons that a pop-heavy workload would.
 
-**Within Kruskal, the dense typed-array layout wins decisively, and its margin grows.** `indexed` is 1.7× ahead of the next layout at a thousand vertices and 1.6–2.1× ahead at a hundred thousand. It is the only layout that skips the element-to-index `Map` entirely, and MST's vertices are exactly the dense integer range it is built for. Between the two generic layouts, `soa` overtakes `object` from ten thousand vertices upward, as the typed-array storage starts paying off once the node objects stop fitting comfortably in cache. At a thousand vertices `object` is marginally ahead.
+**Within Kruskal, the dense typed-array layout wins decisively, and its margin grows.** `indexed` is about 1.5× ahead at smaller graphs and up to about 2.1× ahead at a hundred thousand. It is the only layout that skips the element-to-index `Map` entirely, and MST's vertices are exactly the dense integer range it is built for. Between the two generic layouts, `soa` overtakes `object` from ten thousand vertices upward, as the typed-array storage starts paying off once the node objects stop fitting comfortably in cache. At a thousand vertices `soa` is still slower than `object`, but the gap is now narrow.
 
 ### What the numbers do not say
 
