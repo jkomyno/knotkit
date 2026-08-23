@@ -160,6 +160,10 @@ importers:
         version: 2.7.1
 
   packages/prng:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
     devDependencies:
       '@fast-check/vitest':
         specifier: 'catalog:'
@@ -186,6 +190,25 @@ importers:
       '@knotkit/errors':
         specifier: workspace:*
         version: link:../errors
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+
+  problems/min-cut:
+    dependencies:
+      '@knotkit/disjoint-set':
+        specifier: workspace:*
+        version: link:../../packages/disjoint-set
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../../packages/errors
+      '@knotkit/prng':
+        specifier: workspace:*
+        version: link:../../packages/prng
     devDependencies:
       '@fast-check/vitest':
         specifier: 'catalog:'

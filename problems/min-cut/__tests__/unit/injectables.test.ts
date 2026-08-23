@@ -1,0 +1,31 @@
+import {
+  DISJOINT_SET_PRESETS,
+  type DisjointSetFactory,
+  indexedDisjointSetFactory,
+  objectDisjointSetFactory,
+  soaDisjointSetFactory,
+} from 'src'
+
+describe('disjoint-set presets', () => {
+  it.each([
+    ['indexed', indexedDisjointSetFactory],
+    ['object', objectDisjointSetFactory],
+    ['soa', soaDisjointSetFactory],
+  ])('builds a %s layout over the dense vertex range', (kind, factory: DisjointSetFactory) => {
+    const set = factory(5)
+
+    expect(set.kind).toBe(kind)
+    expect(set.size).toBe(5)
+    expect(set.setCount).toBe(5)
+    expect([0, 1, 2, 3, 4].every((element) => set.has(element))).toBe(true)
+    expect(set.has(5)).toBe(false)
+  })
+
+  it('exposes every layout under its kind discriminant', () => {
+    expect(Object.keys(DISJOINT_SET_PRESETS)).toEqual(['indexed', 'object', 'soa'])
+  })
+
+  it('freezes the table so a caller cannot swap a layout at runtime', () => {
+    expect(Object.isFrozen(DISJOINT_SET_PRESETS)).toBe(true)
+  })
+})
