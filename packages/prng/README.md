@@ -1,6 +1,6 @@
 # `@knotkit/prng`
 
-`@knotkit/prng` provides seeded pseudorandom number generators for work that needs repeatable output. It currently exposes SplitMix32, a 32-bit generator suited to simulations, procedural generation, and deterministic test fixtures.
+`@knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling for work that needs repeatable output. It exposes SplitMix32, a 32-bit generator suited to simulations, procedural generation, and deterministic test fixtures.
 
 ## Install
 
@@ -24,6 +24,17 @@ Each generator keeps its own private state. Reusing a seed replays the same sequ
 The seed is coerced to a signed 32-bit integer. Fractional values are truncated, and integers that differ by a multiple of 2^32 produce the same sequence.
 
 SplitMix32 is not cryptographically secure. Use [`crypto.getRandomValues()`](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues) when values must be unpredictable.
+
+## Sample an integer
+
+```ts
+import { splitmix32, uniformInt } from '@knotkit/prng'
+
+const random = splitmix32(42)
+const dieRoll = uniformInt(random, 6) + 1
+```
+
+`uniformInt(random, upperExclusive)` returns an integer in `0..upperExclusive - 1`. The bound must be an integer from 1 through 2^32, and the random source must return values in `[0, 1)`. It uses rejection sampling over 32-bit draws rather than a biased direct remainder.
 
 ## References
 
