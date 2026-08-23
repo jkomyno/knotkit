@@ -57,18 +57,9 @@ The most useful commands during development are:
 - `pnpm bench`: run package benchmarks.
 - `pnpm changeset`: record a user-facing package change.
 
-## Adding a package
+## Contributing
 
-Create each module in `packages/<name>` and publish it as `@knotkit/<name>`. A publishable package should:
-
-- keep source code in `src`.
-- keep unit tests in `__tests__/unit` and integration tests in `__tests__/integration`.
-- extend the shared TypeScript configuration.
-- expose its public API through package exports, including the `@knotkit/source` condition used by workspace tests.
-- define the relevant build, typecheck, test, and export-check scripts.
-- include a changeset for changes that affect consumers.
-
-Add each package to the root TypeScript project references. Import other workspace packages through their public `@knotkit/*` entrypoints.
+[CONTRIBUTING.md](./CONTRIBUTING.md) holds the checklists for adding a package or a problem, plus the error, testing, and documentation conventions. [`AGENTS.md`](./AGENTS.md) compresses the same rules for coding agents.
 
 ## Releases
 
