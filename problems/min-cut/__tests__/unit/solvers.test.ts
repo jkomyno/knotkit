@@ -67,6 +67,23 @@ describe('karger', () => {
     expect(TRIANGLE.edgeU).toEqual(beforeU)
     expect(TRIANGLE.edgeV).toEqual(beforeV)
   })
+
+  it('reports the first trial that discovers the best cut and keeps it on a tie', () => {
+    const graph = graphFromEdges(4, [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [2, 3],
+    ])
+    const edgeDraws = [3, 0, 0, 1, 2, 1]
+    let drawIndex = 0
+    const random = (): number => edgeDraws[drawIndex++] / 0x1_0000_0000
+    const result = karger(graph, { trials: 3, random })
+
+    expect(result.cutSize).toBe(1)
+    expect(result.partitions).toEqual([[0, 1, 2], [3]])
+    expect(result.discoveryTrial).toBe(2)
+  })
 })
 
 describe('kargerStein', () => {
