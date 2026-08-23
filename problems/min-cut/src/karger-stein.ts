@@ -25,32 +25,36 @@ export interface KargerSteinOptions {
   readonly disjointSet?: DisjointSetFactory
 }
 
-/** Enumerate every non-trivial bipartition while fixing supervertex 0 on the left. */
-function exactMinCut(graph: ContractedGraph): CutCandidate {
-  const partitionCount = 2 ** (graph.vertexCount - 1)
-  let best: CutCandidate | undefined
+/** Score the bipartition `mask` encodes over supervertices `1..n - 1`, with supervertex 0 fixed on the left. */
+function cutForMask(graph: ContractedGraph, mask: number): CutCandidate {
+  const rightSide = Array.from({ length: graph.vertexCount }, () => false)
 
-  for (let mask = 1; mask < partitionCount; mask += 1) {
-    const rightSide = Array.from({ length: graph.vertexCount }, () => false)
-
-    for (let vertex = 1; vertex < graph.vertexCount; vertex += 1) {
-      rightSide[vertex] = (mask & (1 << (vertex - 1))) !== 0
-    }
-
-    let cutSize = 0
-
-    for (let edge = 0; edge < graph.edgeU.length; edge += 1) {
-      if (rightSide[graph.edgeU[edge]] !== rightSide[graph.edgeV[edge]]) {
-        cutSize += 1
-      }
-    }
-
-    const candidate = cutFromSides(graph, rightSide, cutSize)
-    best = best === undefined ? candidate : betterCut(best, candidate)
+  for (let vertex = 1; vertex < graph.vertexCount; vertex += 1) {
+    rightSide[vertex] = (mask & (1 << (vertex - 1))) !== 0
   }
 
-  if (best === undefined) {
-    throw new Error('Exact minimum-cut enumeration requires at least two vertices')
+  let cutSize = 0
+
+  for (let edge = 0; edge < graph.edgeU.length; edge += 1) {
+    if (rightSide[graph.edgeU[edge]] !== rightSide[graph.edgeV[edge]]) {
+      cutSize += 1
+    }
+  }
+
+  return cutFromSides(graph, rightSide, cutSize)
+}
+
+/**
+ * Enumerate every non-trivial bipartition while fixing supervertex 0 on the
+ * left. Requires at least two supervertices, which the solver boundary
+ * guarantees and contraction never reduces below.
+ */
+function exactMinCut(graph: ContractedGraph): CutCandidate {
+  const partitionCount = 2 ** (graph.vertexCount - 1)
+  let best = cutForMask(graph, 1)
+
+  for (let mask = 2; mask < partitionCount; mask += 1) {
+    best = betterCut(best, cutForMask(graph, mask))
   }
 
   return best
@@ -72,12 +76,26 @@ function recursiveMinCut(graph: ContractedGraph, random: RandomSource, disjointS
 }
 
 /**
- * Search for an undirected multigraph's minimum cut with Karger-Stein.
+ * Search for an undirected multigraph's minimum cut with Karger-Stein,
+ * running over whichever disjoint-set layout `options.disjointSet` builds.
  *
  * Each recursive step makes two independently randomized contractions to
  * `ceil(1 + n / sqrt(2))` supervertices, then keeps the better recursive cut.
  * At six or fewer supervertices every remaining bipartition is enumerated, so
  * the base case contributes no additional failure probability.
+ *
+ * One run costs `O(n² log n)` and succeeds with probability at least
+ * `1 / (2 Hₙ - 2)`; see {@link estimateKargerSteinTrials} for turning a
+ * target failure probability into `options.trials`. The solver applies
+ * exactly the caller's budget, consumes `options.random` deterministically,
+ * and does not mutate `graph`. Equal-size cuts are resolved toward the
+ * lexicographically smallest partition, so a seed replays to an identical
+ * result across layouts.
+ *
+ * @throws {MinCutInvalidInputError} With code `INVALID_GRAPH`,
+ * `TOO_FEW_VERTICES`, or `DISCONNECTED_GRAPH` for a graph no global cut is
+ * defined over, or `INVALID_TRIAL_COUNT` when `options.trials` is not a
+ * positive safe integer.
  */
 export function kargerStein(graph: Graph, options: KargerSteinOptions): MinCutResult {
   assertSolvableGraph(graph)
