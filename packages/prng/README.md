@@ -36,6 +36,10 @@ const dieRoll = uniformInt(random, 6) + 1
 
 `uniformInt(random, upperExclusive)` returns an integer in `0..upperExclusive - 1`. The bound must be an integer from 1 through 2^32, and the random source must return values in `[0, 1)`. It uses rejection sampling over 32-bit draws rather than a biased direct remainder.
 
+## Errors
+
+`uniformInt` throws `PrngInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying one of the codes in `PRNG_ERROR_CODES`: `INVALID_BOUND` for an out-of-range bound and `INVALID_SOURCE_VALUE` when the random source returns a value outside `[0, 1)`. The generators never throw; a seed is coerced rather than validated.
+
 ## References
 
 - [Fast Splittable Pseudorandom Number Generators](https://dl.acm.org/doi/10.1145/2660193.2660195), the 2014 paper by Steele, Lea, and Flood that introduced the SplitMix family.

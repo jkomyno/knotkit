@@ -1,5 +1,5 @@
 import { fc, test } from '@fast-check/vitest'
-import { splitmix32, uniformInt } from 'src'
+import { PrngInvalidInputError, splitmix32, uniformInt } from 'src'
 
 function sequencesMatch(seed: number, upperExclusive: number, count: number): boolean {
   const left = splitmix32(seed)
@@ -54,8 +54,8 @@ describe('uniformInt', () => {
   it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0001])(
     'rejects invalid upper bound %s',
     (upperExclusive) => {
-      expect(() => uniformInt(() => 0, upperExclusive)).toThrow(
-        new RangeError('upperExclusive must be an integer between 1 and 2^32'),
+      expect(() => uniformInt(() => 0, upperExclusive)).toThrowError(
+        expect.objectContaining({ _tag: 'InvalidInputError', code: 'INVALID_BOUND' }),
       )
     },
   )
@@ -63,8 +63,8 @@ describe('uniformInt', () => {
   it.each([-Number.EPSILON, 1, Number.NaN, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY])(
     'rejects invalid source value %s',
     (value) => {
-      expect(() => uniformInt(() => value, 2)).toThrow(
-        new RangeError('random source must return a finite number in [0, 1)'),
+      expect(() => uniformInt(() => value, 2)).toThrowError(
+        expect.objectContaining({ _tag: 'InvalidInputError', code: 'INVALID_SOURCE_VALUE' }),
       )
     },
   )
@@ -73,8 +73,12 @@ describe('uniformInt', () => {
     const values = [(0x1_0000_0000 - 1) / 0x1_0000_0000, 1]
     let calls = 0
 
-    expect(() => uniformInt(() => values[calls++] ?? 0, 3)).toThrow(
-      new RangeError('random source must return a finite number in [0, 1)'),
+    expect(() => uniformInt(() => values[calls++] ?? 0, 3)).toThrowError(
+      expect.objectContaining({ code: 'INVALID_SOURCE_VALUE' }),
     )
+  })
+
+  it('uses its package-specific invalid-input error', () => {
+    expect(() => uniformInt(() => 0, 0)).toThrow(PrngInvalidInputError)
   })
 })
