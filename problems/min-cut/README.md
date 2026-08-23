@@ -73,7 +73,7 @@ pnpm --filter @knotkit/problem-min-cut bench
 
 The unit suite checks parsing, error codes, deterministic replay, partition validity, metadata, immutability, trial estimation, and every injected layout. Generated connected multigraphs are compared with an independent brute-force partition oracle.
 
-The integration suite pins all 40 input/output pairs, representative SHA-256 hashes and graph shapes, then checks every recorded cut with one Karger–Stein trial using seed `fixture.id`. The budget is deliberately fixed rather than timeout-driven. On the benchmark machine, the complete seeded sweep takes about 92 seconds.
+The integration suite pins all 40 input/output pairs, representative SHA-256 hashes and graph shapes, then checks every recorded cut with one Karger–Stein trial using seed `fixture.index`. The budget is deliberately fixed rather than timeout-driven. On the benchmark machine, the complete seeded sweep takes about 92 seconds.
 
 ## Benchmarks
 
@@ -115,4 +115,4 @@ __tests__/
 
 ## License
 
-[MIT](./LICENSE). The vendored fixtures retain their [upstream MIT notice](./fixtures/LICENSE.algorithms-hw3).
+[MIT](../../LICENSE). The vendored fixtures retain their [upstream MIT notice](./fixtures/LICENSE.algorithms-hw3).

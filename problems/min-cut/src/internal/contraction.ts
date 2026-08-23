@@ -39,7 +39,19 @@ function normalizePartitions(leftMembers: readonly number[], rightMembers: reado
   return Object.freeze([Object.freeze(left), Object.freeze(right)])
 }
 
-/** Contract uniformly selected surviving multiedges until `targetVertexCount` supervertices remain. */
+/**
+ * Contract uniformly selected surviving multiedges until `targetVertexCount`
+ * supervertices remain, and materialize the result as a fresh graph.
+ *
+ * Sampling draws from the static edge list and lets the disjoint set reject
+ * edges already internal to one component, so every surviving parallel edge
+ * keeps an equal chance of selection. The expected number of draws is
+ * `O(m)` per contraction and the materialization pass is `O(n + m)`.
+ *
+ * Does not mutate `graph`. The returned graph shares nothing with it, so a
+ * caller can contract the same source repeatedly, which is what the
+ * Karger-Stein branches do.
+ */
 export function contractTo(
   graph: ContractedGraph,
   targetVertexCount: number,
@@ -53,6 +65,10 @@ export function contractTo(
     components.unite(graph.edgeU[edge], graph.edgeV[edge])
   }
 
+  // Number the surviving components in first-seen vertex order, and record
+  // every original vertex's new id so the edge pass below is a plain array
+  // read rather than a map lookup that could in principle miss.
+  const contractedOf = new Int32Array(graph.vertexCount)
   const rootToVertex = new Map<number, number>()
   const contractedMembers: number[][] = []
 
@@ -66,6 +82,7 @@ export function contractTo(
       contractedMembers.push([])
     }
 
+    contractedOf[vertex] = contractedVertex
     contractedMembers[contractedVertex].push(...graph.members[vertex])
   }
 
@@ -74,12 +91,8 @@ export function contractTo(
   let survivingEdges = 0
 
   for (let edge = 0; edge < graph.edgeU.length; edge += 1) {
-    const u = rootToVertex.get(components.find(graph.edgeU[edge]))
-    const v = rootToVertex.get(components.find(graph.edgeV[edge]))
-
-    if (u === undefined || v === undefined) {
-      throw new Error('Contracted vertex lookup failed')
-    }
+    const u = contractedOf[graph.edgeU[edge]]
+    const v = contractedOf[graph.edgeV[edge]]
 
     if (u !== v) {
       edgeU[survivingEdges] = u

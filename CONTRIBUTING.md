@@ -1,0 +1,63 @@
+# Contributing to Knotkit
+
+This guide expands the rules in [`AGENTS.md`](./AGENTS.md) into checklists. Setup and the command reference live in the [README](./README.md). When in doubt, open the closest existing package or problem and mirror it; every convention below is already implemented somewhere in the tree.
+
+## Repository layout
+
+- `packages/<name>` holds a publishable module, released independently as `@knotkit/<name>`.
+- `problems/<name>` holds a benchmarked solution to one algorithmic problem. Problem packages are private, never published, and never built; they exist to measure the shipped structures inside a real workload.
+- Both consume other workspace packages only through public `@knotkit/*` entrypoints.
+
+## Adding a package
+
+Model the manifest and configuration on an existing package such as `packages/prng`. A publishable package must:
+
+- keep source in `src/`, unit tests in `__tests__/unit`, integration tests in `__tests__/integration`, and benchmarks in `__tests__/bench`.
+- extend the shared TypeScript configuration and register itself in the root project references.
+- expose its public API through package exports, including the `@knotkit/source` condition used by workspace tests.
+- define the build, typecheck, test, and export-check scripts its siblings define.
+- carry its own copy of the root LICENSE, listed in `files`, so the npm tarball includes it.
+- include a changeset for consumer-visible changes once the package is published on npm, and not before.
+
+## Adding a problem
+
+Model everything on an existing problem such as `problems/mst` or `problems/min-cut`. A problem package must:
+
+- be `"private": true`, named `@knotkit/problem-<name>`, with no build step and no export map.
+- declare every `@knotkit/*` package it imports as a `workspace:*` dependency and run `pnpm install`; never edit the lockfile by hand.
+- keep algorithm bodies free of concrete structure names: `src/injection.ts` declares factory contracts and imports nothing concrete, `src/injectables.ts` is the only module naming knotkit structures, and a frozen preset table (for example `DISJOINT_SET_PRESETS`) enrolls each layout in tests and benchmarks at once.
+- vendor fixtures under `fixtures/` with their upstream notice beside them, pin provenance in a dataset test (counts, SHA-256 hashes, graph shapes), and keep conformance sweeps seeded and budget-bound rather than timeout-driven.
+- expose fixtures to tests through a `loadFixtures()` helper in `__tests__/support/fixtures.ts` returning lazy `load()` objects, shaped like the sibling problems' helpers.
+- split Vitest projects into `unit`, `dataset`, and `bench`, following a sibling's `vitest.config.ts`.
+- link the root LICENSE from the README instead of duplicating the file.
+- write a README with the sibling problems' sections: provenance, usage, injected layouts, correctness oracles, benchmark results with machine details and explicit caveats, layout, license.
+
+## Errors
+
+- Every throwing `src/` module uses package-scoped subclasses of `@knotkit/errors`: a closed, exported `*_ERROR_CODES` list, a derived `<Name>ErrorCode` union, and `<Name>InvalidInputError` / `<Name>ParseError` classes. See `packages/heap/src/errors.ts` for the shape.
+- Never throw bare `Error`, `RangeError`, or `TypeError` from `src/`. If a throw would guard a state the invariants already exclude, restructure the code so the state cannot occur — replace a fallible lookup with a precomputed array, or seed an accumulator instead of using an `undefined` sentinel.
+- Keep each validation rule in one module per package. A bound, constant, or message that two call sites need belongs in a shared internal assertion, not in two copies that can drift.
+- Let errors surface from the package that owns the check; wrappers do not re-validate what a dependency already rejects.
+
+## Testing
+
+- Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ _tag, code }))`, plus one test per package that the concrete class is exported.
+- Property-test with `fast-check` and `@fast-check/vitest`; use seeded randomness so failures replay.
+- Compare randomized or injected variants against an independent oracle that shares no machinery with them.
+- Read `.agents/skills/testing/SKILL.md` before adding or changing tests.
+
+## Documentation
+
+- Document complexity, mutation, and failure behavior on public APIs, with a `@throws` entry naming the error class and codes wherever a function can throw.
+- When a module deliberately diverges from a sibling's approach, say why in the doc comment — the divergence is otherwise indistinguishable from an oversight.
+
+## Verification
+
+Run the narrowest relevant check while iterating. Before handing off:
+
+```bash
+pnpm lint:ci
+pnpm typecheck
+pnpm test
+pnpm build
+```

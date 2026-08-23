@@ -1,6 +1,6 @@
-import { MinCutInvalidInputError, MinCutParseError } from './errors'
+import { MinCutParseError } from './errors'
+import { assertVertexCount, invalidGraph } from './internal/validation'
 
-const MAX_VERTEX_COUNT = 0x7fff_ffff
 const INTEGER_TOKEN = /^[+-]?\d+$/
 
 /**
@@ -26,22 +26,25 @@ export interface Graph {
   readonly edgeV: Int32Array
 }
 
-function invalidGraph(message: string): never {
-  throw new MinCutInvalidInputError('INVALID_GRAPH', message)
-}
-
 /**
  * Build a graph from 0-based edge pairs.
  *
  * Vertices are declared by `vertexCount`, including isolated vertices, so the
  * label set is always dense even when some labels do not appear in an edge.
  * Connectivity and the two-vertex minimum required by the solvers are checked
- * when an algorithm runs.
+ * when an algorithm runs, because those are solver preconditions rather than
+ * graph invariants: a disconnected graph is still a graph.
+ *
+ * Runs in `O(m)` time and allocates `O(m)` typed-array storage. `edges` is
+ * consumed once and copied, so a caller's array can be reused or mutated
+ * afterwards without affecting the graph.
+ *
+ * @throws {MinCutInvalidInputError} With code `INVALID_GRAPH` when
+ * `vertexCount` is not a safe integer in `0..2^31 - 1`, when an endpoint is
+ * not a safe integer in `0..vertexCount - 1`, or when an edge is a self-loop.
  */
 export function graphFromEdges(vertexCount: number, edges: Iterable<readonly [number, number]>): Graph {
-  if (!Number.isSafeInteger(vertexCount) || vertexCount < 0 || vertexCount > MAX_VERTEX_COUNT) {
-    invalidGraph(`Vertex count must be an integer between 0 and ${MAX_VERTEX_COUNT}`)
-  }
+  assertVertexCount(vertexCount)
 
   const endpointsU: number[] = []
   const endpointsV: number[] = []
@@ -98,6 +101,11 @@ function parseVertex(token: string, line: number): number {
  * undirected edge must occur with the same multiplicity in both directions;
  * one copy is stored for every matched pair. Row order and neighbour order do
  * not affect the resulting graph.
+ *
+ * Tokenizes by splitting lines and whitespace rather than scanning character
+ * codes the way `problem-mst` does: the largest vendored graph here is 200
+ * rows and about 21 000 tokens, so tokenizer allocation never reaches a
+ * timed region. Runs in `O(n + m)` time and allocates `O(n + m)` storage.
  *
  * @throws {MinCutParseError} With code `PARSE_ERROR` for malformed tokens,
  * duplicate or non-dense labels, out-of-range neighbours, self-loops, or

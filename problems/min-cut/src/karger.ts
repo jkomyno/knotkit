@@ -17,14 +17,25 @@ export interface KargerOptions {
 }
 
 /**
- * Search for an undirected multigraph's minimum cut with classic Karger.
+ * Search for an undirected multigraph's minimum cut with classic Karger,
+ * running over whichever disjoint-set layout `options.disjointSet` builds.
  *
  * A trial repeatedly samples uniformly from the original edge list, rejecting
  * edges whose endpoints are already in one component, until two components
  * remain. Sampling edge entries rather than distinct endpoint pairs preserves
  * the multiplicity that gives Karger's contraction its probability bound.
  *
- * The solver applies exactly the caller's budget and does not mutate `graph`.
+ * One trial costs `O(m α(n))` expected and succeeds with probability at
+ * least `2 / (n(n - 1))`; see {@link estimateKargerTrials} for turning a
+ * target failure probability into `options.trials`. The solver applies
+ * exactly the caller's budget, consumes `options.random` deterministically,
+ * and does not mutate `graph`. The first trial to reach the best cut size
+ * wins, so a later equal-size cut never replaces it.
+ *
+ * @throws {MinCutInvalidInputError} With code `INVALID_GRAPH`,
+ * `TOO_FEW_VERTICES`, or `DISCONNECTED_GRAPH` for a graph no global cut is
+ * defined over, or `INVALID_TRIAL_COUNT` when `options.trials` is not a
+ * positive safe integer.
  */
 export function karger(graph: Graph, options: KargerOptions): MinCutResult {
   assertSolvableGraph(graph)

@@ -1,13 +1,18 @@
 import { splitmix32 } from '@knotkit/prng'
 import { bench, describe } from 'vitest'
 import { DISJOINT_SET_PRESETS, karger, kargerStein } from 'src'
-import { FIXTURE_CASES, readFixtureGraph } from '../support/fixtures'
+import { loadFixtures } from '../support/fixtures'
 
-const BENCH_FIXTURE_ID = 20
+const BENCH_FIXTURE_INDEX = 20
 const SEED = 20
 const TRIALS = 1
-const fixture = FIXTURE_CASES[BENCH_FIXTURE_ID - 1]
-const graph = readFixtureGraph(fixture)
+const fixture = loadFixtures().find((candidate) => candidate.index === BENCH_FIXTURE_INDEX)
+
+if (fixture === undefined) {
+  throw new Error(`No vendored fixture has upstream index ${BENCH_FIXTURE_INDEX}`)
+}
+
+const graph = fixture.load()
 const benchmarkSink = new Float64Array(1)
 
 /** Fixed counts keep the recursive run bounded and both algorithm rows equally sampled. */
@@ -26,7 +31,7 @@ const LAYOUT_OPTIONS = {
   warmupTime: 0,
 } as const
 
-const graphLabel = `${fixture.inputName} (n = ${graph.vertexCount}, m = ${graph.edgeCount})`
+const graphLabel = `${fixture.name} (n = ${graph.vertexCount}, m = ${graph.edgeCount})`
 
 describe(`Per-run algorithm cost, not equal-confidence performance: ${graphLabel}`, () => {
   bench(

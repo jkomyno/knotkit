@@ -160,6 +160,10 @@ importers:
         version: 2.7.1
 
   packages/prng:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
     devDependencies:
       '@fast-check/vitest':
         specifier: 'catalog:'

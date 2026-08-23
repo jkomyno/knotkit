@@ -3,43 +3,78 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type Graph, parseGraph } from 'src'
 
-const fixturesUrl = new URL('../../fixtures/', import.meta.url)
-const INPUT_NAME = /^input_random_(\d+)_(\d+)\.txt$/
+const fixturesDirectory = fileURLToPath(new URL('../../fixtures/', import.meta.url))
 
-export interface FixtureCase {
-  readonly id: number
+/**
+ * One vendored graph and its recorded minimum cut size.
+ *
+ * `load()` parses on demand rather than at discovery time, matching the
+ * `problem-mst` fixture shape so the two conformance suites read the same
+ * way. The dataset here is small enough to hold resident, but parsing at
+ * discovery would still charge every test file for graphs it never uses.
+ */
+export interface Fixture {
+  /** Base name of the input file, e.g. `input_random_1_6.txt`. */
+  readonly name: string
+  /** Upstream index of the graph within the dataset, `1..40`. */
+  readonly index: number
+  /** Vertex count, taken from the file name and confirmed by the parsed adjacency list. */
   readonly vertexCount: number
-  readonly inputName: string
-  readonly outputName: string
+  /** The cut size recorded in the paired `output_random_*.txt` file. */
+  readonly expectedCut: number
+  /** Parse the graph. Allocates fresh arrays on every call. */
+  load(): Graph
 }
 
-export const FIXTURE_CASES: readonly FixtureCase[] = Object.freeze(
-  readdirSync(fileURLToPath(fixturesUrl))
-    .flatMap((inputName) => {
-      const match = INPUT_NAME.exec(inputName)
+const INPUT_PATTERN = /^input_random_(\d+)_(\d+)\.txt$/
 
-      if (match === null) {
-        return []
-      }
+/**
+ * Discover every vendored fixture by scanning the directory, rather than
+ * hardcoding 40 names: a fixture added, renamed, or lost shows up as a count
+ * change in the suite instead of silently narrowing coverage.
+ *
+ * Sorted by vertex count then upstream index, so a sweep runs small graphs
+ * first and a failure surfaces on the cheapest reproducer available.
+ */
+export function loadFixtures(): readonly Fixture[] {
+  const names = readdirSync(fixturesDirectory).filter((name) => INPUT_PATTERN.test(name))
 
-      const id = Number(match[1])
-      return [{ id, vertexCount: Number(match[2]), inputName, outputName: `output_random_${match[1]}_${match[2]}.txt` }]
-    })
-    .toSorted((left, right) => left.id - right.id),
-)
+  const fixtures = names.map((name): Fixture => {
+    const match = INPUT_PATTERN.exec(name)
 
-export function readFixture(name: string): string {
-  return readFileSync(fileURLToPath(new URL(name, fixturesUrl)), 'utf8')
+    if (match === null) {
+      throw new Error(`Fixture name ${name} does not match the upstream input pattern`)
+    }
+
+    // Within `fixtures/` both halves share one index format, so the expected
+    // cut's path is a straight prefix substitution.
+    const expectedText = readFileSync(`${fixturesDirectory}output${name.slice('input'.length)}`, 'utf8')
+    const expectedCut = Number(expectedText.trim())
+
+    if (!Number.isInteger(expectedCut)) {
+      throw new Error(`Expected cut for ${name} is not an integer: ${JSON.stringify(expectedText)}`)
+    }
+
+    return {
+      name,
+      index: Number(match[1]),
+      vertexCount: Number(match[2]),
+      expectedCut,
+      load: () => parseGraph(readFileSync(`${fixturesDirectory}${name}`, 'utf8')),
+    }
+  })
+
+  return fixtures.toSorted((left, right) => left.vertexCount - right.vertexCount || left.index - right.index)
 }
 
-export function readFixtureGraph(fixture: FixtureCase): Graph {
-  return parseGraph(readFixture(fixture.inputName))
+/** Count the `output_random_*.txt` files on disk, so a missing half fails loudly. */
+export function countExpectedCutFiles(): number {
+  return readdirSync(fixturesDirectory).filter((name) => /^output_random_\d+_\d+\.txt$/.test(name)).length
 }
 
-export function readExpectedCut(fixture: FixtureCase): number {
-  return Number(readFixture(fixture.outputName).trim())
-}
-
+/** SHA-256 hex digest of one file in `fixtures/`, for pinning upstream bytes. */
 export function fixtureSha256(name: string): string {
-  return createHash('sha256').update(readFixture(name)).digest('hex')
+  return createHash('sha256')
+    .update(readFileSync(`${fixturesDirectory}${name}`))
+    .digest('hex')
 }
