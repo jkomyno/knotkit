@@ -1,5 +1,6 @@
 import { safeString } from '@knotkit/errors'
 import { TspInvalidInputError, TspParseError } from '../errors'
+import type { LocalSearchResult } from '../injection'
 import type { Point, TspInstance } from '../tsp-instance'
 import type { Tour } from '../tour'
 
@@ -152,4 +153,71 @@ export function assertLocalSearchAttempts(value: number): void {
       'localSearchAttempts must be a non-negative safe integer',
     )
   }
+}
+
+/** Validate the injected source before any option-dependent setup consumes it. */
+export function assertRandomSource(value: unknown): asserts value is () => number {
+  if (typeof value !== 'function') {
+    throw new TspInvalidInputError('INVALID_RANDOM_SOURCE', 'random must be a function returning values in [0, 1)')
+  }
+}
+
+/** Consume and validate one raw probability draw. */
+export function drawUnitInterval(random: () => number): number {
+  const value = random()
+
+  if (!Number.isFinite(value) || value < 0 || value >= 1) {
+    throw new TspInvalidInputError('INVALID_RANDOM_SOURCE', 'random must return a finite number in [0, 1)')
+  }
+
+  return value
+}
+
+/** Validate an injected policy callback before population construction begins. */
+export function assertPolicy(value: unknown, name: string): asserts value is (...arguments_: never[]) => unknown {
+  if (typeof value !== 'function') {
+    throw new TspInvalidInputError('INVALID_POLICY', `${name} must be a function`)
+  }
+}
+
+/** Validate parent indices returned by an injected parent-selection policy. */
+export function assertParentIndices(indices: readonly number[], expectedSize: number, populationSize: number): void {
+  if (!Array.isArray(indices) || indices.length !== expectedSize) {
+    throw new TspInvalidInputError(
+      'INVALID_POLICY',
+      `Parent selection must return exactly ${expectedSize} source indices`,
+    )
+  }
+
+  for (const [position, index] of indices.entries()) {
+    if (!Number.isSafeInteger(index) || index < 0 || index >= populationSize) {
+      throw new TspInvalidInputError(
+        'INVALID_POLICY',
+        `Parent selection result ${position} must index a population of size ${populationSize}`,
+      )
+    }
+  }
+}
+
+/** Validate the metadata returned by an injected local-search policy. */
+export function assertLocalSearchImprovements(value: number, attempts: number): void {
+  if (!Number.isSafeInteger(value) || value < 0 || value > attempts) {
+    throw new TspInvalidInputError(
+      'INVALID_POLICY',
+      `Local search improvements must be a safe integer from 0 through ${attempts}`,
+    )
+  }
+}
+
+/** Validate the record returned by an injected local-search policy before reading its tour. */
+export function assertLocalSearchResult(value: unknown, attempts: number): asserts value is LocalSearchResult {
+  if (typeof value !== 'object' || value === null || !('tour' in value) || !('improvements' in value)) {
+    throw new TspInvalidInputError('INVALID_POLICY', 'Local search must return a tour and improvement count')
+  }
+
+  if (typeof value.improvements !== 'number') {
+    throw new TspInvalidInputError('INVALID_POLICY', 'Local search improvements must be a number')
+  }
+
+  assertLocalSearchImprovements(value.improvements, attempts)
 }
