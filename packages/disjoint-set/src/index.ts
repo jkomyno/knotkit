@@ -11,5 +11,11 @@ export {
 } from './errors'
 export type { IndexedDisjointSet } from './indexed-disjoint-set'
 export { indexedDisjointSet } from './indexed-disjoint-set'
-export type { DeserializeDisjointSetOptions, SerializedDisjointSet } from './serialization'
+export type {
+  DeserializedDisjointSet,
+  DeserializeDisjointSetOptions,
+  SerializedDisjointSet,
+  SerializedGrowableDisjointSet,
+  SerializedIndexedDisjointSet,
+} from './serialization'
 export { deserializeDisjointSet, serializeDisjointSet } from './serialization'

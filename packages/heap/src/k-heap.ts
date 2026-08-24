@@ -123,7 +123,7 @@ function assembleKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, state: In
     siftDown: (nodes: A[], index: number) => siftDownK(nodes, order, direction, k, index),
   }
 
-  return assembleHeap(kind, k, sift, state) as unknown as KHeap<A>
+  return assembleHeap({ kind, arity: k }, sift, state)
 }
 
 /**

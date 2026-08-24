@@ -92,9 +92,7 @@ function expectParseError(fn: () => void, code: string, pattern: RegExp): void {
   const error = captureError(fn)
 
   expect(error).toBeInstanceOf(HeapParseError)
-  expect((error as HeapParseError).packageName).toBe('@knotkit/heap')
-  expect((error as HeapParseError).code).toBe(code)
-  expect((error as HeapParseError).message).toMatch(pattern)
+  expect(error).toMatchObject({ packageName: '@knotkit/heap', code, message: expect.stringMatching(pattern) })
 }
 
 /** Assert `fn` throws a `HeapInvalidInputError` with exactly `code`. */
@@ -102,8 +100,7 @@ function expectInvalidInput(fn: () => void, code: string): void {
   const error = captureError(fn)
 
   expect(error).toBeInstanceOf(HeapInvalidInputError)
-  expect((error as HeapInvalidInputError).packageName).toBe('@knotkit/heap')
-  expect((error as HeapInvalidInputError).code).toBe(code)
+  expect(error).toMatchObject({ packageName: '@knotkit/heap', code })
 }
 
 /**
@@ -631,8 +628,7 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
     const error = captureError(() => decodeNumberHeap({ schemaVersion: 1, kind: unstringifiable(), nodes: [] }))
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('UNKNOWN_KIND')
-    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+    expect(error).toMatchObject({ code: 'UNKNOWN_KIND', message: expect.stringContaining('[unstringifiable]') })
   })
 
   it('rejects a priority-queue kind whose String() throws with UNKNOWN_KIND', () => {
@@ -641,8 +637,7 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('UNKNOWN_KIND')
-    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+    expect(error).toMatchObject({ code: 'UNKNOWN_KIND', message: expect.stringContaining('[unstringifiable]') })
   })
 
   it('rejects a heap arity whose String() throws with INVALID_ARITY', () => {
@@ -651,8 +646,7 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('INVALID_ARITY')
-    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+    expect(error).toMatchObject({ code: 'INVALID_ARITY', message: expect.stringContaining('[unstringifiable]') })
   })
 
   it('rejects a priority-queue arity whose String() throws with INVALID_ARITY', () => {
@@ -661,8 +655,7 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('INVALID_ARITY')
-    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+    expect(error).toMatchObject({ code: 'INVALID_ARITY', message: expect.stringContaining('[unstringifiable]') })
   })
 
   it('reports an invariant violation over throwing-toString elements without escaping', () => {
@@ -679,8 +672,10 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('HEAP_INVARIANT_VIOLATION')
-    expect((error as HeapParseError).message).toContain('[unstringifiable]')
+    expect(error).toMatchObject({
+      code: 'HEAP_INVARIANT_VIOLATION',
+      message: expect.stringContaining('[unstringifiable]'),
+    })
   })
 })
 
@@ -907,7 +902,7 @@ describe('guards run before the supplied order is ever invoked', () => {
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('INVALID_ELEMENT')
+    expect(error).toMatchObject({ code: 'INVALID_ELEMENT' })
   })
 
   it('rejects a failing PQ key guard without invoking the key order', () => {
@@ -928,7 +923,7 @@ describe('guards run before the supplied order is ever invoked', () => {
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('INVALID_KEY')
+    expect(error).toMatchObject({ code: 'INVALID_KEY' })
   })
 
   it('rejects a failing PQ value guard without invoking the key order', () => {
@@ -949,7 +944,7 @@ describe('guards run before the supplied order is ever invoked', () => {
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
-    expect((error as HeapParseError).code).toBe('INVALID_VALUE')
+    expect(error).toMatchObject({ code: 'INVALID_VALUE' })
   })
 
   it('invokes the order on the success path, proving the invariant walk ran', () => {

@@ -30,8 +30,7 @@ describe('indexedDisjointSet', () => {
     const error = captureError(() => indexedDisjointSet(-1))
 
     expect(error).toBeInstanceOf(DisjointSetInvalidInputError)
-    expect((error as DisjointSetInvalidInputError)._tag).toBe('InvalidInputError')
-    expect((error as DisjointSetInvalidInputError).code).toBe('SIZE_OUT_OF_RANGE')
+    expect(error).toMatchObject({ _tag: 'InvalidInputError', code: 'SIZE_OUT_OF_RANGE' })
   })
 
   it('supports an empty range', () => {

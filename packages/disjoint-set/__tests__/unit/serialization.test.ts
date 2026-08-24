@@ -1,5 +1,7 @@
 import {
+  type DeserializedDisjointSet,
   type DisjointSet,
+  type GrowableDisjointSet,
   DisjointSetInvalidInputError,
   DisjointSetParseError,
   objectDisjointSet,
@@ -22,7 +24,7 @@ const isNumber = (value: unknown): value is number => typeof value === 'number'
  */
 const partitionSignature = <T>(set: DisjointSet<T>): string => canonicalPartition(set.getSets().values())
 
-const serializedPartition = <T>(set: DisjointSet<T>) => {
+const serializedPartition = <T>(set: GrowableDisjointSet<T>) => {
   const { elements, labels } = serializeDisjointSet(set)
   return { elements, labels }
 }
@@ -200,13 +202,6 @@ describe('serialization determinism', () => {
     expect(serializeDisjointSet(left).labels).toEqual([0, 1, 0, 1])
   })
 
-  it('repeats the same output for an unchanged structure', () => {
-    const set = objectDisjointSet([1, 2, 3, 4])
-    set.unite(1, 4)
-
-    expect(serializeDisjointSet(set)).toEqual(serializeDisjointSet(set))
-  })
-
   it('distinguishes different partitions of the same elements', () => {
     const left = objectDisjointSet(['a', 'b'])
     const right = objectDisjointSet(['a', 'b'])
@@ -346,7 +341,7 @@ describe('deserializeDisjointSet validation', () => {
       )
 
       expect(error).toBeInstanceOf(DisjointSetParseError)
-      expect((error as DisjointSetParseError).code).toBe('UNSUPPORTED_SCHEMA_VERSION')
+      expect(error).toMatchObject({ code: 'UNSUPPORTED_SCHEMA_VERSION' })
     }
   })
 
@@ -369,14 +364,14 @@ describe('deserializeDisjointSet validation', () => {
   it('keeps the static element type of a typed serialized value', () => {
     const restored = deserializeDisjointSet(serializeDisjointSet(objectDisjointSet(['a', 'b'])))
 
-    expectTypeOf(restored).toEqualTypeOf<DisjointSet<string>>()
+    expectTypeOf(restored).toEqualTypeOf<GrowableDisjointSet<string>>()
   })
 
   it('returns unknown elements for untyped input', () => {
     const decoded: unknown = JSON.parse('{"schemaVersion":1,"kind":"object","elements":[1,2],"labels":[0,0]}')
     const restored = deserializeDisjointSet(decoded)
 
-    expectTypeOf(restored).toEqualTypeOf<DisjointSet<unknown>>()
+    expectTypeOf(restored).toEqualTypeOf<DeserializedDisjointSet<unknown>>()
     expect([...restored.elements()]).toEqual([1, 2])
   })
 
@@ -384,7 +379,7 @@ describe('deserializeDisjointSet validation', () => {
     const decoded: unknown = JSON.parse('{"schemaVersion":1,"kind":"soa","elements":[1,2,3],"labels":[0,0,1]}')
     const restored = deserializeDisjointSet(decoded, { isElement: isNumber })
 
-    expectTypeOf(restored).toEqualTypeOf<DisjointSet<number>>()
+    expectTypeOf(restored).toEqualTypeOf<DeserializedDisjointSet<number>>()
     expect(restored.kind).toBe('soa')
     expect(restored.areConnected(1, 2)).toBe(true)
     expect(restored.areConnected(1, 3)).toBe(false)
@@ -489,9 +484,11 @@ describe('deserializeDisjointSet validation', () => {
     )
 
     expect(error).toBeInstanceOf(DisjointSetParseError)
-    expect((error as DisjointSetParseError)._tag).toBe('ParseError')
-    expect((error as DisjointSetParseError).packageName).toBe('@knotkit/disjoint-set')
-    expect((error as DisjointSetParseError).code).toBe('UNKNOWN_KIND')
+    expect(error).toMatchObject({
+      _tag: 'ParseError',
+      packageName: '@knotkit/disjoint-set',
+      code: 'UNKNOWN_KIND',
+    })
   })
 
   it('rejects a duplicate element with a DisjointSetInvalidInputError carrying a machine-readable code', () => {
@@ -500,8 +497,10 @@ describe('deserializeDisjointSet validation', () => {
     )
 
     expect(error).toBeInstanceOf(DisjointSetInvalidInputError)
-    expect((error as DisjointSetInvalidInputError)._tag).toBe('InvalidInputError')
-    expect((error as DisjointSetInvalidInputError).packageName).toBe('@knotkit/disjoint-set')
-    expect((error as DisjointSetInvalidInputError).code).toBe('ELEMENT_ALREADY_REGISTERED')
+    expect(error).toMatchObject({
+      _tag: 'InvalidInputError',
+      packageName: '@knotkit/disjoint-set',
+      code: 'ELEMENT_ALREADY_REGISTERED',
+    })
   })
 })

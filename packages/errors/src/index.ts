@@ -1,12 +1,10 @@
 /**
  * Base class for every error thrown by a knotkit package.
  *
- * `_tag` discriminates by failure category independently of the concrete
- * class identity, so it survives serialization, realms, and duplicate bundle
- * copies the way `instanceof` does not — the same reasoning this repo applies
- * to `kind` on interchangeable data-structure implementations. `packageName`
- * identifies the package that raised the error, while `code` identifies the
- * exact cause within that package and category.
+ * `packageName`, `_tag`, and `code` let callers inspect a failure without
+ * depending on a package-specific subclass identity. This matters when more
+ * than one copy of a package is loaded and concrete `instanceof` checks are
+ * unreliable.
  */
 export abstract class KnotkitError extends Error {
   abstract readonly packageName: `@knotkit/${string}`

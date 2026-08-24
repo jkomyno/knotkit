@@ -12,7 +12,7 @@ Published packages that throw knotkit errors declare this as a dependency; you o
 
 ## Use
 
-Every Knotkit error extends `KnotkitError`, which extends `Error`. `packageName` identifies the throwing package, `_tag` identifies the failure category, and `code` identifies the exact cause. These string fields remain meaningful across serialization, realms, and duplicate bundle copies where `instanceof` does not.
+Every Knotkit error extends `KnotkitError`, which extends `Error`. `packageName` identifies the throwing package, `_tag` identifies the failure category, and `code` identifies the exact cause. These fields support structural inspection without depending on a package-specific subclass identity. Error transports decide which custom fields they preserve, so serialize an explicit error envelope when these discriminants must cross a process or realm boundary.
 
 ```ts
 import { KnotkitError } from '@knotkit/errors'

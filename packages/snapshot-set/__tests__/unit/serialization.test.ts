@@ -196,7 +196,7 @@ describe('deserializeSnapshotSet validation', () => {
       )
 
       expect(error).toBeInstanceOf(SnapshotSetParseError)
-      expect((error as SnapshotSetParseError).code).toBe('UNSUPPORTED_SCHEMA_VERSION')
+      expect(error).toMatchObject({ code: 'UNSUPPORTED_SCHEMA_VERSION' })
     }
   })
 
@@ -492,8 +492,10 @@ describe('deserializeSnapshotSet validation', () => {
     )
 
     expect(error).toBeInstanceOf(SnapshotSetParseError)
-    expect((error as SnapshotSetParseError)._tag).toBe('ParseError')
-    expect((error as SnapshotSetParseError).packageName).toBe('@knotkit/snapshot-set')
-    expect((error as SnapshotSetParseError).code).toBe('UNKNOWN_KIND')
+    expect(error).toMatchObject({
+      _tag: 'ParseError',
+      packageName: '@knotkit/snapshot-set',
+      code: 'UNKNOWN_KIND',
+    })
   })
 })

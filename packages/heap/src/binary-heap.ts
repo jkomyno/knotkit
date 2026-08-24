@@ -186,26 +186,32 @@ function assembleBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, state: Int
   const siftUp = (nodes: A[], index: number) => siftUpBinary(nodes, order, direction, index)
   const siftDown = (nodes: A[], index: number) => siftDownBinary(nodes, order, direction, index)
 
-  return assembleHeap(kind, undefined, { siftUp, siftDown }, state)
+  return assembleHeap({ kind }, { siftUp, siftDown }, state)
 }
 
 /**
- * The shared heap assembler both layouts funnel through: methods over the
- * node array plus the layout-specific sift closures and an optional arity.
- * `siftUp`/`siftDown` are passed as already-bound closures so this function
- * stays layout-agnostic. Exported for `./k-heap.ts`, which binds the k-ary
- * kernels the same way; the return type carries an optional `arity` so the
- * k-ary cast at the call site stays honest.
+ * Build the public heap methods around a layout discriminant and already-bound
+ * sift operations. K-ary callers include `arity` in `layout`; binary callers
+ * pass only `kind`.
  */
-export function assembleHeap<A>(
-  kind: string,
-  arity: number | undefined,
-  sift: {
-    readonly siftUp: (nodes: A[], index: number) => void
-    readonly siftDown: (nodes: A[], index: number) => void
-  },
+interface HeapSurface<A> {
+  readonly size: number
+  isEmpty: () => boolean
+  peek: () => A
+  pop: () => A
+  push: (value: A) => void
+}
+
+interface SiftOperations<A> {
+  readonly siftUp: (nodes: A[], index: number) => void
+  readonly siftDown: (nodes: A[], index: number) => void
+}
+
+export function assembleHeap<A, Layout extends { readonly kind: string }>(
+  layout: Layout,
+  sift: SiftOperations<A>,
   state: InternalState<A>,
-): BinaryHeap<A> & { readonly arity?: number } {
+): Layout & HeapSurface<A> {
   const { nodes } = state
   const { siftUp, siftDown } = sift
 
@@ -246,23 +252,30 @@ export function assembleHeap<A>(
     siftUp(nodes, nodes.length - 1)
   }
 
-  const heap: BinaryHeap<A> & { readonly arity?: number } = {
-    kind: kind as BinaryHeapKind,
-    ...(arity === undefined ? {} : { arity }),
+  const heap = Object.assign(
+    {
+      ...layout,
 
-    get size(): number {
-      return nodes.length
+      get size(): number {
+        return nodes.length
+      },
     },
-
-    isEmpty(): boolean {
-      return nodes.length === 0
+    {
+      isEmpty(): boolean {
+        return nodes.length === 0
+      },
+      peek,
+      pop,
+      push,
     },
+  )
 
-    peek,
-    pop,
-    push,
-  }
+  attachState(heap, state)
 
+  return heap
+}
+
+function attachState<A>(heap: object, state: InternalState<A>): void {
   // Non-enumerable: excluded from `Object.keys`, `for...in`, `JSON.stringify`,
   // and object-spread/`Object.assign` copies of `heap`, so it does not leak
   // into the public surface those operations observe.
@@ -270,8 +283,6 @@ export function assembleHeap<A>(
     value: state,
     enumerable: false,
   })
-
-  return heap
 }
 
 /**
