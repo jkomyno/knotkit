@@ -3,3 +3,7 @@ export { PRNG_ERROR_CODES, PRNG_INVALID_INPUT_ERROR_CODES, PrngInvalidInputError
 export { splitmix32 } from './splitmix32'
 export type { RandomSource } from './uniform-int'
 export { uniformInt } from './uniform-int'
+export type { RandomSource64 } from './uniform-int64'
+export { uniformInt64 } from './uniform-int64'
+export type { Xoroshiro128StarStar, Xoroshiro128StarStarState } from './xoroshiro128-star-star'
+export { xoroshiro128StarStar } from './xoroshiro128-star-star'
