@@ -45,11 +45,14 @@ jobs:
       - name: '🔎 Typecheck'
         run: pnpm typecheck
 
+      - name: '🏗️ Build'
+        run: pnpm build
+
       - name: '🔍 Check exports'
         run: pnpm check:exports
 
-      - name: '🏗️ Build'
-        run: pnpm build
+      - name: '📦 Verify packed packages'
+        run: pnpm check:packed
 
       - name: '🚨 Lint code'
         run: pnpm lint:ci

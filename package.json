@@ -27,7 +27,11 @@
     "bench:watch": "turbo run bench:watch",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install",
-    "release": "pnpm build && pnpm -r exec -- npm publish --provenance"
+    "release:status": "changeset status",
+    "check:packed": "node scripts/verify-packed-packages.mjs",
+    "verify": "pnpm lint:ci && pnpm typecheck && pnpm test && pnpm build && pnpm check:exports",
+    "verify:release": "pnpm verify && pnpm check:packed",
+    "release": "pnpm verify:release && changeset publish"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
@@ -52,6 +56,9 @@
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "packageManager": "pnpm@11.3.0"
 }

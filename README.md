@@ -2,17 +2,17 @@
 
 [![GitHub Actions](https://github.com/jkomyno/knotkit/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/jkomyno/knotkit/actions/workflows/ci.yaml)
 
-Knotkit is a collection of data structures, algorithms, and utilities written in TypeScript for browsers and Node.js. It grew out of the interactive, animated explanations published on [jkomyno.dev](https://jkomyno.dev).
+Knotkit is a collection of data structures, algorithms, and utilities written in TypeScript for browsers and Node.js 24. Packages target ES2023 and ship as ESM only. It grew out of the interactive, animated explanations published on [jkomyno.dev](https://jkomyno.dev).
 
 Each module lives in a focused package under the `@knotkit` npm scope. The package set is being rebuilt from the previous Knotkit codebase and will be documented here as modules are added.
 
 ## Modules
 
 - [`@knotkit/disjoint-set`](./packages/disjoint-set) tracks which elements belong to the same set, with a dense numeric implementation and generic object or typed-array layouts.
-- [`@knotkit/errors`](./packages/errors) provides the shared error base classes and code discriminants other knotkit packages throw.
+- [`@knotkit/errors`](./packages/errors) provides shared structural error contracts for package, category, and cause discrimination.
 - [`@knotkit/heap`](./packages/heap) provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators.
 - [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation and unbiased integer sampling for reproducible simulations, procedural content, and deterministic tests.
-- [`@knotkit/set`](./packages/set) is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure, with O(1) mutation and snapshot cost.
+- [`@knotkit/snapshot-set`](./packages/snapshot-set) is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure, with O(1) mutation and snapshot cost.
 - [`@knotkit/trie`](./packages/trie) resolves delimiter-separated token keys by longest prefix in a single walk, with one-node-per-segment and path-compressed layouts behind one contract.
 
 ## Problems
@@ -41,6 +41,8 @@ pnpm lint:ci
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm check:exports
+pnpm check:packed
 ```
 
 The most useful commands during development are:
@@ -48,6 +50,7 @@ The most useful commands during development are:
 - `pnpm build`: build every package.
 - `pnpm build:watch`: rebuild packages as their sources change.
 - `pnpm check:exports`: validate each public package's packed exports.
+- `pnpm check:packed`: pack and install all public packages together, then verify their ESM runtime and type resolution.
 - `pnpm typecheck`: typecheck every package.
 - `pnpm lint:ci`: check formatting and lint rules without changing files.
 - `pnpm lint`: format files and apply available lint fixes.
@@ -63,9 +66,11 @@ The most useful commands during development are:
 
 ## Releases
 
-Changesets manages package versions and changelogs. The release workflow is currently disabled while the initial package set is rebuilt.
+Changesets manages package versions and changelogs. The release workflow is currently disabled while the initial package set is rebuilt. Its configured publish path runs the complete repository checks, validates the installed tarballs together, and then lets Changesets invoke pnpm for public packages only.
 
-Before enabling publishing, create each package on npm and configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) for `jkomyno/knotkit` and `.github/workflows/release.yaml`. The workflow can then open a version PR or publish merged changes without a long-lived npm token.
+The first publication is a one-time bootstrap because npm trusted publishers can only be configured for packages that already exist. From a clean `main` checkout, authenticate with `npm login`, run `pnpm release`, and confirm that all six `@knotkit/*` packages report version `0.1.0` with `npm view <package> version`. Run `npm logout` after verification; local npm authentication is not part of the ongoing release path.
+
+Then make this repository public, configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) for each package using `jkomyno/knotkit` and `.github/workflows/release.yaml`, and remove only the workflow's disabled job guard. Subsequent changesets can open a version PR and publish its merged versions through OIDC without a long-lived npm token.
 
 Pull requests publish installable previews through [pkg.pr.new](https://pkg.pr.new) when the repository contains package manifests under `packages/`.
 
