@@ -3,6 +3,18 @@ import { PrngInvalidInputError } from './errors'
 const UINT64_BITS = 64
 const UINT64_BITS_BIGINT = BigInt(UINT64_BITS)
 const INVALID_STATE_SHAPE_MESSAGE = 'xoroshiro128** state must contain two bigint words'
+
+// Transition parameters, named `a`, `b`, and `c` in the reference implementation,
+// and the three `**` scrambler constants. These six values are the generator's
+// identity: a single wrong digit still emits random-looking output, so they are
+// named here rather than inlined, matching how JUMP and LONG_JUMP are treated.
+const TRANSITION_ROTATE_A = 24n
+const TRANSITION_SHIFT_B = 16n
+const TRANSITION_ROTATE_C = 37n
+const SCRAMBLE_MULTIPLIER = 5n
+const SCRAMBLE_ROTATE = 7n
+const SCRAMBLE_FINAL_MULTIPLIER = 9n
+
 const JUMP = [0xdf900294d8f554a5n, 0x170865df4b3201fcn] as const
 const LONG_JUMP = [0xd2a98b26625eee7bn, 0xdddf9b1090aa7ac1n] as const
 
@@ -81,11 +93,15 @@ export function xoroshiro128StarStar(initialState: Xoroshiro128StarStarState): X
   function next(): bigint {
     const previousState0 = state0
     const previousState1 = state1
-    const result = toUint64(rotateLeft(toUint64(previousState0 * 5n), 7n) * 9n)
+    const result = toUint64(
+      rotateLeft(toUint64(previousState0 * SCRAMBLE_MULTIPLIER), SCRAMBLE_ROTATE) * SCRAMBLE_FINAL_MULTIPLIER,
+    )
     const mixedState1 = previousState1 ^ previousState0
 
-    state0 = toUint64(rotateLeft(previousState0, 24n) ^ mixedState1 ^ (mixedState1 << 16n))
-    state1 = rotateLeft(mixedState1, 37n)
+    state0 = toUint64(
+      rotateLeft(previousState0, TRANSITION_ROTATE_A) ^ mixedState1 ^ (mixedState1 << TRANSITION_SHIFT_B),
+    )
+    state1 = rotateLeft(mixedState1, TRANSITION_ROTATE_C)
 
     return result
   }

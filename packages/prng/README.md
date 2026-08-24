@@ -1,6 +1,6 @@
 # `@knotkit/prng`
 
-`@knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling for work that needs repeatable output. It exposes SplitMix32 for 32-bit floating-point draws and xoroshiro128\*\* for unsigned 64-bit output.
+`@knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling for work that needs repeatable output. It exposes SplitMix32 for 32-bit draws in `[0, 1)` and xoroshiro128\*\* for unsigned 64-bit output, each paired with a sampler that matches its draw width.
 
 ## Install
 
@@ -50,6 +50,19 @@ const dieRoll = uniformInt(random, 6) + 1
 ```
 
 `uniformInt(random, upperExclusive)` returns an integer in `0..upperExclusive - 1`. The bound must be an integer from 1 through 2^32, and the random source must return values in `[0, 1)`. It uses rejection sampling over 32-bit draws rather than a biased direct remainder.
+
+## Sample a 64-bit integer
+
+```ts
+import { uniformInt64, xoroshiro128StarStar } from '@knotkit/prng'
+
+const random = xoroshiro128StarStar([1n, 2n])
+const dieRoll = uniformInt64(random.next, 6n) + 1n
+```
+
+The two generators produce different draw types, so each has its own sampler. `splitmix32` returns a `RandomSource`, a `() => number` in `[0, 1)`, which feeds `uniformInt`. `xoroshiro128StarStar(...).next` is a `RandomSource64`, a `() => bigint` in `[0, 2^64)`, which feeds `uniformInt64`. The two are deliberately not interchangeable: routing a 64-bit draw through a `[0, 1)` double would discard bits and cap exact bounds at 2^32.
+
+`uniformInt64(random, upperExclusive)` returns a `bigint` in `0..upperExclusive - 1`. The bound must be a `bigint` from 1 through 2^64. It uses the same rejection sampling as `uniformInt`, over 64-bit draws.
 
 ## Errors
 

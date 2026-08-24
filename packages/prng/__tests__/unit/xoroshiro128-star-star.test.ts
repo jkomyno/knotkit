@@ -1,6 +1,7 @@
 import { fc, test } from '@fast-check/vitest'
 import { PrngInvalidInputError, xoroshiro128StarStar } from 'src'
-import type { Xoroshiro128StarStarState } from 'src'
+import type { Xoroshiro128StarStar, Xoroshiro128StarStarState } from 'src'
+import { type ReferenceXoroshiro128StarStar, referenceXoroshiro128StarStar } from './helpers/model'
 
 const UINT64_MAX = (1n << 64n) - 1n
 const UINT64_MODULUS = 1n << 64n
@@ -22,6 +23,46 @@ function sequencesMatch(leftState: readonly [bigint, bigint], rightState: readon
 
   return true
 }
+
+type Model = ReferenceXoroshiro128StarStar
+type Real = Xoroshiro128StarStar
+
+const drawCommand = (count: number): fc.Command<Model, Real> => ({
+  check: () => true,
+  run: (model, real) => {
+    for (let index = 0; index < count; index += 1) {
+      if (real.next() !== model.next()) {
+        throw new Error('xoroshiro128** diverged from the reference model on next()')
+      }
+    }
+  },
+  toString: () => `next() x${count}`,
+})
+
+// Each jump is followed by two draws because next() derives its result from
+// state0 alone, so a single draw would leave state1 unverified.
+const jumpCommand = (long: boolean): fc.Command<Model, Real> => ({
+  check: () => true,
+  run: (model, real) => {
+    if (long) {
+      real.longJump()
+      model.longJump()
+    } else {
+      real.jump()
+      model.jump()
+    }
+
+    if (real.next() !== model.next() || real.next() !== model.next()) {
+      throw new Error(`xoroshiro128** diverged from the reference model after ${long ? 'longJump()' : 'jump()'}`)
+    }
+  },
+  toString: () => (long ? 'longJump()' : 'jump()'),
+})
+
+const commandsArb = fc.commands<Model, Real>(
+  [fc.integer({ min: 1, max: 8 }).map(drawCommand), fc.constant(jumpCommand(false)), fc.constant(jumpCommand(true))],
+  { size: '+1' },
+)
 
 describe('xoroshiro128StarStar', () => {
   it('matches the reference sequence for state [1, 2]', () => {
@@ -110,6 +151,26 @@ describe('xoroshiro128StarStar', () => {
       ] as const
 
       return sequencesMatch(state, equivalentState)
+    },
+  )
+
+  test.prop([validState])('agrees with the reference model over a long run', (state) => {
+    const real = xoroshiro128StarStar(state)
+    const model = referenceXoroshiro128StarStar(state[0], state[1])
+
+    return Array.from({ length: 256 }, () => real.next() === model.next()).every(Boolean)
+  })
+
+  test.prop([validState, commandsArb])(
+    'follows the reference model across generated operation sequences',
+    (state, commands) => {
+      fc.modelRun(
+        () => ({
+          model: referenceXoroshiro128StarStar(state[0], state[1]),
+          real: xoroshiro128StarStar(state),
+        }),
+        commands,
+      )
     },
   )
 })

@@ -8,11 +8,14 @@ const DRAW_BATCH_SIZE = 100_000
 const benchmarkSink = new BigUint64Array(1)
 
 // Fixed sample counts keep Tinybench's retained timing arrays bounded for
-// operations that complete in sub-microsecond time.
+// operations that complete in sub-microsecond time. The batch sizes match
+// splitmix32.bench.ts so the reported per-sample mean stays directly
+// comparable, but a bigint draw costs roughly ten times a Number draw, so the
+// sample count is reduced to keep the suite in the same runtime envelope.
 const benchOptions = {
-  iterations: 1_000,
+  iterations: 250,
   time: 0,
-  warmupIterations: 100,
+  warmupIterations: 25,
   warmupTime: 0,
 } as const
 
