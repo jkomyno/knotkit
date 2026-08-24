@@ -1,4 +1,47 @@
 /**
+ * Reference implementation of SplitMix32, used as an oracle for the property
+ * tests.
+ *
+ * This transcribes the same mixing steps as the implementation under test, but
+ * evaluates them in exact `bigint` arithmetic reduced with `BigInt.asUintN`
+ * rather than through `Math.imul` and the 32-bit bitwise operators. Those
+ * operators exist precisely because a double cannot hold an exact 32-bit
+ * product, so an oracle that reused them would agree with an implementation
+ * that lost precision or picked the wrong shift width. Reducing exact integers
+ * instead makes the mod-2^32 semantics the thing being checked rather than the
+ * thing being assumed.
+ */
+export interface ReferenceSplitmix32 {
+  /** Advance the state once and return a value in `[0, 1)`. */
+  next(): number
+}
+
+const UINT32_RANGE = 0x1_0000_0000
+
+const toUint32 = (value: bigint): bigint => BigInt.asUintN(32, value)
+
+/** Create a {@link ReferenceSplitmix32} from a seed, coerced the way `ToInt32` coerces it. */
+export function referenceSplitmix32(seed: number): ReferenceSplitmix32 {
+  // ToInt32 truncates toward zero and reduces modulo 2^32, and maps every
+  // non-finite input to zero.
+  let state = Number.isFinite(seed) ? toUint32(BigInt(Math.trunc(seed))) : 0n
+
+  const next = (): number => {
+    state = toUint32(state + 0x9e3779b9n)
+
+    let value = toUint32(state ^ (state >> 16n))
+    value = toUint32(value * 0x21f0aaadn)
+    value = toUint32(value ^ (value >> 15n))
+    value = toUint32(value * 0x735a2d97n)
+    value = toUint32(value ^ (value >> 15n))
+
+    return Number(value) / UINT32_RANGE
+  }
+
+  return { next }
+}
+
+/**
  * Reference implementation of xoroshiro128** 1.0, used as an oracle for the
  * property tests.
  *
