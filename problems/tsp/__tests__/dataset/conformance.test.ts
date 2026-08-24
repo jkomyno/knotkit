@@ -1,8 +1,8 @@
 import { splitmix32 } from '@knotkit/prng'
-import { disabledLocalSearch, tourCost, tspEvolution } from 'src'
+import { disabledLocalSearch, tspEvolution } from 'src'
 import type { TspGeneration } from 'src'
 import { loadTspFixtures } from '../support/fixtures'
-import { heldKarpOptimalCost } from '../support/oracles'
+import { heldKarpOptimalCost, oracleTourCost } from '../support/oracles'
 
 const fixtures = loadTspFixtures()
 
@@ -81,7 +81,7 @@ describe('bounded fixture conformance', () => {
       expect(generation.bestTour[0]).toBe(0)
       expect(new Set(generation.bestTour).size).toBe(instance.points.length)
       expect(generation.bestTour.every((city) => city >= 0 && city < instance.points.length)).toBe(true)
-      expect(generation.bestCost).toBe(tourCost(instance, generation.bestTour))
+      expect(generation.bestCost).toBe(oracleTourCost(instance, generation.bestTour))
       expect(Number.isFinite(generation.meanCost)).toBe(true)
       expect(Number.isFinite(generation.worstCost)).toBe(true)
       expect(generation.bestCost).toBeLessThanOrEqual(generation.generationBestCost)

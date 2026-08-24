@@ -7,22 +7,20 @@ import type { Objective } from './objective'
 
 function tournamentWinner(
   scores: NonEmptyReadonlyArray<number>,
-  tournament: ReadonlySet<number>,
+  tournament: readonly number[],
   objective: Objective,
 ): number {
-  let winnerIndex = 0
-  let winnerScore = scores[0]
-  let found = false
+  // `tournament` is ascending and non-empty, so the first entry seeds the
+  // comparison and equal scores keep the lowest source index.
+  let winnerIndex = tournament[0]
+  let winnerScore = scores[winnerIndex]
 
-  for (const [index, score] of scores.entries()) {
-    if (!tournament.has(index)) {
-      continue
-    }
+  for (const index of tournament) {
+    const score = scores[index]
 
-    if (!found || isBetterScore(score, winnerScore, objective)) {
+    if (isBetterScore(score, winnerScore, objective)) {
       winnerIndex = index
       winnerScore = score
-      found = true
     }
   }
 
@@ -57,7 +55,7 @@ export function tournamentSelection(
   const selected: number[] = []
 
   for (let index = 0; index < selectionSize; index += 1) {
-    const tournament = new Set(sampleIndices(random, scores.length, tournamentSize))
+    const tournament = sampleIndices(random, scores.length, tournamentSize)
     selected.push(tournamentWinner(scores, tournament, objective))
   }
 

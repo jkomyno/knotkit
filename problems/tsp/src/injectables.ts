@@ -39,7 +39,12 @@ export const rightRotationTourMutation: TourMutation = (tour, first, second) =>
 export const inversionTourMutation: TourMutation = (tour, first, second) =>
   Object.freeze(inversionMutation(tour, first, second))
 
-/** Leave a tour unchanged without consuming randomness. */
+/**
+ * Leave a tour unchanged without consuming randomness.
+ *
+ * @throws {TspInvalidInputError} With code `INVALID_LOCAL_SEARCH_ATTEMPTS` for a negative or unsafe attempt count,
+ * or with `INVALID_INSTANCE`, `TOO_FEW_POINTS`, or `INVALID_TOUR` from {@link canonicalTour}.
+ */
 export const disabledLocalSearch: LocalSearch = (instance, tour, _random, attempts): LocalSearchResult => {
   assertLocalSearchAttempts(attempts)
   return Object.freeze({ tour: canonicalTour(instance, tour), improvements: 0 })

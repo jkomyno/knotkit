@@ -6,7 +6,9 @@ import type { TspInstance } from './tsp-instance'
 function farthestPair(instance: TspInstance): readonly [number, number] {
   let first = 0
   let second = 1
-  let farthestDistance = cityDistance(instance, first, second)
+  // Every rounded Euclidean distance is non-negative, so the loop's own first
+  // iteration selects the (0, 1) pair without a duplicate pre-loop measurement.
+  let farthestDistance = -1
 
   for (let left = 0; left < instance.points.length - 1; left += 1) {
     for (let right = left + 1; right < instance.points.length; right += 1) {

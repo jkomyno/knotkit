@@ -3,7 +3,12 @@ import type { Tour, TspInstance } from 'src'
 function distance(instance: TspInstance, first: number, second: number): number {
   const left = instance.points[first]
   const right = instance.points[second]
-  return Math.round(Math.hypot(left.x - right.x, left.y - right.y))
+  // Spell out the TSPLIB EUC_2D nint(sqrt(dx^2 + dy^2)) contract rather than
+  // reusing `cityDistance`'s Math.hypot, so a change to the implementation's
+  // rounding convention shows up as an oracle disagreement.
+  const deltaX = left.x - right.x
+  const deltaY = left.y - right.y
+  return Math.round(Math.sqrt(deltaX * deltaX + deltaY * deltaY))
 }
 
 /** Independently validate and cost one closed tour. */

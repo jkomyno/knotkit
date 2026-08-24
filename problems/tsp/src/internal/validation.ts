@@ -4,6 +4,15 @@ import type { LocalSearchResult } from '../injection'
 import type { Point, TspInstance } from '../tsp-instance'
 import type { Tour } from '../tour'
 
+/**
+ * The largest `DIMENSION` a TSPLIB document may declare.
+ *
+ * The parser allocates one slot per declared city before reading any coordinate row, and
+ * `farthestInsertion` is O(n^2), so an unbounded header would exhaust memory or reach the array
+ * length ceiling and raise a bare `RangeError` instead of a package error.
+ */
+export const MAX_DIMENSION = 1_000_000
+
 /** Report malformed TSPLIB input through the package parse class. */
 export function parseFailure(message: string): never {
   throw new TspParseError('PARSE_ERROR', message)

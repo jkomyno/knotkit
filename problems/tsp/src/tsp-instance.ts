@@ -1,4 +1,4 @@
-import { assertInstanceName, assertPoint, assertTspInstance, parseFailure } from './internal/validation'
+import { assertInstanceName, assertPoint, assertTspInstance, MAX_DIMENSION, parseFailure } from './internal/validation'
 
 /** One point in a Euclidean two-dimensional instance. */
 export interface Point {
@@ -51,7 +51,7 @@ function isRequiredHeader(value: string): value is RequiredHeader {
  * Parse a TSPLIB coordinate document with `TYPE: TSP` and `EDGE_WEIGHT_TYPE: EUC_2D`.
  *
  * Header order is irrelevant. City labels must cover `1..DIMENSION` exactly once and are normalized to dense
- * zero-based array positions.
+ * zero-based array positions. `DIMENSION` must be a safe integer from 3 through 1,000,000.
  *
  * @throws {TspParseError} With code `PARSE_ERROR` when required headers or sections are missing, duplicated, or
  * unsupported, or when coordinate rows do not match the declared dimension.
@@ -125,8 +125,10 @@ export function parseTspInstance(text: string): TspInstance {
 
   const dimension = Number(dimensionText)
 
-  if (!Number.isSafeInteger(dimension) || dimension < 3) {
-    return parseFailure(`DIMENSION must be a safe integer of at least 3, found ${JSON.stringify(dimensionText)}`)
+  if (!Number.isSafeInteger(dimension) || dimension < 3 || dimension > MAX_DIMENSION) {
+    return parseFailure(
+      `DIMENSION must be a safe integer from 3 through ${MAX_DIMENSION}, found ${JSON.stringify(dimensionText)}`,
+    )
   }
 
   const points: Array<Point | undefined> = Array.from({ length: dimension })

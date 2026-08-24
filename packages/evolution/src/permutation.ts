@@ -58,20 +58,11 @@ export function swapMutation<T>(values: readonly T[], first: number, second: num
   assertIndex(first, values.length)
   assertIndex(second, values.length)
 
-  if (first === second) {
-    return [...values]
-  }
+  const result = [...values]
+  result[first] = values[second]
+  result[second] = values[first]
 
-  const lower = Math.min(first, second)
-  const upper = Math.max(first, second)
-
-  return [
-    ...values.slice(0, lower),
-    ...values.slice(upper, upper + 1),
-    ...values.slice(lower + 1, upper),
-    ...values.slice(lower, lower + 1),
-    ...values.slice(upper + 1),
-  ]
+  return result
 }
 
 /**

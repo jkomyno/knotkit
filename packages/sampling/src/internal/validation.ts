@@ -3,12 +3,8 @@ import { SamplingInvalidInputError } from '../errors'
 export const UINT32_RANGE = 0x1_0000_0000
 const MAX_ARRAY_LENGTH = 0xffff_ffff
 
-function isSafeInteger(value: number): boolean {
-  return Number.isSafeInteger(value)
-}
-
 export function assertPopulationSize(populationSize: number): void {
-  if (!isSafeInteger(populationSize) || populationSize < 0 || populationSize > UINT32_RANGE) {
+  if (!Number.isSafeInteger(populationSize) || populationSize < 0 || populationSize > UINT32_RANGE) {
     throw new SamplingInvalidInputError(
       'INVALID_POPULATION_SIZE',
       'populationSize must be a safe integer between 0 and 2^32',
@@ -17,7 +13,12 @@ export function assertPopulationSize(populationSize: number): void {
 }
 
 export function assertSampleSize(sampleSize: number, populationSize: number): void {
-  if (!isSafeInteger(sampleSize) || sampleSize < 0 || sampleSize > populationSize || sampleSize > MAX_ARRAY_LENGTH) {
+  if (
+    !Number.isSafeInteger(sampleSize) ||
+    sampleSize < 0 ||
+    sampleSize > populationSize ||
+    sampleSize > MAX_ARRAY_LENGTH
+  ) {
     throw new SamplingInvalidInputError(
       'INVALID_SAMPLE_SIZE',
       'sampleSize must be a non-negative safe integer no larger than the population or an array length',
@@ -29,9 +30,9 @@ export function assertPairRange(lowerBound: number, upperExclusive: number): num
   const width = upperExclusive - lowerBound
 
   if (
-    !isSafeInteger(lowerBound) ||
-    !isSafeInteger(upperExclusive) ||
-    !isSafeInteger(width) ||
+    !Number.isSafeInteger(lowerBound) ||
+    !Number.isSafeInteger(upperExclusive) ||
+    !Number.isSafeInteger(width) ||
     width < 2 ||
     width > UINT32_RANGE
   ) {
@@ -73,8 +74,8 @@ export function validateConstrainedPair(options: ConstrainedPairInput): Validate
   const width = assertPairRange(lowerBound, upperExclusive)
 
   if (
-    !isSafeInteger(minimumGap) ||
-    !isSafeInteger(maximumGap) ||
+    !Number.isSafeInteger(minimumGap) ||
+    !Number.isSafeInteger(maximumGap) ||
     minimumGap < 1 ||
     maximumGap < minimumGap ||
     maximumGap >= width
@@ -138,7 +139,7 @@ export function assertPositiveWeightDomain(weights: readonly number[], summary: 
 }
 
 export function assertWeightedSampleSize(sampleSize: number, weightsLength: number, positiveCount: number): void {
-  if (!isSafeInteger(sampleSize) || sampleSize < 0 || sampleSize > weightsLength) {
+  if (!Number.isSafeInteger(sampleSize) || sampleSize < 0 || sampleSize > weightsLength) {
     throw new SamplingInvalidInputError(
       'INVALID_SAMPLE_SIZE',
       'sampleSize must be a non-negative safe integer no larger than weights.length',

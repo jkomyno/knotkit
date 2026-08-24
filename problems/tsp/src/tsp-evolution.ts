@@ -64,10 +64,21 @@ export interface TspEvolution {
    *
    * @throws {TspInvalidInputError} With code `EVOLUTION_COMPLETE` after either configured stop budget is reached,
    * or an input/policy code when an injected dependency violates its contract.
+   * @throws {EvolutionInvalidInputError} With code `INVALID_SCORE` when a tour evaluates to a non-finite cost.
+   * @throws {SamplingInvalidInputError} With code `INSUFFICIENT_POSITIVE_WEIGHT` when survivor selection needs more
+   * distinct positive rank weights than the population supplies, or another sampling code from an injected policy.
+   * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the random source leaves `[0, 1)`.
    */
   step(): TspGeneration
 
-  /** Run until the first configured generation or stagnation budget is reached. */
+  /**
+   * Run until the first configured generation or stagnation budget is reached.
+   *
+   * @throws {TspInvalidInputError} With an input or policy code when an injected dependency violates its contract.
+   * @throws {EvolutionInvalidInputError} With code `INVALID_SCORE` when a tour evaluates to a non-finite cost.
+   * @throws {SamplingInvalidInputError} With a sampling code when survivor or parent selection cannot be served.
+   * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the random source leaves `[0, 1)`.
+   */
   run(): TspGeneration
 
   /** Report whether either configured stop budget has been reached. */
@@ -84,12 +95,8 @@ function sameTour(left: Tour, right: Tour): boolean {
   return left.length === right.length && left.every((city, index) => city === right[index])
 }
 
-function frozenCopy(instance: TspInstance, tour: Tour): Tour {
-  return canonicalTour(instance, tour)
-}
-
 function evaluatedTour(instance: TspInstance, tour: Tour): EvaluatedTour {
-  const frozenTour = frozenCopy(instance, tour)
+  const frozenTour = canonicalTour(instance, tour)
   return Object.freeze({ tour: frozenTour, cost: tourCost(instance, frozenTour) })
 }
 
@@ -207,7 +214,7 @@ function nextTspPopulation(
       children = orderTourCrossover(options.random, firstParent, secondParent)
       crossovers += 1
     } else {
-      children = [frozenCopy(options.instance, firstParent), frozenCopy(options.instance, secondParent)]
+      children = [canonicalTour(options.instance, firstParent), canonicalTour(options.instance, secondParent)]
     }
 
     for (const child of children) {
