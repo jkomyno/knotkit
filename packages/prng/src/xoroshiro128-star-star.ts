@@ -1,7 +1,8 @@
 import { PrngInvalidInputError } from './errors'
 
 const UINT64_BITS = 64
-const UINT64_BITS_BIGINT = 64n
+const UINT64_BITS_BIGINT = BigInt(UINT64_BITS)
+const INVALID_STATE_SHAPE_MESSAGE = 'xoroshiro128** state must contain two bigint words'
 const JUMP = [0xdf900294d8f554a5n, 0x170865df4b3201fcn] as const
 const LONG_JUMP = [0xd2a98b26625eee7bn, 0xdddf9b1090aa7ac1n] as const
 
@@ -32,17 +33,21 @@ function rotateLeft(value: bigint, distance: bigint): bigint {
 }
 
 function normalizeState(initialState: Xoroshiro128StarStarState): [bigint, bigint] {
-  if (
-    !Array.isArray(initialState) ||
-    initialState.length !== 2 ||
-    typeof initialState[0] !== 'bigint' ||
-    typeof initialState[1] !== 'bigint'
-  ) {
-    throw new PrngInvalidInputError('INVALID_STATE', 'xoroshiro128** state must contain two bigint words')
+  if (!Array.isArray(initialState) || initialState.length !== 2) {
+    throw new PrngInvalidInputError('INVALID_STATE', INVALID_STATE_SHAPE_MESSAGE)
   }
 
-  const state0 = toUint64(initialState[0])
-  const state1 = toUint64(initialState[1])
+  // Read each slot once. A second read could observe a different value from an
+  // accessor property and let a bare SyntaxError escape from the conversion.
+  const word0 = initialState[0]
+  const word1 = initialState[1]
+
+  if (typeof word0 !== 'bigint' || typeof word1 !== 'bigint') {
+    throw new PrngInvalidInputError('INVALID_STATE', INVALID_STATE_SHAPE_MESSAGE)
+  }
+
+  const state0 = toUint64(word0)
+  const state1 = toUint64(word1)
 
   if (state0 === 0n && state1 === 0n) {
     throw new PrngInvalidInputError('INVALID_STATE', 'xoroshiro128** state must not be all zero')
@@ -75,12 +80,12 @@ export function xoroshiro128StarStar(initialState: Xoroshiro128StarStarState): X
 
   function next(): bigint {
     const previousState0 = state0
-    let previousState1 = state1
+    const previousState1 = state1
     const result = toUint64(rotateLeft(toUint64(previousState0 * 5n), 7n) * 9n)
+    const mixedState1 = previousState1 ^ previousState0
 
-    previousState1 ^= previousState0
-    state0 = toUint64(rotateLeft(previousState0, 24n) ^ previousState1 ^ (previousState1 << 16n))
-    state1 = rotateLeft(previousState1, 37n)
+    state0 = toUint64(rotateLeft(previousState0, 24n) ^ mixedState1 ^ (mixedState1 << 16n))
+    state1 = rotateLeft(mixedState1, 37n)
 
     return result
   }

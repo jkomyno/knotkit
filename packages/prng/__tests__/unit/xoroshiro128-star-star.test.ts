@@ -44,7 +44,7 @@ describe('xoroshiro128StarStar', () => {
 
     random.jump()
 
-    expect(random.next()).toBe(0x2232b5a1a6bd6889n)
+    expect([random.next(), random.next()]).toEqual([0x2232b5a1a6bd6889n, 0xa105683719162daen])
   })
 
   it('matches the reference long jump from state [1, 2]', () => {
@@ -52,7 +52,23 @@ describe('xoroshiro128StarStar', () => {
 
     random.longJump()
 
-    expect(random.next()).toBe(0x100714ad00ea19d8n)
+    expect([random.next(), random.next()]).toEqual([0x100714ad00ea19d8n, 0x54173fc144bd5c92n])
+  })
+
+  it('matches the reference for composed jumps from state [1, 2]', () => {
+    const jumpTwice = xoroshiro128StarStar([1n, 2n])
+
+    jumpTwice.jump()
+    jumpTwice.jump()
+
+    expect([jumpTwice.next(), jumpTwice.next()]).toEqual([0xd5609b7472123411n, 0x3f5f3a4002617573n])
+
+    const jumpThenLongJump = xoroshiro128StarStar([1n, 2n])
+
+    jumpThenLongJump.jump()
+    jumpThenLongJump.longJump()
+
+    expect([jumpThenLongJump.next(), jumpThenLongJump.next()]).toEqual([0x35b83c22b5344280n, 0x08112256e12685d8n])
   })
 
   it('rejects the all-zero state after reducing each word modulo 2^64', () => {

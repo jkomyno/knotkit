@@ -53,7 +53,7 @@ const dieRoll = uniformInt(random, 6) + 1
 
 ## Errors
 
-PRNG validation failures throw `PrngInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying `packageName: '@knotkit/prng'`, `_tag: 'InvalidInputError'`, and one of the codes in `PRNG_INVALID_INPUT_ERROR_CODES`. `INVALID_BOUND` reports an out-of-range sampling bound, `INVALID_SOURCE_VALUE` reports a random source value outside `[0, 1)`, and `INVALID_STATE` reports xoroshiro128\*\*'s forbidden all-zero state. `PrngErrorCode` is the package-wide union, which is currently identical because PRNG has no parse errors. SplitMix32 coerces its numeric seed and does not throw.
+PRNG validation failures throw `PrngInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying `packageName: '@knotkit/prng'`, `_tag: 'InvalidInputError'`, and one of the codes in `PRNG_INVALID_INPUT_ERROR_CODES`. `INVALID_BOUND` reports an out-of-range sampling bound, `INVALID_SOURCE_VALUE` reports a random source value outside `[0, 1)`, and `INVALID_STATE` reports a xoroshiro128\*\* initial state that is not two bigint words or whose words both reduce to zero modulo 2^64. `PrngErrorCode` is the package-wide union, which is currently identical because PRNG has no parse errors. SplitMix32 coerces its numeric seed and does not throw.
 
 ## References
 
