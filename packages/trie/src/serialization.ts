@@ -1,7 +1,10 @@
+import { safeString } from '@knotkit/errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from './segmented-trie'
 import { segmentedTrie } from './segmented-trie'
 import { segmentedTrieCompressed } from './segmented-trie-compressed'
 import { SegmentedTrieParseError } from './errors'
+
+const SERIALIZED_SCHEMA_VERSION = 1
 
 /**
  * A plain, inert description of a segmented trie: the implementation kind and
@@ -15,6 +18,8 @@ import { SegmentedTrieParseError } from './errors'
  * children land in each node's `Map` exactly as the walk first found them.
  */
 export interface SerializedSegmentedTrie<V> {
+  /** Wire-schema version. */
+  readonly schemaVersion: 1
   /** The storage layout to restore when no factory override is supplied. */
   readonly kind: SegmentedTrieKind
   /** Every entry, in iteration order. */
@@ -22,7 +27,7 @@ export interface SerializedSegmentedTrie<V> {
 }
 
 /** Runtime decoding options for data whose value type is not yet known. */
-export interface DeserializeOptions<V> {
+export interface DeserializeSegmentedTrieOptions<V> {
   /** Prove the type of every decoded value. */
   readonly isValue: (value: unknown) => value is V
   /** Optional implementation override. */
@@ -38,8 +43,8 @@ export interface DeserializeOptions<V> {
  * serialize identically, regardless of the operation history that built them,
  * because the tree shape and the pruning it experienced are not observable.
  */
-export function serialize<V>(trie: SegmentedTrie<V>): SerializedSegmentedTrie<V> {
-  return { kind: trie.kind, entries: Array.from(trie.entries()) }
+export function serializeSegmentedTrie<V>(trie: SegmentedTrie<V>): SerializedSegmentedTrie<V> {
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: trie.kind, entries: Array.from(trie.entries()) }
 }
 
 function validateShell(value: unknown): asserts value is SerializedSegmentedTrie<unknown> {
@@ -49,8 +54,15 @@ function validateShell(value: unknown): asserts value is SerializedSegmentedTrie
 
   const candidate = value as Record<string, unknown>
 
+  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
+    throw new SegmentedTrieParseError(
+      'UNSUPPORTED_SCHEMA_VERSION',
+      `Unsupported segmented-trie schema version: ${safeString(candidate.schemaVersion)}`,
+    )
+  }
+
   if (candidate.kind !== 'segment' && candidate.kind !== 'compressed') {
-    throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${String(candidate.kind)}`)
+    throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${safeString(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.entries)) {
@@ -65,7 +77,7 @@ function factoryForKind(kind: SegmentedTrieKind): SegmentedTrieFactory {
     case 'compressed':
       return segmentedTrieCompressed
     default:
-      throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${String(kind)}`)
+      throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${safeString(kind)}`)
   }
 }
 
@@ -134,8 +146,8 @@ function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTr
  * for k stored segments.
  *
  * Entries are replayed in serialized order, so a round trip through
- * `serialize` and `deserialize` preserves `size`, iteration order, every
- * stored value, and every `longestPrefix` answer.
+ * `serializeSegmentedTrie` and `deserializeSegmentedTrie` preserves `size`,
+ * iteration order, every stored value, and every `longestPrefix` answer.
  *
  * Untyped input produces a `SegmentedTrie<unknown>`. Pass a value type guard
  * to validate decoded values and recover a narrower value type.
@@ -148,12 +160,18 @@ function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTr
  * a decoded value is invalid, or an entry repeats a key. Distinguish causes
  * with `error.code`, one of {@link SegmentedTrieErrorCode}.
  */
-export function deserialize<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTrieFactory): SegmentedTrie<V>
-export function deserialize<V>(serialized: unknown, options: DeserializeOptions<V>): SegmentedTrie<V>
-export function deserialize(serialized: unknown): SegmentedTrie<unknown>
-export function deserialize<V>(
+export function deserializeSegmentedTrie<V>(
+  serialized: SerializedSegmentedTrie<V>,
+  create?: SegmentedTrieFactory,
+): SegmentedTrie<V>
+export function deserializeSegmentedTrie<V>(
   serialized: unknown,
-  createOrOptions?: SegmentedTrieFactory | DeserializeOptions<V>,
+  options: DeserializeSegmentedTrieOptions<V>,
+): SegmentedTrie<V>
+export function deserializeSegmentedTrie(serialized: unknown): SegmentedTrie<unknown>
+export function deserializeSegmentedTrie<V>(
+  serialized: unknown,
+  createOrOptions?: SegmentedTrieFactory | DeserializeSegmentedTrieOptions<V>,
 ): SegmentedTrie<V> | SegmentedTrie<unknown> {
   validateShell(serialized)
 
@@ -172,7 +190,7 @@ export function deserialize<V>(
       entries.push({ segments, value })
     }
 
-    return rebuild({ kind: serialized.kind, entries }, createOrOptions.create)
+    return rebuild({ schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: serialized.kind, entries }, createOrOptions.create)
   }
 
   // Runtime validation establishes each key; the values carry the static type
@@ -182,5 +200,5 @@ export function deserialize<V>(
     value: valueOf(entry) as V,
   }))
 
-  return rebuild({ kind: serialized.kind, entries }, createOrOptions)
+  return rebuild({ schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: serialized.kind, entries }, createOrOptions)
 }

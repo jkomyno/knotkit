@@ -71,18 +71,18 @@ export interface SegmentedTrieEntry<V> {
  * because an invalid query cannot corrupt anything. Neither check costs more
  * than the walk itself.
  */
-export interface SegmentedTrie<V> {
+export interface SegmentedTrie<in out V> {
   /** Stable identifier for the implementation's storage layout. */
   readonly kind: SegmentedTrieKind
   /** Number of stored keys. O(1). */
   readonly size: number
   /** Return `true` when the exact key is stored. O(m) expected. */
-  has(segments: SegmentedKey): boolean
+  has: (segments: SegmentedKey) => boolean
   /**
    * Return the value stored under the exact key, or `undefined` when it is
    * not stored. O(m) expected.
    */
-  get(segments: SegmentedKey): V | undefined
+  get: (segments: SegmentedKey) => V | undefined
   /**
    * Store `value` under the key, overwriting any value already there without
    * changing `size`. O(m) expected.
@@ -90,7 +90,7 @@ export interface SegmentedTrie<V> {
    * @throws {SegmentedTrieInvalidInputError} When the key is not an array of
    * strings. Nothing is stored in that case, not even a partial path.
    */
-  set(segments: SegmentedKey, value: V): void
+  set: (segments: SegmentedKey, value: V) => void
   /**
    * Remove the key and its value. Empty branches are pruned, while prefixes
    * of the removed key stay stored. O(m) expected.
@@ -99,7 +99,7 @@ export interface SegmentedTrie<V> {
    * @throws {SegmentedTrieInvalidInputError} When the key is not an array of
    * strings.
    */
-  delete(segments: SegmentedKey): boolean
+  delete: (segments: SegmentedKey) => boolean
   /**
    * Resolve the longest stored key that is a segment-wise prefix of the query,
    * including the query itself and the empty key. O(m) expected.
@@ -109,7 +109,7 @@ export interface SegmentedTrie<V> {
    * key as a fresh prefix of the query array together with its value, or
    * `undefined` when no stored key prefixes the query.
    */
-  longestPrefix(segments: SegmentedKey): SegmentedTrieEntry<V> | undefined
+  longestPrefix: (segments: SegmentedKey) => SegmentedTrieEntry<V> | undefined
   /**
    * Iterate over every stored key, depth-first with each node's children in
    * insertion order, so a key precedes its extensions. O(k) total for k stored
@@ -119,12 +119,12 @@ export interface SegmentedTrie<V> {
    * step, so mutating the trie while iterating neither extends nor disturbs
    * the walk. Each yielded array is fresh and safe to keep.
    */
-  keys(): IterableIterator<SegmentedKey>
+  keys: () => IterableIterator<SegmentedKey>
   /**
    * Iterate over every stored entry in the order {@link keys} documents, each
    * with its value. Same complexity and snapshot guarantees as {@link keys}.
    */
-  entries(): IterableIterator<SegmentedTrieEntry<V>>
+  entries: () => IterableIterator<SegmentedTrieEntry<V>>
 }
 
 /** Storage layouts provided by this package. */
