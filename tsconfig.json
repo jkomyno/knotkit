@@ -15,6 +15,9 @@
       "path": "packages/prng"
     },
     {
+      "path": "packages/sampling"
+    },
+    {
       "path": "packages/snapshot-set"
     },
     {
