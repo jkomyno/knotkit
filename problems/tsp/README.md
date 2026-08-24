@@ -106,25 +106,25 @@ The integration suite pins the complete 20-file inventory, the copied license, r
 
 The benchmark fixes seed `0x5eed`, population 20, offspring 40, tournament size 4, crossover rate 0.8, and mutation rate 0.4. Policy rows construct a fresh population and execute one generation on `sim-grid-B-050`, with local search disabled. Every parent-selection preset is compared under the same inversion mutation, and every mutation preset under the same tournament selection. Complete-run rows use identical policies and budgets—at most 20 generations, 10 stagnant generations, local search every five generations, and four attempts—on the 10- and 50-city fixtures. No row is timeout-limited and no timing is a correctness threshold.
 
-Measured 2026-08-24 on an Apple M1 Pro with 32 GB of memory, macOS 14.4.1 (arm64), Node.js v24.13.0. Times are arithmetic means in milliseconds; lower is better. The short 20-sample policy rows, especially tournament selection, have enough noise to support bounded cost comparisons only.
+Measured 2026-08-24, after local search moved to closed-form cost deltas, on an Apple M1 Pro with 32 GB of memory, macOS 14.4.1 (arm64), Node.js v24.13.0. Times are arithmetic means in milliseconds; lower is better. The short 20-sample policy rows, especially tournament selection, have enough noise to support bounded cost comparisons only; its run-to-run spread exceeds the difference between any two policy rows, so do not read a ranking into them. The complete-run rows are tight and did move: delta-scored local search roughly halved both.
 
 ### One generation on 50 cities
 
 | Policy axis      | Preset            | Mean (ms) |
 | ---------------- | ----------------- | --------: |
-| Parent selection | `tournament`      |     1.594 |
-| Parent selection | `exponentialRank` |     1.200 |
-| Mutation         | `swap`            |     1.113 |
-| Mutation         | `leftRotation`    |     1.137 |
-| Mutation         | `rightRotation`   |     1.083 |
-| Mutation         | `inversion`       |     1.055 |
+| Parent selection | `tournament`      |     1.942 |
+| Parent selection | `exponentialRank` |     1.195 |
+| Mutation         | `swap`            |     1.116 |
+| Mutation         | `leftRotation`    |     1.104 |
+| Mutation         | `rightRotation`   |     1.024 |
+| Mutation         | `inversion`       |     1.089 |
 
 ### Bounded complete runs
 
 | Fixture          | Mean (ms) |
 | ---------------- | --------: |
-| `sim-grid-B-010` |     4.935 |
-| `sim-grid-B-050` |    14.813 |
+| `sim-grid-B-010` |     2.784 |
+| `sim-grid-B-050` |     6.947 |
 
 These results describe one machine, two synthetic instances, one seed, and fixed work budgets. They do not rank solution quality or predict other instance families.
 
