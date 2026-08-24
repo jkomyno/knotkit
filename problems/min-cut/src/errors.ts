@@ -28,7 +28,11 @@ export const MIN_CUT_ERROR_CODES = [
 export type MinCutErrorCode = (typeof MIN_CUT_ERROR_CODES)[number]
 
 /** Thrown when adjacency-list text is malformed: a bad token, a duplicate or missing row, a self-loop, or an asymmetric edge. */
-export class MinCutParseError extends ParseError<MinCutErrorCode> {}
+export class MinCutParseError extends ParseError<MinCutErrorCode> {
+  readonly packageName = '@knotkit/problem-min-cut' as const
+}
 
 /** Thrown when a solver or estimator is handed a graph or budget that violates the minimum-cut contract. */
-export class MinCutInvalidInputError extends InvalidInputError<MinCutErrorCode> {}
+export class MinCutInvalidInputError extends InvalidInputError<MinCutErrorCode> {
+  readonly packageName = '@knotkit/problem-min-cut' as const
+}

@@ -1,8 +1,10 @@
-import { assertElements } from '@knotkit/errors'
+import { assertElements, safeString } from '@knotkit/errors'
 import { SnapshotSetParseError } from './errors'
 import { createValueRegistry } from './internal/value-registry'
 import type { InternalState, SnapshotSet, SnapshotSetKind } from './snapshot-set'
 import { getInternalState, restoreSnapshotSet } from './snapshot-set'
+
+const SERIALIZED_SCHEMA_VERSION = 1
 
 /**
  * A plain, inert description of a {@link SnapshotSet}. It holds no behavior
@@ -20,7 +22,7 @@ import { getInternalState, restoreSnapshotSet } from './snapshot-set'
  *
  * Serialization here is **faithful, not canonical**: two structures
  * with identical observable behavior can serialize differently if they took
- * different mutation paths. An `add` followed by a `remove` of the same value
+ * different mutation paths. An `add` followed by a `delete` of the same value
  * between two snapshots leaves two toggle entries behind that a canonicalized
  * form would collapse away, but canonicalizing would mean renumbering
  * versions — and a caller may be holding an id minted under the old
@@ -30,6 +32,8 @@ import { getInternalState, restoreSnapshotSet } from './snapshot-set'
  * identically.
  */
 export interface SerializedSnapshotSet<T> {
+  /** Wire-schema version. */
+  readonly schemaVersion: 1
   /** The storage layout to restore. Only `'version-chain'` exists today. */
   readonly kind: SnapshotSetKind
   /** Every registered value, in first-registration order, including currently absent ones. */
@@ -43,9 +47,9 @@ export interface SerializedSnapshotSet<T> {
 }
 
 /** Runtime decoding options for data whose value type is not yet known. */
-export interface DeserializeOptions<T> {
+export interface DeserializeSnapshotSetOptions<T> {
   /** Prove the type of every decoded value. */
-  readonly isElement: (value: unknown) => value is T
+  readonly isValue: (value: unknown) => value is T
 }
 
 /**
@@ -57,19 +61,20 @@ export interface DeserializeOptions<T> {
  * Every registered value is captured, including ones currently absent, and
  * every minted snapshot id is captured, so a restored structure answers
  * `has`, `hasAt`, `values`, and `valuesAt` identically to the original —
- * including for ids the caller already held before calling `serialize`.
+ * including for ids the caller already held before calling `serializeSnapshotSet`.
  */
-export function serialize<T>(set: SnapshotSet<T>): SerializedSnapshotSet<T> {
+export function serializeSnapshotSet<T>(set: SnapshotSet<T>): SerializedSnapshotSet<T> {
   const state = getInternalState(set)
   const values = [...state.registry.values()]
   const history = state.history.map((entries) => [...entries])
   // `mintedIds` is always populated in ascending order — by `snapshot()`,
   // which only ever inserts a strictly larger version, and by `restore`
-  // below, which sorts once at deserialize time — so `Set` insertion order
+  // below, which sorts once while decoding — so `Set` insertion order
   // (which `[...state.mintedIds]` reflects) is already ascending here.
   const snapshots = [...state.mintedIds]
 
   return {
+    schemaVersion: SERIALIZED_SCHEMA_VERSION,
     kind: set.kind,
     values,
     history,
@@ -96,8 +101,15 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
 
   const candidate = value as Record<string, unknown>
 
+  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
+    throw new SnapshotSetParseError(
+      'UNSUPPORTED_SCHEMA_VERSION',
+      `Unsupported snapshot-set schema version: ${safeString(candidate.schemaVersion)}`,
+    )
+  }
+
   if (candidate.kind !== 'version-chain') {
-    throw new SnapshotSetParseError('UNKNOWN_KIND', `Unknown snapshot-set kind: ${String(candidate.kind)}`)
+    throw new SnapshotSetParseError('UNKNOWN_KIND', `Unknown snapshot-set kind: ${safeString(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.values)) {
@@ -238,9 +250,9 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
   }
 
   const history = serialized.history.map((entries) => [...entries])
-  // Sorted once here, rather than on every later `serialize()` call, so a
+  // Sorted once here, rather than on every later `serializeSnapshotSet()` call, so a
   // hand-crafted out-of-order `snapshots` payload can't leave `mintedIds`
-  // insertion order (and therefore future `serialize()` output) unsorted.
+  // insertion order (and therefore future `serializeSnapshotSet()` output) unsorted.
   const mintedIds = new Set(serialized.snapshots.toSorted((a, b) => a - b))
   // Recomputed from history parity rather than trusted from the payload, so a
   // corrupted or malicious payload cannot assert a cardinality its own toggle
@@ -263,12 +275,12 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
  * time, where k is the number of registered values and m is the total number
  * of toggle entries.
  *
- * A round trip through `serialize` and `deserialize` preserves `kind`,
+ * A round trip through `serializeSnapshotSet` and `deserializeSnapshotSet` preserves `kind`,
  * `size`, `values()` order, and every `hasAt`/`valuesAt` answer for every id
  * minted before serialization — including ids the caller held onto. A further
  * `snapshot()` on the restored structure mints an id greater than every
  * restored id, because the version counter is restored exactly, not
- * recomputed by replaying `add`/`remove`.
+ * recomputed by replaying `add`/`delete`.
  *
  * Untyped input produces a `SnapshotSet<unknown>`. Pass a value type guard to
  * validate decoded values and recover a narrower value type.
@@ -282,15 +294,18 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
  * integer, a history entry that is empty or not strictly increasing, a
  * history or snapshot entry above `version`, a value's first toggle version
  * not strictly greater than the previous value's, a duplicate value, or (with
- * `options.isElement` supplied) a value that fails validation. Distinguish
- * causes with `error.code`, one of {@link SetErrorCode}.
+ * `options.isValue` supplied) a value that fails validation. Distinguish
+ * causes with `error.code`, one of {@link SnapshotSetErrorCode}.
  */
-export function deserialize<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T>
-export function deserialize<T>(serialized: unknown, options: DeserializeOptions<T>): SnapshotSet<T>
-export function deserialize(serialized: unknown): SnapshotSet<unknown>
-export function deserialize<T>(
+export function deserializeSnapshotSet<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T>
+export function deserializeSnapshotSet<T>(
   serialized: unknown,
-  options?: DeserializeOptions<T>,
+  options: DeserializeSnapshotSetOptions<T>,
+): SnapshotSet<T>
+export function deserializeSnapshotSet(serialized: unknown): SnapshotSet<unknown>
+export function deserializeSnapshotSet<T>(
+  serialized: unknown,
+  options?: DeserializeSnapshotSetOptions<T>,
 ): SnapshotSet<T> | SnapshotSet<unknown> {
   validateSerialized(serialized)
 
@@ -298,9 +313,9 @@ export function deserialize<T>(
     const { values } = serialized
     assertElements(
       values,
-      options.isElement,
+      options.isValue,
       (invalidIndex) =>
-        new SnapshotSetParseError('INVALID_ELEMENT', `Serialized value at index ${invalidIndex} failed validation`),
+        new SnapshotSetParseError('INVALID_VALUE', `Serialized value at index ${invalidIndex} failed validation`),
     )
 
     return restore({ ...serialized, values })

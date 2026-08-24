@@ -23,7 +23,11 @@ export const DISJOINT_SET_ERROR_CODES = [
 export type DisjointSetErrorCode = (typeof DISJOINT_SET_ERROR_CODES)[number]
 
 /** Thrown when decoding a `SerializedDisjointSet` that is malformed or fails validation. */
-export class DisjointSetParseError extends ParseError<DisjointSetErrorCode> {}
+export class DisjointSetParseError extends ParseError<DisjointSetErrorCode> {
+  readonly packageName = '@knotkit/disjoint-set' as const
+}
 
 /** Thrown when a caller passes an element or size that violates a `DisjointSet`'s public contract. */
-export class DisjointSetInvalidInputError extends InvalidInputError<DisjointSetErrorCode> {}
+export class DisjointSetInvalidInputError extends InvalidInputError<DisjointSetErrorCode> {
+  readonly packageName = '@knotkit/disjoint-set' as const
+}

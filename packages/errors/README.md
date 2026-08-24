@@ -1,6 +1,6 @@
 # `@knotkit/errors`
 
-`@knotkit/errors` provides the base error classes every other `@knotkit/*` package throws from. It exists so a caller can catch a knotkit error without knowing which package raised it, then narrow to the exact cause with a package-scoped `code`.
+`@knotkit/errors` provides the base error classes every other `@knotkit/*` package throws from. It exists so a caller can catch a Knotkit error without knowing which package raised it, then inspect its package, category, and exact cause without relying on class identity.
 
 ## Install
 
@@ -12,20 +12,17 @@ Published packages that throw knotkit errors declare this as a dependency; you o
 
 ## Use
 
-Every knotkit error extends `KnotkitError`, which extends `Error`. `_tag` discriminates by failure category and survives serialization, realms, and duplicate bundle copies the way `instanceof` does not. `code` is a machine-readable identifier scoped to the throwing package.
+Every Knotkit error extends `KnotkitError`, which extends `Error`. `packageName` identifies the throwing package, `_tag` identifies the failure category, and `code` identifies the exact cause. These string fields remain meaningful across serialization, realms, and duplicate bundle copies where `instanceof` does not.
 
 ```ts
-import { InvalidInputError, ParseError } from '@knotkit/errors'
-import { deserialize } from '@knotkit/set'
+import { KnotkitError } from '@knotkit/errors'
+import { deserializeSnapshotSet } from '@knotkit/snapshot-set'
 
 try {
-  deserialize(payload)
+  deserializeSnapshotSet(payload)
 } catch (error) {
-  if (error instanceof ParseError) {
-    // error.code narrows to that package's own ErrorCode union
-    console.error(error._tag, error.code, error.message)
-  } else if (error instanceof InvalidInputError) {
-    console.error(error._tag, error.code, error.message)
+  if (error instanceof KnotkitError) {
+    console.error(error.packageName, error._tag, error.code, error.message)
   } else {
     throw error
   }
@@ -36,11 +33,17 @@ try {
 
 | Export                    | Description                                                                               |
 | ------------------------- | ----------------------------------------------------------------------------------------- |
-| `KnotkitError`            | Abstract base of every knotkit error. Declares `_tag` and `code`.                         |
+| `KnotkitError`            | Abstract base of every Knotkit error. Declares `packageName`, `_tag`, and `code`.         |
 | `InvalidInputError<Code>` | Abstract base for a caller passing an argument or object that violates a public contract. |
 | `ParseError<Code>`        | Abstract base for decoding a serialized payload that is malformed or fails validation.    |
+| `assertElements`          | Package-author utility that validates and narrows an array with a caller-provided guard.  |
+| `safeString`              | Package-author utility that formats hostile unknown values without throwing.              |
 
-Both category classes are abstract and generic over `Code`, a package's own closed union of string-literal error codes. A package that throws knotkit errors extends one of them per category it needs — for example `@knotkit/set` exports `SnapshotSetParseError extends ParseError<SetErrorCode>` — fixing `Code` and giving `.name` a package-specific value. Consult the throwing package's own documentation for its `ErrorCode` union and the codes it can raise.
+Both category classes are abstract and generic over `Code`, a package's closed union of string-literal error codes for that category. A throwing package extends the categories it needs — for example, `SnapshotSetParseError` fixes `Code` to `SnapshotSetParseErrorCode` and fixes `packageName` to `@knotkit/snapshot-set`. Each package also exports a combined `ErrorCode` union for callers that do not need category-level precision.
+
+`assertElements` is intentionally public for Knotkit package authors. It throws the `KnotkitError` returned by `makeError` for the first value rejected by the supplied type guard; otherwise it narrows the whole readonly array.
+
+`safeString` is the corresponding package-author utility for error messages. It returns `"[unstringifiable]"` when an unknown value's coercion throws, so validation keeps control of the error class and code exposed to callers.
 
 ## License
 

@@ -11,25 +11,25 @@ describe('add', () => {
   })
 })
 
-describe('remove', () => {
+describe('delete', () => {
   it('returns true on the first removal and false on a repeat', () => {
     const set = snapshotSet(['a'])
 
-    expect(set.remove('a')).toBe(true)
-    expect(set.remove('a')).toBe(false)
+    expect(set.delete('a')).toBe(true)
+    expect(set.delete('a')).toBe(false)
     expect(set.size).toBe(0)
   })
 
   it('returns false and leaves size unchanged for an absent value', () => {
     const set = snapshotSet<string>()
 
-    expect(set.remove('z')).toBe(false)
+    expect(set.delete('z')).toBe(false)
     expect(set.size).toBe(0)
   })
 })
 
 describe('has', () => {
-  it('reflects add and remove', () => {
+  it('reflects add and delete', () => {
     const set = snapshotSet<string>()
 
     expect(set.has('a')).toBe(false)
@@ -37,7 +37,7 @@ describe('has', () => {
     set.add('a')
     expect(set.has('a')).toBe(true)
 
-    set.remove('a')
+    set.delete('a')
     expect(set.has('a')).toBe(false)
   })
 })
@@ -77,7 +77,7 @@ describe('values', () => {
     set.add('a')
     set.add('b')
     set.add('c')
-    set.remove('b')
+    set.delete('b')
     set.add('b')
 
     expect([...set.values()]).toEqual(['a', 'b', 'c'])
@@ -88,7 +88,7 @@ describe('values', () => {
 
     set.add('a')
     set.add('b')
-    set.remove('a')
+    set.delete('a')
 
     expect([...set.values()]).toEqual(['b'])
   })
@@ -120,7 +120,7 @@ describe('values', () => {
     const set = snapshotSet(['a', 'b'])
     const iterator = set.values()
 
-    set.remove('a')
+    set.delete('a')
 
     expect([...iterator]).toEqual(['a', 'b'])
     expect([...set.values()]).toEqual(['b'])
@@ -169,7 +169,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     const s1 = set.snapshot()
-    set.remove('a')
+    set.delete('a')
 
     expect(set.has('a')).toBe(false)
     expect(set.hasAt(s1, 'a')).toBe(true)
@@ -191,7 +191,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     const s1 = set.snapshot()
-    set.remove('a')
+    set.delete('a')
     const s2 = set.snapshot()
     set.add('a')
     const s3 = set.snapshot()
@@ -289,7 +289,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     set.add('b')
-    set.remove('b')
+    set.delete('b')
     set.add('c')
     const s1 = set.snapshot()
     set.add('d')
@@ -319,7 +319,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     for (const value of set.valuesAt(s1)) {
       seen.push(value)
       set.add(`${value}-extra`)
-      set.remove(value)
+      set.delete(value)
     }
 
     expect(seen).toEqual(['a', 'b'])

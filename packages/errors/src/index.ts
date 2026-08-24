@@ -4,11 +4,12 @@
  * `_tag` discriminates by failure category independently of the concrete
  * class identity, so it survives serialization, realms, and duplicate bundle
  * copies the way `instanceof` does not — the same reasoning this repo applies
- * to `kind` on interchangeable data-structure implementations. `code` is a
- * machine-readable identifier scoped to the throwing package; see that
- * package's own error module for its closed set of codes.
+ * to `kind` on interchangeable data-structure implementations. `packageName`
+ * identifies the package that raised the error, while `code` identifies the
+ * exact cause within that package and category.
  */
 export abstract class KnotkitError extends Error {
+  abstract readonly packageName: `@knotkit/${string}`
   abstract readonly _tag: string
   abstract readonly code: string
 
@@ -52,6 +53,19 @@ export abstract class ParseError<Code extends string> extends KnotkitError {
     message: string,
   ) {
     super(message)
+  }
+}
+
+/**
+ * Format an unknown value for an error message without allowing its
+ * `toString` or `Symbol.toPrimitive` implementation to replace the caller's
+ * intended error.
+ */
+export function safeString(value: unknown): string {
+  try {
+    return String(value)
+  } catch {
+    return '[unstringifiable]'
   }
 }
 
