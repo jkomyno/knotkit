@@ -307,6 +307,75 @@ describe('tspEvolution', () => {
     expect(calls).toBe(0)
   })
 
+  test.prop([
+    fc.integer(),
+    fc.array(fc.constantFrom<'step' | 'snapshot' | 'isComplete'>('step', 'snapshot', 'isComplete'), {
+      minLength: 1,
+      maxLength: 20,
+    }),
+  ])('holds its generation invariants across generated operation sequences', (seed, operations) => {
+    // Stagnation can never exceed the generation count, so matching both budgets makes
+    // completion a function of the generation count alone and keeps the invariant well posed.
+    const solver = tspEvolution(
+      baseInstance,
+      options(splitmix32(seed), { maxGenerations: 8, maxGenerationsWithoutImprovement: 8 }),
+    )
+    let expectedGeneration = 0
+    let bestSoFar = Number.POSITIVE_INFINITY
+
+    for (const operation of operations) {
+      if (operation === 'isComplete') {
+        if (solver.isComplete() !== expectedGeneration >= 8) {
+          return false
+        }
+
+        continue
+      }
+
+      if (operation === 'snapshot') {
+        // Reading state never advances the solver.
+        if (solver.snapshot().generation !== expectedGeneration) {
+          return false
+        }
+
+        continue
+      }
+
+      if (solver.isComplete()) {
+        // A completed solver must refuse to step rather than silently advance.
+        try {
+          solver.step()
+          return false
+        } catch (error) {
+          if (!(error instanceof TspInvalidInputError) || error.code !== 'EVOLUTION_COMPLETE') {
+            return false
+          }
+
+          continue
+        }
+      }
+
+      const generation = solver.step()
+      expectedGeneration += 1
+
+      if (generation.generation !== expectedGeneration || generation.bestCost > bestSoFar) {
+        return false
+      }
+
+      bestSoFar = generation.bestCost
+
+      if (
+        generation.bestCost > generation.generationBestCost ||
+        generation.bestCost !== tourCost(baseInstance, generation.bestTour) ||
+        !Object.isFrozen(generation)
+      ) {
+        return false
+      }
+    }
+
+    return true
+  })
+
   it('accepts the largest population survivor selection can fill', () => {
     expect(() =>
       tspEvolution(baseInstance, options(splitmix32(3), { populationSize: 746, offspringSize: 746 })),

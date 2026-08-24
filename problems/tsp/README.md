@@ -69,7 +69,7 @@ The default solver uses tournament parents, order crossover, inversion mutation,
 
 `populationSize` is an even count from 2 through 746. Survivors are drawn without replacement from `Math.exp(-rank)` weights, and `Math.exp(-746)` is exactly zero, so a candidate ranked 746 or worse carries no weight and cannot be selected. The ceiling rejects an unfillable population at construction instead of failing partway through the first generation.
 
-Each offspring receives one independent mutation decision. A selected mutation samples one ascending pair from nonzero positions. On an enabled local-search generation, every offspring receives exactly `localSearchAttempts` sampled pairs; each attempt evaluates all four immutable mutations and accepts only a strict cost improvement.
+Each offspring receives one independent mutation decision. A selected mutation samples one ascending pair from nonzero positions. On an enabled local-search generation, every offspring receives exactly `localSearchAttempts` sampled pairs; each attempt scores all four immutable mutations and accepts only a strict cost improvement. Each move rewrites a bounded set of edges, so an attempt is scored by closed-form cost deltas and only an accepted move builds a new tour.
 
 After rank-weighted survivor selection, the previous best-so-far is inserted only when no equal tour survived and it is strictly cheaper than the actual worst survivor. Equal-cost candidates retain the first best-so-far.
 

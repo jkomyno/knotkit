@@ -13,6 +13,9 @@ import type { Tour } from '../tour'
  */
 export const MAX_DIMENSION = 1_000_000
 
+/** The fewest points that describe a closed Euclidean tour. */
+export const MINIMUM_POINTS = 3
+
 /** Report malformed TSPLIB input through the package parse class. */
 export function parseFailure(message: string): never {
   throw new TspParseError('PARSE_ERROR', message)
@@ -42,6 +45,20 @@ export function assertPoint(point: unknown, index: number): asserts point is Poi
   }
 }
 
+/** Validate that an instance's points are an array of at least the minimum supported size. */
+export function assertPointsShape(points: unknown): asserts points is readonly unknown[] {
+  if (!Array.isArray(points)) {
+    throw new TspInvalidInputError('INVALID_INSTANCE', 'Instance points must be an array')
+  }
+
+  if (points.length < MINIMUM_POINTS) {
+    throw new TspInvalidInputError(
+      'TOO_FEW_POINTS',
+      `A TSP instance requires at least ${MINIMUM_POINTS} points, found ${points.length}`,
+    )
+  }
+}
+
 /** Validate an instance at every public algorithm boundary. */
 export function assertTspInstance(instance: unknown): asserts instance is TspInstance {
   if (typeof instance !== 'object' || instance === null) {
@@ -60,16 +77,7 @@ export function assertTspInstance(instance: unknown): asserts instance is TspIns
 
   assertInstanceName(candidate.name)
 
-  if (!Array.isArray(candidate.points)) {
-    throw new TspInvalidInputError('INVALID_INSTANCE', 'Instance points must be an array')
-  }
-
-  if (candidate.points.length < 3) {
-    throw new TspInvalidInputError(
-      'TOO_FEW_POINTS',
-      `A TSP instance requires at least three points, found ${candidate.points.length}`,
-    )
-  }
+  assertPointsShape(candidate.points)
 
   for (const [index, point] of candidate.points.entries()) {
     assertPoint(point, index)

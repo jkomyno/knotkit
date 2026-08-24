@@ -1,15 +1,9 @@
+import { uncheckedCanonicalTour, uncheckedTourCost } from './internal/tour-math'
 import { assertTour, assertTspInstance } from './internal/validation'
 import type { TspInstance } from './tsp-instance'
 
 /** An immutable permutation of dense city indices. */
 export type Tour = readonly number[]
-
-/** Return the rounded EUC_2D distance between two cities. */
-export function cityDistance(instance: TspInstance, first: number, second: number): number {
-  const left = instance.points[first]
-  const right = instance.points[second]
-  return Math.round(Math.hypot(left.x - right.x, left.y - right.y))
-}
 
 /**
  * Return a frozen rotation of a full tour whose first city is zero.
@@ -20,8 +14,7 @@ export function cityDistance(instance: TspInstance, first: number, second: numbe
 export function canonicalTour(instance: TspInstance, tour: Tour): Tour {
   assertTspInstance(instance)
   assertTour(instance, tour)
-  const zeroIndex = tour.indexOf(0)
-  return Object.freeze([...tour.slice(zeroIndex), ...tour.slice(0, zeroIndex)])
+  return uncheckedCanonicalTour(tour)
 }
 
 /**
@@ -35,11 +28,5 @@ export function canonicalTour(instance: TspInstance, tour: Tour): Tour {
 export function tourCost(instance: TspInstance, tour: Tour): number {
   assertTspInstance(instance)
   assertTour(instance, tour)
-  let cost = 0
-
-  for (let position = 0; position < tour.length; position += 1) {
-    cost += cityDistance(instance, tour[position], tour[(position + 1) % tour.length])
-  }
-
-  return cost
+  return uncheckedTourCost(instance, tour)
 }

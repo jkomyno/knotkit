@@ -39,31 +39,46 @@ describe('tspInstance', () => {
   })
 
   it.each([
-    [
-      '',
-      [
+    {
+      label: 'blank name',
+      name: '',
+      points: [
         { x: 0, y: 0 },
         { x: 1, y: 1 },
         { x: 2, y: 2 },
       ],
-    ],
-    [
-      'short',
-      [
+      code: 'INVALID_INSTANCE',
+    },
+    {
+      label: 'points that are not an array',
+      name: 'not-an-array',
+      points: 'nope',
+      code: 'INVALID_INSTANCE',
+    },
+    {
+      label: 'too few points',
+      name: 'short',
+      points: [
         { x: 0, y: 0 },
         { x: 1, y: 1 },
       ],
-    ],
-    [
-      'infinite',
-      [
+      code: 'TOO_FEW_POINTS',
+    },
+    {
+      label: 'a non-finite coordinate',
+      name: 'infinite',
+      points: [
         { x: 0, y: 0 },
         { x: 1, y: 1 },
         { x: Number.POSITIVE_INFINITY, y: 2 },
       ],
-    ],
-  ])('rejects invalid direct instance %s', (name, points) => {
-    expect(() => tspInstance(name, points)).toThrow(TspInvalidInputError)
+      code: 'INVALID_INSTANCE',
+    },
+  ])('rejects a direct instance with $label as $code', ({ name, points, code }) => {
+    expect(() => tspInstance(name, points as never)).toThrowError(
+      expect.objectContaining({ packageName: '@knotkit/problem-tsp', code }),
+    )
+    expect(() => tspInstance(name, points as never)).toThrow(TspInvalidInputError)
   })
 })
 

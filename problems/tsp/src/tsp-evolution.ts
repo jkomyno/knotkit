@@ -27,7 +27,8 @@ import {
   assertTspTournamentSize,
   drawUnitInterval,
 } from './internal/validation'
-import { canonicalTour, tourCost } from './tour'
+import { uncheckedTourCost } from './internal/tour-math'
+import { canonicalTour } from './tour'
 import type { Tour } from './tour'
 import { tspGeneration } from './tsp-generation'
 import type { EvaluatedTour, TspGeneration, TspOperatorCounts } from './tsp-generation'
@@ -98,8 +99,10 @@ function sameTour(left: Tour, right: Tour): boolean {
 }
 
 function evaluatedTour(instance: TspInstance, tour: Tour): EvaluatedTour {
+  // canonicalTour has already proven the instance and the permutation, so costing the tour it
+  // returns does not need to walk every point and every city a second time.
   const frozenTour = canonicalTour(instance, tour)
-  return Object.freeze({ tour: frozenTour, cost: tourCost(instance, frozenTour) })
+  return Object.freeze({ tour: frozenTour, cost: uncheckedTourCost(instance, frozenTour) })
 }
 
 function initialPopulation(

@@ -1,5 +1,6 @@
 import { assertTspInstance } from './internal/validation'
-import { canonicalTour, cityDistance } from './tour'
+import { cityDistance } from './internal/tour-math'
+import { canonicalTour } from './tour'
 import type { Tour } from './tour'
 import type { TspInstance } from './tsp-instance'
 

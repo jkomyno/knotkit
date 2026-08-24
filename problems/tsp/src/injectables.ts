@@ -10,9 +10,10 @@ import {
 } from '@knotkit/evolution'
 import type { RandomSource } from '@knotkit/prng'
 import { samplePair, weightedSample } from '@knotkit/sampling'
+import { inversionDelta, rotateLeftDelta, rotateRightDelta, swapDelta } from './internal/tour-math'
 import { assertLocalSearchAttempts } from './internal/validation'
 import type { LocalSearch, LocalSearchResult, ParentSelectionFactory, TourMutation } from './injection'
-import { canonicalTour, tourCost } from './tour'
+import { canonicalTour } from './tour'
 import type { Tour } from './tour'
 
 /** Configure tournament selection for minimization costs. */
@@ -50,11 +51,15 @@ export const disabledLocalSearch: LocalSearch = (instance, tour, _random, attemp
   return Object.freeze({ tour: canonicalTour(instance, tour), improvements: 0 })
 }
 
-const BEST_OF_FOUR_MUTATIONS = [
-  swapTourMutation,
-  leftRotationTourMutation,
-  rightRotationTourMutation,
-  inversionTourMutation,
+/**
+ * The preset order local search descends through, each paired with the closed-form cost change its
+ * move produces. Pairing them keeps the accepted move and its cost in step.
+ */
+const BEST_OF_FOUR_MOVES = [
+  { apply: swapTourMutation, delta: swapDelta },
+  { apply: leftRotationTourMutation, delta: rotateLeftDelta },
+  { apply: rightRotationTourMutation, delta: rotateRightDelta },
+  { apply: inversionTourMutation, delta: inversionDelta },
 ] as const
 
 /**
@@ -63,33 +68,34 @@ const BEST_OF_FOUR_MUTATIONS = [
  * Exactly `attempts` pairs are sampled from the nonzero tour positions. A move is accepted only on strict cost
  * improvement, and equal neighbor costs retain the first mutation in the preset order.
  *
+ * Each candidate is scored by its closed-form cost delta rather than by recosting a materialized neighbor, so an
+ * attempt is O(1) and only an accepted move allocates. Comparing deltas against zero orders the candidates exactly
+ * as comparing their full costs against the current cost, so the accepted move is unchanged.
+ *
  * @throws {TspInvalidInputError} With an instance, tour, or local-search option code when an input is invalid.
  * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the random source leaves `[0, 1)`.
  */
 export const sampledBestOfFourLocalSearch: LocalSearch = (instance, tour, random, attempts): LocalSearchResult => {
   assertLocalSearchAttempts(attempts)
   let current = canonicalTour(instance, tour)
-  let currentCost = tourCost(instance, current)
   let improvements = 0
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const [first, second] = samplePair(random, 1, current.length)
-    let bestNeighbor: Tour | undefined
-    let bestCost = currentCost
+    let bestMove: TourMutation | undefined
+    let bestDelta = 0
 
-    for (const mutation of BEST_OF_FOUR_MUTATIONS) {
-      const neighbor = mutation(current, first, second)
-      const cost = tourCost(instance, neighbor)
+    for (const move of BEST_OF_FOUR_MOVES) {
+      const delta = move.delta(instance, current, first, second)
 
-      if (cost < bestCost) {
-        bestNeighbor = neighbor
-        bestCost = cost
+      if (delta < bestDelta) {
+        bestMove = move.apply
+        bestDelta = delta
       }
     }
 
-    if (bestNeighbor !== undefined) {
-      current = bestNeighbor
-      currentCost = bestCost
+    if (bestMove !== undefined) {
+      current = bestMove(current, first, second)
       improvements += 1
     }
   }

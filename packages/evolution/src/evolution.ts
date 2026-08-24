@@ -71,7 +71,7 @@ function evaluatePopulation<T>(
   population: NonEmptyReadonlyArray<T>,
   evaluate: (candidate: T) => number,
 ): NonEmptyReadonlyArray<EvaluatedCandidate<T>> {
-  const [first, ...rest] = population
+  const [first] = population
   const firstScore = evaluate(first)
   assertFiniteScore(firstScore, 0)
 
@@ -79,13 +79,11 @@ function evaluatePopulation<T>(
     Object.freeze({ value: first, score: firstScore }),
   ]
 
-  let index = 1
-
-  for (const value of rest) {
+  for (let index = 1; index < population.length; index += 1) {
+    const value = population[index]
     const score = evaluate(value)
     assertFiniteScore(score, index)
     evaluated.push(Object.freeze({ value, score }))
-    index += 1
   }
 
   return Object.freeze(evaluated)
@@ -95,10 +93,12 @@ function bestCandidate<T>(
   population: NonEmptyReadonlyArray<EvaluatedCandidate<T>>,
   objective: Objective,
 ): EvaluatedCandidate<T> {
-  const [first, ...rest] = population
+  const [first] = population
   let best = first
 
-  for (const candidate of rest) {
+  for (let index = 1; index < population.length; index += 1) {
+    const candidate = population[index]
+
     if (isBetterScore(candidate.score, best.score, objective)) {
       best = candidate
     }
@@ -108,12 +108,14 @@ function bestCandidate<T>(
 }
 
 function worstScore<T>(population: NonEmptyReadonlyArray<EvaluatedCandidate<T>>, objective: Objective): number {
-  const [first, ...rest] = population
+  const [first] = population
   let worst = first.score
 
-  for (const candidate of rest) {
-    if (compareScores(candidate.score, worst, objective) > 0) {
-      worst = candidate.score
+  for (let index = 1; index < population.length; index += 1) {
+    const { score } = population[index]
+
+    if (compareScores(score, worst, objective) > 0) {
+      worst = score
     }
   }
 

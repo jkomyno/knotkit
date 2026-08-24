@@ -1,4 +1,11 @@
-import { assertInstanceName, assertPoint, assertTspInstance, MAX_DIMENSION, parseFailure } from './internal/validation'
+import {
+  assertInstanceName,
+  assertPoint,
+  assertPointsShape,
+  MAX_DIMENSION,
+  MINIMUM_POINTS,
+  parseFailure,
+} from './internal/validation'
 
 /** One point in a Euclidean two-dimensional instance. */
 export interface Point {
@@ -23,14 +30,7 @@ export interface TspInstance {
  */
 export function tspInstance(name: string, points: readonly Point[]): TspInstance {
   assertInstanceName(name)
-
-  if (!Array.isArray(points)) {
-    assertTspInstance({ kind: 'tsp-euc-2d', name, points })
-  }
-
-  if (points.length < 3) {
-    assertTspInstance({ kind: 'tsp-euc-2d', name, points })
-  }
+  assertPointsShape(points)
 
   const copiedPoints = points.map((point, index): Point => {
     assertPoint(point, index)
@@ -125,9 +125,9 @@ export function parseTspInstance(text: string): TspInstance {
 
   const dimension = Number(dimensionText)
 
-  if (!Number.isSafeInteger(dimension) || dimension < 3 || dimension > MAX_DIMENSION) {
+  if (!Number.isSafeInteger(dimension) || dimension < MINIMUM_POINTS || dimension > MAX_DIMENSION) {
     return parseFailure(
-      `DIMENSION must be a safe integer from 3 through ${MAX_DIMENSION}, found ${JSON.stringify(dimensionText)}`,
+      `DIMENSION must be a safe integer from ${MINIMUM_POINTS} through ${MAX_DIMENSION}, found ${JSON.stringify(dimensionText)}`,
     )
   }
 
