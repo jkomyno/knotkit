@@ -23,6 +23,7 @@ The `problems/` directory holds benchmarked solutions to concrete algorithmic pr
 
 - [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `@knotkit/heap` priority-queue layout into Prim and each `@knotkit/disjoint-set` layout into Kruskal.
 - [`problems/min-cut`](./problems/min-cut) solves global minimum cut with classic Karger and Karger–Stein over the 40 graphs vendored from a pinned [`jkomyno/algorithms-hw3`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606) revision, with reproducible randomness and interchangeable disjoint-set layouts.
+- [`problems/tsp`](./problems/tsp) evolves Euclidean traveling-salesperson tours over 20 synthetic fixtures from a pinned [`jkomyno/combinatorial-optimization-tsp`](https://github.com/jkomyno/combinatorial-optimization-tsp/tree/76c13d207cb52e7a3d2dfb1a90d490deb38856d5) revision, using deterministic farthest insertion, injected policies, and independent exact oracles.
 
 ## Development
 
