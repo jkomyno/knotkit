@@ -1,21 +1,21 @@
 import { fc, test } from '@fast-check/vitest'
-import { type DisjointSet, deserialize, indexedDisjointSet, serialize } from 'src'
+import { type IndexedDisjointSet, deserializeDisjointSet, indexedDisjointSet, serializeDisjointSet } from 'src'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
 const sizeArb = fc.integer({ min: 1, max: 64 })
 const requestsArb = fc.array(fc.tuple(fc.nat(), fc.nat()), { maxLength: 128 })
 
 type Model = ReferenceDisjointSet<number>
-type Real = DisjointSet<number>
+type Real = IndexedDisjointSet
 
 const appendCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
     const next = model.size
     model.add(next)
-    real.add(next)
+    const appended = real.append()
 
-    if (real.size !== model.size || real.setCount !== model.setCount) {
+    if (appended !== next || real.size !== model.size || real.setCount !== model.setCount) {
       throw new Error('Indexed disjoint set diverged after appending the next index')
     }
   },
@@ -38,7 +38,7 @@ const uniteCommand = (left: number, right: number): fc.Command<Model, Real> => (
 const inspectCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const restored = deserialize(serialize(real))
+    const restored = deserializeDisjointSet(serializeDisjointSet(real))
 
     if (
       restored.kind !== 'indexed' ||
@@ -49,7 +49,7 @@ const inspectCommand = (): fc.Command<Model, Real> => ({
       throw new Error('Indexed disjoint set diverged during inspection and serialization')
     }
   },
-  toString: () => 'inspect and serialize',
+  toString: () => 'inspect and serializeDisjointSet',
 })
 
 const commandsArb = fc.commands<Model, Real>(
@@ -89,8 +89,8 @@ describe('indexedDisjointSet properties', () => {
       set.unite(left % size, right % size)
     }
 
-    const decoded: unknown = JSON.parse(JSON.stringify(serialize(set)))
-    const restored = deserialize(decoded, {
+    const decoded: unknown = JSON.parse(JSON.stringify(serializeDisjointSet(set)))
+    const restored = deserializeDisjointSet(decoded, {
       isElement: (value): value is number => typeof value === 'number',
     })
 
@@ -112,7 +112,9 @@ describe('indexedDisjointSet properties', () => {
       }
 
       for (let index = initialSize; index < initialSize + appendCount; index += 1) {
-        set.add(index)
+        if (set.append() !== index) {
+          return false
+        }
       }
 
       return (

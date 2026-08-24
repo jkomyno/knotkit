@@ -15,7 +15,7 @@
       "path": "packages/prng"
     },
     {
-      "path": "packages/set"
+      "path": "packages/snapshot-set"
     },
     {
       "path": "packages/trie"

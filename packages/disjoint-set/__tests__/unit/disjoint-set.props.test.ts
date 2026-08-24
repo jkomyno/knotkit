@@ -1,5 +1,13 @@
 import { fc, test } from '@fast-check/vitest'
-import { type DisjointSet, disjointSet, disjointSetSoA, deserialize, serialize } from 'src'
+import {
+  type DisjointSet,
+  type GrowableDisjointSet,
+  deserializeDisjointSet,
+  objectDisjointSet,
+  serializeDisjointSet,
+  soaDisjointSet,
+} from 'src'
+import { expectTypeOf } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
@@ -168,7 +176,7 @@ describe.each(factories)('%s', (_name, create) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const restored = deserialize(serialize(set), create)
+    const restored = deserializeDisjointSet(serializeDisjointSet(set), create)
 
     return (
       restored.size === set.size &&
@@ -183,10 +191,10 @@ describe.each(factories)('%s', (_name, create) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const serialized = serialize(set)
-    const restored = deserialize(serialized, create)
+    const serialized = serializeDisjointSet(set)
+    const restored = deserializeDisjointSet(serialized, create)
 
-    return JSON.stringify(serialize(restored)) === JSON.stringify(serialized)
+    return JSON.stringify(serializeDisjointSet(restored)) === JSON.stringify(serialized)
   })
 
   test.prop([elementsArb, requestsArb])(
@@ -195,7 +203,7 @@ describe.each(factories)('%s', (_name, create) => {
       const set = create(elements)
       applyUnions(set, resolveUnions(elements, requests))
 
-      const serialized = serialize(set)
+      const serialized = serializeDisjointSet(set)
       const captured = JSON.stringify(serialized)
 
       // Collapse the whole structure into one set, which changes every partition
@@ -212,7 +220,7 @@ describe.each(factories)('%s', (_name, create) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const restored = deserialize(throughJson(serialize(set)), create)
+    const restored = deserializeDisjointSet(throughJson(serializeDisjointSet(set)), create)
 
     return (
       restored.size === set.size &&
@@ -224,8 +232,8 @@ describe.each(factories)('%s', (_name, create) => {
 
 describe('cross-implementation equivalence', () => {
   test.prop([elementsArb, requestsArb])('produces the same partition and setCount', (elements, requests) => {
-    const objectSet = disjointSet(elements)
-    const soaSet = disjointSetSoA(elements)
+    const objectSet = objectDisjointSet(elements)
+    const soaSet = soaDisjointSet(elements)
 
     const merges = resolveUnions(elements, requests).every(
       ([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y) && objectSet.setCount === soaSet.setCount,
@@ -241,8 +249,8 @@ describe('cross-implementation equivalence', () => {
   })
 
   test.prop([elementsArb, requestsArb])('agrees when elements arrive after construction', (elements, requests) => {
-    const objectSet = disjointSet<number>()
-    const soaSet = disjointSetSoA<number>()
+    const objectSet = objectDisjointSet<number>()
+    const soaSet = soaDisjointSet<number>()
 
     for (const element of elements) {
       objectSet.add(element)
@@ -261,15 +269,15 @@ describe('cross-implementation equivalence', () => {
   test.prop([elementsArb, requestsArb])(
     'serializes either implementation with identical partition data',
     (elements, requests) => {
-      const objectSet = disjointSet(elements)
-      const soaSet = disjointSetSoA(elements)
+      const objectSet = objectDisjointSet(elements)
+      const soaSet = soaDisjointSet(elements)
       const unions = resolveUnions(elements, requests)
 
       applyUnions(objectSet, unions)
       applyUnions(soaSet, unions)
 
-      const objectSerialized = serialize(objectSet)
-      const soaSerialized = serialize(soaSet)
+      const objectSerialized = serializeDisjointSet(objectSet)
+      const soaSerialized = serializeDisjointSet(soaSet)
 
       return (
         objectSerialized.kind === 'object' &&
@@ -283,12 +291,12 @@ describe('cross-implementation equivalence', () => {
   test.prop([elementsArb, requestsArb])(
     'restores one serialized value into either implementation',
     (elements, requests) => {
-      const source = disjointSet(elements)
+      const source = objectDisjointSet(elements)
       applyUnions(source, resolveUnions(elements, requests))
 
-      const serialized = serialize(source)
-      const intoObject = deserialize(serialized, disjointSet)
-      const intoSoA = deserialize(serialized, disjointSetSoA)
+      const serialized = serializeDisjointSet(source)
+      const intoObject = deserializeDisjointSet(serialized, objectDisjointSet)
+      const intoSoA = deserializeDisjointSet(serialized, soaDisjointSet)
 
       return (
         intoObject.setCount === source.setCount &&
@@ -302,7 +310,7 @@ describe('cross-implementation equivalence', () => {
 })
 
 type Model = ReferenceDisjointSet<number>
-type Real = DisjointSet<number>
+type Real = GrowableDisjointSet<number>
 
 /**
  * Model commands run outside a test block, so they report failures by throwing
@@ -420,8 +428,8 @@ const elementsCommand = (): fc.Command<Model, Real> => ({
 const serializationCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const serialized = serialize(real)
-    const restored = deserialize(serialized)
+    const serialized = serializeDisjointSet(real)
+    const restored = deserializeDisjointSet(serialized)
 
     invariant(restored.size === real.size, `restored size ${restored.size} !== ${real.size}`)
     invariant(restored.setCount === real.setCount, `restored setCount ${restored.setCount} !== ${real.setCount}`)
@@ -434,7 +442,7 @@ const serializationCommand = (): fc.Command<Model, Real> => ({
       'the serialization round trip changed the partition',
     )
   },
-  toString: () => 'deserialize(serialize())',
+  toString: () => 'deserializeDisjointSet(serializeDisjointSet())',
 })
 
 const commandsArb = fc.commands<Model, Real>(
@@ -454,5 +462,20 @@ const commandsArb = fc.commands<Model, Real>(
 describe.each(factories)('%s command sequences', (_name, create) => {
   test.prop([commandsArb])('follow the reference model', (commands) => {
     fc.modelRun(() => ({ model: referenceDisjointSet<number>(), real: create<number>() }), commands)
+  })
+})
+
+describe('type surface', () => {
+  class Animal {
+    readonly name = 'animal'
+  }
+
+  class Dog extends Animal {
+    readonly breed = 'labrador'
+  }
+
+  it('rejects unsound widening of mutable element types', () => {
+    expectTypeOf<DisjointSet<Dog>>().not.toExtend<DisjointSet<Animal>>()
+    expectTypeOf<GrowableDisjointSet<Dog>>().not.toExtend<GrowableDisjointSet<Animal>>()
   })
 })

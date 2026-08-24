@@ -1,9 +1,11 @@
-import { assertElements } from '@knotkit/errors'
-import type { DisjointSet, DisjointSetFactory, DisjointSetKind } from './disjoint-set'
-import { disjointSet } from './disjoint-set'
-import { disjointSetSoA } from './disjoint-set-soa'
+import { assertElements, safeString } from '@knotkit/errors'
+import type { DisjointSet, DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from './disjoint-set'
+import { objectDisjointSet } from './disjoint-set'
+import { soaDisjointSet } from './disjoint-set-soa'
 import { DisjointSetParseError } from './errors'
 import { indexedDisjointSet } from './indexed-disjoint-set'
+
+const SERIALIZED_SCHEMA_VERSION = 1
 
 /**
  * A plain, inert description of a partition. It holds no behavior and no
@@ -14,11 +16,13 @@ import { indexedDisjointSet } from './indexed-disjoint-set'
  * `kind` identifies the storage layout to restore. The two arrays are parallel
  * and always have the same length. `labels[i]` is the group of `elements[i]`.
  * Labels are opaque. Two elements share a set when their labels are equal, and
- * nothing else about the value is meaningful. `serialize` emits dense labels
- * counting from 0, and `deserialize` accepts any numbers and groups them by
+ * nothing else about the value is meaningful. `serializeDisjointSet` emits dense labels
+ * counting from 0, and `deserializeDisjointSet` accepts any numbers and groups them by
  * equality.
  */
 export interface SerializedDisjointSet<T> {
+  /** Wire-schema version. */
+  readonly schemaVersion: 1
   /** The storage layout to restore when no factory override is supplied. */
   readonly kind: DisjointSetKind
   /** Every element, in the order it was added. */
@@ -28,11 +32,11 @@ export interface SerializedDisjointSet<T> {
 }
 
 /** Runtime decoding options for data whose element type is not yet known. */
-export interface DeserializeOptions<T> {
+export interface DeserializeDisjointSetOptions<T> {
   /** Prove the type of every decoded element. */
   readonly isElement: (value: unknown) => value is T
   /** Optional implementation override. */
-  readonly create?: DisjointSetFactory
+  readonly create?: GrowableDisjointSetFactory
 }
 
 /**
@@ -45,7 +49,7 @@ export interface DeserializeOptions<T> {
  * appearance, so two structures with the same partition and the same element
  * order serialize identically.
  */
-export function serialize<T>(set: DisjointSet<T>): SerializedDisjointSet<T> {
+export function serializeDisjointSet<T>(set: DisjointSet<T>): SerializedDisjointSet<T> {
   const elements = [...set.elements()]
   const labels: number[] = []
   const labelByRepresentative = new Map<T, number>()
@@ -62,17 +66,17 @@ export function serialize<T>(set: DisjointSet<T>): SerializedDisjointSet<T> {
     labels.push(label)
   }
 
-  return { kind: set.kind, elements, labels }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: set.kind, elements, labels }
 }
 
-function factoryForKind(kind: Exclude<DisjointSetKind, 'indexed'>): DisjointSetFactory {
+function factoryForKind(kind: Exclude<DisjointSetKind, 'indexed'>): GrowableDisjointSetFactory {
   switch (kind) {
     case 'object':
-      return disjointSet
+      return objectDisjointSet
     case 'soa':
-      return disjointSetSoA
+      return soaDisjointSet
     default:
-      throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${String(kind)}`)
+      throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${safeString(kind)}`)
   }
 }
 
@@ -83,8 +87,15 @@ function validateSerialized(value: unknown): asserts value is SerializedDisjoint
 
   const candidate = value as Record<string, unknown>
 
+  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
+    throw new DisjointSetParseError(
+      'UNSUPPORTED_SCHEMA_VERSION',
+      `Unsupported disjoint-set schema version: ${safeString(candidate.schemaVersion)}`,
+    )
+  }
+
   if (candidate.kind !== 'indexed' && candidate.kind !== 'object' && candidate.kind !== 'soa') {
-    throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${String(candidate.kind)}`)
+    throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${safeString(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.elements)) {
@@ -107,7 +118,10 @@ function validateIndexedElements(elements: readonly unknown[]): asserts elements
   }
 }
 
-function restore<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFactory): DisjointSet<T> {
+function restore<T>(
+  serialized: SerializedDisjointSet<T>,
+  create?: GrowableDisjointSetFactory,
+): DisjointSet<T> | GrowableDisjointSet<T> {
   const { kind, elements, labels } = serialized
 
   if (elements.length !== labels.length) {
@@ -124,7 +138,7 @@ function restore<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFa
   } else if (kind === 'indexed') {
     validateIndexedElements(elements)
     // Runtime validation establishes that T is number for an indexed payload.
-    set = indexedDisjointSet(elements.length) as DisjointSet<T>
+    set = indexedDisjointSet(elements.length) as unknown as DisjointSet<T>
   } else {
     set = factoryForKind(kind)(elements)
   }
@@ -152,8 +166,9 @@ function restore<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFa
  * alpha(n)) time.
  *
  * Elements are added in serialized order, then every element is merged with the
- * first element carrying its label. A round trip through `serialize` and
- * `deserialize` preserves `size`, `setCount`, element order, and connectivity.
+ * first element carrying its label. A round trip through
+ * `serializeDisjointSet` and `deserializeDisjointSet` preserves `size`,
+ * `setCount`, element order, and connectivity.
  * It does not preserve which member is the representative.
  *
  * Untyped input produces a `DisjointSet<unknown>`. Pass an element type guard to
@@ -168,13 +183,20 @@ function restore<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFa
  * `error.code`, one of {@link DisjointSetErrorCode}.
  * @throws {DisjointSetInvalidInputError} When an element occurs twice.
  */
-export function deserialize<T>(serialized: SerializedDisjointSet<T>, create?: DisjointSetFactory): DisjointSet<T>
-export function deserialize<T>(serialized: unknown, options: DeserializeOptions<T>): DisjointSet<T>
-export function deserialize(serialized: unknown): DisjointSet<unknown>
-export function deserialize<T>(
+export function deserializeDisjointSet<T>(
+  serialized: SerializedDisjointSet<T>,
+  create: GrowableDisjointSetFactory,
+): GrowableDisjointSet<T>
+export function deserializeDisjointSet<T>(serialized: SerializedDisjointSet<T>): DisjointSet<T>
+export function deserializeDisjointSet<T>(
   serialized: unknown,
-  createOrOptions?: DisjointSetFactory | DeserializeOptions<T>,
-): DisjointSet<T> | DisjointSet<unknown> {
+  options: DeserializeDisjointSetOptions<T>,
+): DisjointSet<T>
+export function deserializeDisjointSet(serialized: unknown): DisjointSet<unknown>
+export function deserializeDisjointSet<T>(
+  serialized: unknown,
+  createOrOptions?: GrowableDisjointSetFactory | DeserializeDisjointSetOptions<T>,
+): DisjointSet<T> | GrowableDisjointSet<T> | DisjointSet<unknown> {
   validateSerialized(serialized)
 
   if (typeof createOrOptions === 'object' && createOrOptions !== null) {
@@ -186,7 +208,15 @@ export function deserialize<T>(
         new DisjointSetParseError('INVALID_ELEMENT', `Serialized element at index ${invalidIndex} failed validation`),
     )
 
-    return restore({ kind: serialized.kind, elements, labels: serialized.labels }, createOrOptions.create)
+    return restore(
+      {
+        schemaVersion: SERIALIZED_SCHEMA_VERSION,
+        kind: serialized.kind,
+        elements,
+        labels: serialized.labels,
+      },
+      createOrOptions.create,
+    )
   }
 
   return restore(serialized, createOrOptions)

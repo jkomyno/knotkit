@@ -1,12 +1,13 @@
 {
   "private": false,
-  "name": "@knotkit/set",
+  "type": "module",
+  "name": "@knotkit/snapshot-set",
   "version": "0.1.0",
   "description": "A mutable set with readable snapshots, whose historical membership survives later mutation",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
-    "directory": "packages/set"
+    "directory": "packages/snapshot-set"
   },
   "author": {
     "name": "Alberto Schiabel",
@@ -20,25 +21,22 @@
     "README.md"
   ],
   "sideEffects": false,
-  "main": "./build/index.js",
-  "module": "./build/index.mjs",
-  "types": "./build/index.d.ts",
+  "types": "./build/index.d.mts",
   "exports": {
     ".": {
-      "import": {
-        "@knotkit/source": "./src/index.ts",
-        "types": "./build/index.d.mts",
-        "import": "./build/index.mjs",
-        "default": "./build/index.mjs"
-      },
-      "require": {
-        "@knotkit/source": "./src/index.ts",
-        "types": "./build/index.d.ts",
-        "require": "./build/index.js",
-        "default": "./build/index.js"
-      }
+      "@knotkit/source": "./src/index.ts",
+      "types": "./build/index.d.mts",
+      "import": "./build/index.mjs",
+      "default": "./build/index.mjs"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "dependencies": {
     "@knotkit/errors": "workspace:*"
@@ -47,7 +45,7 @@
     "clean": "rimraf build .turbo",
     "build": "tsdown",
     "build:watch": "tsdown --watch",
-    "check:exports": "attw --pack .",
+    "check:exports": "attw --pack . --profile esm-only",
     "typecheck": "pnpm typecheck:src && pnpm typecheck:test",
     "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
     "typecheck:test": "tsc --noEmit -p tsconfig.json",

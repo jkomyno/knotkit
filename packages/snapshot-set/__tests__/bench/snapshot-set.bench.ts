@@ -61,7 +61,7 @@ interface NaiveSnapshotSet<T> {
   readonly size: number
   has(value: T): boolean
   add(value: T): boolean
-  remove(value: T): boolean
+  delete(value: T): boolean
   values(): IterableIterator<T>
   snapshot(): number
   hasAt(id: number, value: T): boolean
@@ -102,7 +102,7 @@ function naiveSnapshotSet<T>(values?: Iterable<T>): NaiveSnapshotSet<T> {
       return true
     },
 
-    remove(value: T): boolean {
+    delete(value: T): boolean {
       return live.delete(value)
     },
 
@@ -153,7 +153,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // Toggle every value once (remove then re-add) with no `snapshot()` calls
+  // Toggle every value once (delete then re-add) with no `snapshot()` calls
   // interleaved. Isolates steady-state mutation cost from snapshot cost. The
   // timed body rebuilds the structure every iteration, so it costs
   // construction plus `2 * size` effective mutations.
@@ -164,7 +164,7 @@ for (const { size, options } of CONFIGS) {
         const structure = snapshotSet(elements)
 
         for (let index = 0; index < size; index += 1) {
-          structure.remove(index)
+          structure.delete(index)
           structure.add(index)
         }
 
@@ -179,7 +179,7 @@ for (const { size, options } of CONFIGS) {
         const structure = naiveSnapshotSet(elements)
 
         for (let index = 0; index < size; index += 1) {
-          structure.remove(index)
+          structure.delete(index)
           structure.add(index)
         }
 
@@ -205,7 +205,7 @@ for (const { size, options } of CONFIGS) {
         let lastSnapshot = 0
 
         for (let index = 0; index < size; index += 1) {
-          structure.remove(index)
+          structure.delete(index)
           opCount += 1
 
           if (opCount % snapshotInterval === 0) {
@@ -233,7 +233,7 @@ for (const { size, options } of CONFIGS) {
         let lastSnapshot = 0
 
         for (let index = 0; index < size; index += 1) {
-          structure.remove(index)
+          structure.delete(index)
           opCount += 1
 
           if (opCount % snapshotInterval === 0) {
@@ -254,7 +254,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // Number of full remove/re-add passes run over every value between the
+  // Number of full delete/re-add passes run over every value between the
   // oldest snapshot and the `hasAt`/`valuesAt` queries below. Each pass
   // appends two entries to a value's toggle history, so three passes leave a
   // history of seven entries (one from construction, six from churn) — enough
@@ -276,7 +276,7 @@ for (const { size, options } of CONFIGS) {
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {
-            structure.remove(index)
+            structure.delete(index)
             structure.add(index)
           }
         }
@@ -302,7 +302,7 @@ for (const { size, options } of CONFIGS) {
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {
-            structure.remove(index)
+            structure.delete(index)
             structure.add(index)
           }
         }
@@ -338,7 +338,7 @@ for (const { size, options } of CONFIGS) {
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {
-            structure.remove(index)
+            structure.delete(index)
             structure.add(index)
           }
         }
@@ -362,7 +362,7 @@ for (const { size, options } of CONFIGS) {
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {
-            structure.remove(index)
+            structure.delete(index)
             structure.add(index)
           }
         }

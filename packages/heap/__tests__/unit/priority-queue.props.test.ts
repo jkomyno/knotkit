@@ -23,13 +23,13 @@ import {
 
 /**
  * Key domain: small integers, narrow enough that duplicate keys occur in
- * practically every generated run (R13 allows them; R15 orders the queue by
- * key alone), wide enough that orderings vary.
+ * practically every generated run, while remaining wide enough that
+ * orderings vary.
  */
 const keyArb = fc.integer({ min: 0, max: 24 })
 
 /**
- * Value pool, per the plan: values must be unique within a run (R13), so
+ * Values must be unique within a run, so
  * commands draw from fixed index-derived strings `v0`..`v23` and a push only
  * runs when its value is not currently resident. Collisions between commands
  * are the point — they generate the duplicate-push rejections and the
@@ -38,6 +38,8 @@ const keyArb = fc.integer({ min: 0, max: 24 })
 const VALUE_POOL_SIZE = 24
 
 const valueArb = fc.integer({ min: 0, max: VALUE_POOL_SIZE - 1 }).map((index) => `v${index}`)
+
+const differenceOrder: Order<number> = (self, that) => self - that
 
 /** Pair form of a model drain, for multiset comparison against the real one. */
 function modelPairs(entries: readonly ReferenceEntry<number, string>[]): Array<readonly [number, string]> {
@@ -52,7 +54,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
    * A queue built from generated entries drains as the sorted oracle:
    * nondecreasing keys under the effective order and multiset-equivalent
    * `[key, value]` pairs — never exact sequence equality, because entries
-   * with comparator-equal keys extract in unspecified order (R13, R15). A
+   * with comparator-equal keys extract in unspecified order. A
    * full drain against a freshly built model is safe to compare per value:
    * no partial extraction happened, so no tie was ever broken.
    */
@@ -83,8 +85,8 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
    * A focused chain property: `updateKey` applied repeatedly to resident
    * values — better, worse, and comparator-equal keys all occur in the
    * domain — keeps `keyOf`, `size`, `has`, and the eventual drain identical
-   * to the model's. This densifies the command coverage for KTD6's
-   * direction-dispatched single-comparison path.
+   * to the model's. This exercises the direction-dispatched
+   * single-comparison path densely.
    */
   const updatesArb = fc.array(fc.tuple(fc.nat(), keyArb), { maxLength: 64 })
 
@@ -121,13 +123,63 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
   })
 })
 
+describe('magnitude-returning comparators', () => {
+  it.each([
+    [
+      'binary min',
+      () =>
+        minPriorityQueue(differenceOrder, [
+          [30, 'a'],
+          [1, 'b'],
+          [50, 'c'],
+          [20, 'd'],
+        ]),
+    ],
+    [
+      'binary max',
+      () =>
+        maxPriorityQueue(differenceOrder, [
+          [30, 'a'],
+          [1, 'b'],
+          [50, 'c'],
+          [20, 'd'],
+        ]),
+    ],
+    [
+      'k-ary min',
+      () =>
+        minKPriorityQueue(4, differenceOrder, [
+          [30, 'a'],
+          [1, 'b'],
+          [50, 'c'],
+          [20, 'd'],
+        ]),
+    ],
+    [
+      'k-ary max',
+      () =>
+        maxKPriorityQueue(4, differenceOrder, [
+          [30, 'a'],
+          [1, 'b'],
+          [50, 'c'],
+          [20, 'd'],
+        ]),
+    ],
+  ] as const)('orders a %s priority queue by comparator sign', (_name, make) => {
+    const queue = make()
+    const expected = queue.kind.endsWith('min') ? [1, 20, 30, 50] : [50, 30, 20, 1]
+
+    expect(drainEntries(queue).map(([key]) => key)).toEqual(expected)
+  })
+})
+
 /**
  * The command model is the reference queue itself. Commands mirror every
  * real extraction through `removeExact`, so the model stays per-value
  * identical to the real structure and `has`, `keyOf`, and duplicate
  * rejection compare exactly. Duplicate keys make extraction a tie between
- * *different values*, and tie order is contractually unspecified (R13,
- * R15) — which is why per-value lockstep is maintained by mirroring, never
+ * *different values*, and tie order is contractually unspecified — which is
+ * why per-value lockstep is maintained by mirroring, never
  * by letting the model break its own ties.
  */
 type Model = ReferencePriorityQueue<number, string>
@@ -182,18 +234,23 @@ const pushExistingCommand = (key: number, value: string): fc.Command<Model, Real
 const popCommand = (effective: Order<number>): fc.Command<Model, Real> => ({
   check: (model) => !model.isEmpty(),
   run: (model, real) => {
+    const expectedExtremeKey = model.peekEntry().key
     const [realKey, realValue] = real.popEntry()
 
-    // Mirror the exact value the real structure chose; under tied keys that
-    // choice is the real's alone. The model still validates both halves:
-    // `removeExact` throws unless the value was genuinely resident, and the
-    // removed entry's key must be order-equal to the extreme the model's
-    // sorted copy reports.
+    invariant(
+      effective(realKey, expectedExtremeKey) === 0,
+      `popEntry() key ${realKey} is not order-equal to the model's extreme key ${expectedExtremeKey}`,
+    )
+
+    // Mirror the exact value the real structure chose after proving its key
+    // is globally extreme. Under tied keys the value identity is deliberately
+    // unspecified, while `removeExact` still proves it was resident and
+    // carried the key the real queue returned.
     const removed = model.removeExact(realValue)
 
     invariant(
       effective(realKey, removed.key) === 0,
-      `popEntry() key ${realKey} is not order-equal to the model's ${removed.key}`,
+      `popEntry() key ${realKey} does not match resident value ${realValue}'s model key ${removed.key}`,
     )
     invariant(!real.has(realValue), `popEntry() left the extracted value ${realValue} resident`)
     syncSizes(real, model, 'popEntry()')
@@ -365,12 +422,12 @@ describe('type surface', () => {
     expectTypeOf(maxKPriorityQueue(4, numberOrder, [[1, 'a']])).toExtend<PriorityQueue<number, string>>()
   })
 
-  it('rejects unsound widening of each layout (KTD8)', () => {
+  it('rejects unsound widening of each layout', () => {
     expectTypeOf<BinaryPriorityQueue<string, Dog>>().not.toExtend<BinaryPriorityQueue<string, Animal>>()
     expectTypeOf<KPriorityQueue<string, Dog>>().not.toExtend<KPriorityQueue<string, Animal>>()
   })
 
-  it('rejects unsound widening through the PriorityQueue union (KTD8)', () => {
+  it('rejects unsound widening through the PriorityQueue union', () => {
     // The parameter-bearing members (`push`, `updateKey`, `keyOf`, `has`) are
     // declared in property syntax precisely so `strictFunctionTypes` keeps
     // their parameters contravariant and these rejections hold through the

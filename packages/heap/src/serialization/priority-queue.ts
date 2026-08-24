@@ -18,7 +18,14 @@ import {
   restoreBinaryPriorityQueue,
   restoreKPriorityQueue,
 } from '../priority-queue'
-import { asRecord, assertSerializedEntryInvariant, isSafeArity, requireArray, safeString } from './support'
+import {
+  SERIALIZED_SCHEMA_VERSION,
+  asRecord,
+  assertSerializedEntryInvariant,
+  isSafeArity,
+  requireArray,
+  safeString,
+} from './support'
 
 /**
  * A plain, inert snapshot of a binary priority queue: the internal entry
@@ -26,6 +33,8 @@ import { asRecord, assertSerializedEntryInvariant, isSafeArity, requireArray, sa
  * unique across the array; duplicate keys are as legal as on a live queue.
  */
 export interface SerializedBinaryPriorityQueue<K, V> {
+  /** Wire-schema version. */
+  readonly schemaVersion: 1
   /** The storage layout and extraction direction to restore. */
   readonly kind: BinaryPriorityQueueKind
   /** The internal entries as `[key, value]` tuples, in exact internal heap order. */
@@ -37,6 +46,8 @@ export interface SerializedBinaryPriorityQueue<K, V> {
  * `arity` to the binary shape.
  */
 export interface SerializedKPriorityQueue<K, V> {
+  /** Wire-schema version. */
+  readonly schemaVersion: 1
   /** The storage layout and extraction direction to restore. */
   readonly kind: KPriorityQueueKind
   /** Children per node, as the factory fixed it. */
@@ -115,14 +126,14 @@ export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): Serial
     const { nodes } = readInternalState<PQEntry<K, V>>(queue)
     const entries = nodes.map(({ key, value }) => [key, value] as const)
 
-    return { kind, entries }
+    return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, entries }
   }
 
   if (kind === 'pq-k-min' || kind === 'pq-k-max') {
     const { nodes } = readInternalState<PQEntry<K, V>>(queue)
     const entries = nodes.map(({ key, value }) => [key, value] as const)
 
-    return { kind, arity: queue.arity, entries }
+    return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, arity: queue.arity, entries }
   }
 
   throw new HeapInvalidInputError(
@@ -151,14 +162,14 @@ export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): Serial
  * with `options` — every key and value; guards run before the order is
  * ever invoked.
  *
- * @param payload - The serialized priority queue, statically typed or
- * decoded as `unknown`. `K` is inferred from `keyOrder`; without options,
- * `V` is `unknown`.
+ * @param payload - A statically typed serialized priority queue, or decoded
+ * `unknown` paired with runtime key and value validation.
  * @param keyOrder - The base key order the queue was constructed under.
  * @param options - Runtime decoding options for payloads whose key and
  * value types are not yet known.
  * @throws {HeapParseError} When the payload is malformed or fails
- * validation: not an object (`INVALID_SHAPE`), an unknown or cross-family
+ * validation: not an object (`INVALID_SHAPE`), a missing or unsupported
+ * schema version (`UNSUPPORTED_SCHEMA_VERSION`), an unknown or cross-family
  * `kind` (`UNKNOWN_KIND`), a missing or mistyped `entries` array
  * (`MISSING_ENTRIES`), an unsafe or missing k-ary `arity`
  * (`INVALID_ARITY`), an entry that is not a `[key, value]` pair
@@ -168,16 +179,15 @@ export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): Serial
  * (`HEAP_INVARIANT_VIOLATION`, naming the offending entry index).
  */
 export function deserializePriorityQueue<K, V>(
+  payload: SerializedPriorityQueue<K, V>,
+  keyOrder: Order<K>,
+): PriorityQueue<K, V>
+export function deserializePriorityQueue<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
   options: DeserializePriorityQueueOptions<K, V>,
 ): PriorityQueue<K, V>
-export function deserializePriorityQueue<K, V>(payload: unknown, keyOrder: Order<K>): PriorityQueue<K, V>
-export function deserializePriorityQueue<K, V>(
-  payload: unknown,
-  keyOrder: Order<K>,
-  options?: DeserializePriorityQueueOptions<K, V>,
-): PriorityQueue<K, V>
+export function deserializePriorityQueue(payload: unknown, keyOrder: Order<unknown>): PriorityQueue<unknown, unknown>
 export function deserializePriorityQueue<K, V>(
   payload: unknown,
   keyOrder: Order<K>,

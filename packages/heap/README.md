@@ -116,7 +116,7 @@ Values are unique by `SameValueZero` — the equality `Map` uses — so objects 
 
 | Export                    | Description                                                 |
 | ------------------------- | ----------------------------------------------------------- |
-| `Order<A>`                | `(self: A, that: A) => -1 \| 0 \| 1`, contravariant in `A`  |
+| `Order<A>`                | `(self: A, that: A) => number`, contravariant in `A`        |
 | `makeOrder(compare)`      | Wraps a comparison function; short-circuits `self === that` |
 | `reverseOrder(order)`     | Flips every nonzero result                                  |
 | `mapInputOrder(order, f)` | Compares `f` projections                                    |
@@ -124,6 +124,8 @@ Values are unique by `SameValueZero` — the equality `Map` uses — so objects 
 | `stringOrder`             | Lexicographic by UTF-16 code unit                           |
 
 `numberOrder` is **total**: `NaN` compares greater than every other number and equal only to itself, and `0` equals `-0`. The full chain reads `-Infinity < -0 = 0 < 1 < Infinity < NaN`, so `NaN` drains last from a min heap and first from a max heap. The language's `<`/`>` cannot give you this — they leave `NaN` incomparable, which makes any comparator built naively on them non-transitive and able to strand smaller elements behind a `NaN`.
+
+Any negative result orders `self` before `that`; any positive result orders it after `that`. Conventional comparators such as `(a, b) => a - b` work directly.
 
 **Custom-order obligations.** An `Order` you supply must be total, deterministic, pure, and non-throwing, and elements must not mutate order-relevant fields while resident in the structure. Violating either can leave the structure permanently inconsistent with no error signal — the heaps have no way to detect a comparator that changed its mind.
 
@@ -134,17 +136,17 @@ import { deserializeHeap, maxBinaryHeap, numberOrder, serializeHeap } from '@kno
 
 const heap = maxBinaryHeap(numberOrder, [3, 1, 2])
 const payload = serializeHeap(heap)
-// { kind: 'binary-max', nodes: [3, 1, 2] } — the exact internal layout
+// { schemaVersion: 1, kind: 'binary-max', nodes: [3, 1, 2] } — the exact internal layout
 
 const restored = deserializeHeap(payload, numberOrder)
 restored.kind // 'binary-max' — the direction lives in the payload, not the order
 ```
 
-Serialization is **comparator-blind by contract**: functions do not serialize, so a payload carries the layout — `kind`, `arity` for k-ary kinds, and the internal node or entry array in exact internal order — and restore re-supplies the **base order used at construction**. A max-kind payload restored with the plain order still extracts maximum-first. Round-trip fidelity holds when the re-supplied order is semantically equivalent to the original; a _different_ order that happens to satisfy the payload's heap invariant is accepted, and the restored structure then follows the order actually supplied. Comparator identity is the caller's responsibility in their envelope — this package cannot verify it.
+Serialization is **comparator-blind by contract**: functions do not serialize, so a payload carries `schemaVersion: 1`, the layout `kind`, `arity` for k-ary kinds, and the internal node or entry array in exact internal order. Restore re-supplies the **base order used at construction**. A max-kind payload restored with the plain order still extracts maximum-first. Round-trip fidelity holds when the re-supplied order is semantically equivalent to the original; a _different_ order that happens to satisfy the payload's heap invariant is accepted, and the restored structure then follows the order actually supplied. Comparator identity is the caller's responsibility in their envelope — this package cannot verify it.
 
 `deserializeHeap` and `deserializePriorityQueue` are separate functions, not overloads, because their comparators mean different things: an `Order<A>` over elements versus an `Order<K>` over keys. Both validate everything before adopting anything: object shape, the `kind` string (a priority-queue kind handed to `deserializeHeap` is `UNKNOWN_KIND`, and vice versa), arity safety, per-entry `[key, value]` pair shape, element/key/value guards when supplied, duplicate values, and the full heap invariant under the direction-adjusted supplied order. A corrupted payload cannot be silently reinterpreted — and the internal array is restored exactly, never reheapified, so a restored structure drains in the same sequence as the original.
 
-Data decoded from a runtime transport should start as `unknown`; without guards, the element type is the static claim carried by the order you supply. Pass guards to validate every decoded element (or key and value) and recover a narrower type:
+Data decoded from a runtime transport should start as `unknown`. A typed `SerializedHeap<A>` can be restored with its `Order<A>` directly; unknown data requires element guards before a narrower heap can be returned. The same rule applies to priority-queue keys and values:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
@@ -157,7 +159,7 @@ The serialized value is an intermediate representation, not a wire format. It su
 
 ## Errors
 
-Two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `HeapInvalidInputError` for misusing a live structure and `HeapParseError` for a rejected payload. Both carry a `code` and a `_tag` for discriminated matching.
+Two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `HeapInvalidInputError` for misusing a live structure and `HeapParseError` for a rejected payload. Each carries `packageName: '@knotkit/heap'`, a category `_tag`, and a `code` from its exact category union. `HeapErrorCode` combines both category unions.
 
 ```ts
 import { HeapInvalidInputError, minBinaryHeap, numberOrder } from '@knotkit/heap'
@@ -181,6 +183,7 @@ try {
 | `HeapInvalidInputError` | `VALUE_NOT_FOUND`                                   | `keyOf`/`updateKey` on an absent value                    |
 | `HeapInvalidInputError` | `FOREIGN_STRUCTURE`                                 | Serializing an object this package did not produce        |
 | `HeapParseError`        | `INVALID_SHAPE`                                     | Payload is not an object, or a PQ entry is not a pair     |
+| `HeapParseError`        | `UNSUPPORTED_SCHEMA_VERSION`                        | Payload does not use schema version 1                     |
 | `HeapParseError`        | `UNKNOWN_KIND`                                      | A `kind` string outside the family being decoded          |
 | `HeapParseError`        | `MISSING_NODES` / `MISSING_ENTRIES`                 | The data array is absent or not an array                  |
 | `HeapParseError`        | `INVALID_ARITY`                                     | A serialized k-ary arity that is unsafe or below 2        |
@@ -194,7 +197,7 @@ Every structure stores its nodes in one flat array. For a binary layout the chil
 
 Both sift directions use the **hole technique**. To sift a value up, the value is read once and held aside; each level that would swap moves the parent down with a single array write, and one final write settles the value. Swap-based movement costs three writes per level; the hole costs one per level plus the final write. Sift-down mirrors it: the winning child is promoted into the vacated slot with one write per level. For the priority queues, whose overlay must observe every move, each write also refreshes one `Map` entry — so the hole technique halves the overlay traffic a swap-based implementation pays.
 
-Each factory derives a direction once — min kinds fire when `order`/`keyOrder` returns `1`, max kinds when it returns `-1` — and every sift comparison calls `order`/`keyOrder` directly against that fixed direction, inlined in the kernel's loop body; no hot-path comparison pays a `reverseOrder` wrapper call, and none pays a `shouldSwap` predicate wrapper either. An earlier version routed every comparison through such a wrapper (kept deliberately, on the theory that `heap-js`'s reference pays an equal per-instance comparator cost); once measured directly against `heap-js` the wrapper's extra JS call turned out to be a real, non-negligible cost on top of that — roughly 10–15% of a construct-and-drain workload's wall-clock — so it was inlined away. The sift kernels themselves are specialized per shape (binary and k-ary, plain and indexed) with the index arithmetic written lexically in each kernel; an earlier single generic kernel parameterized by a driver object measured 3–4× slower against a class-based reference because the per-instance driver closures made the shared kernel's call sites megamorphic — the same monomorphic-vs-megamorphic gap that still applies against `heap-js`'s prototype-method dispatch, this package's current bench reference below.
+Each factory derives a direction once — min kinds fire on a positive `order`/`keyOrder` result, max kinds on a negative result — and every sift comparison calls `order`/`keyOrder` directly against that fixed direction, inlined in the kernel's loop body; no hot-path comparison pays a `reverseOrder` wrapper call, and none pays a `shouldSwap` predicate wrapper either. An earlier version routed every comparison through such a wrapper (kept deliberately, on the theory that `heap-js`'s reference pays an equal per-instance comparator cost); once measured directly against `heap-js` the wrapper's extra JS call turned out to be a real, non-negligible cost on top of that — roughly 10–15% of a construct-and-drain workload's wall-clock — so it was inlined away. The sift kernels themselves are specialized per shape (binary and k-ary, plain and indexed) with the index arithmetic written lexically in each kernel; an earlier single generic kernel parameterized by a driver object measured 3–4× slower against a class-based reference because the per-instance driver closures made the shared kernel's call sites megamorphic — the same monomorphic-vs-megamorphic gap that still applies against `heap-js`'s prototype-method dispatch, this package's current bench reference below.
 
 Priority queues store `{ key, value }` entries in the same array layout, compared by key, plus a `Set<V>` for membership and a lazily-created `Map<V, number>` overlay from value to live index for `keyOf` and `updateKey`. Bulk construction — initial entries and deserialization alike — checks values with the set and Floyd-heapifies without an index map. The first indexed lookup builds the map in O(n); afterwards, indexed operations retain O(1)-average lookups and updates. A construct-and-drain workload never activates the map, so popping does not perform positional `Map.set` writes.
 
@@ -221,9 +224,10 @@ Reading the table honestly: `heap-js` still wins on these construction and const
 
 - **`replaceRoot`/`pushPop` fused operations** for top-k workloads — add when a consumer needs them.
 - **`drain()` convenience iterator** — destructive-iteration semantics need their own design pass.
-- **Adapter for number-returning comparators** (`(a, b) => a - b`) via sign normalization — small ergonomic win, new public surface.
 - **Exported `lessThan`/`greaterThan`** order-derived predicates — internal and test-local for now.
 - **Subpath exports** — only with bundle-size evidence that `sideEffects: false` tree-shaking is insufficient.
 - **A changeset** — created when the package is first published, per this repository's after-publication rule.
 
 ## License
+
+`@knotkit/heap` is available under the [MIT License](./LICENSE).

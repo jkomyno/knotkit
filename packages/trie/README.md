@@ -4,7 +4,7 @@
 
 The structure is a trie keyed on segments, not characters — one level per token. That is the shape behind resolving tool slugs against a known catalog, file-path and package-name matching, locale and header fallbacks, and any lookup where the answer is the longest known prefix of the query. The naive alternative, a `Set` of joined keys plus a loop that re-joins ever-shorter prefixes until one hits, allocates O(m²) string bytes per query and hashes every candidate; the trie pays one `Map` operation per segment and stops at the first mismatch.
 
-The package ships two storage layouts behind one contract: `segmentedTrie`, with one node per segment, and `segmentedTrieCompressed`, which packs runs of non-branching segments into edge labels the way a radix tree packs character runs. Both are mutable, serialize through the same entry-list format, and pass the same property suites against a reference model.
+The package ships two storage layouts behind one contract: `segmentedTrie`, with one node per segment, and `segmentedTrieCompressed`, which packs runs of non-branching segments into edge labels the way a radix tree packs character runs. Both are mutable, serializeSegmentedTrie through the same entry-list format, and pass the same property suites against a reference model.
 
 ## Install
 
@@ -129,56 +129,56 @@ Speed varies by machine. Re-run `pnpm bench` on the hardware and runtime you dep
 
 ## Save and restore a trie
 
-`serialize` and `deserialize` live outside the structure and work with both layouts.
+`serializeSegmentedTrie` and `deserializeSegmentedTrie` live outside the structure and work with both layouts.
 
 ```ts
-import { deserialize, segmentedTrie, segmentedTrieCompressed, serialize } from '@knotkit/trie'
+import { deserializeSegmentedTrie, segmentedTrie, segmentedTrieCompressed, serializeSegmentedTrie } from '@knotkit/trie'
 
 const catalog = segmentedTrie([
   /* ... */
 ])
 
-const serialized = serialize(catalog)
-// { kind: 'segment', entries: [{ segments: ['google'], value: 0 }, ...] }
+const serialized = serializeSegmentedTrie(catalog)
+// { schemaVersion: 1, kind: 'segment', entries: [{ segments: ['google'], value: 0 }, ...] }
 
-const restored = deserialize(serialized)
+const restored = deserializeSegmentedTrie(serialized)
 // restored.kind === 'segment'
 
 // A factory override deliberately converts the storage layout.
-const asCompressed = deserialize(serialized, segmentedTrieCompressed)
+const asCompressed = deserializeSegmentedTrie(serialized, segmentedTrieCompressed)
 ```
 
-A serialized trie records its layout as `kind` and its contents as the entry list, in the iteration order `entries()` reports. `deserialize` dispatches on `kind`; passing a factory explicitly overrides it.
+A serialized trie records `schemaVersion: 1`, its layout as `kind`, and its contents as the entry list, in the iteration order `entries()` reports. `deserializeSegmentedTrie` dispatches on `kind`; passing a factory explicitly overrides it.
 
-The format is an entry list rather than a dump of the node tree, deliberately. Replaying entries rebuilds any layout from the same data — including layouts this package may add — so the wire format never couples to one storage shape, and it needs no post-restore hydration pass or versioned legacy fallback. The cost is that shared prefixes are written out once per key rather than once per branch, which compression in the encoding layer can recover if it ever matters.
+The format is an entry list rather than a dump of the node tree, deliberately. Replaying entries rebuilds any layout from the same data — including layouts this package may add — so the wire format never couples to one storage shape or needs a post-restore hydration pass. The cost is that shared prefixes are written out once per key rather than once per branch, which compression in the encoding layer can recover if it ever matters.
 
 The serialized value is a snapshot: later mutations cannot change it. A round trip preserves `size`, iteration order, every stored value, and every `longestPrefix` answer, and re-serializing a restored trie produces the identical value. The same entries in the same order serialize identically from either layout.
 
-The value type is preserved statically as `SerializedSegmentedTrie<V>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserialize` returns `SegmentedTrie<unknown>`. Pass a value type guard to validate every decoded value and recover a narrower type:
+The value type is preserved statically as `SerializedSegmentedTrie<V>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserializeSegmentedTrie` returns `SegmentedTrie<unknown>`. Pass a value type guard to validate every decoded value and recover a narrower type:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
-const restored = deserialize(decoded, { isValue: (value): value is number => typeof value === 'number' })
+const restored = deserializeSegmentedTrie(decoded, { isValue: (value): value is number => typeof value === 'number' })
 // SegmentedTrie<number>
 ```
 
-`deserialize` rejects malformed payloads with `SegmentedTrieParseError` and a machine-readable `code`: `INVALID_SHAPE`, `UNKNOWN_KIND`, `MISSING_ENTRIES`, `INVALID_ENTRY`, `INVALID_SEGMENT`, `INVALID_VALUE`, or `DUPLICATE_KEY`. Keys must be arrays of strings, and no key may repeat, because replaying a repeat would be a silent overwrite.
+`deserializeSegmentedTrie` rejects malformed payloads with `SegmentedTrieParseError` and a machine-readable `code`, including `UNSUPPORTED_SCHEMA_VERSION`, `INVALID_SHAPE`, `UNKNOWN_KIND`, `MISSING_ENTRIES`, `INVALID_ENTRY`, `INVALID_SEGMENT`, `INVALID_VALUE`, and `DUPLICATE_KEY`. Keys must be arrays of strings, and no key may repeat, because replaying a repeat would be a silent overwrite.
 
-| Function                           | Description                                            | Complexity |
-| ---------------------------------- | ------------------------------------------------------ | ---------- |
-| `serialize(trie)`                  | Captures the entries as a `SerializedSegmentedTrie<V>` | O(k)       |
-| `deserialize(serialized, create?)` | Rebuilds typed input, optionally using `create`        | O(k)       |
-| `deserialize(unknown, options?)`   | Validates decoded input and optionally narrows values  | O(k)       |
+| Function                                        | Description                                            | Complexity |
+| ----------------------------------------------- | ------------------------------------------------------ | ---------- |
+| `serializeSegmentedTrie(trie)`                  | Captures the entries as a `SerializedSegmentedTrie<V>` | O(k)       |
+| `deserializeSegmentedTrie(serialized, create?)` | Rebuilds typed input, optionally using `create`        | O(k)       |
+| `deserializeSegmentedTrie(unknown, options?)`   | Validates decoded input and optionally narrows values  | O(k)       |
 
 ## Errors
 
-`@knotkit/trie` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SegmentedTrieInvalidInputError` for a caller misusing the live API (a key that is not an array of strings) and `SegmentedTrieParseError` for `deserialize` rejecting a malformed payload. Both carry a `code` from `SegmentedTrieErrorCode` and a `_tag` for discriminated matching, so they survive serialization, realms, and duplicate bundle copies the way `instanceof` does not.
+`@knotkit/trie` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SegmentedTrieInvalidInputError` for a caller misusing the live API and `SegmentedTrieParseError` for `deserializeSegmentedTrie` rejecting a malformed payload. Each carries `packageName: '@knotkit/trie'`, a category `_tag`, and a `code` from its exact category union. `SegmentedTrieErrorCode` combines both category unions.
 
-```ts
+```js
 import { SegmentedTrieInvalidInputError, segmentedTrie } from '@knotkit/trie'
 
 try {
-  segmentedTrie<number>().set(42, 1)
+  segmentedTrie().set(42, 1)
 } catch (error) {
   if (error instanceof SegmentedTrieInvalidInputError) {
     error.code // 'INVALID_KEY'

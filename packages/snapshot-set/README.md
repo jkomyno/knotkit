@@ -1,40 +1,40 @@
-# `@knotkit/set`
+# `@knotkit/snapshot-set`
 
-`@knotkit/set` is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure. Take a snapshot, keep mutating, and every `hasAt`/`valuesAt` query against that snapshot's id keeps answering exactly as it did the moment `snapshot()` returned.
+`@knotkit/snapshot-set` is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure. Take a snapshot, keep mutating, and every `hasAt`/`valuesAt` query against that snapshot's id keeps answering exactly as it did the moment `snapshot()` returned.
 
 That shape — "was this value present at that moment?" — sits under MVCC reads, undo stacks, time-travel debugging, and any audit trail over membership. The source problem is [Implement a Set with Readable Snapshots](https://prachub.com/interview-questions/implement-a-set-with-readable-snapshots).
 
-The naive answer is to copy the whole set on every snapshot. That makes `snapshot()` cost O(n) and memory grow as snapshots times size, which collapses on the workload that motivates the structure: many mutations, few snapshot reads. `@knotkit/set` instead stores one toggle-version history per value. Snapshots copy nothing; `snapshot()` is O(1).
+The naive answer is to copy the whole set on every snapshot. That makes `snapshot()` cost O(n) and memory grow as snapshots times size, which collapses on the workload that motivates the structure: many mutations, few snapshot reads. `@knotkit/snapshot-set` instead stores one toggle-version history per value. Snapshots copy nothing; `snapshot()` is O(1).
 
 ## Install
 
 ```bash
-pnpm add @knotkit/set
+pnpm add @knotkit/snapshot-set
 ```
 
 ## Use
 
 ```ts
-import { snapshotSet } from '@knotkit/set'
+import { snapshotSet } from '@knotkit/snapshot-set'
 
 const set = snapshotSet(['a'])
 
 const s1 = set.snapshot()
-set.remove('a')
+set.delete('a')
 
 set.has('a') // false
-set.hasAt(s1, 'a') // true — the snapshot is unaffected by the later remove
+set.hasAt(s1, 'a') // true — the snapshot is unaffected by the later delete
 ```
 
-`add` and `remove` are no-ops when they would not change membership, and both report whether they changed anything:
+`add` and `delete` are no-ops when they would not change membership, and both report whether they changed anything:
 
 ```ts
 set.add('a') // true, 'a' was not present
 set.add('a') // false, already present
-set.remove('z') // false, 'z' was never present
+set.delete('z') // false, 'z' was never present
 ```
 
-`values()` and `valuesAt(id)` iterate in first-registration order — the order a value was first added, not the order `Set` would give after a remove-then-re-add:
+`values()` and `valuesAt(id)` iterate in first-registration order — the order a value was first added, not the order `Set` would give after a delete-then-re-add:
 
 ```ts
 const s = snapshotSet<string>()
@@ -42,18 +42,18 @@ const s = snapshotSet<string>()
 s.add('a')
 s.add('b')
 s.add('c')
-s.remove('b')
+s.delete('b')
 s.add('b')
 ;[...s.values()] // ['a', 'b', 'c'] — 'b' keeps its original position
 ```
 
-A plain `Set` would yield `['a', 'c', 'b']` here, since re-adding a removed value moves it to the end. `@knotkit/set` deliberately diverges: a snapshot's iteration order must never change after it is taken, and letting a later `add` reorder history would violate that.
+A plain `Set` would yield `['a', 'c', 'b']` here, since re-adding a removed value moves it to the end. `@knotkit/snapshot-set` deliberately diverges: a snapshot's iteration order must never change after it is taken, and letting a later `add` reorder history would violate that.
 
 Values are compared the way `Map` and `Set` compare keys, with `SameValueZero`: objects match by reference, `NaN` matches itself, and `0` matches `-0`.
 
 ## API
 
-`snapshotSet<T>(values?)` returns a `SnapshotSet<T>`, optionally pre-populated from an iterable in iteration order. A duplicate in the iterable is a silent no-op, matching `add`'s no-op-on-present rule — unlike `@knotkit/disjoint-set`'s `disjointSet`, which throws on a duplicate.
+`snapshotSet<T>(values?)` returns a `SnapshotSet<T>`, optionally pre-populated from an iterable in iteration order. A duplicate in the iterable is a silent no-op, matching `add`'s no-op-on-present rule — unlike the growable `@knotkit/disjoint-set` factories, which reject duplicates.
 
 | Member             | Description                                                           | Complexity                |
 | ------------------ | --------------------------------------------------------------------- | ------------------------- |
@@ -61,7 +61,7 @@ Values are compared the way `Map` and `Set` compare keys, with `SameValueZero`: 
 | `size`             | Number of values currently present                                    | O(1)                      |
 | `has(value)`       | Whether the value is currently present                                | O(1) average              |
 | `add(value)`       | Inserts a value. Returns `true` when it was not already present       | O(1) amortized            |
-| `remove(value)`    | Deletes a value. Returns `true` when it was present                   | O(1) average              |
+| `delete(value)`    | Deletes a value. Returns `true` when it was present                   | O(1) average              |
 | `values()`         | Iterates present values in first-registration order                   | O(1) per step, O(n) total |
 | `snapshot()`       | Mints a strictly increasing id denoting the current state             | O(1)                      |
 | `hasAt(id, value)` | Whether the value was present at that snapshot                        | O(log h)                  |
@@ -82,49 +82,49 @@ All operations mutate in place. Do not share one instance across threads.
 ## Save and restore
 
 ```ts
-import { deserialize, serialize, snapshotSet } from '@knotkit/set'
+import { deserializeSnapshotSet, serializeSnapshotSet, snapshotSet } from '@knotkit/snapshot-set'
 
 const set = snapshotSet(['a', 'b'])
 const s1 = set.snapshot()
-set.remove('a')
+set.delete('a')
 
-const serialized = serialize(set)
-// { kind: 'version-chain', values: ['a', 'b'], history: [[1], [2]], snapshots: [2], version: 3 }
+const serialized = serializeSnapshotSet(set)
+// { schemaVersion: 1, kind: 'version-chain', values: ['a', 'b'], history: [[1, 4], [2]], snapshots: [3], version: 4 }
 
-const restored = deserialize(serialized)
+const restored = deserializeSnapshotSet(serialized)
 restored.hasAt(s1, 'a') // true — the id survives the round trip
 ```
 
-A serialized value captures every registered value (including currently absent ones, since a value's history alone determines its presence at any version), each value's toggle-version history, every minted snapshot id, and the current version counter. A round trip preserves `kind`, `size`, `values()` order, and every `hasAt`/`valuesAt` answer for every id minted before serialization — including ids the caller is still holding.
+A serialized value starts with `schemaVersion: 1` and captures every registered value (including currently absent ones, since a value's history alone determines its presence at any version), each value's toggle-version history, every minted snapshot id, and the current version counter. A round trip preserves `kind`, `size`, `values()` order, and every `hasAt`/`valuesAt` answer for every id minted before serialization — including ids the caller is still holding.
 
 The serialized value is an intermediate representation, not a wire format. It survives `JSON.stringify` when the values themselves do; encoding it further is the caller's decision.
 
-The value type is preserved statically as `SerializedSnapshotSet<T>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserialize` returns `SnapshotSet<unknown>`. Pass a value type guard to validate every value and recover a narrower type:
+The value type is preserved statically as `SerializedSnapshotSet<T>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserializeSnapshotSet` returns `SnapshotSet<unknown>`. Pass a value type guard to validate every value and recover a narrower type:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
-const restoredStrings = deserialize(decoded, {
-  isElement: (value): value is string => typeof value === 'string',
+const restoredStrings = deserializeSnapshotSet(decoded, {
+  isValue: (value): value is string => typeof value === 'string',
 })
 // SnapshotSet<string>
 ```
 
-`deserialize` rejects a malformed payload with a `SnapshotSetParseError` naming the specific cause: a non-object payload, an unknown `kind`, a `values`/`history` length mismatch, a history entry that is not strictly increasing, a history or snapshot entry above `version`, or a duplicate value.
+`deserializeSnapshotSet` rejects a malformed payload with a `SnapshotSetParseError` naming the specific cause: a missing or unsupported schema version, a non-object payload, an unknown `kind`, a `values`/`history` length mismatch, a history entry that is not strictly increasing, a history or snapshot entry above `version`, or a duplicate value.
 
-| Function                         | Description                                                   | Complexity |
-| -------------------------------- | ------------------------------------------------------------- | ---------- |
-| `serialize(set)`                 | Captures the structure as a `SerializedSnapshotSet<T>`        | O(k + m)   |
-| `deserialize(serialized)`        | Rebuilds typed input                                          | O(k + m)   |
-| `deserialize(unknown, options?)` | Validates decoded input and optionally narrows the value type | O(k + m)   |
+| Function                                    | Description                                                   | Complexity |
+| ------------------------------------------- | ------------------------------------------------------------- | ---------- |
+| `serializeSnapshotSet(set)`                 | Captures the structure as a `SerializedSnapshotSet<T>`        | O(k + m)   |
+| `deserializeSnapshotSet(serialized)`        | Rebuilds typed input                                          | O(k + m)   |
+| `deserializeSnapshotSet(unknown, options?)` | Validates decoded input and optionally narrows the value type | O(k + m)   |
 
 `k` is the number of registered values and `m` is the total number of effective mutations recorded across their histories.
 
 ## Errors
 
-`@knotkit/set` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SnapshotSetInvalidInputError` for a caller misusing the live API (a snapshot id `snapshot()` never minted) and `SnapshotSetParseError` for `deserialize` rejecting a malformed payload. Both carry a `code` from `SetErrorCode` and a `_tag` for discriminated matching.
+`@knotkit/snapshot-set` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SnapshotSetInvalidInputError` for a caller misusing the live API and `SnapshotSetParseError` for `deserializeSnapshotSet` rejecting a malformed payload. Each carries `packageName: '@knotkit/snapshot-set'`, a category `_tag`, and a `code` from its exact category union. `SnapshotSetErrorCode` combines both category unions.
 
 ```ts
-import { SnapshotSetInvalidInputError, snapshotSet } from '@knotkit/set'
+import { SnapshotSetInvalidInputError, snapshotSet } from '@knotkit/snapshot-set'
 
 const set = snapshotSet(['a'])
 
@@ -137,15 +137,15 @@ try {
 }
 ```
 
-**Serialization is faithful, not canonical.** Two structures with identical observable behavior can serialize differently if they took different mutation paths — an `add` followed by a `remove` of the same value between two snapshots leaves two toggle entries behind that a canonicalized form would collapse away. Canonicalizing would mean renumbering versions, which would invalidate ids a caller already holds. This is the opposite trade from `@knotkit/disjoint-set`, whose serialization _is_ canonical: that package exposes no ids, so nothing constrains it to preserve a numbering scheme, and two structures with the same partition always serialize identically.
+**Serialization is faithful, not canonical.** Two structures with identical observable behavior can serialize differently if they took different mutation paths — an `add` followed by a `delete` of the same value between two snapshots leaves two toggle entries behind that a canonicalized form would collapse away. Canonicalizing would mean renumbering versions, which would invalidate ids a caller already holds. This is the opposite trade from `@knotkit/disjoint-set`, whose serialization _is_ canonical: that package exposes no ids, so nothing constrains it to preserve a numbering scheme, and two structures with the same partition always serialize identically.
 
 ## How it works
 
-Each value gets a list of the versions at which it effectively toggled — the moments an `add` found it absent or a `remove` found it present. A no-op `add` or `remove` appends nothing, so a value's effective mutations strictly alternate insert, delete, insert. That means presence at any version is just parity: a value is present at version `t` exactly when the count of its toggle entries at or below `t` is odd.
+Each value gets a list of the versions at which it effectively toggled — the moments an `add` found it absent or a `delete` found it present. A no-op `add` or `delete` appends nothing, so a value's effective mutations strictly alternate insert, delete, insert. That means presence at any version is just parity: a value is present at version `t` exactly when the count of its toggle entries at or below `t` is odd.
 
-`snapshot()` shares the same counter that `add`/`remove` bump. Minting an id is one increment and one `Set` insert — nothing is copied, and memory grows with the number of effective mutations, not with the number of snapshots taken.
+`snapshot()` shares the same counter that `add`/`delete` bump. Minting an id is one increment and one `Set` insert — nothing is copied, and memory grows with the number of effective mutations, not with the number of snapshots taken.
 
-Worked example: `add('a')`, `add('b')`, `snapshot()`, `remove('a')`, `snapshot()`, `add('a')`, `add('c')`, `snapshot()`.
+Worked example: `add('a')`, `add('b')`, `snapshot()`, `delete('a')`, `snapshot()`, `add('a')`, `add('c')`, `snapshot()`.
 
 ```text
 version:  1     2     3     4     5     6     7     8
@@ -175,7 +175,7 @@ Values are registered in first-registration order and keep their registry index 
 
 The source problem asks for a comparison against full-copy and copy-on-write strategies. `n` is the current size, `s` the number of snapshots, `m` the number of effective mutations, `h` the toggle count for one value, `k` the number of values ever registered, and `r` the number registered at or before the queried snapshot.
 
-| Strategy                               | `snapshot()` | `add` / `remove` | `hasAt`    | `valuesAt`    | Retained memory |
+| Strategy                               | `snapshot()` | `add` / `delete` | `hasAt`    | `valuesAt`    | Retained memory |
 | -------------------------------------- | ------------ | ---------------- | ---------- | ------------- | --------------- |
 | Full copy                              | O(n)         | O(1)             | O(1)       | O(n)          | O(s \* n)       |
 | Copy-on-write trie (HAMT)              | O(1)         | O(log32 n)       | O(log32 n) | O(n)          | O(m \* log32 n) |
@@ -185,7 +185,7 @@ Version chains win on mutation and snapshot cost and lose on `valuesAt`, which w
 
 ## Performance
 
-Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/set bench`. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine; re-run the benchmark on the hardware you deploy to.
+Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/snapshot-set bench`. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine; re-run the benchmark on the hardware you deploy to.
 
 The naive baseline is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set` — the full-copy strategy from the table above.
 
@@ -213,4 +213,4 @@ The source problem calls the current-state and historical membership predicates 
 
 ## License
 
-`@knotkit/set` is available under the [MIT License](./LICENSE).
+`@knotkit/snapshot-set` is available under the [MIT License](./LICENSE).

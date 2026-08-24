@@ -15,6 +15,7 @@ Model the manifest and configuration on an existing package such as `packages/pr
 - keep source in `src/`, unit tests in `__tests__/unit`, integration tests in `__tests__/integration`, and benchmarks in `__tests__/bench`.
 - extend the shared TypeScript configuration and register itself in the root project references.
 - expose its public API through package exports, including the `@knotkit/source` condition used by workspace tests.
+- ship ESM only, target ES2023, declare Node.js 24 support, and set public npm access in its manifest.
 - define the build, typecheck, test, and export-check scripts its siblings define.
 - carry its own copy of the root LICENSE, listed in `files`, so the npm tarball includes it.
 - include a changeset for consumer-visible changes once the package is published on npm, and not before.
@@ -34,14 +35,14 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 
 ## Errors
 
-- Every throwing `src/` module uses package-scoped subclasses of `@knotkit/errors`: a closed, exported `*_ERROR_CODES` list, a derived `<Name>ErrorCode` union, and `<Name>InvalidInputError` / `<Name>ParseError` classes. See `packages/heap/src/errors.ts` for the shape.
+- Every throwing `src/` module uses package-scoped subclasses of `@knotkit/errors`: closed code lists and unions per category, a combined `*_ERROR_CODES` list and `<Name>ErrorCode` union, and a stable `packageName`. See `packages/heap/src/errors.ts` for the shape.
 - Never throw bare `Error`, `RangeError`, or `TypeError` from `src/`. If a throw would guard a state the invariants already exclude, restructure the code so the state cannot occur — replace a fallible lookup with a precomputed array, or seed an accumulator instead of using an `undefined` sentinel.
 - Keep each validation rule in one module per package. A bound, constant, or message that two call sites need belongs in a shared internal assertion, not in two copies that can drift.
 - Let errors surface from the package that owns the check; wrappers do not re-validate what a dependency already rejects.
 
 ## Testing
 
-- Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ _tag, code }))`, plus one test per package that the concrete class is exported.
+- Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ packageName, _tag, code }))`, plus one test per package that the concrete class is exported.
 - Property-test with `fast-check` and `@fast-check/vitest`; use seeded randomness so failures replay.
 - Compare randomized or injected variants against an independent oracle that shares no machinery with them.
 - Read `.agents/skills/testing/SKILL.md` before adding or changing tests.
@@ -60,4 +61,6 @@ pnpm lint:ci
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm check:exports
+pnpm check:packed
 ```

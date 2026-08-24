@@ -36,12 +36,12 @@ import type { Order } from './order'
 import {
   type Direction,
   assertArity,
-  buildBinaryHeapEntriesDirect as floydBuildBinaryEntriesDirect,
-  buildKHeapEntriesDirect as floydBuildKHeapEntriesDirect,
-  siftDownIndexedBinaryDirect,
-  siftDownIndexedKDirect,
-  siftUpIndexedBinaryDirect,
-  siftUpIndexedKDirect,
+  buildBinaryHeapEntries as floydBuildBinaryEntries,
+  buildKHeapEntries as floydBuildKHeapEntries,
+  siftDownIndexedBinary,
+  siftDownIndexedK,
+  siftUpIndexedBinary,
+  siftUpIndexedK,
 } from './internal/heap-kernel'
 
 /**
@@ -239,9 +239,9 @@ function indexValues<K, V>(nodes: readonly PQEntry<K, V>[]): Map<V, number> {
  * call layer, not the per-level indirection the pre-specialization driver
  * paid.
  */
-type IndexedSiftDirect<K, V> = (
+type IndexedSift<K, V> = (
   nodes: PQEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   valueToIndex: Map<V, number> | undefined,
   index: number,
@@ -255,14 +255,10 @@ function createPqMethods<K, V>(
   valueToIndex: Map<V, number> | undefined,
   k: number | undefined,
 ): Omit<PriorityQueueSurface<K, V>, 'size'> {
-  const siftUpIndexed: IndexedSiftDirect<K, V> =
-    k === undefined
-      ? siftUpIndexedBinaryDirect<K, V>
-      : (ns, ko, dir, map, i) => siftUpIndexedKDirect(ns, ko, dir, map, k, i)
-  const siftDownIndexed: IndexedSiftDirect<K, V> =
-    k === undefined
-      ? siftDownIndexedBinaryDirect<K, V>
-      : (ns, ko, dir, map, i) => siftDownIndexedKDirect(ns, ko, dir, map, k, i)
+  const siftUpIndexed: IndexedSift<K, V> =
+    k === undefined ? siftUpIndexedBinary<K, V> : (ns, ko, dir, map, i) => siftUpIndexedK(ns, ko, dir, map, k, i)
+  const siftDownIndexed: IndexedSift<K, V> =
+    k === undefined ? siftDownIndexedBinary<K, V> : (ns, ko, dir, map, i) => siftDownIndexedK(ns, ko, dir, map, k, i)
 
   function peekEntryOf(): PQEntry<K, V> {
     if (nodes.length === 0) {
@@ -339,17 +335,17 @@ function createPqMethods<K, V>(
     nodes[index] = { key, value }
     valueToIndex.set(value, index)
 
-    // One comparison decides everything. `keyOrder(oldKey, newKey) ===
-    // direction` means the old key must move below the new one, so the new
+    // One comparison decides everything. A result whose sign matches
+    // `direction` means the old key must move below the new one, so the new
     // key improved and the entry can only need to climb; the opposite sign
     // means it worsened and can only need to sink; `0` means the keys compare
     // equal, the replacement entry already sits exactly where the old one
     // was valid, and nothing moves. O(1).
     const comparison = keyOrder(previous.key, key)
 
-    if (comparison === direction) {
+    if (comparison * direction > 0) {
       siftUpIndexed(nodes, keyOrder, direction, valueToIndex, index)
-    } else if (comparison === -direction) {
+    } else if (comparison * direction < 0) {
       siftDownIndexed(nodes, keyOrder, direction, valueToIndex, index)
     }
   }
@@ -508,7 +504,7 @@ function createBinaryPriorityQueue<K, V>(
   const direction: Direction = kind === 'pq-binary-min' ? 1 : -1
 
   // Index-lazy construction: Floyd runs without a positional overlay.
-  floydBuildBinaryEntriesDirect(nodes, keyOrder, direction)
+  floydBuildBinaryEntries(nodes, keyOrder, direction)
 
   return buildBinaryPriorityQueue(kind, keyOrder, direction, values, undefined, { nodes })
 }
@@ -538,7 +534,7 @@ function createKPriorityQueue<K, V>(
   const { nodes, values } = fillEntries(entries)
   const direction: Direction = kind === 'pq-k-min' ? 1 : -1
 
-  floydBuildKHeapEntriesDirect(nodes, keyOrder, direction, k)
+  floydBuildKHeapEntries(nodes, keyOrder, direction, k)
 
   return buildKPriorityQueue(kind, k, keyOrder, direction, values, undefined, { nodes })
 }

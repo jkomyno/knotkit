@@ -1,7 +1,13 @@
 export type { BinaryHeap, BinaryHeapKind } from './binary-heap'
 export { maxBinaryHeap, minBinaryHeap } from './binary-heap'
-export type { HeapErrorCode } from './errors'
-export { HEAP_ERROR_CODES, HeapInvalidInputError, HeapParseError } from './errors'
+export type { HeapErrorCode, HeapInvalidInputErrorCode, HeapParseErrorCode } from './errors'
+export {
+  HEAP_ERROR_CODES,
+  HEAP_INVALID_INPUT_ERROR_CODES,
+  HEAP_PARSE_ERROR_CODES,
+  HeapInvalidInputError,
+  HeapParseError,
+} from './errors'
 export type { Heap, KHeap, KHeapKind } from './k-heap'
 export { maxKHeap, minKHeap } from './k-heap'
 export type { Order } from './order'

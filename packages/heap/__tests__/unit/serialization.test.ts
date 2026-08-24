@@ -22,11 +22,31 @@ import {
   serializePriorityQueue,
   stringOrder,
 } from 'src'
+import { expectTypeOf } from 'vitest'
 import { captureError, throughJson } from './helpers/harness'
 
 const isNumber = (value: unknown): value is number => typeof value === 'number'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
+
+const numberHeapOptions = { isElement: isNumber }
+
+const numberStringPriorityQueueOptions = { isKey: isNumber, isValue: isString }
+
+const decodeNumberHeap = (payload: unknown): Heap<number> => deserializeHeap(payload, numberOrder, numberHeapOptions)
+
+const decodeNumberStringPriorityQueue = (payload: unknown): PriorityQueue<number, string> =>
+  deserializePriorityQueue(payload, numberOrder, numberStringPriorityQueueOptions)
+
+const decodeHeapUnsafely = (payload: unknown): void => {
+  // @ts-expect-error A number-only order cannot validate unknown heap elements.
+  deserializeHeap(payload, numberOrder)
+}
+
+const decodePriorityQueueUnsafely = (payload: unknown): void => {
+  // @ts-expect-error A number-only order cannot validate unknown priority-queue keys.
+  deserializePriorityQueue(payload, numberOrder)
+}
 
 /** A total order on `number | undefined` that sorts `undefined` last — `undefined` is a legitimate element. */
 const undefinedLast: Order<number | undefined> = makeOrder((self, that) => {
@@ -72,6 +92,7 @@ function expectParseError(fn: () => void, code: string, pattern: RegExp): void {
   const error = captureError(fn)
 
   expect(error).toBeInstanceOf(HeapParseError)
+  expect((error as HeapParseError).packageName).toBe('@knotkit/heap')
   expect((error as HeapParseError).code).toBe(code)
   expect((error as HeapParseError).message).toMatch(pattern)
 }
@@ -81,6 +102,7 @@ function expectInvalidInput(fn: () => void, code: string): void {
   const error = captureError(fn)
 
   expect(error).toBeInstanceOf(HeapInvalidInputError)
+  expect((error as HeapInvalidInputError).packageName).toBe('@knotkit/heap')
   expect((error as HeapInvalidInputError).code).toBe(code)
 }
 
@@ -191,13 +213,13 @@ describe('round trip', () => {
 
 describe('serialize rejects foreign structures', () => {
   it('throws FOREIGN_STRUCTURE from serializeHeap for an object without the state bridge', () => {
-    const impostor = { kind: 'binary-min', size: 3, isEmpty: () => false }
+    const impostor = { schemaVersion: 1, kind: 'binary-min', size: 3, isEmpty: () => false }
 
     expectInvalidInput(() => serializeHeap(impostor as unknown as Heap<number>), 'FOREIGN_STRUCTURE')
   })
 
   it('throws FOREIGN_STRUCTURE from serializePriorityQueue for an object without the state bridge', () => {
-    const impostor = { kind: 'pq-binary-min', size: 3, isEmpty: () => false }
+    const impostor = { schemaVersion: 1, kind: 'pq-binary-min', size: 3, isEmpty: () => false }
 
     expectInvalidInput(
       () => serializePriorityQueue(impostor as unknown as PriorityQueue<number, string>),
@@ -228,16 +250,26 @@ describe('serialize rejects foreign structures', () => {
 })
 
 describe('deserializeHeap validation', () => {
+  it('rejects missing and unsupported schema versions', () => {
+    for (const schemaVersion of [undefined, 0, 2, '1']) {
+      expectParseError(
+        () => decodeNumberHeap({ schemaVersion, kind: 'binary-min', nodes: [] }),
+        'UNSUPPORTED_SCHEMA_VERSION',
+        /schema version/,
+      )
+    }
+  })
+
   it('rejects a non-object payload with INVALID_SHAPE', () => {
     for (const payload of ['x', 42, null, true]) {
-      expectParseError(() => deserializeHeap(payload, numberOrder), 'INVALID_SHAPE', /must be an object/)
+      expectParseError(() => decodeNumberHeap(payload), 'INVALID_SHAPE', /must be an object/)
     }
   })
 
   it('rejects an unknown kind, naming it', () => {
     for (const kind of ['bin-min', 'pq-min', '', 'binary', 'k-min-max']) {
       expectParseError(
-        () => deserializeHeap({ kind, nodes: [] }, numberOrder),
+        () => decodeNumberHeap({ schemaVersion: 1, kind, nodes: [] }),
         'UNKNOWN_KIND',
         new RegExp(`Unknown heap kind: ${kind}`),
       )
@@ -246,41 +278,45 @@ describe('deserializeHeap validation', () => {
 
   it('rejects a priority-queue kind inside deserializeHeap, and a heap kind inside deserializePriorityQueue', () => {
     expectParseError(
-      () => deserializeHeap({ kind: 'pq-binary-min', entries: [] }, numberOrder),
+      () => decodeNumberHeap({ schemaVersion: 1, kind: 'pq-binary-min', entries: [] }),
       'UNKNOWN_KIND',
       /pq-binary-min/,
     )
     expectParseError(
-      () => deserializeHeap({ kind: 'pq-k-min', arity: 3, entries: [] }, numberOrder),
+      () => decodeNumberHeap({ schemaVersion: 1, kind: 'pq-k-min', arity: 3, entries: [] }),
       'UNKNOWN_KIND',
       /pq-k-min/,
     )
     expectParseError(
-      () => deserializePriorityQueue({ kind: 'binary-min', nodes: [] }, numberOrder),
+      () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'binary-min', nodes: [] }),
       'UNKNOWN_KIND',
       /binary-min/,
     )
     expectParseError(
-      () => deserializePriorityQueue({ kind: 'k-max', arity: 3, nodes: [] }, numberOrder),
+      () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'k-max', arity: 3, nodes: [] }),
       'UNKNOWN_KIND',
       /k-max/,
     )
   })
 
   it('rejects missing or mistyped nodes with MISSING_NODES', () => {
-    expectParseError(() => deserializeHeap({ kind: 'binary-min' }, numberOrder), 'MISSING_NODES', /nodes array/)
+    expectParseError(() => decodeNumberHeap({ schemaVersion: 1, kind: 'binary-min' }), 'MISSING_NODES', /nodes array/)
     expectParseError(
-      () => deserializeHeap({ kind: 'binary-min', nodes: 'nope' }, numberOrder),
+      () => decodeNumberHeap({ schemaVersion: 1, kind: 'binary-min', nodes: 'nope' }),
       'MISSING_NODES',
       /nodes array/,
     )
-    expectParseError(() => deserializeHeap({ kind: 'k-min', arity: 3 }, numberOrder), 'MISSING_NODES', /nodes array/)
+    expectParseError(
+      () => decodeNumberHeap({ schemaVersion: 1, kind: 'k-min', arity: 3 }),
+      'MISSING_NODES',
+      /nodes array/,
+    )
   })
 
   it('rejects an unsafe or missing arity on k kinds with INVALID_ARITY', () => {
     for (const arity of [1, 0, -2, 2.5, Number.NaN, Number.POSITIVE_INFINITY, undefined]) {
       expectParseError(
-        () => deserializeHeap({ kind: 'k-min', arity, nodes: [] }, numberOrder),
+        () => decodeNumberHeap({ schemaVersion: 1, kind: 'k-min', arity, nodes: [] }),
         'INVALID_ARITY',
         /safe integer >= 2/,
       )
@@ -288,7 +324,7 @@ describe('deserializeHeap validation', () => {
   })
 
   it('ignores an arity field on a binary payload — extra fields are lenient', () => {
-    const restored = deserializeHeap({ kind: 'binary-min', arity: 9, nodes: [1, 2] }, numberOrder)
+    const restored = decodeNumberHeap({ schemaVersion: 1, kind: 'binary-min', arity: 9, nodes: [1, 2] })
 
     expect(restored.size).toBe(2)
     expect(drainHeap(restored)).toEqual([1, 2])
@@ -296,7 +332,10 @@ describe('deserializeHeap validation', () => {
 
   it('rejects an element that fails isElement with INVALID_ELEMENT, naming the index', () => {
     expectParseError(
-      () => deserializeHeap({ kind: 'binary-min', nodes: [1, 'x', 3] }, numberOrder, { isElement: isNumber }),
+      () =>
+        deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 'x', 3] }, numberOrder, {
+          isElement: isNumber,
+        }),
       'INVALID_ELEMENT',
       /index 1/,
     )
@@ -304,16 +343,26 @@ describe('deserializeHeap validation', () => {
 })
 
 describe('deserializePriorityQueue validation', () => {
+  it('rejects missing and unsupported schema versions', () => {
+    for (const schemaVersion of [undefined, 0, 2, '1']) {
+      expectParseError(
+        () => decodeNumberStringPriorityQueue({ schemaVersion, kind: 'pq-binary-min', entries: [] }),
+        'UNSUPPORTED_SCHEMA_VERSION',
+        /schema version/,
+      )
+    }
+  })
+
   it('rejects a non-object payload with INVALID_SHAPE', () => {
     for (const payload of ['x', 42, null]) {
-      expectParseError(() => deserializePriorityQueue(payload, numberOrder), 'INVALID_SHAPE', /must be an object/)
+      expectParseError(() => decodeNumberStringPriorityQueue(payload), 'INVALID_SHAPE', /must be an object/)
     }
   })
 
   it('rejects an unknown kind, naming it', () => {
     for (const kind of ['pq-binary', 'binary-min', '', 'pq-k']) {
       expectParseError(
-        () => deserializePriorityQueue({ kind, entries: [] }, numberOrder),
+        () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind, entries: [] }),
         'UNKNOWN_KIND',
         new RegExp(`Unknown priority-queue kind: ${kind}`),
       )
@@ -322,17 +371,17 @@ describe('deserializePriorityQueue validation', () => {
 
   it('rejects missing or mistyped entries with MISSING_ENTRIES', () => {
     expectParseError(
-      () => deserializePriorityQueue({ kind: 'pq-binary-min' }, numberOrder),
+      () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'pq-binary-min' }),
       'MISSING_ENTRIES',
       /entries array/,
     )
     expectParseError(
-      () => deserializePriorityQueue({ kind: 'pq-binary-min', entries: 7 }, numberOrder),
+      () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'pq-binary-min', entries: 7 }),
       'MISSING_ENTRIES',
       /entries array/,
     )
     expectParseError(
-      () => deserializePriorityQueue({ kind: 'pq-k-min', arity: 3 }, numberOrder),
+      () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'pq-k-min', arity: 3 }),
       'MISSING_ENTRIES',
       /entries array/,
     )
@@ -341,7 +390,7 @@ describe('deserializePriorityQueue validation', () => {
   it('rejects an unsafe or missing arity on k kinds with INVALID_ARITY', () => {
     for (const arity of [1, 0, 2.5, Number.NaN, undefined]) {
       expectParseError(
-        () => deserializePriorityQueue({ kind: 'pq-k-min', arity, entries: [] }, numberOrder),
+        () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'pq-k-min', arity, entries: [] }),
         'INVALID_ARITY',
         /safe integer >= 2/,
       )
@@ -350,29 +399,27 @@ describe('deserializePriorityQueue validation', () => {
 
   it('rejects an entry that is not a [key, value] pair with INVALID_SHAPE, naming the index', () => {
     expectParseError(
-      () => deserializePriorityQueue({ kind: 'pq-binary-min', entries: [[1, 'a'], [2]] }, numberOrder),
+      () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'pq-binary-min', entries: [[1, 'a'], [2]] }),
       'INVALID_SHAPE',
       /entry index 1/,
     )
 
     expectParseError(
-      () => deserializePriorityQueue({ kind: 'pq-binary-min', entries: [[1, 'a'], 'nope'] }, numberOrder),
+      () => decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'pq-binary-min', entries: [[1, 'a'], 'nope'] }),
       'INVALID_SHAPE',
       /entry index 1/,
     )
 
     expectParseError(
       () =>
-        deserializePriorityQueue(
-          {
-            kind: 'pq-binary-min',
-            entries: [
-              [1, 'a'],
-              [2, 'b', 'extra'],
-            ],
-          },
-          numberOrder,
-        ),
+        decodeNumberStringPriorityQueue({
+          schemaVersion: 1,
+          kind: 'pq-binary-min',
+          entries: [
+            [1, 'a'],
+            [2, 'b', 'extra'],
+          ],
+        }),
       'INVALID_SHAPE',
       /entry index 1/,
     )
@@ -383,6 +430,7 @@ describe('deserializePriorityQueue validation', () => {
       () =>
         deserializePriorityQueue(
           {
+            schemaVersion: 1,
             kind: 'pq-binary-min',
             entries: [
               [1, 'a'],
@@ -400,6 +448,7 @@ describe('deserializePriorityQueue validation', () => {
       () =>
         deserializePriorityQueue(
           {
+            schemaVersion: 1,
             kind: 'pq-binary-min',
             entries: [
               [1, 'a'],
@@ -419,6 +468,7 @@ describe('deserializePriorityQueue validation', () => {
       () =>
         deserializePriorityQueue(
           {
+            schemaVersion: 1,
             kind: 'pq-binary-min',
             entries: [
               [1, 'a'],
@@ -437,6 +487,7 @@ describe('deserializePriorityQueue validation', () => {
       () =>
         deserializePriorityQueue(
           {
+            schemaVersion: 1,
             kind: 'pq-binary-min',
             entries: [
               [1, 0],
@@ -453,6 +504,7 @@ describe('deserializePriorityQueue validation', () => {
       () =>
         deserializePriorityQueue(
           {
+            schemaVersion: 1,
             kind: 'pq-binary-min',
             entries: [
               [1, Number.NaN],
@@ -470,7 +522,7 @@ describe('deserializePriorityQueue validation', () => {
 describe('heap invariant validation', () => {
   it('rejects a descending array restored as a min heap, naming the first violating index', () => {
     expectParseError(
-      () => deserializeHeap({ kind: 'binary-min', nodes: [4, 3, 2, 1] }, numberOrder),
+      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [4, 3, 2, 1] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -479,7 +531,7 @@ describe('heap invariant validation', () => {
   it('rejects a mid-array violation whose root is fine, naming the offending index', () => {
     // parent 5 at index 1 sits above child 3 at index 3; the root pair is valid.
     expectParseError(
-      () => deserializeHeap({ kind: 'binary-min', nodes: [1, 5, 2, 3, 6, 4] }, numberOrder),
+      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 5, 2, 3, 6, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 3/,
     )
@@ -488,7 +540,7 @@ describe('heap invariant validation', () => {
   it('rejects k-ary violations under k-ary index arithmetic', () => {
     // arity 3: parent of index 1 is 0; node 1 above node 0 violates a min layout.
     expectParseError(
-      () => deserializeHeap({ kind: 'k-min', arity: 3, nodes: [1, 0, 2, 3, 4] }, numberOrder),
+      () => deserializeHeap({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 0, 2, 3, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -499,19 +551,19 @@ describe('heap invariant validation', () => {
     // binary arithmetic the parent of 5 is 2, and 2 <= 4 holds — the same
     // array is a valid binary heap.
     expectParseError(
-      () => deserializeHeap({ kind: 'k-min', arity: 3, nodes: [1, 9, 2, 9, 9, 4] }, numberOrder),
+      () => deserializeHeap({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 9, 2, 9, 9, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 5/,
     )
 
-    const asBinary = deserializeHeap({ kind: 'binary-min', nodes: [1, 9, 2, 9, 9, 4] }, numberOrder)
+    const asBinary = deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 9, 2, 9, 9, 4] }, numberOrder)
 
     expect(asBinary.size).toBe(6)
   })
 
   it('rejects max-kind violations under the max direction', () => {
     expectParseError(
-      () => deserializeHeap({ kind: 'binary-max', nodes: [1, 2] }, numberOrder),
+      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-max', nodes: [1, 2] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -522,6 +574,7 @@ describe('heap invariant validation', () => {
       () =>
         deserializePriorityQueue(
           {
+            schemaVersion: 1,
             kind: 'pq-binary-min',
             entries: [
               [2, 'a'],
@@ -545,7 +598,7 @@ describe('heap invariant validation', () => {
     const byLength = mapInputOrder(numberOrder, (value: string) => value.length)
     // ['aa', 'b', 'ab'] is a valid stringOrder min heap; 'aa' (length 2) above 'b' (length 1) violates byLength.
     expectParseError(
-      () => deserializeHeap({ kind: 'binary-min', nodes: ['aa', 'b', 'ab'] }, byLength),
+      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: ['aa', 'b', 'ab'] }, byLength),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -557,7 +610,7 @@ describe('hostile payloads: validation and adoption read one array', () => {
     const nodes = disagreeingProxy([1, 2, 3], [3, 2, 1])
 
     expectParseError(
-      () => deserializeHeap({ kind: 'binary-min', nodes }, numberOrder),
+      () => decodeNumberHeap({ schemaVersion: 1, kind: 'binary-min', nodes }),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -566,7 +619,7 @@ describe('hostile payloads: validation and adoption read one array', () => {
   it('restores the iterator-yielded values when the index reads disagree, not the index reads', () => {
     const nodes = disagreeingProxy([3, 2, 1], [1, 2, 3])
 
-    const restored = deserializeHeap({ kind: 'binary-min', nodes }, numberOrder)
+    const restored = decodeNumberHeap({ schemaVersion: 1, kind: 'binary-min', nodes })
 
     expect(serializeHeap(restored).nodes).toEqual([1, 2, 3])
     expect(drainHeap(restored)).toEqual([1, 2, 3])
@@ -575,7 +628,7 @@ describe('hostile payloads: validation and adoption read one array', () => {
 
 describe('hostile payloads: throwing stringification cannot escape the validation path', () => {
   it('rejects a heap kind whose String() throws with UNKNOWN_KIND, never a raw TypeError', () => {
-    const error = captureError(() => deserializeHeap({ kind: unstringifiable(), nodes: [] }, numberOrder))
+    const error = captureError(() => decodeNumberHeap({ schemaVersion: 1, kind: unstringifiable(), nodes: [] }))
 
     expect(error).toBeInstanceOf(HeapParseError)
     expect((error as HeapParseError).code).toBe('UNKNOWN_KIND')
@@ -583,7 +636,9 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
   })
 
   it('rejects a priority-queue kind whose String() throws with UNKNOWN_KIND', () => {
-    const error = captureError(() => deserializePriorityQueue({ kind: unstringifiable(), entries: [] }, numberOrder))
+    const error = captureError(() =>
+      decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: unstringifiable(), entries: [] }),
+    )
 
     expect(error).toBeInstanceOf(HeapParseError)
     expect((error as HeapParseError).code).toBe('UNKNOWN_KIND')
@@ -592,7 +647,7 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
 
   it('rejects a heap arity whose String() throws with INVALID_ARITY', () => {
     const error = captureError(() =>
-      deserializeHeap({ kind: 'k-min', arity: unstringifiable(), nodes: [] }, numberOrder),
+      decodeNumberHeap({ schemaVersion: 1, kind: 'k-min', arity: unstringifiable(), nodes: [] }),
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
@@ -602,7 +657,7 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
 
   it('rejects a priority-queue arity whose String() throws with INVALID_ARITY', () => {
     const error = captureError(() =>
-      deserializePriorityQueue({ kind: 'pq-k-min', arity: unstringifiable(), entries: [] }, numberOrder),
+      decodeNumberStringPriorityQueue({ schemaVersion: 1, kind: 'pq-k-min', arity: unstringifiable(), entries: [] }),
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
@@ -615,9 +670,13 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
     // short-circuit never fires; the always-1 order violates at index 1 and
     // the violation message must stringify both elements safely.
     const alwaysGreater = makeOrder<object>(() => 1)
-    const payload = { kind: 'binary-min', nodes: [unstringifiable(), unstringifiable()] }
+    const payload = { schemaVersion: 1, kind: 'binary-min', nodes: [unstringifiable(), unstringifiable()] }
 
-    const error = captureError(() => deserializeHeap(payload, alwaysGreater))
+    const error = captureError(() =>
+      deserializeHeap(payload, alwaysGreater, {
+        isElement: (value): value is object => typeof value === 'object' && value !== null,
+      }),
+    )
 
     expect(error).toBeInstanceOf(HeapParseError)
     expect((error as HeapParseError).code).toBe('HEAP_INVARIANT_VIOLATION')
@@ -643,7 +702,7 @@ describe('direction lives in the payload kind', () => {
   })
 })
 
-describe('wrong-order acceptance is the documented limitation (R18)', () => {
+describe('wrong-order acceptance is the documented limitation', () => {
   it('accepts a payload whose invariant happens to hold under a different order, then follows the supplied order', () => {
     const payload = serializeHeap(minBinaryHeap(numberOrder, [30, 1, 50, 20]))
 
@@ -744,15 +803,18 @@ describe('elements JSON cannot represent', () => {
 })
 
 describe('untyped input', () => {
-  it('restores a Heap<unknown> from an unknown payload without guards', () => {
-    const decoded: unknown = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
-    const restored = deserializeHeap(decoded, numberOrder)
+  const unknownOrder: Order<unknown> = makeOrder((self, that) => String(self).localeCompare(String(that)))
 
+  it('restores a Heap<unknown> without guards when the order accepts unknown values', () => {
+    const decoded: unknown = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
+    const restored = deserializeHeap(decoded, unknownOrder)
+
+    expectTypeOf(restored).toEqualTypeOf<Heap<unknown>>()
     expect(restored.size).toBe(2)
     expect(restored.pop()).toBe(1)
   })
 
-  it('restores a PriorityQueue<unknown, unknown> from an unknown payload without guards', () => {
+  it('restores a PriorityQueue<unknown, unknown> without guards when the key order accepts unknown values', () => {
     const decoded: unknown = throughJson(
       serializePriorityQueue(
         minPriorityQueue(numberOrder, [
@@ -761,10 +823,16 @@ describe('untyped input', () => {
         ]),
       ),
     )
-    const restored = deserializePriorityQueue(decoded, numberOrder)
+    const restored = deserializePriorityQueue(decoded, unknownOrder)
 
+    expectTypeOf(restored).toEqualTypeOf<PriorityQueue<unknown, unknown>>()
     expect(restored.size).toBe(2)
     expect(restored.popEntry()).toEqual([1, 'b'])
+  })
+
+  it('requires guards before applying a narrower order to unknown payload values', () => {
+    expectTypeOf(decodeHeapUnsafely).toEqualTypeOf<(payload: unknown) => void>()
+    expectTypeOf(decodePriorityQueueUnsafely).toEqualTypeOf<(payload: unknown) => void>()
   })
 
   it('narrows through guards when decoding an unknown heap payload', () => {
@@ -774,6 +842,25 @@ describe('untyped input', () => {
 
     expect(restored.size).toBe(2)
     expect(drainHeap(restored)).toEqual([1, 2])
+  })
+
+  it('narrows keys and values through guards when decoding an unknown priority-queue payload', () => {
+    const decoded: unknown = throughJson(
+      serializePriorityQueue(
+        minPriorityQueue(numberOrder, [
+          [2, 'a'],
+          [1, 'b'],
+        ]),
+      ),
+    )
+
+    const restored = deserializePriorityQueue(decoded, numberOrder, numberStringPriorityQueueOptions)
+
+    expectTypeOf(restored).toEqualTypeOf<PriorityQueue<number, string>>()
+    expect(drainEntries(restored)).toEqual([
+      [1, 'b'],
+      [2, 'a'],
+    ])
   })
 })
 

@@ -45,6 +45,14 @@ describe('stringOrder', () => {
 })
 
 describe('makeOrder', () => {
+  it('accepts conventional magnitude-returning comparators', () => {
+    const order = makeOrder((self: number, that: number) => self - that)
+
+    expect(order(2, 5)).toBe(-3)
+    expect(order(5, 2)).toBe(3)
+    expect(order(5, 5)).toBe(0)
+  })
+
   it('returns 0 without invoking the wrapped comparator when both arguments are the same reference', () => {
     let calls = 0
 

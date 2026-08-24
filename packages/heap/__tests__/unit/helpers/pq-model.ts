@@ -13,7 +13,7 @@ export interface ReferenceEntry<K, V> {
  * oracle for the property tests.
  *
  * Backed by a `Map<V, K>` — the same SameValueZero value identity the real
- * structures use (R13) — every order question is answered by copying the
+ * structures use — every order question is answered by copying the
  * live entries and sorting them under the *effective* key order (the base
  * order for min kinds, `reverseOrder(base)` for max kinds). That costs
  * O(n log n) per question, which is exactly the cost the indexed overlay
@@ -21,7 +21,7 @@ export interface ReferenceEntry<K, V> {
  * only property an oracle needs.
  *
  * Duplicate keys make extraction a *tie between different values*, and tie
- * order is contractually unspecified (R13, R15): a real structure may pop
+ * order is contractually unspecified: a real structure may pop
  * any of the tied entries. The model therefore never chooses its own tie
  * break for a partial extraction — commands mirror the value the real
  * structure actually extracted through {@link ReferencePriorityQueue.removeExact},

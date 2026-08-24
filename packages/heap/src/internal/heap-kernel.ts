@@ -25,9 +25,7 @@
  * per-instance comparator cost); measuring against `heap-js` showed the
  * wrapper's extra JS call was a real, non-negligible cost on top of that —
  * roughly 10-15% of a construct-and-drain workload's wall-clock — so it was
- * inlined away. The `-Direct` naming on some functions below is a holdover
- * from when both a wrapper-based and an inlined kernel coexisted per shape;
- * only the inlined kernels remain, but the names stay so callers don't churn.
+ * inlined away.
  *
  * All kernels use the **hole technique**: the value being settled is held
  * aside, each level performs one write moving an element into the vacated
@@ -76,17 +74,17 @@ export function assertArity(k: number, invalidArity: new (code: 'INVALID_ARITY',
 
 /**
  * Whether the parent must move below the child for the invariant to hold:
- * min layouts fire when `order(parent, child) === 1`, max layouts when it's
- * `-1`. Every kernel below takes this as a fixed `Direction` plus the raw
+ * min layouts fire when `order(parent, child) > 0`, max layouts when it's
+ * `< 0`. Every kernel below takes this as a fixed `Direction` plus the raw
  * `order`/`keyOrder` function, comparing inline rather than through a
  * wrapper predicate — see the module header for why.
  */
 export type Direction = 1 | -1
 
 /** Sift the node at `index` up in a binary layout. O(log n) comparisons. */
-export function siftUpBinaryDirect<A>(
+export function siftUpBinary<A>(
   nodes: A[],
-  order: (self: A, that: A) => -1 | 0 | 1,
+  order: (self: A, that: A) => number,
   direction: Direction,
   index: number,
 ): void {
@@ -96,7 +94,7 @@ export function siftUpBinaryDirect<A>(
   while (current > 0) {
     const parent = (current - 1) >>> 1
 
-    if (order(nodes[parent], value) !== direction) {
+    if (order(nodes[parent], value) * direction <= 0) {
       break
     }
 
@@ -108,9 +106,9 @@ export function siftUpBinaryDirect<A>(
 }
 
 /** Sift the node at `index` down in a binary layout. O(log n) comparisons. */
-export function siftDownBinaryDirect<A>(
+export function siftDownBinary<A>(
   nodes: A[],
-  order: (self: A, that: A) => -1 | 0 | 1,
+  order: (self: A, that: A) => number,
   direction: Direction,
   index: number,
 ): void {
@@ -128,11 +126,11 @@ export function siftDownBinaryDirect<A>(
     let best = left
     const right = left + 1
 
-    if (right < length && order(nodes[best], nodes[right]) === direction) {
+    if (right < length && order(nodes[best], nodes[right]) * direction > 0) {
       best = right
     }
 
-    if (order(value, nodes[best]) !== direction) {
+    if (order(value, nodes[best]) * direction <= 0) {
       break
     }
 
@@ -147,20 +145,16 @@ export function siftDownBinaryDirect<A>(
  * Rearrange `nodes` into a binary heap with Floyd's bottom-up method: sift
  * down every non-leaf from the last to the root. O(n) comparisons.
  */
-export function buildBinaryHeapDirect<A>(
-  nodes: A[],
-  order: (self: A, that: A) => -1 | 0 | 1,
-  direction: Direction,
-): void {
+export function buildBinaryHeap<A>(nodes: A[], order: (self: A, that: A) => number, direction: Direction): void {
   for (let index = (nodes.length >>> 1) - 1; index >= 0; index -= 1) {
-    siftDownBinaryDirect(nodes, order, direction, index)
+    siftDownBinary(nodes, order, direction, index)
   }
 }
 
 /** Sift the node at `index` up in a k-ary layout. O(log_k n) comparisons. */
-export function siftUpKDirect<A>(
+export function siftUpK<A>(
   nodes: A[],
-  order: (self: A, that: A) => -1 | 0 | 1,
+  order: (self: A, that: A) => number,
   direction: Direction,
   k: number,
   index: number,
@@ -171,7 +165,7 @@ export function siftUpKDirect<A>(
   while (current > 0) {
     const parent = Math.floor((current - 1) / k)
 
-    if (order(nodes[parent], value) !== direction) {
+    if (order(nodes[parent], value) * direction <= 0) {
       break
     }
 
@@ -183,9 +177,9 @@ export function siftUpKDirect<A>(
 }
 
 /** Sift the node at `index` down in a k-ary layout. O(k log_k n) comparisons. */
-export function siftDownKDirect<A>(
+export function siftDownK<A>(
   nodes: A[],
-  order: (self: A, that: A) => -1 | 0 | 1,
+  order: (self: A, that: A) => number,
   direction: Direction,
   k: number,
   index: number,
@@ -205,12 +199,12 @@ export function siftDownKDirect<A>(
     let best = first
 
     for (let child = first + 1; child < limit; child += 1) {
-      if (order(nodes[best], nodes[child]) === direction) {
+      if (order(nodes[best], nodes[child]) * direction > 0) {
         best = child
       }
     }
 
-    if (order(value, nodes[best]) !== direction) {
+    if (order(value, nodes[best]) * direction <= 0) {
       break
     }
 
@@ -226,14 +220,9 @@ export function siftDownKDirect<A>(
  * comparisons. The first non-leaf is `Math.floor((n - 2) / k)`: the parent
  * of the last node.
  */
-export function buildKHeapDirect<A>(
-  nodes: A[],
-  order: (self: A, that: A) => -1 | 0 | 1,
-  direction: Direction,
-  k: number,
-): void {
+export function buildKHeap<A>(nodes: A[], order: (self: A, that: A) => number, direction: Direction, k: number): void {
   for (let index = Math.floor((nodes.length - 2) / k); index >= 0; index -= 1) {
-    siftDownKDirect(nodes, order, direction, k, index)
+    siftDownK(nodes, order, direction, k, index)
   }
 }
 
@@ -254,12 +243,12 @@ function placeIndexed<K, V>(
 
 /**
  * Sift-down over an `IndexedEntry` array by key, no overlay writes — used
- * only by {@link buildBinaryHeapEntriesDirect} during map-light Floyd
+ * only by {@link buildBinaryHeapEntries} during map-light Floyd
  * construction, before the value-to-index overlay exists.
  */
-function siftDownEntriesDirect<K, V>(
+function siftDownEntries<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   index: number,
 ): void {
@@ -277,11 +266,11 @@ function siftDownEntriesDirect<K, V>(
     let best = left
     const right = left + 1
 
-    if (right < length && keyOrder(nodes[best].key, nodes[right].key) === direction) {
+    if (right < length && keyOrder(nodes[best].key, nodes[right].key) * direction > 0) {
       best = right
     }
 
-    if (keyOrder(entry.key, nodes[best].key) !== direction) {
+    if (keyOrder(entry.key, nodes[best].key) * direction <= 0) {
       break
     }
 
@@ -292,21 +281,21 @@ function siftDownEntriesDirect<K, V>(
   nodes[current] = entry
 }
 
-/** Floyd build over a binary `IndexedEntry` array, comparing by `.key`. See {@link siftDownEntriesDirect}. */
-export function buildBinaryHeapEntriesDirect<K, V>(
+/** Floyd build over a binary `IndexedEntry` array, comparing by `.key`. See {@link siftDownEntries}. */
+export function buildBinaryHeapEntries<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
 ): void {
   for (let index = (nodes.length >>> 1) - 1; index >= 0; index -= 1) {
-    siftDownEntriesDirect(nodes, keyOrder, direction, index)
+    siftDownEntries(nodes, keyOrder, direction, index)
   }
 }
 
-/** Sift-down over a k-ary `IndexedEntry` array by key. See {@link siftDownEntriesDirect}. */
-function siftDownKEntriesDirect<K, V>(
+/** Sift-down over a k-ary `IndexedEntry` array by key. See {@link siftDownEntries}. */
+function siftDownKEntries<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   k: number,
   index: number,
@@ -326,12 +315,12 @@ function siftDownKEntriesDirect<K, V>(
     let best = first
 
     for (let child = first + 1; child < limit; child += 1) {
-      if (keyOrder(nodes[best].key, nodes[child].key) === direction) {
+      if (keyOrder(nodes[best].key, nodes[child].key) * direction > 0) {
         best = child
       }
     }
 
-    if (keyOrder(entry.key, nodes[best].key) !== direction) {
+    if (keyOrder(entry.key, nodes[best].key) * direction <= 0) {
       break
     }
 
@@ -342,22 +331,22 @@ function siftDownKEntriesDirect<K, V>(
   nodes[current] = entry
 }
 
-/** Floyd build over a k-ary `IndexedEntry` array, comparing by `.key`. See {@link siftDownEntriesDirect}. */
-export function buildKHeapEntriesDirect<K, V>(
+/** Floyd build over a k-ary `IndexedEntry` array, comparing by `.key`. See {@link siftDownEntries}. */
+export function buildKHeapEntries<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   k: number,
 ): void {
   for (let index = Math.floor((nodes.length - 2) / k); index >= 0; index -= 1) {
-    siftDownKEntriesDirect(nodes, keyOrder, direction, k, index)
+    siftDownKEntries(nodes, keyOrder, direction, k, index)
   }
 }
 
 /** Indexed sift-up over a binary priority-queue layout, comparing by `.key`. */
-export function siftUpIndexedBinaryDirect<K, V>(
+export function siftUpIndexedBinary<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   valueToIndex: Map<V, number> | undefined,
   index: number,
@@ -368,7 +357,7 @@ export function siftUpIndexedBinaryDirect<K, V>(
   while (current > 0) {
     const parent = (current - 1) >>> 1
 
-    if (keyOrder(nodes[parent].key, entry.key) !== direction) {
+    if (keyOrder(nodes[parent].key, entry.key) * direction <= 0) {
       break
     }
 
@@ -380,9 +369,9 @@ export function siftUpIndexedBinaryDirect<K, V>(
 }
 
 /** Indexed sift-down over a binary priority-queue layout, comparing by `.key`. */
-export function siftDownIndexedBinaryDirect<K, V>(
+export function siftDownIndexedBinary<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   valueToIndex: Map<V, number> | undefined,
   index: number,
@@ -401,11 +390,11 @@ export function siftDownIndexedBinaryDirect<K, V>(
     let best = left
     const right = left + 1
 
-    if (right < length && keyOrder(nodes[best].key, nodes[right].key) === direction) {
+    if (right < length && keyOrder(nodes[best].key, nodes[right].key) * direction > 0) {
       best = right
     }
 
-    if (keyOrder(entry.key, nodes[best].key) !== direction) {
+    if (keyOrder(entry.key, nodes[best].key) * direction <= 0) {
       break
     }
 
@@ -417,9 +406,9 @@ export function siftDownIndexedBinaryDirect<K, V>(
 }
 
 /** Indexed sift-up over a k-ary priority-queue layout, comparing by `.key`. */
-export function siftUpIndexedKDirect<K, V>(
+export function siftUpIndexedK<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   valueToIndex: Map<V, number> | undefined,
   k: number,
@@ -431,7 +420,7 @@ export function siftUpIndexedKDirect<K, V>(
   while (current > 0) {
     const parent = Math.floor((current - 1) / k)
 
-    if (keyOrder(nodes[parent].key, entry.key) !== direction) {
+    if (keyOrder(nodes[parent].key, entry.key) * direction <= 0) {
       break
     }
 
@@ -443,9 +432,9 @@ export function siftUpIndexedKDirect<K, V>(
 }
 
 /** Indexed sift-down over a k-ary priority-queue layout, comparing by `.key`. */
-export function siftDownIndexedKDirect<K, V>(
+export function siftDownIndexedK<K, V>(
   nodes: IndexedEntry<K, V>[],
-  keyOrder: (self: K, that: K) => -1 | 0 | 1,
+  keyOrder: (self: K, that: K) => number,
   direction: Direction,
   valueToIndex: Map<V, number> | undefined,
   k: number,
@@ -466,12 +455,12 @@ export function siftDownIndexedKDirect<K, V>(
     let best = first
 
     for (let child = first + 1; child < limit; child += 1) {
-      if (keyOrder(nodes[best].key, nodes[child].key) === direction) {
+      if (keyOrder(nodes[best].key, nodes[child].key) * direction > 0) {
         best = child
       }
     }
 
-    if (keyOrder(entry.key, nodes[best].key) !== direction) {
+    if (keyOrder(entry.key, nodes[best].key) * direction <= 0) {
       break
     }
 

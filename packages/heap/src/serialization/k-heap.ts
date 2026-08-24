@@ -11,7 +11,14 @@ import { readInternalState } from '../binary-heap'
 import { HeapParseError } from '../errors'
 import { type KHeap, type KHeapKind, restoreKHeap } from '../k-heap'
 import type { Order } from '../order'
-import { asRecord, assertSerializedHeapInvariant, isSafeArity, requireArray, safeString } from './support'
+import {
+  SERIALIZED_SCHEMA_VERSION,
+  asRecord,
+  assertSerializedHeapInvariant,
+  isSafeArity,
+  requireArray,
+  safeString,
+} from './support'
 import type { DeserializeHeapOptions } from './support'
 
 /**
@@ -20,6 +27,8 @@ import type { DeserializeHeapOptions } from './support'
  * as a safe integer of at least 2 exactly like the factory argument.
  */
 export interface SerializedKHeap<A> {
+  /** Wire-schema version. */
+  readonly schemaVersion: 1
   /** The storage layout and extraction direction to restore. */
   readonly kind: KHeapKind
   /** Children per node, as the factory fixed it. */
@@ -59,7 +68,7 @@ function validateKHeapPayload(value: unknown): { kind: KHeapKind; arity: number;
 export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
   const { nodes } = readInternalState<A>(heap)
 
-  return { kind: heap.kind, arity: heap.arity, nodes: [...nodes] }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, arity: heap.arity, nodes: [...nodes] }
 }
 
 /**
@@ -68,7 +77,8 @@ export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
  * never reheapified.
  *
  * @throws {HeapParseError} When the payload is malformed or fails
- * validation: not an object (`INVALID_SHAPE`), a non-k-ary `kind`
+ * validation: not an object (`INVALID_SHAPE`), a missing or unsupported
+ * schema version (`UNSUPPORTED_SCHEMA_VERSION`), a non-k-ary `kind`
  * (`UNKNOWN_KIND`), a missing or mistyped `nodes` array (`MISSING_NODES`),
  * an unsafe or missing `arity` (`INVALID_ARITY`), an element failing
  * `options.isElement` (`INVALID_ELEMENT`), or a parent-child pair violating

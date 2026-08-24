@@ -5,9 +5,12 @@
  * both heap and priority-queue payloads share.
  */
 
+import { safeString } from '@knotkit/errors'
 import { HeapParseError } from '../errors'
 import { isSafeArity as isSafeArityOf } from '../internal/heap-kernel'
 import type { Order } from '../order'
+
+export const SERIALIZED_SCHEMA_VERSION = 1
 
 /** Reject a payload that is not an object, with the family named in the message. */
 export function requireObject(value: unknown, family: string): void {
@@ -20,7 +23,16 @@ export function requireObject(value: unknown, family: string): void {
 export function asRecord(value: unknown, family: string): Record<string, unknown> {
   requireObject(value, family)
 
-  return value as Record<string, unknown>
+  const candidate = value as Record<string, unknown>
+
+  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
+    throw new HeapParseError(
+      'UNSUPPORTED_SCHEMA_VERSION',
+      `Unsupported ${family} schema version: ${safeString(candidate.schemaVersion)}`,
+    )
+  }
+
+  return candidate
 }
 
 /** Runtime decoding options for heap payloads whose element type is not yet known. */
@@ -58,13 +70,7 @@ export function requireArray(
  * is catching. Falls back to a type-descriptive literal when
  * stringification fails, so the message still says something was rejected.
  */
-export function safeString(value: unknown): string {
-  try {
-    return String(value)
-  } catch {
-    return '[unstringifiable]'
-  }
-}
+export { safeString }
 
 /**
  * Whether a serialized arity is usable: a safe integer of at least 2.
@@ -107,7 +113,7 @@ export function assertSerializedHeapInvariant<A>(
     const parent = nodes[Math.floor((child - 1) / arity)]
     const comparison = order(parent, nodes[child])
 
-    if (comparison === violationSign) {
+    if (comparison * violationSign > 0) {
       throw new HeapParseError(
         'HEAP_INVARIANT_VIOLATION',
         `Serialized heap invariant violated at node index ${child}: parent ${safeString(parent)} vs child ${safeString(nodes[child])} under the supplied order`,
@@ -134,7 +140,7 @@ export function assertSerializedEntryInvariant<K>(
     const parent = keys[Math.floor((child - 1) / arity)]
     const comparison = keyOrder(parent, keys[child])
 
-    if (comparison === violationSign) {
+    if (comparison * violationSign > 0) {
       throw new HeapParseError(
         'HEAP_INVARIANT_VIOLATION',
         `Serialized priority-queue invariant violated at entry index ${child}: key ${safeString(parent)} vs key ${safeString(keys[child])} under the supplied key order`,

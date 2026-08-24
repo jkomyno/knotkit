@@ -1,4 +1,4 @@
-import { type DisjointSet, disjointSet, disjointSetSoA, indexedDisjointSet } from '@knotkit/disjoint-set'
+import { type DisjointSet, indexedDisjointSet, objectDisjointSet, soaDisjointSet } from '@knotkit/disjoint-set'
 import { type Order, type PriorityQueue, minKPriorityQueue, minPriorityQueue } from '@knotkit/heap'
 import type { DisjointSetFactory, PriorityQueueFactory } from './injection'
 
@@ -42,11 +42,11 @@ export const indexedDisjointSetFactory: DisjointSetFactory = (vertexCount: numbe
 
 /** Kruskal over the one-object-per-element disjoint set, fed the dense vertex range. */
 export const objectDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
-  disjointSet(indices(vertexCount))
+  objectDisjointSet(indices(vertexCount))
 
 /** Kruskal over the struct-of-arrays disjoint set, fed the dense vertex range. */
 export const soaDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
-  disjointSetSoA(indices(vertexCount))
+  soaDisjointSet(indices(vertexCount))
 
 /**
  * Every priority-queue layout Prim is benchmarked across, keyed by the label

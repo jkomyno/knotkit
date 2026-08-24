@@ -2,11 +2,11 @@ import {
   type DisjointSet,
   DisjointSetInvalidInputError,
   DisjointSetParseError,
-  disjointSet,
-  disjointSetSoA,
-  deserialize,
+  objectDisjointSet,
+  soaDisjointSet,
+  deserializeDisjointSet,
   indexedDisjointSet,
-  serialize,
+  serializeDisjointSet,
 } from 'src'
 import { captureError, factories, throughJson } from './helpers/harness'
 import { canonicalPartition } from './helpers/model'
@@ -23,7 +23,7 @@ const isNumber = (value: unknown): value is number => typeof value === 'number'
 const partitionSignature = <T>(set: DisjointSet<T>): string => canonicalPartition(set.getSets().values())
 
 const serializedPartition = <T>(set: DisjointSet<T>) => {
-  const { elements, labels } = serialize(set)
+  const { elements, labels } = serializeDisjointSet(set)
   return { elements, labels }
 }
 
@@ -35,7 +35,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     set.unite('b', 'd')
 
     const elements = [...set.elements()]
-    const restored = deserialize(serialize(set), create)
+    const restored = deserializeDisjointSet(serializeDisjointSet(set), create)
 
     expect(restored.size).toBe(set.size)
     expect(restored.setCount).toBe(set.setCount)
@@ -55,7 +55,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     set.unite('a', 'b')
     set.unite('b', 'c')
 
-    const restored = deserialize(serialize(set), create)
+    const restored = deserializeDisjointSet(serializeDisjointSet(set), create)
     const representative = restored.find('a')
 
     // Which member represents a set is an implementation detail, so the round
@@ -69,11 +69,11 @@ describe.each(factories)('serialization of %s', (_name, create) => {
   })
 
   it('round-trips an empty structure', () => {
-    const serialized = serialize(create<string>())
+    const serialized = serializeDisjointSet(create<string>())
 
-    expect(serialized).toEqual({ kind: create().kind, elements: [], labels: [] })
+    expect(serialized).toEqual({ schemaVersion: 1, kind: create().kind, elements: [], labels: [] })
 
-    const restored = deserialize(serialized, create)
+    const restored = deserializeDisjointSet(serialized, create)
 
     expect(restored.size).toBe(0)
     expect(restored.setCount).toBe(0)
@@ -82,11 +82,11 @@ describe.each(factories)('serialization of %s', (_name, create) => {
   })
 
   it('round-trips a single element', () => {
-    const serialized = serialize(create(['only']))
+    const serialized = serializeDisjointSet(create(['only']))
 
-    expect(serialized).toEqual({ kind: create().kind, elements: ['only'], labels: [0] })
+    expect(serialized).toEqual({ schemaVersion: 1, kind: create().kind, elements: ['only'], labels: [0] })
 
-    const restored = deserialize(serialized, create)
+    const restored = deserializeDisjointSet(serialized, create)
 
     expect(restored.size).toBe(1)
     expect(restored.setCount).toBe(1)
@@ -98,7 +98,8 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     set.unite('a', 'c')
     set.unite('b', 'd')
 
-    expect(serialize(set)).toEqual({
+    expect(serializeDisjointSet(set)).toEqual({
+      schemaVersion: 1,
       kind: create().kind,
       elements: ['a', 'b', 'c', 'd'],
       labels: [0, 1, 0, 1],
@@ -110,11 +111,17 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     set.unite('a', 'b')
     set.unite('b', 'c')
 
-    expect(serialize(set)).toEqual({ kind: create().kind, elements: ['a', 'b', 'c'], labels: [0, 0, 0] })
+    expect(serializeDisjointSet(set)).toEqual({
+      schemaVersion: 1,
+      kind: create().kind,
+      elements: ['a', 'b', 'c'],
+      labels: [0, 0, 0],
+    })
   })
 
   it('labels singletons in insertion order', () => {
-    expect(serialize(create(['a', 'b', 'c']))).toEqual({
+    expect(serializeDisjointSet(create(['a', 'b', 'c']))).toEqual({
+      schemaVersion: 1,
       kind: create().kind,
       elements: ['a', 'b', 'c'],
       labels: [0, 1, 2],
@@ -123,18 +130,18 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('captures a value that later mutations do not change', () => {
     const set = create(['a', 'b', 'c'])
-    const serialized = serialize(set)
+    const serialized = serializeDisjointSet(set)
 
     set.unite('a', 'b')
     set.add('d')
     set.unite('c', 'd')
 
-    expect(serialized).toEqual({ kind: create().kind, elements: ['a', 'b', 'c'], labels: [0, 1, 2] })
+    expect(serialized).toEqual({ schemaVersion: 1, kind: create().kind, elements: ['a', 'b', 'c'], labels: [0, 1, 2] })
   })
 
   it('restores a structure independent of its source', () => {
     const set = create(['a', 'b', 'c'])
-    const restored = deserialize(serialize(set), create)
+    const restored = deserializeDisjointSet(serializeDisjointSet(set), create)
 
     set.unite('a', 'b')
 
@@ -153,9 +160,9 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     const set = create(['a', 'b', 'c', 'd'])
     set.unite('b', 'd')
 
-    const serialized = serialize(set)
+    const serialized = serializeDisjointSet(set)
 
-    expect(serialize(deserialize(serialized, create))).toEqual(serialized)
+    expect(serializeDisjointSet(deserializeDisjointSet(serialized, create))).toEqual(serialized)
   })
 
   it('round-trips past the storage growth boundary', () => {
@@ -166,7 +173,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
       set.unite(value - 1, value)
     }
 
-    const restored = deserialize(serialize(set), create)
+    const restored = deserializeDisjointSet(serializeDisjointSet(set), create)
 
     expect(restored.size).toBe(count)
     expect(restored.setCount).toBe(1)
@@ -177,47 +184,47 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
 describe('serialization determinism', () => {
   it('produces deep-equal output for the same partition reached differently', () => {
-    const left = disjointSet(['a', 'b', 'c', 'd'])
+    const left = objectDisjointSet(['a', 'b', 'c', 'd'])
     left.unite('a', 'c')
     left.unite('b', 'd')
 
-    const right = disjointSetSoA(['a', 'b', 'c', 'd'])
+    const right = soaDisjointSet(['a', 'b', 'c', 'd'])
     // A different implementation, merge order, and merge direction, all landing
     // on the same partition of the same element order.
     right.unite('d', 'b')
     right.unite('c', 'a')
 
     expect(serializedPartition(left)).toEqual(serializedPartition(right))
-    expect(serialize(left).kind).toBe('object')
-    expect(serialize(right).kind).toBe('soa')
-    expect(serialize(left).labels).toEqual([0, 1, 0, 1])
+    expect(serializeDisjointSet(left).kind).toBe('object')
+    expect(serializeDisjointSet(right).kind).toBe('soa')
+    expect(serializeDisjointSet(left).labels).toEqual([0, 1, 0, 1])
   })
 
   it('repeats the same output for an unchanged structure', () => {
-    const set = disjointSet([1, 2, 3, 4])
+    const set = objectDisjointSet([1, 2, 3, 4])
     set.unite(1, 4)
 
-    expect(serialize(set)).toEqual(serialize(set))
+    expect(serializeDisjointSet(set)).toEqual(serializeDisjointSet(set))
   })
 
   it('distinguishes different partitions of the same elements', () => {
-    const left = disjointSet(['a', 'b'])
-    const right = disjointSet(['a', 'b'])
+    const left = objectDisjointSet(['a', 'b'])
+    const right = objectDisjointSet(['a', 'b'])
     right.unite('a', 'b')
 
-    expect(serialize(left)).not.toEqual(serialize(right))
+    expect(serializeDisjointSet(left)).not.toEqual(serializeDisjointSet(right))
   })
 })
 
 describe('cross-implementation restore', () => {
   it('restores one serialized value into either implementation', () => {
-    const source = disjointSet(['a', 'b', 'c', 'd'])
+    const source = objectDisjointSet(['a', 'b', 'c', 'd'])
     source.unite('a', 'b')
     source.unite('c', 'd')
 
-    const serialized = serialize(source)
-    const intoObject = deserialize(serialized, disjointSet)
-    const intoSoA = deserialize(serialized, disjointSetSoA)
+    const serialized = serializeDisjointSet(source)
+    const intoObject = deserializeDisjointSet(serialized, objectDisjointSet)
+    const intoSoA = deserializeDisjointSet(serialized, soaDisjointSet)
 
     expect(partitionSignature(intoObject)).toBe(partitionSignature(source))
     expect(partitionSignature(intoSoA)).toBe(partitionSignature(source))
@@ -226,29 +233,29 @@ describe('cross-implementation restore', () => {
   })
 
   it('carries a value serialized from the SoA layout into the object layout', () => {
-    const source = disjointSetSoA([1, 2, 3, 4, 5])
+    const source = soaDisjointSet([1, 2, 3, 4, 5])
     source.unite(1, 5)
     source.unite(2, 3)
 
-    const restored = deserialize(serialize(source), disjointSet)
+    const restored = deserializeDisjointSet(serializeDisjointSet(source), objectDisjointSet)
 
     expect(restored.setCount).toBe(source.setCount)
     expect(partitionSignature(restored)).toBe(partitionSignature(source))
   })
 
   it('carries a value serialized from the object layout into the SoA layout', () => {
-    const source = disjointSet([1, 2, 3, 4, 5])
+    const source = objectDisjointSet([1, 2, 3, 4, 5])
     source.unite(1, 5)
     source.unite(2, 3)
 
-    const restored = deserialize(serialize(source), disjointSetSoA)
+    const restored = deserializeDisjointSet(serializeDisjointSet(source), soaDisjointSet)
 
     expect(restored.setCount).toBe(source.setCount)
     expect(partitionSignature(restored)).toBe(partitionSignature(source))
   })
 
   it('restores the serialized implementation by default', () => {
-    const restored = deserialize(serialize(disjointSetSoA(['a', 'b'])))
+    const restored = deserializeDisjointSet(serializeDisjointSet(soaDisjointSet(['a', 'b'])))
 
     expect(restored.kind).toBe('soa')
     expect(restored.size).toBe(2)
@@ -261,10 +268,15 @@ describe('cross-implementation restore', () => {
     source.unite(0, 4)
     source.unite(1, 3)
 
-    const serialized = serialize(source)
-    const restored = deserialize(serialized)
+    const serialized = serializeDisjointSet(source)
+    const restored = deserializeDisjointSet(serialized)
 
-    expect(serialized).toEqual({ kind: 'indexed', elements: [0, 1, 2, 3, 4], labels: [0, 1, 2, 1, 0] })
+    expect(serialized).toEqual({
+      schemaVersion: 1,
+      kind: 'indexed',
+      elements: [0, 1, 2, 3, 4],
+      labels: [0, 1, 2, 1, 0],
+    })
     expect(restored.kind).toBe('indexed')
     expect(partitionSignature(restored)).toBe(partitionSignature(source))
   })
@@ -273,7 +285,7 @@ describe('cross-implementation restore', () => {
     const source = indexedDisjointSet(4)
     source.unite(0, 3)
 
-    const restored = deserialize(serialize(source), disjointSetSoA)
+    const restored = deserializeDisjointSet(serializeDisjointSet(source), soaDisjointSet)
 
     expect(restored.kind).toBe('soa')
     expect(partitionSignature(restored)).toBe(partitionSignature(source))
@@ -282,12 +294,12 @@ describe('cross-implementation restore', () => {
 
 describe('transport safety', () => {
   it('survives JSON round-tripping', () => {
-    const set = disjointSet(['a', 'b', 'c', 'd'])
+    const set = objectDisjointSet(['a', 'b', 'c', 'd'])
     set.unite('a', 'c')
 
-    const serialized = serialize(set)
+    const serialized = serializeDisjointSet(set)
     const parsed = throughJson(serialized)
-    const restored = deserialize(parsed)
+    const restored = deserializeDisjointSet(parsed)
 
     expect(parsed).toEqual(serialized)
     expect(restored.size).toBe(set.size)
@@ -297,11 +309,11 @@ describe('transport safety', () => {
   })
 
   it('survives JSON round-tripping for object elements', () => {
-    const set = disjointSet([{ id: 1 }, { id: 2 }, { id: 3 }])
+    const set = objectDisjointSet([{ id: 1 }, { id: 2 }, { id: 3 }])
     const [first, second] = [...set.elements()]
     set.unite(first, second)
 
-    const restored = deserialize(throughJson(serialize(set)))
+    const restored = deserializeDisjointSet(throughJson(serializeDisjointSet(set)))
 
     expect(restored.size).toBe(3)
     expect(restored.setCount).toBe(2)
@@ -313,12 +325,12 @@ describe('transport safety', () => {
   })
 
   it('survives structuredClone', () => {
-    const set = disjointSet([1, 2, 3])
+    const set = objectDisjointSet([1, 2, 3])
     set.unite(2, 3)
 
-    const serialized = serialize(set)
+    const serialized = serializeDisjointSet(set)
     const cloned = structuredClone(serialized)
-    const restored = deserialize(cloned)
+    const restored = deserializeDisjointSet(cloned)
 
     expect(cloned).toEqual(serialized)
     expect(restored.setCount).toBe(set.setCount)
@@ -326,24 +338,51 @@ describe('transport safety', () => {
   })
 })
 
-describe('deserialize validation', () => {
+describe('deserializeDisjointSet validation', () => {
+  it('rejects missing and unsupported schema versions', () => {
+    for (const schemaVersion of [undefined, 0, 2, '1']) {
+      const error = captureError(() =>
+        deserializeDisjointSet({ schemaVersion, kind: 'object', elements: [], labels: [] }),
+      )
+
+      expect(error).toBeInstanceOf(DisjointSetParseError)
+      expect((error as DisjointSetParseError).code).toBe('UNSUPPORTED_SCHEMA_VERSION')
+    }
+  })
+
+  it.each(['schemaVersion', 'kind'] as const)('keeps control of errors for an unstringifiable %s', (field) => {
+    const hostile = {
+      [Symbol.toPrimitive](): never {
+        throw new Error('escaped coercion')
+      },
+    }
+    const payload = { schemaVersion: 1, kind: 'object', elements: [], labels: [], [field]: hostile }
+    const error = captureError(() => deserializeDisjointSet(payload))
+
+    expect(error).toBeInstanceOf(DisjointSetParseError)
+    expect(error).toMatchObject({
+      code: field === 'schemaVersion' ? 'UNSUPPORTED_SCHEMA_VERSION' : 'UNKNOWN_KIND',
+      message: expect.stringContaining('[unstringifiable]'),
+    })
+  })
+
   it('keeps the static element type of a typed serialized value', () => {
-    const restored = deserialize(serialize(disjointSet(['a', 'b'])))
+    const restored = deserializeDisjointSet(serializeDisjointSet(objectDisjointSet(['a', 'b'])))
 
     expectTypeOf(restored).toEqualTypeOf<DisjointSet<string>>()
   })
 
   it('returns unknown elements for untyped input', () => {
-    const decoded: unknown = JSON.parse('{"kind":"object","elements":[1,2],"labels":[0,0]}')
-    const restored = deserialize(decoded)
+    const decoded: unknown = JSON.parse('{"schemaVersion":1,"kind":"object","elements":[1,2],"labels":[0,0]}')
+    const restored = deserializeDisjointSet(decoded)
 
     expectTypeOf(restored).toEqualTypeOf<DisjointSet<unknown>>()
     expect([...restored.elements()]).toEqual([1, 2])
   })
 
   it('returns typed elements after validating untyped input', () => {
-    const decoded: unknown = JSON.parse('{"kind":"soa","elements":[1,2,3],"labels":[0,0,1]}')
-    const restored = deserialize(decoded, { isElement: isNumber })
+    const decoded: unknown = JSON.parse('{"schemaVersion":1,"kind":"soa","elements":[1,2,3],"labels":[0,0,1]}')
+    const restored = deserializeDisjointSet(decoded, { isElement: isNumber })
 
     expectTypeOf(restored).toEqualTypeOf<DisjointSet<number>>()
     expect(restored.kind).toBe('soa')
@@ -352,62 +391,79 @@ describe('deserialize validation', () => {
   })
 
   it('rejects an element that fails runtime validation', () => {
-    const decoded: unknown = { kind: 'object', elements: [1, '2'], labels: [0, 0] }
+    const decoded: unknown = { schemaVersion: 1, kind: 'object', elements: [1, '2'], labels: [0, 0] }
 
-    expect(() => deserialize(decoded, { isElement: isNumber })).toThrow(
+    expect(() => deserializeDisjointSet(decoded, { isElement: isNumber })).toThrow(
       'Serialized element at index 1 failed validation',
     )
   })
 
   it('rejects malformed outer data', () => {
-    expect(() => deserialize(null)).toThrow('must be an object')
-    expect(() => deserialize({ kind: 'object', elements: 'not-an-array', labels: [] })).toThrow(
-      'must carry an elements array',
-    )
-    expect(() => deserialize({ kind: 'object', elements: [], labels: ['0'] })).toThrow(
+    expect(() => deserializeDisjointSet(null)).toThrow('must be an object')
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: 'not-an-array', labels: [] }),
+    ).toThrow('must carry an elements array')
+    expect(() => deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: [], labels: ['0'] })).toThrow(
       'must carry a numeric labels array',
     )
   })
 
   it('throws when elements outnumber labels', () => {
-    expect(() => deserialize({ kind: 'object', elements: ['a', 'b'], labels: [0] })).toThrow(LENGTH_MISMATCH)
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: ['a', 'b'], labels: [0] }),
+    ).toThrow(LENGTH_MISMATCH)
   })
 
   it('reports both counts in the length mismatch message', () => {
-    expect(() => deserialize({ kind: 'object', elements: ['a', 'b'], labels: [0] })).toThrow(
-      /element count 2 and label count 1/,
-    )
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: ['a', 'b'], labels: [0] }),
+    ).toThrow(/element count 2 and label count 1/)
   })
 
   it('throws when labels outnumber elements', () => {
-    expect(() => deserialize({ kind: 'object', elements: ['a'], labels: [0, 0] })).toThrow(LENGTH_MISMATCH)
-  })
-
-  it('throws for a length mismatch whichever implementation is requested', () => {
-    expect(() => deserialize({ kind: 'object', elements: ['a', 'b'], labels: [] }, disjointSetSoA)).toThrow(
+    expect(() => deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: ['a'], labels: [0, 0] })).toThrow(
       LENGTH_MISMATCH,
     )
   })
 
+  it('throws for a length mismatch whichever implementation is requested', () => {
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: ['a', 'b'], labels: [] }, soaDisjointSet),
+    ).toThrow(LENGTH_MISMATCH)
+  })
+
   it('throws when elements contain a duplicate', () => {
-    expect(() => deserialize({ kind: 'object', elements: ['a', 'a'], labels: [0, 0] })).toThrow(DUPLICATE)
-    expect(() => deserialize({ kind: 'soa', elements: ['a', 'a'], labels: [0, 1] }, disjointSetSoA)).toThrow(DUPLICATE)
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: ['a', 'a'], labels: [0, 0] }),
+    ).toThrow(DUPLICATE)
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'soa', elements: ['a', 'a'], labels: [0, 1] }, soaDisjointSet),
+    ).toThrow(DUPLICATE)
   })
 
   it('rejects a duplicate under SameValueZero, not reference equality', () => {
-    expect(() => deserialize({ kind: 'object', elements: [0, -0], labels: [0, 1] })).toThrow(DUPLICATE)
-    expect(() => deserialize({ kind: 'soa', elements: [Number.NaN, Number.NaN], labels: [0, 1] })).toThrow(DUPLICATE)
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: [0, -0], labels: [0, 1] }),
+    ).toThrow(DUPLICATE)
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'soa', elements: [Number.NaN, Number.NaN], labels: [0, 1] }),
+    ).toThrow(DUPLICATE)
   })
 
   it('accepts an empty serialized value', () => {
-    const restored = deserialize({ kind: 'object', elements: [], labels: [] })
+    const restored = deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: [], labels: [] })
 
     expect(restored.size).toBe(0)
     expect(restored.setCount).toBe(0)
   })
 
   it('treats labels as opaque group tokens', () => {
-    const restored = deserialize({ kind: 'object', elements: ['a', 'b', 'c', 'd'], labels: [7, 7, -3, 1.5] })
+    const restored = deserializeDisjointSet({
+      schemaVersion: 1,
+      kind: 'object',
+      elements: ['a', 'b', 'c', 'd'],
+      labels: [7, 7, -3, 1.5],
+    })
 
     expect(restored.setCount).toBe(3)
     expect(restored.areConnected('a', 'b')).toBe(true)
@@ -416,28 +472,36 @@ describe('deserialize validation', () => {
   })
 
   it('rejects an unknown serialized implementation', () => {
-    expect(() => deserialize({ kind: 'custom', elements: [], labels: [] })).toThrow('Unknown disjoint-set kind: custom')
-  })
-
-  it('rejects a non-dense indexed element range', () => {
-    expect(() => deserialize({ kind: 'indexed', elements: [0, 2], labels: [0, 1] })).toThrow(
-      'invalid element at index 1',
+    expect(() => deserializeDisjointSet({ schemaVersion: 1, kind: 'custom', elements: [], labels: [] })).toThrow(
+      'Unknown disjoint-set kind: custom',
     )
   })
 
+  it('rejects a non-dense indexed element range', () => {
+    expect(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'indexed', elements: [0, 2], labels: [0, 1] }),
+    ).toThrow('invalid element at index 1')
+  })
+
   it('rejects a malformed payload with a DisjointSetParseError carrying a machine-readable code', () => {
-    const error = captureError(() => deserialize({ kind: 'custom', elements: [], labels: [] }))
+    const error = captureError(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'custom', elements: [], labels: [] }),
+    )
 
     expect(error).toBeInstanceOf(DisjointSetParseError)
     expect((error as DisjointSetParseError)._tag).toBe('ParseError')
+    expect((error as DisjointSetParseError).packageName).toBe('@knotkit/disjoint-set')
     expect((error as DisjointSetParseError).code).toBe('UNKNOWN_KIND')
   })
 
   it('rejects a duplicate element with a DisjointSetInvalidInputError carrying a machine-readable code', () => {
-    const error = captureError(() => deserialize({ kind: 'object', elements: ['a', 'a'], labels: [0, 0] }))
+    const error = captureError(() =>
+      deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: ['a', 'a'], labels: [0, 0] }),
+    )
 
     expect(error).toBeInstanceOf(DisjointSetInvalidInputError)
     expect((error as DisjointSetInvalidInputError)._tag).toBe('InvalidInputError')
+    expect((error as DisjointSetInvalidInputError).packageName).toBe('@knotkit/disjoint-set')
     expect((error as DisjointSetInvalidInputError).code).toBe('ELEMENT_ALREADY_REGISTERED')
   })
 })

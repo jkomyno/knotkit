@@ -20,7 +20,7 @@ const stringValuesArb = fc.array(fc.string({ maxLength: 16 }), { maxLength: 64 }
  * sorted arrangement it produces betrays it.
  */
 function isNondecreasing<T>(values: readonly T[], order: Order<T>): boolean {
-  return values.every((value, index) => index === 0 || order(values[index - 1], value) !== 1)
+  return values.every((value, index) => index === 0 || order(values[index - 1], value) <= 0)
 }
 
 /**
@@ -77,7 +77,7 @@ function assertTotalOrderLaws<T>(order: Order<T>, valuesArb: fc.Arbitrary<readon
         const b = pool[i + 1]
         const c = pool[i + 2]
 
-        if (order(a, b) === -1 && order(b, c) === -1 && order(a, c) !== -1) {
+        if (order(a, b) < 0 && order(b, c) < 0 && order(a, c) >= 0) {
           return false
         }
 

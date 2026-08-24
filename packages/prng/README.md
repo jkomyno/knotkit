@@ -38,7 +38,7 @@ const dieRoll = uniformInt(random, 6) + 1
 
 ## Errors
 
-`uniformInt` throws `PrngInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying one of the codes in `PRNG_ERROR_CODES`: `INVALID_BOUND` for an out-of-range bound and `INVALID_SOURCE_VALUE` when the random source returns a value outside `[0, 1)`. The generators never throw; a seed is coerced rather than validated.
+`uniformInt` throws `PrngInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying `packageName: '@knotkit/prng'`, `_tag: 'InvalidInputError'`, and one of the codes in `PRNG_INVALID_INPUT_ERROR_CODES`: `INVALID_BOUND` for an out-of-range bound and `INVALID_SOURCE_VALUE` when the random source returns a value outside `[0, 1)`. `PrngErrorCode` is the package-wide union, which is currently identical because PRNG has no parse errors. The generators never throw; a seed is coerced rather than validated.
 
 ## References
 

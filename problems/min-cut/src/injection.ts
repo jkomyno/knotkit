@@ -8,13 +8,11 @@ import type { DisjointSet } from '@knotkit/disjoint-set'
  * Monomorphic on `number` because vertices are dense integers, and
  * count-shaped rather than iterable-shaped because every caller has a vertex
  * count and no interesting element type. `indexedDisjointSet` already has
- * this signature. `disjointSet` and `disjointSetSoA` take an `Iterable<T>`,
+ * this signature. `objectDisjointSet` and `soaDisjointSet` take an `Iterable<T>`,
  * and `./injectables` absorbs that difference.
  *
- * Note this shadows the `DisjointSetFactory` name `@knotkit/disjoint-set`
- * exports for its own iterable-shaped factories, exactly as
- * `@knotkit/problem-mst` does. The two are different contracts and this
- * package never imports the upstream one.
+ * The problem-local factory takes a vertex count, while the public package's
+ * `GrowableDisjointSetFactory` takes elements.
  *
  * This module declares the contract only and imports nothing concrete, so a
  * solver can depend on the shape without depending on any implementation.

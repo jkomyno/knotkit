@@ -4,26 +4,44 @@ import { InvalidInputError, ParseError } from '@knotkit/errors'
  * The canonical, ordered list of machine-readable error codes emitted by
  * `@knotkit/disjoint-set`'s public API.
  */
-export const DISJOINT_SET_ERROR_CODES = [
+export const DISJOINT_SET_INVALID_INPUT_ERROR_CODES = [
+  'ELEMENT_NOT_FOUND',
+  'ELEMENT_ALREADY_REGISTERED',
+  'SIZE_OUT_OF_RANGE',
+  'MAX_SIZE_EXCEEDED',
+] as const
+
+/** Codes carried specifically by {@link DisjointSetParseError}. */
+export const DISJOINT_SET_PARSE_ERROR_CODES = [
   'INVALID_SHAPE',
+  'UNSUPPORTED_SCHEMA_VERSION',
   'UNKNOWN_KIND',
   'MISSING_ELEMENTS',
   'INVALID_LABELS',
   'INVALID_INDEXED_ELEMENT',
   'INVALID_ELEMENT',
   'ELEMENTS_LABELS_LENGTH_MISMATCH',
-  'ELEMENT_NOT_FOUND',
-  'ELEMENT_ALREADY_REGISTERED',
-  'SIZE_OUT_OF_RANGE',
-  'MAX_SIZE_EXCEEDED',
-  'NON_SEQUENTIAL_APPEND',
 ] as const
 
-/** A machine-readable error code emitted by `@knotkit/disjoint-set`, derived from {@link DISJOINT_SET_ERROR_CODES}. */
-export type DisjointSetErrorCode = (typeof DISJOINT_SET_ERROR_CODES)[number]
+export type DisjointSetInvalidInputErrorCode = (typeof DISJOINT_SET_INVALID_INPUT_ERROR_CODES)[number]
+
+/** A machine-readable parse code emitted by `@knotkit/disjoint-set`. */
+export type DisjointSetParseErrorCode = (typeof DISJOINT_SET_PARSE_ERROR_CODES)[number]
+
+/** A machine-readable error code emitted by `@knotkit/disjoint-set`. */
+export type DisjointSetErrorCode = DisjointSetInvalidInputErrorCode | DisjointSetParseErrorCode
+
+/** Every code emitted by `@knotkit/disjoint-set`, in stable category order. */
+export const DISJOINT_SET_ERROR_CODES: readonly DisjointSetErrorCode[] = [
+  ...new Set([...DISJOINT_SET_INVALID_INPUT_ERROR_CODES, ...DISJOINT_SET_PARSE_ERROR_CODES]),
+]
 
 /** Thrown when decoding a `SerializedDisjointSet` that is malformed or fails validation. */
-export class DisjointSetParseError extends ParseError<DisjointSetErrorCode> {}
+export class DisjointSetParseError extends ParseError<DisjointSetParseErrorCode> {
+  readonly packageName = '@knotkit/disjoint-set' as const
+}
 
 /** Thrown when a caller passes an element or size that violates a `DisjointSet`'s public contract. */
-export class DisjointSetInvalidInputError extends InvalidInputError<DisjointSetErrorCode> {}
+export class DisjointSetInvalidInputError extends InvalidInputError<DisjointSetInvalidInputErrorCode> {
+  readonly packageName = '@knotkit/disjoint-set' as const
+}

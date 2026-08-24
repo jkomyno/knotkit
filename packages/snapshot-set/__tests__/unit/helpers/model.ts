@@ -33,7 +33,7 @@ export interface ReferenceSnapshotSet<T> {
    *
    * @returns `true` when the value was present and is now removed.
    */
-  remove(value: T): boolean
+  delete(value: T): boolean
   /** Values present, in first-registration order. */
   values(): T[]
   /**
@@ -78,7 +78,7 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
     return true
   }
 
-  const remove = (value: T): boolean => {
+  const deleteValue = (value: T): boolean => {
     return present.delete(value)
   }
 
@@ -108,7 +108,7 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
     },
 
     add,
-    remove,
+    delete: deleteValue,
 
     values(): T[] {
       return registrationOrder.filter((value) => present.has(value))

@@ -1,13 +1,14 @@
 /**
- * A total ordering on values of type `A`: `-1` when `self < that`, `0` when
- * they are equivalent, `1` when `self > that`. Inspired by
+ * A total ordering on values of type `A`: a negative number when `self < that`,
+ * `0` when they are equivalent, and a positive number when `self > that`.
+ * Inspired by
  * {@link https://effect-ts.github.io/effect/effect/Order.ts.html Effect's Order}.
  *
- * The type parameter is contravariant: an `Order<Subtype>` is usable wherever
- * an `Order<Supertype>` is expected (it only reads its arguments), never the
+ * The type parameter is contravariant: an `Order<Supertype>` is usable wherever
+ * an `Order<Subtype>` is expected (it only reads its arguments), never the
  * other way around.
  */
-export type Order<in A> = (self: A, that: A) => -1 | 0 | 1
+export type Order<in A> = (self: A, that: A) => number
 
 /**
  * Build an {@link Order} from a comparison function.
@@ -18,7 +19,7 @@ export type Order<in A> = (self: A, that: A) => -1 | 0 | 1
  * itself — like {@link numberOrder} — handles that inside its comparison
  * function.
  */
-export function makeOrder<A>(compare: (self: A, that: A) => -1 | 0 | 1): Order<A> {
+export function makeOrder<A>(compare: (self: A, that: A) => number): Order<A> {
   return (self, that) => (self === that ? 0 : compare(self, that))
 }
 

@@ -10,7 +10,7 @@ import { assertElements } from '@knotkit/errors'
 import { type BinaryHeap, type BinaryHeapKind, readInternalState, restoreBinaryHeap } from '../binary-heap'
 import { HeapParseError } from '../errors'
 import type { Order } from '../order'
-import { asRecord, assertSerializedHeapInvariant, requireArray, safeString } from './support'
+import { SERIALIZED_SCHEMA_VERSION, asRecord, assertSerializedHeapInvariant, requireArray, safeString } from './support'
 import type { DeserializeHeapOptions } from './support'
 
 export type { DeserializeHeapOptions } from './support'
@@ -22,6 +22,8 @@ export type { DeserializeHeapOptions } from './support'
  * `JSON.stringify` when the elements themselves do.
  */
 export interface SerializedBinaryHeap<A> {
+  /** Wire-schema version. */
+  readonly schemaVersion: 1
   /** The storage layout and extraction direction to restore. */
   readonly kind: BinaryHeapKind
   /** The internal node array, in exact internal heap order. */
@@ -51,7 +53,7 @@ function validateBinaryHeapPayload(value: unknown): { kind: BinaryHeapKind; node
 export function serializeBinaryHeap<A>(heap: BinaryHeap<A>): SerializedBinaryHeap<A> {
   const { nodes } = readInternalState<A>(heap)
 
-  return { kind: heap.kind, nodes: [...nodes] }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, nodes: [...nodes] }
 }
 
 /**
@@ -60,7 +62,8 @@ export function serializeBinaryHeap<A>(heap: BinaryHeap<A>): SerializedBinaryHea
  * exactly, never reheapified.
  *
  * @throws {HeapParseError} When the payload is malformed or fails
- * validation: not an object (`INVALID_SHAPE`), a non-binary `kind`
+ * validation: not an object (`INVALID_SHAPE`), a missing or unsupported
+ * schema version (`UNSUPPORTED_SCHEMA_VERSION`), a non-binary `kind`
  * (`UNKNOWN_KIND`), a missing or mistyped `nodes` array (`MISSING_NODES`),
  * an element failing `options.isElement` (`INVALID_ELEMENT`), or a
  * parent-child pair violating the heap invariant

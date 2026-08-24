@@ -55,7 +55,7 @@ describe('uniformInt', () => {
     'rejects invalid upper bound %s',
     (upperExclusive) => {
       expect(() => uniformInt(() => 0, upperExclusive)).toThrowError(
-        expect.objectContaining({ _tag: 'InvalidInputError', code: 'INVALID_BOUND' }),
+        expect.objectContaining({ packageName: '@knotkit/prng', _tag: 'InvalidInputError', code: 'INVALID_BOUND' }),
       )
     },
   )
@@ -64,7 +64,11 @@ describe('uniformInt', () => {
     'rejects invalid source value %s',
     (value) => {
       expect(() => uniformInt(() => value, 2)).toThrowError(
-        expect.objectContaining({ _tag: 'InvalidInputError', code: 'INVALID_SOURCE_VALUE' }),
+        expect.objectContaining({
+          packageName: '@knotkit/prng',
+          _tag: 'InvalidInputError',
+          code: 'INVALID_SOURCE_VALUE',
+        }),
       )
     },
   )

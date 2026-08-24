@@ -40,7 +40,7 @@ import { createElementRegistry, groupByRepresentative } from './internal/element
  * elements. `alpha` is the inverse Ackermann function, which stays below 5 for
  * every practical input size, so the amortized bounds are constant in practice.
  */
-export interface DisjointSet<T> {
+export interface DisjointSet<in out T> {
   /** Stable identifier for the implementation's storage layout. */
   readonly kind: DisjointSetKind
   /** Number of elements across all sets. O(1). */
@@ -48,17 +48,7 @@ export interface DisjointSet<T> {
   /** Number of disjoint sets. O(1). */
   readonly setCount: number
   /** Return `true` when the element belongs to the disjoint set. O(1) average. */
-  has(element: T): boolean
-  /**
-   * Add an element as its own singleton set. O(1) amortized.
-   *
-   * An implementation may restrict its element domain. In particular,
-   * `indexedDisjointSet` accepts only the next dense integer index.
-   *
-   * @throws {DisjointSetInvalidInputError} When the element is already present or outside the
-   * implementation's supported domain.
-   */
-  add(element: T): void
+  has: (element: T) => boolean
   /**
    * Merge the sets containing `x` and `y`. O(alpha(n)) amortized.
    *
@@ -66,34 +56,47 @@ export interface DisjointSet<T> {
    * elements already belonged to the same set.
    * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
-  unite(x: T, y: T): boolean
+  unite: (x: T, y: T) => boolean
   /**
    * Return `true` when `x` and `y` belong to the same set. O(alpha(n))
    * amortized.
    *
    * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
-  areConnected(x: T, y: T): boolean
+  areConnected: (x: T, y: T) => boolean
   /**
    * Return the representative of the set containing the element. O(alpha(n))
    * amortized.
    *
    * @throws {DisjointSetInvalidInputError} When the element is absent.
    */
-  find(element: T): T
+  find: (element: T) => T
   /**
    * Iterate over every element in insertion order. O(1) per step, O(n) total.
    *
    * The iterator covers the elements present when the call was made, so adding
    * elements while iterating does not extend the walk.
    */
-  elements(): IterableIterator<T>
+  elements: () => IterableIterator<T>
   /**
    * Collect every set into a `Map` keyed by representative. Members appear in
    * insertion order. O(n * alpha(n)) time and O(n) space. The result is a copy
    * and does not track later mutations.
    */
-  getSets(): Map<T, T[]>
+  getSets: () => Map<T, T[]>
+}
+
+/** A disjoint set whose element domain can grow after construction. */
+export interface GrowableDisjointSet<in out T> extends DisjointSet<T> {
+  /** Generic growable layouts use object or struct-of-arrays storage. */
+  readonly kind: 'object' | 'soa'
+  /**
+   * Add an element as its own singleton set. O(1) amortized.
+   *
+   * @throws {DisjointSetInvalidInputError} With code
+   * `ELEMENT_ALREADY_REGISTERED` when the element is already present.
+   */
+  add: (element: T) => void
 }
 
 /** Storage layouts provided by this package. */
@@ -103,7 +106,7 @@ export type DisjointSetKind = 'indexed' | 'object' | 'soa'
  * Create a {@link DisjointSet} from an optional iterable of elements, each
  * starting in its own singleton set.
  */
-export type DisjointSetFactory = <T>(elements?: Iterable<T>) => DisjointSet<T>
+export type GrowableDisjointSetFactory = <T>(elements?: Iterable<T>) => GrowableDisjointSet<T>
 
 /** Parent pointer and rank of a single node, stored as one object per element. */
 interface Node {
@@ -123,12 +126,12 @@ interface Node {
  * they bound each operation at O(alpha(n)) amortized time.
  *
  * Prefer {@link indexedDisjointSet} when elements are the dense integer range
- * `0..size - 1`, or {@link disjointSetSoA} for large generic element counts.
+ * `0..size - 1`, or {@link soaDisjointSet} for large generic element counts.
  *
  * @param elements - Elements to insert, each in its own singleton set.
  * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.
  */
-export function disjointSet<T>(elements?: Iterable<T>): DisjointSet<T> {
+export function objectDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
   const registry = createElementRegistry<T>()
   const nodes: Node[] = []
   let setCount = 0

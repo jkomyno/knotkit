@@ -1,14 +1,15 @@
 import { fc, test } from '@fast-check/vitest'
-import { type SnapshotSet, deserialize, serialize, snapshotSet } from 'src'
+import { type SnapshotSet, deserializeSnapshotSet, serializeSnapshotSet, snapshotSet } from 'src'
+import { expectTypeOf } from 'vitest'
 import { type ReferenceSnapshotSet, referenceSnapshotSet } from './helpers/model'
 
 /** Values small enough that generated operation sequences produce meaningful overlap. */
 const valueArb = fc.integer({ min: 0, max: 16 })
 
-type Operation = { kind: 'add' | 'remove'; value: number }
+type Operation = { kind: 'add' | 'delete'; value: number }
 
 const operationArb: fc.Arbitrary<Operation> = fc.record({
-  kind: fc.constantFrom<'add' | 'remove'>('add', 'remove'),
+  kind: fc.constantFrom<'add' | 'delete'>('add', 'delete'),
   value: valueArb,
 })
 
@@ -31,7 +32,7 @@ function applySetOperation(set: ReturnType<typeof snapshotSet<number>>, operatio
   if (operation.kind === 'add') {
     set.add(operation.value)
   } else {
-    set.remove(operation.value)
+    set.delete(operation.value)
   }
 
   return undefined
@@ -43,8 +44,8 @@ describe('agrees with the reference model', () => {
     const model = referenceSnapshotSet<number>()
 
     const returnsAgree = operations.every((operation) => {
-      const real = operation.kind === 'add' ? set.add(operation.value) : set.remove(operation.value)
-      const expected = operation.kind === 'add' ? model.add(operation.value) : model.remove(operation.value)
+      const real = operation.kind === 'add' ? set.add(operation.value) : set.delete(operation.value)
+      const expected = operation.kind === 'add' ? model.add(operation.value) : model.delete(operation.value)
 
       return real === expected
     })
@@ -94,7 +95,7 @@ describe('size tracks toggle-history parity', () => {
         return changed === !wasPresent
       }
 
-      const changed = set.remove(operation.value)
+      const changed = set.delete(operation.value)
 
       if (wasPresent) {
         toggles.set(operation.value, before + 1)
@@ -109,7 +110,7 @@ describe('size tracks toggle-history parity', () => {
   })
 })
 
-describe('snapshots are immune to later mutation (R9)', () => {
+describe('snapshots are immune to later mutation', () => {
   test.prop([setOperationsArb, operationsArb])(
     'every hasAt/valuesAt answer recorded before a further mutation sequence still holds after it',
     (initialOps, laterOps) => {
@@ -134,7 +135,7 @@ describe('snapshots are immune to later mutation (R9)', () => {
         if (operation.kind === 'add') {
           set.add(operation.value)
         } else {
-          set.remove(operation.value)
+          set.delete(operation.value)
         }
       }
 
@@ -162,8 +163,8 @@ describe('snapshot reads agree with the reference model', () => {
           set.add(operation.value)
           model.add(operation.value)
         } else {
-          set.remove(operation.value)
-          model.remove(operation.value)
+          set.delete(operation.value)
+          model.delete(operation.value)
         }
       }
 
@@ -182,7 +183,7 @@ describe('snapshot reads agree with the reference model', () => {
         if (operation.kind === 'add') {
           set.add(operation.value)
         } else {
-          set.remove(operation.value)
+          set.delete(operation.value)
         }
       }
 
@@ -215,7 +216,7 @@ describe('minted snapshot ids', () => {
 
 describe('serialization round trip', () => {
   test.prop([setOperationsArb])(
-    'deserialize(serialize(set)) agrees with the original on size, has, values(), and every minted hasAt/valuesAt',
+    'deserializeSnapshotSet(serializeSnapshotSet(set)) agrees with the original on size, has, values(), and every minted hasAt/valuesAt',
     (operations) => {
       const set = snapshotSet<number>()
       const mintedIds: number[] = []
@@ -228,7 +229,7 @@ describe('serialization round trip', () => {
         }
       }
 
-      const restored = deserialize(serialize(set))
+      const restored = deserializeSnapshotSet(serializeSnapshotSet(set))
 
       const sizeAgrees = restored.size === set.size
       const hasAgrees = domain.every((value) => restored.has(value) === set.has(value))
@@ -303,17 +304,17 @@ const addCommand = (value: number): fc.Command<RunModel, Real> => ({
   toString: () => `add(${value})`,
 })
 
-const removeCommand = (value: number): fc.Command<RunModel, Real> => ({
+const deleteCommand = (value: number): fc.Command<RunModel, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const realResult = real.remove(value)
-    const modelResult = model.model.remove(value)
+    const realResult = real.delete(value)
+    const modelResult = model.model.delete(value)
 
-    invariant(realResult === modelResult, `remove(${value}) returned ${realResult}, expected ${modelResult}`)
-    invariant(!real.has(value), `has(${value}) is true immediately after remove(${value})`)
-    invariant(real.size === model.model.size, `size ${real.size} !== ${model.model.size} after remove(${value})`)
+    invariant(realResult === modelResult, `delete(${value}) returned ${realResult}, expected ${modelResult}`)
+    invariant(!real.has(value), `has(${value}) is true immediately after delete(${value})`)
+    invariant(real.size === model.model.size, `size ${real.size} !== ${model.model.size} after delete(${value})`)
   },
-  toString: () => `remove(${value})`,
+  toString: () => `delete(${value})`,
 })
 
 const hasCommand = (value: number): fc.Command<RunModel, Real> => ({
@@ -403,27 +404,27 @@ const unmintedHasAtCommand = (id: number, value: number): fc.Command<RunModel, R
 const deserializeRoundTripCommand = (): fc.Command<RunModel, Real> => ({
   check: () => true,
   run: (_model, real) => {
-    const restored = deserialize(serialize(real))
+    const restored = deserializeSnapshotSet(serializeSnapshotSet(real))
 
     invariant(restored.size === real.size, `restored size ${restored.size} !== ${real.size}`)
 
     const hasAgrees = domain.every((value) => restored.has(value) === real.has(value))
-    invariant(hasAgrees, 'deserialize(serialize()) diverged from the original on has()')
+    invariant(hasAgrees, 'deserializeSnapshotSet(serializeSnapshotSet()) diverged from the original on has()')
 
     const restoredValues = [...restored.values()]
     const realValues = [...real.values()]
     invariant(
       JSON.stringify(restoredValues) === JSON.stringify(realValues),
-      `deserialize(serialize()) diverged from the original on values(): got ${JSON.stringify(restoredValues)}, expected ${JSON.stringify(realValues)}`,
+      `deserializeSnapshotSet(serializeSnapshotSet()) diverged from the original on values(): got ${JSON.stringify(restoredValues)}, expected ${JSON.stringify(realValues)}`,
     )
   },
-  toString: () => 'deserialize(serialize())',
+  toString: () => 'deserializeSnapshotSet(serializeSnapshotSet())',
 })
 
 const commandsArb = fc.commands<RunModel, Real>(
   [
     valueArb.map(addCommand),
-    valueArb.map(removeCommand),
+    valueArb.map(deleteCommand),
     valueArb.map(hasCommand),
     fc.constant(valuesCommand()),
     fc.constant(snapshotCommand()),
@@ -444,5 +445,19 @@ describe('command sequences', () => {
       }),
       commands,
     )
+  })
+})
+
+describe('type surface', () => {
+  class Animal {
+    readonly name = 'animal'
+  }
+
+  class Dog extends Animal {
+    readonly breed = 'labrador'
+  }
+
+  it('rejects unsound widening of mutable value types', () => {
+    expectTypeOf<SnapshotSet<Dog>>().not.toExtend<SnapshotSet<Animal>>()
   })
 })

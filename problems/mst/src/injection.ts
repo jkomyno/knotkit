@@ -29,11 +29,10 @@ export type PriorityQueueFactory = (
  * Monomorphic for the same reason as {@link PriorityQueueFactory}, and
  * count-shaped rather than iterable-shaped because every MST caller has a
  * vertex count and no interesting element type. `indexedDisjointSet` already
- * has this signature. `disjointSet` and `disjointSetSoA` take an
+ * has this signature. `objectDisjointSet` and `soaDisjointSet` take an
  * `Iterable<T>`, and `./injectables` absorbs that difference.
  *
- * Note this shadows the `DisjointSetFactory` name `@knotkit/disjoint-set`
- * exports for its own iterable-shaped factories. The two are different
- * contracts and this package never imports the upstream one.
+ * The problem-local factory takes a vertex count, while the public package's
+ * `GrowableDisjointSetFactory` takes elements.
  */
 export type DisjointSetFactory = (vertexCount: number) => DisjointSet<number>
