@@ -27,9 +27,9 @@ import { HeapInvalidInputError } from './errors'
 import type { Order } from './order'
 import {
   type Direction,
-  buildBinaryHeapDirect as floydBuildBinaryDirect,
-  siftDownBinaryDirect,
-  siftUpBinaryDirect,
+  buildBinaryHeap as floydBuildBinary,
+  siftDownBinary,
+  siftUpBinary,
 } from './internal/heap-kernel'
 
 /**
@@ -87,9 +87,9 @@ export type BinaryHeapKind = 'binary-min' | 'binary-max'
 
 /**
  * The state a {@link BinaryHeap} closure holds, gathered into one shape so
- * `serialize`/`deserializeHeap` (`./serialization.ts`, landed in a later
- * unit) can read and rebuild it without the public `BinaryHeap<A>` interface
- * exposing any of it. The node array *is* the whole state for a plain heap.
+ * `serializeHeap`/`deserializeHeap` (`./serialization.ts`) can read and
+ * rebuild it without the public `BinaryHeap<A>` interface exposing any of it.
+ * The node array *is* the whole state for a plain heap.
  */
 export interface InternalState<A> {
   /** The node array in internal heap order. Mutated in place by the heap's methods. */
@@ -183,8 +183,8 @@ function directionOf(kind: BinaryHeapKind): Direction {
  */
 function assembleBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, state: InternalState<A>): BinaryHeap<A> {
   const direction = directionOf(kind)
-  const siftUp = (nodes: A[], index: number) => siftUpBinaryDirect(nodes, order, direction, index)
-  const siftDown = (nodes: A[], index: number) => siftDownBinaryDirect(nodes, order, direction, index)
+  const siftUp = (nodes: A[], index: number) => siftUpBinary(nodes, order, direction, index)
+  const siftDown = (nodes: A[], index: number) => siftDownBinary(nodes, order, direction, index)
 
   return assembleHeap(kind, undefined, { siftUp, siftDown }, state)
 }
@@ -284,7 +284,7 @@ function createBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, items?: Iter
   const nodes: A[] = items === undefined ? [] : [...items]
   const state: InternalState<A> = { nodes }
 
-  floydBuildBinaryDirect(nodes, order, directionOf(kind))
+  floydBuildBinary(nodes, order, directionOf(kind))
 
   return assembleBinaryHeap(kind, order, state)
 }

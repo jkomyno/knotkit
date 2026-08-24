@@ -15,7 +15,7 @@ import type { Order } from 'src'
  * `Array#toSorted` is stable per specification, so equal elements keep
  * insertion order in a sorted copy — the model's tiebreak. Comparisons
  * against a real structure never rely on that order, because ties are
- * contractually unstable (R10): the properties compare multisets.
+ * contractually unstable, so the properties compare multisets.
  */
 export interface ReferenceHeap<T> {
   /** Number of elements currently held. */

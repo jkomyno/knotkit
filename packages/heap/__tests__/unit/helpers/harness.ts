@@ -105,7 +105,7 @@ export function expectInvalidInput(fn: () => void, code: string): void {
  * but the arrangement it produces betrays it.
  */
 export function isNondecreasing<T>(values: readonly T[], order: Order<T>): boolean {
-  return values.every((value, index) => index === 0 || order(values[index - 1], value) !== 1)
+  return values.every((value, index) => index === 0 || order(values[index - 1], value) <= 0)
 }
 
 /** Any structure drained through `pop` until empty — the heap contract. */

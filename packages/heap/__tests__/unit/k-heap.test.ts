@@ -1,7 +1,6 @@
 import { splitmix32 } from '@knotkit/prng'
 import {
   type KHeap,
-  type KHeapKind,
   type Order,
   mapInputOrder,
   maxBinaryHeap,
@@ -13,8 +12,6 @@ import {
 } from 'src'
 import { drain, expectInvalidInput, undefinedLast } from './helpers/harness'
 import { getInternalState, restoreKHeap } from 'src/k-heap'
-
-/** Deterministic pseudo-random permutation of the first `n` naturals. */
 
 /** Deterministic pseudo-random permutation of the first `n` naturals. */
 function permutation(n: number, seed: number): number[] {
@@ -261,7 +258,7 @@ describe('NaN under numberOrder', () => {
 })
 
 describe('undefined as an element', () => {
-  // `undefined` is a legitimate element (KTD10); a custom order totally
+  // `undefined` is a legitimate element; a custom order totally
   // orders it last. Exercised at k=3 so the physically last node can sit in
   // a mid-level position after heapification.
   // `undefinedLast` itself lives in the shared harness.
@@ -348,13 +345,5 @@ describe('invariant smoke loop', () => {
 
     expect(counter).toBeGreaterThan(0)
     expect(drain(heap)).toEqual([...mirror].toSorted((a, b) => a - b))
-  })
-})
-
-describe('type surface', () => {
-  it('exposes KHeap kinds as the two k-ary discriminants', () => {
-    const kinds: readonly KHeapKind[] = ['k-min', 'k-max']
-
-    expect(kinds).toEqual(['k-min', 'k-max'])
   })
 })

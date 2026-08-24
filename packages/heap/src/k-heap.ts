@@ -27,13 +27,7 @@ import { HeapInvalidInputError } from './errors'
 import { type InternalState, assembleHeap, readInternalState } from './binary-heap'
 import type { BinaryHeap } from './binary-heap'
 import type { Order } from './order'
-import {
-  type Direction,
-  assertArity,
-  buildKHeapDirect as floydBuildKHeapDirect,
-  siftDownKDirect,
-  siftUpKDirect,
-} from './internal/heap-kernel'
+import { type Direction, assertArity, buildKHeap as floydBuildKHeap, siftDownK, siftUpK } from './internal/heap-kernel'
 
 /**
  * A mutable k-ary heap: like a binary heap, but every node holds up to `k`
@@ -125,8 +119,8 @@ function directionOf(kind: KHeapKind): Direction {
 function assembleKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, state: InternalState<A>): KHeap<A> {
   const direction = directionOf(kind)
   const sift = {
-    siftUp: (nodes: A[], index: number) => siftUpKDirect(nodes, order, direction, k, index),
-    siftDown: (nodes: A[], index: number) => siftDownKDirect(nodes, order, direction, k, index),
+    siftUp: (nodes: A[], index: number) => siftUpK(nodes, order, direction, k, index),
+    siftDown: (nodes: A[], index: number) => siftDownK(nodes, order, direction, k, index),
   }
 
   return assembleHeap(kind, k, sift, state) as unknown as KHeap<A>
@@ -152,7 +146,7 @@ function createKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, items?: Ite
   const nodes: A[] = items === undefined ? [] : [...items]
   const state: InternalState<A> = { nodes }
 
-  floydBuildKHeapDirect(nodes, order, directionOf(kind), k)
+  floydBuildKHeap(nodes, order, directionOf(kind), k)
 
   return assembleKHeap(kind, k, order, state)
 }

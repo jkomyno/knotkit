@@ -12,7 +12,10 @@ import {
 import { drain, expectInvalidInput, undefinedLast } from './helpers/harness'
 import { getInternalState, restoreBinaryHeap } from 'src/binary-heap'
 
-const kinds: readonly BinaryHeapKind[] = ['binary-min', 'binary-max']
+const binaryFactories = [
+  ['binary-min', () => minBinaryHeap(numberOrder)],
+  ['binary-max', () => maxBinaryHeap(numberOrder)],
+] as const satisfies readonly [BinaryHeapKind, () => BinaryHeap<number>][]
 
 function* generatorItems(): Generator<number> {
   yield 30
@@ -29,26 +32,23 @@ describe('kind', () => {
 })
 
 describe('empty heap', () => {
-  it.each(kinds)('reports size 0 and isEmpty for a fresh %s heap', () => {
-    const heap = minBinaryHeap(numberOrder)
+  it.each(binaryFactories)('reports size 0 and isEmpty for a fresh %s heap', (_kind, create) => {
+    const heap = create()
 
     expect(heap.size).toBe(0)
     expect(heap.isEmpty()).toBe(true)
   })
 
-  it.each(kinds)('throws EMPTY from peek and pop on a fresh %s heap', () => {
-    const min = minBinaryHeap(numberOrder)
-    const max = maxBinaryHeap(numberOrder)
+  it.each(binaryFactories)('throws EMPTY from peek and pop on a fresh %s heap', (_kind, create) => {
+    const heap = create()
 
-    expectInvalidInput(() => min.peek(), 'EMPTY')
-    expectInvalidInput(() => min.pop(), 'EMPTY')
-    expectInvalidInput(() => max.peek(), 'EMPTY')
-    expectInvalidInput(() => max.pop(), 'EMPTY')
+    expectInvalidInput(() => heap.peek(), 'EMPTY')
+    expectInvalidInput(() => heap.pop(), 'EMPTY')
   })
 })
 
 describe('construction from an iterable', () => {
-  it('drains a min heap in ascending order (AE1)', () => {
+  it('drains a min heap in ascending order', () => {
     const heap = minBinaryHeap(numberOrder, [30, 1, 50, 20])
 
     expect(heap.size).toBe(4)
@@ -217,7 +217,7 @@ describe('custom orders', () => {
 })
 
 describe('NaN under numberOrder', () => {
-  it('drains NaN last from a min heap (AE3)', () => {
+  it('drains NaN last from a min heap', () => {
     const heap = minBinaryHeap(numberOrder, [3, Number.NaN, 1])
 
     const drained = drain(heap)
@@ -241,7 +241,7 @@ describe('NaN under numberOrder', () => {
 })
 
 describe('undefined as an element', () => {
-  // `undefined` is a legitimate element (KTD10): peek/pop throw rather than
+  // `undefined` is a legitimate element: peek/pop throw rather than
   // return it on empty, so nothing about the contract excludes it. A custom
   // order totally orders it last; without the size-only pop guard this
   // fixture used to return the root twice and strand `undefined` forever.

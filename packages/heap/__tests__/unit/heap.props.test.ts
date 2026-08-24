@@ -3,6 +3,7 @@ import {
   type BinaryHeap,
   type Heap,
   type KHeap,
+  type Order,
   HeapInvalidInputError,
   maxBinaryHeap,
   maxKHeap,
@@ -16,22 +17,24 @@ import { captureError, drain, factories, isNondecreasing } from './helpers/harne
 import { type ReferenceHeap, referenceHeap, sameMultiset } from './helpers/model'
 
 /**
- * Small integer domain, per the plan: narrow enough that duplicates occur in
+ * Small integer domain: narrow enough that duplicates occur in
  * practically every generated array, wide enough that orderings vary.
  */
 const valueArb = fc.integer({ min: 0, max: 24 })
 
 const valuesArb = fc.array(valueArb, { maxLength: 64 })
 
-/** Narrower domain, so duplicates dominate: multiset behavior under ties (R10). */
+/** Narrower domain, so duplicates dominate and exercise multiset behavior under ties. */
 const duplicateHeavyArb = fc.array(fc.integer({ min: 0, max: 6 }), { minLength: 1, maxLength: 64 })
+
+const differenceOrder: Order<number> = (self, that) => self - that
 
 describe.each(factories)('%s', (_name, make, effective) => {
   /**
    * Assert, tie-tolerantly, that a structure built from `values` drains as
    * the sorted oracle: nondecreasing under the factory's effective order and
    * multiset-equivalent to the input — never exact sequence equality, since
-   * ties are unstable per R10. Registered for both the general and the
+   * ties are deliberately unstable. Registered for both the general and the
    * duplicate-heavy domains.
    */
   const drainMatchesOracle = (inputArb: fc.Arbitrary<readonly number[]>): void => {
@@ -111,6 +114,20 @@ describe.each(factories)('%s', (_name, make, effective) => {
       real.isEmpty() &&
       model.isEmpty()
     )
+  })
+})
+
+describe('magnitude-returning comparators', () => {
+  it.each([
+    ['binary min', () => minBinaryHeap(differenceOrder, [30, 1, 50, 20])],
+    ['binary max', () => maxBinaryHeap(differenceOrder, [30, 1, 50, 20])],
+    ['k-ary min', () => minKHeap(4, differenceOrder, [30, 1, 50, 20])],
+    ['k-ary max', () => maxKHeap(4, differenceOrder, [30, 1, 50, 20])],
+  ] as const)('orders a %s heap by comparator sign', (_name, make) => {
+    const heap = make()
+    const expected = heap.kind.endsWith('min') ? [1, 20, 30, 50] : [50, 30, 20, 1]
+
+    expect(drain(heap)).toEqual(expected)
   })
 })
 
@@ -233,12 +250,12 @@ describe('type surface', () => {
     expectTypeOf(maxKHeap(4, numberOrder)).toExtend<Heap<number>>()
   })
 
-  it('rejects unsound widening of each layout (KTD8)', () => {
+  it('rejects unsound widening of each layout', () => {
     expectTypeOf<BinaryHeap<Dog>>().not.toExtend<BinaryHeap<Animal>>()
     expectTypeOf<KHeap<Dog>>().not.toExtend<KHeap<Animal>>()
   })
 
-  it('rejects unsound widening through the Heap union (KTD8)', () => {
+  it('rejects unsound widening through the Heap union', () => {
     // Method-syntax parameters compare bivariantly, which would let this
     // widening slip through the union's apparent members; `push` is declared
     // in property syntax precisely so `strictFunctionTypes` keeps the

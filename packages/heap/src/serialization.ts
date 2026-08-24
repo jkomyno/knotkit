@@ -3,9 +3,10 @@
  * serialize, so a payload carries the raw storage layout — `kind`, `arity`
  * where applicable, and the internal node or entry array in exact internal
  * order — and restore requires the caller to re-supply the base order used
- * at construction. This deliberately diverges from `@knotkit/set`, whose
- * `deserialize` needs nothing: a set's equality is SameValueZero baked into
- * `Map`, while a heap's order is caller behavior, not data.
+ * at construction. This deliberately diverges from
+ * `@knotkit/snapshot-set`, whose decoder needs no comparable callback: a
+ * set's equality is SameValueZero baked into `Map`, while a heap's order is
+ * caller behavior, not data.
  *
  * Restore is **faithful, never reheapified**: the validated array is adopted
  * as-is, so a round trip preserves the exact layout (and therefore the exact
@@ -101,22 +102,23 @@ export function serializeHeap<A>(heap: Heap<A>): SerializedHeap<A> {
  * direction-adjusted supplied order, and — with `options` — every element;
  * guards run before the order is ever invoked.
  *
- * @param payload - The serialized heap, statically typed or decoded as
- * `unknown`. The element type is inferred from `order`.
+ * @param payload - A statically typed serialized heap, or decoded `unknown`
+ * paired with runtime element validation.
  * @param order - The base order the heap was constructed under.
  * @param options - Runtime decoding options for payloads whose element
  * type is not yet known.
  * @throws {HeapParseError} When the payload is malformed or fails
- * validation: not an object (`INVALID_SHAPE`), an unknown or cross-family
+ * validation: not an object (`INVALID_SHAPE`), a missing or unsupported
+ * schema version (`UNSUPPORTED_SCHEMA_VERSION`), an unknown or cross-family
  * `kind` (`UNKNOWN_KIND`), a missing or mistyped `nodes` array
  * (`MISSING_NODES`), an unsafe or missing k-ary `arity` (`INVALID_ARITY`),
  * an element failing `options.isElement` (`INVALID_ELEMENT`), or a
  * parent-child pair violating the heap invariant
  * (`HEAP_INVARIANT_VIOLATION`, naming the offending index).
  */
+export function deserializeHeap<A>(payload: SerializedHeap<A>, order: Order<A>): Heap<A>
 export function deserializeHeap<A>(payload: unknown, order: Order<A>, options: DeserializeHeapOptions<A>): Heap<A>
-export function deserializeHeap<A>(payload: unknown, order: Order<A>): Heap<A>
-export function deserializeHeap<A>(payload: unknown, order: Order<A>, options?: DeserializeHeapOptions<A>): Heap<A>
+export function deserializeHeap(payload: unknown, order: Order<unknown>): Heap<unknown>
 export function deserializeHeap<A>(payload: unknown, order: Order<A>, options?: DeserializeHeapOptions<A>): Heap<A> {
   // A cheap peek to route by family; each family module re-validates the
   // full shape on its own, so it stays independently correct and testable

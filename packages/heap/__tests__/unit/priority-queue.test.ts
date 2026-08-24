@@ -73,7 +73,7 @@ function bestEntry(mirror: ReadonlyMap<string, number>, effective: Order<number>
   let found = false
 
   for (const [candidateValue, candidateKey] of mirror) {
-    if (!found || effective(key, candidateKey) === 1) {
+    if (!found || effective(key, candidateKey) > 0) {
       value = candidateValue
       key = candidateKey
       found = true
@@ -142,7 +142,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
 
   it('peek and peekEntry are non-destructive and return fresh tuples', () => {
     const pq = make(MINHEAP_ENTRIES)
-    const rootKey = effective(0, 6) === -1 ? 0 : 6
+    const rootKey = effective(0, 6) < 0 ? 0 : 6
     const rootValue = rootKey === 0 ? 'a' : 'e'
 
     expect(pq.peek()).toBe(rootValue)
@@ -206,7 +206,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
       [3, 'c'],
     ])
 
-    const better = effective(-100, 100) === -1 ? -100 : 100
+    const better = effective(-100, 100) < 0 ? -100 : 100
 
     pq.updateKey(better, 'a')
 
@@ -222,7 +222,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
       [3, 'c'],
     ])
 
-    const worse = effective(-100, 100) === -1 ? 100 : -100
+    const worse = effective(-100, 100) < 0 ? 100 : -100
     const rootValue = pq.peek()
 
     pq.updateKey(worse, rootValue)
@@ -254,7 +254,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     expect(pq.size).toBe(3)
   })
 
-  it('rejects a duplicate value on push and in initial entries, and a popped value is reusable (AE5)', () => {
+  it('rejects a duplicate value on push and in initial entries, and a popped value is reusable', () => {
     expectInvalidInput(
       () =>
         make([
@@ -327,7 +327,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     // NaN is greatest under numberOrder, so it drains last for min kinds
     // and first for max kinds. Normalized comparison: `NaN !== NaN`, so it
     // is mapped to a sentinel before array equality.
-    const expected = effective(1, 3) === -1 ? [1, 3, Number.NaN] : [Number.NaN, 3, 1]
+    const expected = effective(1, 3) < 0 ? [1, 3, Number.NaN] : [Number.NaN, 3, 1]
 
     expect(drained.map(nanToSentinel)).toEqual(expected.map(nanToSentinel))
   })
@@ -441,7 +441,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     const drained = drainEntries(pq)
 
     expect(drained).toHaveLength(mirror.size)
-    expect(drained.every((entry, index) => index === 0 || effective(drained[index - 1][0], entry[0]) !== 1)).toBe(true)
+    expect(drained.every((entry, index) => index === 0 || effective(drained[index - 1][0], entry[0]) <= 0)).toBe(true)
   })
 })
 
@@ -470,7 +470,7 @@ describe('kind and arity', () => {
   })
 })
 
-describe('AE2 — max priority queue key update', () => {
+describe('max priority queue key update', () => {
   it('raises a value to the root by increasing its key, then re-updating with the same key moves nothing', () => {
     const pq = maxPriorityQueue(numberOrder, [
       [5, 'a'],
