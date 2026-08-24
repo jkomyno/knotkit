@@ -47,7 +47,7 @@ export function loadTspFixtures(): readonly TspFixture[] {
     .toSorted((left, right) => left.dimension - right.dimension || left.fileName.localeCompare(right.fileName))
 }
 
-/** List every vendored file, including the source licenses. */
+/** List every file copied into the fixtures directory. */
 export function listFixtureFiles(): readonly string[] {
   return readdirSync(fixturesDirectory).toSorted()
 }
