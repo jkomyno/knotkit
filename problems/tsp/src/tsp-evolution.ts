@@ -38,6 +38,8 @@ import type { TspInstance } from './tsp-instance'
 /** Options controlling one deterministic TSP evolution. */
 export interface TspEvolutionOptions {
   readonly random: RandomSource
+
+  /** An even count from 2 through 746, the largest population exponential-rank survivors can fill. */
   readonly populationSize: number
   readonly offspringSize: number
   readonly tournamentSize: number

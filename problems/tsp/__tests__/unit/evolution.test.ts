@@ -278,6 +278,7 @@ describe('tspEvolution', () => {
 
   it.each([
     { override: { populationSize: 3 }, expectedCode: 'INVALID_POPULATION_SIZE' },
+    { override: { populationSize: 748, offspringSize: 900 }, expectedCode: 'INVALID_POPULATION_SIZE' },
     { override: { offspringSize: 3 }, expectedCode: 'INVALID_OFFSPRING_SIZE' },
     { override: { tournamentSize: 0 }, expectedCode: 'INVALID_TOURNAMENT_SIZE' },
     { override: { crossoverRate: Number.NaN }, expectedCode: 'INVALID_RATE' },
@@ -289,6 +290,7 @@ describe('tspEvolution', () => {
     },
     { override: { localSearchInterval: 0 }, expectedCode: 'INVALID_LOCAL_SEARCH_INTERVAL' },
     { override: { localSearchAttempts: -1 }, expectedCode: 'INVALID_LOCAL_SEARCH_ATTEMPTS' },
+    { override: { random: 'not-a-function' }, expectedCode: 'INVALID_RANDOM_SOURCE' },
     { override: { parentSelection: 1 }, expectedCode: 'INVALID_POLICY' },
     { override: { mutation: null }, expectedCode: 'INVALID_POLICY' },
     { override: { localSearch: 'invalid' }, expectedCode: 'INVALID_POLICY' },
@@ -303,6 +305,49 @@ describe('tspEvolution', () => {
       expect.objectContaining({ packageName: '@knotkit/problem-tsp', code: expectedCode }),
     )
     expect(calls).toBe(0)
+  })
+
+  it('accepts the largest population survivor selection can fill', () => {
+    expect(() =>
+      tspEvolution(baseInstance, options(splitmix32(3), { populationSize: 746, offspringSize: 746 })),
+    ).not.toThrow()
+  })
+
+  it('rejects a mid-run rate draw outside [0, 1) with the package random-source code', () => {
+    let poisoned = false
+    const source = splitmix32(5)
+    // Sequential parents and disabled local search consume no randomness, so the first draw after
+    // construction is the crossover rate decision, which the TSP layer validates itself.
+    const solver = tspEvolution(
+      baseInstance,
+      options(() => (poisoned ? 1 : source()), {
+        parentSelection: sequentialParents,
+        localSearchInterval: undefined,
+      }),
+    )
+
+    poisoned = true
+
+    expect(() => solver.step()).toThrowError(
+      expect.objectContaining({ packageName: '@knotkit/problem-tsp', code: 'INVALID_RANDOM_SOURCE' }),
+    )
+  })
+
+  it('surfaces a prng source failure raised beneath the sampling layer', () => {
+    let poisoned = false
+    const source = splitmix32(7)
+    // Tournament selection samples indices first, so prng validates the poisoned draw before the
+    // TSP layer sees it. step() therefore documents a cross-package throw.
+    const solver = tspEvolution(
+      baseInstance,
+      options(() => (poisoned ? 1 : source())),
+    )
+
+    poisoned = true
+
+    expect(() => solver.step()).toThrowError(
+      expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
+    )
   })
 
   it('rejects an invalid parent-selection result without advancing the snapshot', () => {
