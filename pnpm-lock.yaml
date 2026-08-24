@@ -133,6 +133,25 @@ importers:
 
   packages/errors: {}
 
+  packages/evolution:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
+      '@knotkit/prng':
+        specifier: workspace:*
+        version: link:../prng
+      '@knotkit/sampling':
+        specifier: workspace:*
+        version: link:../sampling
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+
   packages/heap:
     dependencies:
       '@knotkit/errors':
@@ -157,6 +176,25 @@ importers:
       '@knotkit/errors':
         specifier: workspace:*
         version: link:../errors
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+
+  packages/sampling:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
+      '@knotkit/heap':
+        specifier: workspace:*
+        version: link:../heap
+      '@knotkit/prng':
+        specifier: workspace:*
+        version: link:../prng
     devDependencies:
       '@fast-check/vitest':
         specifier: 'catalog:'
@@ -221,6 +259,28 @@ importers:
       '@knotkit/heap':
         specifier: workspace:*
         version: link:../../packages/heap
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+
+  problems/tsp:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../../packages/errors
+      '@knotkit/evolution':
+        specifier: workspace:*
+        version: link:../../packages/evolution
+      '@knotkit/prng':
+        specifier: workspace:*
+        version: link:../../packages/prng
+      '@knotkit/sampling':
+        specifier: workspace:*
+        version: link:../../packages/sampling
     devDependencies:
       '@fast-check/vitest':
         specifier: 'catalog:'

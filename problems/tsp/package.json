@@ -1,0 +1,36 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-tsp",
+  "version": "0.0.0",
+  "description": "Deterministic evolutionary search for Euclidean traveling-salesperson instances",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/tsp"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/evolution": "workspace:*",
+    "@knotkit/prng": "workspace:*",
+    "@knotkit/sampling": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build .turbo",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run --project bench",
+    "bench:watch": "vitest bench --project bench"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "fast-check": "catalog:"
+  }
+}

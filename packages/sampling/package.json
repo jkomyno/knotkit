@@ -1,0 +1,61 @@
+{
+  "private": false,
+  "type": "module",
+  "name": "@knotkit/sampling",
+  "version": "0.1.0",
+  "description": "Unbiased collection sampling with injected randomness",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "packages/sampling"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "files": [
+    "build",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "types": "./build/index.d.mts",
+  "exports": {
+    ".": {
+      "@knotkit/source": "./src/index.ts",
+      "types": "./build/index.d.mts",
+      "import": "./build/index.mjs",
+      "default": "./build/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/heap": "workspace:*",
+    "@knotkit/prng": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build .turbo",
+    "build": "tsdown",
+    "build:watch": "tsdown --watch",
+    "check:exports": "attw --pack . --profile esm-only",
+    "typecheck": "pnpm typecheck:src && pnpm typecheck:test",
+    "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
+    "typecheck:test": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "fast-check": "catalog:"
+  }
+}

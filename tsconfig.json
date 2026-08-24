@@ -9,10 +9,16 @@
       "path": "packages/errors"
     },
     {
+      "path": "packages/evolution"
+    },
+    {
       "path": "packages/heap"
     },
     {
       "path": "packages/prng"
+    },
+    {
+      "path": "packages/sampling"
     },
     {
       "path": "packages/snapshot-set"
@@ -25,6 +31,9 @@
     },
     {
       "path": "problems/min-cut"
+    },
+    {
+      "path": "problems/tsp"
     }
   ]
 }

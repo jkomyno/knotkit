@@ -10,8 +10,10 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 
 - [`@knotkit/disjoint-set`](./packages/disjoint-set) tracks which elements belong to the same set, with a dense numeric implementation and generic object or typed-array layouts.
 - [`@knotkit/errors`](./packages/errors) provides shared structural error contracts for package, category, and cause discrimination.
+- [`@knotkit/evolution`](./packages/evolution) provides deterministic population evolution, index-based parent selection, and immutable permutation operators over caller-supplied randomness.
 - [`@knotkit/heap`](./packages/heap) provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators.
 - [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation and unbiased integer sampling for reproducible simulations, procedural content, and deterministic tests.
+- [`@knotkit/sampling`](./packages/sampling) provides uniform subsets and pairs, immutable shuffling, weighted choice, and weighted sampling without replacement over injected randomness.
 - [`@knotkit/snapshot-set`](./packages/snapshot-set) is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure, with O(1) mutation and snapshot cost.
 - [`@knotkit/trie`](./packages/trie) resolves delimiter-separated token keys by longest prefix in a single walk, with one-node-per-segment and path-compressed layouts behind one contract.
 
@@ -21,6 +23,7 @@ The `problems/` directory holds benchmarked solutions to concrete algorithmic pr
 
 - [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `@knotkit/heap` priority-queue layout into Prim and each `@knotkit/disjoint-set` layout into Kruskal.
 - [`problems/min-cut`](./problems/min-cut) solves global minimum cut with classic Karger and Karger–Stein over the 40 graphs vendored from a pinned [`jkomyno/algorithms-hw3`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606) revision, with reproducible randomness and interchangeable disjoint-set layouts.
+- [`problems/tsp`](./problems/tsp) evolves Euclidean traveling-salesperson tours over 20 synthetic fixtures from a pinned [`jkomyno/combinatorial-optimization-tsp`](https://github.com/jkomyno/combinatorial-optimization-tsp/tree/76c13d207cb52e7a3d2dfb1a90d490deb38856d5) revision, using deterministic farthest insertion, injected policies, and independent exact oracles.
 
 ## Development
 
