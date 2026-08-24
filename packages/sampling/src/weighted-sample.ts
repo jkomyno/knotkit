@@ -18,10 +18,11 @@ const weightedKeyOrder: Order<WeightedKey> = makeOrder((left, right) => {
 /**
  * Sample weighted indices without replacement in ascending source order.
  *
- * Uses Efraimidis-Spirakis logarithmic keys and a bounded min priority queue,
- * taking O(weights.length log sampleSize) time and O(sampleSize) auxiliary
- * space. Zero-weight entries are ineligible, equal keys prefer the lower
- * source index, and the weights are not mutated.
+ * Uses Efraimidis-Spirakis keys ranked in log space and a bounded min priority
+ * queue, taking O(weights.length log sampleSize) time and O(sampleSize)
+ * auxiliary space. Zero-weight entries are ineligible, equal keys prefer the
+ * lower source index, and the weights are not mutated. Ranking in log space
+ * keeps subnormal weights separable rather than tying them all together.
  *
  * @throws {SamplingInvalidInputError} With code `INVALID_WEIGHT` when a weight
  * is negative or non-finite, `INVALID_SAMPLE_SIZE` when `sampleSize` is not a
@@ -47,10 +48,16 @@ export function weightedSample(random: RandomSource, weights: readonly number[],
       continue
     }
 
-    // Larger logarithmic keys win. Subtracting a validated 32-bit draw from
-    // one gives u in (0, 1], so the logarithm can never receive zero.
+    // Larger keys win. Subtracting a validated 32-bit draw from one gives u in
+    // (0, 1], so the logarithm can never receive zero.
+    //
+    // The Efraimidis-Spirakis key is u^(1/w), ranked by log(u)/w. Ranking by
+    // log(w) - log(-log(u)) is a strictly increasing function of that quotient,
+    // so it orders identically while staying finite: the quotient overflows to
+    // -Infinity for every weight below about 1.2e-307, which collapses those
+    // keys into one tie and reduces the sample to a fixed index prefix.
     const unit = 1 - uniformInt(random, UINT32_RANGE) / UINT32_RANGE
-    const key: WeightedKey = { score: Math.log(unit) / weight, index }
+    const key: WeightedKey = { score: Math.log(weight) - Math.log(-Math.log(unit)), index }
 
     if (selected.size < sampleSize) {
       selected.push(key, index)

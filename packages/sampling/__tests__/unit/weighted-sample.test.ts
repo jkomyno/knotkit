@@ -14,6 +14,19 @@ describe('weightedSample', () => {
     expect(weightedSample(sourceFromDraws([0, 0, 0, 0]), [1, 2, 3, 4], 2)).toEqual([0, 1])
   })
 
+  it('keeps subnormal weights separable instead of collapsing to a fixed index prefix', () => {
+    // Ranking by log(u)/weight overflows to -Infinity below about 1.2e-307, which
+    // ties every key and reduces the sample to the lowest indices for every seed.
+    const weights = Array.from({ length: 10 }, () => 1e-320)
+    const results = new Set<string>()
+
+    for (let seed = 1; seed <= 64; seed += 1) {
+      results.add(weightedSample(splitmix32(seed), weights, 3).join(','))
+    }
+
+    expect(results.size).toBeGreaterThan(1)
+  })
+
   test.prop([
     fc.integer(),
     fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 64 }).chain((weights) => {
