@@ -143,14 +143,14 @@ A serialized disjoint set records `schemaVersion: 1`, its implementation as `kin
 
 The serialized value is an intermediate representation, not an opinion about the wire format. It can be passed to `JSON.stringify`, a MessagePack encoder, or another serialization library. No encoder is injected into this package because choosing JSON versus bytes is independent of rebuilding a disjoint set.
 
-The element type is preserved statically as `SerializedDisjointSet<T>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserializeDisjointSet` returns `DisjointSet<unknown>`. Pass an element type guard to validate every element and recover a narrower type:
+Generic layouts preserve their element type as `SerializedGrowableDisjointSet<T>`; an indexed payload is always `SerializedIndexedDisjointSet`. Data decoded from a runtime transport should start as `unknown`. Because its `kind` is known only at runtime, `deserializeDisjointSet` returns `GrowableDisjointSet<unknown> | IndexedDisjointSet`. Pass an element type guard to validate every generic element and recover a narrower union:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
 const restoredNumbers = deserializeDisjointSet(decoded, {
   isElement: (value): value is number => typeof value === 'number',
 })
-// DisjointSet<number>
+// GrowableDisjointSet<number> | IndexedDisjointSet
 ```
 
 A factory chooses the Knotkit implementation but cannot prove the element type. JSON handles JSON values but turns a `Date` into a string and cannot encode values such as `BigInt` without help. Use a format with the required built-in support or register codecs for application classes. The `kind` discriminator only restores Knotkit's implementation; it cannot restore arbitrary element prototypes.

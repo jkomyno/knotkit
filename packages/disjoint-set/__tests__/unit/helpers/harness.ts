@@ -1,4 +1,4 @@
-import { type GrowableDisjointSetFactory, type SerializedDisjointSet, objectDisjointSet, soaDisjointSet } from 'src'
+import { type GrowableDisjointSetFactory, objectDisjointSet, soaDisjointSet } from 'src'
 
 /** Both factories implement the same contract, so every suite runs against both. */
 export const factories: [name: string, create: GrowableDisjointSetFactory][] = [
@@ -7,9 +7,9 @@ export const factories: [name: string, create: GrowableDisjointSetFactory][] = [
 ]
 
 /** Send a serialized disjoint set through JSON, the way a caller persisting one would. */
-export const throughJson = <T>(serialized: SerializedDisjointSet<T>): SerializedDisjointSet<T> =>
+export const throughJson = <Serialized>(serialized: Serialized): Serialized =>
   // JSON.parse is untyped by construction. The shape is checked by the assertions that follow.
-  JSON.parse(JSON.stringify(serialized)) as SerializedDisjointSet<T>
+  JSON.parse(JSON.stringify(serialized)) as Serialized
 
 /**
  * Run `fn` and return the error it throws, so assertions on the error's shape

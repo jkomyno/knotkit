@@ -30,6 +30,7 @@
  * any index map. The overlay is built only if an indexed lookup is needed.
  */
 
+import { safeString } from '@knotkit/errors'
 import { HeapInvalidInputError } from './errors'
 import { type InternalState, readInternalState } from './binary-heap'
 import type { Order } from './order'
@@ -206,7 +207,7 @@ function fillEntries<K, V>(
 
   for (const [key, value] of entries) {
     if (values.has(value)) {
-      throw new HeapInvalidInputError('DUPLICATE_VALUE', `Duplicate value in the initial entries: ${String(value)}`)
+      throw new HeapInvalidInputError('DUPLICATE_VALUE', `Duplicate value in the initial entries: ${safeString(value)}`)
     }
 
     values.add(value)
@@ -305,7 +306,7 @@ function createPqMethods<K, V>(
     if (values.has(value)) {
       throw new HeapInvalidInputError(
         'DUPLICATE_VALUE',
-        `Value already present in the priority queue: ${String(value)}`,
+        `Value already present in the priority queue: ${safeString(value)}`,
       )
     }
 
@@ -324,7 +325,7 @@ function createPqMethods<K, V>(
     if (index === undefined) {
       throw new HeapInvalidInputError(
         'VALUE_NOT_FOUND',
-        `Cannot update the key of a value that is not in the priority queue: ${String(value)}`,
+        `Cannot update the key of a value that is not in the priority queue: ${safeString(value)}`,
       )
     }
 
@@ -355,7 +356,10 @@ function createPqMethods<K, V>(
     const index = valueToIndex.get(value)
 
     if (index === undefined) {
-      throw new HeapInvalidInputError('VALUE_NOT_FOUND', `Value is not present in the priority queue: ${String(value)}`)
+      throw new HeapInvalidInputError(
+        'VALUE_NOT_FOUND',
+        `Value is not present in the priority queue: ${safeString(value)}`,
+      )
     }
 
     return nodes[index].key

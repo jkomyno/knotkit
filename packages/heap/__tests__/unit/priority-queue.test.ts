@@ -582,6 +582,34 @@ describe('value identity', () => {
     expect(pq.pop()).toBe(Number.NaN)
     expect(pq.has(Number.NaN)).toBe(false)
   })
+
+  it('keeps package errors when a value cannot be stringified', () => {
+    const hostile = {
+      [Symbol.toPrimitive](): never {
+        throw new Error('escaped coercion')
+      },
+    }
+    const missing = {
+      [Symbol.toPrimitive](): never {
+        throw new Error('escaped coercion')
+      },
+    }
+
+    expectInvalidInput(
+      () =>
+        minPriorityQueue(numberOrder, [
+          [1, hostile],
+          [2, hostile],
+        ]),
+      'DUPLICATE_VALUE',
+    )
+
+    const pq = minPriorityQueue(numberOrder, [[1, hostile]])
+
+    expectInvalidInput(() => pq.push(2, hostile), 'DUPLICATE_VALUE')
+    expectInvalidInput(() => pq.updateKey(2, missing), 'VALUE_NOT_FOUND')
+    expectInvalidInput(() => pq.keyOf(missing), 'VALUE_NOT_FOUND')
+  })
 })
 
 describe('internal state bridge and restore path', () => {

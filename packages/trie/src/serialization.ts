@@ -1,4 +1,4 @@
-import { safeString } from '@knotkit/errors'
+import { assertElements, safeString } from '@knotkit/errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from './segmented-trie'
 import { segmentedTrie } from './segmented-trie'
 import { segmentedTrieCompressed } from './segmented-trie-compressed'
@@ -76,43 +76,45 @@ function factoryForKind(kind: SegmentedTrieKind): SegmentedTrieFactory {
       return segmentedTrie
     case 'compressed':
       return segmentedTrieCompressed
-    default:
-      throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${safeString(kind)}`)
   }
 }
 
-/** Validate the key side of one serialized entry and return it. */
-function validatedSegments(entry: unknown, index: number): readonly string[] {
-  if (typeof entry !== 'object' || entry === null || !Array.isArray((entry as { segments?: unknown }).segments)) {
+interface ValidatedEntry {
+  readonly segments: readonly string[]
+  readonly value: unknown
+}
+
+function validateEntry(entry: unknown, index: number): ValidatedEntry {
+  if (typeof entry !== 'object' || entry === null) {
     throw new SegmentedTrieParseError(
       'INVALID_ENTRY',
       `Serialized entry at index ${index} must be an object carrying a segments array`,
     )
   }
 
-  const segments = (entry as { segments: unknown[] }).segments
+  const candidate = entry as Record<string, unknown>
+  const { segments } = candidate
 
-  // An indexed read, not `findIndex`: callback-based iteration skips the
-  // holes of a sparse array, while reading a hole yields `undefined` and
-  // fails the string check, so a decoded key cannot smuggle a non-string
-  // segment past validation.
-  for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex += 1) {
-    const segment = segments[segmentIndex]
-
-    if (typeof segment !== 'string') {
-      throw new SegmentedTrieParseError(
-        'INVALID_SEGMENT',
-        `Segment at index ${segmentIndex} of serialized entry ${index} is not a string`,
-      )
-    }
+  if (!Array.isArray(segments)) {
+    throw new SegmentedTrieParseError(
+      'INVALID_ENTRY',
+      `Serialized entry at index ${index} must be an object carrying a segments array`,
+    )
   }
 
-  return segments as readonly string[]
-}
+  const validatedSegments = [...segments]
 
-/** Read the value side of an already shape-validated serialized entry. */
-function valueOf(entry: unknown): unknown {
-  return (entry as { value?: unknown }).value
+  assertElements(
+    validatedSegments,
+    (segment): segment is string => typeof segment === 'string',
+    (segmentIndex) =>
+      new SegmentedTrieParseError(
+        'INVALID_SEGMENT',
+        `Segment at index ${segmentIndex} of serialized entry ${index} is not a string`,
+      ),
+  )
+
+  return { segments: validatedSegments, value: candidate.value }
 }
 
 function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTrieFactory): SegmentedTrie<V> {
@@ -179,9 +181,7 @@ export function deserializeSegmentedTrie<V>(
     const entries: SegmentedTrieEntry<V>[] = []
 
     for (let index = 0; index < serialized.entries.length; index += 1) {
-      const raw = serialized.entries[index] as unknown
-      const segments = validatedSegments(raw, index)
-      const value: unknown = valueOf(raw)
+      const { segments, value } = validateEntry(serialized.entries[index], index)
 
       if (!createOrOptions.isValue(value)) {
         throw new SegmentedTrieParseError('INVALID_VALUE', `Value at index ${index} failed validation`)
@@ -195,10 +195,13 @@ export function deserializeSegmentedTrie<V>(
 
   // Runtime validation establishes each key; the values carry the static type
   // claim of `SerializedSegmentedTrie<V>` and stay untouched.
-  const entries = serialized.entries.map((entry, index) => ({
-    segments: validatedSegments(entry, index),
-    value: valueOf(entry) as V,
-  }))
+  const entries = serialized.entries.map((entry, index) => {
+    const { segments, value } = validateEntry(entry, index)
+
+    // SAFETY: the statically typed overload supplies SerializedSegmentedTrie<V>;
+    // the untyped overload reaches this branch only with V = unknown.
+    return { segments, value: value as V }
+  })
 
   return rebuild({ schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: serialized.kind, entries }, createOrOptions)
 }

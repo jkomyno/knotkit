@@ -95,7 +95,7 @@ export function expectInvalidInput(fn: () => void, code: string): void {
   const error = captureError(fn)
 
   expect(error).toBeInstanceOf(HeapInvalidInputError)
-  expect((error as HeapInvalidInputError).code).toBe(code)
+  expect(error).toMatchObject({ code })
 }
 
 /**

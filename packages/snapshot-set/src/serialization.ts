@@ -141,11 +141,7 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     )
   }
 
-  const { history, snapshots, version } = candidate as {
-    history: unknown[]
-    snapshots: number[]
-    version: number
-  }
+  const { history, snapshots, version } = candidate
 
   // Tracks the previous value's first toggle version, so this loop enforces
   // the cross-value invariant `registeredCountAtOrBefore`'s binary search
@@ -175,9 +171,10 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     // version-bound checks each entry once instead of walking `entries`
     // twice (an `.every()` pass, then a separate `for` pass).
     let previousEntry = -1
+    let firstToggle = -1
 
     for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
-      const entry = entries[entryIndex] as number
+      const entry = entries[entryIndex]
 
       if (!isSafeNonNegativeInteger(entry)) {
         throw new SnapshotSetParseError(
@@ -200,10 +197,12 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
         )
       }
 
+      if (entryIndex === 0) {
+        firstToggle = entry
+      }
+
       previousEntry = entry
     }
-
-    const firstToggle = entries[0] as number
 
     if (firstToggle <= previousFirstToggle) {
       throw new SnapshotSetParseError(

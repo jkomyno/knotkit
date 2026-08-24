@@ -250,8 +250,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     const error = captureError(() => set.hasAt(999, 'a'))
 
     expect(error).toBeInstanceOf(SnapshotSetInvalidInputError)
-    expect((error as SnapshotSetInvalidInputError)._tag).toBe('InvalidInputError')
-    expect((error as SnapshotSetInvalidInputError).code).toBe('SNAPSHOT_ID_NOT_MINTED')
+    expect(error).toMatchObject({ _tag: 'InvalidInputError', code: 'SNAPSHOT_ID_NOT_MINTED' })
   })
 
   it('returns different ids for consecutive snapshots with no intervening mutation, agreeing on every value', () => {

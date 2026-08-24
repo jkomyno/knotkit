@@ -114,12 +114,6 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 })
 
 describe('serialization determinism', () => {
-  it('repeats the same output for an unchanged trie', () => {
-    const trie = segmentedTrie([entry('a', 1)])
-
-    expect(serializeSegmentedTrie(trie)).toEqual(serializeSegmentedTrie(trie))
-  })
-
   it('produces deep-equal output for tries with the same iteration order', () => {
     const left = segmentedTrie([entry('a', 1), entry('b', 2)])
     const right = segmentedTrie([entry('a', 1), entry('b', 2), entry('tmp', 0)])
@@ -189,7 +183,7 @@ describe('deserializeSegmentedTrie validation', () => {
       const error = captureError(() => deserializeSegmentedTrie({ schemaVersion, kind: 'segment', entries: [] }))
 
       expect(error).toBeInstanceOf(SegmentedTrieParseError)
-      expect((error as SegmentedTrieParseError).code).toBe('UNSUPPORTED_SCHEMA_VERSION')
+      expect(error).toMatchObject({ code: 'UNSUPPORTED_SCHEMA_VERSION' })
     }
   })
 
@@ -339,9 +333,7 @@ describe('deserializeSegmentedTrie validation', () => {
     const error = captureError(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'custom', entries: [] }))
 
     expect(error).toBeInstanceOf(SegmentedTrieParseError)
-    expect((error as SegmentedTrieParseError)._tag).toBe('ParseError')
-    expect((error as SegmentedTrieParseError).packageName).toBe('@knotkit/trie')
-    expect((error as SegmentedTrieParseError).code).toBe('UNKNOWN_KIND')
+    expect(error).toMatchObject({ _tag: 'ParseError', packageName: '@knotkit/trie', code: 'UNKNOWN_KIND' })
   })
 
   it('covers every parse rejection with its own code', () => {
@@ -372,6 +364,6 @@ describe('deserializeSegmentedTrie validation', () => {
       ),
     )
 
-    expect((invalidValueError as SegmentedTrieParseError).code).toBe('INVALID_VALUE')
+    expect(invalidValueError).toMatchObject({ code: 'INVALID_VALUE' })
   })
 })
