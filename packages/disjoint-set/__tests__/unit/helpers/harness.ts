@@ -1,9 +1,9 @@
-import { type DisjointSetFactory, type SerializedDisjointSet, disjointSet, disjointSetSoA } from 'src'
+import { type GrowableDisjointSetFactory, type SerializedDisjointSet, objectDisjointSet, soaDisjointSet } from 'src'
 
 /** Both factories implement the same contract, so every suite runs against both. */
-export const factories: [name: string, create: DisjointSetFactory][] = [
-  ['disjointSet', disjointSet],
-  ['disjointSetSoA', disjointSetSoA],
+export const factories: [name: string, create: GrowableDisjointSetFactory][] = [
+  ['objectDisjointSet', objectDisjointSet],
+  ['soaDisjointSet', soaDisjointSet],
 ]
 
 /** Send a serialized disjoint set through JSON, the way a caller persisting one would. */

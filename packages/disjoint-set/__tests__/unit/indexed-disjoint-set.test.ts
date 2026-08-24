@@ -1,14 +1,13 @@
-import { type DisjointSet, DisjointSetInvalidInputError, indexedDisjointSet } from 'src'
+import { type IndexedDisjointSet, DisjointSetInvalidInputError, indexedDisjointSet } from 'src'
 import { captureError } from './helpers/harness'
 
 const ABSENT = 'Element is not part of the disjoint set'
-const DUPLICATE = 'Element is already part of the disjoint set'
 
 describe('indexedDisjointSet', () => {
   it('creates the dense range as singleton sets', () => {
     const set = indexedDisjointSet(4)
 
-    expectTypeOf(set).toEqualTypeOf<DisjointSet<number>>()
+    expectTypeOf(set).toEqualTypeOf<IndexedDisjointSet>()
     expect(set.kind).toBe('indexed')
     expect(set.size).toBe(4)
     expect(set.setCount).toBe(4)
@@ -70,7 +69,7 @@ describe('indexedDisjointSet', () => {
     const set = indexedDisjointSet(0)
 
     for (let index = 0; index < 40; index += 1) {
-      set.add(index)
+      expect(set.append()).toBe(index)
     }
 
     expect(set.size).toBe(40)
@@ -78,13 +77,12 @@ describe('indexedDisjointSet', () => {
     expect([...set.elements()]).toEqual(Array.from({ length: 40 }, (_, index) => index))
   })
 
-  it('rejects duplicate and non-dense additions', () => {
+  it('appends only the next dense index by construction', () => {
     const set = indexedDisjointSet(3)
 
-    expect(() => set.add(2)).toThrow(DUPLICATE)
-    expect(() => set.add(4)).toThrow('can only append index 3')
-    expect(() => set.add(-1)).toThrow('can only append index 3')
-    expect(set.size).toBe(3)
+    expect(set.append()).toBe(3)
+    expect(set.append()).toBe(4)
+    expect([...set.elements()]).toEqual([0, 1, 2, 3, 4])
   })
 
   it.each([-1, 3, 1.5, Number.NaN])('rejects absent index %s', (index) => {
@@ -100,7 +98,7 @@ describe('indexedDisjointSet', () => {
     const set = indexedDisjointSet(2)
     const elements = set.elements()
 
-    set.add(2)
+    expect(set.append()).toBe(2)
 
     expect([...elements]).toEqual([0, 1])
     expect([...set.elements()]).toEqual([0, 1, 2])

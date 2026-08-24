@@ -4,6 +4,13 @@ import { DisjointSetInvalidInputError } from './errors'
 const INITIAL_CAPACITY = 16
 const MAX_SIZE = 0x7fffffff
 
+/** A dense integer disjoint set that can append the next index. */
+export interface IndexedDisjointSet extends DisjointSet<number> {
+  readonly kind: 'indexed'
+  /** Append and return the next dense index. O(1) amortized. */
+  append: () => number
+}
+
 function validateSize(size: number): void {
   if (!Number.isSafeInteger(size) || size < 0 || size > MAX_SIZE) {
     throw new DisjointSetInvalidInputError(
@@ -23,14 +30,14 @@ function* indices(count: number): IterableIterator<number> {
  * Create a disjoint set over the dense integer range `0..size - 1`.
  *
  * Parent pointers and ranks are stored directly in typed arrays, with no
- * element-to-index `Map` or element array. Calling `add` appends the next dense
- * index, so `set.add(set.size)` is valid and every other new value is rejected.
+ * element-to-index `Map` or element array. Calling `append` adds and returns
+ * the next dense index.
  *
  * @param size - Initial number of elements.
  * @throws {DisjointSetInvalidInputError} When `size` is not a safe integer in
  * the supported `Int32Array` index range.
  */
-export function indexedDisjointSet(size: number): DisjointSet<number> {
+export function indexedDisjointSet(size: number): IndexedDisjointSet {
   validateSize(size)
 
   let parents = new Int32Array(size)
@@ -100,28 +107,17 @@ export function indexedDisjointSet(size: number): DisjointSet<number> {
 
     has,
 
-    add(element: number): void {
-      if (has(element)) {
-        throw new DisjointSetInvalidInputError(
-          'ELEMENT_ALREADY_REGISTERED',
-          'Element is already part of the disjoint set',
-        )
-      }
-
-      if (element !== elementCount) {
-        throw new DisjointSetInvalidInputError(
-          'NON_SEQUENTIAL_APPEND',
-          `Indexed disjoint sets can only append index ${elementCount}`,
-        )
-      }
-
+    append(): number {
       if (elementCount === parents.length) {
         grow()
       }
 
+      const element = elementCount
       parents[elementCount] = elementCount
       elementCount += 1
       setCount += 1
+
+      return element
     },
 
     unite(x: number, y: number): boolean {

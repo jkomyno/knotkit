@@ -1,4 +1,4 @@
-import { type DisjointSet, disjointSet, disjointSetSoA, indexedDisjointSet } from '@knotkit/disjoint-set'
+import { type DisjointSet, indexedDisjointSet, objectDisjointSet, soaDisjointSet } from '@knotkit/disjoint-set'
 import type { DisjointSetFactory } from './injection'
 
 /**
@@ -21,11 +21,11 @@ export const indexedDisjointSetFactory: DisjointSetFactory = (vertexCount: numbe
 
 /** Contraction over the one-object-per-element disjoint set, fed the dense vertex range. */
 export const objectDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
-  disjointSet(indices(vertexCount))
+  objectDisjointSet(indices(vertexCount))
 
 /** Contraction over the struct-of-arrays disjoint set, fed the dense vertex range. */
 export const soaDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
-  disjointSetSoA(indices(vertexCount))
+  soaDisjointSet(indices(vertexCount))
 
 /**
  * Every disjoint-set layout the solvers are benchmarked across, keyed by the

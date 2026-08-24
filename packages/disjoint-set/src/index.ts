@@ -1,8 +1,15 @@
-export type { DisjointSet, DisjointSetFactory, DisjointSetKind } from './disjoint-set'
-export { disjointSet } from './disjoint-set'
-export { disjointSetSoA } from './disjoint-set-soa'
-export type { DisjointSetErrorCode } from './errors'
-export { DISJOINT_SET_ERROR_CODES, DisjointSetInvalidInputError, DisjointSetParseError } from './errors'
+export type { DisjointSet, DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from './disjoint-set'
+export { objectDisjointSet } from './disjoint-set'
+export { soaDisjointSet } from './disjoint-set-soa'
+export type { DisjointSetErrorCode, DisjointSetInvalidInputErrorCode, DisjointSetParseErrorCode } from './errors'
+export {
+  DISJOINT_SET_ERROR_CODES,
+  DISJOINT_SET_INVALID_INPUT_ERROR_CODES,
+  DISJOINT_SET_PARSE_ERROR_CODES,
+  DisjointSetInvalidInputError,
+  DisjointSetParseError,
+} from './errors'
+export type { IndexedDisjointSet } from './indexed-disjoint-set'
 export { indexedDisjointSet } from './indexed-disjoint-set'
-export type { DeserializeOptions, SerializedDisjointSet } from './serialization'
-export { deserialize, serialize } from './serialization'
+export type { DeserializeDisjointSetOptions, SerializedDisjointSet } from './serialization'
+export { deserializeDisjointSet, serializeDisjointSet } from './serialization'

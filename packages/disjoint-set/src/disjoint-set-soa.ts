@@ -19,7 +19,7 @@
  * same buffer.
  */
 
-import type { DisjointSet } from './disjoint-set'
+import type { GrowableDisjointSet } from './disjoint-set'
 import { createElementRegistry, groupByRepresentative } from './internal/element-registry'
 
 /** Number of nodes the typed arrays hold before the first growth. */
@@ -30,7 +30,7 @@ const INITIAL_CAPACITY = 16
  * live in an `Int32Array` and ranks in a `Uint8Array`, instead of one
  * `{ parent, rank }` object per element.
  *
- * The algorithm is the one {@link disjointSet} uses, union by rank with path
+ * The algorithm is the one {@link objectDisjointSet} uses, union by rank with path
  * halving, and the observable behavior is identical. Only the memory layout
  * differs, with two consequences at scale:
  *
@@ -54,7 +54,7 @@ const INITIAL_CAPACITY = 16
  * @param elements - Elements to insert, each in its own singleton set.
  * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.
  */
-export function disjointSetSoA<T>(elements?: Iterable<T>): DisjointSet<T> {
+export function soaDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
   const registry = createElementRegistry<T>()
   // parents[i] is the index of i's parent. A root is its own parent.
   let parents = new Int32Array(INITIAL_CAPACITY)

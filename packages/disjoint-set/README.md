@@ -4,7 +4,7 @@
 
 The structure is also known as union-find. It sits under Kruskal's minimum spanning tree, cycle detection in undirected graphs, connected components, percolation models, image segmentation, and any equivalence relation that only ever grows by merging.
 
-The package ships three implementations of the same contract. `indexedDisjointSet` is the numeric-first path for a dense `0..size - 1` range and stores only parent pointers and ranks in typed arrays. For arbitrary values, `disjointSet` stores one `{ parent, rank }` object per element, while `disjointSetSoA` keeps the generic element registry but moves parents and ranks into typed arrays. All three use union by rank and path halving.
+The package ships three implementations of the same contract. `indexedDisjointSet` is the numeric-first path for a dense `0..size - 1` range and stores only parent pointers and ranks in typed arrays. For arbitrary values, `objectDisjointSet` stores one `{ parent, rank }` object per element, while `soaDisjointSet` keeps the generic element registry but moves parents and ranks into typed arrays. All three use union by rank and path halving.
 
 ## Install
 
@@ -32,9 +32,9 @@ components.setCount // 2
 Use a generic factory when identifiers are strings, objects, sparse numbers, or any other JavaScript values:
 
 ```ts
-import { disjointSet } from '@knotkit/disjoint-set'
+import { objectDisjointSet } from '@knotkit/disjoint-set'
 
-const network = disjointSet(['a', 'b', 'c', 'd'])
+const network = objectDisjointSet(['a', 'b', 'c', 'd'])
 
 network.unite('a', 'b') // true, two sets became one
 network.unite('b', 'c') // true
@@ -48,7 +48,7 @@ network.setCount // 2
 network.getSets() // Map { 'a' => ['a', 'b', 'c'], 'd' => ['d'] }
 ```
 
-Every element starts in its own singleton set. Generic factories accept an iterable and allow any new value through `add`. `indexedDisjointSet(size)` creates `0..size - 1`; its `add` method appends only the next index, `set.add(set.size)`, so the range stays dense.
+Every element starts in its own singleton set. Generic factories accept an iterable and allow any new value through `add`. `indexedDisjointSet(size)` creates `0..size - 1`; `append()` adds the next dense index and returns it.
 
 `unite` returns `true` only when it merged two distinct sets, so counting successful merges is enough to run Kruskal's algorithm or to detect a cycle.
 
@@ -61,11 +61,11 @@ Generic elements can be any value. They are compared the way `Map` keys are comp
 | Situation                                                                                 | Implementation         |
 | ----------------------------------------------------------------------------------------- | ---------------------- |
 | Elements are the dense range `0..size - 1`                                                | `indexedDisjointSet`   |
-| Arbitrary or sparse identifiers at large scale                                            | `disjointSetSoA`       |
-| Arbitrary identifiers where debuggable node objects matter more than compact node storage | `disjointSet`          |
+| Arbitrary or sparse identifiers at large scale                                            | `soaDisjointSet`       |
+| Arbitrary identifiers where debuggable node objects matter more than compact node storage | `objectDisjointSet`    |
 | Elements may be appended in an order other than the next dense integer                    | Either generic factory |
 
-`indexedDisjointSet` allocates 5 bytes of typed-array storage per initial element: one `Int32Array` parent and one `Uint8Array` rank. It has no per-element `Map` or element array. Calling `add` grows capacity geometrically, so an incrementally grown instance can reserve up to twice its current size.
+`indexedDisjointSet` allocates 5 bytes of typed-array storage per initial element: one `Int32Array` parent and one `Uint8Array` rank. It has no per-element `Map` or element array. Calling `append` grows capacity geometrically, so an incrementally grown instance can reserve up to twice its current size.
 
 The generic SoA layout uses the same 5 bytes of node storage per allocated slot, but also keeps a `Map<T, number>` and `T[]` to translate arbitrary values into dense indices. The object layout keeps that same registry and measures 48 bytes of node storage per element on Node.js 24 (arm64). At a million initial dense indices, `indexedDisjointSet` uses 5 MB for its node buffers and has no per-element registry; the generic implementations pay their registry cost in addition to node storage. The typed-array payload figure is exact on any runtime. The 48-byte figure is a V8 measurement.
 
@@ -81,14 +81,14 @@ Every timed body rebuilds its structure from scratch, so each row includes const
 
 The two merge shapes matter, because union by rank decides how tall a tree is allowed to get. Uniting ascending pairs leaves a star of depth 1, since every merge after the first attaches a fresh singleton under the one tall root. Merging in doubling strides always pairs trees of equal rank, the only case that adds a level, and leaves a depth of 16 at 100,000 elements. The lookup rows use that second shape, so they measure path halving doing real work instead of one-hop lookups.
 
-| Workload over 100,000 elements           | `indexedDisjointSet` | `disjointSet` | `disjointSetSoA` | Naive `Map<T, Set<T>>` |
-| ---------------------------------------- | -------------------- | ------------- | ---------------- | ---------------------- |
-| Construct                                | 0.05                 | 6.90          | 5.77             | 10.47                  |
-| Unite ascending pairs                    | 0.95                 | 11.70         | 10.35            | 19.52                  |
-| Unite scattered pairs                    | 3.68                 | 21.75         | 15.53            | 55.98                  |
-| Find every element after balanced merges | 1.62                 | 16.76         | 14.92            | 61.10                  |
-| Check connectivity after balanced merges | 1.75                 | 18.59         | 17.12            | 60.87                  |
-| Group 10,000 sets with `getSets`         | 1.77                 | 13.04         | 11.75            | 18.19                  |
+| Workload over 100,000 elements           | `indexedDisjointSet` | `objectDisjointSet` | `soaDisjointSet` | Naive `Map<T, Set<T>>` |
+| ---------------------------------------- | -------------------- | ------------------- | ---------------- | ---------------------- |
+| Construct                                | 0.05                 | 6.90                | 5.77             | 10.47                  |
+| Unite ascending pairs                    | 0.95                 | 11.70               | 10.35            | 19.52                  |
+| Unite scattered pairs                    | 3.68                 | 21.75               | 15.53            | 55.98                  |
+| Find every element after balanced merges | 1.62                 | 16.76               | 14.92            | 61.10                  |
+| Check connectivity after balanced merges | 1.75                 | 18.59               | 17.12            | 60.87                  |
+| Group 10,000 sets with `getSets`         | 1.77                 | 13.04               | 11.75            | 18.19                  |
 
 On fastest samples, removing the generic registry makes `indexedDisjointSet` between roughly 4.2x and 138x faster than the best generic implementation at 100,000 elements. Construction shows the largest gap because it initializes two typed arrays without inserting 100,000 `Map` entries. Workloads that rebuild, merge, and inspect the structure still run 4.2x to 9.8x faster.
 
@@ -96,14 +96,13 @@ At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range v
 
 ## API
 
-`indexedDisjointSet(size)` returns `DisjointSet<number>` over `0..size - 1`. `disjointSet<T>(elements?)` and `disjointSetSoA<T>(elements?)` return `DisjointSet<T>` for arbitrary values.
+`indexedDisjointSet(size)` returns `IndexedDisjointSet` over `0..size - 1`. `objectDisjointSet<T>(elements?)` and `soaDisjointSet<T>(elements?)` return `GrowableDisjointSet<T>` for arbitrary values. All three extend the common `DisjointSet<T>` read/merge contract.
 
 | Member               | Description                                                     | Complexity                |
 | -------------------- | --------------------------------------------------------------- | ------------------------- |
 | `size`               | Number of elements across all sets                              | O(1)                      |
 | `setCount`           | Number of disjoint sets                                         | O(1)                      |
 | `has(element)`       | Whether the element belongs to the structure                    | O(1) average              |
-| `add(element)`       | Adds a valid element as its own singleton set                   | O(1) amortized            |
 | `unite(x, y)`        | Merges the two sets. Returns `true` when the sets were distinct | O(alpha(n)) amortized     |
 | `areConnected(x, y)` | Whether both elements resolve to the same representative        | O(alpha(n)) amortized     |
 | `find(element)`      | Returns the representative of the element's set                 | O(alpha(n)) amortized     |
@@ -112,41 +111,43 @@ At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range v
 
 `n` is the number of elements, and `alpha` is the inverse Ackermann function, which stays below 5 for every input a computer can hold. The amortized bounds behave like constants.
 
-`find`, `unite`, and `areConnected` throw when an element is absent. `indexedDisjointSet.add` also throws unless the element equals the current `size`. `getSets` returns a copy that does not track later mutations, and lists members in insertion order. `elements()` covers the elements present when the call was made, so calling `add` inside the loop is safe and does not extend it.
+`GrowableDisjointSet<T>` adds `add(element): void`; `IndexedDisjointSet` instead adds `append(): number`, which returns the newly registered dense index. Both are O(1) amortized.
+
+`find`, `unite`, and `areConnected` throw when an element is absent. `getSets` returns a copy that does not track later mutations, and lists members in insertion order. `elements()` covers the elements present when the call was made, so growing the structure inside the loop is safe and does not extend it.
 
 All operations mutate in place. `find` and `areConnected` compress paths, so they write even though they read like queries. Do not share one instance across threads.
 
 ## Save and restore a partition
 
-`serialize` and `deserialize` live outside the structure and work with all three implementations.
+`serializeDisjointSet` and `deserializeDisjointSet` live outside the structure and work with all three implementations.
 
 ```ts
-import { deserialize, disjointSet, disjointSetSoA, serialize } from '@knotkit/disjoint-set'
+import { deserializeDisjointSet, objectDisjointSet, soaDisjointSet, serializeDisjointSet } from '@knotkit/disjoint-set'
 
-const network = disjointSet(['a', 'b', 'c', 'd'])
+const network = objectDisjointSet(['a', 'b', 'c', 'd'])
 network.unite('a', 'b')
 
-const serialized = serialize(network)
-// { kind: 'object', elements: ['a', 'b', 'c', 'd'], labels: [0, 0, 1, 2] }
+const serialized = serializeDisjointSet(network)
+// { schemaVersion: 1, kind: 'object', elements: ['a', 'b', 'c', 'd'], labels: [0, 0, 1, 2] }
 
-const restored = deserialize(serialized)
+const restored = deserializeDisjointSet(serialized)
 // restored.kind === 'object'
 
 // A factory override deliberately converts the storage layout.
-const asTypedArrays = deserialize(serialized, disjointSetSoA)
+const asTypedArrays = deserializeDisjointSet(serialized, soaDisjointSet)
 ```
 
-An indexed structure records `kind: 'indexed'` and the dense numeric range. `deserialize` verifies that the elements are exactly `0..size - 1` before rebuilding it without a registry.
+An indexed structure records `kind: 'indexed'` and the dense numeric range. `deserializeDisjointSet` verifies that the elements are exactly `0..size - 1` before rebuilding it without a registry.
 
-A serialized disjoint set records its implementation as `kind` and its partition as two parallel arrays. `elements` holds every element in insertion order, and `labels[i]` is the group of `elements[i]`. Labels are opaque integers assigned from 0 in order of first appearance, so equal labels mean the same set and nothing more. `deserialize(serialized)` dispatches on `kind`; passing a factory explicitly overrides it.
+A serialized disjoint set records `schemaVersion: 1`, its implementation as `kind`, and its partition as two parallel arrays. `elements` holds every element in insertion order, and `labels[i]` is the group of `elements[i]`. Labels are opaque integers assigned from 0 in order of first appearance, so equal labels mean the same set and nothing more. `deserializeDisjointSet(serialized)` dispatches on `kind`; passing a factory explicitly overrides it.
 
 The serialized value is an intermediate representation, not an opinion about the wire format. It can be passed to `JSON.stringify`, a MessagePack encoder, or another serialization library. No encoder is injected into this package because choosing JSON versus bytes is independent of rebuilding a disjoint set.
 
-The element type is preserved statically as `SerializedDisjointSet<T>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserialize` returns `DisjointSet<unknown>`. Pass an element type guard to validate every element and recover a narrower type:
+The element type is preserved statically as `SerializedDisjointSet<T>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserializeDisjointSet` returns `DisjointSet<unknown>`. Pass an element type guard to validate every element and recover a narrower type:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
-const restoredNumbers = deserialize(decoded, {
+const restoredNumbers = deserializeDisjointSet(decoded, {
   isElement: (value): value is number => typeof value === 'number',
 })
 // DisjointSet<number>
@@ -154,22 +155,27 @@ const restoredNumbers = deserialize(decoded, {
 
 A factory chooses the Knotkit implementation but cannot prove the element type. JSON handles JSON values but turns a `Date` into a string and cannot encode values such as `BigInt` without help. Use a format with the required built-in support or register codecs for application classes. The `kind` discriminator only restores Knotkit's implementation; it cannot restore arbitrary element prototypes.
 
-| Function                           | Description                                             | Complexity                        |
-| ---------------------------------- | ------------------------------------------------------- | --------------------------------- |
-| `serialize(set)`                   | Captures the partition as a `SerializedDisjointSet<T>`  | O(n \* alpha(n)) time, O(n) space |
-| `deserialize(serialized, create?)` | Rebuilds typed input, optionally using `create`         | O(n \* alpha(n))                  |
-| `deserialize(unknown, options?)`   | Validates decoded input and optionally narrows elements | O(n \* alpha(n))                  |
+| Function                                      | Description                                             | Complexity                        |
+| --------------------------------------------- | ------------------------------------------------------- | --------------------------------- |
+| `serializeDisjointSet(set)`                   | Captures the partition as a `SerializedDisjointSet<T>`  | O(n \* alpha(n)) time, O(n) space |
+| `deserializeDisjointSet(serialized, create?)` | Rebuilds typed input, optionally using `create`         | O(n \* alpha(n))                  |
+| `deserializeDisjointSet(unknown, options?)`   | Validates decoded input and optionally narrows elements | O(n \* alpha(n))                  |
 
 A round trip preserves the implementation kind, `size`, `setCount`, element order, and connectivity. It does not preserve which member is the representative, or the internal tree shape and ranks, because none of those are observable through `DisjointSet`.
 
 ## Errors
 
-`@knotkit/disjoint-set` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `DisjointSetInvalidInputError` for a caller misusing the live API (an absent element, a duplicate, a size out of range) and `DisjointSetParseError` for `deserialize` rejecting a malformed payload. Both carry a `code` from `DisjointSetErrorCode` and a `_tag` for discriminated matching.
+`@knotkit/disjoint-set` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `DisjointSetInvalidInputError` for a caller misusing the live API and `DisjointSetParseError` for `deserializeDisjointSet` rejecting a malformed payload. Each carries `packageName: '@knotkit/disjoint-set'`, a category `_tag`, and a `code` from its exact category union (`DisjointSetInvalidInputErrorCode` or `DisjointSetParseErrorCode`). `DisjointSetErrorCode` is their combined union.
 
 ```ts
-import { DisjointSetInvalidInputError, DisjointSetParseError, deserialize, disjointSet } from '@knotkit/disjoint-set'
+import {
+  DisjointSetInvalidInputError,
+  DisjointSetParseError,
+  deserializeDisjointSet,
+  objectDisjointSet,
+} from '@knotkit/disjoint-set'
 
-const network = disjointSet(['a'])
+const network = objectDisjointSet(['a'])
 
 try {
   network.find('missing')
@@ -180,7 +186,7 @@ try {
 }
 
 try {
-  deserialize({ kind: 'unknown' })
+  deserializeDisjointSet({ schemaVersion: 1, kind: 'unknown' })
 } catch (error) {
   if (error instanceof DisjointSetParseError) {
     error.code // 'UNKNOWN_KIND'

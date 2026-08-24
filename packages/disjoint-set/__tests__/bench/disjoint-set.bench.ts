@@ -1,5 +1,5 @@
 import { bench, describe } from 'vitest'
-import { disjointSet, disjointSetSoA, indexedDisjointSet } from 'src'
+import { objectDisjointSet, soaDisjointSet, indexedDisjointSet } from 'src'
 
 /**
  * Scratch slot that every timed body writes a checksum into, so the optimiser
@@ -145,17 +145,17 @@ for (const { size, options } of CONFIGS) {
   // structure observable.
   describe(`construct (N = ${label})`, () => {
     bench(
-      'disjointSet',
+      'objectDisjointSet',
       () => {
-        benchmarkSink[0] = disjointSet(elements).size
+        benchmarkSink[0] = objectDisjointSet(elements).size
       },
       options,
     )
 
     bench(
-      'disjointSetSoA',
+      'soaDisjointSet',
       () => {
-        benchmarkSink[0] = disjointSetSoA(elements).size
+        benchmarkSink[0] = soaDisjointSet(elements).size
       },
       options,
     )
@@ -185,9 +185,9 @@ for (const { size, options } of CONFIGS) {
   // the merges.
   describe(`unite ascending pairs (N = ${label})`, () => {
     bench(
-      'disjointSet',
+      'objectDisjointSet',
       () => {
-        const structure = disjointSet(elements)
+        const structure = objectDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -202,9 +202,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'disjointSetSoA',
+      'soaDisjointSet',
       () => {
-        const structure = disjointSetSoA(elements)
+        const structure = soaDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -258,9 +258,9 @@ for (const { size, options } of CONFIGS) {
   // the timed body, because the workload mutates.
   describe(`unite scattered (N = ${label})`, () => {
     bench(
-      'disjointSet',
+      'objectDisjointSet',
       () => {
-        const structure = disjointSet(elements)
+        const structure = objectDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {
@@ -275,9 +275,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'disjointSetSoA',
+      'soaDisjointSet',
       () => {
-        const structure = disjointSetSoA(elements)
+        const structure = soaDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {
@@ -334,9 +334,9 @@ for (const { size, options } of CONFIGS) {
   // merges are therefore included in every row of this group.
   describe(`find after balanced merges (N = ${label})`, () => {
     bench(
-      'disjointSet',
+      'objectDisjointSet',
       () => {
-        const structure = disjointSet(elements)
+        const structure = objectDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -356,9 +356,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'disjointSetSoA',
+      'soaDisjointSet',
       () => {
-        const structure = disjointSetSoA(elements)
+        const structure = soaDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -427,9 +427,9 @@ for (const { size, options } of CONFIGS) {
   // Same rebuild caveat as the `find` group.
   describe(`areConnected after balanced merges (N = ${label})`, () => {
     bench(
-      'disjointSet',
+      'objectDisjointSet',
       () => {
-        const structure = disjointSet(elements)
+        const structure = objectDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -451,9 +451,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'disjointSetSoA',
+      'soaDisjointSet',
       () => {
-        const structure = disjointSetSoA(elements)
+        const structure = soaDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -528,9 +528,9 @@ for (const { size, options } of CONFIGS) {
   // the merges.
   describe(`getSets over ${(size / 10).toLocaleString()} sets (N = ${label})`, () => {
     bench(
-      'disjointSet',
+      'objectDisjointSet',
       () => {
-        const structure = disjointSet(elements)
+        const structure = objectDisjointSet(elements)
 
         for (let index = 0; index < size - 1; index += 1) {
           if (!isChainBreak(index)) {
@@ -544,9 +544,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'disjointSetSoA',
+      'soaDisjointSet',
       () => {
-        const structure = disjointSetSoA(elements)
+        const structure = soaDisjointSet(elements)
 
         for (let index = 0; index < size - 1; index += 1) {
           if (!isChainBreak(index)) {
