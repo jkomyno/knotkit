@@ -1,0 +1,32 @@
+TSPLIB drilling instances: d198, d493, d657, d1291, d1655
+
+These five files are TSPLIB instances, not synthetic instances generated for this
+project. Each declares its own origin in its header:
+
+    COMMENT : Drilling problem (Reinelt)
+
+TSPLIB is the traveling-salesman instance library assembled by Gerhard Reinelt and
+published at:
+
+    http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/
+
+They were copied byte for byte from tsp-datasets/benchmark/ in
+jkomyno/combinatorial-optimization-tsp at commit 76c13d2, which had itself vendored
+them from TSPLIB. Their SHA-256 digests are pinned in
+__tests__/dataset/fixtures.test.ts.
+
+Redistribution terms
+--------------------
+
+As of 2026-08-24 the TSPLIB distribution page states no license, copyright notice,
+or redistribution terms. This file therefore records provenance rather than granting
+or restating a license: the MIT license covering this repository applies to the code
+in it, not to these instance files, and the sibling
+LICENSE.combinatorial-optimization-tsp covers only that project's own synthetic
+sim-grid-B-* instances.
+
+problems/tsp is a private package. It is never published to npm and never built, so
+these files travel with the repository only.
+
+Anyone redistributing this data beyond that should confirm the current terms at the
+TSPLIB address above.
