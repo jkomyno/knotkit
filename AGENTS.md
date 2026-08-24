@@ -26,7 +26,7 @@ Keep modules focused, deterministic, and readable. Add a shared abstraction only
 - Treat `.mise.toml` as the Node.js and pnpm source of truth. Keep `packageManager` aligned with it.
 - Keep hooks in `lefthook.yml` and staged checks in the root `lint-staged` configuration.
 - Do not edit generated output, dependency directories, or lockfile sections by hand.
-- Give each publishable package its own copy of the root LICENSE, listed in `files`, so the npm tarball carries it. In `problems/*`, link the root LICENSE from the README instead of duplicating the file, and keep any vendored fixture's upstream notice beside the data it covers.
+- Give each publishable package its own copy of the root LICENSE, listed in `files`, so the npm tarball carries it. In `problems/*`, link the root LICENSE from the README instead of duplicating the file.
 - Add a changeset for consumer-visible changes after the affected package is published.
 
 See `CONTRIBUTING.md` for the package and problem checklists these rules compress.

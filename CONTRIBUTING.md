@@ -27,7 +27,7 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 - be `"private": true`, named `@knotkit/problem-<name>`, with no build step and no export map.
 - declare every `@knotkit/*` package it imports as a `workspace:*` dependency and run `pnpm install`; never edit the lockfile by hand.
 - keep algorithm bodies free of concrete structure names: `src/injection.ts` declares factory contracts and imports nothing concrete, `src/injectables.ts` is the only module naming knotkit structures, and a frozen preset table (for example `DISJOINT_SET_PRESETS`) enrolls each layout in tests and benchmarks at once.
-- vendor fixtures under `fixtures/` with their upstream notice beside them, pin provenance in a dataset test (counts, SHA-256 hashes, graph shapes), and keep conformance sweeps seeded and budget-bound rather than timeout-driven.
+- vendor fixtures under `fixtures/`, pin provenance in a dataset test (counts, SHA-256 hashes, graph shapes), and keep conformance sweeps seeded and budget-bound rather than timeout-driven.
 - expose fixtures to tests through a `loadFixtures()` helper in `__tests__/support/fixtures.ts` returning lazy `load()` objects, shaped like the sibling problems' helpers.
 - split Vitest projects into `unit`, `dataset`, and `bench`, following a sibling's `vitest.config.ts`.
 - link the root LICENSE from the README instead of duplicating the file.
