@@ -1,5 +1,5 @@
-export type { PrngErrorCode } from './errors'
-export { PRNG_ERROR_CODES, PrngInvalidInputError } from './errors'
+export type { PrngErrorCode, PrngInvalidInputErrorCode } from './errors'
+export { PRNG_ERROR_CODES, PRNG_INVALID_INPUT_ERROR_CODES, PrngInvalidInputError } from './errors'
 export { splitmix32 } from './splitmix32'
 export type { RandomSource } from './uniform-int'
 export { uniformInt } from './uniform-int'
