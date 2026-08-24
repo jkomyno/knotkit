@@ -28,16 +28,9 @@ const engine = evolution<readonly number[]>({
   nextPopulation: ({ snapshot, random }) => {
     const scores = snapshot.population.map(({ score }) => score)
     const selectedIndices = rankSelection(random, scores, scores.length, 'minimize')
-    const next: number[][] = []
 
-    for (const selectedIndex of selectedIndices) {
-      // Selection helpers guarantee an index inside the current population.
-      for (const parent of snapshot.population.slice(selectedIndex, selectedIndex + 1)) {
-        next.push(inversionMutation(parent.value, 1, 2))
-      }
-    }
-
-    return next
+    // Selection helpers guarantee an index inside the current population.
+    return selectedIndices.map((selectedIndex) => inversionMutation(snapshot.population[selectedIndex].value, 1, 2))
   },
 })
 

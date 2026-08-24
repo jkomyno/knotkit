@@ -46,7 +46,7 @@ export function tournamentSelection(
   selectionSize: number,
   tournamentSize: number,
   objective: Objective,
-): number[] {
+): readonly number[] {
   assertScores(scores)
   assertSelectionSize(selectionSize)
   assertTournamentSize(tournamentSize, scores.length)
@@ -93,7 +93,7 @@ function weightsForValidatedScores(scores: NonEmptyReadonlyArray<number>, object
  * @throws {EvolutionInvalidInputError} With code `EMPTY_POPULATION` for no scores, `INVALID_SCORE` for a non-finite
  * score, or `INVALID_OBJECTIVE` for an unsupported objective.
  */
-export function exponentialRankWeights(scores: readonly number[], objective: Objective): number[] {
+export function exponentialRankWeights(scores: readonly number[], objective: Objective): readonly number[] {
   assertScores(scores)
   assertObjective(objective)
   return weightsForValidatedScores(scores, objective)
@@ -116,7 +116,7 @@ export function rankSelection(
   scores: readonly number[],
   selectionSize: number,
   objective: Objective,
-): number[] {
+): readonly number[] {
   assertScores(scores)
   assertSelectionSize(selectionSize)
   assertObjective(objective)

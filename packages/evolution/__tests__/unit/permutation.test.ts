@@ -4,8 +4,8 @@ import { splitmix32 } from '@knotkit/prng'
 import { shuffled } from '@knotkit/sampling'
 
 interface CrossoverCase {
-  readonly first: number[]
-  readonly second: number[]
+  readonly first: readonly number[]
+  readonly second: readonly number[]
   readonly cut: readonly [number, number]
 }
 

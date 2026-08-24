@@ -26,7 +26,7 @@ function orderCrossoverChild<T>(
  *
  * Both parents must have equal length and contain the same unique values under `Set` SameValueZero equality. Each
  * child keeps one parent's cut segment and fills the other positions in the opposite parent's cyclic order. Runs in
- * O(n) expected time and O(n) auxiliary space, returns plain new arrays, and never mutates either parent.
+ * O(n) expected time and O(n) auxiliary space, returns new readonly arrays, and never mutates either parent.
  *
  * @throws {EvolutionInvalidInputError} With code `INVALID_PERMUTATION` when a parent is not an array,
  * `DUPLICATE_ELEMENT` when either parent repeats a value, `UNEQUAL_PARENT_DOMAIN` when parent domains differ, or
@@ -36,7 +36,7 @@ export function orderCrossover<T>(
   first: readonly T[],
   second: readonly T[],
   cut: readonly [number, number],
-): readonly [T[], T[]] {
+): readonly [readonly T[], readonly T[]] {
   assertPermutation(first)
   assertPermutation(second)
   assertSharedUniqueDomain(first, second)
@@ -53,7 +53,7 @@ export function orderCrossover<T>(
  * @throws {EvolutionInvalidInputError} With code `INVALID_PERMUTATION` when `values` is not an array or
  * `INVALID_INDEX` when either index is not a safe integer inside it.
  */
-export function swapMutation<T>(values: readonly T[], first: number, second: number): T[] {
+export function swapMutation<T>(values: readonly T[], first: number, second: number): readonly T[] {
   assertPermutation(values)
   assertIndex(first, values.length)
   assertIndex(second, values.length)
@@ -72,7 +72,7 @@ export function swapMutation<T>(values: readonly T[], first: number, second: num
  * @throws {EvolutionInvalidInputError} With code `INVALID_PERMUTATION` when `values` is not an array or
  * `INVALID_INDEX` when an index is outside it or `first` exceeds `second`.
  */
-export function rotateLeftMutation<T>(values: readonly T[], first: number, second: number): T[] {
+export function rotateLeftMutation<T>(values: readonly T[], first: number, second: number): readonly T[] {
   assertPermutation(values)
   assertIndex(first, values.length)
   assertIndex(second, values.length)
@@ -89,7 +89,7 @@ export function rotateLeftMutation<T>(values: readonly T[], first: number, secon
  * @throws {EvolutionInvalidInputError} With code `INVALID_PERMUTATION` when `values` is not an array or
  * `INVALID_INDEX` when an index is outside it or `first` exceeds `second`.
  */
-export function rotateRightMutation<T>(values: readonly T[], first: number, second: number): T[] {
+export function rotateRightMutation<T>(values: readonly T[], first: number, second: number): readonly T[] {
   assertPermutation(values)
   assertIndex(first, values.length)
   assertIndex(second, values.length)
@@ -106,7 +106,7 @@ export function rotateRightMutation<T>(values: readonly T[], first: number, seco
  * @throws {EvolutionInvalidInputError} With code `INVALID_PERMUTATION` when `values` is not an array or
  * `INVALID_INDEX` when either index is not a safe integer inside it.
  */
-export function inversionMutation<T>(values: readonly T[], first: number, second: number): T[] {
+export function inversionMutation<T>(values: readonly T[], first: number, second: number): readonly T[] {
   assertPermutation(values)
   assertIndex(first, values.length)
   assertIndex(second, values.length)

@@ -31,7 +31,11 @@ const weightedKeyOrder: Order<WeightedKey> = makeOrder((left, right) => {
  * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the
  * random source returns a value outside `[0, 1)`.
  */
-export function weightedSample(random: RandomSource, weights: readonly number[], sampleSize: number): number[] {
+export function weightedSample(
+  random: RandomSource,
+  weights: readonly number[],
+  sampleSize: number,
+): readonly number[] {
   const { positiveCount } = validateWeights(weights)
   assertWeightedSampleSize(sampleSize, weights.length, positiveCount)
 

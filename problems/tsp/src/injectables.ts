@@ -117,8 +117,8 @@ export const LOCAL_SEARCH_PRESETS: Readonly<Record<string, LocalSearch>> = Objec
   sampledBestOfFour: sampledBestOfFourLocalSearch,
 })
 
-/** Rank weights used for survivor selection, exposed here to keep concrete package imports in one module. */
-export function survivorRankWeights(costs: readonly number[]): number[] {
+/** Rank weights used for survivor selection, kept here so concrete package imports live in one module. */
+function survivorRankWeights(costs: readonly number[]): readonly number[] {
   return exponentialRankWeights(costs, 'minimize')
 }
 

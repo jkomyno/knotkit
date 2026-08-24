@@ -9,7 +9,7 @@ import { type RandomSource, uniformInt } from '@knotkit/prng'
  * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the
  * random source returns a value outside `[0, 1)`.
  */
-export function shuffled<T>(random: RandomSource, values: readonly T[]): T[] {
+export function shuffled<T>(random: RandomSource, values: readonly T[]): readonly T[] {
   const result = values.slice()
 
   for (let index = result.length - 1; index > 0; index -= 1) {

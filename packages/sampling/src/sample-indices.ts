@@ -14,7 +14,7 @@ import { assertPopulationSize, assertSampleSize } from './internal/validation'
  * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the
  * random source returns a value outside `[0, 1)`.
  */
-export function sampleIndices(random: RandomSource, populationSize: number, sampleSize: number): number[] {
+export function sampleIndices(random: RandomSource, populationSize: number, sampleSize: number): readonly number[] {
   assertPopulationSize(populationSize)
   assertSampleSize(sampleSize, populationSize)
 
