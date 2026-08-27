@@ -111,8 +111,10 @@ describe('exponentialRankLogWeights', () => {
     expect(scores).toEqual([30, 10, 20, 20])
   })
 
-  it('reports the best rank as positive zero', () => {
+  it('reports the best rank as positive zero for both objectives and a lone candidate', () => {
     expect(Object.is(exponentialRankLogWeights([30, 10, 20, 20], 'minimize')[1], 0)).toBe(true)
+    expect(Object.is(exponentialRankLogWeights([30, 10, 20, 20], 'maximize')[0], 0)).toBe(true)
+    expect(Object.is(exponentialRankLogWeights([42], 'minimize')[0], 0)).toBe(true)
   })
 
   it('returns a zero log-weight for a one-candidate population', () => {
