@@ -26,6 +26,25 @@ export function assertSampleSize(sampleSize: number, populationSize: number): vo
   }
 }
 
+export function assertCapacity(capacity: number): void {
+  if (!Number.isSafeInteger(capacity) || capacity < 0 || capacity > MAX_ARRAY_LENGTH) {
+    throw new SamplingInvalidInputError('INVALID_CAPACITY', 'capacity must be a safe integer between 0 and 2^32 - 1')
+  }
+}
+
+// A reservoir sampler draws in `[0, seenCount + 1)`, so the count it may reach
+// is the largest bound `uniformInt` accepts. Refusing the next value at
+// `UINT32_RANGE` keeps the failure inside this package instead of surfacing an
+// `INVALID_BOUND` from `@knotkit/prng` about an argument the caller never passed.
+export function assertStreamCapacity(seenCount: number): void {
+  if (seenCount >= UINT32_RANGE) {
+    throw new SamplingInvalidInputError(
+      'STREAM_LIMIT_EXCEEDED',
+      'a reservoir sampler cannot observe more than 2^32 values',
+    )
+  }
+}
+
 export function assertPairRange(lowerBound: number, upperExclusive: number): number {
   const width = upperExclusive - lowerBound
 

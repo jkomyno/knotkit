@@ -13,7 +13,7 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 - [`@knotkit/evolution`](./packages/evolution) provides deterministic population evolution, index-based parent selection, and immutable permutation operators over caller-supplied randomness.
 - [`@knotkit/heap`](./packages/heap) provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators.
 - [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation and unbiased integer sampling for reproducible simulations, procedural content, and deterministic tests.
-- [`@knotkit/sampling`](./packages/sampling) provides uniform subsets and pairs, immutable shuffling, weighted choice, and weighted sampling without replacement from weights or log-weights over injected randomness.
+- [`@knotkit/sampling`](./packages/sampling) provides uniform subsets and pairs, immutable shuffling, weighted choice, weighted sampling without replacement from weights or log-weights, and stateful reservoir sampling over streams of unknown length, all over injected randomness.
 - [`@knotkit/snapshot-set`](./packages/snapshot-set) is a mutable set whose `snapshot()` calls stay readable for the lifetime of the structure, with O(1) mutation and snapshot cost.
 - [`@knotkit/trie`](./packages/trie) resolves delimiter-separated token keys by longest prefix in a single walk, with one-node-per-segment and path-compressed layouts behind one contract.
 
