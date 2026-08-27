@@ -67,9 +67,14 @@ policy:
 - `exponentialRankWeights` orders scores from best to worst and assigns `Math.exp(-rank)`. Equal scores use competition
   ranks, so they receive equal weights; the next distinct score's rank counts every candidate before it. A one-item
   population returns `[1]`. At very low ranks, JavaScript's numeric `Math.exp(-rank)` may underflow to zero.
+- `exponentialRankLogWeights` returns `-rank` from that same ranking pass, so `Math.exp` of every entry equals the
+  matching `exponentialRankWeights` entry and a one-item population returns `[0]`. The log-weight form never
+  underflows: every rank stays finite and separable, which keeps every candidate eligible for
+  `weightedSampleFromLogWeights` in `@knotkit/sampling`.
 - `rankSelection` applies those aligned weights through `weightedChoice` once per output, selecting with replacement.
+  With-replacement choice over a cumulative sum needs finite weights, so it keeps the `Math.exp(-rank)` form.
 
-All three helpers validate each score as finite and leave the score array unchanged. `tournamentSelection` uses
+All four helpers validate each score as finite and leave the score array unchanged. `tournamentSelection` uses
 `sampleIndices` from `@knotkit/sampling`, and `rankSelection` uses its public weighted-choice entrypoint. No helper owns
 or creates a hidden random source.
 
@@ -89,7 +94,7 @@ second`. Equal indices remain valid fresh-array no-ops.
 | ------------------------ | -------------------------------------------- | --------------- |
 | Engine construction/step | O(n) plus evaluator and policy work          | O(n)            |
 | Tournament selection     | O(k(n + t log t)) with Floyd subset sampling | O(t + k)        |
-| Rank weights             | O(n log n)                                   | O(n)            |
+| Rank weights/log-weights | O(n log n)                                   | O(n)            |
 | Rank selection           | O(n log n + kn)                              | O(n + k)        |
 | Order crossover          | O(n) expected                                | O(n)            |
 | One mutation             | O(n)                                         | O(n)            |

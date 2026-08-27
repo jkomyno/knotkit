@@ -1,19 +1,6 @@
-import { makeOrder, minPriorityQueue, type Order } from '@knotkit/heap'
-import { type RandomSource, uniformInt } from '@knotkit/prng'
-import { assertWeightedSampleSize, UINT32_RANGE, validateWeights } from './internal/validation'
-
-interface WeightedKey {
-  readonly score: number
-  readonly index: number
-}
-
-const weightedKeyOrder: Order<WeightedKey> = makeOrder((left, right) => {
-  if (left.score !== right.score) {
-    return left.score < right.score ? -1 : 1
-  }
-
-  return left.index > right.index ? -1 : left.index < right.index ? 1 : 0
-})
+import type { RandomSource } from '@knotkit/prng'
+import { assertWeightedSampleSize, validateWeights } from './internal/validation'
+import { retainLargestKeys } from './internal/weighted-key'
 
 /**
  * Sample weighted indices without replacement in ascending source order.
@@ -37,48 +24,17 @@ export function weightedSample(
   sampleSize: number,
 ): readonly number[] {
   const { positiveCount } = validateWeights(weights)
-  assertWeightedSampleSize(sampleSize, weights.length, positiveCount)
+  assertWeightedSampleSize(sampleSize, weights.length, positiveCount, 'weights')
 
-  if (sampleSize === 0) {
-    return []
-  }
+  return retainLargestKeys(
+    random,
+    weights.length,
+    (index) => {
+      const weight = weights[index] ?? 0
 
-  const selected = minPriorityQueue<WeightedKey, number>(weightedKeyOrder)
-
-  for (let index = 0; index < weights.length; index += 1) {
-    const weight = weights[index] ?? 0
-
-    if (weight === 0) {
-      continue
-    }
-
-    // Larger keys win. Subtracting a validated 32-bit draw from one gives u in
-    // (0, 1], so the logarithm can never receive zero.
-    //
-    // The Efraimidis-Spirakis key is u^(1/w), ranked by log(u)/w. Ranking by
-    // log(w) - log(-log(u)) is a strictly increasing function of that quotient,
-    // so it orders identically while staying finite: the quotient overflows to
-    // -Infinity for every weight below about 1.2e-307, which collapses those
-    // keys into one tie and reduces the sample to a fixed index prefix.
-    const unit = 1 - uniformInt(random, UINT32_RANGE) / UINT32_RANGE
-    const key: WeightedKey = { score: Math.log(weight) - Math.log(-Math.log(unit)), index }
-
-    if (selected.size < sampleSize) {
-      selected.push(key, index)
-      continue
-    }
-
-    if (weightedKeyOrder(key, selected.peekEntry()[0]) > 0) {
-      selected.pop()
-      selected.push(key, index)
-    }
-  }
-
-  const result: number[] = []
-
-  while (!selected.isEmpty()) {
-    result.push(selected.pop())
-  }
-
-  return result.toSorted((left, right) => left - right)
+      // A zero weight is ineligible, and `Math.log` runs once per eligible entry.
+      return weight === 0 ? Number.NEGATIVE_INFINITY : Math.log(weight)
+    },
+    sampleSize,
+  )
 }

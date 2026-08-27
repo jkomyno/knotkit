@@ -278,7 +278,7 @@ describe('tspEvolution', () => {
 
   it.each([
     { override: { populationSize: 3 }, expectedCode: 'INVALID_POPULATION_SIZE' },
-    { override: { populationSize: 748, offspringSize: 900 }, expectedCode: 'INVALID_POPULATION_SIZE' },
+    { override: { populationSize: 2 ** 53 }, expectedCode: 'INVALID_POPULATION_SIZE' },
     { override: { offspringSize: 3 }, expectedCode: 'INVALID_OFFSPRING_SIZE' },
     { override: { tournamentSize: 0 }, expectedCode: 'INVALID_TOURNAMENT_SIZE' },
     { override: { crossoverRate: Number.NaN }, expectedCode: 'INVALID_RATE' },
@@ -376,10 +376,11 @@ describe('tspEvolution', () => {
     return true
   })
 
-  it('accepts the largest population survivor selection can fill', () => {
-    expect(() =>
-      tspEvolution(baseInstance, options(splitmix32(3), { populationSize: 746, offspringSize: 746 })),
-    ).not.toThrow()
+  it('completes a generation for a population past the former exponential-weight ceiling', () => {
+    const solver = tspEvolution(baseInstance, options(splitmix32(3), { populationSize: 800, offspringSize: 800 }))
+
+    expect(() => solver.step()).not.toThrow()
+    expectGeneration(baseInstance, solver.snapshot())
   })
 
   it('rejects a mid-run rate draw outside [0, 1) with the package random-source code', () => {

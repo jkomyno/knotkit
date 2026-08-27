@@ -4,4 +4,4 @@ export type { EvaluatedCandidate, Evolution, EvolutionContext, EvolutionOptions,
 export { evolution } from './evolution'
 export type { Objective } from './objective'
 export { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from './permutation'
-export { exponentialRankWeights, rankSelection, tournamentSelection } from './selection'
+export { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from './selection'

@@ -40,7 +40,7 @@ import type { TspInstance } from './tsp-instance'
 export interface TspEvolutionOptions {
   readonly random: RandomSource
 
-  /** An even count from 2 through 746, the largest population exponential-rank survivors can fill. */
+  /** An even count of at least 2. Survivors are drawn from finite `-rank` log-weights, so no upper bound applies. */
   readonly populationSize: number
   readonly offspringSize: number
   readonly tournamentSize: number
@@ -68,8 +68,9 @@ export interface TspEvolution {
    * @throws {TspInvalidInputError} With code `EVOLUTION_COMPLETE` after either configured stop budget is reached,
    * or an input/policy code when an injected dependency violates its contract.
    * @throws {EvolutionInvalidInputError} With code `INVALID_SCORE` when a tour evaluates to a non-finite cost.
-   * @throws {SamplingInvalidInputError} With code `INSUFFICIENT_POSITIVE_WEIGHT` when survivor selection needs more
-   * distinct positive rank weights than the population supplies, or another sampling code from an injected policy.
+   * @throws {SamplingInvalidInputError} With a sampling code such as `INSUFFICIENT_POSITIVE_WEIGHT` when an injected
+   * policy requests more distinct eligible indices than its weights supply. Default survivor selection ranks every
+   * candidate with a finite log-weight, so it cannot raise this.
    * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the random source leaves `[0, 1)`.
    */
   step(): TspGeneration

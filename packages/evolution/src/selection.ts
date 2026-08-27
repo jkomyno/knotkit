@@ -62,11 +62,11 @@ export function tournamentSelection(
   return selected
 }
 
-function weightsForValidatedScores(scores: NonEmptyReadonlyArray<number>, objective: Objective): number[] {
+function competitionRanksForValidatedScores(scores: NonEmptyReadonlyArray<number>, objective: Objective): number[] {
   const ranked = scores
     .map((score, index) => ({ index, score }))
     .toSorted((left, right) => compareScores(left.score, right.score, objective) || left.index - right.index)
-  const weights = scores.map(() => 0)
+  const ranks = scores.map(() => 0)
   let previousScore: number | undefined
   let rank = 0
 
@@ -75,11 +75,21 @@ function weightsForValidatedScores(scores: NonEmptyReadonlyArray<number>, object
       rank = position
     }
 
-    weights[candidate.index] = Math.exp(-rank)
+    ranks[candidate.index] = rank
     previousScore = candidate.score
   }
 
-  return weights
+  return ranks
+}
+
+function weightsForValidatedScores(scores: NonEmptyReadonlyArray<number>, objective: Objective): number[] {
+  return competitionRanksForValidatedScores(scores, objective).map((rank) => Math.exp(-rank))
+}
+
+function logWeightsForValidatedScores(scores: NonEmptyReadonlyArray<number>, objective: Objective): number[] {
+  // Negating rank zero would produce `-0`, which prints and serializes differently
+  // from the `0` an equality assertion expects.
+  return competitionRanksForValidatedScores(scores, objective).map((rank) => (rank === 0 ? 0 : -rank))
 }
 
 /**
@@ -97,6 +107,23 @@ export function exponentialRankWeights(scores: readonly number[], objective: Obj
   assertScores(scores)
   assertObjective(objective)
   return weightsForValidatedScores(scores, objective)
+}
+
+/**
+ * Return exponential competition-rank log-weights aligned to the source scores.
+ *
+ * Rank zero is best and receives log-weight `-rank`, so a one-candidate population returns `[0]`. Ranking, ties, and
+ * validation match `exponentialRankWeights` exactly: `Math.exp` of every entry equals the matching weight. Every entry
+ * is finite at any rank, so no candidate becomes ineligible through underflow, and the entry for rank zero is `0`
+ * rather than `-0`. The input is not mutated.
+ *
+ * @throws {EvolutionInvalidInputError} With code `EMPTY_POPULATION` for no scores, `INVALID_SCORE` for a non-finite
+ * score, or `INVALID_OBJECTIVE` for an unsupported objective.
+ */
+export function exponentialRankLogWeights(scores: readonly number[], objective: Objective): readonly number[] {
+  assertScores(scores)
+  assertObjective(objective)
+  return logWeightsForValidatedScores(scores, objective)
 }
 
 /**

@@ -118,21 +118,12 @@ export function assertRate(value: number, name: string): void {
   }
 }
 
-/**
- * The largest population survivor selection can serve.
- *
- * Survivors are drawn without replacement from `Math.exp(-rank)` weights, and `Math.exp(-746)` is exactly zero, so
- * a candidate ranked 746 or worse carries no weight and is ineligible. Competition ranking keeps the first 746
- * ordered positions at rank 745 or better, so a population of at most 746 always has enough eligible survivors.
- */
-export const MAX_POPULATION_SIZE = 746
-
-/** Validate a positive even population count survivor selection can fill. */
+/** Validate a positive even population count. */
 export function assertPopulationSize(value: number): void {
-  if (!Number.isSafeInteger(value) || value < 2 || value % 2 !== 0 || value > MAX_POPULATION_SIZE) {
+  if (!Number.isSafeInteger(value) || value < 2 || value % 2 !== 0) {
     throw new TspInvalidInputError(
       'INVALID_POPULATION_SIZE',
-      `populationSize must be an even safe integer from 2 through ${MAX_POPULATION_SIZE}`,
+      'populationSize must be an even safe integer of at least 2',
     )
   }
 }
