@@ -10,6 +10,8 @@ export const SAMPLING_INVALID_INPUT_ERROR_CODES = [
   'INVALID_LOG_WEIGHT',
   'ZERO_TOTAL_WEIGHT',
   'INSUFFICIENT_POSITIVE_WEIGHT',
+  'INVALID_CAPACITY',
+  'STREAM_LIMIT_EXCEEDED',
 ] as const
 
 /** Every machine-readable error code emitted by `@knotkit/sampling`. */
