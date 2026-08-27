@@ -76,6 +76,21 @@ describe('weightedSample', () => {
     expect(calls).toBe(0)
   })
 
+  it('names the weight domain in its size error messages', () => {
+    expect(() => weightedSample(() => 0, [1], 2)).toThrowError(
+      expect.objectContaining({
+        code: 'INVALID_SAMPLE_SIZE',
+        message: 'sampleSize must be a non-negative safe integer no larger than weights.length',
+      }),
+    )
+    expect(() => weightedSample(() => 0, [0, 1], 2)).toThrowError(
+      expect.objectContaining({
+        code: 'INSUFFICIENT_POSITIVE_WEIGHT',
+        message: 'sampleSize must not exceed the number of positive weights',
+      }),
+    )
+  })
+
   it('surfaces invalid random-source values from @knotkit/prng', () => {
     expect(() => weightedSample(() => 1, [1], 1)).toThrowError(
       expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),

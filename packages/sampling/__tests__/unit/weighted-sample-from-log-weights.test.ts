@@ -3,8 +3,21 @@ import { weightedSample, weightedSampleFromLogWeights } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
+// The documented equivalence covers every finite weight, so the domain spans the
+// magnitudes `Math.exp` could not round-trip: subnormals, the largest double, and
+// both signed zeros alongside ordinary values.
+const weightArb = fc.oneof(
+  fc.integer({ min: 0, max: 100 }),
+  fc.double({ min: 0, max: 1e6, noNaN: true }),
+  fc.constant(0),
+  fc.constant(-0),
+  fc.constant(Number.MIN_VALUE),
+  fc.constant(1e-320),
+  fc.constant(Number.MAX_VALUE),
+)
+
 const equivalenceArb = fc
-  .array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 64 })
+  .array(weightArb, { minLength: 1, maxLength: 64 })
   .filter((weights) => weights.some((weight) => weight > 0))
   .chain((weights) =>
     fc.record({
@@ -15,7 +28,7 @@ const equivalenceArb = fc
 
 describe('weightedSampleFromLogWeights', () => {
   test.prop([fc.integer(), equivalenceArb])(
-    'matches weightedSample over the same weights, source state, and sample size',
+    'matches weightedSample over the same finite weights, source state, and sample size',
     (seed, { weights, sampleSize }) => {
       const logWeights = weights.map((weight) => Math.log(weight))
       const before = logWeights.slice()
@@ -89,6 +102,21 @@ describe('weightedSampleFromLogWeights', () => {
       expect.objectContaining({ packageName: '@knotkit/sampling', _tag: 'InvalidInputError', code }),
     )
     expect(calls).toBe(0)
+  })
+
+  it('names the log-weight domain in its size error messages', () => {
+    expect(() => weightedSampleFromLogWeights(() => 0, [0], 2)).toThrowError(
+      expect.objectContaining({
+        code: 'INVALID_SAMPLE_SIZE',
+        message: 'sampleSize must be a non-negative safe integer no larger than logWeights.length',
+      }),
+    )
+    expect(() => weightedSampleFromLogWeights(() => 0, [Number.NEGATIVE_INFINITY, 0], 2)).toThrowError(
+      expect.objectContaining({
+        code: 'INSUFFICIENT_POSITIVE_WEIGHT',
+        message: 'sampleSize must not exceed the number of finite log-weights',
+      }),
+    )
   })
 
   it('surfaces invalid random-source values from @knotkit/prng', () => {
