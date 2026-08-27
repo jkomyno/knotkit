@@ -40,7 +40,7 @@ import type { TspInstance } from './tsp-instance'
 export interface TspEvolutionOptions {
   readonly random: RandomSource
 
-  /** An even count from 2 through 746, the largest population exponential-rank survivors can fill. */
+  /** An even count of at least 2. Survivors are drawn from finite `-rank` log-weights, so no upper bound applies. */
   readonly populationSize: number
   readonly offspringSize: number
   readonly tournamentSize: number

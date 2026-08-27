@@ -1,5 +1,6 @@
 import { fc, test } from '@fast-check/vitest'
-import { exponentialRankWeights, rankSelection, tournamentSelection } from 'src'
+import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from 'src'
+import type { Objective } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
@@ -98,6 +99,61 @@ describe('exponentialRankWeights', () => {
 
     expect(weights.every((weight, rank) => weight === Math.exp(-rank))).toBe(true)
     expect(weights.at(-1)).toBe(0)
+  })
+})
+
+describe('exponentialRankLogWeights', () => {
+  it('aligns competition ranks to original indices for both objectives', () => {
+    const scores = [30, 10, 20, 20]
+
+    expect(exponentialRankLogWeights(scores, 'minimize')).toEqual([-3, 0, -1, -1])
+    expect(exponentialRankLogWeights(scores, 'maximize')).toEqual([0, -3, -1, -1])
+    expect(scores).toEqual([30, 10, 20, 20])
+  })
+
+  it('reports the best rank as positive zero', () => {
+    expect(Object.is(exponentialRankLogWeights([30, 10, 20, 20], 'minimize')[1], 0)).toBe(true)
+  })
+
+  it('returns a zero log-weight for a one-candidate population', () => {
+    expect(exponentialRankLogWeights([42], 'minimize')).toEqual([0])
+  })
+
+  it('stays finite where the weight form underflows', () => {
+    const logWeights = exponentialRankLogWeights(
+      Array.from({ length: 800 }, (_unused, index) => index),
+      'minimize',
+    )
+
+    expect(logWeights.every((logWeight) => Number.isFinite(logWeight))).toBe(true)
+    expect(logWeights.at(-1)).toBe(-799)
+  })
+
+  test.prop([
+    fc.array(fc.integer({ min: -10_000, max: 10_000 }), { minLength: 1, maxLength: 64 }),
+    fc.constantFrom('minimize', 'maximize'),
+  ])('exponentiates to the matching rank weight without mutating the scores', (scores, objective) => {
+    const original = [...scores]
+    const logWeights = exponentialRankLogWeights(scores, objective)
+    const weights = exponentialRankWeights(scores, objective)
+
+    return (
+      logWeights.length === scores.length &&
+      logWeights.every((logWeight, index) => Math.exp(logWeight) === weights[index]) &&
+      scores.every((score, index) => score === original[index])
+    )
+  })
+
+  it.each([
+    { scores: [], objective: 'minimize', code: 'EMPTY_POPULATION' },
+    { scores: [0, Number.NaN], objective: 'minimize', code: 'INVALID_SCORE' },
+    { scores: [0], objective: 'sideways', code: 'INVALID_OBJECTIVE' },
+  ])('rejects the same inputs as the weight form: $code', ({ scores, objective, code }) => {
+    const expected = expect.objectContaining({ packageName: '@knotkit/evolution', _tag: 'InvalidInputError', code })
+    const unsupported = objective as unknown as Objective
+
+    expect(() => exponentialRankLogWeights(scores, unsupported)).toThrowError(expected)
+    expect(() => exponentialRankWeights(scores, unsupported)).toThrowError(expected)
   })
 })
 

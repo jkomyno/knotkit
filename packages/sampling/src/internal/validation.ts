@@ -138,18 +138,59 @@ export function assertPositiveWeightDomain(weights: readonly number[], summary: 
   }
 }
 
-export function assertWeightedSampleSize(sampleSize: number, weightsLength: number, positiveCount: number): void {
+export function validateLogWeights(logWeights: readonly number[]): number {
+  let finiteCount = 0
+
+  for (let index = 0; index < logWeights.length; index += 1) {
+    const logWeight = logWeights[index] ?? Number.NaN
+
+    if (!Number.isFinite(logWeight) && logWeight !== Number.NEGATIVE_INFINITY) {
+      throw new SamplingInvalidInputError(
+        'INVALID_LOG_WEIGHT',
+        `log-weight at index ${index} must be a finite number or -Infinity`,
+      )
+    }
+
+    if (logWeight !== Number.NEGATIVE_INFINITY) {
+      finiteCount += 1
+    }
+  }
+
+  return finiteCount
+}
+
+/** The eligibility vocabulary one weighted sampler reports in its size errors. */
+export type WeightedSampleDomain = 'weights' | 'log-weights'
+
+interface WeightedSampleDomainNames {
+  readonly arrayName: string
+  readonly eligibleDescription: string
+}
+
+const WEIGHTED_SAMPLE_DOMAINS: Readonly<Record<WeightedSampleDomain, WeightedSampleDomainNames>> = {
+  weights: { arrayName: 'weights', eligibleDescription: 'positive weights' },
+  'log-weights': { arrayName: 'logWeights', eligibleDescription: 'finite log-weights' },
+}
+
+export function assertWeightedSampleSize(
+  sampleSize: number,
+  weightsLength: number,
+  eligibleCount: number,
+  domain: WeightedSampleDomain,
+): void {
+  const { arrayName, eligibleDescription } = WEIGHTED_SAMPLE_DOMAINS[domain]
+
   if (!Number.isSafeInteger(sampleSize) || sampleSize < 0 || sampleSize > weightsLength) {
     throw new SamplingInvalidInputError(
       'INVALID_SAMPLE_SIZE',
-      'sampleSize must be a non-negative safe integer no larger than weights.length',
+      `sampleSize must be a non-negative safe integer no larger than ${arrayName}.length`,
     )
   }
 
-  if (sampleSize > positiveCount) {
+  if (sampleSize > eligibleCount) {
     throw new SamplingInvalidInputError(
       'INSUFFICIENT_POSITIVE_WEIGHT',
-      'sampleSize must not exceed the number of positive weights',
+      `sampleSize must not exceed the number of ${eligibleDescription}`,
     )
   }
 }

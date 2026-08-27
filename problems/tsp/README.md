@@ -67,7 +67,7 @@ The frozen preset tables are the shared inventory for tests and benchmarks:
 
 The default solver uses tournament parents, order crossover, inversion mutation, sampled best-of-four local descent, and elitist rank-weighted `(mu, lambda)` survivor selection. Parent selection is with replacement. Survivor selection is without replacement.
 
-`populationSize` is an even count from 2 through 746. Survivors are drawn without replacement from `Math.exp(-rank)` weights, and `Math.exp(-746)` is exactly zero, so a candidate ranked 746 or worse carries no weight and cannot be selected. The ceiling rejects an unfillable population at construction instead of failing partway through the first generation.
+`populationSize` is an even count of at least 2. Survivors are drawn without replacement from `-rank` log-weights, which stay finite at every rank, so every candidate remains eligible and any even population the offspring budget can cover is valid.
 
 Each offspring receives one independent mutation decision. A selected mutation samples one ascending pair from nonzero positions. On an enabled local-search generation, every offspring receives exactly `localSearchAttempts` sampled pairs; each attempt scores all four immutable mutations and accepts only a strict cost improvement. Each move rewrites a bounded set of edges, so an attempt is scored by closed-form cost deltas and only an accepted move builds a new tour.
 

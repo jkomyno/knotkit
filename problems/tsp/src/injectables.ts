@@ -1,5 +1,5 @@
 import {
-  exponentialRankWeights,
+  exponentialRankLogWeights,
   inversionMutation,
   orderCrossover,
   rankSelection,
@@ -9,7 +9,7 @@ import {
   tournamentSelection,
 } from '@knotkit/evolution'
 import type { RandomSource } from '@knotkit/prng'
-import { samplePair, weightedSample } from '@knotkit/sampling'
+import { samplePair, weightedSampleFromLogWeights } from '@knotkit/sampling'
 import { inversionDelta, rotateLeftDelta, rotateRightDelta, swapDelta } from './internal/tour-math'
 import { assertLocalSearchAttempts } from './internal/validation'
 import type { LocalSearch, LocalSearchResult, ParentSelectionFactory, TourMutation } from './injection'
@@ -123,9 +123,9 @@ export const LOCAL_SEARCH_PRESETS: Readonly<Record<string, LocalSearch>> = Objec
   sampledBestOfFour: sampledBestOfFourLocalSearch,
 })
 
-/** Rank weights used for survivor selection, kept here so concrete package imports live in one module. */
-function survivorRankWeights(costs: readonly number[]): readonly number[] {
-  return exponentialRankWeights(costs, 'minimize')
+/** Rank log-weights used for survivor selection, kept here so concrete package imports live in one module. */
+function survivorRankLogWeights(costs: readonly number[]): readonly number[] {
+  return exponentialRankLogWeights(costs, 'minimize')
 }
 
 /** Sample the ascending nonzero pair used by crossover, mutation, and local improvement. */
@@ -146,5 +146,5 @@ export function selectRankedSurvivors(
   costs: readonly number[],
   selectionSize: number,
 ): readonly number[] {
-  return weightedSample(random, survivorRankWeights(costs), selectionSize)
+  return weightedSampleFromLogWeights(random, survivorRankLogWeights(costs), selectionSize)
 }
