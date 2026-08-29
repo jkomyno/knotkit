@@ -12,6 +12,9 @@
       "path": "packages/evolution"
     },
     {
+      "path": "packages/hash"
+    },
+    {
       "path": "packages/heap"
     },
     {

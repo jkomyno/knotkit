@@ -11,6 +11,7 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 - [`@knotkit/disjoint-set`](./packages/disjoint-set) tracks which elements belong to the same set, with a dense numeric implementation and generic object or typed-array layouts.
 - [`@knotkit/errors`](./packages/errors) provides shared structural error contracts for package, category, and cause discrimination.
 - [`@knotkit/evolution`](./packages/evolution) provides deterministic population evolution, index-based parent selection, and immutable permutation operators over caller-supplied randomness.
+- [`@knotkit/hash`](./packages/hash) provides deterministic non-cryptographic hashing for compatible browser and Node.js data processing.
 - [`@knotkit/heap`](./packages/heap) provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators.
 - [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation and unbiased integer sampling for reproducible simulations, procedural content, and deterministic tests.
 - [`@knotkit/sampling`](./packages/sampling) provides uniform subsets and pairs, immutable shuffling, weighted choice, weighted sampling without replacement from weights or log-weights, and stateful reservoir sampling over streams of unknown length, all over injected randomness.
@@ -71,7 +72,7 @@ The most useful commands during development are:
 
 Changesets manages package versions and changelogs. The release workflow is currently disabled while the initial package set is rebuilt. Its configured publish path runs the complete repository checks, validates the installed tarballs together, and then lets Changesets invoke pnpm for public packages only.
 
-The first publication is a one-time bootstrap because npm trusted publishers can only be configured for packages that already exist. From a clean `main` checkout, authenticate with `npm login`, run `pnpm release`, and confirm that all six `@knotkit/*` packages report version `0.1.0` with `npm view <package> version`. Run `npm logout` after verification; local npm authentication is not part of the ongoing release path.
+The first publication is a one-time bootstrap because npm trusted publishers can only be configured for packages that already exist. From a clean `main` checkout, authenticate with `npm login`, run `pnpm release`, and confirm that all nine `@knotkit/*` packages report version `0.1.0` with `npm view <package> version`. Run `npm logout` after verification; local npm authentication is not part of the ongoing release path.
 
 Then make this repository public, configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) for each package using `jkomyno/knotkit` and `.github/workflows/release.yaml`, and remove only the workflow's disabled job guard. Subsequent changesets can open a version PR and publish its merged versions through OIDC without a long-lived npm token.
 

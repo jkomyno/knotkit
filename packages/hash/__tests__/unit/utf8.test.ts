@@ -1,0 +1,30 @@
+import { fc, test } from '@fast-check/vitest'
+import { encodeUtf8 } from 'src/internal/utf8'
+
+const string16bits = fc
+  .array(fc.integer({ min: 0, max: 0xffff }), { maxLength: 128 })
+  .map((codeUnits) => String.fromCharCode(...codeUnits))
+
+function encoded(input: string): Uint8Array {
+  const chunks: number[] = []
+  encodeUtf8(input, (bytes, length) => {
+    chunks.push(...bytes.subarray(0, length))
+  })
+  return Uint8Array.from(chunks)
+}
+
+describe('encodeUtf8', () => {
+  test.prop([fc.string({ unit: 'binary-ascii' })])('encodes ASCII without changing bytes', (input) => {
+    return encoded(input).every((byte, index) => byte === new TextEncoder().encode(input)[index])
+  })
+
+  test.prop([string16bits])('matches TextEncoder for all UTF-16 strings', (input) => {
+    const expected = new TextEncoder().encode(input)
+    const actual = encoded(input)
+    return actual.length === expected.length && actual.every((byte, index) => byte === expected[index])
+  })
+
+  it('replaces unpaired surrogates with U+FFFD', () => {
+    expect(encoded('\ud800a\udc00')).toEqual(new TextEncoder().encode('\ud800a\udc00'))
+  })
+})
