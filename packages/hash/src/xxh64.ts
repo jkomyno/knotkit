@@ -2,7 +2,6 @@ import { HashInvalidInputError } from './errors'
 import { createScalarHash } from './internal/scalar-hash'
 import type { DigestProjection, ScalarHash, ScalarKernel } from './internal/scalar-hash'
 import { assertSeed64 } from './internal/scalar'
-import { add64, multiply64Low, rotateLeft64, shiftRight64, subtract64, xor64 } from './internal/u64'
 import { HASH_PACKAGE_VERSION } from './version'
 
 const PRIME1_LOW = 0x85eb_ca87
@@ -84,7 +83,7 @@ function createKernel(seedLow: number, seedHigh: number): ScalarKernel<Xxh64Stat
       let high: number
 
       if (totalLength >= 32) {
-        rotateLeft64(state.subarray(8, 10), state[0], state[1], 1)
+        rotateLeftUnder32(state, 8, state[0], state[1], 1)
         low = state[8]
         high = state[9]
         addRotated(state, low, high, 2, 7)
@@ -110,58 +109,58 @@ function createKernel(seedLow: number, seedHigh: number): ScalarKernel<Xxh64Stat
         low = state[8]
         high = state[9]
       } else {
-        add64(state.subarray(8, 10), seedLow, seedHigh, PRIME5_LOW, PRIME5_HIGH)
+        add64At(state, 8, seedLow, seedHigh, PRIME5_LOW, PRIME5_HIGH)
         low = state[8]
         high = state[9]
       }
 
       const lengthLow = totalLength >>> 0
       const lengthHigh = Math.floor(totalLength / 0x1_0000_0000)
-      add64(state.subarray(8, 10), low, high, lengthLow, lengthHigh)
+      add64At(state, 8, low, high, lengthLow, lengthHigh)
       low = state[8]
       high = state[9]
 
       let offset = 0
       while (offset + 8 <= tailLength) {
-        round(state, 10, read32(tail, offset), read32(tail, offset + 4))
-        xor64(state.subarray(8, 10), low, high, state[10], state[11])
-        rotateLeft64(state.subarray(8, 10), state[8], state[9], 27)
-        multiply64Low(state.subarray(8, 10), state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
-        add64(state.subarray(8, 10), state[8], state[9], PRIME4_LOW, PRIME4_HIGH)
+        roundFromZero(state, 10, read32(tail, offset), read32(tail, offset + 4))
+        xor64At(state, 8, low, high, state[10], state[11])
+        rotateLeftUnder32(state, 8, state[8], state[9], 27)
+        multiply64LowAt(state, 8, state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
+        add64At(state, 8, state[8], state[9], PRIME4_LOW, PRIME4_HIGH)
         low = state[8]
         high = state[9]
         offset += 8
       }
 
       if (offset + 4 <= tailLength) {
-        multiply64Low(state.subarray(10, 12), read32(tail, offset), 0, PRIME1_LOW, PRIME1_HIGH)
-        xor64(state.subarray(8, 10), low, high, state[10], state[11])
-        rotateLeft64(state.subarray(8, 10), state[8], state[9], 23)
-        multiply64Low(state.subarray(8, 10), state[8], state[9], PRIME2_LOW, PRIME2_HIGH)
-        add64(state.subarray(8, 10), state[8], state[9], PRIME3_LOW, PRIME3_HIGH)
+        multiply64LowAt(state, 10, read32(tail, offset), 0, PRIME1_LOW, PRIME1_HIGH)
+        xor64At(state, 8, low, high, state[10], state[11])
+        rotateLeftUnder32(state, 8, state[8], state[9], 23)
+        multiply64LowAt(state, 8, state[8], state[9], PRIME2_LOW, PRIME2_HIGH)
+        add64At(state, 8, state[8], state[9], PRIME3_LOW, PRIME3_HIGH)
         low = state[8]
         high = state[9]
         offset += 4
       }
 
       while (offset < tailLength) {
-        multiply64Low(state.subarray(10, 12), tail[offset], 0, PRIME5_LOW, PRIME5_HIGH)
-        xor64(state.subarray(8, 10), low, high, state[10], state[11])
-        rotateLeft64(state.subarray(8, 10), state[8], state[9], 11)
-        multiply64Low(state.subarray(8, 10), state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
+        multiply64LowAt(state, 10, tail[offset], 0, PRIME5_LOW, PRIME5_HIGH)
+        xor64At(state, 8, low, high, state[10], state[11])
+        rotateLeftUnder32(state, 8, state[8], state[9], 11)
+        multiply64LowAt(state, 8, state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
         low = state[8]
         high = state[9]
         offset += 1
       }
 
-      shiftRight64(state.subarray(10, 12), low, high, 33)
-      xor64(state.subarray(8, 10), low, high, state[10], state[11])
-      multiply64Low(state.subarray(8, 10), state[8], state[9], PRIME2_LOW, PRIME2_HIGH)
-      shiftRight64(state.subarray(10, 12), state[8], state[9], 29)
-      xor64(state.subarray(8, 10), state[8], state[9], state[10], state[11])
-      multiply64Low(state.subarray(8, 10), state[8], state[9], PRIME3_LOW, PRIME3_HIGH)
-      shiftRight64(state.subarray(10, 12), state[8], state[9], 32)
-      xor64(out, state[8], state[9], state[10], state[11])
+      shiftRight33(state, 10, high)
+      xor64At(state, 8, low, high, state[10], state[11])
+      multiply64LowAt(state, 8, state[8], state[9], PRIME2_LOW, PRIME2_HIGH)
+      shiftRight29(state, 10, state[8], state[9])
+      xor64At(state, 8, state[8], state[9], state[10], state[11])
+      multiply64LowAt(state, 8, state[8], state[9], PRIME3_LOW, PRIME3_HIGH)
+      shiftRight32(state, 10, state[9])
+      xor64At(out, 0, state[8], state[9], state[10], state[11])
     },
   }
 }
@@ -169,33 +168,126 @@ function createKernel(seedLow: number, seedHigh: number): ScalarKernel<Xxh64Stat
 function initialize(seedLow: number, seedHigh: number): Xxh64State {
   const state = new Uint32Array(12)
 
-  add64(state.subarray(0, 2), seedLow, seedHigh, PRIME1_LOW, PRIME1_HIGH)
-  add64(state.subarray(0, 2), state[0], state[1], PRIME2_LOW, PRIME2_HIGH)
-  add64(state.subarray(2, 4), seedLow, seedHigh, PRIME2_LOW, PRIME2_HIGH)
+  add64At(state, 0, seedLow, seedHigh, PRIME1_LOW, PRIME1_HIGH)
+  add64At(state, 0, state[0], state[1], PRIME2_LOW, PRIME2_HIGH)
+  add64At(state, 2, seedLow, seedHigh, PRIME2_LOW, PRIME2_HIGH)
   state[4] = seedLow
   state[5] = seedHigh
-  subtract64(state.subarray(6, 8), seedLow, seedHigh, PRIME1_LOW, PRIME1_HIGH)
+  subtract64At(state, 6, seedLow, seedHigh, PRIME1_LOW, PRIME1_HIGH)
 
   return state
 }
 
 function round(state: Xxh64State, target: number, inputLow: number, inputHigh: number): void {
-  multiply64Low(state.subarray(8, 10), inputLow, inputHigh, PRIME2_LOW, PRIME2_HIGH)
-  add64(state.subarray(target, target + 2), state[target], state[target + 1], state[8], state[9])
-  rotateLeft64(state.subarray(8, 10), state[target], state[target + 1], 31)
-  multiply64Low(state.subarray(target, target + 2), state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
+  multiply64LowAt(state, 8, inputLow, inputHigh, PRIME2_LOW, PRIME2_HIGH)
+  add64At(state, target, state[target], state[target + 1], state[8], state[9])
+  rotateLeftUnder32(state, 8, state[target], state[target + 1], 31)
+  multiply64LowAt(state, target, state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
 }
 
 function mergeRound(state: Xxh64State, low: number, high: number, valueLow: number, valueHigh: number): void {
-  round(state, 10, valueLow, valueHigh)
-  xor64(state.subarray(8, 10), low, high, state[10], state[11])
-  multiply64Low(state.subarray(8, 10), state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
-  add64(state.subarray(8, 10), state[8], state[9], PRIME4_LOW, PRIME4_HIGH)
+  roundFromZero(state, 10, valueLow, valueHigh)
+  xor64At(state, 8, low, high, state[10], state[11])
+  multiply64LowAt(state, 8, state[8], state[9], PRIME1_LOW, PRIME1_HIGH)
+  add64At(state, 8, state[8], state[9], PRIME4_LOW, PRIME4_HIGH)
+}
+
+function roundFromZero(state: Xxh64State, target: number, inputLow: number, inputHigh: number): void {
+  state[target] = 0
+  state[target + 1] = 0
+  round(state, target, inputLow, inputHigh)
 }
 
 function addRotated(state: Xxh64State, low: number, high: number, index: number, distance: number): void {
-  rotateLeft64(state.subarray(10, 12), state[index], state[index + 1], distance)
-  add64(state.subarray(8, 10), low, high, state[10], state[11])
+  rotateLeftUnder32(state, 10, state[index], state[index + 1], distance)
+  add64At(state, 8, low, high, state[10], state[11])
+}
+
+// XXH64 writes into fixed state slots and uses only nonzero rotations below
+// 32 bits plus three fixed avalanche shifts. These indexed operations avoid
+// allocating subarray views and skip the general u64 helpers' distance dispatch.
+function add64At(
+  out: Uint32Array,
+  target: number,
+  leftLow: number,
+  leftHigh: number,
+  rightLow: number,
+  rightHigh: number,
+): void {
+  const low = (leftLow + rightLow) >>> 0
+
+  out[target] = low
+  out[target + 1] = (leftHigh + rightHigh + Number(low < leftLow)) >>> 0
+}
+
+function subtract64At(
+  out: Uint32Array,
+  target: number,
+  leftLow: number,
+  leftHigh: number,
+  rightLow: number,
+  rightHigh: number,
+): void {
+  const low = (leftLow - rightLow) >>> 0
+
+  out[target] = low
+  out[target + 1] = (leftHigh - rightHigh - Number(leftLow < rightLow)) >>> 0
+}
+
+function xor64At(
+  out: Uint32Array,
+  target: number,
+  leftLow: number,
+  leftHigh: number,
+  rightLow: number,
+  rightHigh: number,
+): void {
+  out[target] = (leftLow ^ rightLow) >>> 0
+  out[target + 1] = (leftHigh ^ rightHigh) >>> 0
+}
+
+function rotateLeftUnder32(out: Uint32Array, target: number, low: number, high: number, distance: number): void {
+  out[target] = ((low << distance) | (high >>> (32 - distance))) >>> 0
+  out[target + 1] = ((high << distance) | (low >>> (32 - distance))) >>> 0
+}
+
+function shiftRight29(out: Uint32Array, target: number, low: number, high: number): void {
+  out[target] = ((low >>> 29) | (high << 3)) >>> 0
+  out[target + 1] = high >>> 29
+}
+
+function shiftRight32(out: Uint32Array, target: number, high: number): void {
+  out[target] = high
+  out[target + 1] = 0
+}
+
+function shiftRight33(out: Uint32Array, target: number, high: number): void {
+  out[target] = high >>> 1
+  out[target + 1] = 0
+}
+
+function multiply64LowAt(
+  out: Uint32Array,
+  target: number,
+  leftLow: number,
+  leftHigh: number,
+  rightLow: number,
+  rightHigh: number,
+): void {
+  out[target] = Math.imul(leftLow, rightLow) >>> 0
+  out[target + 1] =
+    (multiply32High(leftLow, rightLow) + Math.imul(leftLow, rightHigh) + Math.imul(leftHigh, rightLow)) >>> 0
+}
+
+function multiply32High(left: number, right: number): number {
+  const leftLow = left & 0xffff
+  const leftHigh = left >>> 16
+  const rightLow = right & 0xffff
+  const rightHigh = right >>> 16
+  const lowProduct = leftLow * rightLow
+  const crossProduct = leftLow * rightHigh + leftHigh * rightLow
+
+  return (leftHigh * rightHigh + Math.floor((crossProduct + Math.floor(lowProduct / 0x1_0000)) / 0x1_0000)) >>> 0
 }
 
 function read32(bytes: Uint8Array, offset: number): number {

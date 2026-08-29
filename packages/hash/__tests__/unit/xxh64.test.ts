@@ -3,6 +3,7 @@ import { HashInvalidInputError, xxh64 } from 'src'
 import createReferenceXxh64 from 'xxhash-wasm'
 
 const { h64Raw: referenceXxh64 } = await createReferenceXxh64()
+const REFERENCE_SEEDS = [0n, 0x0123_4567_89ab_cdefn, (1n << 64n) - 1n] as const
 
 describe('xxh64', () => {
   it.each([
@@ -25,6 +26,17 @@ describe('xxh64', () => {
   test.prop([fc.uint8Array({ maxLength: 4_160 }), fc.bigInt({ min: 0n, max: (1n << 64n) - 1n })])(
     'matches the independent xxhash-wasm oracle at every seed',
     (input, seed) => xxh64(seed).bytes(input) === referenceXxh64(input, seed),
+  )
+
+  it.each([0, 1, 7, 8, 9, 15, 16, 17, 23, 24, 25, 31, 32, 33, 63, 64, 65, 4_160])(
+    'matches the oracle at the %i-byte boundary',
+    (length) => {
+      const input = Uint8Array.from({ length }, (_, index) => (index * 131 + length) & 0xff)
+
+      for (const seed of REFERENCE_SEEDS) {
+        expect(xxh64(seed).bytes(input)).toBe(referenceXxh64(input, seed))
+      }
+    },
   )
 
   it('uses the reference big-endian output projection', () => {
