@@ -43,6 +43,41 @@
     "no-prototype-builtins": "error",
     "no-redeclare": "error",
     "no-regex-spaces": "error",
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "Buffer",
+        "message": "Use Uint8Array and Web Platform byte APIs so packages remain browser-compatible.",
+      },
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "globalThis",
+        "property": "Buffer",
+        "message": "Use Uint8Array and Web Platform byte APIs so packages remain browser-compatible.",
+      },
+      {
+        "object": "global",
+        "property": "Buffer",
+        "message": "Use Uint8Array and Web Platform byte APIs so packages remain browser-compatible.",
+      },
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "buffer",
+            "message": "Use Uint8Array and Web Platform byte APIs so packages remain browser-compatible.",
+          },
+          {
+            "name": "node:buffer",
+            "message": "Use Uint8Array and Web Platform byte APIs so packages remain browser-compatible.",
+          },
+        ],
+      },
+    ],
     "no-self-assign": "error",
     "no-setter-return": "error",
     "no-shadow-restricted-names": "error",

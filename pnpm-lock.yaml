@@ -152,6 +152,22 @@ importers:
         specifier: 'catalog:'
         version: 4.9.0
 
+  packages/hash:
+    dependencies:
+      '@knotkit/errors':
+        specifier: workspace:*
+        version: link:../errors
+    devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.1(vitest@4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(yaml@2.9.0)))
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.9.0
+      xxhash-wasm:
+        specifier: 1.1.0
+        version: 1.1.0
+
   packages/heap:
     dependencies:
       '@knotkit/errors':
@@ -2146,6 +2162,9 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
+  xxhash-wasm@1.1.0:
+    resolution: {integrity: sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA==}
+
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
     engines: {node: '>=10'}
@@ -3695,6 +3714,8 @@ snapshots:
       strip-ansi: 7.1.2
 
   wrappy@1.0.2: {}
+
+  xxhash-wasm@1.1.0: {}
 
   y18n@5.0.8: {}
 
