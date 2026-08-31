@@ -96,54 +96,19 @@ slug keys the two come within 12%, because most nodes there are key ends, which 
 `delete` prunes emptied nodes and merges a single-child run back into its parent's edge, so a trie with a delete history
 holds the same nodes as one built from the same keys.
 
-## Performance
+### Enumerate the layouts
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using
-them for a runtime decision.
+`SEGMENTED_TRIE_KINDS` lists every `kind` this package ships, and `SEGMENTED_TRIE_LAYOUTS` maps each one to its factory.
+Sweep them rather than naming factories one by one, so a layout added later is covered without an edit:
 
-The lookup bodies resolve 10,000 queries against a matcher built once outside the timed body, which is the workload the
-package exists for. The construct rows time a whole build. Each number is the fastest sample of each benchmark, in
-milliseconds, which is the sample least disturbed by garbage collection. Queries tokenize with one `split` per query in
-every implementation, so that cost is shared.
+```ts
+import { SEGMENTED_TRIE_LAYOUTS } from '@knotkit/trie'
 
-The slug corpus holds keys of 1–4 words; hit queries append one or two action words to a stored key, and miss queries
-replace a stored key's last word, so they resolve to a shorter stored prefix or nothing. The path corpus holds
-8–12-segment keys with long components, the deep shape where the two layouts and the scan separate.
-
-| Workload, 10,000 queries | `segmentedTrie` | `segmentedTrieCompressed` | Naive Set scan |
-| ------------------------ | --------------- | ------------------------- | -------------- |
-| Slug hits, N = 1,000     | 2.55            | 2.55                      | 3.07           |
-| Slug misses, N = 1,000   | 1.84            | 1.84                      | 2.29           |
-| Slug hits, N = 100,000   | 4.79            | 4.97                      | 3.87           |
-| Slug misses, N = 100,000 | 2.99            | 3.30                      | 2.80           |
-| Path hits, N = 1,000     | 7.57            | 6.35                      | 7.77           |
-| Path misses, N = 1,000   | 6.55            | 5.51                      | 19.78          |
-| Path hits, N = 100,000   | 16.71           | 14.52                     | 8.56           |
-| Path misses, N = 100,000 | 13.19           | 9.78                      | 22.97          |
-
-| Whole build            | `segmentedTrie` | `segmentedTrieCompressed` | `Set<string>` | `Map<string, number>` |
-| ---------------------- | --------------- | ------------------------- | ------------- | --------------------- |
-| Construct, N = 1,000   | 0.39            | 0.38                      | 0.02          | 0.03                  |
-| Construct, N = 100,000 | 47.86           | 65.10                     | 3.32          | 4.76                  |
-
-Three honest readings:
-
-- **Depth and misses are the trie's ground.** On 8–12-segment queries the scan must re-join a candidate prefix per step,
-  so misses cost it around 23 ms where the tries pay 13–16 ms, and compression helps most on this deep corpus. A miss
-  that diverges early is cheaper for everyone.
-- **Shallow slug lookups are close, and the scan can edge ahead** (3.87 ms against 4.79 ms on segment hits, on this
-  machine). V8 slices, joins, and hashes short strings very fast, while each trie level is a `Map` lookup through a heap
-  pointer. What the trie still buys there is the worst-case bound: its cost grows with the query's own depth, never with
-  the candidate loop, and it allocates no candidate strings.
-- **Exact matches are not this structure's job.** A `Map<string, number>` keyed on the joined string resolves stored
-  keys far faster than longest-prefix traversal, because it hashes one string instead of walking the full segment path.
-  Reach for a trie when prefixes must resolve; reach for a `Map` when they must not.
-
-Construction costs the tries roughly 15–20x a `Set` of the same keys, because building them splits every key once and
-allocates a node per level or branch point. For a matcher built once and queried thousands of times, that amortizes
-immediately; for a structure rebuilt per lookup, prefer the scan.
-
-Speed varies by machine. Re-run `bun --bun run bench` on the hardware and runtime you deploy to.
+for (const [kind, create] of Object.entries(SEGMENTED_TRIE_LAYOUTS)) {
+  const trie = create<number>([{ segments: ['api', 'v1'], value: 1 }])
+  console.log(kind, trie.kind, trie.size)
+}
+```
 
 ## API
 
@@ -174,7 +139,7 @@ that case. `has`, `get`, and `longestPrefix` treat such input as a miss instead,
 anything. Values are stored as given; a `V` that includes `undefined` cannot be distinguished from a miss by `get`, so
 prefer a sentinel in that case.
 
-## Save and restore a trie
+## Save and restore
 
 `serializeSegmentedTrie` and `deserializeSegmentedTrie` live outside the structure and work with both layouts.
 
@@ -246,6 +211,55 @@ try {
   }
 }
 ```
+
+## Performance
+
+These figures are historical. Re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using
+them for a runtime decision.
+
+The lookup bodies resolve 10,000 queries against a matcher built once outside the timed body, which is the workload the
+package exists for. The construct rows time a whole build. Each number is the fastest sample of each benchmark, in
+milliseconds, which is the sample least disturbed by garbage collection. Queries tokenize with one `split` per query in
+every implementation, so that cost is shared.
+
+The slug corpus holds keys of 1–4 words; hit queries append one or two action words to a stored key, and miss queries
+replace a stored key's last word, so they resolve to a shorter stored prefix or nothing. The path corpus holds
+8–12-segment keys with long components, the deep shape where the two layouts and the scan separate.
+
+| Workload, 10,000 queries | `segmentedTrie` | `segmentedTrieCompressed` | Naive Set scan |
+| ------------------------ | --------------- | ------------------------- | -------------- |
+| Slug hits, N = 1,000     | 2.55            | 2.55                      | 3.07           |
+| Slug misses, N = 1,000   | 1.84            | 1.84                      | 2.29           |
+| Slug hits, N = 100,000   | 4.79            | 4.97                      | 3.87           |
+| Slug misses, N = 100,000 | 2.99            | 3.30                      | 2.80           |
+| Path hits, N = 1,000     | 7.57            | 6.35                      | 7.77           |
+| Path misses, N = 1,000   | 6.55            | 5.51                      | 19.78          |
+| Path hits, N = 100,000   | 16.71           | 14.52                     | 8.56           |
+| Path misses, N = 100,000 | 13.19           | 9.78                      | 22.97          |
+
+| Whole build            | `segmentedTrie` | `segmentedTrieCompressed` | `Set<string>` | `Map<string, number>` |
+| ---------------------- | --------------- | ------------------------- | ------------- | --------------------- |
+| Construct, N = 1,000   | 0.39            | 0.38                      | 0.02          | 0.03                  |
+| Construct, N = 100,000 | 47.86           | 65.10                     | 3.32          | 4.76                  |
+
+Three honest readings:
+
+- **Depth and misses are the trie's ground.** On 8–12-segment queries the scan must re-join a candidate prefix per step,
+  so misses cost it around 23 ms where the tries pay 13–16 ms, and compression helps most on this deep corpus. A miss
+  that diverges early is cheaper for everyone.
+- **Shallow slug lookups are close, and the scan can edge ahead** (3.87 ms against 4.79 ms on segment hits, on this
+  machine). V8 slices, joins, and hashes short strings very fast, while each trie level is a `Map` lookup through a heap
+  pointer. What the trie still buys there is the worst-case bound: its cost grows with the query's own depth, never with
+  the candidate loop, and it allocates no candidate strings.
+- **Exact matches are not this structure's job.** A `Map<string, number>` keyed on the joined string resolves stored
+  keys far faster than longest-prefix traversal, because it hashes one string instead of walking the full segment path.
+  Reach for a trie when prefixes must resolve; reach for a `Map` when they must not.
+
+Construction costs the tries roughly 15–20x a `Set` of the same keys, because building them splits every key once and
+allocates a node per level or branch point. For a matcher built once and queried thousands of times, that amortizes
+immediately; for a structure rebuilt per lookup, prefer the scan.
+
+Speed varies by machine. Re-run `bun --bun run bench` on the hardware and runtime you deploy to.
 
 ## How it works
 

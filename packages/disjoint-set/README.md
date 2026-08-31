@@ -13,8 +13,8 @@ by merging.
 
 The package ships three implementations of the same contract. `indexedDisjointSet` is the numeric-first path for a dense
 `0..size - 1` range and stores only parent pointers and ranks in typed arrays. For arbitrary values, `objectDisjointSet`
-stores one `{ parent, rank }` object per element, while `soaDisjointSet` keeps the generic element registry but moves
-parents and ranks into typed arrays. All three use union by rank and path halving.
+stores one `{ parent, rank }` object per element, while `structOfArraysDisjointSet` keeps the generic element registry
+but moves parents and ranks into typed arrays. All three use union by rank and path halving.
 
 ## Install
 
@@ -73,22 +73,23 @@ as a stable identity.
 
 ## Choose an implementation
 
-| Situation                                                                                 | Implementation         |
-| ----------------------------------------------------------------------------------------- | ---------------------- |
-| Elements are the dense range `0..size - 1`                                                | `indexedDisjointSet`   |
-| Arbitrary or sparse identifiers at large scale                                            | `soaDisjointSet`       |
-| Arbitrary identifiers where debuggable node objects matter more than compact node storage | `objectDisjointSet`    |
-| Elements may be appended in an order other than the next dense integer                    | Either generic factory |
+| Situation                                                                                 | Implementation              |
+| ----------------------------------------------------------------------------------------- | --------------------------- |
+| Elements are the dense range `0..size - 1`                                                | `indexedDisjointSet`        |
+| Arbitrary or sparse identifiers at large scale                                            | `structOfArraysDisjointSet` |
+| Arbitrary identifiers where debuggable node objects matter more than compact node storage | `objectDisjointSet`         |
+| Elements may be appended in an order other than the next dense integer                    | Either generic factory      |
 
 `indexedDisjointSet` allocates 5 bytes of typed-array storage per initial element: one `Int32Array` parent and one
 `Uint8Array` rank. It has no per-element `Map` or element array. Calling `append` grows capacity geometrically, so an
 incrementally grown instance can reserve up to twice its current size.
 
-The generic SoA layout uses the same 5 bytes of node storage per allocated slot, but also keeps a `Map<T, number>` and
-`T[]` to translate arbitrary values into dense indices. The object layout keeps that same registry and measured 48 bytes
-of node storage per element in a prior V8 run (arm64). At a million initial dense indices, `indexedDisjointSet` uses 5
-MB for its node buffers and has no per-element registry; the generic implementations pay their registry cost in addition
-to node storage. The typed-array payload figure is exact on any runtime. The 48-byte figure is a V8 measurement.
+The generic struct-of-arrays layout uses the same 5 bytes of node storage per allocated slot, but also keeps a
+`Map<T, number>` and `T[]` to translate arbitrary values into dense indices. The object layout keeps that same registry
+and measured 48 bytes of node storage per element in a prior V8 run (arm64). At a million initial dense indices,
+`indexedDisjointSet` uses 5 MB for its node buffers and has no per-element registry; the generic implementations pay
+their registry cost in addition to node storage. The typed-array payload figure is exact on any runtime. The 48-byte
+figure is a V8 measurement.
 
 A `Uint8Array` is wide enough for ranks. Union by rank keeps the rank of a tree bounded by its height, which is at most
 log2(n), so 255 covers every element count an `Int32Array` can index.
@@ -97,45 +98,28 @@ Speed varies by machine. The indexed implementation's main advantage is avoiding
 collection and cache behavior also affect the measured gap. Re-run `bun --bun run bench` on the hardware and runtime you
 deploy to.
 
-## Performance
+### Enumerate the layouts
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before
-using them for a runtime decision.
+`DISJOINT_SET_KINDS` lists every `kind` this package ships, and `GROWABLE_DISJOINT_SET_LAYOUTS` maps each growable kind
+to its factory. Sweep them rather than naming factories one by one, so a layout added later is covered without an edit:
 
-Every timed body rebuilds its structure from scratch, so each row includes construction, and the lookup rows include
-their merges too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest
-sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage
-collection.
+```ts
+import { GROWABLE_DISJOINT_SET_LAYOUTS } from '@knotkit/disjoint-set'
 
-The two merge shapes matter, because union by rank decides how tall a tree is allowed to get. Uniting ascending pairs
-leaves a star of depth 1, since every merge after the first attaches a fresh singleton under the one tall root. Merging
-in doubling strides always pairs trees of equal rank, the only case that adds a level, and leaves a depth of 16 at
-100,000 elements. The lookup rows use that second shape, so they measure path halving doing real work instead of one-hop
-lookups.
+for (const [kind, create] of Object.entries(GROWABLE_DISJOINT_SET_LAYOUTS)) {
+  const set = create(['a', 'b', 'c'])
+  console.log(kind, set.kind, set.size)
+}
+```
 
-| Workload over 100,000 elements           | `indexedDisjointSet` | `objectDisjointSet` | `soaDisjointSet` | Naive `Map<T, Set<T>>` |
-| ---------------------------------------- | -------------------- | ------------------- | ---------------- | ---------------------- |
-| Construct                                | 0.05                 | 6.90                | 5.77             | 10.47                  |
-| Unite ascending pairs                    | 0.95                 | 11.70               | 10.35            | 19.52                  |
-| Unite scattered pairs                    | 3.68                 | 21.75               | 15.53            | 55.98                  |
-| Find every element after balanced merges | 1.62                 | 16.76               | 14.92            | 61.10                  |
-| Check connectivity after balanced merges | 1.75                 | 18.59               | 17.12            | 60.87                  |
-| Group 10,000 sets with `sets`            | 1.77                 | 13.04               | 11.75            | 18.19                  |
-
-On fastest samples, removing the generic registry makes `indexedDisjointSet` between roughly 4.2x and 138x faster than
-the best generic implementation at 100,000 elements. Construction shows the largest gap because it initializes two typed
-arrays without inserting 100,000 `Map` entries. Workloads that rebuild, merge, and inspect the structure still run 4.2x
-to 9.8x faster.
-
-At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range versus generic layouts. The generic
-object and SoA layouts remain close enough at that size that identifier requirements and debuggability should decide
-between them.
+`indexedDisjointSet` is deliberately absent from that table. It is built from an element count rather than an iterable,
+so it does not share the growable construction contract; `GROWABLE_DISJOINT_SET_KINDS` names the two kinds that do.
 
 ## API
 
 `indexedDisjointSet(size)` returns `IndexedDisjointSet` over `0..size - 1`. `objectDisjointSet<T>(elements?)` and
-`soaDisjointSet<T>(elements?)` return `GrowableDisjointSet<T>` for arbitrary values. All three extend the common
-`DisjointSet<T>` read/merge contract.
+`structOfArraysDisjointSet<T>(elements?)` return `GrowableDisjointSet<T>` for arbitrary values. All three extend the
+common `DisjointSet<T>` read/merge contract.
 
 | Member               | Description                                                     | Complexity                |
 | -------------------- | --------------------------------------------------------------- | ------------------------- |
@@ -161,12 +145,17 @@ growing the structure inside the loop is safe and does not extend it.
 All operations mutate in place. `find` and `areConnected` compress paths, so they write even though they read like
 queries. Do not share one instance across threads.
 
-## Save and restore a partition
+## Save and restore
 
 `serializeDisjointSet` and `deserializeDisjointSet` live outside the structure and work with all three implementations.
 
 ```ts
-import { deserializeDisjointSet, objectDisjointSet, soaDisjointSet, serializeDisjointSet } from '@knotkit/disjoint-set'
+import {
+  deserializeDisjointSet,
+  objectDisjointSet,
+  structOfArraysDisjointSet,
+  serializeDisjointSet,
+} from '@knotkit/disjoint-set'
 
 const network = objectDisjointSet(['a', 'b', 'c', 'd'])
 network.unite('a', 'b')
@@ -178,7 +167,7 @@ const restored = deserializeDisjointSet(serialized)
 // restored.kind === 'object'
 
 // A factory override deliberately converts the storage layout.
-const asTypedArrays = deserializeDisjointSet(serialized, soaDisjointSet)
+const asTypedArrays = deserializeDisjointSet(serialized, structOfArraysDisjointSet)
 ```
 
 An indexed structure records `kind: 'indexed'` and the dense numeric range. `deserializeDisjointSet` verifies that the
@@ -255,6 +244,40 @@ try {
   }
 }
 ```
+
+## Performance
+
+These figures are historical. Re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before
+using them for a runtime decision.
+
+Every timed body rebuilds its structure from scratch, so each row includes construction, and the lookup rows include
+their merges too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest
+sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage
+collection.
+
+The two merge shapes matter, because union by rank decides how tall a tree is allowed to get. Uniting ascending pairs
+leaves a star of depth 1, since every merge after the first attaches a fresh singleton under the one tall root. Merging
+in doubling strides always pairs trees of equal rank, the only case that adds a level, and leaves a depth of 16 at
+100,000 elements. The lookup rows use that second shape, so they measure path halving doing real work instead of one-hop
+lookups.
+
+| Workload over 100,000 elements           | `indexedDisjointSet` | `objectDisjointSet` | `structOfArraysDisjointSet` | Naive `Map<T, Set<T>>` |
+| ---------------------------------------- | -------------------- | ------------------- | --------------------------- | ---------------------- |
+| Construct                                | 0.05                 | 6.90                | 5.77                        | 10.47                  |
+| Unite ascending pairs                    | 0.95                 | 11.70               | 10.35                       | 19.52                  |
+| Unite scattered pairs                    | 3.68                 | 21.75               | 15.53                       | 55.98                  |
+| Find every element after balanced merges | 1.62                 | 16.76               | 14.92                       | 61.10                  |
+| Check connectivity after balanced merges | 1.75                 | 18.59               | 17.12                       | 60.87                  |
+| Group 10,000 sets with `sets`            | 1.77                 | 13.04               | 11.75                       | 18.19                  |
+
+On fastest samples, removing the generic registry makes `indexedDisjointSet` between roughly 4.2x and 138x faster than
+the best generic implementation at 100,000 elements. Construction shows the largest gap because it initializes two typed
+arrays without inserting 100,000 `Map` entries. Workloads that rebuild, merge, and inspect the structure still run 4.2x
+to 9.8x faster.
+
+At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range versus generic layouts. The generic
+object and SoA layouts remain close enough at that size that identifier requirements and debuggability should decide
+between them.
 
 ## How it works
 

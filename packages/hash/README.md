@@ -89,7 +89,7 @@ word representation as the one-shot `Into` methods. Either call finalizes the st
 The state consumes each chunk synchronously and does not retain it, so callers may reuse or mutate a chunk after
 `update` returns. It keeps only fixed-size algorithm state and a partial 32-byte stripe, regardless of total input size.
 
-## API and complexity
+## API
 
 `xxh64(seed?)` returns `ScalarHash<'xxh64', bigint, bigint>`. The exported `ScalarHash`, `HashState`, and `HashIdentity`
 interfaces describe the reusable contract; `HashKind`, `AnyScalarHash`, and `AnyHashIdentity` describe the algorithms
@@ -110,7 +110,7 @@ the package can currently dispatch.
 Here `n` is the number of input bytes after UTF-8 encoding. One-shot and incremental hashing use O(1) auxiliary space.
 String hashing encodes one Unicode code point at a time rather than allocating a complete UTF-8 copy first.
 
-## Save and restore a hash identity
+## Save and restore
 
 Persist the algorithm, package version, and seed when another process or a later run must reproduce hashes:
 
@@ -169,17 +169,7 @@ Identity decoding failures throw `HashParseError`, a `ParseError` with `_tag: 'P
 `HASH_PARSE_ERROR_CODES`: `INVALID_SHAPE`, `UNKNOWN_KIND`, `UNSUPPORTED_VERSION`, or `INVALID_SEED`. `HashErrorCode` and
 `HASH_ERROR_CODES` combine the two categories for callers that do not need category-level precision.
 
-## How it works
-
-XXH64 consumes 32-byte stripes into four 64-bit accumulators, merges them, then avalanches the remaining bytes and total
-length into the digest. The hot byte kernel represents every 64-bit value as two unsigned 32-bit words and implements
-carry, rotation, and low-word multiplication with JavaScript number operations. `bigint` is used only at the seed and
-digest boundaries of byte hashing.
-
-This keeps the implementation browser-compatible while matching the official XXH64 vectors. Unit and property tests also
-compare byte inputs and seeds against the independently implemented, pinned `xxhash-wasm` package.
-
-## Benchmarks
+## Performance
 
 Run the XXH64 one-shot and incremental byte benchmarks with:
 
@@ -204,6 +194,16 @@ output path helps most when many small values would otherwise produce a `bigint`
 dominates and the two Knotkit projections are effectively tied.
 
 Results vary by machine and runtime. Re-run the command on the hardware and engine you deploy to.
+
+## How it works
+
+XXH64 consumes 32-byte stripes into four 64-bit accumulators, merges them, then avalanches the remaining bytes and total
+length into the digest. The hot byte kernel represents every 64-bit value as two unsigned 32-bit words and implements
+carry, rotation, and low-word multiplication with JavaScript number operations. `bigint` is used only at the seed and
+digest boundaries of byte hashing.
+
+This keeps the implementation browser-compatible while matching the official XXH64 vectors. Unit and property tests also
+compare byte inputs and seeds against the independently implemented, pinned `xxhash-wasm` package.
 
 ## References
 

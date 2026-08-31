@@ -153,6 +153,23 @@ such as `(a, b) => a - b` work directly.
 must not mutate order-relevant fields while resident in the structure. Violating either can leave the structure
 permanently inconsistent with no error signal — the heaps have no way to detect a comparator that changed its mind.
 
+### Enumerate the layouts
+
+Four `*_KINDS` arrays list every `kind` this package ships, and four matching `*_LAYOUTS` tables map each one to its
+factory. Sweep a table rather than naming factories one by one, so a direction added later is covered without an edit:
+
+```ts
+import { BINARY_PRIORITY_QUEUE_LAYOUTS, numberOrder } from '@knotkit/heap'
+
+for (const [kind, create] of Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS)) {
+  const queue = create<number, string>(numberOrder)
+  console.log(kind, queue.kind)
+}
+```
+
+The k-ary tables stay separate from the binary ones because their factories take the arity first: `k` is a construction
+parameter, not part of the `kind`.
+
 ## Save and restore
 
 ```ts
@@ -234,38 +251,6 @@ try {
 | `HeapParseError`        | `DUPLICATE_VALUE`                                   | A payload carries one priority-queue value twice          |
 | `HeapParseError`        | `HEAP_INVARIANT_VIOLATION`                          | A parent-child pair fails the invariant walk              |
 
-## How it works
-
-Every structure stores its nodes in one flat array. For a binary layout the children of node `i` live at `2i + 1` and
-`2i + 2`; for a k-ary layout the j-th child lives at `k·i + j + 1`, and the parent of node `i` at
-`Math.floor((i − 1) / k)`. Construction from an iterable copies it and runs Floyd's bottom-up heapify — sift down every
-non-leaf from the last to the root — which is O(n) total because the shallow subtrees outnumber the deep ones.
-
-Both sift directions use the **hole technique**. To sift a value up, the value is read once and held aside; each level
-that would swap moves the parent down with a single array write, and one final write settles the value. Swap-based
-movement costs three writes per level; the hole costs one per level plus the final write. Sift-down mirrors it: the
-winning child is promoted into the vacated slot with one write per level. For the priority queues, whose overlay must
-observe every move, each write also refreshes one `Map` entry — so the hole technique halves the overlay traffic a
-swap-based implementation pays.
-
-Each factory derives a direction once — min kinds fire on a positive `order`/`keyOrder` result, max kinds on a negative
-result — and every sift comparison calls `order`/`keyOrder` directly against that fixed direction, inlined in the
-kernel's loop body; no hot-path comparison pays a `reverseOrder` wrapper call, and none pays a `shouldSwap` predicate
-wrapper either. An earlier version routed every comparison through such a wrapper (kept deliberately, on the theory that
-`heap-js`'s reference pays an equal per-instance comparator cost); once measured directly against `heap-js` the
-wrapper's extra JS call turned out to be a real, non-negligible cost on top of that — roughly 10–15% of a
-construct-and-drain workload's wall-clock — so it was inlined away. The sift kernels themselves are specialized per
-shape (binary and k-ary, plain and indexed) with the index arithmetic written lexically in each kernel; an earlier
-single generic kernel parameterized by a driver object measured 3–4× slower against a class-based reference because the
-per-instance driver closures made the shared kernel's call sites megamorphic — the same monomorphic-vs-megamorphic gap
-that still applies against `heap-js`'s prototype-method dispatch, this package's current bench reference below.
-
-Priority queues store `{ key, value }` entries in the same array layout, compared by key, plus a `Set<V>` for membership
-and a lazily-created `Map<V, number>` overlay from value to live index for `keyOf` and `updateKey`. Bulk construction —
-initial entries and deserialization alike — checks values with the set and Floyd-heapifies without an index map. The
-first indexed lookup builds the map in O(n); afterwards, indexed operations retain O(1)-average lookups and updates. A
-construct-and-drain workload never activates the map, so popping does not perform positional `Map.set` writes.
-
 ## Performance
 
 These figures are historical. Re-run `bun --bun run --filter @knotkit/heap bench` on the target hardware before using
@@ -302,6 +287,38 @@ that residual gap is per-call dispatch (each fresh factory result mints new func
 goes megamorphic), not algorithmic work: the single-instance group above isolates it, and on those stable call sites the
 closure heap sits within roughly a similar constant factor of `heap-js` while the factory-over-class architecture — this
 repository's convention — stays intact.
+
+## How it works
+
+Every structure stores its nodes in one flat array. For a binary layout the children of node `i` live at `2i + 1` and
+`2i + 2`; for a k-ary layout the j-th child lives at `k·i + j + 1`, and the parent of node `i` at
+`Math.floor((i − 1) / k)`. Construction from an iterable copies it and runs Floyd's bottom-up heapify — sift down every
+non-leaf from the last to the root — which is O(n) total because the shallow subtrees outnumber the deep ones.
+
+Both sift directions use the **hole technique**. To sift a value up, the value is read once and held aside; each level
+that would swap moves the parent down with a single array write, and one final write settles the value. Swap-based
+movement costs three writes per level; the hole costs one per level plus the final write. Sift-down mirrors it: the
+winning child is promoted into the vacated slot with one write per level. For the priority queues, whose overlay must
+observe every move, each write also refreshes one `Map` entry — so the hole technique halves the overlay traffic a
+swap-based implementation pays.
+
+Each factory derives a direction once — min kinds fire on a positive `order`/`keyOrder` result, max kinds on a negative
+result — and every sift comparison calls `order`/`keyOrder` directly against that fixed direction, inlined in the
+kernel's loop body; no hot-path comparison pays a `reverseOrder` wrapper call, and none pays a `shouldSwap` predicate
+wrapper either. An earlier version routed every comparison through such a wrapper (kept deliberately, on the theory that
+`heap-js`'s reference pays an equal per-instance comparator cost); once measured directly against `heap-js` the
+wrapper's extra JS call turned out to be a real, non-negligible cost on top of that — roughly 10–15% of a
+construct-and-drain workload's wall-clock — so it was inlined away. The sift kernels themselves are specialized per
+shape (binary and k-ary, plain and indexed) with the index arithmetic written lexically in each kernel; an earlier
+single generic kernel parameterized by a driver object measured 3–4× slower against a class-based reference because the
+per-instance driver closures made the shared kernel's call sites megamorphic — the same monomorphic-vs-megamorphic gap
+that still applies against `heap-js`'s prototype-method dispatch, this package's current bench reference below.
+
+Priority queues store `{ key, value }` entries in the same array layout, compared by key, plus a `Set<V>` for membership
+and a lazily-created `Map<V, number>` overlay from value to live index for `keyOf` and `updateKey`. Bulk construction —
+initial entries and deserialization alike — checks values with the set and Floyd-heapifies without an index map. The
+first indexed lookup builds the map in O(n); afterwards, indexed operations retain O(1)-average lookups and updates. A
+construct-and-drain workload never activates the map, so popping does not perform positional `Map.set` writes.
 
 ## Deferred work
 

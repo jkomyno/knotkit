@@ -106,6 +106,12 @@ implementation cannot know it is gone without checking it, and checking it is ex
 long-lived set that has registered many distinct values, an old snapshot's `valuesAt` call pays for all of them even if
 the snapshot itself was nearly empty. Bounding this further needs a different storage layout — see Deferred work.
 
+### Enumerate the layouts
+
+`SNAPSHOT_SET_KINDS` lists every `kind` this package ships. Only `'version-chain'` exists today; the array is exported
+so a caller sweeping Knotkit layouts writes the same code here as everywhere else, and so a second layout has one
+obvious place to land.
+
 ## Save and restore
 
 ```ts
@@ -184,6 +190,31 @@ renumbering versions, which would invalidate ids a caller already holds. This is
 `@knotkit/disjoint-set`, whose serialization _is_ canonical: that package exposes no ids, so nothing constrains it to
 preserve a numbering scheme, and two structures with the same partition always serialize identically.
 
+## Performance
+
+These figures are historical. Re-run `bun --bun run --filter @knotkit/snapshot-set bench` on the target hardware before
+using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes
+construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample
+least disturbed by garbage collection. Speed varies by machine.
+
+The naive baseline is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set` —
+the full-copy strategy from the table above.
+
+| Workload over 100,000 elements                  | `snapshotSet` | Naive full-copy `Set`/`Map` |
+| ----------------------------------------------- | ------------- | --------------------------- |
+| Construct                                       | 12.87         | 3.37                        |
+| Mutate, no snapshots                            | 17.79         | 10.03                       |
+| Mutate with a snapshot every 10,000 operations  | 17.17         | 33.67                       |
+| `hasAt` against the oldest snapshot after churn | 33.18         | 24.73                       |
+| `valuesAt` on the oldest snapshot after churn   | 30.98         | 22.47                       |
+
+Plain construction and mutation favor the naive baseline: a raw `Set` has no registry indirection or toggle-history
+bookkeeping to pay for. The picture flips once snapshots enter the workload — cloning a 100,000-element `Set` on every
+snapshot costs roughly twice what `snapshotSet`'s O(1) `createSnapshot()` costs, and the gap widens with size and
+snapshot frequency. `hasAt`/`valuesAt` after heavy churn cost more for `snapshotSet` than a single hash lookup into an
+already-cloned `Set`, which is the O(log h) and O(r log h) prices this design chooses to pay in exchange for O(1)
+mutation and snapshot cost.
+
 ## How it works
 
 Each value gets a list of the versions at which it effectively toggled — the moments an `add` found it absent or a
@@ -242,31 +273,6 @@ values ever registered, and `r` the number registered at or before the queried s
 Version chains win on mutation and snapshot cost and lose on `valuesAt`, which walks every value registered by that
 snapshot rather than only those still present in it. That is the right trade for a workload of many mutations and few
 snapshot reads, and the wrong one for a snapshot-iteration-heavy workload — see Deferred work.
-
-## Performance
-
-These figures are historical. Re-run `bun --bun run --filter @knotkit/snapshot-set bench` on the target hardware before
-using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes
-construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample
-least disturbed by garbage collection. Speed varies by machine.
-
-The naive baseline is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set` —
-the full-copy strategy from the table above.
-
-| Workload over 100,000 elements                  | `snapshotSet` | Naive full-copy `Set`/`Map` |
-| ----------------------------------------------- | ------------- | --------------------------- |
-| Construct                                       | 12.87         | 3.37                        |
-| Mutate, no snapshots                            | 17.79         | 10.03                       |
-| Mutate with a snapshot every 10,000 operations  | 17.17         | 33.67                       |
-| `hasAt` against the oldest snapshot after churn | 33.18         | 24.73                       |
-| `valuesAt` on the oldest snapshot after churn   | 30.98         | 22.47                       |
-
-Plain construction and mutation favor the naive baseline: a raw `Set` has no registry indirection or toggle-history
-bookkeeping to pay for. The picture flips once snapshots enter the workload — cloning a 100,000-element `Set` on every
-snapshot costs roughly twice what `snapshotSet`'s O(1) `createSnapshot()` costs, and the gap widens with size and
-snapshot frequency. `hasAt`/`valuesAt` after heavy churn cost more for `snapshotSet` than a single hash lookup into an
-already-cloned `Set`, which is the O(log h) and O(r log h) prices this design chooses to pay in exchange for O(1)
-mutation and snapshot cost.
 
 ## Deferred work
 
