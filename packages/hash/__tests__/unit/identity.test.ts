@@ -1,8 +1,8 @@
 import {
   HASH_PACKAGE_VERSION,
   HashParseError,
+  deserializeHashIdentity,
   hashFromIdentity,
-  parseHashIdentity,
   serializeHashIdentity,
   xxh64,
 } from 'src'
@@ -11,9 +11,10 @@ describe('hash identity', () => {
   it('round-trips the canonical serialized identity', () => {
     const factory = xxh64(7n)
     const serialized = serializeHashIdentity(factory)
-    const restored = hashFromIdentity(parseHashIdentity(JSON.parse(serialized)))
+    const restored = hashFromIdentity(deserializeHashIdentity(serialized))
 
-    expect(serialized).toBe(`{"kind":"xxh64","version":"${HASH_PACKAGE_VERSION}","seed":"7"}`)
+    expect(serialized).toEqual({ kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: '7' })
+    expect(JSON.stringify(serialized)).toBe(`{"kind":"xxh64","version":"${HASH_PACKAGE_VERSION}","seed":"7"}`)
     expect(restored.bytes(Uint8Array.of(1, 2, 3))).toBe(factory.bytes(Uint8Array.of(1, 2, 3)))
   })
 
@@ -28,6 +29,6 @@ describe('hash identity', () => {
     { kind: 'xxh64', version: '0.0.1', seed: '0' },
     { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: '0', extra: true },
   ])('rejects invalid serialized identity %#', (value) => {
-    expect(() => parseHashIdentity(value)).toThrow(HashParseError)
+    expect(() => deserializeHashIdentity(value)).toThrow(HashParseError)
   })
 })
