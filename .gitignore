@@ -1,6 +1,5 @@
 
-# Created by https://www.toptal.com/developers/gitignore/api/node,visualstudiocode,intellij
-# Edit at https://www.toptal.com/developers/gitignore?templates=node,visualstudiocode,intellij
+# Created from the Visual Studio Code and IntelliJ ignore templates.
 
 ### Intellij ###
 # Covers JetBrains IDEs: IntelliJ, RubyMine, PhpStorm, AppCode, PyCharm, CLion, Android Studio, WebStorm and Rider
@@ -111,7 +110,6 @@ fabric.properties
 # https://plugins.jetbrains.com/plugin/12206-codestream
 .idea/codestream.xml
 
-### Node ###
 # Logs
 logs
 *.log
@@ -119,9 +117,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
-.pnpm-debug.log*
+.bun-debug.log*
+.turbo
 
-# Diagnostic reports (https://nodejs.org/api/report.html)
+# Diagnostic reports
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Runtime data
@@ -146,10 +145,10 @@ coverage
 # Bower dependency directory (https://bower.io/)
 bower_components
 
-# node-waf configuration
+# Legacy waf configuration
 .lock-wscript
 
-# Compiled binary addons (https://nodejs.org/api/addons.html)
+# Compiled binary addons
 build/Release
 
 # Dependency directories
@@ -242,7 +241,6 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
-### Node Patch ###
 # Serverless Webpack directories
 .webpack/
 
@@ -272,13 +270,12 @@ dist
 
 # Support for Project snippet scope
 
-# End of https://www.toptal.com/developers/gitignore/api/node,visualstudiocode,intellij
+# End of shared editor and runtime ignores
 
 .env.local
 .env.development.local
 .env.test.local
 .env.production.Local
-.turbo
 
 build/
 

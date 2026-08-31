@@ -9,7 +9,7 @@ The naive answer is to copy the whole set on every snapshot. That makes `snapsho
 ## Install
 
 ```bash
-pnpm add @knotkit/snapshot-set
+bun add @knotkit/snapshot-set
 ```
 
 ## Use
@@ -185,7 +185,7 @@ Version chains win on mutation and snapshot cost and lose on `valuesAt`, which w
 
 ## Performance
 
-Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/snapshot-set bench`. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine; re-run the benchmark on the hardware you deploy to.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/snapshot-set bench` on the target hardware before using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample least disturbed by garbage collection. Speed varies by machine.
 
 The naive baseline is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set` — the full-copy strategy from the table above.
 

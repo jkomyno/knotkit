@@ -28,15 +28,6 @@ export default defineConfig({
           },
         },
       },
-      {
-        resolve: { alias: srcAlias(import.meta.url) },
-        ssr: { resolve: baseResolveConfig },
-        test: {
-          ...baseTestConfig,
-          name: 'runtime-node',
-          include: ['__tests__/runtime/node.test.ts'],
-        },
-      },
     ],
   },
 })

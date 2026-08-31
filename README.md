@@ -2,7 +2,7 @@
 
 [![GitHub Actions](https://github.com/jkomyno/knotkit/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/jkomyno/knotkit/actions/workflows/ci.yaml)
 
-Knotkit is a collection of data structures, algorithms, and utilities written in TypeScript for browsers and Node.js 24. Packages target ES2023 and ship as ESM only. It grew out of the interactive, animated explanations published on [jkomyno.dev](https://jkomyno.dev).
+Knotkit is a collection of data structures, algorithms, and utilities written in TypeScript for browsers and Bun 1.4. Packages target ES2023 and ship as ESM only. It grew out of the interactive, animated explanations published on [jkomyno.dev](https://jkomyno.dev).
 
 Each module lives in a focused package under the `@knotkit` npm scope. The package set is being rebuilt from the previous Knotkit codebase and will be documented here as modules are added.
 
@@ -11,7 +11,7 @@ Each module lives in a focused package under the `@knotkit` npm scope. The packa
 - [`@knotkit/disjoint-set`](./packages/disjoint-set) tracks which elements belong to the same set, with a dense numeric implementation and generic object or typed-array layouts.
 - [`@knotkit/errors`](./packages/errors) provides shared structural error contracts for package, category, and cause discrimination.
 - [`@knotkit/evolution`](./packages/evolution) provides deterministic population evolution, index-based parent selection, and immutable permutation operators over caller-supplied randomness.
-- [`@knotkit/hash`](./packages/hash) provides deterministic non-cryptographic hashing for compatible browser and Node.js data processing.
+- [`@knotkit/hash`](./packages/hash) provides deterministic non-cryptographic hashing for compatible browser and Bun data processing.
 - [`@knotkit/heap`](./packages/heap) provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators.
 - [`@knotkit/prng`](./packages/prng) provides seeded pseudorandom number generation and unbiased integer sampling for reproducible simulations, procedural content, and deterministic tests.
 - [`@knotkit/sampling`](./packages/sampling) provides uniform subsets and pairs, immutable shuffling, weighted choice, weighted sampling without replacement from weights or log-weights, and stateful reservoir sampling over streams of unknown length, all over injected randomness.
@@ -29,41 +29,41 @@ The `problems/` directory holds benchmarked solutions to concrete algorithmic pr
 
 ## Development
 
-The repository uses pnpm workspaces, Turborepo, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise.
+The repository uses Bun workspaces, Turborepo, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise.
 
-Install [mise](https://mise.jdx.dev/getting-started.html), then provision the pinned Node.js and pnpm versions:
+Install [mise](https://mise.jdx.dev/getting-started.html), then provision the pinned Bun version:
 
 ```bash
 mise trust
 mise install
-pnpm install
+bun install --frozen-lockfile
 ```
 
 Run the complete local verification suite with:
 
 ```bash
-pnpm lint:ci
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm check:exports
-pnpm check:packed
+bun --bun run lint:ci
+bun --bun run typecheck
+bun --bun run test
+bun --bun run build
+bun --bun run check:exports
+bun --bun run check:packed
 ```
 
 The most useful commands during development are:
 
-- `pnpm build`: build every package.
-- `pnpm build:watch`: rebuild packages as their sources change.
-- `pnpm check:exports`: validate each public package's packed exports.
-- `pnpm check:packed`: pack and install all public packages together, then verify their ESM runtime and type resolution.
-- `pnpm typecheck`: typecheck every package.
-- `pnpm lint:ci`: check formatting and lint rules without changing files.
-- `pnpm lint`: format files and apply available lint fixes.
-- `pnpm test`: run all package tests.
-- `pnpm test:unit`: run unit tests only.
-- `pnpm test:integration`: run integration tests only.
-- `pnpm bench`: run package benchmarks.
-- `pnpm changeset`: record a user-facing package change.
+- `bun --bun run build`: build every package.
+- `bun --bun run build:watch`: rebuild packages as their sources change.
+- `bun --bun run check:exports`: validate each public package's packed exports.
+- `bun --bun run check:packed`: pack and install all public packages together, then verify their ESM runtime and type resolution.
+- `bun --bun run typecheck`: typecheck every package.
+- `bun --bun run lint:ci`: check formatting and lint rules without changing files.
+- `bun --bun run lint`: format files and apply available lint fixes.
+- `bun --bun run test`: run all package tests.
+- `bun --bun run test:unit`: run unit tests only.
+- `bun --bun run test:integration`: run integration tests only.
+- `bun --bun run bench`: run package benchmarks.
+- `bun --bun run changeset`: record a user-facing package change.
 
 ## Contributing
 
@@ -71,9 +71,9 @@ The most useful commands during development are:
 
 ## Releases
 
-Changesets manages package versions and changelogs. The release workflow is currently disabled while the initial package set is rebuilt. Its configured publish path runs the complete repository checks, validates the installed tarballs together, and then lets Changesets invoke pnpm for public packages only.
+Changesets manages package versions and changelogs. The release workflow is currently disabled while the initial package set is rebuilt. Its configured publish path runs the complete repository checks, validates the installed tarballs together, and then lets Changesets publish public packages only.
 
-The first publication is a one-time bootstrap because npm trusted publishers can only be configured for packages that already exist. From a clean `main` checkout, authenticate with `npm login`, run `pnpm release`, and confirm that all nine `@knotkit/*` packages report version `0.1.0` with `npm view <package> version`. Run `npm logout` after verification; local npm authentication is not part of the ongoing release path.
+The first publication is a one-time bootstrap because npm trusted publishers can only be configured for packages that already exist. From a clean `main` checkout, authenticate with `bun pm login`, run `bun --bun run release`, and confirm that all nine `@knotkit/*` packages report version `0.1.0` with `bun pm view <package> version`. Run `bun pm logout` after verification; local registry authentication is not part of the ongoing release path.
 
 Then make this repository public, configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) for each package using `jkomyno/knotkit` and `.github/workflows/release.yaml`, and remove only the workflow's disabled job guard. Subsequent changesets can open a version PR and publish its merged versions through OIDC without a long-lived npm token.
 

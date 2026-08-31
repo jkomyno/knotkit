@@ -35,7 +35,7 @@ const INITIAL_CAPACITY = 16
  * differs, with two consequences at scale:
  *
  * - **Node memory.** A `{ parent, rank }` object plus its slot in the backing array
- *   measures 48 bytes per element on Node.js 24 (arm64), once the object
+ *   measured 48 bytes per element in a prior V8 run (arm64), once the object
  *   header, the hidden-class pointer, and alignment are counted. The typed
  *   arrays cost exactly 5 bytes per element, so node storage shrinks by about
  *   9x. Both generic layouts additionally keep the same element registry. Use

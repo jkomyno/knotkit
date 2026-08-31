@@ -14,11 +14,5 @@
         "trailingComma": "all",
       },
     },
-    {
-      "files": ["turbo.json"],
-      "options": {
-        "trailingComma": "none",
-      },
-    },
   ],
 }

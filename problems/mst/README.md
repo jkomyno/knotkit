@@ -38,9 +38,9 @@ Prim is **eager** (decrease-key), not lazy (push-duplicates). Knotkit's priority
 Run the suites:
 
 ```bash
-pnpm --filter @knotkit/problem-mst test:unit         # fast: examples and properties
-pnpm --filter @knotkit/problem-mst test:integration  # the 68-graph sweep, ~25s
-pnpm --filter @knotkit/problem-mst bench
+bun --bun run --filter @knotkit/problem-mst test:unit         # fast: examples and properties
+bun --bun run --filter @knotkit/problem-mst test:integration  # the 68-graph sweep, ~25s
+bun --bun run --filter @knotkit/problem-mst bench
 ```
 
 ## Correctness
@@ -57,7 +57,7 @@ The naive reference runs in the conformance sweep only up to 2 000 vertices. Abo
 
 One representative graph at each of four sizes, out of the seventeen in the dataset. Times are the mean of a `vitest bench` run. Lower is better.
 
-**Machine:** Measured on an Apple M4 Pro with 24 GB of memory, macOS 14.4.1 (arm64), Node.js v24.13.0. Measured 2026-08-19.
+**Benchmark context:** Historical measurement. Re-run `bun --bun run --filter @knotkit/problem-mst bench` on the target hardware before using these figures for a runtime decision.
 
 ### Prim, by priority-queue layout (ms)
 

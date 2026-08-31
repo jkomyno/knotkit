@@ -1,14 +1,11 @@
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { EVALUATION_OUTPUT_RELATIVE, EVALUATION_REPEATABILITY_FLOOR, accuracyObservationsEqual } from './protocol.ts'
 import type { EvaluationClaim, EvaluationRawRecord } from './protocol.ts'
 
-const repositoryRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
-const rawRoot = resolve(repositoryRoot, EVALUATION_OUTPUT_RELATIVE, 'raw')
+const repositoryRoot = Bun.fileURLToPath(new URL('../../..', import.meta.url))
+const rawRoot = `${repositoryRoot}/${EVALUATION_OUTPUT_RELATIVE}/raw`
 
 async function records(name: string): Promise<EvaluationRawRecord[]> {
-  return JSON.parse(await readFile(resolve(rawRoot, name), 'utf8')) as EvaluationRawRecord[]
+  return JSON.parse(await Bun.file(`${rawRoot}/${name}`).text()) as EvaluationRawRecord[]
 }
 
 function key(record: EvaluationRawRecord): string {
@@ -21,7 +18,7 @@ function reference(record: EvaluationRawRecord, repeated = false): string {
 
 const unstableReferences = new Set<string>()
 
-for (const runtime of ['node', 'chromium', 'bun'] as const) {
+for (const runtime of ['bun', 'webview'] as const) {
   const primary = await records(`${runtime}.json`)
   const repeated = await records(`repeat-${runtime}.json`)
   const repeatedByKey = new Map(repeated.map((record) => [key(record), record]))
@@ -44,12 +41,12 @@ for (const runtime of ['node', 'chromium', 'bun'] as const) {
       unstableReferences.add(reference(rerun, true))
     }
     if (rerun.browserBudget !== null && !rerun.browserBudget.met) {
-      throw new Error(`Repeated Chromium workload exceeded its budget for ${key(rerun)}`)
+      throw new Error(`Repeated Bun.WebView workload exceeded its budget for ${key(rerun)}`)
     }
   }
 }
 
-const claims = JSON.parse(await readFile(resolve(rawRoot, '../claims.json'), 'utf8')) as EvaluationClaim[]
+const claims = JSON.parse(await Bun.file(`${rawRoot}/../claims.json`).text()) as EvaluationClaim[]
 for (const claim of claims) {
   if (claim.admittedRawRecords.some((record) => unstableReferences.has(record))) {
     throw new Error(`Claim ${claim.id} depends on an unstable controlled rerun`)

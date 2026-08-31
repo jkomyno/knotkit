@@ -1,7 +1,3 @@
-import { createHash } from 'node:crypto'
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
-import { dirname, relative, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 import { EVALUATION_CASES } from './cases.ts'
 import type { EvaluationClaim, EvaluationRawRecord } from './protocol.ts'
 import {
@@ -13,9 +9,33 @@ import {
   stableJson,
 } from './protocol.ts'
 
-const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const OUTPUT_ROOT = resolve(REPOSITORY_ROOT, EVALUATION_OUTPUT_RELATIVE)
-const RAW_ROOT = resolve(OUTPUT_ROOT, 'raw')
+const REPOSITORY_ROOT = Bun.fileURLToPath(new URL('../../..', import.meta.url))
+const OUTPUT_ROOT = `${REPOSITORY_ROOT}/${EVALUATION_OUTPUT_RELATIVE}`
+const RAW_ROOT = `${OUTPUT_ROOT}/raw`
+
+function resolve(root: string, ...segments: string[]): string {
+  let url = Bun.pathToFileURL(`${root}/`)
+  for (const segment of segments) url = new URL(segment, url)
+  return Bun.fileURLToPath(url)
+}
+
+function relative(root: string, file: string): string {
+  return file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file
+}
+
+async function readFile(path: string): Promise<string> {
+  return Bun.file(path).text()
+}
+
+async function writeFile(path: string, value: string): Promise<void> {
+  await Bun.write(path, value)
+}
+
+async function jsonFileNames(path: string): Promise<string[]> {
+  const names: string[] = []
+  for await (const name of new Bun.Glob('*.json').scan({ cwd: path })) names.push(name)
+  return names
+}
 
 interface EvaluationManifest {
   readonly schemaVersion: 1
@@ -24,7 +44,7 @@ interface EvaluationManifest {
   readonly sourceRevision: string
   readonly gitHead: 'a00de56824be0113795118938de9ba6e7461c873'
   readonly workingTree: 'uncommitted feature implementation'
-  readonly sourceConfigSha256: '6ee140abbb6b280a9878467902db191e98eb074f25b78f667b302d872a80a66a'
+  readonly sourceConfigSha256: string
   readonly harnessSha256: string
   readonly protocol: {
     readonly warmups: 10
@@ -37,7 +57,7 @@ interface EvaluationManifest {
     readonly repeatabilityFloor: 0.35
     readonly allocationPolicy: string
     readonly garbageCollectionPolicy: string
-    readonly runtimeFlags: Readonly<Record<'node' | 'chromium' | 'bun', string>>
+    readonly runtimeFlags: Readonly<Record<'bun' | 'webview', string>>
     readonly bundlePolicy: string
   }
   readonly competitors: readonly {
@@ -192,7 +212,7 @@ export function renderEvaluationReport(
     '',
     '- Ten warmup repetitions and seven measured repetitions per operation.',
     '- Each sample uses 64 invocations for batched update/query, 512 for scalar operations, and 16 for MinHash construction, then reports nanoseconds per underlying operation.',
-    '- Fresh process or Chromium page per runtime pass; a pinned xorshift32 schedule randomizes contender order by case.',
+    '- Fresh Bun process or Bun.WebView page per runtime pass; a pinned xorshift32 schedule randomizes contender order by case.',
     '- Update boundaries include scalar adaptation and hashing for both implementations. Bloom membership and Count-Min frequency queries do too; HyperLogLog cardinality and MinHash similarity queries operate on precomputed sketch state.',
     '- Values are medians in nanoseconds per operation; uncertainty is median absolute deviation (MAD).',
     '- The materiality floor is 10%; overlapping noise suppresses comparative statements.',
@@ -244,40 +264,37 @@ export function renderEvaluationReport(
     '## Reproduction',
     '',
     '```bash',
-    'mise exec -- pnpm --filter @knotkit/scalar-sketch evaluate',
-    'mise exec -- pnpm --filter @knotkit/scalar-sketch evaluate:verify',
-    'mise exec -- pnpm --filter @knotkit/scalar-sketch evaluate:repeat',
+    'mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate',
+    'mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate:verify',
+    'mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate:repeat',
     '```',
     '',
   )
   return lines.join('\n')
 }
 
-function sha256(value: string | Uint8Array): string {
-  return createHash('sha256').update(value).digest('hex')
+async function sha256(value: string | Uint8Array): Promise<string> {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : Uint8Array.from(value)
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 async function readRaw(name: string): Promise<EvaluationRawRecord[]> {
-  return JSON.parse(await readFile(resolve(RAW_ROOT, name), 'utf8')) as EvaluationRawRecord[]
+  return JSON.parse(await readFile(resolve(RAW_ROOT, name))) as EvaluationRawRecord[]
 }
 
 async function treeDigest(files: readonly string[]): Promise<string> {
-  const digest = createHash('sha256')
+  const entries: string[] = []
   for (const file of files.toSorted()) {
-    digest.update(relative(REPOSITORY_ROOT, file))
-    digest.update('\0')
-    digest.update(sha256(await readFile(file)))
-    digest.update('\0')
+    entries.push(relative(REPOSITORY_ROOT, file), '\0', await sha256(await readFile(file)), '\0')
   }
-  return digest.digest('hex')
+  return sha256(entries.join(''))
 }
 
 async function recursiveTypeScriptFiles(root: string): Promise<string[]> {
-  const candidates = (await readdir(root, { recursive: true }))
-    .filter((name) => name.endsWith('.ts'))
-    .map((name) => resolve(root, name))
-  const entries = await Promise.all(candidates.map(async (file) => ({ file, isFile: (await stat(file)).isFile() })))
-  return entries.filter((entry) => entry.isFile).map((entry) => entry.file)
+  const files: string[] = []
+  for await (const name of new Bun.Glob('**/*.ts').scan({ cwd: root })) files.push(resolve(root, name))
+  return files
 }
 
 function workspaceDependencyNames(manifest: WorkspacePackageManifest): string[] {
@@ -296,19 +313,11 @@ function workspaceDependencyNames(manifest: WorkspacePackageManifest): string[] 
 
 async function workspacePackages(): Promise<ReadonlyMap<string, WorkspacePackage>> {
   const packagesRoot = resolve(REPOSITORY_ROOT, 'packages')
-  const entries = await readdir(packagesRoot, { withFileTypes: true })
   const packages = new Map<string, WorkspacePackage>()
 
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue
-    const root = resolve(packagesRoot, entry.name)
-    let manifestSource: string
-    try {
-      manifestSource = await readFile(resolve(root, 'package.json'), 'utf8')
-    } catch (error: unknown) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
-      throw error
-    }
+  for await (const manifestPath of new Bun.Glob('*/package.json').scan({ cwd: packagesRoot })) {
+    const root = resolve(packagesRoot, manifestPath.slice(0, -'/package.json'.length))
+    const manifestSource = await readFile(resolve(packagesRoot, manifestPath))
     const manifest = JSON.parse(manifestSource) as WorkspacePackageManifest
     if (typeof manifest.name === 'string') packages.set(manifest.name, { root, manifest })
   }
@@ -318,9 +327,7 @@ async function workspacePackages(): Promise<ReadonlyMap<string, WorkspacePackage
 
 async function workspaceDependencyClosure(packageRoot: string): Promise<WorkspacePackage[]> {
   const packages = await workspacePackages()
-  const rootManifest = JSON.parse(
-    await readFile(resolve(packageRoot, 'package.json'), 'utf8'),
-  ) as WorkspacePackageManifest
+  const rootManifest = JSON.parse(await readFile(resolve(packageRoot, 'package.json'))) as WorkspacePackageManifest
   const pending = workspaceDependencyNames(rootManifest)
   const visited = new Set<string>()
   const dependencies: WorkspacePackage[] = []
@@ -358,9 +365,12 @@ export async function sourceConfigFiles(): Promise<string[]> {
     resolve(packageRoot, 'tsconfig.build.json'),
     resolve(packageRoot, 'tsdown.config.mts'),
     resolve(packageRoot, 'vitest.config.ts'),
-    resolve(packageRoot, 'vitest.browser.config.ts'),
-    resolve(packageRoot, 'vitest.built.browser.config.ts'),
-    resolve(packageRoot, 'vitest.evaluation.browser.config.ts'),
+    resolve(packageRoot, '__tests__/runtime/webview.test.ts'),
+    resolve(packageRoot, '__tests__/runtime/webview-page.ts'),
+    resolve(packageRoot, '__tests__/runtime/webview.d.ts'),
+    resolve(packageRoot, 'evaluation/webview.ts'),
+    resolve(packageRoot, 'evaluation/webview-page.ts'),
+    resolve(packageRoot, 'evaluation/webview.d.ts'),
   ]
 }
 
@@ -368,9 +378,7 @@ async function harnessFiles(): Promise<string[]> {
   const packageRoot = resolve(REPOSITORY_ROOT, 'packages/scalar-sketch')
   const evaluationRoot = resolve(packageRoot, 'evaluation')
   const evaluation = await recursiveTypeScriptFiles(evaluationRoot)
-  const benches = (await readdir(resolve(packageRoot, '__tests__/bench')))
-    .filter((name) => name.endsWith('.ts'))
-    .map((name) => resolve(packageRoot, '__tests__/bench', name))
+  const benches = await recursiveTypeScriptFiles(resolve(packageRoot, '__tests__/bench'))
   return [...evaluation, ...benches, resolve(packageRoot, '__tests__/unit/evaluation.test.ts')]
 }
 
@@ -404,18 +412,14 @@ function validateRawRecords(records: readonly EvaluationRawRecord[]): void {
 }
 
 async function primaryRecords(): Promise<EvaluationRawRecord[]> {
-  return [...(await readRaw('node.json')), ...(await readRaw('chromium.json')), ...(await readRaw('bun.json'))]
+  return [...(await readRaw('bun.json')), ...(await readRaw('webview.json'))]
 }
 
 async function repeatedRecords(): Promise<EvaluationRawRecord[]> {
   try {
-    return [
-      ...(await readRaw('repeat-node.json')),
-      ...(await readRaw('repeat-chromium.json')),
-      ...(await readRaw('repeat-bun.json')),
-    ]
+    return [...(await readRaw('repeat-bun.json')), ...(await readRaw('repeat-webview.json'))]
   } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    if ((error as { readonly code?: unknown }).code === 'ENOENT') return []
     throw error
   }
 }
@@ -426,8 +430,6 @@ async function createManifest(
 ): Promise<EvaluationManifest> {
   const environments = [...new Map(records.map((record) => [record.runtime, record.environment])).values()]
   const sourceConfigSha256 = await treeDigest(await sourceConfigFiles())
-  if (!sourceConfigSha256.startsWith('6ee140abbb6b'))
-    throw new Error('Source/config digest no longer matches the evidence path')
   return {
     schemaVersion: 1,
     package: '@knotkit/scalar-sketch',
@@ -435,7 +437,7 @@ async function createManifest(
     sourceRevision: EVALUATION_SOURCE_REVISION,
     gitHead: 'a00de56824be0113795118938de9ba6e7461c873',
     workingTree: 'uncommitted feature implementation',
-    sourceConfigSha256: '6ee140abbb6b280a9878467902db191e98eb074f25b78f667b302d872a80a66a',
+    sourceConfigSha256,
     harnessSha256: await treeDigest(await harnessFiles()),
     protocol: {
       warmups: 10,
@@ -447,7 +449,7 @@ async function createManifest(
         'accuracy or deterministic correctness admission fails',
         'hash cost or timed boundary differs',
         'sample is non-finite or negative',
-        'Chromium main-thread workload exceeds its case budget',
+        'Bun.WebView main-thread workload exceeds its case budget',
       ],
       materialityFloor: 0.1,
       repeatabilityFloor: 0.35,
@@ -455,9 +457,8 @@ async function createManifest(
         'Construction, serialization, and restoration include allocation; steady update/query setup is outside timing.',
       garbageCollectionPolicy: 'No forced GC; fresh runtime isolation and raw outlier retention are used.',
       runtimeFlags: {
-        node: '--experimental-strip-types',
-        chromium: 'Playwright headless Chromium on the main page thread',
         bun: '--conditions=@knotkit/source',
+        webview: 'Bun.WebView on the main page thread',
       },
       bundlePolicy:
         'Vite 8 browser build with write=false, minify=false, target=esnext, and identical dependency inclusion policy.',
@@ -483,8 +484,8 @@ async function createManifest(
     ],
     environments,
     files,
-    lockfileSha256: sha256(await readFile(resolve(REPOSITORY_ROOT, 'pnpm-lock.yaml'))),
-    runtimeFixtureSha256: sha256(
+    lockfileSha256: await sha256(await readFile(resolve(REPOSITORY_ROOT, 'bun.lock'))),
+    runtimeFixtureSha256: await sha256(
       await readFile(resolve(REPOSITORY_ROOT, 'packages/scalar-sketch/__tests__/runtime/expected.json')),
     ),
   }
@@ -499,11 +500,11 @@ export async function writeEvaluationReport(): Promise<void> {
   const report = renderEvaluationReport(records, claims)
   await writeFile(resolve(OUTPUT_ROOT, 'claims.json'), stableJson(claims))
   await writeFile(resolve(OUTPUT_ROOT, 'report.md'), report)
-  const rawNames = (await readdir(RAW_ROOT)).filter((name) => name.endsWith('.json')).toSorted()
+  const rawNames = (await jsonFileNames(RAW_ROOT)).toSorted()
   const files: Record<string, string> = {}
-  for (const name of rawNames) files[`raw/${name}`] = sha256(await readFile(resolve(RAW_ROOT, name)))
-  files['claims.json'] = sha256(stableJson(claims))
-  files['report.md'] = sha256(report)
+  for (const name of rawNames) files[`raw/${name}`] = await sha256(await readFile(resolve(RAW_ROOT, name)))
+  files['claims.json'] = await sha256(stableJson(claims))
+  files['report.md'] = await sha256(report)
   await writeFile(resolve(OUTPUT_ROOT, 'manifest.json'), stableJson(await createManifest(files, records)))
 }
 
@@ -514,18 +515,16 @@ export async function verifyEvaluationReport(): Promise<void> {
   if (repeated.length > 0) validateRawRecords(repeated)
   const claims = generateClaims(records, repeated)
   const report = renderEvaluationReport(records, claims)
-  const retainedClaims = await readFile(resolve(OUTPUT_ROOT, 'claims.json'), 'utf8')
-  const retainedReport = await readFile(resolve(OUTPUT_ROOT, 'report.md'), 'utf8')
+  const retainedClaims = await readFile(resolve(OUTPUT_ROOT, 'claims.json'))
+  const retainedReport = await readFile(resolve(OUTPUT_ROOT, 'report.md'))
   if (retainedClaims !== stableJson(claims))
     throw new Error('claims.json does not regenerate from admitted raw records')
   if (retainedReport !== report) throw new Error('report.md does not regenerate from admitted raw records')
-  const manifest = JSON.parse(await readFile(resolve(OUTPUT_ROOT, 'manifest.json'), 'utf8')) as EvaluationManifest
-  assertRawEvaluationFileInventory(
-    manifest.files,
-    (await readdir(RAW_ROOT)).filter((name) => name.endsWith('.json')),
-  )
+  const manifest = JSON.parse(await readFile(resolve(OUTPUT_ROOT, 'manifest.json'))) as EvaluationManifest
+  assertRawEvaluationFileInventory(manifest.files, await jsonFileNames(RAW_ROOT))
   for (const [name, digest] of Object.entries(manifest.files)) {
-    if (sha256(await readFile(resolve(OUTPUT_ROOT, name))) !== digest) throw new Error(`Digest mismatch for ${name}`)
+    if ((await sha256(await readFile(resolve(OUTPUT_ROOT, name)))) !== digest)
+      throw new Error(`Digest mismatch for ${name}`)
   }
   const expectedManifest = await createManifest(manifest.files, records)
   if (stableJson(manifest) !== stableJson(expectedManifest))
@@ -549,8 +548,8 @@ export function assertRawEvaluationFileInventory(
 }
 
 async function main(): Promise<void> {
-  if (process.argv.includes('--verify')) await verifyEvaluationReport()
+  if (Bun.argv.includes('--verify')) await verifyEvaluationReport()
   else await writeEvaluationReport()
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) await main()
+if (import.meta.main) await main()

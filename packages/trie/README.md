@@ -9,7 +9,7 @@ The package ships two storage layouts behind one contract: `segmentedTrie`, with
 ## Install
 
 ```bash
-pnpm add @knotkit/trie
+bun add @knotkit/trie
 ```
 
 ## Use
@@ -75,7 +75,7 @@ Every node owns a `Map`, so node count is the memory story: on deep keys compres
 
 ## Performance
 
-Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/trie bench`.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using them for a runtime decision.
 
 The lookup bodies resolve 10,000 queries against a matcher built once outside the timed body, which is the workload the package exists for. The construct rows time a whole build. Each number is the fastest sample of each benchmark, in milliseconds, which is the sample least disturbed by garbage collection. Queries tokenize with one `split` per query in every implementation, so that cost is shared.
 
@@ -105,7 +105,7 @@ Three honest readings:
 
 Construction costs the tries roughly 15–20x a `Set` of the same keys, because building them splits every key once and allocates a node per level or branch point. For a matcher built once and queried thousands of times, that amortizes immediately; for a structure rebuilt per lookup, prefer the scan.
 
-Speed varies by machine. Re-run `pnpm bench` on the hardware and runtime you deploy to.
+Speed varies by machine. Re-run `bun --bun run bench` on the hardware and runtime you deploy to.
 
 ## API
 

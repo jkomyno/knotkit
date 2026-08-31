@@ -12,7 +12,7 @@ import sketchVectorsJson from '../fixtures/v1/sketch-vectors.json'
 import { persistenceFactoryCases } from '../unit/helpers/factories'
 import expectedJson from './expected.json'
 
-export type RuntimeName = 'node' | 'chromium' | 'bun'
+export type RuntimeName = 'bun' | 'webview'
 
 export interface RuntimeCase {
   readonly name: string
@@ -363,7 +363,7 @@ const boundaryCases: readonly RuntimeCase[] = persistenceFactoryCases.map((facto
   run: (runtime) => runBoundaryCase(runtime, factoryCase),
 }))
 
-/** Pure runtime-neutral cases consumed unchanged by Node.js, Chromium, and Bun. */
+/** Pure runtime-neutral cases consumed unchanged by Bun and Bun.WebView. */
 export const runtimeCases: readonly RuntimeCase[] = [
   { name: 'manifest/immutable-released-v1', run: runFrozenManifestCase },
   ...candidateCases,

@@ -15,7 +15,7 @@ Model the manifest and configuration on an existing package such as `packages/pr
 - keep source in `src/`, unit tests in `__tests__/unit`, integration tests in `__tests__/integration`, and benchmarks in `__tests__/bench`.
 - extend the shared TypeScript configuration and register itself in the root project references.
 - expose its public API through package exports, including the `@knotkit/source` condition used by workspace tests.
-- ship ESM only, target ES2023, declare Node.js 24 support, and set public npm access in its manifest.
+- ship ESM only, target ES2023, declare Bun 1.4 support, and set public npm access in its manifest.
 - define the build, typecheck, test, and export-check scripts its siblings define.
 - carry its own copy of the root LICENSE, listed in `files`, so the npm tarball includes it.
 - include a changeset for consumer-visible changes once the package is published on npm, and not before.
@@ -25,7 +25,7 @@ Model the manifest and configuration on an existing package such as `packages/pr
 Model everything on an existing problem such as `problems/mst` or `problems/min-cut`. A problem package must:
 
 - be `"private": true`, named `@knotkit/problem-<name>`, with no build step and no export map.
-- declare every `@knotkit/*` package it imports as a `workspace:*` dependency and run `pnpm install`; never edit the lockfile by hand.
+- declare every `@knotkit/*` package it imports as a `workspace:*` dependency and run `bun install`; never edit the lockfile by hand.
 - keep algorithm bodies free of concrete structure names: `src/injection.ts` declares factory contracts and imports nothing concrete, `src/injectables.ts` is the only module naming knotkit structures, and a frozen preset table (for example `DISJOINT_SET_PRESETS`) enrolls each layout in tests and benchmarks at once.
 - vendor fixtures under `fixtures/`, pin the inventory in a dataset test (counts, SHA-256 hashes, graph shapes), and keep conformance sweeps seeded and budget-bound rather than timeout-driven.
 - expose fixtures to tests through a `loadFixtures()` helper in `__tests__/support/fixtures.ts` returning lazy `load()` objects, shaped like the sibling problems' helpers.
@@ -57,10 +57,10 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 Run the narrowest relevant check while iterating. Before handing off:
 
 ```bash
-pnpm lint:ci
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm check:exports
-pnpm check:packed
+bun --bun run lint:ci
+bun --bun run typecheck
+bun --bun run test
+bun --bun run build
+bun --bun run check:exports
+bun --bun run check:packed
 ```

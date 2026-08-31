@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-pnpm add @knotkit/prng
+bun add @knotkit/prng
 ```
 
 ## Use SplitMix32

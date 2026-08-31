@@ -6,7 +6,7 @@ find the full documentation for it [in the changesets repository](https://github
 
 ## How to add a changeset
 
-1. Run `pnpm changeset` at the repo root.
+1. Run `bun --bun run changeset` at the repo root.
 2. Select the packages you want to include.
 3. Choose the version type (patch, minor, major).
 4. Write a short summary (this goes in the changelog).
@@ -14,9 +14,9 @@ find the full documentation for it [in the changesets repository](https://github
 
 ## Release flow
 
-- Bootstrap the unpublished `0.1.0` packages once from a clean `main` checkout: run `npm login`, run `pnpm release`, verify every package with `npm view <package> version`, then run `npm logout`.
+- Bootstrap the unpublished `0.1.0` packages once from a clean `main` checkout: run `npm login`, run `bun --bun run release`, verify every package with `npm view <package> version`, then run `npm logout`.
 - Make the repository public and configure a trusted publisher for every package using `jkomyno/knotkit` and `.github/workflows/release.yaml.
 - The **Release** workflow stays disabled until those bootstrap steps are complete. Remove only its disabled job guard to enable it.
 - Once enabled, pushing changesets to `main` opens or updates a version PR with version bumps and changelogs.
-- Merging that PR runs the complete release verification and then publishes through Changesets and pnpm using [npm trusted publishing (OIDC)](https://docs.npmjs.com/trusted-publishers)—no `NPM_TOKEN` is needed.
+- Merging that PR runs the complete release verification and then publishes through Changesets and Bun using [npm trusted publishing (OIDC)](https://docs.npmjs.com/trusted-publishers)—no `NPM_TOKEN` is needed.
 - Private `problems/*` workspaces are excluded from versioning, tagging, and publication.

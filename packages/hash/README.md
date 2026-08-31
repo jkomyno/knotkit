@@ -1,6 +1,6 @@
 # `@knotkit/hash`
 
-`@knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers and Node.js. It currently ships
+`@knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers and Bun. It currently ships
 seeded XXH64 with one-shot paths for bytes, strings, unsigned 32-bit integers, and unsigned 64-bit integers, plus an
 incremental byte API and a serializable compatibility identity.
 
@@ -10,7 +10,7 @@ passwords, signatures, MACs, secret-derived identifiers, or collision resistance
 ## Install
 
 ```bash
-pnpm add @knotkit/hash
+bun add @knotkit/hash
 ```
 
 ## Use
@@ -133,7 +133,7 @@ changing that mapping.
 
 ## Determinism and mutation
 
-The same identity and canonical input bytes produce the same digest in compatible browser and Node.js runtimes. The
+The same identity and canonical input bytes produce the same digest in compatible browser and Bun runtimes. The
 runtime implementation is pure TypeScript and uses no native or WebAssembly dependency.
 
 One-shot methods do not mutate their inputs. The hash returned by `xxh64` is frozen and reusable; only states returned by
@@ -180,11 +180,12 @@ also compare byte inputs and seeds against the independently implemented, pinned
 Run the XXH64 one-shot and incremental byte benchmarks with:
 
 ```bash
-pnpm --filter @knotkit/hash bench
+bun --bun run --filter @knotkit/hash bench
 ```
 
-Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS 26.5.1 (arm64). Every timed body
-hashes 65,536 aggregate bytes; each number below is the fastest of 200 measured samples, in milliseconds.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/hash bench` on the target hardware before using
+them for a runtime decision. Every timed body hashes 65,536 aggregate bytes; each number below is the fastest of 200
+measured samples, in milliseconds.
 `xxhash-wasm` 1.1.0 is initialized outside the timed bodies and serves as a contextual WebAssembly performance ceiling,
 not a pure-TypeScript runtime competitor.
 

@@ -7,7 +7,7 @@ public `@knotkit/hash` XXH64 implementations.
 ## Install
 
 ```bash
-pnpm add @knotkit/scalar-sketch
+bun add @knotkit/scalar-sketch
 ```
 
 ## Factories
@@ -68,9 +68,30 @@ projection. Their restore functions recover exact integer state, compatibility i
 eligible merge/reduction behavior.
 
 The binary format starts with `KKSK`, uses explicit little-endian integers, and records the wire version, producer
-version, family, scalar kind, hash identity, seed schedule, dimensions, and state. The JSON projection uses canonical
-decimal strings for 64-bit values. Decoders reject unknown versions, malformed records, accessors, inherited fields,
-sparse arrays, invalid state, trailing bytes, and state above the 64 MiB limit before package-owned state allocation.
+version, family, scalar kind, hash identity, seed schedule, dimensions, and state:
+
+```text
+  0                 4 5 6 7 8 9 10             12                  18
++-------------------+-+-+-+-+-+----------------+-------------------+
+| ASCII magic "KKSK" |v|k|s|h|q|Q| flags (u16)  | producer SemVer   |
++-------------------+-+-+-+-+-+----------------+-------------------+
+ 24                 28                32                            40
++-------------------+-----------------+-----------------------------+
+| header bytes (48) | payload bytes   | unsigned XXH64 seed (u64)   |
++-------------------+-----------------+-----------------------------+
+ 40       44       48
++---------+--------+
+| meta 1  | meta 2 |
++---------+--------+
+
+v=wire version, k=sketch kind, s=scalar kind, h=hash kind,
+q=seed-schedule tag, Q=seed-schedule version
+```
+
+Producer and hash SemVer each use three little-endian `u16` values. Family metadata and payload then encode the
+family-specific dimensions and state. The JSON projection uses canonical decimal strings for 64-bit values. Decoders
+reject unknown versions, malformed records, accessors, inherited fields, sparse arrays, invalid state, trailing bytes,
+and state above the 64 MiB limit before package-owned state allocation.
 
 Compatibility includes the family and scalar discriminants, full hash identity and seed, the schedule identity where
 applicable, and effective family parameters. It does not rely on `instanceof`, so restored structures and compatible
@@ -86,14 +107,14 @@ inferring it from semantic-version ranges.
 Quick benchmarks and publication evaluation share the deterministic case registry in `evaluation/cases.ts`:
 
 ```bash
-mise exec -- pnpm --filter @knotkit/scalar-sketch bench
-mise exec -- pnpm --filter @knotkit/scalar-sketch evaluate
-mise exec -- pnpm --filter @knotkit/scalar-sketch evaluate:verify
-mise exec -- pnpm --filter @knotkit/scalar-sketch evaluate:repeat
+mise exec -- bun --bun run --filter @knotkit/scalar-sketch bench
+mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate
+mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate:verify
+mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate:repeat
 ```
 
 `evaluate` writes local, ignored artifacts under `docs/evaluations/`. They record all 16 family/scalar cells in pinned
-Node.js, Chromium, and Bun runtimes, including raw samples, accuracy admission, exact state/serialized/bundle bytes,
+the Bun runtime and Bun.WebView, including raw samples, accuracy admission, exact state/serialized/bundle bytes,
 environment metadata, digests, scoped claim records, competitor wins, and operation crossovers.
 
 The report makes no universal or fastest claim. `bloom-filters@3.0.4` qualifies for its admitted Bloom and Count-Min
@@ -103,10 +124,10 @@ stable enough; logical state sizes remain exact.
 
 ## Runtime verification
 
-The released-v1 vectors are immutable and run through the same public entrypoints in Node.js, Chromium, and Bun:
+The released-v1 vectors are immutable and run through the same public entrypoints in Bun and Bun.WebView:
 
 ```bash
-mise exec -- pnpm --filter @knotkit/scalar-sketch test:runtimes
+mise exec -- bun --bun run --filter @knotkit/scalar-sketch test:runtimes
 ```
 
 Integer state and persisted bytes must match exactly. HyperLogLog estimates use the fixture's declared floating-point

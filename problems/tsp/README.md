@@ -93,9 +93,9 @@ The pinned source remains the reference implementation, not a correctness oracle
 Run each evidence set independently:
 
 ```bash
-pnpm --filter @knotkit/problem-tsp test:unit
-pnpm --filter @knotkit/problem-tsp test:integration
-pnpm --filter @knotkit/problem-tsp bench
+bun --bun run --filter @knotkit/problem-tsp test:unit
+bun --bun run --filter @knotkit/problem-tsp test:integration
+bun --bun run --filter @knotkit/problem-tsp bench
 ```
 
 The unit suite checks parser failures, immutable tour costs, farthest-insertion tie breaks and quadratic work, every policy preset, exact operator draws, survivor elitism, local-search cadence, stop budgets, deterministic replay, and generated invariants. A test-only brute-force enumerator and a separate Held–Karp subset dynamic program agree on generated instances up to seven cities; direct generated tour costs are also recomputed independently of production operators.
@@ -106,7 +106,7 @@ The integration suite pins the complete 25-file inventory, representative SHA-25
 
 The benchmark fixes seed `0x5eed`, population 20, offspring 40, tournament size 4, crossover rate 0.8, and mutation rate 0.4. Policy rows construct a fresh population and execute one generation on `sim-grid-B-050`, with local search disabled. Every parent-selection preset is compared under the same inversion mutation, and every mutation preset under the same tournament selection. Complete-run rows use identical policies and budgets—at most 20 generations, 10 stagnant generations, local search every five generations, and four attempts—on the 10- and 50-city fixtures. No row is timeout-limited and no timing is a correctness threshold.
 
-Measured 2026-08-24, after local search moved to closed-form cost deltas, on an Apple M1 Pro with 32 GB of memory, macOS 14.4.1 (arm64), Node.js v24.13.0. Times are arithmetic means in milliseconds; lower is better. The short 20-sample policy rows, especially tournament selection, have enough noise to support bounded cost comparisons only; its run-to-run spread exceeds the difference between any two policy rows, so do not read a ranking into them. The complete-run rows are tight and did move: delta-scored local search roughly halved both.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-tsp bench` on the target hardware before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better. The short 20-sample policy rows, especially tournament selection, have enough noise to support bounded cost comparisons only; its run-to-run spread exceeds the difference between any two policy rows, so do not read a ranking into them. The complete-run rows are tight and did move: delta-scored local search roughly halved both.
 
 ### One generation on 50 cities
 

@@ -229,6 +229,7 @@ export function evaluationMeasurementMetadata(
     case 'restore':
       return { hashCost: 'not-applicable', timedBoundary: 'binary restoration including validation and allocation' }
   }
+  throw new Error(`Unsupported evaluation operation ${operation}`)
 }
 
 function timeOperation(operation: () => void, operationsPerSample: number, invocationsPerSample: number): number[] {
@@ -297,6 +298,7 @@ function reductionArguments(sketch: GenericSketch, family: EvaluationFamily): nu
     case 'minhash':
       return [(sketch.signatureSize ?? 128) >>> 1]
   }
+  throw new Error(`Unsupported evaluation family ${family}`)
 }
 
 function browserBudget(
@@ -305,7 +307,7 @@ function browserBudget(
   operation: EvaluationOperation,
   medianNanoseconds: number,
 ): EvaluationRawRecord['browserBudget'] {
-  if (runtime !== 'chromium' || (operation !== 'update' && operation !== 'query')) return null
+  if (runtime !== 'webview' || (operation !== 'update' && operation !== 'query')) return null
   const observedMilliseconds = (medianNanoseconds * evaluationCase.batchSize) / 1_000_000
   return {
     milliseconds: evaluationCase.browserWorkload.budgetMilliseconds,

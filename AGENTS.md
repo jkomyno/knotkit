@@ -4,7 +4,7 @@
 
 ## Project
 
-Knotkit is a TypeScript collection of data structures, algorithms, and utilities for browsers and Node.js. Packages are published independently under `@knotkit/*`.
+Knotkit is a TypeScript collection of data structures, algorithms, and utilities for browsers and Bun. Packages are published independently under `@knotkit/*`.
 
 Keep modules focused, deterministic, and readable. Add a shared abstraction only after more than one package needs the contract.
 
@@ -12,9 +12,9 @@ Keep modules focused, deterministic, and readable. Add a shared abstraction only
 
 - Put each module in `packages/<name>`. Expose deliberate entrypoints with the `@knotkit/source` condition.
 - Put each benchmarked problem solution in `problems/<name>`. These packages are private, never published, and never built. They consume `@knotkit/*` through public entrypoints and exist to measure real workloads against the shipped structures.
-- Import workspace packages through their public entrypoints. Never reach into another package's source or build output. When a package gains a workspace dependency, declare it in that package's manifest and run `pnpm install`.
+- Import workspace packages through their public entrypoints. Never reach into another package's source or build output. When a package gains a workspace dependency, declare it in that package's manifest and run `bun install`.
 - Before creating a package or problem, read the closest sibling and mirror it: manifest shape, file layout, injection and preset-table structure, test-support helpers, README sections, and documentation depth. Diverge only for a reason the code or README states.
-- Keep browser-compatible packages free of Node.js-only APIs unless their contract requires them. Avoid runtime dependencies when a small local implementation is clearer.
+- Keep browser-compatible packages free of runtime-specific APIs unless their contract requires them. Avoid runtime dependencies when a small local implementation is clearer.
 - Expose a stateful data structure as a factory function returning a documented interface, not a class. Keep state and helpers in closure scope, so the declaration emit carries the contract and nothing else, and so a factory stays a value that callers, tests, and deserializers can pass around.
 - Give interchangeable implementations of one contract a serializable discriminant, such as `kind`. Dispatch on that discriminant rather than on `instanceof`, which does not survive serialization, realms, or duplicate bundle copies.
 - Throw only package-scoped subclasses of `@knotkit/errors` from `src/`, carrying a code from that package's closed `*_ERROR_CODES` list. Never throw bare `Error`, `RangeError`, or `TypeError`; when a throw would guard an unreachable state, restructure the code so the state cannot occur instead.
@@ -23,8 +23,8 @@ Keep modules focused, deterministic, and readable. Add a shared abstraction only
 - Property-test every data structure with `fast-check` and `@fast-check/vitest`. Cover public invariants, reference-model equivalence, and generated operation sequences for stateful APIs. Keep explicit edge-case and regression tests.
 - Give every publishable package a benchmark suite under `__tests__/bench`, register a `bench` Vitest project, expose `bench` and `bench:watch` scripts, and document how to run it. Benchmark representative public workloads with deterministic inputs and a relevant baseline when one exists. Keep setup outside timed bodies and treat benchmarks as performance evidence, not correctness tests.
 - Follow the strict root TypeScript configuration and project references. Keep declaration emit valid.
-- Use pnpm and existing scripts. Keep shared configuration at the root and package configuration beside its owner.
-- Treat `.mise.toml` as the Node.js and pnpm source of truth. Keep `packageManager` aligned with it.
+- Use Bun and existing scripts. Keep shared configuration at the root and package configuration beside its owner.
+- Treat `.mise.toml` as the Bun source of truth. Keep `packageManager` aligned with it.
 - Keep hooks in `lefthook.yml` and staged checks in the root `lint-staged` configuration.
 - Do not edit generated output, dependency directories, or lockfile sections by hand.
 - Give each publishable package its own copy of the root LICENSE, listed in `files`, so the npm tarball carries it. In `problems/*`, link the root LICENSE from the README instead of duplicating the file.
@@ -43,10 +43,10 @@ See `CONTRIBUTING.md` for the package and problem checklists these rules compres
 Run the narrowest relevant check while iterating. Before handing off code or configuration changes, run:
 
 ```bash
-pnpm lint:ci
-pnpm typecheck
-pnpm test
-pnpm build
+bun --bun run lint:ci
+bun --bun run typecheck
+bun --bun run test
+bun --bun run build
 ```
 
-For documentation-only changes, run `pnpm lint:ci` unless the documentation describes executable behavior that needs another check.
+For documentation-only changes, run `bun --bun run lint:ci` unless the documentation describes executable behavior that needs another check.

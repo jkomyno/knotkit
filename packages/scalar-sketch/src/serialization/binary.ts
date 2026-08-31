@@ -28,22 +28,22 @@ const HYPERLOGLOG_BIT_LAYOUT_TAG = 1
 /*
  * Canonical binary v1 header (48 bytes). Every multi-byte field is little-endian.
  *
- * offset  width  field
- * 0       4      ASCII magic "KKSK"
- * 4       1      wire version
- * 5       1      sketch kind tag
- * 6       1      scalar kind tag
- * 7       1      hash kind tag
- * 8       1      seed-schedule tag
- * 9       1      seed-schedule version
- * 10      2      reserved flags, zero
- * 12      6      producer SemVer major/minor/patch as three u16 values
- * 18      6      hash SemVer major/minor/patch as three u16 values
- * 24      4      header byte length, exactly 48
- * 28      4      payload byte length
- * 32      8      unsigned XXH64 seed
- * 40      4      family metadata word 1
- * 44      4      family metadata word 2
+ *  0                 4 5 6 7 8 9 10             12                  18
+ * +-------------------+-+-+-+-+-+----------------+-------------------+
+ * | ASCII magic "KKSK" |v|k|s|h|q|Q| flags (u16)  | producer SemVer   |
+ * +-------------------+-+-+-+-+-+----------------+-------------------+
+ * 24                 28                32                            40
+ * +-------------------+-----------------+-----------------------------+
+ * | header bytes (48) | payload bytes   | unsigned XXH64 seed (u64)   |
+ * +-------------------+-----------------+-----------------------------+
+ * 40       44       48
+ * +---------+--------+
+ * | meta 1  | meta 2 |
+ * +---------+--------+
+ *
+ * v=wire version, k=sketch kind, s=scalar kind, h=hash kind,
+ * q=seed-schedule tag, Q=seed-schedule version. Every multi-byte field is
+ * little-endian. Producer and hash SemVer values each use three u16 fields.
  *
  * Family metadata/payload:
  * - Bloom: blockCount, zero; updateCount u64 then blockCount * 8 u32 words.

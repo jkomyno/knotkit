@@ -66,9 +66,9 @@ const result = karger(graph, {
 Run the suites independently:
 
 ```bash
-pnpm --filter @knotkit/problem-min-cut test:unit
-pnpm --filter @knotkit/problem-min-cut test:integration
-pnpm --filter @knotkit/problem-min-cut bench
+bun --bun run --filter @knotkit/problem-min-cut test:unit
+bun --bun run --filter @knotkit/problem-min-cut test:integration
+bun --bun run --filter @knotkit/problem-min-cut bench
 ```
 
 The unit suite checks parsing, error codes, deterministic replay, partition validity, metadata, immutability, trial estimation, and every injected layout. Generated connected multigraphs are compared with an independent brute-force partition oracle.
@@ -81,7 +81,7 @@ The benchmark parses `input_random_20_75.txt` once before timing. Every body rec
 
 The Karger and Karger–Stein rows measure **one run each, not equal-confidence solutions**. Their success probabilities differ, so the timing ratio is a cost comparison between algorithmic units rather than a recommendation about how long each solver should run for a target failure probability.
 
-Measured 2026-08-23 on an Apple M1 Pro with 32 GB of memory, macOS 14.4.1 (arm64), Node.js v24.13.0. Times are arithmetic means in milliseconds; lower is better.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-min-cut bench` on the target hardware before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better.
 
 ### Per-run algorithm cost
 

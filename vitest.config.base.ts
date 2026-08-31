@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { defaultServerConditions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
@@ -7,7 +6,6 @@ import { defineConfig } from 'vitest/config'
  * Packages should import and spread these into their project definitions.
  */
 export const baseTestConfig = {
-  environment: 'node',
   globals: true,
 } as const
 
@@ -33,7 +31,7 @@ export const baseResolveConfig = {
  * Pass the package vitest config's `import.meta.url`.
  */
 export const srcAlias = (configUrl: string): { src: string } => ({
-  src: fileURLToPath(new URL('./src', configUrl)),
+  src: new URL('./src/', configUrl).pathname,
 })
 
 export default defineConfig({

@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-pnpm add @knotkit/sampling @knotkit/prng
+bun add @knotkit/sampling @knotkit/prng
 ```
 
 ## Use

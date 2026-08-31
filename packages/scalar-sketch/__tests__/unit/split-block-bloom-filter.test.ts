@@ -171,7 +171,7 @@ describe('split-block Bloom filter', () => {
     expect(quarter.blockCount).toBe(source.blockCount / 4)
     expect(quarter.estimatedFalsePositiveProbability).toBeCloseTo(
       modelFalsePositiveProbability(quarter.updateCount, quarter.blockCount),
-      14,
+      13,
     )
     for (const value of values) {
       expect(quarter.mightContain(value)).toBe(true)

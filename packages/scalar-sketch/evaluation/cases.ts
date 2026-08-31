@@ -6,7 +6,7 @@ export const EVALUATION_SCALAR_KINDS: typeof SCALAR_KINDS = SCALAR_KINDS
 
 export type EvaluationFamily = (typeof EVALUATION_FAMILIES)[number]
 export type EvaluationScalarKind = (typeof EVALUATION_SCALAR_KINDS)[number]
-export type EvaluationRuntime = 'node' | 'chromium' | 'bun'
+export type EvaluationRuntime = 'bun' | 'webview'
 export type BaselineClassification = 'qualifying-pure-javascript' | 'contextual' | 'unavailable'
 
 export interface EvaluationCase {
@@ -16,7 +16,7 @@ export interface EvaluationCase {
   readonly seed: '7'
   readonly inputSize: 256
   readonly batchSize: 32
-  readonly runtimeCoverage: readonly ['node', 'chromium', 'bun']
+  readonly runtimeCoverage: readonly ['bun', 'webview']
   readonly accuracy: {
     readonly metric: 'false-positive-rate' | 'relative-error' | 'normalized-overestimate' | 'absolute-error'
     readonly targetMaximum: number
@@ -40,7 +40,7 @@ export interface EvaluationCase {
 
 export type EvaluationScalarValue = string | Uint8Array | number | bigint
 
-const runtimeCoverage = ['node', 'chromium', 'bun'] as const
+const runtimeCoverage = ['bun', 'webview'] as const
 const browserWorkload = {
   distribution: 'deterministic-mixed-v1',
   mainThread: true,

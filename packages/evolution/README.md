@@ -2,12 +2,12 @@
 
 `@knotkit/evolution` provides a deterministic population state machine, index-based parent selection, and immutable
 permutation operators. Callers supply scoring, next-generation policy, and every source of randomness, so the same
-inputs and source state replay the same evolution in browsers and Node.js.
+inputs and source state replay the same evolution in browsers and Bun.
 
 ## Install
 
 ```bash
-pnpm add @knotkit/evolution @knotkit/prng
+bun add @knotkit/evolution @knotkit/prng
 ```
 
 ## Evolve a population

@@ -4,7 +4,13 @@
   "compilerOptions": {
     "outDir": "build",
     "emitDeclarationOnly": true,
-    "types": ["node", "vitest/globals", "bun"],
+    "lib": ["ESNext", "DOM"],
+    "paths": {
+      "@knotkit/scalar-sketch": ["./src/index.ts"],
+      "src": ["./src/index.ts"],
+      "src/*": ["./src/*"]
+    },
+    "types": ["bun", "vitest/globals"],
     "allowImportingTsExtensions": true
   }
 }

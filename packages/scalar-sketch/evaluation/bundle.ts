@@ -1,5 +1,3 @@
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
 interface BundleChunk {
@@ -53,9 +51,9 @@ async function bundleEntry(input: string): Promise<number> {
 }
 
 export async function measureProductionBundleBytes(): Promise<Readonly<Record<'knotkit' | 'bloom-filters', number>>> {
-  const packageRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
+  const packageRoot = Bun.fileURLToPath(new URL('../', import.meta.url))
   return {
-    knotkit: await bundleEntry(resolve(packageRoot, 'evaluation/bundle-entry-knotkit.ts')),
-    'bloom-filters': await bundleEntry(resolve(packageRoot, 'evaluation/bundle-entry-bloom-filters.ts')),
+    knotkit: await bundleEntry(`${packageRoot}/evaluation/bundle-entry-knotkit.ts`),
+    'bloom-filters': await bundleEntry(`${packageRoot}/evaluation/bundle-entry-bloom-filters.ts`),
   }
 }

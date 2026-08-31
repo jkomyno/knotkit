@@ -9,7 +9,7 @@ The package ships three implementations of the same contract. `indexedDisjointSe
 ## Install
 
 ```bash
-pnpm add @knotkit/disjoint-set
+bun add @knotkit/disjoint-set
 ```
 
 ## Use
@@ -67,15 +67,15 @@ Generic elements can be any value. They are compared the way `Map` keys are comp
 
 `indexedDisjointSet` allocates 5 bytes of typed-array storage per initial element: one `Int32Array` parent and one `Uint8Array` rank. It has no per-element `Map` or element array. Calling `append` grows capacity geometrically, so an incrementally grown instance can reserve up to twice its current size.
 
-The generic SoA layout uses the same 5 bytes of node storage per allocated slot, but also keeps a `Map<T, number>` and `T[]` to translate arbitrary values into dense indices. The object layout keeps that same registry and measures 48 bytes of node storage per element on Node.js 24 (arm64). At a million initial dense indices, `indexedDisjointSet` uses 5 MB for its node buffers and has no per-element registry; the generic implementations pay their registry cost in addition to node storage. The typed-array payload figure is exact on any runtime. The 48-byte figure is a V8 measurement.
+The generic SoA layout uses the same 5 bytes of node storage per allocated slot, but also keeps a `Map<T, number>` and `T[]` to translate arbitrary values into dense indices. The object layout keeps that same registry and measured 48 bytes of node storage per element in a prior V8 run (arm64). At a million initial dense indices, `indexedDisjointSet` uses 5 MB for its node buffers and has no per-element registry; the generic implementations pay their registry cost in addition to node storage. The typed-array payload figure is exact on any runtime. The 48-byte figure is a V8 measurement.
 
 A `Uint8Array` is wide enough for ranks. Union by rank keeps the rank of a tree bounded by its height, which is at most log2(n), so 255 covers every element count an `Int32Array` can index.
 
-Speed varies by machine. The indexed implementation's main advantage is avoiding the generic registry; garbage collection and cache behavior also affect the measured gap. Re-run `pnpm bench` on the hardware and runtime you deploy to.
+Speed varies by machine. The indexed implementation's main advantage is avoiding the generic registry; garbage collection and cache behavior also affect the measured gap. Re-run `bun --bun run bench` on the hardware and runtime you deploy to.
 
 ## Performance
 
-Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS (arm64), with `pnpm --filter @knotkit/disjoint-set bench`.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before using them for a runtime decision.
 
 Every timed body rebuilds its structure from scratch, so each row includes construction, and the lookup rows include their merges too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage collection.
 

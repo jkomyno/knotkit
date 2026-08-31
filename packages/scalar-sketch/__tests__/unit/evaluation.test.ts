@@ -1,5 +1,3 @@
-import { readdir } from 'node:fs/promises'
-import { relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { admitEvaluationRecord, expectedHashCost, expectedTimedBoundary } from '../../evaluation/admission'
 import { EVALUATION_CASES } from '../../evaluation/cases'
@@ -23,7 +21,7 @@ function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawR
     caseId: 'split-block-bloom-filter/string/default-v1',
     family: 'split-block-bloom-filter',
     scalarKind: 'string',
-    runtime: 'node',
+    runtime: 'bun',
     environment: {
       os: 'test-os',
       cpu: 'test-cpu',
@@ -63,15 +61,16 @@ describe('publication evaluation contract', () => {
   })
 
   it('includes the timed workspace dependency closure in the source digest inventory', async () => {
-    const repositoryRoot = resolve(import.meta.dirname, '../../../..')
-    const inventory = new Set((await sourceConfigFiles()).map((file) => relative(repositoryRoot, file)))
+    const repositoryRoot = Bun.fileURLToPath(new URL('../../../..', import.meta.url))
+    const inventory = new Set((await sourceConfigFiles()).map((file) => file.slice(repositoryRoot.length + 1)))
 
     for (const packageName of ['hash', 'errors']) {
-      const packageRoot = resolve(repositoryRoot, 'packages', packageName)
+      const packageRoot = `${repositoryRoot}/packages/${packageName}`
       expect(inventory).toContain(`packages/${packageName}/package.json`)
-      const sourceFiles = (await readdir(resolve(packageRoot, 'src'), { recursive: true }))
-        .filter((name) => name.endsWith('.ts'))
-        .map((name) => `packages/${packageName}/src/${name}`)
+      const sourceFiles: string[] = []
+      for await (const name of new Bun.Glob('**/*.ts').scan({ cwd: `${packageRoot}/src` })) {
+        sourceFiles.push(`packages/${packageName}/src/${name}`)
+      }
       for (const sourceFile of sourceFiles) expect(inventory).toContain(sourceFile)
     }
   })
@@ -80,7 +79,7 @@ describe('publication evaluation contract', () => {
     expect(EVALUATION_CASES).toHaveLength(16)
     expect(new Set(EVALUATION_CASES.map(({ id }) => id)).size).toBe(16)
     for (const evaluationCase of EVALUATION_CASES) {
-      expect(evaluationCase.runtimeCoverage).toEqual(['node', 'chromium', 'bun'])
+      expect(evaluationCase.runtimeCoverage).toEqual(['bun', 'webview'])
       expect(evaluationCase.accuracy.targetMaximum).toBeGreaterThan(0)
       expect(evaluationCase.browserWorkload.budgetMilliseconds).toBeGreaterThan(0)
       expect(evaluationCase.baseline.package).toBe('bloom-filters')
@@ -107,11 +106,11 @@ describe('publication evaluation contract', () => {
     })
   })
 
-  it('rejects an over-budget Chromium main-thread workload', () => {
+  it('rejects an over-budget Bun.WebView main-thread workload', () => {
     expect(
       admitEvaluationRecord(
         rawRecord({
-          runtime: 'chromium',
+          runtime: 'webview',
           browserBudget: { milliseconds: 250, observedMilliseconds: 251, met: false },
         }),
       ),
@@ -227,13 +226,13 @@ describe('publication evaluation contract', () => {
 
   it('rejects raw JSON files omitted from the evaluation manifest', () => {
     const files = {
-      'raw/node.json': 'node-digest',
-      'raw/chromium.json': 'chromium-digest',
+      'raw/bun.json': 'bun-digest',
+      'raw/webview.json': 'webview-digest',
       'report.md': 'report-digest',
     }
 
-    expect(() => assertRawEvaluationFileInventory(files, ['node.json', 'chromium.json'])).not.toThrow()
-    expect(() => assertRawEvaluationFileInventory(files, ['node.json', 'chromium.json', 'unexpected.json'])).toThrow(
+    expect(() => assertRawEvaluationFileInventory(files, ['bun.json', 'webview.json'])).not.toThrow()
+    expect(() => assertRawEvaluationFileInventory(files, ['bun.json', 'webview.json', 'unexpected.json'])).toThrow(
       'Unexpected raw evaluation files: unexpected.json',
     )
   })

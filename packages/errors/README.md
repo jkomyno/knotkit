@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-pnpm add @knotkit/errors
+bun add @knotkit/errors
 ```
 
 Published packages that throw knotkit errors declare this as a dependency; you only need it directly to reference the base classes in a `catch` clause.
