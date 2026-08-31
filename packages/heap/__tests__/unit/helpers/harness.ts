@@ -110,7 +110,7 @@ export function isNondecreasing<T>(values: readonly T[], order: Order<T>): boole
 
 /** Any structure drained through `pop` until empty — the heap contract. */
 export interface PopDrainable<A> {
-  isEmpty(): boolean
+  readonly size: number
   pop(): A
 }
 
@@ -122,7 +122,7 @@ export interface PopDrainable<A> {
 export function drain<A>(heap: PopDrainable<A>): A[] {
   const drained: A[] = []
 
-  while (!heap.isEmpty()) {
+  while (heap.size > 0) {
     drained.push(heap.pop())
   }
 
@@ -131,7 +131,7 @@ export function drain<A>(heap: PopDrainable<A>): A[] {
 
 /** Any structure drained through `popEntry` until empty — the queue contract. */
 export interface PopEntryDrainable<K, V> {
-  isEmpty(): boolean
+  readonly size: number
   popEntry(): readonly [K, V]
 }
 
@@ -142,7 +142,7 @@ export interface PopEntryDrainable<K, V> {
 export function drainEntries<K, V>(queue: PopEntryDrainable<K, V>): Array<readonly [K, V]> {
   const drained: Array<readonly [K, V]> = []
 
-  while (!queue.isEmpty()) {
+  while (queue.size > 0) {
     drained.push(queue.popEntry())
   }
 

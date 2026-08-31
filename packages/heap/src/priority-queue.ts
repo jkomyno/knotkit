@@ -65,47 +65,55 @@ export interface PQEntry<K, V> {
  * interfaces, because they are layout facts, not method facts.
  *
  * The type parameters are invariant: a mutable container both consumes and
- * produces `K` and `V`. Every member whose *parameters* mention `K` or `V`
- * is declared in property syntax so `strictFunctionTypes` keeps those
- * parameters contravariant; method-syntax parameters would compare
- * bivariantly and let, say, `BinaryPriorityQueue<string, Dog>` widen into
- * `PriorityQueue<string, Animal>` through the union's apparent members.
+ * produces `K` and `V`. Every callable member is declared in property syntax
+ * so `strictFunctionTypes` keeps the parameters that mention `K` or `V`
+ * contravariant; method-syntax parameters would compare bivariantly and let,
+ * say, `BinaryPriorityQueue<string, Dog>` widen into
+ * `PriorityQueue<string, Animal>` through the union's apparent members. The
+ * members whose parameters mention neither follow the same syntax so the
+ * interface reads uniformly.
  */
 export interface PriorityQueueSurface<in out K, in out V> {
-  /** Number of entries. O(1). */
+  /** Number of entries. O(1). The queue is empty when this is `0`. */
   readonly size: number
-  /** Return `true` when the queue holds no entries. O(1). */
-  isEmpty(): boolean
   /**
    * Return the value of the extreme entry — minimum key for min kinds,
    * maximum key for max kinds — without removing it. O(1).
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the queue is empty.
    */
-  peek(): V
+  readonly peek: () => V
   /**
    * Return a fresh `readonly [key, value]` tuple for the extreme entry,
    * without removing it. O(1). Each call allocates its own tuple, so
    * mutating a returned tuple cannot corrupt the queue.
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the queue is empty.
    */
-  peekEntry(): readonly [K, V]
+  readonly peekEntry: () => readonly [K, V]
   /**
    * Remove and return the value of the extreme entry. O(log n) binary,
    * O(k log_k n) k-ary.
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the queue is empty.
    */
-  pop(): V
+  readonly pop: () => V
   /**
    * Remove the extreme entry and return a fresh `readonly [key, value]`
    * tuple for it. Same cost and freshness contract as {@link pop} and
    * {@link peekEntry}.
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the queue is empty.
    */
-  popEntry(): readonly [K, V]
+  readonly popEntry: () => readonly [K, V]
   /**
    * Insert a new entry and restore the heap invariant. O(log n) binary,
    * O(k log_k n) k-ary — sift-up compares once per level.
@@ -117,7 +125,7 @@ export interface PriorityQueueSurface<in out K, in out V> {
    * @throws {HeapInvalidInputError} With code `DUPLICATE_VALUE` when `value`
    * is already resident. A value becomes pushable again after it is popped.
    */
-  push: (key: K, value: V) => void
+  readonly push: (key: K, value: V) => void
   /**
    * Replace the key of a resident value and restore the heap invariant in
    * the one direction the change requires. O(log n) binary, O(k log_k n)
@@ -130,7 +138,7 @@ export interface PriorityQueueSurface<in out K, in out V> {
    * @throws {HeapInvalidInputError} With code `VALUE_NOT_FOUND` when `value`
    * is not resident.
    */
-  updateKey: (key: K, value: V) => void
+  readonly updateKey: (key: K, value: V) => void
   /**
    * Return the key currently stored for `value`. O(1) average.
    *
@@ -139,20 +147,20 @@ export interface PriorityQueueSurface<in out K, in out V> {
    * @throws {HeapInvalidInputError} With code `VALUE_NOT_FOUND` when `value`
    * is not resident.
    */
-  keyOf: (value: V) => K
+  readonly keyOf: (value: V) => K
   /**
    * Return `true` when `value` is resident. O(1) average.
    *
    * Property syntax for the same variance reason as {@link push}.
    */
-  has: (value: V) => boolean
+  readonly has: (value: V) => boolean
 }
 
 /**
  * A mutable indexed priority queue over a binary heap layout: the entry
  * with the extreme key sits at the root, and `pop` extracts in that
- * direction — minimum key first for `'pq-binary-min'`, maximum key first
- * for `'pq-binary-max'`.
+ * direction — minimum key first for `'binary-priority-queue-min'`, maximum key first
+ * for `'binary-priority-queue-max'`.
  *
  * All implementations mutate in place. Entries with comparator-equal keys
  * have unspecified relative extraction order. The key order supplied at
@@ -160,7 +168,7 @@ export interface PriorityQueueSurface<in out K, in out V> {
  * keys must not mutate order-relevant fields while resident.
  */
 export interface BinaryPriorityQueue<in out K, in out V> extends PriorityQueueSurface<K, V> {
-  /** Storage layout and extraction direction. Either `'pq-binary-min'` or `'pq-binary-max'`. */
+  /** Storage layout and extraction direction. Either `'binary-priority-queue-min'` or `'binary-priority-queue-max'`. */
   readonly kind: BinaryPriorityQueueKind
 }
 
@@ -171,17 +179,17 @@ export interface BinaryPriorityQueue<in out K, in out V> extends PriorityQueueSu
  * tradeoff `KHeap` documents.
  */
 export interface KPriorityQueue<in out K, in out V> extends PriorityQueueSurface<K, V> {
-  /** Storage layout and extraction direction. Either `'pq-k-min'` or `'pq-k-max'`. */
+  /** Storage layout and extraction direction. Either `'k-priority-queue-min'` or `'k-priority-queue-max'`. */
   readonly kind: KPriorityQueueKind
   /** Number of children per node, fixed at construction. */
   readonly arity: number
 }
 
 /** Storage layouts and extraction directions of the binary priority-queue factories. */
-export type BinaryPriorityQueueKind = 'pq-binary-min' | 'pq-binary-max'
+export type BinaryPriorityQueueKind = 'binary-priority-queue-min' | 'binary-priority-queue-max'
 
 /** Storage layouts and extraction directions of the k-ary priority-queue factories. */
-export type KPriorityQueueKind = 'pq-k-min' | 'pq-k-max'
+export type KPriorityQueueKind = 'k-priority-queue-min' | 'k-priority-queue-max'
 
 /** Any indexed priority queue this package ships: binary or k-ary, min or max. */
 export type PriorityQueue<K, V> = BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>
@@ -366,10 +374,6 @@ function createPqMethods<K, V>(
   }
 
   return {
-    isEmpty(): boolean {
-      return nodes.length === 0
-    },
-
     peek(): V {
       return peekEntryOf().value
     },
@@ -505,7 +509,7 @@ function createBinaryPriorityQueue<K, V>(
   entries?: Iterable<readonly [K, V]>,
 ): BinaryPriorityQueue<K, V> {
   const { nodes, values } = fillEntries(entries)
-  const direction: Direction = kind === 'pq-binary-min' ? 1 : -1
+  const direction: Direction = kind === 'binary-priority-queue-min' ? 1 : -1
 
   // Index-lazy construction: Floyd runs without a positional overlay.
   floydBuildBinaryEntries(nodes, keyOrder, direction)
@@ -536,7 +540,7 @@ function createKPriorityQueue<K, V>(
   assertArity(k, HeapInvalidInputError)
 
   const { nodes, values } = fillEntries(entries)
-  const direction: Direction = kind === 'pq-k-min' ? 1 : -1
+  const direction: Direction = kind === 'k-priority-queue-min' ? 1 : -1
 
   floydBuildKHeapEntries(nodes, keyOrder, direction, k)
 
@@ -565,7 +569,7 @@ export function minPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries?: Iterable<readonly [K, V]>,
 ): BinaryPriorityQueue<K, V> {
-  return createBinaryPriorityQueue('pq-binary-min', keyOrder, entries)
+  return createBinaryPriorityQueue('binary-priority-queue-min', keyOrder, entries)
 }
 
 /**
@@ -589,7 +593,7 @@ export function maxPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries?: Iterable<readonly [K, V]>,
 ): BinaryPriorityQueue<K, V> {
-  return createBinaryPriorityQueue('pq-binary-max', keyOrder, entries)
+  return createBinaryPriorityQueue('binary-priority-queue-max', keyOrder, entries)
 }
 
 /**
@@ -616,7 +620,7 @@ export function minKPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries?: Iterable<readonly [K, V]>,
 ): KPriorityQueue<K, V> {
-  return createKPriorityQueue('pq-k-min', k, keyOrder, entries)
+  return createKPriorityQueue('k-priority-queue-min', k, keyOrder, entries)
 }
 
 /**
@@ -643,7 +647,7 @@ export function maxKPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries?: Iterable<readonly [K, V]>,
 ): KPriorityQueue<K, V> {
-  return createKPriorityQueue('pq-k-max', k, keyOrder, entries)
+  return createKPriorityQueue('k-priority-queue-max', k, keyOrder, entries)
 }
 
 /**
@@ -662,7 +666,7 @@ export function restoreBinaryPriorityQueue<K, V>(
   keyOrder: Order<K>,
   entries: PQEntry<K, V>[],
 ): BinaryPriorityQueue<K, V> {
-  const direction: Direction = kind === 'pq-binary-min' ? 1 : -1
+  const direction: Direction = kind === 'binary-priority-queue-min' ? 1 : -1
   const values = new Set(entries.map(({ value }) => value))
 
   return buildBinaryPriorityQueue(kind, keyOrder, direction, values, undefined, { nodes: entries })
@@ -684,7 +688,7 @@ export function restoreKPriorityQueue<K, V>(
 ): KPriorityQueue<K, V> {
   assertArity(k, HeapInvalidInputError)
 
-  const direction: Direction = kind === 'pq-k-min' ? 1 : -1
+  const direction: Direction = kind === 'k-priority-queue-min' ? 1 : -1
   const values = new Set(entries.map(({ value }) => value))
 
   return buildKPriorityQueue(kind, k, keyOrder, direction, values, undefined, { nodes: entries })

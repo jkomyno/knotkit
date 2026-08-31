@@ -51,23 +51,25 @@ export interface KHeap<in out A> {
   readonly kind: KHeapKind
   /** Number of children per node, fixed at construction. */
   readonly arity: number
-  /** Number of elements. O(1). */
+  /** Number of elements. O(1). The heap is empty when this is `0`. */
   readonly size: number
-  /** Return `true` when the heap holds no elements. O(1). */
-  isEmpty(): boolean
   /**
    * Return the extreme element without removing it. O(1).
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
    */
-  peek(): A
+  readonly peek: () => A
   /**
    * Remove and return the extreme element — the minimum for min kinds, the
    * maximum for max kinds, under the factory order. O(k log_k n).
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
    */
-  pop(): A
+  readonly pop: () => A
   /**
    * Insert an element and restore the heap invariant. O(log_k n) — sift-up
    * compares once per level, and a k-ary tree has fewer levels than a
@@ -77,7 +79,7 @@ export interface KHeap<in out A> {
    * method-syntax bivariance would let `KHeap<Dog>` widen into
    * `Heap<Animal>` through the union's apparent members.
    */
-  push: (value: A) => void
+  readonly push: (value: A) => void
 }
 
 /** Storage layouts and extraction directions of the k-ary heap factories. */

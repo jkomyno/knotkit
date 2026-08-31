@@ -87,7 +87,9 @@ export function isSafeArity(value: unknown): value is number {
  * mirror: every parent must compare *at least* its child, not at most.
  */
 export function isMinKind(kind: string): boolean {
-  return kind === 'binary-min' || kind === 'k-min' || kind === 'pq-binary-min' || kind === 'pq-k-min'
+  return (
+    kind === 'binary-min' || kind === 'k-min' || kind === 'binary-priority-queue-min' || kind === 'k-priority-queue-min'
+  )
 }
 
 /**

@@ -18,10 +18,8 @@ import type { Order } from 'src'
  * contractually unstable, so the properties compare multisets.
  */
 export interface ReferenceHeap<T> {
-  /** Number of elements currently held. */
+  /** Number of elements currently held. The model is empty when this is `0`. */
   readonly size: number
-  /** Return `true` when no elements are held. */
-  isEmpty(): boolean
   /**
    * Return the extreme element under the effective order.
    *
@@ -65,10 +63,6 @@ export function referenceHeap<T>(order: Order<T>): ReferenceHeap<T> {
   return {
     get size(): number {
       return values.length
-    },
-
-    isEmpty(): boolean {
-      return values.length === 0
     },
 
     peek(): T {
