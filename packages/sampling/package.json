@@ -3,11 +3,24 @@
   "type": "module",
   "name": "@knotkit/sampling",
   "version": "0.1.0",
-  "description": "Unbiased collection sampling with injected randomness",
+  "description": "Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness",
+  "keywords": [
+    "sampling",
+    "reservoir-sampling",
+    "weighted-sampling",
+    "shuffle",
+    "random",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/sampling"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/sampling#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",
@@ -52,7 +65,9 @@
     "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
     "typecheck:test": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:unit": "vitest run --project unit"
+    "test:unit": "vitest run --project unit",
+    "bench": "vitest bench --run --project bench",
+    "bench:watch": "vitest bench --project bench"
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",

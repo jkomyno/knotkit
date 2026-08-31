@@ -3,11 +3,25 @@
   "type": "module",
   "name": "@knotkit/trie",
   "version": "0.1.0",
-  "description": "Segmented trie for longest-prefix matching over delimiter-separated token keys",
+  "description": "Resolves delimiter-separated token keys by longest prefix in a single walk",
+  "keywords": [
+    "trie",
+    "radix-tree",
+    "prefix-tree",
+    "longest-prefix-match",
+    "routing",
+    "data-structures",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/trie"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/trie#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",

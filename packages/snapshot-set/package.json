@@ -3,11 +3,24 @@
   "type": "module",
   "name": "@knotkit/snapshot-set",
   "version": "0.1.0",
-  "description": "A mutable set with readable snapshots, whose historical membership survives later mutation",
+  "description": "Keeps every snapshot readable for the lifetime of the set, at O(1) mutation and snapshot cost",
+  "keywords": [
+    "set",
+    "snapshot",
+    "mvcc",
+    "time-travel",
+    "persistent-data-structures",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/snapshot-set"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/snapshot-set#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",

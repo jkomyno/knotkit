@@ -3,11 +3,25 @@
   "type": "module",
   "name": "@knotkit/prng",
   "version": "0.1.0",
-  "description": "Seeded pseudorandom number generators for reproducible simulations and procedural generation",
+  "description": "Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests",
+  "keywords": [
+    "prng",
+    "random",
+    "seeded-random",
+    "splitmix32",
+    "xoroshiro",
+    "deterministic",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/prng"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/prng#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",

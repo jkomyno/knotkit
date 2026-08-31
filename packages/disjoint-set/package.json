@@ -3,11 +3,24 @@
   "type": "module",
   "name": "@knotkit/disjoint-set",
   "version": "0.1.0",
-  "description": "Disjoint set (union-find) for dense integer indices or arbitrary values",
+  "description": "Tracks which elements belong to the same set, with dense-index, object, and struct-of-arrays layouts",
+  "keywords": [
+    "disjoint-set",
+    "union-find",
+    "connected-components",
+    "kruskal",
+    "data-structures",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/disjoint-set"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/disjoint-set#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",

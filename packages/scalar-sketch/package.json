@@ -3,11 +3,26 @@
   "type": "module",
   "name": "@knotkit/scalar-sketch",
   "version": "0.1.0",
-  "description": "Reducible scalar sketches for browsers and Bun",
+  "description": "Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains",
+  "keywords": [
+    "sketch",
+    "bloom-filter",
+    "hyperloglog",
+    "count-min-sketch",
+    "minhash",
+    "probabilistic-data-structures",
+    "cardinality",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/scalar-sketch"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",
@@ -53,7 +68,6 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:runtime": "bun run test:runtime:bun && bun run test:runtime:webview && bun run test:runtime:webview:built",
-    "test:runtimes": "bun run test:runtime",
     "test:runtime:bun": "bun test --conditions=@knotkit/source __tests__/runtime/bun.test.ts",
     "test:runtime:webview": "bun test --conditions=@knotkit/source __tests__/runtime/webview.test.ts",
     "test:runtime:webview:built": "bun run build && KNOTKIT_WEBVIEW_BUILD=1 bun test __tests__/runtime/webview.test.ts",

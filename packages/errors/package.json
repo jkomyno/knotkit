@@ -3,11 +3,22 @@
   "type": "module",
   "name": "@knotkit/errors",
   "version": "0.1.0",
-  "description": "Shared structural error contracts for Knotkit packages",
+  "description": "Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause",
+  "keywords": [
+    "errors",
+    "error-handling",
+    "error-codes",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/errors"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/errors#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",

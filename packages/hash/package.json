@@ -3,11 +3,25 @@
   "type": "module",
   "name": "@knotkit/hash",
   "version": "0.1.0",
-  "description": "Deterministic non-cryptographic hashes for compatible browser and Bun data processing",
+  "description": "Computes deterministic non-cryptographic XXH64 hashes, identical across browsers and Bun",
+  "keywords": [
+    "hash",
+    "xxhash",
+    "xxh64",
+    "non-cryptographic",
+    "checksum",
+    "fingerprint",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/hash"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/hash#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",

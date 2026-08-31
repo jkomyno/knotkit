@@ -3,11 +3,25 @@
   "type": "module",
   "name": "@knotkit/heap",
   "version": "0.1.0",
-  "description": "Generic heap and priority-queue structures with Order-based comparators",
+  "description": "Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators",
+  "keywords": [
+    "heap",
+    "binary-heap",
+    "priority-queue",
+    "dijkstra",
+    "top-k",
+    "data-structures",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/heap"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/heap#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",
