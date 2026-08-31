@@ -1,6 +1,9 @@
 ---
 name: testing
-description: Select, write, debug, and review Knotkit tests with Vitest. Use for unit or integration tests, regressions, async behavior, fixtures, mocks, test failures, coverage decisions, or Vitest configuration. Do not add tests for unchanged behavior, trivial wiring, generated output, or implementation details.
+description:
+  Select, write, debug, and review Knotkit tests with Vitest. Use for unit or integration tests, regressions, async
+  behavior, fixtures, mocks, test failures, coverage decisions, or Vitest configuration. Do not add tests for unchanged
+  behavior, trivial wiring, generated output, or implementation details.
 ---
 
 # Testing

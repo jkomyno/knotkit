@@ -4,7 +4,8 @@ Classify a failure before changing the test or product:
 
 - Fix the product when the test proves public behavior, an invariant, or a real regression.
 - Update the assertion or fixture when the contract changed intentionally.
-- Raise or remove the test when it checks internal calls, framework behavior, or behavior already covered at a stronger boundary.
+- Raise or remove the test when it checks internal calls, framework behavior, or behavior already covered at a stronger
+  boundary.
 
 Check common causes before weakening an assertion:
 
@@ -15,4 +16,5 @@ Check common causes before weakening an assertion:
 - Integration traffic escaped because the wrong project or boundary mock ran.
 - A broad snapshot changes with unrelated details.
 
-After repeated failed fixes, decide whether the cause is a product bug, stale assertion, incorrect fixture, or implementation coupling.
+After repeated failed fixes, decide whether the cause is a product bug, stale assertion, incorrect fixture, or
+implementation coupling.
