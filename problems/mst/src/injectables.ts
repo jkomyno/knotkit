@@ -3,7 +3,7 @@ import {
   type DisjointSetKind,
   indexedDisjointSet,
   objectDisjointSet,
-  soaDisjointSet,
+  structOfArraysDisjointSet,
 } from '@knotkit/disjoint-set'
 import { type Order, type PriorityQueue, minKPriorityQueue, minPriorityQueue } from '@knotkit/heap'
 import type { DisjointSetFactory, PriorityQueueFactory } from './injection'
@@ -51,8 +51,8 @@ export const objectDisjointSetFactory: DisjointSetFactory = (vertexCount: number
   objectDisjointSet(indices(vertexCount))
 
 /** Kruskal over the struct-of-arrays disjoint set, fed the dense vertex range. */
-export const soaDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
-  soaDisjointSet(indices(vertexCount))
+export const structOfArraysDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
+  structOfArraysDisjointSet(indices(vertexCount))
 
 /**
  * Every priority-queue layout Prim is benchmarked across, keyed by the label
@@ -81,5 +81,5 @@ export const PRIORITY_QUEUE_PRESETS: Readonly<Record<string, PriorityQueueFactor
 export const DISJOINT_SET_PRESETS: Readonly<Record<DisjointSetKind, DisjointSetFactory>> = Object.freeze({
   indexed: indexedDisjointSetFactory,
   object: objectDisjointSetFactory,
-  'struct-of-arrays': soaDisjointSetFactory,
+  'struct-of-arrays': structOfArraysDisjointSetFactory,
 })

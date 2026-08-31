@@ -82,8 +82,38 @@ export interface KHeap<in out A> {
   readonly push: (value: A) => void
 }
 
+/**
+ * Every k-ary-heap layout this package provides, as a runtime value.
+ *
+ * Exported for the same reason as `BINARY_HEAP_KINDS`. `K_HEAP_LAYOUTS` in
+ * `layouts.ts` is the matching construction table.
+ */
+export const K_HEAP_KINDS = ['k-min', 'k-max'] as const
+
 /** Storage layouts and extraction directions of the k-ary heap factories. */
-export type KHeapKind = 'k-min' | 'k-max'
+export type KHeapKind = (typeof K_HEAP_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link KHeapKind}, against
+ * {@link K_HEAP_KINDS} rather than a second copy of the list. Internal to this
+ * package: deserialization is the only caller.
+ */
+export function isKHeapKind(value: unknown): value is KHeapKind {
+  return K_HEAP_KINDS.some((kind) => kind === value)
+}
+
+/**
+ * Create a {@link KHeap} of arity `k` from an order and an optional iterable
+ * of items.
+ *
+ * Separate from `BinaryHeapFactory` because the arity is a construction
+ * parameter rather than part of the kind: `KHeapKind` records the direction,
+ * not `k`.
+ *
+ * @throws {HeapInvalidInputError} With code `INVALID_ARITY` when `k` is not an
+ * integer of at least 2.
+ */
+export type KHeapFactory = <A>(k: number, order: Order<A>, items?: Iterable<A>) => KHeap<A>
 
 /** Any heap this package ships: binary or k-ary, min or max. */
 export type Heap<A> = BinaryHeap<A> | KHeap<A>

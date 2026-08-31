@@ -3,7 +3,7 @@ import {
   type DisjointSetKind,
   indexedDisjointSet,
   objectDisjointSet,
-  soaDisjointSet,
+  structOfArraysDisjointSet,
 } from '@knotkit/disjoint-set'
 import type { DisjointSetFactory } from './injection'
 
@@ -30,8 +30,8 @@ export const objectDisjointSetFactory: DisjointSetFactory = (vertexCount: number
   objectDisjointSet(indices(vertexCount))
 
 /** Contraction over the struct-of-arrays disjoint set, fed the dense vertex range. */
-export const soaDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
-  soaDisjointSet(indices(vertexCount))
+export const structOfArraysDisjointSetFactory: DisjointSetFactory = (vertexCount: number): DisjointSet<number> =>
+  structOfArraysDisjointSet(indices(vertexCount))
 
 /**
  * Every disjoint-set layout the solvers are benchmarked across, keyed by the
@@ -48,5 +48,5 @@ export const soaDisjointSetFactory: DisjointSetFactory = (vertexCount: number): 
 export const DISJOINT_SET_PRESETS: Readonly<Record<DisjointSetKind, DisjointSetFactory>> = Object.freeze({
   indexed: indexedDisjointSetFactory,
   object: objectDisjointSetFactory,
-  'struct-of-arrays': soaDisjointSetFactory,
+  'struct-of-arrays': structOfArraysDisjointSetFactory,
 })

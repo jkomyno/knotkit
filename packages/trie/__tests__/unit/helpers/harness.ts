@@ -1,16 +1,23 @@
 import {
+  SEGMENTED_TRIE_KINDS,
+  SEGMENTED_TRIE_LAYOUTS,
   type SegmentedTrieEntry,
   type SegmentedTrieFactory,
+  type SegmentedTrieKind,
   type SerializedSegmentedTrie,
-  segmentedTrie,
-  segmentedTrieCompressed,
 } from 'src'
 
-/** Every factory implements the same contract, so every suite runs against each. */
-export const factories: [name: string, create: SegmentedTrieFactory][] = [
-  ['segmentedTrie', segmentedTrie],
-  ['segmentedTrieCompressed', segmentedTrieCompressed],
-]
+/**
+ * Every layout, derived from the package's own table rather than listed here.
+ * A layout added to `SEGMENTED_TRIE_LAYOUTS` is enrolled in every suite that
+ * iterates this array without an edit, which is the point of the table
+ * existing.
+ *
+ * Labelled by `kind`, so a failing suite names the same value the failing trie
+ * reports.
+ */
+export const factories: readonly (readonly [kind: SegmentedTrieKind, create: SegmentedTrieFactory])[] =
+  SEGMENTED_TRIE_KINDS.map((kind) => [kind, SEGMENTED_TRIE_LAYOUTS[kind]] as const)
 
 /** The entry shape tests build inputs from, with the key split on the delimiter under test. */
 export const entry = <V>(key: string, value: V): SegmentedTrieEntry<V> => ({

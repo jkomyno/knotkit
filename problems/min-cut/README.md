@@ -65,8 +65,9 @@ the later [`1 / (2Hₙ - 2)` analysis](https://arxiv.org/abs/2010.15770), rather
 
 ## Injected layouts
 
-Both solvers default to `indexedDisjointSetFactory`. Pass `objectDisjointSetFactory`, `soaDisjointSetFactory`, or an
-entry from `DISJOINT_SET_PRESETS` to compare the same contraction sequence over another storage layout.
+Both solvers default to `indexedDisjointSetFactory`. Pass `objectDisjointSetFactory`,
+`structOfArraysDisjointSetFactory`, or an entry from `DISJOINT_SET_PRESETS` to compare the same contraction sequence
+over another storage layout.
 
 ```ts
 import { DISJOINT_SET_PRESETS, karger } from '@knotkit/problem-min-cut'

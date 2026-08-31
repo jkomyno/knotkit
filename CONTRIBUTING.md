@@ -29,6 +29,9 @@ Model the manifest and configuration on an existing package such as `packages/pr
   when the package serializes), Errors, Performance, How it works, Deferred work (only when something is knowingly left
   undone), References, License. Use those headings verbatim — not `Failures` for `Errors`, not `Benchmarks` or
   `Complexity` for `Performance`.
+- export a frozen `*_KINDS` array and a frozen `*_LAYOUTS` record beside every discriminated union it ships, so callers
+  and sweeps can enumerate and construct every layout without naming one, and cover both in a `layouts.test.ts` that
+  asserts the table's keys equal the array and that each factory reports the kind it is keyed by.
 - include a changeset for consumer-visible changes once the package is published on npm, and not before.
 
 ## Adding a problem
@@ -83,6 +86,8 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
   otherwise indistinguishable from an oversight.
 - Follow the naming rules in `AGENTS.md` for `kind` values, interface members, serialization verbs, and accessors. A new
   package that needs a name the tree has not used yet should add the rule there rather than settling it locally.
+- Name tests so an agent can find them by grepping an export: `describe` takes the exported name verbatim, `it` states
+  the behavior in the third person, and a benchmark `describe` reads `name (axis = value, axis = value)`.
 
 ## Verification
 

@@ -22,8 +22,11 @@ Keep changes compatible with Knotkit's strict ESM workspace and public package b
 Use `import type` under `verbatimModuleSyntax`. Prefer named library exports and consume workspace packages through
 declared entrypoints.
 
-Model variants with discriminated unions. Use interfaces for extensible public object contracts and type aliases for
-unions, intersections, and mapped types. Prefer `as const satisfies` for checked literals. Use a reasoned
+Model variants with discriminated unions, and export the closed enumeration beside each one: a frozen `*_KINDS` array
+and a frozen `*_LAYOUTS` record from kind to factory. Adding a variant must then fail at every dispatch site rather than
+passing silently, and every sweep that iterates the table covers it without an edit. Keep the export name and the `kind`
+in agreement — a qualifier in one appears in the other. Use interfaces for extensible public object contracts and type
+aliases for unions, intersections, and mapped types. Prefer `as const satisfies` for checked literals. Use a reasoned
 `@ts-expect-error` only when the incompatibility cannot be expressed safely.
 
 Keep clocks, randomness, networks, filesystems, environment values, and process state behind explicit boundaries when

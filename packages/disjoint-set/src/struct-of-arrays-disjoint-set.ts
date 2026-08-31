@@ -54,7 +54,7 @@ const INITIAL_CAPACITY = 16
  * @param elements - Elements to insert, each in its own singleton set.
  * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.
  */
-export function soaDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
+export function structOfArraysDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
   const registry = createElementRegistry<T>()
   // parents[i] is the index of i's parent. A root is its own parent.
   let parents = new Int32Array(INITIAL_CAPACITY)

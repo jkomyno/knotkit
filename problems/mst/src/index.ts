@@ -10,7 +10,7 @@ export {
   indexedDisjointSetFactory,
   kPriorityQueue,
   objectDisjointSetFactory,
-  soaDisjointSetFactory,
+  structOfArraysDisjointSetFactory,
 } from './injectables'
 export type { KruskalOptions } from './kruskal'
 export { kruskal } from './kruskal'

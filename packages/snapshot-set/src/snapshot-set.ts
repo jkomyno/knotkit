@@ -121,8 +121,27 @@ export interface SnapshotSet<in out T> {
   readonly valuesAt: (id: number) => IterableIterator<T>
 }
 
+/**
+ * Every storage layout this package provides, as a runtime value. Only
+ * `'version-chain'` ships today.
+ *
+ * A single-entry list still earns its keep: it makes the enumeration uniform
+ * with the other Knotkit packages, so a caller sweeping layouts writes the
+ * same code here, and it gives a second layout one obvious place to land.
+ */
+export const SNAPSHOT_SET_KINDS = ['version-chain'] as const
+
 /** Storage layouts provided by this package. Only `'version-chain'` ships today. */
-export type SnapshotSetKind = 'version-chain'
+export type SnapshotSetKind = (typeof SNAPSHOT_SET_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link SnapshotSetKind}, against
+ * {@link SNAPSHOT_SET_KINDS} rather than a second copy of the list. Internal
+ * to this package: deserialization is the only caller.
+ */
+export function isSnapshotSetKind(value: unknown): value is SnapshotSetKind {
+  return SNAPSHOT_SET_KINDS.some((kind) => kind === value)
+}
 
 /**
  * Collect the values present among the first `bound` registry indices, in

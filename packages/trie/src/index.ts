@@ -6,6 +6,7 @@ export {
   TrieInvalidInputError,
   TrieParseError,
 } from './errors'
+export { SEGMENTED_TRIE_LAYOUTS } from './layouts'
 export type {
   SegmentedKey,
   SegmentedTrie,
@@ -13,7 +14,7 @@ export type {
   SegmentedTrieFactory,
   SegmentedTrieKind,
 } from './segmented-trie'
-export { segmentedTrie } from './segmented-trie'
+export { SEGMENTED_TRIE_KINDS, segmentedTrie } from './segmented-trie'
 export { segmentedTrieCompressed } from './segmented-trie-compressed'
 export type { DeserializeSegmentedTrieOptions, SerializedSegmentedTrie } from './serialization'
 export { deserializeSegmentedTrie, serializeSegmentedTrie } from './serialization'

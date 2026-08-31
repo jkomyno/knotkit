@@ -7,7 +7,13 @@
  */
 
 import { assertElements } from '@knotkit/errors'
-import { type BinaryHeap, type BinaryHeapKind, readInternalState, restoreBinaryHeap } from '../binary-heap'
+import {
+  type BinaryHeap,
+  type BinaryHeapKind,
+  isBinaryHeapKind,
+  readInternalState,
+  restoreBinaryHeap,
+} from '../binary-heap'
 import { HeapParseError } from '../errors'
 import type { Order } from '../order'
 import { SERIALIZED_SCHEMA_VERSION, asRecord, assertSerializedHeapInvariant, requireArray, safeString } from './support'
@@ -35,7 +41,7 @@ function validateBinaryHeapPayload(value: unknown): { kind: BinaryHeapKind; node
   const candidate = asRecord(value, 'heap')
   const { kind } = candidate
 
-  if (kind !== 'binary-min' && kind !== 'binary-max') {
+  if (!isBinaryHeapKind(kind)) {
     throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
   }
 

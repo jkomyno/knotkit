@@ -2,7 +2,7 @@ import { assertElements, safeString } from '@knotkit/errors'
 import { SnapshotSetParseError } from './errors'
 import { createValueRegistry } from './internal/value-registry'
 import type { InternalState, SnapshotSet, SnapshotSetKind } from './snapshot-set'
-import { getInternalState, restoreSnapshotSet } from './snapshot-set'
+import { getInternalState, isSnapshotSetKind, restoreSnapshotSet } from './snapshot-set'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -108,7 +108,7 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     )
   }
 
-  if (candidate.kind !== 'version-chain') {
+  if (!isSnapshotSetKind(candidate.kind)) {
     throw new SnapshotSetParseError('UNKNOWN_KIND', `Unknown snapshot-set kind: ${safeString(candidate.kind)}`)
   }
 

@@ -8,7 +8,7 @@ import {
   indexedDisjointSetFactory,
   kPriorityQueue,
   objectDisjointSetFactory,
-  soaDisjointSetFactory,
+  structOfArraysDisjointSetFactory,
 } from 'src'
 
 describe('priority-queue presets', () => {
@@ -45,7 +45,7 @@ describe('disjoint-set presets', () => {
   it.each([
     ['indexed', indexedDisjointSetFactory],
     ['object', objectDisjointSetFactory],
-    ['struct-of-arrays', soaDisjointSetFactory],
+    ['struct-of-arrays', structOfArraysDisjointSetFactory],
   ])('builds a %s layout over the dense vertex range', (kind, factory: DisjointSetFactory) => {
     const set = factory(5)
 

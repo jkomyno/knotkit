@@ -1,5 +1,5 @@
 import { bench, describe } from 'vitest'
-import { objectDisjointSet, soaDisjointSet, indexedDisjointSet } from 'src'
+import { objectDisjointSet, structOfArraysDisjointSet, indexedDisjointSet } from 'src'
 
 /**
  * Scratch slot that every timed body writes a checksum into, so the optimiser
@@ -153,9 +153,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        benchmarkSink[0] = soaDisjointSet(elements).size
+        benchmarkSink[0] = structOfArraysDisjointSet(elements).size
       },
       options,
     )
@@ -202,9 +202,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -275,9 +275,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {
@@ -356,9 +356,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -451,9 +451,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -544,9 +544,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
 
         for (let index = 0; index < size - 1; index += 1) {
           if (!isChainBreak(index)) {

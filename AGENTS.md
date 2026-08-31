@@ -33,6 +33,14 @@ contract.
   unhyphenated keeps its spelling (`hyperloglog`, `minhash`). Name the axis that actually discriminates the
   implementations — for two trie layouts that are both segmented, that axis is `uncompressed` against `compressed`, not
   `segment`.
+- Export the closed enumeration beside every discriminated union: a frozen `*_KINDS` array of the `kind` values and a
+  frozen `*_LAYOUTS` record mapping each kind to its factory. A kind a caller can name but not construct from is half an
+  answer; the table is what lets a sweep cover every layout without naming one, which is how property tests, benchmarks,
+  and `problems/*` presets stay complete when a layout is added. Derive the `*Kind` union from the array, never the
+  reverse, and narrow untrusted input through one `is*Kind` predicate per package rather than restating the list.
+- Keep the export plane and the discriminant plane in agreement. Every qualifier in an export name appears in the
+  corresponding `kind`, and every kind is reachable from an export name a reader could guess. An abbreviation banned in
+  a `kind` is banned in the export that returns it, and in the module that defines it.
 - Declare every callable member of an exported interface as a `readonly` arrow property
   (`readonly push: (value: A) => void`), never method syntax. Method-syntax parameters compare bivariantly, which lets
   an implementation widen unsoundly through a union of layouts; arrow properties stay strictly contravariant under

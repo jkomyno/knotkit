@@ -18,7 +18,7 @@
  *     nodes[4] -> { parent: 3, rank: 0 }
  *
  * Reading a parent follows that pointer, so walking up a tree hops around the
- * heap. See `disjoint-set-soa.ts` for the same forest in two typed arrays.
+ * heap. See `struct-of-arrays-disjoint-set.ts` for the same forest in two typed arrays.
  */
 
 import { createElementRegistry, groupByRepresentative } from './internal/element-registry'
@@ -97,7 +97,7 @@ export interface DisjointSet<in out T> {
 /** A disjoint set whose element domain can grow after construction. */
 export interface GrowableDisjointSet<in out T> extends DisjointSet<T> {
   /** Generic growable layouts use object or struct-of-arrays storage. */
-  readonly kind: 'object' | 'struct-of-arrays'
+  readonly kind: GrowableDisjointSetKind
   /**
    * Add an element as its own singleton set. O(1) amortized.
    *
@@ -107,8 +107,42 @@ export interface GrowableDisjointSet<in out T> extends DisjointSet<T> {
   readonly add: (element: T) => void
 }
 
+/**
+ * Every storage layout this package provides, as a runtime value.
+ *
+ * Exported so a caller can enumerate the layouts exhaustively without
+ * restating them, and so {@link DisjointSetKind} is derived from the list
+ * rather than duplicating it. `GROWABLE_DISJOINT_SET_LAYOUTS` in `layouts.ts`
+ * is the matching construction table.
+ */
+export const DISJOINT_SET_KINDS = ['indexed', 'object', 'struct-of-arrays'] as const
+
 /** Storage layouts provided by this package. */
-export type DisjointSetKind = 'indexed' | 'object' | 'struct-of-arrays'
+export type DisjointSetKind = (typeof DISJOINT_SET_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link DisjointSetKind}, against
+ * {@link DISJOINT_SET_KINDS} rather than a second copy of the list. Internal
+ * to this package: deserialization is the only caller.
+ */
+export function isDisjointSetKind(value: unknown): value is DisjointSetKind {
+  return DISJOINT_SET_KINDS.some((kind) => kind === value)
+}
+
+/**
+ * The layouts whose element domain can grow after construction, and which
+ * therefore share the {@link GrowableDisjointSetFactory} construction
+ * contract.
+ *
+ * `indexed` is excluded because it is built from an element count rather than
+ * an iterable of elements: it discriminates on a different axis than the two
+ * generic layouts, so folding it into one table would require a factory type
+ * that fits neither call site.
+ */
+export const GROWABLE_DISJOINT_SET_KINDS = ['object', 'struct-of-arrays'] as const
+
+/** Storage layouts that accept new elements after construction. */
+export type GrowableDisjointSetKind = (typeof GROWABLE_DISJOINT_SET_KINDS)[number]
 
 /**
  * Create a {@link DisjointSet} from an optional iterable of elements, each
@@ -134,7 +168,7 @@ interface Node {
  * they bound each operation at O(alpha(n)) amortized time.
  *
  * Prefer {@link indexedDisjointSet} when elements are the dense integer range
- * `0..size - 1`, or {@link soaDisjointSet} for large generic element counts.
+ * `0..size - 1`, or {@link structOfArraysDisjointSet} for large generic element counts.
  *
  * @param elements - Elements to insert, each in its own singleton set.
  * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.

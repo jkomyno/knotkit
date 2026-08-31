@@ -127,8 +127,27 @@ export interface SegmentedTrie<in out V> {
   entries: () => IterableIterator<SegmentedTrieEntry<V>>
 }
 
+/**
+ * Every storage layout this package provides, as a runtime value.
+ *
+ * Exported so a caller can enumerate the layouts exhaustively without
+ * restating them, and so {@link SegmentedTrieKind} is derived from the list
+ * rather than duplicating it. `SEGMENTED_TRIE_LAYOUTS` in `layouts.ts` is the
+ * matching construction table.
+ */
+export const SEGMENTED_TRIE_KINDS = ['uncompressed', 'compressed'] as const
+
 /** Storage layouts provided by this package. */
-export type SegmentedTrieKind = 'uncompressed' | 'compressed'
+export type SegmentedTrieKind = (typeof SEGMENTED_TRIE_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link SegmentedTrieKind}, against
+ * {@link SEGMENTED_TRIE_KINDS} rather than a second copy of the list. Internal
+ * to this package: deserialization is the only caller.
+ */
+export function isSegmentedTrieKind(value: unknown): value is SegmentedTrieKind {
+  return SEGMENTED_TRIE_KINDS.some((kind) => kind === value)
+}
 
 /**
  * Create a {@link SegmentedTrie} from an optional iterable of entries,

@@ -1,9 +1,15 @@
 import { assertElements, safeString } from '@knotkit/errors'
-import type { DisjointSet, DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from './disjoint-set'
-import { objectDisjointSet } from './disjoint-set'
-import { soaDisjointSet } from './disjoint-set-soa'
+import type {
+  DisjointSet,
+  DisjointSetKind,
+  GrowableDisjointSet,
+  GrowableDisjointSetFactory,
+  GrowableDisjointSetKind,
+} from './disjoint-set'
+import { isDisjointSetKind } from './disjoint-set'
 import { DisjointSetParseError } from './errors'
 import { type IndexedDisjointSet, indexedDisjointSet } from './indexed-disjoint-set'
+import { GROWABLE_DISJOINT_SET_LAYOUTS } from './layouts'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -24,7 +30,7 @@ export interface SerializedGrowableDisjointSet<T> {
   /** Wire-schema version. */
   readonly schemaVersion: 1
   /** The storage layout to restore when no factory override is supplied. */
-  readonly kind: Exclude<DisjointSetKind, 'indexed'>
+  readonly kind: GrowableDisjointSetKind
   /** Every element, in the order it was added. */
   readonly elements: readonly T[]
   /** The group label of the element at the same position. */
@@ -100,15 +106,6 @@ export function serializeDisjointSet<T>(
   return serializePartition(set)
 }
 
-function factoryForKind(kind: Exclude<DisjointSetKind, 'indexed'>): GrowableDisjointSetFactory {
-  switch (kind) {
-    case 'object':
-      return objectDisjointSet
-    case 'struct-of-arrays':
-      return soaDisjointSet
-  }
-}
-
 interface ValidatedSerializedDisjointSet {
   readonly schemaVersion: 1
   readonly kind: DisjointSetKind
@@ -130,7 +127,7 @@ function validateSerialized(value: unknown): asserts value is ValidatedSerialize
     )
   }
 
-  if (candidate.kind !== 'indexed' && candidate.kind !== 'object' && candidate.kind !== 'struct-of-arrays') {
+  if (!isDisjointSetKind(candidate.kind)) {
     throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${safeString(candidate.kind)}`)
   }
 
@@ -176,7 +173,7 @@ function restore<T>(
     return restorePartition(indexedDisjointSet(elements.length), elements, labels)
   }
 
-  return restorePartition(factoryForKind(kind)(elements), elements, labels)
+  return restorePartition(GROWABLE_DISJOINT_SET_LAYOUTS[kind](elements), elements, labels)
 }
 
 function restorePartition<T, Set extends DisjointSet<T>>(

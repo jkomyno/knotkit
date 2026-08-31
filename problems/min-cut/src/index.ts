@@ -7,7 +7,7 @@ export {
   DISJOINT_SET_PRESETS,
   indexedDisjointSetFactory,
   objectDisjointSetFactory,
-  soaDisjointSetFactory,
+  structOfArraysDisjointSetFactory,
 } from './injectables'
 export type { KargerOptions } from './karger'
 export { karger } from './karger'

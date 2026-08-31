@@ -1,8 +1,8 @@
 import { assertElements, safeString } from '@knotkit/errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from './segmented-trie'
-import { segmentedTrie } from './segmented-trie'
-import { segmentedTrieCompressed } from './segmented-trie-compressed'
+import { isSegmentedTrieKind } from './segmented-trie'
 import { TrieParseError } from './errors'
+import { SEGMENTED_TRIE_LAYOUTS } from './layouts'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -61,21 +61,12 @@ function validateShell(value: unknown): asserts value is SerializedSegmentedTrie
     )
   }
 
-  if (candidate.kind !== 'uncompressed' && candidate.kind !== 'compressed') {
+  if (!isSegmentedTrieKind(candidate.kind)) {
     throw new TrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${safeString(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.entries)) {
     throw new TrieParseError('MISSING_ENTRIES', 'A serialized segmented trie must carry an entries array')
-  }
-}
-
-function factoryForKind(kind: SegmentedTrieKind): SegmentedTrieFactory {
-  switch (kind) {
-    case 'uncompressed':
-      return segmentedTrie
-    case 'compressed':
-      return segmentedTrieCompressed
   }
 }
 
@@ -118,7 +109,7 @@ function validateEntry(entry: unknown, index: number): ValidatedEntry {
 }
 
 function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTrieFactory): SegmentedTrie<V> {
-  const trie = create !== undefined ? create<V>() : factoryForKind(serialized.kind)<V>()
+  const trie = create !== undefined ? create<V>() : SEGMENTED_TRIE_LAYOUTS[serialized.kind]<V>()
   // Canonical form of an already-validated segment array; the JSON encoding
   // of a string array is injective, so equal keys collide exactly.
   const firstIndexOfKey = new Map<string, number>()

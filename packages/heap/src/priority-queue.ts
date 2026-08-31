@@ -185,11 +185,48 @@ export interface KPriorityQueue<in out K, in out V> extends PriorityQueueSurface
   readonly arity: number
 }
 
+/**
+ * Every binary priority-queue layout this package provides, as a runtime
+ * value. `BINARY_PRIORITY_QUEUE_LAYOUTS` in `layouts.ts` is the matching
+ * construction table.
+ */
+export const BINARY_PRIORITY_QUEUE_KINDS = ['binary-priority-queue-min', 'binary-priority-queue-max'] as const
+
 /** Storage layouts and extraction directions of the binary priority-queue factories. */
-export type BinaryPriorityQueueKind = 'binary-priority-queue-min' | 'binary-priority-queue-max'
+export type BinaryPriorityQueueKind = (typeof BINARY_PRIORITY_QUEUE_KINDS)[number]
+
+/**
+ * Every k-ary priority-queue layout this package provides, as a runtime
+ * value. `K_PRIORITY_QUEUE_LAYOUTS` in `layouts.ts` is the matching
+ * construction table.
+ */
+export const K_PRIORITY_QUEUE_KINDS = ['k-priority-queue-min', 'k-priority-queue-max'] as const
 
 /** Storage layouts and extraction directions of the k-ary priority-queue factories. */
-export type KPriorityQueueKind = 'k-priority-queue-min' | 'k-priority-queue-max'
+export type KPriorityQueueKind = (typeof K_PRIORITY_QUEUE_KINDS)[number]
+
+/**
+ * Create a {@link BinaryPriorityQueue} from a key order and an optional
+ * iterable of entries, bulk-built in O(n) when the entries are supplied.
+ */
+export type BinaryPriorityQueueFactory = <K, V>(
+  keyOrder: Order<K>,
+  entries?: Iterable<readonly [K, V]>,
+) => BinaryPriorityQueue<K, V>
+
+/**
+ * Create a {@link KPriorityQueue} of arity `k`. Separate from
+ * {@link BinaryPriorityQueueFactory} because the arity is a construction
+ * parameter rather than part of the kind.
+ *
+ * @throws {HeapInvalidInputError} With code `INVALID_ARITY` when `k` is not an
+ * integer of at least 2.
+ */
+export type KPriorityQueueFactory = <K, V>(
+  k: number,
+  keyOrder: Order<K>,
+  entries?: Iterable<readonly [K, V]>,
+) => KPriorityQueue<K, V>
 
 /** Any indexed priority queue this package ships: binary or k-ary, min or max. */
 export type PriorityQueue<K, V> = BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>

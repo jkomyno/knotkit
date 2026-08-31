@@ -5,7 +5,7 @@ import {
   deserializeDisjointSet,
   objectDisjointSet,
   serializeDisjointSet,
-  soaDisjointSet,
+  structOfArraysDisjointSet,
 } from 'src'
 import { expectTypeOf } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
@@ -231,7 +231,7 @@ describe.each(factories)('%s', (_name, create) => {
 describe('cross-implementation equivalence', () => {
   test.prop([elementsArb, requestsArb])('produces the same partition and setCount', (elements, requests) => {
     const objectSet = objectDisjointSet(elements)
-    const soaSet = soaDisjointSet(elements)
+    const soaSet = structOfArraysDisjointSet(elements)
 
     const merges = resolveUnions(elements, requests).every(
       ([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y) && objectSet.setCount === soaSet.setCount,
@@ -248,7 +248,7 @@ describe('cross-implementation equivalence', () => {
 
   test.prop([elementsArb, requestsArb])('agrees when elements arrive after construction', (elements, requests) => {
     const objectSet = objectDisjointSet<number>()
-    const soaSet = soaDisjointSet<number>()
+    const soaSet = structOfArraysDisjointSet<number>()
 
     for (const element of elements) {
       objectSet.add(element)
@@ -268,7 +268,7 @@ describe('cross-implementation equivalence', () => {
     'serializes either implementation with identical partition data',
     (elements, requests) => {
       const objectSet = objectDisjointSet(elements)
-      const soaSet = soaDisjointSet(elements)
+      const soaSet = structOfArraysDisjointSet(elements)
       const unions = resolveUnions(elements, requests)
 
       applyUnions(objectSet, unions)
@@ -294,7 +294,7 @@ describe('cross-implementation equivalence', () => {
 
       const serialized = serializeDisjointSet(source)
       const intoObject = deserializeDisjointSet(serialized, objectDisjointSet)
-      const intoSoA = deserializeDisjointSet(serialized, soaDisjointSet)
+      const intoSoA = deserializeDisjointSet(serialized, structOfArraysDisjointSet)
 
       return (
         intoObject.setCount === source.setCount &&

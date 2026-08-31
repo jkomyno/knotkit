@@ -23,4 +23,11 @@ Read the relevant reference before editing:
 4. Add tests only for changed behavior, bug regressions, or previously untested public contracts.
 5. Run the focused file or package first. Use the root verification set for shared or public changes.
 
+Name tests so an agent can find them by grepping an export: the file mirrors the module (`<module>.test.ts`,
+`<module>.props.test.ts`), `describe` takes the exported name verbatim, `it` states the behavior in the third person,
+and a benchmark `describe` reads `name (axis = value, axis = value)`. A regression test names the defect it fixed.
+
+Sweep a package's layouts by iterating its `*_LAYOUTS` table rather than listing factories, so a new layout is covered
+the moment it is added.
+
 Use seeded randomness and report the seed on failure. Treat benchmarks as performance evidence, not correctness tests.

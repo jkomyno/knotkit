@@ -29,7 +29,7 @@ export type PriorityQueueFactory = (
  * Monomorphic for the same reason as {@link PriorityQueueFactory}, and
  * count-shaped rather than iterable-shaped because every MST caller has a
  * vertex count and no interesting element type. `indexedDisjointSet` already
- * has this signature. `objectDisjointSet` and `soaDisjointSet` take an
+ * has this signature. `objectDisjointSet` and `structOfArraysDisjointSet` take an
  * `Iterable<T>`, and `./injectables` absorbs that difference.
  *
  * The problem-local factory takes a vertex count, while the public package's

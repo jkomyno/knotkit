@@ -85,8 +85,33 @@ export interface BinaryHeap<in out A> {
   readonly push: (value: A) => void
 }
 
+/**
+ * Every binary-heap layout this package provides, as a runtime value.
+ *
+ * Exported so a caller can enumerate the directions exhaustively without
+ * restating them, and so {@link BinaryHeapKind} is derived from the list
+ * rather than duplicating it. `BINARY_HEAP_LAYOUTS` in `layouts.ts` is the
+ * matching construction table.
+ */
+export const BINARY_HEAP_KINDS = ['binary-min', 'binary-max'] as const
+
 /** Storage layouts and extraction directions of the binary heap factories. */
-export type BinaryHeapKind = 'binary-min' | 'binary-max'
+export type BinaryHeapKind = (typeof BINARY_HEAP_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link BinaryHeapKind}, against
+ * {@link BINARY_HEAP_KINDS} rather than a second copy of the list. Internal to
+ * this package: deserialization is the only caller.
+ */
+export function isBinaryHeapKind(value: unknown): value is BinaryHeapKind {
+  return BINARY_HEAP_KINDS.some((kind) => kind === value)
+}
+
+/**
+ * Create a {@link BinaryHeap} from an order and an optional iterable of
+ * items, bulk-built in O(n) when the items are supplied.
+ */
+export type BinaryHeapFactory = <A>(order: Order<A>, items?: Iterable<A>) => BinaryHeap<A>
 
 /**
  * The state a {@link BinaryHeap} closure holds, gathered into one shape so
