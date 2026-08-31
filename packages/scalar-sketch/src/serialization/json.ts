@@ -43,46 +43,42 @@ interface ScalarSketchJsonBase {
   readonly seedSchedule: SeedScheduleIdentity
 }
 
-export interface SplitBlockBloomJsonProjection extends ScalarSketchJsonBase {
+export interface SplitBlockBloomJson extends ScalarSketchJsonBase {
   readonly kind: 'split-block-bloom-filter'
   readonly config: { readonly blockCount: number }
   readonly state: { readonly updateCount: string; readonly words: readonly number[] }
 }
 
-export interface HyperLogLogJsonProjection extends ScalarSketchJsonBase {
+export interface HyperLogLogJson extends ScalarSketchJsonBase {
   readonly kind: 'hyperloglog'
   readonly config: { readonly precision: number; readonly indexBits: 'high'; readonly rankBits: 'remaining' }
   readonly state: { readonly registers: readonly number[] }
 }
 
-export interface CountMinJsonProjection extends ScalarSketchJsonBase {
+export interface CountMinJson extends ScalarSketchJsonBase {
   readonly kind: 'count-min-sketch'
   readonly config: { readonly width: number; readonly depth: number; readonly counterBits: 32 }
   readonly state: { readonly totalWeight: number; readonly counters: readonly number[] }
 }
 
-export interface MinHashJsonProjection extends ScalarSketchJsonBase {
+export interface MinHashJson extends ScalarSketchJsonBase {
   readonly kind: 'minhash'
   readonly config: { readonly signatureSize: number }
   readonly state: { readonly observed: boolean; readonly signatureWords: readonly number[] }
 }
 
-/** The stable, inspectable logical JSON v1 projection. It is a parsed value, not JSON text. */
-export type ScalarSketchJsonProjection =
-  | SplitBlockBloomJsonProjection
-  | HyperLogLogJsonProjection
-  | CountMinJsonProjection
-  | MinHashJsonProjection
+/** The stable, inspectable logical JSON v1 form. It is a parsed value, not JSON text. */
+export type ScalarSketchJson = SplitBlockBloomJson | HyperLogLogJson | CountMinJson | MinHashJson
 
 /**
- * Project exact scalar-sketch state into the stable logical JSON v1 shape.
+ * Serialize exact scalar-sketch state into the stable logical JSON v1 shape.
  * Object keys are inserted in the documented canonical order, while unsigned
  * 64-bit values use canonical decimal strings.
  *
  * @throws {ScalarSketchInvalidInputError} With `FOREIGN_STRUCTURE` or
  * `WRONG_FAMILY` when the value was not produced by this package.
  */
-export function projectScalarSketchJson(sketch: ScalarSketch): ScalarSketchJsonProjection {
+export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJson {
   const captured = captureScalarSketchState(sketch)
   const base = {
     wireVersion: CURRENT_WIRE_VERSION,
@@ -134,7 +130,7 @@ export function projectScalarSketchJson(sketch: ScalarSketch): ScalarSketchJsonP
 }
 
 /**
- * Restore exact state from an untrusted logical JSON v1 projection.
+ * Deserialize exact state from an untrusted logical JSON v1 value.
  * Records must have exact own-data keys. State arrays must use
  * `Array.prototype`, have the exact expected length, and contain own,
  * enumerable numeric data elements at every index without holes, enumerable
@@ -146,7 +142,7 @@ export function projectScalarSketchJson(sketch: ScalarSketch): ScalarSketchJsonP
  * scalar-sketch versions, unknown discriminants, or invalid family state.
  * @throws {HashParseError} From `@knotkit/hash` for invalid hash identities.
  */
-export function restoreScalarSketchJson(value: unknown): ScalarSketch {
+export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
   const envelope = requirePlainRecord(
     value,
     ['wireVersion', 'producerVersion', 'kind', 'scalarKind', 'hash', 'seedSchedule', 'config', 'state'],

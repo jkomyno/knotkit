@@ -1,4 +1,4 @@
-import { HASH_PACKAGE_VERSION, HashParseError, parseHashIdentity } from '@knotkit/hash'
+import { HASH_PACKAGE_VERSION, HashParseError, deserializeHashIdentity } from '@knotkit/hash'
 import type { AnyHashIdentity } from '@knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from '../version'
@@ -181,7 +181,7 @@ export function assertSupportedVersionTransition(input: VersionTransitionInput):
   }
 
   rejectOversizedHashSeed(input.hashIdentity)
-  const hashIdentity = parseHashIdentity(input.hashIdentity)
+  const hashIdentity = deserializeHashIdentity(input.hashIdentity)
   const seedSchedule = parseSeedSchedule(input.seedSchedule)
   const supported = SUPPORTED_VERSION_TRANSITIONS.some(
     (row) =>

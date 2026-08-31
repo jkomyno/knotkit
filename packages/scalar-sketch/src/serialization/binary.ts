@@ -59,7 +59,7 @@ const HYPERLOGLOG_BIT_LAYOUT_TAG = 1
  * @throws {ScalarSketchInvalidInputError} With `FOREIGN_STRUCTURE` or
  * `WRONG_FAMILY` when the value was not produced by this package.
  */
-export function serializeScalarSketchBinary(sketch: ScalarSketch): Uint8Array {
+export function serializeScalarSketch(sketch: ScalarSketch): Uint8Array {
   const captured = captureScalarSketchState(sketch)
   const payloadLength = payloadByteLength(captured)
   const bytes = new Uint8Array(HEADER_BYTES + payloadLength)
@@ -113,7 +113,7 @@ export function serializeScalarSketchBinary(sketch: ScalarSketch): Uint8Array {
 }
 
 /**
- * Restore exact state from untrusted canonical binary v1 bytes.
+ * Deserialize exact state from untrusted canonical binary v1 bytes.
  * Header, dimensions, declared lengths, state bounds, and family invariants
  * are checked before mutable typed state is allocated.
  *
@@ -121,7 +121,7 @@ export function serializeScalarSketchBinary(sketch: ScalarSketch): Uint8Array {
  * scalar-sketch versions, unknown discriminants, or invalid family state.
  * @throws {HashParseError} From `@knotkit/hash` for invalid hash identities.
  */
-export function restoreScalarSketchBinary(value: unknown): ScalarSketch {
+export function deserializeScalarSketch(value: unknown): ScalarSketch {
   if (!(value instanceof Uint8Array)) {
     throw new ScalarSketchParseError('INVALID_SHAPE', 'Scalar-sketch binary input must be a Uint8Array')
   }

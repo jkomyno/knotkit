@@ -1,9 +1,9 @@
 import { fc, test } from '@fast-check/vitest'
 import {
-  projectScalarSketchJson,
-  restoreScalarSketchBinary,
-  restoreScalarSketchJson,
-  serializeScalarSketchBinary,
+  serializeScalarSketchJson,
+  deserializeScalarSketch,
+  deserializeScalarSketchJson,
+  serializeScalarSketch,
   uint32CountMinSketch,
   uint32HyperLogLog,
   uint32MinHash,
@@ -22,8 +22,8 @@ const traces = fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { maxLength: 4
 
 function restoreBoth(sketch: ScalarSketch): ScalarSketch[] {
   return [
-    restoreScalarSketchBinary(serializeScalarSketchBinary(sketch)),
-    restoreScalarSketchJson(projectScalarSketchJson(sketch)),
+    deserializeScalarSketch(serializeScalarSketch(sketch)),
+    deserializeScalarSketchJson(serializeScalarSketchJson(sketch)),
   ]
 }
 
@@ -41,10 +41,10 @@ describe('serialization properties', () => {
         candidate.update(continuation)
       }
       reduced.update(continuation)
-      const expected = serializeScalarSketchBinary(reduced)
+      const expected = serializeScalarSketch(reduced)
       return restored.every(
         (candidate) =>
-          serializeScalarSketchBinary(candidate).every((byte, index) => byte === expected[index]) &&
+          serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
           candidate.mightContain(continuation),
       )
     },
@@ -59,10 +59,10 @@ describe('serialization properties', () => {
       const restored = restoreBoth(reduced) as Uint32HyperLogLog[]
       for (const candidate of restored) candidate.update(continuation)
       reduced.update(continuation)
-      const expected = serializeScalarSketchBinary(reduced)
+      const expected = serializeScalarSketch(reduced)
       return restored.every(
         (candidate) =>
-          serializeScalarSketchBinary(candidate).every((byte, index) => byte === expected[index]) &&
+          serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
           candidate.estimate() === reduced.estimate(),
       )
     },
@@ -84,10 +84,10 @@ describe('serialization properties', () => {
     const restored = restoreBoth(reduced) as Uint32CountMinSketch[]
     for (const candidate of restored) candidate.update(continuation, 7)
     reduced.update(continuation, 7)
-    const expected = serializeScalarSketchBinary(reduced)
+    const expected = serializeScalarSketch(reduced)
     return restored.every(
       (candidate) =>
-        serializeScalarSketchBinary(candidate).every((byte, index) => byte === expected[index]) &&
+        serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
         candidate.estimate(continuation) >= 7,
     )
   })
@@ -101,10 +101,10 @@ describe('serialization properties', () => {
       const restored = restoreBoth(reduced) as Uint32MinHash[]
       for (const candidate of restored) candidate.update(continuation)
       reduced.update(continuation)
-      const expected = serializeScalarSketchBinary(reduced)
+      const expected = serializeScalarSketch(reduced)
       return restored.every(
         (candidate) =>
-          serializeScalarSketchBinary(candidate).every((byte, index) => byte === expected[index]) &&
+          serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
           candidate.similarity(reduced) === 1,
       )
     },
@@ -117,12 +117,12 @@ describe('serialization properties', () => {
     fc.pre(!Number.isInteger(invalidWeight))
     const sketch = uint32CountMinSketch({ epsilon: 0.2, confidence: 0.9, seed: 23n })
     sketch.update(7, 3)
-    const before = serializeScalarSketchBinary(sketch)
+    const before = serializeScalarSketch(sketch)
     try {
       sketch.update(7, invalidWeight)
       return false
     } catch {
-      return serializeScalarSketchBinary(sketch).every((byte, index) => byte === before[index])
+      return serializeScalarSketch(sketch).every((byte, index) => byte === before[index])
     }
   })
 
@@ -145,12 +145,12 @@ describe('serialization properties', () => {
       ] as const
 
       return cases.every(([sketch, reject]) => {
-        const before = serializeScalarSketchBinary(sketch)
+        const before = serializeScalarSketch(sketch)
         try {
           reject()
           return false
         } catch {
-          return serializeScalarSketchBinary(sketch).every((byte, index) => byte === before[index])
+          return serializeScalarSketch(sketch).every((byte, index) => byte === before[index])
         }
       })
     },

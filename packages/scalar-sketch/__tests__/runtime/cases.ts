@@ -1,12 +1,12 @@
 import {
-  projectScalarSketchJson,
-  restoreScalarSketchBinary,
-  restoreScalarSketchJson,
+  serializeScalarSketchJson,
+  deserializeScalarSketch,
+  deserializeScalarSketchJson,
   SCALAR_SKETCH_PACKAGE_VERSION,
   SCALAR_SKETCH_WIRE_VERSION,
-  serializeScalarSketchBinary,
+  serializeScalarSketch,
 } from '@knotkit/scalar-sketch'
-import type { ScalarSketch, ScalarSketchJsonProjection, SketchKind } from '@knotkit/scalar-sketch'
+import type { ScalarSketch, ScalarSketchJson, SketchKind } from '@knotkit/scalar-sketch'
 import compatibilityMatrix from '../fixtures/v1/compatibility-matrix.json'
 import sketchVectorsJson from '../fixtures/v1/sketch-vectors.json'
 import { persistenceFactoryCases } from '../unit/helpers/factories'
@@ -156,32 +156,32 @@ function runCandidateCase(
   const frozen = expectedCandidate(factoryCase.name)
   const control = factoryCase.create()
   assertSketchIdentity(runtime, caseName, control, factoryCase.kind, factoryCase.scalarKind)
-  assertBinaryHex(runtime, caseName, serializeScalarSketchBinary(control), frozen.emptyBinaryHex)
-  const emptyJson = projectScalarSketchJson(control)
+  assertBinaryHex(runtime, caseName, serializeScalarSketch(control), frozen.emptyBinaryHex)
+  const emptyJson = serializeScalarSketchJson(control)
   assertJson(
     runtime,
     caseName,
-    projectScalarSketchJson(restoreScalarSketchJson(emptyJson)),
+    serializeScalarSketchJson(deserializeScalarSketchJson(emptyJson)),
     emptyJson,
     'empty JSON state did not round-trip exactly',
   )
 
   factoryCase.populate(control)
-  const populatedBytes = serializeScalarSketchBinary(control)
-  const populatedJson = projectScalarSketchJson(control)
+  const populatedBytes = serializeScalarSketch(control)
+  const populatedJson = serializeScalarSketchJson(control)
   assertBinaryHex(runtime, caseName, populatedBytes, vector.binaryHex)
   assertJson(runtime, caseName, populatedJson, vector.json, 'candidate JSON identity or typed state mismatch')
   assertObservation(runtime, caseName, factoryCase.kind, factoryCase.observe(control), vector.queryExpectation)
 
-  const fromBinary = restoreScalarSketchBinary(fromHex(vector.binaryHex))
-  const fromJson = restoreScalarSketchJson(vector.json)
+  const fromBinary = deserializeScalarSketch(fromHex(vector.binaryHex))
+  const fromJson = deserializeScalarSketchJson(vector.json)
   for (const restored of [fromBinary, fromJson]) {
     assertSketchIdentity(runtime, caseName, restored, factoryCase.kind, factoryCase.scalarKind)
-    assertBinaryHex(runtime, caseName, serializeScalarSketchBinary(restored), vector.binaryHex)
+    assertBinaryHex(runtime, caseName, serializeScalarSketch(restored), vector.binaryHex)
     assertJson(
       runtime,
       caseName,
-      projectScalarSketchJson(restored),
+      serializeScalarSketchJson(restored),
       vector.json,
       'restored JSON identity or typed state mismatch',
     )
@@ -190,22 +190,22 @@ function runCandidateCase(
   factoryCase.continueTrace(control)
   factoryCase.continueTrace(fromBinary)
   factoryCase.continueTrace(fromJson)
-  const continuedBytes = serializeScalarSketchBinary(control)
+  const continuedBytes = serializeScalarSketch(control)
   assertBinaryHex(runtime, caseName, continuedBytes, frozen.continuedBinaryHex)
   for (const restored of [fromBinary, fromJson]) {
-    assertBinaryHex(runtime, caseName, serializeScalarSketchBinary(restored), frozen.continuedBinaryHex)
+    assertBinaryHex(runtime, caseName, serializeScalarSketch(restored), frozen.continuedBinaryHex)
     assertJson(
       runtime,
       caseName,
-      projectScalarSketchJson(restored),
-      projectScalarSketchJson(control),
+      serializeScalarSketchJson(restored),
+      serializeScalarSketchJson(control),
       'continued restored state differs from uninterrupted execution',
     )
     assertObservation(runtime, caseName, factoryCase.kind, factoryCase.observe(restored), factoryCase.observe(control))
   }
 }
 
-function mutableProjection(value: ScalarSketchJsonProjection): {
+function mutableJson(value: ScalarSketchJson): {
   readonly hash: { seed: string }
 } {
   return value as unknown as { readonly hash: { seed: string } }
@@ -235,9 +235,9 @@ function updateBoundaryValues(sketch: ScalarSketch): void {
 }
 
 function createBoundarySketch(factoryCase: (typeof persistenceFactoryCases)[number], seed: bigint): ScalarSketch {
-  const projection = structuredClone(projectScalarSketchJson(factoryCase.create()))
-  mutableProjection(projection).hash.seed = seed.toString()
-  const sketch = restoreScalarSketchJson(projection)
+  const json = structuredClone(serializeScalarSketchJson(factoryCase.create()))
+  mutableJson(json).hash.seed = seed.toString()
+  const sketch = deserializeScalarSketchJson(json)
   updateBoundaryValues(sketch)
   return sketch
 }
@@ -251,13 +251,13 @@ function runBoundaryCase(runtime: RuntimeName, factoryCase: (typeof persistenceF
   ] as const) {
     const sketch = createBoundarySketch(factoryCase, seed)
     assertSketchIdentity(runtime, caseName, sketch, factoryCase.kind, factoryCase.scalarKind)
-    const bytes = serializeScalarSketchBinary(sketch)
+    const bytes = serializeScalarSketch(sketch)
     assertBinaryHex(runtime, caseName, bytes, wantedHex)
     assertJson(
       runtime,
       caseName,
-      projectScalarSketchJson(restoreScalarSketchBinary(bytes)),
-      projectScalarSketchJson(sketch),
+      serializeScalarSketchJson(deserializeScalarSketch(bytes)),
+      serializeScalarSketchJson(sketch),
       `seed ${seed} typed state did not round-trip exactly`,
     )
   }
@@ -338,14 +338,14 @@ export function captureRuntimeExpected(): RuntimeExpected {
       factoryCase.continueTrace(populated)
       return {
         name: factoryCase.name,
-        emptyBinaryHex: toHex(serializeScalarSketchBinary(empty)),
-        continuedBinaryHex: toHex(serializeScalarSketchBinary(populated)),
+        emptyBinaryHex: toHex(serializeScalarSketch(empty)),
+        continuedBinaryHex: toHex(serializeScalarSketch(populated)),
       }
     }),
     boundaries: persistenceFactoryCases.map((factoryCase) => ({
       name: factoryCase.name,
-      zeroSeedBinaryHex: toHex(serializeScalarSketchBinary(createBoundarySketch(factoryCase, 0n))),
-      maximumSeedBinaryHex: toHex(serializeScalarSketchBinary(createBoundarySketch(factoryCase, MAX_UINT64))),
+      zeroSeedBinaryHex: toHex(serializeScalarSketch(createBoundarySketch(factoryCase, 0n))),
+      maximumSeedBinaryHex: toHex(serializeScalarSketch(createBoundarySketch(factoryCase, MAX_UINT64))),
     })),
   }
 }

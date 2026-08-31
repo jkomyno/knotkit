@@ -1,11 +1,11 @@
-export { restoreScalarSketchBinary, serializeScalarSketchBinary } from './serialization/binary'
+export { deserializeScalarSketch, serializeScalarSketch } from './serialization/binary'
 export type {
-  CountMinJsonProjection,
-  HyperLogLogJsonProjection,
-  MinHashJsonProjection,
+  CountMinJson,
+  HyperLogLogJson,
+  MinHashJson,
+  ScalarSketchJson,
   ScalarSketchJsonHashIdentity,
-  ScalarSketchJsonProjection,
-  SplitBlockBloomJsonProjection,
+  SplitBlockBloomJson,
 } from './serialization/json'
-export { projectScalarSketchJson, restoreScalarSketchJson } from './serialization/json'
+export { deserializeScalarSketchJson, serializeScalarSketchJson } from './serialization/json'
 export type { ScalarSketch } from './serialization/support'

@@ -65,18 +65,18 @@ export {
   uint64SplitBlockBloomFilter,
 } from './split-block-bloom-filter'
 export type {
-  CountMinJsonProjection,
-  HyperLogLogJsonProjection,
-  MinHashJsonProjection,
+  CountMinJson,
+  HyperLogLogJson,
+  MinHashJson,
   ScalarSketch,
+  ScalarSketchJson,
   ScalarSketchJsonHashIdentity,
-  ScalarSketchJsonProjection,
-  SplitBlockBloomJsonProjection,
+  SplitBlockBloomJson,
 } from './serialization'
 export {
-  projectScalarSketchJson,
-  restoreScalarSketchBinary,
-  restoreScalarSketchJson,
-  serializeScalarSketchBinary,
+  deserializeScalarSketch,
+  deserializeScalarSketchJson,
+  serializeScalarSketch,
+  serializeScalarSketchJson,
 } from './serialization'
 export { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from './version'

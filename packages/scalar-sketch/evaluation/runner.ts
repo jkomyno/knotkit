@@ -36,8 +36,8 @@ interface GenericSketch {
 
 interface KnotkitApi {
   readonly [factory: string]: unknown
-  readonly serializeScalarSketchBinary: (sketch: never) => Uint8Array
-  readonly restoreScalarSketchBinary: (bytes: Uint8Array) => GenericSketch
+  readonly serializeScalarSketch: (sketch: never) => Uint8Array
+  readonly deserializeScalarSketch: (bytes: Uint8Array) => GenericSketch
 }
 
 interface BloomFiltersApi {
@@ -375,7 +375,7 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
   for (const value of createScalarStream(evaluationCase.scalarKind, 192, 64))
     knotkitUpdate(comparison, value, evaluationCase.family)
   const updateSketch = createKnotkit(knotkit, evaluationCase)
-  const serialized = knotkit.serializeScalarSketchBinary(querySketch as never)
+  const serialized = knotkit.serializeScalarSketch(querySketch as never)
   const memory = {
     typedStateBytes: querySketch.stateByteLength,
     serializedBytes: serialized.byteLength,
@@ -404,8 +404,8 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
     ],
     ['merge', () => mergeLeft.merge(mergeRight as never), 1],
     ['reduce', () => void querySketch.reduce(...reductionArguments(querySketch, evaluationCase.family)), 1],
-    ['serialize', () => void knotkit.serializeScalarSketchBinary(querySketch as never), 1],
-    ['restore', () => void knotkit.restoreScalarSketchBinary(serialized), 1],
+    ['serialize', () => void knotkit.serializeScalarSketch(querySketch as never), 1],
+    ['restore', () => void knotkit.deserializeScalarSketch(serialized), 1],
   ]
   return operations.map(([operation, invoke, count]) =>
     rawRecord(
