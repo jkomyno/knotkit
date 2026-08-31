@@ -1,10 +1,23 @@
 # `@knotkit/trie`
 
-`@knotkit/trie` resolves delimiter-separated token keys by longest prefix. Build it once from a known key set, then resolve any query with a single top-down walk: `GOOGLE_ANALYTICS_RUN_REPORT` resolves to `google_analytics` even though `google` is also a key, and no lookup slices or rejoins the query to get there.
+[![npm version](https://img.shields.io/npm/v/@knotkit/trie?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/trie)
+[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/trie?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Ftrie)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Ftrie&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Ftrie)
 
-The structure is a trie keyed on segments, not characters — one level per token. That is the shape behind resolving tool slugs against a known catalog, file-path and package-name matching, locale and header fallbacks, and any lookup where the answer is the longest known prefix of the query. The naive alternative, a `Set` of joined keys plus a loop that re-joins ever-shorter prefixes until one hits, allocates O(m²) string bytes per query and hashes every candidate; the trie pays one `Map` operation per segment and stops at the first mismatch.
+`@knotkit/trie` resolves delimiter-separated token keys by longest prefix. Build it once from a known key set, then
+resolve any query with a single top-down walk: `GOOGLE_ANALYTICS_RUN_REPORT` resolves to `google_analytics` even though
+`google` is also a key, and no lookup slices or rejoins the query to get there.
 
-The package ships two storage layouts behind one contract: `segmentedTrie`, with one node per segment, and `segmentedTrieCompressed`, which packs runs of non-branching segments into edge labels the way a radix tree packs character runs. Both are mutable, serializeSegmentedTrie through the same entry-list format, and pass the same property suites against a reference model.
+The structure is a trie keyed on segments, not characters — one level per token. That is the shape behind resolving tool
+slugs against a known catalog, file-path and package-name matching, locale and header fallbacks, and any lookup where
+the answer is the longest known prefix of the query. The naive alternative, a `Set` of joined keys plus a loop that
+re-joins ever-shorter prefixes until one hits, allocates O(m²) string bytes per query and hashes every candidate; the
+trie pays one `Map` operation per segment and stops at the first mismatch.
+
+The package ships two storage layouts behind one contract: `segmentedTrie`, with one node per segment, and
+`segmentedTrieCompressed`, which packs runs of non-branching segments into edge labels the way a radix tree packs
+character runs. Both are mutable, serialize through the same entry-list format, and pass the same property suites
+against a reference model.
 
 ## Install
 
@@ -34,7 +47,10 @@ catalog.longestPrefix(['zillow', 'list'])
 // undefined — no stored key prefixes the query
 ```
 
-Keys and queries are arrays of strings, so splitting, the delimiter, and any normalization such as lowercasing stay caller policy. Segments compare by exact string equality: `'Google'` and `'google'` are different tokens, and the empty string is a legal one, as produced by splitting on consecutive delimiters. Arrays also stay unambiguous where joining would not: `['a_b', 'c']` and `['a', 'b_c']` are different keys, though both would join to `'a_b_c'` on `'_'`.
+Keys and queries are arrays of strings, so splitting, the delimiter, and any normalization such as lowercasing stay
+caller policy. Segments compare by exact string equality: `'Google'` and `'google'` are different tokens, and the empty
+string is a legal one, as produced by splitting on consecutive delimiters. Arrays also stay unambiguous where joining
+would not: `['a_b', 'c']` and `['a', 'b_c']` are different keys, though both would join to `'a_b_c'` on `'_'`.
 
 The empty key `[]` is legal and makes `longestPrefix` answer every query, which suits a default entry:
 
@@ -48,7 +64,9 @@ regions.longestPrefix(['eu', 'west', '1', 'a']) // { segments: ['eu', 'west', '1
 regions.longestPrefix(['ap', 'south', '1']) // { segments: [], value: 'us-east-1' }
 ```
 
-Every operation mutates in place. `set` stores or overwrites a value, `delete` removes a key and prunes the branch it emptied, and reading methods (`has`, `get`, `longestPrefix`) treat an invalid query as a miss while mutating methods throw — an invalid key cannot corrupt anything, but an invalid store should not fail silently.
+Every operation mutates in place. `set` stores or overwrites a value, `delete` removes a key and prunes the branch it
+emptied, and reading methods (`has`, `get`, `longestPrefix`) treat an invalid query as a miss while mutating methods
+throw — an invalid key cannot corrupt anything, but an invalid store should not fail silently.
 
 ## Choose an implementation
 
@@ -58,9 +76,12 @@ Every operation mutates in place. `set` stores or overwrites a value, `delete` r
 | Deep or mostly non-branching keys such as paths and dotted identifiers       | `segmentedTrieCompressed` |
 | Only exact matches are ever needed                                           | A plain `Map<string, V>`  |
 
-`segmentedTrie` keeps one node per segment. `segmentedTrieCompressed` keeps one node per branch point or key end and carries the segments between them as edge labels, so its walks pay one `Map` lookup per edge instead of one per segment, at the cost of split bookkeeping on insert.
+`segmentedTrie` keeps one node per segment. `segmentedTrieCompressed` keeps one node per branch point or key end and
+carries the segments between them as edge labels, so its walks pay one `Map` lookup per edge instead of one per segment,
+at the cost of split bookkeeping on insert.
 
-On the benchmark corpora, that difference leaves far fewer nodes alive. Counting the nodes each layout allocates for the same keys:
+On the benchmark corpora, that difference leaves far fewer nodes alive. Counting the nodes each layout allocates for the
+same keys:
 
 | Corpus                         | Keys    | `segmentedTrie` nodes | `segmentedTrieCompressed` nodes |
 | ------------------------------ | ------- | --------------------- | ------------------------------- |
@@ -69,17 +90,25 @@ On the benchmark corpora, that difference leaves far fewer nodes alive. Counting
 | Underscore slugs, 1–4 segments | 100,000 | 126,343               | 111,987                         |
 | Slash paths, 8–12 segments     | 100,000 | 786,791               | 118,994                         |
 
-Every node owns a `Map`, so node count is the memory story: on deep keys compression holds around 7x fewer. On branchy slug keys the two come within 12%, because most nodes there are key ends, which neither layout can drop.
+Every node owns a `Map`, so node count is the memory story: on deep keys compression holds around 7x fewer. On branchy
+slug keys the two come within 12%, because most nodes there are key ends, which neither layout can drop.
 
-`delete` prunes emptied nodes and merges a single-child run back into its parent's edge, so a trie with a delete history holds the same nodes as one built from the same keys.
+`delete` prunes emptied nodes and merges a single-child run back into its parent's edge, so a trie with a delete history
+holds the same nodes as one built from the same keys.
 
 ## Performance
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using them for a runtime decision.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using
+them for a runtime decision.
 
-The lookup bodies resolve 10,000 queries against a matcher built once outside the timed body, which is the workload the package exists for. The construct rows time a whole build. Each number is the fastest sample of each benchmark, in milliseconds, which is the sample least disturbed by garbage collection. Queries tokenize with one `split` per query in every implementation, so that cost is shared.
+The lookup bodies resolve 10,000 queries against a matcher built once outside the timed body, which is the workload the
+package exists for. The construct rows time a whole build. Each number is the fastest sample of each benchmark, in
+milliseconds, which is the sample least disturbed by garbage collection. Queries tokenize with one `split` per query in
+every implementation, so that cost is shared.
 
-The slug corpus holds keys of 1–4 words; hit queries append one or two action words to a stored key, and miss queries replace a stored key's last word, so they resolve to a shorter stored prefix or nothing. The path corpus holds 8–12-segment keys with long components, the deep shape where the two layouts and the scan separate.
+The slug corpus holds keys of 1–4 words; hit queries append one or two action words to a stored key, and miss queries
+replace a stored key's last word, so they resolve to a shorter stored prefix or nothing. The path corpus holds
+8–12-segment keys with long components, the deep shape where the two layouts and the scan separate.
 
 | Workload, 10,000 queries | `segmentedTrie` | `segmentedTrieCompressed` | Naive Set scan |
 | ------------------------ | --------------- | ------------------------- | -------------- |
@@ -99,21 +128,32 @@ The slug corpus holds keys of 1–4 words; hit queries append one or two action 
 
 Three honest readings:
 
-- **Depth and misses are the trie's ground.** On 8–12-segment queries the scan must re-join a candidate prefix per step, so misses cost it around 23 ms where the tries pay 13–16 ms, and compression helps most on this deep corpus. A miss that diverges early is cheaper for everyone.
-- **Shallow slug lookups are close, and the scan can edge ahead** (3.87 ms against 4.79 ms on segment hits, on this machine). V8 slices, joins, and hashes short strings very fast, while each trie level is a `Map` lookup through a heap pointer. What the trie still buys there is the worst-case bound: its cost grows with the query's own depth, never with the candidate loop, and it allocates no candidate strings.
-- **Exact matches are not this structure's job.** A `Map<string, number>` keyed on the joined string resolves stored keys far faster than longest-prefix traversal, because it hashes one string instead of walking the full segment path. Reach for a trie when prefixes must resolve; reach for a `Map` when they must not.
+- **Depth and misses are the trie's ground.** On 8–12-segment queries the scan must re-join a candidate prefix per step,
+  so misses cost it around 23 ms where the tries pay 13–16 ms, and compression helps most on this deep corpus. A miss
+  that diverges early is cheaper for everyone.
+- **Shallow slug lookups are close, and the scan can edge ahead** (3.87 ms against 4.79 ms on segment hits, on this
+  machine). V8 slices, joins, and hashes short strings very fast, while each trie level is a `Map` lookup through a heap
+  pointer. What the trie still buys there is the worst-case bound: its cost grows with the query's own depth, never with
+  the candidate loop, and it allocates no candidate strings.
+- **Exact matches are not this structure's job.** A `Map<string, number>` keyed on the joined string resolves stored
+  keys far faster than longest-prefix traversal, because it hashes one string instead of walking the full segment path.
+  Reach for a trie when prefixes must resolve; reach for a `Map` when they must not.
 
-Construction costs the tries roughly 15–20x a `Set` of the same keys, because building them splits every key once and allocates a node per level or branch point. For a matcher built once and queried thousands of times, that amortizes immediately; for a structure rebuilt per lookup, prefer the scan.
+Construction costs the tries roughly 15–20x a `Set` of the same keys, because building them splits every key once and
+allocates a node per level or branch point. For a matcher built once and queried thousands of times, that amortizes
+immediately; for a structure rebuilt per lookup, prefer the scan.
 
 Speed varies by machine. Re-run `bun --bun run bench` on the hardware and runtime you deploy to.
 
 ## API
 
-`segmentedTrie<V>(entries?)` and `segmentedTrieCompressed<V>(entries?)` return `SegmentedTrie<V>`. Both accept an optional iterable of `{ segments, value }` entries, stored in iteration order; a repeated key overwrites the earlier value, mirroring `Map`.
+`segmentedTrie<V>(entries?)` and `segmentedTrieCompressed<V>(entries?)` return `SegmentedTrie<V>`. Both accept an
+optional iterable of `{ segments, value }` entries, stored in iteration order; a repeated key overwrites the earlier
+value, mirroring `Map`.
 
 | Member                    | Description                                                                            | Complexity    |
 | ------------------------- | -------------------------------------------------------------------------------------- | ------------- |
-| `kind`                    | `'segment'` or `'compressed'`, the storage layout                                      | O(1)          |
+| `kind`                    | `'uncompressed'` or `'compressed'`, the storage layout                                 | O(1)          |
 | `size`                    | Number of stored keys                                                                  | O(1)          |
 | `has(segments)`           | Whether the exact key is stored                                                        | O(m) expected |
 | `get(segments)`           | The value under the exact key, or `undefined`                                          | O(m) expected |
@@ -123,9 +163,16 @@ Speed varies by machine. Re-run `bun --bun run bench` on the hardware and runtim
 | `keys()`                  | Iterates every stored key, depth-first                                                 | O(k) total    |
 | `entries()`               | Iterates every key-value pair in the order `keys()` documents                          | O(k) total    |
 
-`m` is the number of segments in the key or query, `k` the total number of stored segments. Iteration is depth-first with each node's children in insertion order, so a key always precedes its extensions. The iterators cover the keys present when the call was made: mutating the trie mid-iteration neither extends nor disturbs the walk, and each yielded array is fresh and safe to keep. `longestPrefix` returns a fresh prefix of the query array, so callers may keep or mutate it without touching the trie.
+`m` is the number of segments in the key or query, `k` the total number of stored segments. Iteration is depth-first
+with each node's children in insertion order, so a key always precedes its extensions. The iterators cover the keys
+present when the call was made: mutating the trie mid-iteration neither extends nor disturbs the walk, and each yielded
+array is fresh and safe to keep. `longestPrefix` returns a fresh prefix of the query array, so callers may keep or
+mutate it without touching the trie.
 
-`set` and `delete` throw a `SegmentedTrieInvalidInputError` when the key is not an array of strings, and nothing is stored in that case. `has`, `get`, and `longestPrefix` treat such input as a miss instead, because a bad query cannot corrupt anything. Values are stored as given; a `V` that includes `undefined` cannot be distinguished from a miss by `get`, so prefer a sentinel in that case.
+`set` and `delete` throw a `TrieInvalidInputError` when the key is not an array of strings, and nothing is stored in
+that case. `has`, `get`, and `longestPrefix` treat such input as a miss instead, because a bad query cannot corrupt
+anything. Values are stored as given; a `V` that includes `undefined` cannot be distinguished from a miss by `get`, so
+prefer a sentinel in that case.
 
 ## Save and restore a trie
 
@@ -139,22 +186,30 @@ const catalog = segmentedTrie([
 ])
 
 const serialized = serializeSegmentedTrie(catalog)
-// { schemaVersion: 1, kind: 'segment', entries: [{ segments: ['google'], value: 0 }, ...] }
+// { schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['google'], value: 0 }, ...] }
 
 const restored = deserializeSegmentedTrie(serialized)
-// restored.kind === 'segment'
+// restored.kind === 'uncompressed'
 
 // A factory override deliberately converts the storage layout.
 const asCompressed = deserializeSegmentedTrie(serialized, segmentedTrieCompressed)
 ```
 
-A serialized trie records `schemaVersion: 1`, its layout as `kind`, and its contents as the entry list, in the iteration order `entries()` reports. `deserializeSegmentedTrie` dispatches on `kind`; passing a factory explicitly overrides it.
+A serialized trie records `schemaVersion: 1`, its layout as `kind`, and its contents as the entry list, in the iteration
+order `entries()` reports. `deserializeSegmentedTrie` dispatches on `kind`; passing a factory explicitly overrides it.
 
-The format is an entry list rather than a dump of the node tree, deliberately. Replaying entries rebuilds any layout from the same data — including layouts this package may add — so the wire format never couples to one storage shape or needs a post-restore hydration pass. The cost is that shared prefixes are written out once per key rather than once per branch, which compression in the encoding layer can recover if it ever matters.
+The format is an entry list rather than a dump of the node tree, deliberately. Replaying entries rebuilds any layout
+from the same data — including layouts this package may add — so the wire format never couples to one storage shape or
+needs a post-restore hydration pass. The cost is that shared prefixes are written out once per key rather than once per
+branch, which compression in the encoding layer can recover if it ever matters.
 
-The serialized value is a snapshot: later mutations cannot change it. A round trip preserves `size`, iteration order, every stored value, and every `longestPrefix` answer, and re-serializing a restored trie produces the identical value. The same entries in the same order serialize identically from either layout.
+The serialized value is a snapshot: later mutations cannot change it. A round trip preserves `size`, iteration order,
+every stored value, and every `longestPrefix` answer, and re-serializing a restored trie produces the identical value.
+The same entries in the same order serialize identically from either layout.
 
-The value type is preserved statically as `SerializedSegmentedTrie<V>`. Data decoded from a runtime transport should start as `unknown`; without further evidence, `deserializeSegmentedTrie` returns `SegmentedTrie<unknown>`. Pass a value type guard to validate every decoded value and recover a narrower type:
+The value type is preserved statically as `SerializedSegmentedTrie<V>`. Data decoded from a runtime transport should
+start as `unknown`; without further evidence, `deserializeSegmentedTrie` returns `SegmentedTrie<unknown>`. Pass a value
+type guard to validate every decoded value and recover a narrower type:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
@@ -162,7 +217,10 @@ const restored = deserializeSegmentedTrie(decoded, { isValue: (value): value is 
 // SegmentedTrie<number>
 ```
 
-`deserializeSegmentedTrie` rejects malformed payloads with `SegmentedTrieParseError` and a machine-readable `code`, including `UNSUPPORTED_SCHEMA_VERSION`, `INVALID_SHAPE`, `UNKNOWN_KIND`, `MISSING_ENTRIES`, `INVALID_ENTRY`, `INVALID_SEGMENT`, `INVALID_VALUE`, and `DUPLICATE_KEY`. Keys must be arrays of strings, and no key may repeat, because replaying a repeat would be a silent overwrite.
+`deserializeSegmentedTrie` rejects malformed payloads with `TrieParseError` and a machine-readable `code`, including
+`UNSUPPORTED_SCHEMA_VERSION`, `INVALID_SHAPE`, `UNKNOWN_KIND`, `MISSING_ENTRIES`, `INVALID_ENTRY`, `INVALID_SEGMENT`,
+`INVALID_VALUE`, and `DUPLICATE_KEY`. Keys must be arrays of strings, and no key may repeat, because replaying a repeat
+would be a silent overwrite.
 
 | Function                                        | Description                                            | Complexity |
 | ----------------------------------------------- | ------------------------------------------------------ | ---------- |
@@ -172,15 +230,18 @@ const restored = deserializeSegmentedTrie(decoded, { isValue: (value): value is 
 
 ## Errors
 
-`@knotkit/trie` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SegmentedTrieInvalidInputError` for a caller misusing the live API and `SegmentedTrieParseError` for `deserializeSegmentedTrie` rejecting a malformed payload. Each carries `packageName: '@knotkit/trie'`, a category `_tag`, and a `code` from its exact category union. `SegmentedTrieErrorCode` combines both category unions.
+`@knotkit/trie` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors):
+`TrieInvalidInputError` for a caller misusing the live API and `TrieParseError` for `deserializeSegmentedTrie` rejecting
+a malformed payload. Each carries `packageName: '@knotkit/trie'`, a category `_tag`, and a `code` from its exact
+category union. `TrieErrorCode` combines both category unions.
 
 ```js
-import { SegmentedTrieInvalidInputError, segmentedTrie } from '@knotkit/trie'
+import { TrieInvalidInputError, segmentedTrie } from '@knotkit/trie'
 
 try {
   segmentedTrie().set(42, 1)
 } catch (error) {
-  if (error instanceof SegmentedTrieInvalidInputError) {
+  if (error instanceof TrieInvalidInputError) {
     error.code // 'INVALID_KEY'
   }
 }
@@ -188,7 +249,10 @@ try {
 
 ## How it works
 
-Every stored key names a path from the root, one segment per level, and each node holds its children in a `Map` keyed by the next segment. Shared prefixes are stored once and walked once. `longestPrefix` descends the query as far as the tree allows, remembers the deepest node that holds an entry, and returns that depth's key and value; the first missing segment ends the walk, because no deeper stored key can prefix the query.
+Every stored key names a path from the root, one segment per level, and each node holds its children in a `Map` keyed by
+the next segment. Shared prefixes are stored once and walked once. `longestPrefix` descends the query as far as the tree
+allows, remembers the deepest node that holds an entry, and returns that depth's key and value; the first missing
+segment ends the walk, because no deeper stored key can prefix the query.
 
 ```text
 ['com'] -> 1, ['google'] -> 2, ['google_analytics'] -> 3, ['google_ads'] -> 4
@@ -200,7 +264,9 @@ Every stored key names a path from the root, one segment per level, and each nod
                 └── 'analytics': 3
 ```
 
-The compressed layout applies radix-style path compression to segment runs. A node is created only where keys branch or end, and the segments between are carried by one edge label. Keys always end at nodes: storing a key that would end inside an edge splits the edge around a fresh node.
+The compressed layout applies radix-style path compression to segment runs. A node is created only where keys branch or
+end, and the segments between are carried by one edge label. Keys always end at nodes: storing a key that would end
+inside an edge splits the edge around a fresh node.
 
 ```text
 ['a','b','c'] -> 1, ['a','b','d'] -> 2
@@ -222,18 +288,28 @@ root
         └── 'd': 2
 ```
 
-Walking a query then costs one `Map` lookup per edge rather than one per segment, and the skipped labels are compared with `===` instead of being hashed. That is the same trade a character-keyed radix tree makes, moved up from characters to whole tokens, which is why it pays on deep keys and barely moves on branchy ones.
+Walking a query then costs one `Map` lookup per edge rather than one per segment, and the skipped labels are compared
+with `===` instead of being hashed. That is the same trade a character-keyed radix tree makes, moved up from characters
+to whole tokens, which is why it pays on deep keys and barely moves on branchy ones.
 
 ## Deferred work
 
-- **A prefix-presence query** ("does any stored key extend this prefix?"). Cheap to add to either layout, and distinct from `has`, which is exact. Trigger: a second caller that needs it — autocomplete-style consumers are the likely shape.
-- **A cache-friendlier children layout** (sorted parallel arrays, or a double-array). Prototypes of both ran slower than `Map` children on these corpora, because string hashing in V8 is fast and fan-out is modest; the win, if any, is in memory density. Trigger: a memory-bound deployment where node count, not walk speed, is the limit.
-- **Fuzzy or bounded-edit-distance matching.** Character-level concern, orthogonal to segment keys, and available in dedicated search packages. Trigger: a caller needing typo-tolerant slug resolution, which would justify its own package rather than a `kind` here.
+- **A prefix-presence query** ("does any stored key extend this prefix?"). Cheap to add to either layout, and distinct
+  from `has`, which is exact. Trigger: a second caller that needs it — autocomplete-style consumers are the likely
+  shape.
+- **A cache-friendlier children layout** (sorted parallel arrays, or a double-array). Prototypes of both ran slower than
+  `Map` children on these corpora, because string hashing in V8 is fast and fan-out is modest; the win, if any, is in
+  memory density. Trigger: a memory-bound deployment where node count, not walk speed, is the limit.
+- **Fuzzy or bounded-edit-distance matching.** Character-level concern, orthogonal to segment keys, and available in
+  dedicated search packages. Trigger: a caller needing typo-tolerant slug resolution, which would justify its own
+  package rather than a `kind` here.
 
 ## References
 
-- [Radix tree](https://en.wikipedia.org/wiki/Radix_tree), the path-compression technique and its node-splitting invariants.
-- [PATRICIA — A Machine Method for Processing Text](https://dl.acm.org/doi/10.1145/321439.321447), Morrison's 1968 paper that introduced compressed tries.
+- [Radix tree](https://en.wikipedia.org/wiki/Radix_tree), the path-compression technique and its node-splitting
+  invariants.
+- [PATRICIA — A Machine Method for Processing Text](https://dl.acm.org/doi/10.1145/321439.321447), Morrison's 1968 paper
+  that introduced compressed tries.
 
 ## License
 

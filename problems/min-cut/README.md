@@ -1,14 +1,20 @@
 # ✂️ `@knotkit/problem-min-cut`
 
-Global minimum cut for connected, undirected, unweighted multigraphs, implemented with classic Karger and recursive Karger–Stein over injected `@knotkit/disjoint-set` layouts.
+Global minimum cut for connected, undirected, unweighted multigraphs, implemented with classic Karger and recursive
+Karger–Stein over injected `@knotkit/disjoint-set` layouts.
 
-This package is **private, never published, and never built**. It exists to exercise published Knotkit structures inside a real randomized graph workload.
+This package is **private, never published, and never built**. It exists to exercise published Knotkit structures inside
+a real randomized graph workload.
 
 ## Provenance
 
-The 40 input/output pairs in [`fixtures/`](./fixtures) come from [`jkomyno/algorithms-hw3` at commit `80d1368`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606). The inputs use that repository's 1-based symmetric adjacency-list format, and the outputs record the expected cut sizes. Their original MIT notice is preserved in [`fixtures/LICENSE.algorithms-hw3`](./fixtures/LICENSE.algorithms-hw3).
+The 40 input/output pairs in [`fixtures/`](./fixtures) come from
+[`jkomyno/algorithms-hw3` at commit `80d1368`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606).
+The inputs use that repository's 1-based symmetric adjacency-list format, and the outputs record the expected cut sizes.
+Their original MIT notice is preserved in [`fixtures/LICENSE.algorithms-hw3`](./fixtures/LICENSE.algorithms-hw3).
 
-The port deliberately keeps graph construction local to this problem. No second package needs an unweighted multigraph contract yet, so promoting one would make a shared abstraction precede its use cases.
+The port deliberately keeps graph construction local to this problem. No second package needs an unweighted multigraph
+contract yet, so promoting one would make a shared abstraction precede its use cases.
 
 ## Usage
 
@@ -32,7 +38,10 @@ result.partitions // vertex 0 is always in the first side
 result.discoveryTrial // 1-based trial that first found this cut size
 ```
 
-`parseGraph(text)` reads the upstream adjacency-list format. `graphFromEdges(vertexCount, edges)` constructs the same immutable graph shape from 0-based pairs. Both retain parallel edges as separate typed-array entries; both reject self-loops and out-of-range labels. Solvers additionally reject graphs with fewer than two vertices or more than one connected component.
+`parseGraph(text)` reads the upstream adjacency-list format. `graphFromEdges(vertexCount, edges)` constructs the same
+immutable graph shape from 0-based pairs. Both retain parallel edges as separate typed-array entries; both reject
+self-loops and out-of-range labels. Solvers additionally reject graphs with fewer than two vertices or more than one
+connected component.
 
 ## Algorithms and budgets
 
@@ -41,15 +50,23 @@ result.discoveryTrial // 1-based trial that first found this cut size
 | Karger       | Contract uniformly sampled surviving edges until two components remain           | `2 / (n(n - 1))`                          |
 | Karger–Stein | Branch twice at `ceil(1 + n / sqrt(2))`; enumerate all cuts at six supervertices | `1 / (2Hₙ - 2)`                           |
 
-The contraction walks a static edge list. A sampled edge already internal to one component is rejected; every surviving parallel edge therefore retains an equal chance of selection. Materialized recursive graphs keep the original vertices belonging to each supervertex, which is how a final cut becomes a partition rather than only a number.
+The contraction walks a static edge list. A sampled edge already internal to one component is rejected; every surviving
+parallel edge therefore retains an equal chance of selection. Materialized recursive graphs keep the original vertices
+belonging to each supervertex, which is how a final cut becomes a partition rather than only a number.
 
-`estimateKargerTrials(n, targetFailureProbability)` and `estimateKargerSteinTrials(n, targetFailureProbability)` turn those single-run lower bounds into an independent-trial count. They do not run a solver and neither solver calls them implicitly. This separation keeps cost visible at every call site.
+`estimateKargerTrials(n, targetFailureProbability)` and `estimateKargerSteinTrials(n, targetFailureProbability)` turn
+those single-run lower bounds into an independent-trial count. They do not run a solver and neither solver calls them
+implicitly. This separation keeps cost visible at every call site.
 
-The recursive threshold and structure follow Karger and Stein's [original paper](https://www.columbia.edu/~cs2035/courses/ieor6614.S09/Contraction.pdf). The Karger–Stein estimator uses the later [`1 / (2Hₙ - 2)` analysis](https://arxiv.org/abs/2010.15770), rather than the unrelated helper formula in the 2020 source repository.
+The recursive threshold and structure follow Karger and Stein's
+[original paper](https://www.columbia.edu/~cs2035/courses/ieor6614.S09/Contraction.pdf). The Karger–Stein estimator uses
+the later [`1 / (2Hₙ - 2)` analysis](https://arxiv.org/abs/2010.15770), rather than the unrelated helper formula in the
+2020 source repository.
 
 ## Injected layouts
 
-Both solvers default to `indexedDisjointSetFactory`. Pass `objectDisjointSetFactory`, `soaDisjointSetFactory`, or an entry from `DISJOINT_SET_PRESETS` to compare the same contraction sequence over another storage layout.
+Both solvers default to `indexedDisjointSetFactory`. Pass `objectDisjointSetFactory`, `soaDisjointSetFactory`, or an
+entry from `DISJOINT_SET_PRESETS` to compare the same contraction sequence over another storage layout.
 
 ```ts
 import { DISJOINT_SET_PRESETS, karger } from '@knotkit/problem-min-cut'
@@ -57,7 +74,7 @@ import { DISJOINT_SET_PRESETS, karger } from '@knotkit/problem-min-cut'
 const result = karger(graph, {
   trials: 100,
   random: splitmix32(42),
-  disjointSet: DISJOINT_SET_PRESETS.soa,
+  disjointSet: DISJOINT_SET_PRESETS['struct-of-arrays'],
 })
 ```
 
@@ -71,17 +88,26 @@ bun --bun run --filter @knotkit/problem-min-cut test:integration
 bun --bun run --filter @knotkit/problem-min-cut bench
 ```
 
-The unit suite checks parsing, error codes, deterministic replay, partition validity, metadata, immutability, trial estimation, and every injected layout. Generated connected multigraphs are compared with an independent brute-force partition oracle.
+The unit suite checks parsing, error codes, deterministic replay, partition validity, metadata, immutability, trial
+estimation, and every injected layout. Generated connected multigraphs are compared with an independent brute-force
+partition oracle.
 
-The integration suite pins all 40 input/output pairs, representative SHA-256 hashes and graph shapes, then checks every recorded cut with one Karger–Stein trial using seed `fixture.index`. The budget is deliberately fixed rather than timeout-driven. On the benchmark machine, the complete seeded sweep takes about 92 seconds.
+The integration suite pins all 40 input/output pairs, representative SHA-256 hashes and graph shapes, then checks every
+recorded cut with one Karger–Stein trial using seed `fixture.index`. The budget is deliberately fixed rather than
+timeout-driven. On the benchmark machine, the complete seeded sweep takes about 92 seconds.
 
 ## Benchmarks
 
-The benchmark parses `input_random_20_75.txt` once before timing. Every body receives the same graph, seed `20`, and one-trial budget. Counts are fixed at five measured iterations plus one warmup for the algorithm comparison, and 50 plus five for the classic layout comparison.
+The benchmark parses `input_random_20_75.txt` once before timing. Every body receives the same graph, seed `20`, and
+one-trial budget. Counts are fixed at five measured iterations plus one warmup for the algorithm comparison, and 50 plus
+five for the classic layout comparison.
 
-The Karger and Karger–Stein rows measure **one run each, not equal-confidence solutions**. Their success probabilities differ, so the timing ratio is a cost comparison between algorithmic units rather than a recommendation about how long each solver should run for a target failure probability.
+The Karger and Karger–Stein rows measure **one run each, not equal-confidence solutions**. Their success probabilities
+differ, so the timing ratio is a cost comparison between algorithmic units rather than a recommendation about how long
+each solver should run for a target failure probability.
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-min-cut bench` on the target hardware before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-min-cut bench` on the target hardware
+before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better.
 
 ### Per-run algorithm cost
 
@@ -90,17 +116,22 @@ These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-mi
 | Classic Karger, one full contraction |      0.22 |
 | Karger–Stein, one recursive run      |    343.94 |
 
-The recursive run costs about 1,567 times as much here. That ratio is intentionally **not** an equal-confidence comparison: classic Karger's single-run success lower bound at `n = 75` is much smaller, and callers must use different trial counts to target the same failure probability.
+The recursive run costs about 1,567 times as much here. That ratio is intentionally **not** an equal-confidence
+comparison: classic Karger's single-run success lower bound at `n = 75` is much smaller, and callers must use different
+trial counts to target the same failure probability.
 
 ### Classic contraction by disjoint-set layout
 
-| Layout    | Mean (ms) |
-| --------- | --------: |
-| `indexed` | **0.078** |
-| `object`  |     0.160 |
-| `soa`     |     0.145 |
+| Layout             | Mean (ms) |
+| ------------------ | --------: |
+| `indexed`          | **0.078** |
+| `object`           |     0.160 |
+| `struct-of-arrays` |     0.145 |
 
-On this graph, the dense indexed layout is about 1.9 times faster than `soa` and 2.1 times faster than `object`. Vertices already are dense integers, so `indexed` avoids the generic layouts' element registry and map lookup. This is one machine, seed, graph shape, and bounded run; it is evidence about this workload, not a universal layout ranking.
+On this graph, the dense indexed layout is about 1.9 times faster than `struct-of-arrays` and 2.1 times faster than
+`object`. Vertices already are dense integers, so `indexed` avoids the generic layouts' element registry and map lookup.
+This is one machine, seed, graph shape, and bounded run; it is evidence about this workload, not a universal layout
+ranking.
 
 ## Layout
 

@@ -1,10 +1,20 @@
 # `@knotkit/heap`
 
-`@knotkit/heap` provides binary and k-ary heaps, min and max, plus indexed priority queues built on the same kernels — all ordered by caller-supplied comparators (`Order`), all created by factory functions that return documented interfaces with their state held in closures.
+[![npm version](https://img.shields.io/npm/v/@knotkit/heap?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/heap)
+[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/heap?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fheap)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fheap&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fheap)
 
-That shape — "extreme element first, under my ordering" — sits under schedulers, Dijkstra-style algorithms, event loops, top-k selection, and any workload where you repeatedly take the best remaining item. Construct from an iterable in O(n) with Floyd's bottom-up heapify, then `push` and `pop` in logarithmic time. The priority queues add a value-to-index overlay, so `updateKey`, `keyOf`, and `has` are O(1) average lookups instead of searches.
+`@knotkit/heap` provides binary and k-ary heaps, min and max, plus indexed priority queues built on the same kernels —
+all ordered by caller-supplied comparators (`Order`), all created by factory functions that return documented interfaces
+with their state held in closures.
 
-Every structure serializes to a faithful raw-layout snapshot and restores exactly — you re-supply the comparator on the way back in.
+That shape — "extreme element first, under my ordering" — sits under schedulers, Dijkstra-style algorithms, event loops,
+top-k selection, and any workload where you repeatedly take the best remaining item. Construct from an iterable in O(n)
+with Floyd's bottom-up heapify, then `push` and `pop` in logarithmic time. The priority queues add a value-to-index
+overlay, so `updateKey`, `keyOf`, and `has` are O(1) average lookups instead of searches.
+
+Every structure serializes to a faithful raw-layout snapshot and restores exactly — you re-supply the comparator on the
+way back in.
 
 ## Install
 
@@ -23,10 +33,11 @@ const heap = minBinaryHeap(numberOrder, [30, 1, 50, 20])
 
 heap.peek() // 1
 ;[heap.pop(), heap.pop(), heap.pop(), heap.pop()] // [1, 20, 30, 50]
-heap.isEmpty() // true
+heap.size // 0
 ```
 
-`maxBinaryHeap` mirrors it: the largest element drains first. K-ary heaps trade tree height for branching — up to `k` children per node, so sifts traverse fewer levels but scan more children per level:
+`maxBinaryHeap` mirrors it: the largest element drains first. K-ary heaps trade tree height for branching — up to `k`
+children per node, so sifts traverse fewer levels but scan more children per level:
 
 ```ts
 import { maxKHeap, minKHeap } from '@knotkit/heap'
@@ -36,7 +47,8 @@ k4.arity // 4
 k4.kind // 'k-min'
 ```
 
-An indexed priority queue tracks values by `SameValueZero` identity and orders them by key, so a key can change in place without removing and re-inserting:
+An indexed priority queue tracks values by `SameValueZero` identity and orders them by key, so a key can change in place
+without removing and re-inserting:
 
 ```ts
 import { maxPriorityQueue, numberOrder } from '@knotkit/heap'
@@ -70,18 +82,19 @@ const tasks = minBinaryHeap(byPriority)
 
 ### Factories
 
-| Factory                                    | Returns                     | `kind`            |
-| ------------------------------------------ | --------------------------- | ----------------- |
-| `minBinaryHeap(order, items?)`             | `BinaryHeap<A>`             | `'binary-min'`    |
-| `maxBinaryHeap(order, items?)`             | `BinaryHeap<A>`             | `'binary-max'`    |
-| `minKHeap(k, order, items?)`               | `KHeap<A>`                  | `'k-min'`         |
-| `maxKHeap(k, order, items?)`               | `KHeap<A>`                  | `'k-max'`         |
-| `minPriorityQueue(keyOrder, entries?)`     | `BinaryPriorityQueue<K, V>` | `'pq-binary-min'` |
-| `maxPriorityQueue(keyOrder, entries?)`     | `BinaryPriorityQueue<K, V>` | `'pq-binary-max'` |
-| `minKPriorityQueue(k, keyOrder, entries?)` | `KPriorityQueue<K, V>`      | `'pq-k-min'`      |
-| `maxKPriorityQueue(k, keyOrder, entries?)` | `KPriorityQueue<K, V>`      | `'pq-k-max'`      |
+| Factory                                    | Returns                     | `kind`                        |
+| ------------------------------------------ | --------------------------- | ----------------------------- |
+| `minBinaryHeap(order, items?)`             | `BinaryHeap<A>`             | `'binary-min'`                |
+| `maxBinaryHeap(order, items?)`             | `BinaryHeap<A>`             | `'binary-max'`                |
+| `minKHeap(k, order, items?)`               | `KHeap<A>`                  | `'k-min'`                     |
+| `maxKHeap(k, order, items?)`               | `KHeap<A>`                  | `'k-max'`                     |
+| `minPriorityQueue(keyOrder, entries?)`     | `BinaryPriorityQueue<K, V>` | `'binary-priority-queue-min'` |
+| `maxPriorityQueue(keyOrder, entries?)`     | `BinaryPriorityQueue<K, V>` | `'binary-priority-queue-max'` |
+| `minKPriorityQueue(k, keyOrder, entries?)` | `KPriorityQueue<K, V>`      | `'k-priority-queue-min'`      |
+| `maxKPriorityQueue(k, keyOrder, entries?)` | `KPriorityQueue<K, V>`      | `'k-priority-queue-max'`      |
 
-`Heap<A>` and `PriorityQueue<K, V>` are union aliases over the layouts. Initial `items` and `entries` are any iterables; they are copied, and a heap is heapified over the copy in O(n) rather than inserted one element at a time.
+`Heap<A>` and `PriorityQueue<K, V>` are union aliases over the layouts. Initial `items` and `entries` are any iterables;
+they are copied, and a heap is heapified over the copy in O(n) rather than inserted one element at a time.
 
 ### Heap members
 
@@ -90,12 +103,13 @@ const tasks = minBinaryHeap(byPriority)
 | `kind`        | Layout and direction discriminant       | O(1)     | O(1)         |
 | `arity`       | Children per node (k-ary only)          | —        | O(1)         |
 | `size`        | Number of elements                      | O(1)     | O(1)         |
-| `isEmpty()`   | Whether the heap is empty               | O(1)     | O(1)         |
 | `peek()`      | Extreme element, not removed            | O(1)     | O(1)         |
 | `pop()`       | Removes and returns the extreme element | O(log n) | O(k log_k n) |
 | `push(value)` | Inserts an element                      | O(log n) | O(log_k n)   |
 
-`peek` and `pop` throw on an empty heap (`EMPTY`) rather than returning `undefined`, because element types may legitimately include `undefined`. Duplicate elements are allowed; elements that compare equal have unspecified relative extraction order.
+`peek` and `pop` throw on an empty heap (`EMPTY`) rather than returning `undefined`, because element types may
+legitimately include `undefined`. Duplicate elements are allowed; elements that compare equal have unspecified relative
+extraction order.
 
 ### Priority-queue members
 
@@ -110,7 +124,11 @@ Everything above plus the indexed surface, where `n` is the entry count:
 | `keyOf(value)`          | The key currently stored for `value`                      | O(1) average | O(1) average |
 | `has(value)`            | Whether `value` is resident                               | O(1) average | O(1) average |
 
-Values are unique by `SameValueZero` — the equality `Map` uses — so objects match by reference, `NaN` matches itself, and `0` matches `-0`. Pushing a value that is already resident throws `DUPLICATE_VALUE`; a value becomes pushable again once popped. Duplicate **keys** are fine. `updateKey` compares the old and new key once: a better key sifts up, a worse one sifts down, and a comparator-equal key replaces the stored key in O(1) with no movement. `keyOf` and `updateKey` throw `VALUE_NOT_FOUND` for an absent value.
+Values are unique by `SameValueZero` — the equality `Map` uses — so objects match by reference, `NaN` matches itself,
+and `0` matches `-0`. Pushing a value that is already resident throws `DUPLICATE_VALUE`; a value becomes pushable again
+once popped. Duplicate **keys** are fine. `updateKey` compares the old and new key once: a better key sifts up, a worse
+one sifts down, and a comparator-equal key replaces the stored key in O(1) with no movement. `keyOf` and `updateKey`
+throw `VALUE_NOT_FOUND` for an absent value.
 
 ### Orders
 
@@ -123,11 +141,17 @@ Values are unique by `SameValueZero` — the equality `Map` uses — so objects 
 | `numberOrder`             | Total order on `number`; see the NaN rule below             |
 | `stringOrder`             | Lexicographic by UTF-16 code unit                           |
 
-`numberOrder` is **total**: `NaN` compares greater than every other number and equal only to itself, and `0` equals `-0`. The full chain reads `-Infinity < -0 = 0 < 1 < Infinity < NaN`, so `NaN` drains last from a min heap and first from a max heap. The language's `<`/`>` cannot give you this — they leave `NaN` incomparable, which makes any comparator built naively on them non-transitive and able to strand smaller elements behind a `NaN`.
+`numberOrder` is **total**: `NaN` compares greater than every other number and equal only to itself, and `0` equals
+`-0`. The full chain reads `-Infinity < -0 = 0 < 1 < Infinity < NaN`, so `NaN` drains last from a min heap and first
+from a max heap. The language's `<`/`>` cannot give you this — they leave `NaN` incomparable, which makes any comparator
+built naively on them non-transitive and able to strand smaller elements behind a `NaN`.
 
-Any negative result orders `self` before `that`; any positive result orders it after `that`. Conventional comparators such as `(a, b) => a - b` work directly.
+Any negative result orders `self` before `that`; any positive result orders it after `that`. Conventional comparators
+such as `(a, b) => a - b` work directly.
 
-**Custom-order obligations.** An `Order` you supply must be total, deterministic, pure, and non-throwing, and elements must not mutate order-relevant fields while resident in the structure. Violating either can leave the structure permanently inconsistent with no error signal — the heaps have no way to detect a comparator that changed its mind.
+**Custom-order obligations.** An `Order` you supply must be total, deterministic, pure, and non-throwing, and elements
+must not mutate order-relevant fields while resident in the structure. Violating either can leave the structure
+permanently inconsistent with no error signal — the heaps have no way to detect a comparator that changed its mind.
 
 ## Save and restore
 
@@ -142,11 +166,25 @@ const restored = deserializeHeap(payload, numberOrder)
 restored.kind // 'binary-max' — the direction lives in the payload, not the order
 ```
 
-Serialization is **comparator-blind by contract**: functions do not serialize, so a payload carries `schemaVersion: 1`, the layout `kind`, `arity` for k-ary kinds, and the internal node or entry array in exact internal order. Restore re-supplies the **base order used at construction**. A max-kind payload restored with the plain order still extracts maximum-first. Round-trip fidelity holds when the re-supplied order is semantically equivalent to the original; a _different_ order that happens to satisfy the payload's heap invariant is accepted, and the restored structure then follows the order actually supplied. Comparator identity is the caller's responsibility in their envelope — this package cannot verify it.
+Serialization is **comparator-blind by contract**: functions do not serialize, so a payload carries `schemaVersion: 1`,
+the layout `kind`, `arity` for k-ary kinds, and the internal node or entry array in exact internal order. Restore
+re-supplies the **base order used at construction**. A max-kind payload restored with the plain order still extracts
+maximum-first. Round-trip fidelity holds when the re-supplied order is semantically equivalent to the original; a
+_different_ order that happens to satisfy the payload's heap invariant is accepted, and the restored structure then
+follows the order actually supplied. Comparator identity is the caller's responsibility in their envelope — this package
+cannot verify it.
 
-`deserializeHeap` and `deserializePriorityQueue` are separate functions, not overloads, because their comparators mean different things: an `Order<A>` over elements versus an `Order<K>` over keys. Both validate everything before adopting anything: object shape, the `kind` string (a priority-queue kind handed to `deserializeHeap` is `UNKNOWN_KIND`, and vice versa), arity safety, per-entry `[key, value]` pair shape, element/key/value guards when supplied, duplicate values, and the full heap invariant under the direction-adjusted supplied order. A corrupted payload cannot be silently reinterpreted — and the internal array is restored exactly, never reheapified, so a restored structure drains in the same sequence as the original.
+`deserializeHeap` and `deserializePriorityQueue` are separate functions, not overloads, because their comparators mean
+different things: an `Order<A>` over elements versus an `Order<K>` over keys. Both validate everything before adopting
+anything: object shape, the `kind` string (a priority-queue kind handed to `deserializeHeap` is `UNKNOWN_KIND`, and vice
+versa), arity safety, per-entry `[key, value]` pair shape, element/key/value guards when supplied, duplicate values, and
+the full heap invariant under the direction-adjusted supplied order. A corrupted payload cannot be silently
+reinterpreted — and the internal array is restored exactly, never reheapified, so a restored structure drains in the
+same sequence as the original.
 
-Data decoded from a runtime transport should start as `unknown`. A typed `SerializedHeap<A>` can be restored with its `Order<A>` directly; unknown data requires element guards before a narrower heap can be returned. The same rule applies to priority-queue keys and values:
+Data decoded from a runtime transport should start as `unknown`. A typed `SerializedHeap<A>` can be restored with its
+`Order<A>` directly; unknown data requires element guards before a narrower heap can be returned. The same rule applies
+to priority-queue keys and values:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
@@ -155,11 +193,16 @@ const restored = deserializeHeap(decoded, numberOrder, {
 })
 ```
 
-The serialized value is an intermediate representation, not a wire format. It survives `JSON.stringify`/`JSON.parse` when the elements themselves do; be aware of JSON's own mangling — `NaN` becomes `null`, `-0` becomes `0`, object identity is lost (two distinct objects serialize identically), and `bigint` throws. Transport beyond that is the caller's decision.
+The serialized value is an intermediate representation, not a wire format. It survives `JSON.stringify`/`JSON.parse`
+when the elements themselves do; be aware of JSON's own mangling — `NaN` becomes `null`, `-0` becomes `0`, object
+identity is lost (two distinct objects serialize identically), and `bigint` throws. Transport beyond that is the
+caller's decision.
 
 ## Errors
 
-Two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `HeapInvalidInputError` for misusing a live structure and `HeapParseError` for a rejected payload. Each carries `packageName: '@knotkit/heap'`, a category `_tag`, and a `code` from its exact category union. `HeapErrorCode` combines both category unions.
+Two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `HeapInvalidInputError`
+for misusing a live structure and `HeapParseError` for a rejected payload. Each carries `packageName: '@knotkit/heap'`,
+a category `_tag`, and a `code` from its exact category union. `HeapErrorCode` combines both category unions.
 
 ```ts
 import { HeapInvalidInputError, minBinaryHeap, numberOrder } from '@knotkit/heap'
@@ -193,19 +236,50 @@ try {
 
 ## How it works
 
-Every structure stores its nodes in one flat array. For a binary layout the children of node `i` live at `2i + 1` and `2i + 2`; for a k-ary layout the j-th child lives at `k·i + j + 1`, and the parent of node `i` at `Math.floor((i − 1) / k)`. Construction from an iterable copies it and runs Floyd's bottom-up heapify — sift down every non-leaf from the last to the root — which is O(n) total because the shallow subtrees outnumber the deep ones.
+Every structure stores its nodes in one flat array. For a binary layout the children of node `i` live at `2i + 1` and
+`2i + 2`; for a k-ary layout the j-th child lives at `k·i + j + 1`, and the parent of node `i` at
+`Math.floor((i − 1) / k)`. Construction from an iterable copies it and runs Floyd's bottom-up heapify — sift down every
+non-leaf from the last to the root — which is O(n) total because the shallow subtrees outnumber the deep ones.
 
-Both sift directions use the **hole technique**. To sift a value up, the value is read once and held aside; each level that would swap moves the parent down with a single array write, and one final write settles the value. Swap-based movement costs three writes per level; the hole costs one per level plus the final write. Sift-down mirrors it: the winning child is promoted into the vacated slot with one write per level. For the priority queues, whose overlay must observe every move, each write also refreshes one `Map` entry — so the hole technique halves the overlay traffic a swap-based implementation pays.
+Both sift directions use the **hole technique**. To sift a value up, the value is read once and held aside; each level
+that would swap moves the parent down with a single array write, and one final write settles the value. Swap-based
+movement costs three writes per level; the hole costs one per level plus the final write. Sift-down mirrors it: the
+winning child is promoted into the vacated slot with one write per level. For the priority queues, whose overlay must
+observe every move, each write also refreshes one `Map` entry — so the hole technique halves the overlay traffic a
+swap-based implementation pays.
 
-Each factory derives a direction once — min kinds fire on a positive `order`/`keyOrder` result, max kinds on a negative result — and every sift comparison calls `order`/`keyOrder` directly against that fixed direction, inlined in the kernel's loop body; no hot-path comparison pays a `reverseOrder` wrapper call, and none pays a `shouldSwap` predicate wrapper either. An earlier version routed every comparison through such a wrapper (kept deliberately, on the theory that `heap-js`'s reference pays an equal per-instance comparator cost); once measured directly against `heap-js` the wrapper's extra JS call turned out to be a real, non-negligible cost on top of that — roughly 10–15% of a construct-and-drain workload's wall-clock — so it was inlined away. The sift kernels themselves are specialized per shape (binary and k-ary, plain and indexed) with the index arithmetic written lexically in each kernel; an earlier single generic kernel parameterized by a driver object measured 3–4× slower against a class-based reference because the per-instance driver closures made the shared kernel's call sites megamorphic — the same monomorphic-vs-megamorphic gap that still applies against `heap-js`'s prototype-method dispatch, this package's current bench reference below.
+Each factory derives a direction once — min kinds fire on a positive `order`/`keyOrder` result, max kinds on a negative
+result — and every sift comparison calls `order`/`keyOrder` directly against that fixed direction, inlined in the
+kernel's loop body; no hot-path comparison pays a `reverseOrder` wrapper call, and none pays a `shouldSwap` predicate
+wrapper either. An earlier version routed every comparison through such a wrapper (kept deliberately, on the theory that
+`heap-js`'s reference pays an equal per-instance comparator cost); once measured directly against `heap-js` the
+wrapper's extra JS call turned out to be a real, non-negligible cost on top of that — roughly 10–15% of a
+construct-and-drain workload's wall-clock — so it was inlined away. The sift kernels themselves are specialized per
+shape (binary and k-ary, plain and indexed) with the index arithmetic written lexically in each kernel; an earlier
+single generic kernel parameterized by a driver object measured 3–4× slower against a class-based reference because the
+per-instance driver closures made the shared kernel's call sites megamorphic — the same monomorphic-vs-megamorphic gap
+that still applies against `heap-js`'s prototype-method dispatch, this package's current bench reference below.
 
-Priority queues store `{ key, value }` entries in the same array layout, compared by key, plus a `Set<V>` for membership and a lazily-created `Map<V, number>` overlay from value to live index for `keyOf` and `updateKey`. Bulk construction — initial entries and deserialization alike — checks values with the set and Floyd-heapifies without an index map. The first indexed lookup builds the map in O(n); afterwards, indexed operations retain O(1)-average lookups and updates. A construct-and-drain workload never activates the map, so popping does not perform positional `Map.set` writes.
+Priority queues store `{ key, value }` entries in the same array layout, compared by key, plus a `Set<V>` for membership
+and a lazily-created `Map<V, number>` overlay from value to live index for `keyOf` and `updateKey`. Bulk construction —
+initial entries and deserialization alike — checks values with the set and Floyd-heapifies without an index map. The
+first indexed lookup builds the map in O(n); afterwards, indexed operations retain O(1)-average lookups and updates. A
+construct-and-drain workload never activates the map, so popping does not perform positional `Map.set` writes.
 
 ## Performance
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/heap bench` on the target hardware before using them for a runtime decision, with seeded `splitmix32` data. Timed bodies build their structure from scratch unless noted, so push/drain rows include per-call dispatch on fresh instances. Milliseconds per operation set; speed varies by machine.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/heap bench` on the target hardware before using
+them for a runtime decision, with seeded `splitmix32` data. Timed bodies build their structure from scratch unless
+noted, so push/drain rows include per-call dispatch on fresh instances. Milliseconds per operation set; speed varies by
+machine.
 
-The reference column is the [`heap-js`](https://www.npmjs.com/package/heap-js) npm package (v2.7.1), installed as a devDependency, used as a real external baseline — a `Heap` built with a min comparator for the plain-heap rows, and a `Heap` over `{ key, value }` entries compared by key for the priority-queue rows. `heap-js` has no k-ary heap and no indexed decrease-key, so the k=4 rows have no `heap-js` counterpart, and the PQ update row uses `remove` + `push` as the honest baseline for a generic heap library without a value-to-index overlay. The sort baseline is `[...data].toSorted((a, b) => a - b)` plus an index walk — the "just sort it" answer that wins when you only ever need everything in order once.
+The reference column is the [`heap-js`](https://www.npmjs.com/package/heap-js) npm package (v2.7.1), installed as a
+devDependency, used as a real external baseline — a `Heap` built with a min comparator for the plain-heap rows, and a
+`Heap` over `{ key, value }` entries compared by key for the priority-queue rows. `heap-js` has no k-ary heap and no
+indexed decrease-key, so the k=4 rows have no `heap-js` counterpart, and the PQ update row uses `remove` + `push` as the
+honest baseline for a generic heap library without a value-to-index overlay. The sort baseline is
+`[...data].toSorted((a, b) => a - b)` plus an index walk — the "just sort it" answer that wins when you only ever need
+everything in order once.
 
 | Workload, N = 10,000                           | Closure kernels | heap-js reference | Sort baseline |
 | ---------------------------------------------- | --------------- | ----------------- | ------------- |
@@ -218,7 +292,16 @@ The reference column is the [`heap-js`](https://www.npmjs.com/package/heap-js) n
 | PQ updateKey sweep (build + N updates), binary | 1.670           | 3,521.80          | —             |
 | PQ updateKey sweep (build + N updates), k=4    | 1.626           | —                 | —             |
 
-Reading the table honestly: `heap-js` still wins on these construction and construct-and-drain rows on some variants, while this package is much faster than sort on both heap rows by a wide margin. Inlining the comparator (above) narrowed the plain-heap construct-and-drain gap. Lazy indexing avoids positional map writes on construct-and-drain rows that do not query by value. The PQ updateKey sweep remains the key indexed-operation result: `heap-js` has no indexed decrease-key, so its baseline does an O(n) `remove` scan per update, while this package activates its index once and then performs O(log n) updates. Plain-binary push/drain rows built on fresh instances still trail `heap-js` somewhat — that residual gap is per-call dispatch (each fresh factory result mints new function identities, so a shared call site goes megamorphic), not algorithmic work: the single-instance group above isolates it, and on those stable call sites the closure heap sits within roughly a similar constant factor of `heap-js` while the factory-over-class architecture — this repository's convention — stays intact.
+Reading the table honestly: `heap-js` still wins on these construction and construct-and-drain rows on some variants,
+while this package is much faster than sort on both heap rows by a wide margin. Inlining the comparator (above) narrowed
+the plain-heap construct-and-drain gap. Lazy indexing avoids positional map writes on construct-and-drain rows that do
+not query by value. The PQ updateKey sweep remains the key indexed-operation result: `heap-js` has no indexed
+decrease-key, so its baseline does an O(n) `remove` scan per update, while this package activates its index once and
+then performs O(log n) updates. Plain-binary push/drain rows built on fresh instances still trail `heap-js` somewhat —
+that residual gap is per-call dispatch (each fresh factory result mints new function identities, so a shared call site
+goes megamorphic), not algorithmic work: the single-instance group above isolates it, and on those stable call sites the
+closure heap sits within roughly a similar constant factor of `heap-js` while the factory-over-class architecture — this
+repository's convention — stays intact.
 
 ## Deferred work
 

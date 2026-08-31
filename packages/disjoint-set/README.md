@@ -1,10 +1,20 @@
 # `@knotkit/disjoint-set`
 
-`@knotkit/disjoint-set` tracks which elements belong to the same set while connections arrive one at a time. Merging two sets and asking whether two elements are connected both run in near constant time.
+[![npm version](https://img.shields.io/npm/v/@knotkit/disjoint-set?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/disjoint-set)
+[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/disjoint-set?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fdisjoint-set)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fdisjoint-set&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fdisjoint-set)
 
-The structure is also known as union-find. It sits under Kruskal's minimum spanning tree, cycle detection in undirected graphs, connected components, percolation models, image segmentation, and any equivalence relation that only ever grows by merging.
+`@knotkit/disjoint-set` tracks which elements belong to the same set while connections arrive one at a time. Merging two
+sets and asking whether two elements are connected both run in near constant time.
 
-The package ships three implementations of the same contract. `indexedDisjointSet` is the numeric-first path for a dense `0..size - 1` range and stores only parent pointers and ranks in typed arrays. For arbitrary values, `objectDisjointSet` stores one `{ parent, rank }` object per element, while `soaDisjointSet` keeps the generic element registry but moves parents and ranks into typed arrays. All three use union by rank and path halving.
+The structure is also known as union-find. It sits under Kruskal's minimum spanning tree, cycle detection in undirected
+graphs, connected components, percolation models, image segmentation, and any equivalence relation that only ever grows
+by merging.
+
+The package ships three implementations of the same contract. `indexedDisjointSet` is the numeric-first path for a dense
+`0..size - 1` range and stores only parent pointers and ranks in typed arrays. For arbitrary values, `objectDisjointSet`
+stores one `{ parent, rank }` object per element, while `soaDisjointSet` keeps the generic element registry but moves
+parents and ranks into typed arrays. All three use union by rank and path halving.
 
 ## Install
 
@@ -45,16 +55,21 @@ network.areConnected('a', 'd') // false
 
 network.size // 4
 network.setCount // 2
-network.getSets() // Map { 'a' => ['a', 'b', 'c'], 'd' => ['d'] }
+network.sets() // Map { 'a' => ['a', 'b', 'c'], 'd' => ['d'] }
 ```
 
-Every element starts in its own singleton set. Generic factories accept an iterable and allow any new value through `add`. `indexedDisjointSet(size)` creates `0..size - 1`; `append()` adds the next dense index and returns it.
+Every element starts in its own singleton set. Generic factories accept an iterable and allow any new value through
+`add`. `indexedDisjointSet(size)` creates `0..size - 1`; `append()` adds the next dense index and returns it.
 
-`unite` returns `true` only when it merged two distinct sets, so counting successful merges is enough to run Kruskal's algorithm or to detect a cycle.
+`unite` returns `true` only when it merged two distinct sets, so counting successful merges is enough to run Kruskal's
+algorithm or to detect a cycle.
 
-Generic elements can be any value. They are compared the way `Map` keys are compared, with `SameValueZero`, so objects match by reference, `NaN` matches itself, and `0` matches `-0`.
+Generic elements can be any value. They are compared the way `Map` keys are compared, with `SameValueZero`, so objects
+match by reference, `NaN` matches itself, and `0` matches `-0`.
 
-`find` returns the representative of a set, which is one of its members. Which member holds that role is an implementation detail and can change after any `unite` call. Compare representatives for equality, and do not store one as a stable identity.
+`find` returns the representative of a set, which is one of its members. Which member holds that role is an
+implementation detail and can change after any `unite` call. Compare representatives for equality, and do not store one
+as a stable identity.
 
 ## Choose an implementation
 
@@ -65,21 +80,38 @@ Generic elements can be any value. They are compared the way `Map` keys are comp
 | Arbitrary identifiers where debuggable node objects matter more than compact node storage | `objectDisjointSet`    |
 | Elements may be appended in an order other than the next dense integer                    | Either generic factory |
 
-`indexedDisjointSet` allocates 5 bytes of typed-array storage per initial element: one `Int32Array` parent and one `Uint8Array` rank. It has no per-element `Map` or element array. Calling `append` grows capacity geometrically, so an incrementally grown instance can reserve up to twice its current size.
+`indexedDisjointSet` allocates 5 bytes of typed-array storage per initial element: one `Int32Array` parent and one
+`Uint8Array` rank. It has no per-element `Map` or element array. Calling `append` grows capacity geometrically, so an
+incrementally grown instance can reserve up to twice its current size.
 
-The generic SoA layout uses the same 5 bytes of node storage per allocated slot, but also keeps a `Map<T, number>` and `T[]` to translate arbitrary values into dense indices. The object layout keeps that same registry and measured 48 bytes of node storage per element in a prior V8 run (arm64). At a million initial dense indices, `indexedDisjointSet` uses 5 MB for its node buffers and has no per-element registry; the generic implementations pay their registry cost in addition to node storage. The typed-array payload figure is exact on any runtime. The 48-byte figure is a V8 measurement.
+The generic SoA layout uses the same 5 bytes of node storage per allocated slot, but also keeps a `Map<T, number>` and
+`T[]` to translate arbitrary values into dense indices. The object layout keeps that same registry and measured 48 bytes
+of node storage per element in a prior V8 run (arm64). At a million initial dense indices, `indexedDisjointSet` uses 5
+MB for its node buffers and has no per-element registry; the generic implementations pay their registry cost in addition
+to node storage. The typed-array payload figure is exact on any runtime. The 48-byte figure is a V8 measurement.
 
-A `Uint8Array` is wide enough for ranks. Union by rank keeps the rank of a tree bounded by its height, which is at most log2(n), so 255 covers every element count an `Int32Array` can index.
+A `Uint8Array` is wide enough for ranks. Union by rank keeps the rank of a tree bounded by its height, which is at most
+log2(n), so 255 covers every element count an `Int32Array` can index.
 
-Speed varies by machine. The indexed implementation's main advantage is avoiding the generic registry; garbage collection and cache behavior also affect the measured gap. Re-run `bun --bun run bench` on the hardware and runtime you deploy to.
+Speed varies by machine. The indexed implementation's main advantage is avoiding the generic registry; garbage
+collection and cache behavior also affect the measured gap. Re-run `bun --bun run bench` on the hardware and runtime you
+deploy to.
 
 ## Performance
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before using them for a runtime decision.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before
+using them for a runtime decision.
 
-Every timed body rebuilds its structure from scratch, so each row includes construction, and the lookup rows include their merges too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage collection.
+Every timed body rebuilds its structure from scratch, so each row includes construction, and the lookup rows include
+their merges too. Each number is the cost of a whole workload, not of one operation. The table reports the fastest
+sample of each benchmark at 100,000 elements, in milliseconds, which is the sample least disturbed by garbage
+collection.
 
-The two merge shapes matter, because union by rank decides how tall a tree is allowed to get. Uniting ascending pairs leaves a star of depth 1, since every merge after the first attaches a fresh singleton under the one tall root. Merging in doubling strides always pairs trees of equal rank, the only case that adds a level, and leaves a depth of 16 at 100,000 elements. The lookup rows use that second shape, so they measure path halving doing real work instead of one-hop lookups.
+The two merge shapes matter, because union by rank decides how tall a tree is allowed to get. Uniting ascending pairs
+leaves a star of depth 1, since every merge after the first attaches a fresh singleton under the one tall root. Merging
+in doubling strides always pairs trees of equal rank, the only case that adds a level, and leaves a depth of 16 at
+100,000 elements. The lookup rows use that second shape, so they measure path halving doing real work instead of one-hop
+lookups.
 
 | Workload over 100,000 elements           | `indexedDisjointSet` | `objectDisjointSet` | `soaDisjointSet` | Naive `Map<T, Set<T>>` |
 | ---------------------------------------- | -------------------- | ------------------- | ---------------- | ---------------------- |
@@ -88,15 +120,22 @@ The two merge shapes matter, because union by rank decides how tall a tree is al
 | Unite scattered pairs                    | 3.68                 | 21.75               | 15.53            | 55.98                  |
 | Find every element after balanced merges | 1.62                 | 16.76               | 14.92            | 61.10                  |
 | Check connectivity after balanced merges | 1.75                 | 18.59               | 17.12            | 60.87                  |
-| Group 10,000 sets with `getSets`         | 1.77                 | 13.04               | 11.75            | 18.19                  |
+| Group 10,000 sets with `sets`            | 1.77                 | 13.04               | 11.75            | 18.19                  |
 
-On fastest samples, removing the generic registry makes `indexedDisjointSet` between roughly 4.2x and 138x faster than the best generic implementation at 100,000 elements. Construction shows the largest gap because it initializes two typed arrays without inserting 100,000 `Map` entries. Workloads that rebuild, merge, and inspect the structure still run 4.2x to 9.8x faster.
+On fastest samples, removing the generic registry makes `indexedDisjointSet` between roughly 4.2x and 138x faster than
+the best generic implementation at 100,000 elements. Construction shows the largest gap because it initializes two typed
+arrays without inserting 100,000 `Map` entries. Workloads that rebuild, merge, and inspect the structure still run 4.2x
+to 9.8x faster.
 
-At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range versus generic layouts. The generic object and SoA layouts remain close enough at that size that identifier requirements and debuggability should decide between them.
+At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range versus generic layouts. The generic
+object and SoA layouts remain close enough at that size that identifier requirements and debuggability should decide
+between them.
 
 ## API
 
-`indexedDisjointSet(size)` returns `IndexedDisjointSet` over `0..size - 1`. `objectDisjointSet<T>(elements?)` and `soaDisjointSet<T>(elements?)` return `GrowableDisjointSet<T>` for arbitrary values. All three extend the common `DisjointSet<T>` read/merge contract.
+`indexedDisjointSet(size)` returns `IndexedDisjointSet` over `0..size - 1`. `objectDisjointSet<T>(elements?)` and
+`soaDisjointSet<T>(elements?)` return `GrowableDisjointSet<T>` for arbitrary values. All three extend the common
+`DisjointSet<T>` read/merge contract.
 
 | Member               | Description                                                     | Complexity                |
 | -------------------- | --------------------------------------------------------------- | ------------------------- |
@@ -107,15 +146,20 @@ At 1,000 elements, `indexedDisjointSet` still stays in the tens of times range v
 | `areConnected(x, y)` | Whether both elements resolve to the same representative        | O(alpha(n)) amortized     |
 | `find(element)`      | Returns the representative of the element's set                 | O(alpha(n)) amortized     |
 | `elements()`         | Iterates every element in insertion order                       | O(1) per step, O(n) total |
-| `getSets()`          | Collects every set into a `Map` keyed by representative         | O(n \* alpha(n))          |
+| `sets()`             | Collects every set into a `Map` keyed by representative         | O(n \* alpha(n))          |
 
-`n` is the number of elements, and `alpha` is the inverse Ackermann function, which stays below 5 for every input a computer can hold. The amortized bounds behave like constants.
+`n` is the number of elements, and `alpha` is the inverse Ackermann function, which stays below 5 for every input a
+computer can hold. The amortized bounds behave like constants.
 
-`GrowableDisjointSet<T>` adds `add(element): void`; `IndexedDisjointSet` instead adds `append(): number`, which returns the newly registered dense index. Both are O(1) amortized.
+`GrowableDisjointSet<T>` adds `add(element): void`; `IndexedDisjointSet` instead adds `append(): number`, which returns
+the newly registered dense index. Both are O(1) amortized.
 
-`find`, `unite`, and `areConnected` throw when an element is absent. `getSets` returns a copy that does not track later mutations, and lists members in insertion order. `elements()` covers the elements present when the call was made, so growing the structure inside the loop is safe and does not extend it.
+`find`, `unite`, and `areConnected` throw when an element is absent. `sets` returns a copy that does not track later
+mutations, and lists members in insertion order. `elements()` covers the elements present when the call was made, so
+growing the structure inside the loop is safe and does not extend it.
 
-All operations mutate in place. `find` and `areConnected` compress paths, so they write even though they read like queries. Do not share one instance across threads.
+All operations mutate in place. `find` and `areConnected` compress paths, so they write even though they read like
+queries. Do not share one instance across threads.
 
 ## Save and restore a partition
 
@@ -137,13 +181,22 @@ const restored = deserializeDisjointSet(serialized)
 const asTypedArrays = deserializeDisjointSet(serialized, soaDisjointSet)
 ```
 
-An indexed structure records `kind: 'indexed'` and the dense numeric range. `deserializeDisjointSet` verifies that the elements are exactly `0..size - 1` before rebuilding it without a registry.
+An indexed structure records `kind: 'indexed'` and the dense numeric range. `deserializeDisjointSet` verifies that the
+elements are exactly `0..size - 1` before rebuilding it without a registry.
 
-A serialized disjoint set records `schemaVersion: 1`, its implementation as `kind`, and its partition as two parallel arrays. `elements` holds every element in insertion order, and `labels[i]` is the group of `elements[i]`. Labels are opaque integers assigned from 0 in order of first appearance, so equal labels mean the same set and nothing more. `deserializeDisjointSet(serialized)` dispatches on `kind`; passing a factory explicitly overrides it.
+A serialized disjoint set records `schemaVersion: 1`, its implementation as `kind`, and its partition as two parallel
+arrays. `elements` holds every element in insertion order, and `labels[i]` is the group of `elements[i]`. Labels are
+opaque integers assigned from 0 in order of first appearance, so equal labels mean the same set and nothing more.
+`deserializeDisjointSet(serialized)` dispatches on `kind`; passing a factory explicitly overrides it.
 
-The serialized value is an intermediate representation, not an opinion about the wire format. It can be passed to `JSON.stringify`, a MessagePack encoder, or another serialization library. No encoder is injected into this package because choosing JSON versus bytes is independent of rebuilding a disjoint set.
+The serialized value is an intermediate representation, not an opinion about the wire format. It can be passed to
+`JSON.stringify`, a MessagePack encoder, or another serialization library. No encoder is injected into this package
+because choosing JSON versus bytes is independent of rebuilding a disjoint set.
 
-Generic layouts preserve their element type as `SerializedGrowableDisjointSet<T>`; an indexed payload is always `SerializedIndexedDisjointSet`. Data decoded from a runtime transport should start as `unknown`. Because its `kind` is known only at runtime, `deserializeDisjointSet` returns `GrowableDisjointSet<unknown> | IndexedDisjointSet`. Pass an element type guard to validate every generic element and recover a narrower union:
+Generic layouts preserve their element type as `SerializedGrowableDisjointSet<T>`; an indexed payload is always
+`SerializedIndexedDisjointSet`. Data decoded from a runtime transport should start as `unknown`. Because its `kind` is
+known only at runtime, `deserializeDisjointSet` returns `GrowableDisjointSet<unknown> | IndexedDisjointSet`. Pass an
+element type guard to validate every generic element and recover a narrower union:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
@@ -153,7 +206,10 @@ const restoredNumbers = deserializeDisjointSet(decoded, {
 // GrowableDisjointSet<number> | IndexedDisjointSet
 ```
 
-A factory chooses the Knotkit implementation but cannot prove the element type. JSON handles JSON values but turns a `Date` into a string and cannot encode values such as `BigInt` without help. Use a format with the required built-in support or register codecs for application classes. The `kind` discriminator only restores Knotkit's implementation; it cannot restore arbitrary element prototypes.
+A factory chooses the Knotkit implementation but cannot prove the element type. JSON handles JSON values but turns a
+`Date` into a string and cannot encode values such as `BigInt` without help. Use a format with the required built-in
+support or register codecs for application classes. The `kind` discriminator only restores Knotkit's implementation; it
+cannot restore arbitrary element prototypes.
 
 | Function                                      | Description                                             | Complexity                        |
 | --------------------------------------------- | ------------------------------------------------------- | --------------------------------- |
@@ -161,11 +217,17 @@ A factory chooses the Knotkit implementation but cannot prove the element type. 
 | `deserializeDisjointSet(serialized, create?)` | Rebuilds typed input, optionally using `create`         | O(n \* alpha(n))                  |
 | `deserializeDisjointSet(unknown, options?)`   | Validates decoded input and optionally narrows elements | O(n \* alpha(n))                  |
 
-A round trip preserves the implementation kind, `size`, `setCount`, element order, and connectivity. It does not preserve which member is the representative, or the internal tree shape and ranks, because none of those are observable through `DisjointSet`.
+A round trip preserves the implementation kind, `size`, `setCount`, element order, and connectivity. It does not
+preserve which member is the representative, or the internal tree shape and ranks, because none of those are observable
+through `DisjointSet`.
 
 ## Errors
 
-`@knotkit/disjoint-set` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `DisjointSetInvalidInputError` for a caller misusing the live API and `DisjointSetParseError` for `deserializeDisjointSet` rejecting a malformed payload. Each carries `packageName: '@knotkit/disjoint-set'`, a category `_tag`, and a `code` from its exact category union (`DisjointSetInvalidInputErrorCode` or `DisjointSetParseErrorCode`). `DisjointSetErrorCode` is their combined union.
+`@knotkit/disjoint-set` throws two error classes, both from
+[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `DisjointSetInvalidInputError` for a caller misusing
+the live API and `DisjointSetParseError` for `deserializeDisjointSet` rejecting a malformed payload. Each carries
+`packageName: '@knotkit/disjoint-set'`, a category `_tag`, and a `code` from its exact category union
+(`DisjointSetInvalidInputErrorCode` or `DisjointSetParseErrorCode`). `DisjointSetErrorCode` is their combined union.
 
 ```ts
 import {
@@ -196,19 +258,28 @@ try {
 
 ## How it works
 
-Each set is a tree of parent pointers, and the root of the tree is the representative. Left alone, that tree degenerates into a linked list and every lookup walks it. Two optimizations keep it flat.
+Each set is a tree of parent pointers, and the root of the tree is the representative. Left alone, that tree degenerates
+into a linked list and every lookup walks it. Two optimizations keep it flat.
 
-Union by rank decides which root survives a merge. Rank is an upper bound on the height of a tree. The shorter tree hangs under the taller one, so the merged tree only gains a level when two trees of equal rank meet. That alone bounds height at log2(n).
+Union by rank decides which root survives a merge. Rank is an upper bound on the height of a tree. The shorter tree
+hangs under the taller one, so the merged tree only gains a level when two trees of equal rank meet. That alone bounds
+height at log2(n).
 
-Path halving flattens the tree during lookups. Walking from an element to its root, it repoints each node it visits to that node's grandparent and then continues from the grandparent, so one walk halves the length of the path. Full path compression flattens more per pass, but it needs either recursion or a second walk back down to rewrite the nodes it passed. Halving reaches the same asymptotic bound in a single loop with no extra memory.
+Path halving flattens the tree during lookups. Walking from an element to its root, it repoints each node it visits to
+that node's grandparent and then continues from the grandparent, so one walk halves the length of the path. Full path
+compression flattens more per pass, but it needs either recursion or a second walk back down to rewrite the nodes it
+passed. Halving reaches the same asymptotic bound in a single loop with no extra memory.
 
 Together they give the O(alpha(n)) amortized bound listed in the API table above.
 
 ## References
 
-- [Disjoint Set Union](https://cp-algorithms.com/data_structures/disjoint_set_union.html), the classic dense-integer presentation using a parent array, path compression, and union by rank or size.
-- [Worst-case Analysis of Set Union Algorithms](https://dl.acm.org/doi/10.1145/62.2160), the 1984 paper by Tarjan and van Leeuwen that analyzes path splitting and halving alongside union by rank and size.
-- [Efficiency of a Good But Not Linear Set Union Algorithm](https://dl.acm.org/doi/10.1145/321879.321884), the 1975 paper by Tarjan that first proved the inverse Ackermann bound.
+- [Disjoint Set Union](https://cp-algorithms.com/data_structures/disjoint_set_union.html), the classic dense-integer
+  presentation using a parent array, path compression, and union by rank or size.
+- [Worst-case Analysis of Set Union Algorithms](https://dl.acm.org/doi/10.1145/62.2160), the 1984 paper by Tarjan and
+  van Leeuwen that analyzes path splitting and halving alongside union by rank and size.
+- [Efficiency of a Good But Not Linear Set Union Algorithm](https://dl.acm.org/doi/10.1145/321879.321884), the 1975
+  paper by Tarjan that first proved the inverse Ackermann bound.
 
 ## License
 
