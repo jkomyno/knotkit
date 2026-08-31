@@ -13,12 +13,12 @@ describe('round trip', () => {
 
     set.add('a')
     set.add('b')
-    ids.push(set.snapshot())
+    ids.push(set.createSnapshot())
     set.delete('a')
-    ids.push(set.snapshot())
+    ids.push(set.createSnapshot())
     set.add('a')
     set.add('c')
-    ids.push(set.snapshot())
+    ids.push(set.createSnapshot())
 
     const restored = deserializeSnapshotSet(serializeSnapshotSet(set))
 
@@ -49,7 +49,7 @@ describe('round trip', () => {
   it('produces the same result through JSON.stringify/JSON.parse as a direct round trip', () => {
     const set = snapshotSet<string>()
     set.add('a')
-    set.snapshot()
+    set.createSnapshot()
     set.delete('a')
     set.add('b')
 
@@ -62,10 +62,10 @@ describe('round trip', () => {
   it('re-serializes a restored structure identically to the original payload', () => {
     const set = snapshotSet<string>()
     set.add('a')
-    set.snapshot()
+    set.createSnapshot()
     set.add('b')
     set.delete('a')
-    set.snapshot()
+    set.createSnapshot()
 
     const serialized = serializeSnapshotSet(set)
     const restored = deserializeSnapshotSet(serialized)
@@ -94,14 +94,14 @@ describe('round trip', () => {
   it('does not change the captured payload when the original set is mutated afterward', () => {
     const set = snapshotSet<string>()
     set.add('a')
-    set.snapshot()
+    set.createSnapshot()
 
     const serialized = serializeSnapshotSet(set)
     const captured = JSON.stringify(serialized)
 
     set.add('b')
     set.delete('a')
-    set.snapshot()
+    set.createSnapshot()
 
     expect(JSON.stringify(serialized)).toBe(captured)
   })
@@ -109,12 +109,12 @@ describe('round trip', () => {
   it('mints an id on a restored structure greater than every restored id', () => {
     const set = snapshotSet<string>()
     set.add('a')
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
     set.add('b')
-    const s2 = set.snapshot()
+    const s2 = set.createSnapshot()
 
     const restored = deserializeSnapshotSet(serializeSnapshotSet(set))
-    const next = restored.snapshot()
+    const next = restored.createSnapshot()
 
     expect(next).toBeGreaterThan(s1)
     expect(next).toBeGreaterThan(s2)
@@ -134,7 +134,7 @@ describe('duplicate module copies', () => {
     const duplicate: typeof import('src') = await import('src')
 
     const set = snapshotSet(['a'])
-    set.snapshot()
+    set.createSnapshot()
 
     expect(duplicate.serializeSnapshotSet(set)).toEqual({
       schemaVersion: 1,

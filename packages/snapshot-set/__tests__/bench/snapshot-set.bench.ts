@@ -53,7 +53,7 @@ const CONFIGS: readonly BenchConfig[] = [
  * Naive baseline: a live `Set<T>` for current membership, plus a `Map` from
  * snapshot id to a full clone of that `Set`. Membership updates are as cheap
  * as `Set` gets and a historical lookup is a single hash lookup once the
- * clone exists, but `snapshot()` pays for copying every currently-present
+ * clone exists, but `createSnapshot()` pays for copying every currently-present
  * value on every call — exactly the O(n)-per-snapshot cost the version-chain
  * design in `src/snapshot-set.ts` exists to avoid.
  */
@@ -63,7 +63,7 @@ interface NaiveSnapshotSet<T> {
   add(value: T): boolean
   delete(value: T): boolean
   values(): IterableIterator<T>
-  snapshot(): number
+  createSnapshot(): number
   hasAt(id: number, value: T): boolean
   valuesAt(id: number): IterableIterator<T>
 }
@@ -77,7 +77,7 @@ function naiveSnapshotSet<T>(values?: Iterable<T>): NaiveSnapshotSet<T> {
     const snap = snapshots.get(id)
 
     if (snap === undefined) {
-      throw new Error(`Snapshot id ${id} was never returned by snapshot()`)
+      throw new Error(`Snapshot id ${id} was never returned by createSnapshot()`)
     }
 
     return snap
@@ -110,7 +110,7 @@ function naiveSnapshotSet<T>(values?: Iterable<T>): NaiveSnapshotSet<T> {
       return live.values()
     },
 
-    snapshot(): number {
+    createSnapshot(): number {
       version += 1
       snapshots.set(version, new Set(live))
 
@@ -153,7 +153,7 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // Toggle every value once (delete then re-add) with no `snapshot()` calls
+  // Toggle every value once (delete then re-add) with no `createSnapshot()` calls
   // interleaved. Isolates steady-state mutation cost from snapshot cost. The
   // timed body rebuilds the structure every iteration, so it costs
   // construction plus `2 * size` effective mutations.
@@ -189,10 +189,10 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // Same toggle sequence as above, but a `snapshot()` is minted every
+  // Same toggle sequence as above, but a `createSnapshot()` is minted every
   // `snapshotInterval` effective mutations (`2 * size` total, so roughly ten
-  // snapshots per run). `snapshotSet.snapshot()` is O(1); the naive
-  // baseline's `snapshot()` clones the whole live `Set`, so this workload is
+  // snapshots per run). `snapshotSet.createSnapshot()` is O(1); the naive
+  // baseline's `createSnapshot()` clones the whole live `Set`, so this workload is
   // where its O(n)-per-snapshot cost should dominate the total.
   const snapshotInterval = Math.max(1, Math.floor(size / 10))
 
@@ -209,14 +209,14 @@ for (const { size, options } of CONFIGS) {
           opCount += 1
 
           if (opCount % snapshotInterval === 0) {
-            lastSnapshot = structure.snapshot()
+            lastSnapshot = structure.createSnapshot()
           }
 
           structure.add(index)
           opCount += 1
 
           if (opCount % snapshotInterval === 0) {
-            lastSnapshot = structure.snapshot()
+            lastSnapshot = structure.createSnapshot()
           }
         }
 
@@ -237,14 +237,14 @@ for (const { size, options } of CONFIGS) {
           opCount += 1
 
           if (opCount % snapshotInterval === 0) {
-            lastSnapshot = structure.snapshot()
+            lastSnapshot = structure.createSnapshot()
           }
 
           structure.add(index)
           opCount += 1
 
           if (opCount % snapshotInterval === 0) {
-            lastSnapshot = structure.snapshot()
+            lastSnapshot = structure.createSnapshot()
           }
         }
 
@@ -272,7 +272,7 @@ for (const { size, options } of CONFIGS) {
       'snapshotSet',
       () => {
         const structure = snapshotSet(elements)
-        const oldestId = structure.snapshot()
+        const oldestId = structure.createSnapshot()
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {
@@ -298,7 +298,7 @@ for (const { size, options } of CONFIGS) {
       'naive Set/Map',
       () => {
         const structure = naiveSnapshotSet(elements)
-        const oldestId = structure.snapshot()
+        const oldestId = structure.createSnapshot()
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {
@@ -334,7 +334,7 @@ for (const { size, options } of CONFIGS) {
       'snapshotSet',
       () => {
         const structure = snapshotSet(elements)
-        const oldestId = structure.snapshot()
+        const oldestId = structure.createSnapshot()
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {
@@ -358,7 +358,7 @@ for (const { size, options } of CONFIGS) {
       'naive Set/Map',
       () => {
         const structure = naiveSnapshotSet(elements)
-        const oldestId = structure.snapshot()
+        const oldestId = structure.createSnapshot()
 
         for (let cycle = 0; cycle < churnCycles; cycle += 1) {
           for (let index = 0; index < size; index += 1) {

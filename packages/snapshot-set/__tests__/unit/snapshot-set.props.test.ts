@@ -26,7 +26,7 @@ const setOperationsArb = fc.array(setOperationArb, { maxLength: 48 })
 
 function applySetOperation(set: ReturnType<typeof snapshotSet<number>>, operation: SetOperation): number | undefined {
   if (operation.kind === 'snapshot') {
-    return set.snapshot()
+    return set.createSnapshot()
   }
 
   if (operation.kind === 'add') {
@@ -158,7 +158,7 @@ describe('snapshot reads agree with the reference model', () => {
 
       for (const operation of operations) {
         if (operation.kind === 'snapshot') {
-          idPairs.push({ setId: set.snapshot(), modelId: model.snapshot() })
+          idPairs.push({ setId: set.createSnapshot(), modelId: model.createSnapshot() })
         } else if (operation.kind === 'add') {
           set.add(operation.value)
           model.add(operation.value)
@@ -187,7 +187,7 @@ describe('snapshot reads agree with the reference model', () => {
         }
       }
 
-      const id = set.snapshot()
+      const id = set.createSnapshot()
 
       const hasAtAgrees = domain.every((value) => set.hasAt(id, value) === set.has(value))
       const valuesAgree = JSON.stringify([...set.valuesAt(id)]) === JSON.stringify([...set.values()])
@@ -252,7 +252,7 @@ type Real = SnapshotSet<number>
 
 /**
  * `fc.Command` state, threaded through `fc.modelRun`'s "model" half: the
- * reference model itself, plus the id pairs minted by `snapshot()` commands
+ * reference model itself, plus the id pairs minted by `createSnapshot()` commands
  * so later `hasAt`/`valuesAt` commands can pick a previously-minted pair. The
  * two id spaces are independent counters (see `helpers/model.ts`), so what is
  * stashed together is which pair of ids denotes the same instant, not the ids
@@ -342,13 +342,13 @@ const valuesCommand = (): fc.Command<RunModel, Real> => ({
 const snapshotCommand = (): fc.Command<RunModel, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const realId = real.snapshot()
-    const modelId = model.model.snapshot()
+    const realId = real.createSnapshot()
+    const modelId = model.model.createSnapshot()
 
     model.mintedRealIds.push(realId)
     model.mintedModelIds.push(modelId)
   },
-  toString: () => 'snapshot()',
+  toString: () => 'createSnapshot()',
 })
 
 const hasAtCommand = (index: number, value: number): fc.Command<RunModel, Real> => ({
