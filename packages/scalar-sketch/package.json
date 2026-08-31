@@ -1,0 +1,79 @@
+{
+  "private": false,
+  "type": "module",
+  "name": "@knotkit/scalar-sketch",
+  "version": "0.1.0",
+  "description": "Reducible scalar sketches for browsers and Node.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "packages/scalar-sketch"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "files": [
+    "build",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "types": "./build/index.d.mts",
+  "exports": {
+    ".": {
+      "@knotkit/source": "./src/index.ts",
+      "types": "./build/index.d.mts",
+      "import": "./build/index.mjs",
+      "default": "./build/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/hash": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build .turbo",
+    "build": "tsdown",
+    "build:watch": "tsdown --watch",
+    "check:exports": "attw --pack . --profile esm-only",
+    "typecheck": "pnpm typecheck:src && pnpm typecheck:test",
+    "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
+    "typecheck:test": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:runtime": "pnpm test:runtime:node && pnpm test:runtime:browser && pnpm test:runtime:browser:built && pnpm test:runtime:bun",
+    "test:runtimes": "pnpm test:runtime",
+    "test:runtime:node": "vitest run --project runtime-node",
+    "test:runtime:browser": "vitest run --config vitest.browser.config.ts",
+    "test:runtime:browser:built": "pnpm --filter @knotkit/scalar-sketch... build && vitest run --config vitest.built.browser.config.ts",
+    "test:runtime:bun": "bun test --conditions=@knotkit/source __tests__/runtime/bun.test.ts",
+    "bench": "vitest bench --run --project bench",
+    "bench:watch": "vitest bench --project bench",
+    "evaluate": "pnpm build && pnpm evaluate:node && pnpm evaluate:browser && pnpm evaluate:bun && pnpm evaluate:report",
+    "evaluate:node": "node --experimental-strip-types evaluation/node.ts",
+    "evaluate:browser": "vitest run --config vitest.evaluation.browser.config.ts",
+    "evaluate:bun": "bun --conditions=@knotkit/source evaluation/bun.ts",
+    "evaluate:report": "node --experimental-strip-types evaluation/report.ts",
+    "evaluate:verify": "node --experimental-strip-types evaluation/report.ts --verify",
+    "evaluate:repeat": "node --experimental-strip-types evaluation/node.ts --repeat && EVALUATION_REPEAT=1 vitest run --config vitest.evaluation.browser.config.ts && bun --conditions=@knotkit/source evaluation/bun.ts --repeat && node --experimental-strip-types evaluation/report.ts && node --experimental-strip-types evaluation/repeat.ts"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "@types/bun": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "bloom-filters": "3.0.4",
+    "fast-check": "catalog:",
+    "playwright": "catalog:"
+  }
+}

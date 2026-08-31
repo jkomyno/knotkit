@@ -22,6 +22,75 @@ permissions:
   pull-requests: read
 
 jobs:
+  scalar_sketch_runtime_changes:
+    name: 'Detect scalar-sketch runtime changes'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.paths.outputs.changed }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          fetch-depth: 0
+
+      - name: 'Detect relevant paths'
+        id: paths
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$EVENT_NAME" != 'pull_request' ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- \
+            packages/scalar-sketch \
+            packages/hash \
+            packages/errors \
+            package.json \
+            pnpm-workspace.yaml \
+            pnpm-lock.yaml \
+            .mise.toml \
+            mise.lock \
+            tsconfig.json \
+            tsconfig.options.json \
+            tsconfig.src.json \
+            tsconfig.test.json \
+            tsdown.config.base.ts \
+            vitest.config.base.ts \
+            turbo.json \
+            .github/actions/setup-mise \
+            .github/workflows/ci.yaml; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  scalar_sketch_runtime:
+    name: 'Scalar sketch: Node.js, Chromium source/built, and Bun'
+    needs: scalar_sketch_runtime_changes
+    if: ${{ needs.scalar_sketch_runtime_changes.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: '🧰 Setup (mise)'
+        uses: ./.github/actions/setup-mise
+
+      - name: 'Install Chromium'
+        run: pnpm --filter @knotkit/scalar-sketch exec playwright install --with-deps chromium
+
+      - name: 'Test Node.js runtime'
+        run: pnpm --filter @knotkit/scalar-sketch test:runtime:node
+
+      - name: 'Test Chromium runtime'
+        run: pnpm --filter @knotkit/scalar-sketch test:runtime:browser
+
+      - name: 'Test built Chromium runtime'
+        run: pnpm --filter @knotkit/scalar-sketch test:runtime:browser:built
+
+      - name: 'Test Bun runtime'
+        run: pnpm --filter @knotkit/scalar-sketch test:runtime:bun
+
   build:
     runs-on: ${{ matrix.os }}
 
@@ -59,6 +128,9 @@ jobs:
 
       - name: '🧳 Run tests'
         run: pnpm test
+
+      - name: 'Verify scalar-sketch evaluation evidence'
+        run: pnpm --filter @knotkit/scalar-sketch evaluate:verify
 
       - name: '📦 pkg.pr.new (preview release)'
         if: github.event_name == 'pull_request' && hashFiles('packages/*/package.json') != ''

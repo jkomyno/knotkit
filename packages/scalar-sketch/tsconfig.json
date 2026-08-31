@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.test.json",
+  "include": ["src", "__tests__", "__tests__/**/*.json", "evaluation", "package.json"],
+  "compilerOptions": {
+    "outDir": "build",
+    "emitDeclarationOnly": true,
+    "types": ["node", "vitest/globals", "bun"],
+    "allowImportingTsExtensions": true
+  }
+}

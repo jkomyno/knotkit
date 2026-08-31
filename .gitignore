@@ -282,5 +282,8 @@ dist
 
 build/
 
+# Generated scalar-sketch evaluation samples and reports
+docs/evaluations/
+
 # Build cache manifests
 *.tsbuildinfo
