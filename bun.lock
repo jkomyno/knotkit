@@ -134,6 +134,17 @@
         "fast-check": "catalog:",
       },
     },
+    "packages/wire": {
+      "name": "@knotkit/wire",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+      },
+      "devDependencies": {
+        "@fast-check/vitest": "catalog:",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/min-cut": {
       "name": "@knotkit/problem-min-cut",
       "version": "0.0.0",
@@ -293,6 +304,8 @@
     "@knotkit/snapshot-set": ["@knotkit/snapshot-set@workspace:packages/snapshot-set"],
 
     "@knotkit/trie": ["@knotkit/trie@workspace:packages/trie"],
+
+    "@knotkit/wire": ["@knotkit/wire@workspace:packages/wire"],
 
     "@loaderkit/resolve": ["@loaderkit/resolve@1.0.4", "", { "dependencies": { "@braidai/lang": "1.1.2" } }, "sha512-rJzYKVcV4dxJv+vW6jlvagF8zvGxHJ2+HTr1e2qOejfmGhAApgJHl8Aog4mMszxceTRiKTTbnpgmTO1bEZHV/A=="],
 

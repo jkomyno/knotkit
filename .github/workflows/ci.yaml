@@ -46,6 +46,7 @@ jobs:
             packages/scalar-sketch \
             packages/hash \
             packages/errors \
+            packages/wire \
             package.json \
             bun.lock \
             .mise.toml \

@@ -33,6 +33,9 @@
       "path": "packages/trie"
     },
     {
+      "path": "packages/wire"
+    },
+    {
       "path": "problems/mst"
     },
     {
