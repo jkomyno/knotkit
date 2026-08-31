@@ -104,7 +104,7 @@ function factoryForKind(kind: Exclude<DisjointSetKind, 'indexed'>): GrowableDisj
   switch (kind) {
     case 'object':
       return objectDisjointSet
-    case 'soa':
+    case 'struct-of-arrays':
       return soaDisjointSet
   }
 }
@@ -130,7 +130,7 @@ function validateSerialized(value: unknown): asserts value is ValidatedSerialize
     )
   }
 
-  if (candidate.kind !== 'indexed' && candidate.kind !== 'object' && candidate.kind !== 'soa') {
+  if (candidate.kind !== 'indexed' && candidate.kind !== 'object' && candidate.kind !== 'struct-of-arrays') {
     throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${safeString(candidate.kind)}`)
   }
 

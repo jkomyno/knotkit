@@ -39,6 +39,14 @@ import { createElementRegistry, groupByRepresentative } from './internal/element
  * All implementations mutate in place. Complexities below are stated for `n`
  * elements. `alpha` is the inverse Ackermann function, which stays below 5 for
  * every practical input size, so the amortized bounds are constant in practice.
+ *
+ * The type parameter is invariant: a mutable container both consumes and
+ * produces `T`. Every callable member is declared in property syntax so
+ * `strictFunctionTypes` keeps the parameters that mention `T` contravariant;
+ * method-syntax parameters would compare bivariantly and let `DisjointSet<Dog>`
+ * widen into `DisjointSet<Animal>`, defeating the invariance `in out T` exists
+ * to enforce. The members whose parameters mention `T` in neither position
+ * follow the same syntax so the interface reads uniformly.
  */
 export interface DisjointSet<in out T> {
   /** Stable identifier for the implementation's storage layout. */
@@ -48,7 +56,7 @@ export interface DisjointSet<in out T> {
   /** Number of disjoint sets. O(1). */
   readonly setCount: number
   /** Return `true` when the element belongs to the disjoint set. O(1) average. */
-  has: (element: T) => boolean
+  readonly has: (element: T) => boolean
   /**
    * Merge the sets containing `x` and `y`. O(alpha(n)) amortized.
    *
@@ -56,51 +64,51 @@ export interface DisjointSet<in out T> {
    * elements already belonged to the same set.
    * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
-  unite: (x: T, y: T) => boolean
+  readonly unite: (x: T, y: T) => boolean
   /**
    * Return `true` when `x` and `y` belong to the same set. O(alpha(n))
    * amortized.
    *
    * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
-  areConnected: (x: T, y: T) => boolean
+  readonly areConnected: (x: T, y: T) => boolean
   /**
    * Return the representative of the set containing the element. O(alpha(n))
    * amortized.
    *
    * @throws {DisjointSetInvalidInputError} When the element is absent.
    */
-  find: (element: T) => T
+  readonly find: (element: T) => T
   /**
    * Iterate over every element in insertion order. O(1) per step, O(n) total.
    *
    * The iterator covers the elements present when the call was made, so adding
    * elements while iterating does not extend the walk.
    */
-  elements: () => IterableIterator<T>
+  readonly elements: () => IterableIterator<T>
   /**
    * Collect every set into a `Map` keyed by representative. Members appear in
    * insertion order. O(n * alpha(n)) time and O(n) space. The result is a copy
    * and does not track later mutations.
    */
-  getSets: () => Map<T, T[]>
+  readonly sets: () => Map<T, T[]>
 }
 
 /** A disjoint set whose element domain can grow after construction. */
 export interface GrowableDisjointSet<in out T> extends DisjointSet<T> {
   /** Generic growable layouts use object or struct-of-arrays storage. */
-  readonly kind: 'object' | 'soa'
+  readonly kind: 'object' | 'struct-of-arrays'
   /**
    * Add an element as its own singleton set. O(1) amortized.
    *
    * @throws {DisjointSetInvalidInputError} With code
    * `ELEMENT_ALREADY_REGISTERED` when the element is already present.
    */
-  add: (element: T) => void
+  readonly add: (element: T) => void
 }
 
 /** Storage layouts provided by this package. */
-export type DisjointSetKind = 'indexed' | 'object' | 'soa'
+export type DisjointSetKind = 'indexed' | 'object' | 'struct-of-arrays'
 
 /**
  * Create a {@link DisjointSet} from an optional iterable of elements, each
@@ -228,7 +236,7 @@ export function objectDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSe
       return registry.elements()
     },
 
-    getSets(): Map<T, T[]> {
+    sets(): Map<T, T[]> {
       return groupByRepresentative(registry, findIndex)
     },
   }

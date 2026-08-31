@@ -22,7 +22,7 @@ const isNumber = (value: unknown): value is number => typeof value === 'number'
  * which order the groups came out, so two structures with the same membership
  * compare equal.
  */
-const partitionSignature = <T>(set: DisjointSet<T>): string => canonicalPartition(set.getSets().values())
+const partitionSignature = <T>(set: DisjointSet<T>): string => canonicalPartition(set.sets().values())
 
 const serializedPartition = <T>(set: GrowableDisjointSet<T>) => {
   const { elements, labels } = serializeDisjointSet(set)
@@ -80,7 +80,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     expect(restored.size).toBe(0)
     expect(restored.setCount).toBe(0)
     expect([...restored.elements()]).toEqual([])
-    expect(restored.getSets()).toEqual(new Map())
+    expect(restored.sets()).toEqual(new Map())
   })
 
   it('round-trips a single element', () => {
@@ -198,7 +198,7 @@ describe('serialization determinism', () => {
 
     expect(serializedPartition(left)).toEqual(serializedPartition(right))
     expect(serializeDisjointSet(left).kind).toBe('object')
-    expect(serializeDisjointSet(right).kind).toBe('soa')
+    expect(serializeDisjointSet(right).kind).toBe('struct-of-arrays')
     expect(serializeDisjointSet(left).labels).toEqual([0, 1, 0, 1])
   })
 
@@ -252,7 +252,7 @@ describe('cross-implementation restore', () => {
   it('restores the serialized implementation by default', () => {
     const restored = deserializeDisjointSet(serializeDisjointSet(soaDisjointSet(['a', 'b'])))
 
-    expect(restored.kind).toBe('soa')
+    expect(restored.kind).toBe('struct-of-arrays')
     expect(restored.size).toBe(2)
     expect(restored.setCount).toBe(2)
     expect([...restored.elements()]).toEqual(['a', 'b'])
@@ -282,7 +282,7 @@ describe('cross-implementation restore', () => {
 
     const restored = deserializeDisjointSet(serializeDisjointSet(source), soaDisjointSet)
 
-    expect(restored.kind).toBe('soa')
+    expect(restored.kind).toBe('struct-of-arrays')
     expect(partitionSignature(restored)).toBe(partitionSignature(source))
   })
 })
@@ -376,11 +376,13 @@ describe('deserializeDisjointSet validation', () => {
   })
 
   it('returns typed elements after validating untyped input', () => {
-    const decoded: unknown = JSON.parse('{"schemaVersion":1,"kind":"soa","elements":[1,2,3],"labels":[0,0,1]}')
+    const decoded: unknown = JSON.parse(
+      '{"schemaVersion":1,"kind":"struct-of-arrays","elements":[1,2,3],"labels":[0,0,1]}',
+    )
     const restored = deserializeDisjointSet(decoded, { isElement: isNumber })
 
     expectTypeOf(restored).toEqualTypeOf<DeserializedDisjointSet<number>>()
-    expect(restored.kind).toBe('soa')
+    expect(restored.kind).toBe('struct-of-arrays')
     expect(restored.areConnected(1, 2)).toBe(true)
     expect(restored.areConnected(1, 3)).toBe(false)
   })
@@ -432,7 +434,10 @@ describe('deserializeDisjointSet validation', () => {
       deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: ['a', 'a'], labels: [0, 0] }),
     ).toThrow(DUPLICATE)
     expect(() =>
-      deserializeDisjointSet({ schemaVersion: 1, kind: 'soa', elements: ['a', 'a'], labels: [0, 1] }, soaDisjointSet),
+      deserializeDisjointSet(
+        { schemaVersion: 1, kind: 'struct-of-arrays', elements: ['a', 'a'], labels: [0, 1] },
+        soaDisjointSet,
+      ),
     ).toThrow(DUPLICATE)
   })
 
@@ -441,7 +446,12 @@ describe('deserializeDisjointSet validation', () => {
       deserializeDisjointSet({ schemaVersion: 1, kind: 'object', elements: [0, -0], labels: [0, 1] }),
     ).toThrow(DUPLICATE)
     expect(() =>
-      deserializeDisjointSet({ schemaVersion: 1, kind: 'soa', elements: [Number.NaN, Number.NaN], labels: [0, 1] }),
+      deserializeDisjointSet({
+        schemaVersion: 1,
+        kind: 'struct-of-arrays',
+        elements: [Number.NaN, Number.NaN],
+        labels: [0, 1],
+      }),
     ).toThrow(DUPLICATE)
   })
 

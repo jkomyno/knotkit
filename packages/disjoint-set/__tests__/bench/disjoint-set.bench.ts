@@ -65,7 +65,7 @@ interface NaiveDisjointSet<T> {
   unite(x: T, y: T): boolean
   areConnected(x: T, y: T): boolean
   find(element: T): T
-  getSets(): Map<T, T[]>
+  sets(): Map<T, T[]>
 }
 
 function naiveDisjointSet<T>(elements: Iterable<T>): NaiveDisjointSet<T> {
@@ -106,7 +106,7 @@ function naiveDisjointSet<T>(elements: Iterable<T>): NaiveDisjointSet<T> {
       return groupOf.get(element)!.values().next().value as T
     },
 
-    getSets(): Map<T, T[]> {
+    sets(): Map<T, T[]> {
       const sets = new Map<T, T[]>()
       const seen = new Set<Set<T>>()
 
@@ -523,10 +523,10 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // `getSets` over ascending pairs broken at every tenth link, so the result
+  // `sets` over ascending pairs broken at every tenth link, so the result
   // holds `size / 10` groups of ten. The timed body includes the rebuild and
   // the merges.
-  describe(`getSets over ${(size / 10).toLocaleString()} sets (N = ${label})`, () => {
+  describe(`sets over ${(size / 10).toLocaleString()} sets (N = ${label})`, () => {
     bench(
       'objectDisjointSet',
       () => {
@@ -538,7 +538,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )
@@ -554,7 +554,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )
@@ -570,7 +570,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )
@@ -586,7 +586,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )

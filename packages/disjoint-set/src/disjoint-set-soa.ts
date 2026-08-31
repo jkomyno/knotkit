@@ -104,7 +104,7 @@ export function soaDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T
   }
 
   return {
-    kind: 'soa',
+    kind: 'struct-of-arrays',
 
     get size(): number {
       return registry.size
@@ -162,7 +162,7 @@ export function soaDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T
       return registry.elements()
     },
 
-    getSets(): Map<T, T[]> {
+    sets(): Map<T, T[]> {
       return groupByRepresentative(registry, findIndex)
     },
   }

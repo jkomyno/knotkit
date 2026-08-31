@@ -44,7 +44,7 @@ const inspectCommand = (): fc.Command<Model, Real> => ({
       restored.kind !== 'indexed' ||
       restored.size !== model.size ||
       restored.setCount !== model.setCount ||
-      !samePartition(restored.getSets().values(), model.partition())
+      !samePartition(restored.sets().values(), model.partition())
     ) {
       throw new Error('Indexed disjoint set diverged during inspection and serialization')
     }
@@ -78,7 +78,7 @@ describe('indexedDisjointSet properties', () => {
       set.size === model.size &&
       set.setCount === model.setCount &&
       elements.every((x) => elements.every((y) => set.areConnected(x, y) === model.areConnected(x, y))) &&
-      samePartition(set.getSets().values(), model.partition())
+      samePartition(set.sets().values(), model.partition())
     )
   })
 
@@ -98,7 +98,7 @@ describe('indexedDisjointSet properties', () => {
       restored.kind === 'indexed' &&
       restored.size === set.size &&
       restored.setCount === set.setCount &&
-      samePartition(restored.getSets().values(), set.getSets().values())
+      samePartition(restored.sets().values(), set.sets().values())
     )
   })
 
