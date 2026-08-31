@@ -76,8 +76,8 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
         effective,
       ) &&
       samePairMultiset(drained, modelPairs(model.drain())) &&
-      real.isEmpty() &&
-      model.isEmpty()
+      real.size === 0 &&
+      model.size === 0
     )
   })
 
@@ -118,7 +118,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
         effective,
       ) &&
       samePairMultiset(drained, modelPairs(model.drain())) &&
-      real.isEmpty()
+      real.size === 0
     )
   })
 })
@@ -232,7 +232,7 @@ const pushExistingCommand = (key: number, value: string): fc.Command<Model, Real
 })
 
 const popCommand = (effective: Order<number>): fc.Command<Model, Real> => ({
-  check: (model) => !model.isEmpty(),
+  check: (model) => model.size > 0,
   run: (model, real) => {
     const expectedExtremeKey = model.peekEntry().key
     const [realKey, realValue] = real.popEntry()
@@ -259,7 +259,7 @@ const popCommand = (effective: Order<number>): fc.Command<Model, Real> => ({
 })
 
 const popOnEmptyCommand = (): fc.Command<Model, Real> => ({
-  check: (model) => model.isEmpty(),
+  check: (model) => model.size === 0,
   run: (model, real) => {
     expectCode(
       captureError(() => real.pop()),
@@ -277,7 +277,7 @@ const popOnEmptyCommand = (): fc.Command<Model, Real> => ({
 })
 
 const peekEntryCommand = (effective: Order<number>): fc.Command<Model, Real> => ({
-  check: (model) => !model.isEmpty(),
+  check: (model) => model.size > 0,
   run: (model, real) => {
     const [realKey] = real.peekEntry()
     const peeked = model.peekEntry()
@@ -393,7 +393,7 @@ describe.each(pqFactories)('%s command sequences', (_name, make, effective) => {
       'the final drain is not nondecreasing under the effective order',
     )
     invariant(samePairMultiset(drained, modelPairs(model.drain())), 'the final drain is not the model pair multiset')
-    invariant(real.isEmpty() && model.isEmpty(), 'the final drain left entries behind')
+    invariant(real.size === 0 && model.size === 0, 'the final drain left entries behind')
   })
 })
 

@@ -1,6 +1,6 @@
 /*
- * Serialization for the priority-queue family — both binary (`pq-binary-*`)
- * and k-ary (`pq-k-*`) layouts, mirroring `../priority-queue.ts`'s own
+ * Serialization for the priority-queue family — both binary (`binary-priority-queue-*`)
+ * and k-ary (`k-priority-queue-*`) layouts, mirroring `../priority-queue.ts`'s own
  * binary+k-ary split by discriminant rather than by module. See
  * `../serialization.ts`'s header comment for the comparator-blind,
  * faithful-not-reheapified contract every serialization module in this
@@ -85,13 +85,13 @@ function validatePriorityQueuePayload(value: unknown): PriorityQueueLayout {
   const candidate = asRecord(value, 'priority queue')
   const { kind } = candidate
 
-  if (kind === 'pq-binary-min' || kind === 'pq-binary-max') {
+  if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
     const entries = requireArray(candidate, 'entries', kind, 'MISSING_ENTRIES', 'priority queue')
 
     return { kind, entries }
   }
 
-  if (kind === 'pq-k-min' || kind === 'pq-k-max') {
+  if (kind === 'k-priority-queue-min' || kind === 'k-priority-queue-max') {
     const entries = requireArray(candidate, 'entries', kind, 'MISSING_ENTRIES', 'priority queue')
     const { arity } = candidate
 
@@ -122,14 +122,14 @@ function validatePriorityQueuePayload(value: unknown): PriorityQueueLayout {
 export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V> {
   const kind = queue.kind
 
-  if (kind === 'pq-binary-min' || kind === 'pq-binary-max') {
+  if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
     const { nodes } = readInternalState<PQEntry<K, V>>(queue)
     const entries = nodes.map(({ key, value }) => [key, value] as const)
 
     return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, entries }
   }
 
-  if (kind === 'pq-k-min' || kind === 'pq-k-max') {
+  if (kind === 'k-priority-queue-min' || kind === 'k-priority-queue-max') {
     const { nodes } = readInternalState<PQEntry<K, V>>(queue)
     const entries = nodes.map(({ key, value }) => [key, value] as const)
 
@@ -248,14 +248,14 @@ export function deserializePriorityQueue<K, V>(
   const entries: PQEntry<K, V>[] = typedPairs.map(([key, value]) => ({ key, value }))
 
   switch (layout.kind) {
-    case 'pq-binary-min':
-    case 'pq-binary-max': {
+    case 'binary-priority-queue-min':
+    case 'binary-priority-queue-max': {
       assertSerializedEntryInvariant(layout.kind, 2, keyOrder, keys)
 
       return restoreBinaryPriorityQueue(layout.kind, keyOrder, entries)
     }
-    case 'pq-k-min':
-    case 'pq-k-max': {
+    case 'k-priority-queue-min':
+    case 'k-priority-queue-max': {
       assertSerializedEntryInvariant(layout.kind, layout.arity, keyOrder, keys)
 
       return restoreKPriorityQueue(layout.kind, layout.arity, keyOrder, entries)

@@ -1,6 +1,13 @@
-export type { DisjointSet, DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from './disjoint-set'
-export { objectDisjointSet } from './disjoint-set'
-export { soaDisjointSet } from './disjoint-set-soa'
+export type {
+  DisjointSet,
+  DisjointSetKind,
+  GrowableDisjointSet,
+  GrowableDisjointSetFactory,
+  GrowableDisjointSetKind,
+} from './disjoint-set'
+export { DISJOINT_SET_KINDS, GROWABLE_DISJOINT_SET_KINDS, objectDisjointSet } from './disjoint-set'
+export { GROWABLE_DISJOINT_SET_LAYOUTS } from './layouts'
+export { structOfArraysDisjointSet } from './struct-of-arrays-disjoint-set'
 export type { DisjointSetErrorCode, DisjointSetInvalidInputErrorCode, DisjointSetParseErrorCode } from './errors'
 export {
   DISJOINT_SET_ERROR_CODES,

@@ -1,5 +1,5 @@
 import { bench, describe } from 'vitest'
-import { objectDisjointSet, soaDisjointSet, indexedDisjointSet } from 'src'
+import { objectDisjointSet, structOfArraysDisjointSet, indexedDisjointSet } from 'src'
 
 /**
  * Scratch slot that every timed body writes a checksum into, so the optimiser
@@ -65,7 +65,7 @@ interface NaiveDisjointSet<T> {
   unite(x: T, y: T): boolean
   areConnected(x: T, y: T): boolean
   find(element: T): T
-  getSets(): Map<T, T[]>
+  sets(): Map<T, T[]>
 }
 
 function naiveDisjointSet<T>(elements: Iterable<T>): NaiveDisjointSet<T> {
@@ -106,7 +106,7 @@ function naiveDisjointSet<T>(elements: Iterable<T>): NaiveDisjointSet<T> {
       return groupOf.get(element)!.values().next().value as T
     },
 
-    getSets(): Map<T, T[]> {
+    sets(): Map<T, T[]> {
       const sets = new Map<T, T[]>()
       const seen = new Set<Set<T>>()
 
@@ -153,9 +153,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        benchmarkSink[0] = soaDisjointSet(elements).size
+        benchmarkSink[0] = structOfArraysDisjointSet(elements).size
       },
       options,
     )
@@ -202,9 +202,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -275,9 +275,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
         let merged = 0
 
         for (let index = 0; index < size; index += 1) {
@@ -356,9 +356,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -451,9 +451,9 @@ for (const { size, options } of CONFIGS) {
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
           for (let index = 0; index + stride < size; index += stride * 2) {
@@ -523,10 +523,10 @@ for (const { size, options } of CONFIGS) {
     )
   })
 
-  // `getSets` over ascending pairs broken at every tenth link, so the result
+  // `sets` over ascending pairs broken at every tenth link, so the result
   // holds `size / 10` groups of ten. The timed body includes the rebuild and
   // the merges.
-  describe(`getSets over ${(size / 10).toLocaleString()} sets (N = ${label})`, () => {
+  describe(`sets over ${(size / 10).toLocaleString()} sets (N = ${label})`, () => {
     bench(
       'objectDisjointSet',
       () => {
@@ -538,15 +538,15 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )
 
     bench(
-      'soaDisjointSet',
+      'structOfArraysDisjointSet',
       () => {
-        const structure = soaDisjointSet(elements)
+        const structure = structOfArraysDisjointSet(elements)
 
         for (let index = 0; index < size - 1; index += 1) {
           if (!isChainBreak(index)) {
@@ -554,7 +554,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )
@@ -570,7 +570,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )
@@ -586,7 +586,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.getSets().size
+        benchmarkSink[0] = structure.sets().size
       },
       options,
     )

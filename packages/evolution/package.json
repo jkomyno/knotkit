@@ -3,11 +3,24 @@
   "type": "module",
   "name": "@knotkit/evolution",
   "version": "0.1.0",
-  "description": "Deterministic population evolution with composable selection and permutation operators",
+  "description": "Runs deterministic population evolution with index-based parent selection and immutable permutation operators",
+  "keywords": [
+    "genetic-algorithm",
+    "evolutionary-algorithm",
+    "optimization",
+    "metaheuristics",
+    "deterministic",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/evolution"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/evolution#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",
@@ -36,7 +49,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "engines": {
-    "node": ">=24"
+    "bun": ">=1.4.0"
   },
   "dependencies": {
     "@knotkit/errors": "workspace:*",
@@ -44,15 +57,17 @@
     "@knotkit/sampling": "workspace:*"
   },
   "scripts": {
-    "clean": "rimraf build .turbo",
+    "clean": "rimraf build",
     "build": "tsdown",
     "build:watch": "tsdown --watch",
     "check:exports": "attw --pack . --profile esm-only",
-    "typecheck": "pnpm typecheck:src && pnpm typecheck:test",
+    "typecheck": "bun run typecheck:src && bun run typecheck:test",
     "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
     "typecheck:test": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:unit": "vitest run --project unit"
+    "test:unit": "vitest run --project unit",
+    "bench": "vitest bench --run --project bench",
+    "bench:watch": "vitest bench --project bench"
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",

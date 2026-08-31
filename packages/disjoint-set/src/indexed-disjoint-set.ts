@@ -8,7 +8,7 @@ const MAX_SIZE = 0x7fffffff
 export interface IndexedDisjointSet extends DisjointSet<number> {
   readonly kind: 'indexed'
   /** Append and return the next dense index. O(1) amortized. */
-  append: () => number
+  readonly append: () => number
 }
 
 function validateSize(size: number): void {
@@ -157,7 +157,7 @@ export function indexedDisjointSet(size: number): IndexedDisjointSet {
       return indices(elementCount)
     },
 
-    getSets(): Map<number, number[]> {
+    sets(): Map<number, number[]> {
       const sets = new Map<number, number[]>()
 
       for (let element = 0; element < elementCount; element += 1) {

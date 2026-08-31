@@ -3,14 +3,14 @@ import {
   type DisjointSetFactory,
   indexedDisjointSetFactory,
   objectDisjointSetFactory,
-  soaDisjointSetFactory,
+  structOfArraysDisjointSetFactory,
 } from 'src'
 
 describe('disjoint-set presets', () => {
   it.each([
     ['indexed', indexedDisjointSetFactory],
     ['object', objectDisjointSetFactory],
-    ['soa', soaDisjointSetFactory],
+    ['struct-of-arrays', structOfArraysDisjointSetFactory],
   ])('builds a %s layout over the dense vertex range', (kind, factory: DisjointSetFactory) => {
     const set = factory(5)
 
@@ -21,8 +21,8 @@ describe('disjoint-set presets', () => {
     expect(set.has(5)).toBe(false)
   })
 
-  it('exposes every layout under its kind discriminant', () => {
-    expect(Object.keys(DISJOINT_SET_PRESETS)).toEqual(['indexed', 'object', 'soa'])
+  it('exposes every layout under a stable label', () => {
+    expect(Object.keys(DISJOINT_SET_PRESETS)).toEqual(['indexed', 'object', 'struct-of-arrays'])
   })
 
   it('freezes the table so a caller cannot swap a layout at runtime', () => {

@@ -52,7 +52,7 @@ describe.each(factories)('%s', (_name, make, effective) => {
         drained.length === values.length &&
         isNondecreasing(drained, effective) &&
         sameMultiset(drained, values, effective) &&
-        real.isEmpty()
+        real.size === 0
       )
     })
   }
@@ -88,7 +88,7 @@ describe.each(factories)('%s', (_name, make, effective) => {
         real.push(op.value)
         model.push(op.value)
         pushed.push(op.value)
-      } else if (!model.isEmpty()) {
+      } else if (model.size > 0) {
         // A pop on an empty structure is not silently skipped: the command
         // property below asserts it throws EMPTY. Here it would invalidate
         // the lockstep, so the generator's pop requests are only honored
@@ -111,8 +111,8 @@ describe.each(factories)('%s', (_name, make, effective) => {
       isNondecreasing(finalDrain, effective) &&
       sameMultiset([...popped, ...finalDrain], pushed, effective) &&
       sameMultiset(finalDrain, expectedDrain, effective) &&
-      real.isEmpty() &&
-      model.isEmpty()
+      real.size === 0 &&
+      model.size === 0
     )
   })
 })
@@ -152,13 +152,13 @@ const pushCommand = (value: number): fc.Command<Model, Real> => ({
     model.push(value)
 
     invariant(real.size === model.size, `push(${value}) left size ${real.size} vs ${model.size}`)
-    invariant(real.isEmpty() || real.peek() === model.peek(), `peek() after push(${value})`)
+    invariant(real.size === 0 || real.peek() === model.peek(), `peek() after push(${value})`)
   },
   toString: () => `push(${value})`,
 })
 
 const popCommand = (): fc.Command<Model, Real> => ({
-  check: (model) => !model.isEmpty(),
+  check: (model) => model.size > 0,
   run: (model, real) => {
     const expected = model.pop()
     const popped = real.pop()
@@ -170,7 +170,7 @@ const popCommand = (): fc.Command<Model, Real> => ({
 })
 
 const peekCommand = (): fc.Command<Model, Real> => ({
-  check: (model) => !model.isEmpty(),
+  check: (model) => model.size > 0,
   run: (model, real) => {
     const seen = real.peek()
 
@@ -188,7 +188,7 @@ const peekCommand = (): fc.Command<Model, Real> => ({
  * generator places one there.
  */
 const popOnEmptyCommand = (): fc.Command<Model, Real> => ({
-  check: (model) => model.isEmpty(),
+  check: (model) => model.size === 0,
   run: (_model, real) => {
     const error = captureError(() => real.pop())
 
@@ -199,7 +199,7 @@ const popOnEmptyCommand = (): fc.Command<Model, Real> => ({
 })
 
 const peekOnEmptyCommand = (): fc.Command<Model, Real> => ({
-  check: (model) => model.isEmpty(),
+  check: (model) => model.size === 0,
   run: (_model, real) => {
     const error = captureError(() => real.peek())
 

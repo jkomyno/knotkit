@@ -94,7 +94,7 @@ for (const N of [1_000, 10_000]) {
       () => {
         const heap = minBinaryHeap(numberOrder, data)
         let checksum = 0
-        while (!heap.isEmpty()) {
+        while (heap.size > 0) {
           checksum += heap.pop()
         }
         benchmarkSink[0] = checksum
@@ -107,7 +107,7 @@ for (const N of [1_000, 10_000]) {
       () => {
         const heap = minKHeap(4, numberOrder, data)
         let checksum = 0
-        while (!heap.isEmpty()) {
+        while (heap.size > 0) {
           checksum += heap.pop()
         }
         benchmarkSink[0] = checksum
@@ -162,7 +162,7 @@ for (const N of [1_000, 10_000]) {
     bench(
       'closure BinaryHeap',
       () => {
-        while (!closureHeap.isEmpty()) {
+        while (closureHeap.size > 0) {
           closureHeap.pop()
         }
         for (let i = 0; i < N; i++) {

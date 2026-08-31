@@ -7,23 +7,41 @@ export type HashKind = 'xxh64'
 export type AnyScalarHash = ReturnType<typeof xxh64>
 export type AnyHashIdentity = HashIdentity<HashKind, bigint>
 
-/** Serialize a hash identity in its canonical, fixed-key-order JSON form. */
-export function serializeHashIdentity(identity: AnyHashIdentity): string {
-  return JSON.stringify({
-    kind: identity.kind,
-    version: identity.version,
-    seed: identity.seed.toString(),
-  })
+/**
+ * The JSON form of a hash identity: a parsed value, not JSON text. The seed is
+ * an unsigned decimal string because JSON cannot represent a 64-bit integer
+ * exactly.
+ */
+export interface SerializedHashIdentity {
+  readonly kind: HashKind
+  readonly version: string
+  readonly seed: string
 }
 
 /**
- * Parse a canonical hash identity.
+ * Serialize a hash identity to its canonical JSON form, with the fixed key
+ * order `kind`, `version`, `seed`.
+ *
+ * Returns the parsed value rather than JSON text, so the identity can be
+ * embedded in a larger payload; `JSON.stringify` on the result yields the
+ * canonical text, because the key order is fixed here.
+ */
+export function serializeHashIdentity(identity: AnyHashIdentity): SerializedHashIdentity {
+  return {
+    kind: identity.kind,
+    version: identity.version,
+    seed: identity.seed.toString(),
+  }
+}
+
+/**
+ * Deserialize a canonical hash identity.
  *
  * @throws {@link HashParseError} with `INVALID_SHAPE`, `UNKNOWN_KIND`,
  * `UNSUPPORTED_VERSION`, or `INVALID_SEED` when the value is not a supported
  * hash identity.
  */
-export function parseHashIdentity(value: unknown): AnyHashIdentity {
+export function deserializeHashIdentity(value: unknown): AnyHashIdentity {
   if (!isRecord(value) || !hasExactKeys(value, ['kind', 'version', 'seed'])) {
     throw new HashParseError('INVALID_SHAPE', 'Hash identity must be an object with exactly three fields')
   }

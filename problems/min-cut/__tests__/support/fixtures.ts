@@ -1,9 +1,17 @@
-import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { type Graph, parseGraph } from 'src'
 
-const fixturesDirectory = fileURLToPath(new URL('../../fixtures/', import.meta.url))
+const fixturesDirectory = Bun.fileURLToPath(new URL('../../fixtures/', import.meta.url))
+const textDecoder = new TextDecoder()
+
+function readFixture(path: string): string {
+  const result = Bun.spawnSync({ cmd: ['cat', path], stdout: 'pipe', stderr: 'pipe' })
+  if (result.exitCode !== 0) throw new Error(textDecoder.decode(result.stderr))
+  return textDecoder.decode(result.stdout)
+}
+
+function fixtureNames(pattern: RegExp): string[] {
+  return Array.from(new Bun.Glob('*').scanSync({ cwd: fixturesDirectory })).filter((name) => pattern.test(name))
+}
 
 /**
  * One vendored graph and its recorded minimum cut size.
@@ -37,7 +45,7 @@ const INPUT_PATTERN = /^input_random_(\d+)_(\d+)\.txt$/
  * first and a failure surfaces on the cheapest reproducer available.
  */
 export function loadFixtures(): readonly Fixture[] {
-  const names = readdirSync(fixturesDirectory).filter((name) => INPUT_PATTERN.test(name))
+  const names = fixtureNames(INPUT_PATTERN)
 
   const fixtures = names.map((name): Fixture => {
     const match = INPUT_PATTERN.exec(name)
@@ -48,7 +56,7 @@ export function loadFixtures(): readonly Fixture[] {
 
     // Within `fixtures/` both halves share one index format, so the expected
     // cut's path is a straight prefix substitution.
-    const expectedText = readFileSync(`${fixturesDirectory}output${name.slice('input'.length)}`, 'utf8')
+    const expectedText = readFixture(`${fixturesDirectory}output${name.slice('input'.length)}`)
     const expectedCut = Number(expectedText.trim())
 
     if (!Number.isInteger(expectedCut)) {
@@ -60,7 +68,7 @@ export function loadFixtures(): readonly Fixture[] {
       index: Number(match[1]),
       vertexCount: Number(match[2]),
       expectedCut,
-      load: () => parseGraph(readFileSync(`${fixturesDirectory}${name}`, 'utf8')),
+      load: () => parseGraph(readFixture(`${fixturesDirectory}${name}`)),
     }
   })
 
@@ -69,12 +77,12 @@ export function loadFixtures(): readonly Fixture[] {
 
 /** Count the `output_random_*.txt` files on disk, so a missing half fails loudly. */
 export function countExpectedCutFiles(): number {
-  return readdirSync(fixturesDirectory).filter((name) => /^output_random_\d+_\d+\.txt$/.test(name)).length
+  return fixtureNames(/^output_random_\d+_\d+\.txt$/).length
 }
 
 /** SHA-256 hex digest of one file in `fixtures/`, for pinning upstream bytes. */
 export function fixtureSha256(name: string): string {
-  return createHash('sha256')
-    .update(readFileSync(`${fixturesDirectory}${name}`))
-    .digest('hex')
+  const digest = new Bun.SHA256()
+  digest.update(readFixture(`${fixturesDirectory}${name}`))
+  return digest.digest('hex')
 }

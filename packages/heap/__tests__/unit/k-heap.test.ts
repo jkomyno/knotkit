@@ -65,11 +65,10 @@ describe('kind and arity', () => {
 })
 
 describe('empty heap', () => {
-  it('reports size 0 and isEmpty for a fresh heap', () => {
+  it('reports size 0 for a fresh heap', () => {
     const heap = minKHeap(4, numberOrder)
 
     expect(heap.size).toBe(0)
-    expect(heap.isEmpty()).toBe(true)
   })
 
   it('throws EMPTY from peek and pop on a fresh heap', () => {

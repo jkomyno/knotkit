@@ -12,7 +12,7 @@ describe('indexedDisjointSet', () => {
     expect(set.size).toBe(4)
     expect(set.setCount).toBe(4)
     expect([...set.elements()]).toEqual([0, 1, 2, 3])
-    expect(set.getSets()).toEqual(
+    expect(set.sets()).toEqual(
       new Map([
         [0, [0]],
         [1, [1]],
@@ -39,7 +39,7 @@ describe('indexedDisjointSet', () => {
     expect(set.size).toBe(0)
     expect(set.setCount).toBe(0)
     expect([...set.elements()]).toEqual([])
-    expect(set.getSets()).toEqual(new Map())
+    expect(set.sets()).toEqual(new Map())
   })
 
   it('merges by representative and decrements setCount once', () => {
@@ -61,7 +61,7 @@ describe('indexedDisjointSet', () => {
     set.unite(2, 4)
     set.unite(1, 3)
 
-    expect([...set.getSets().values()]).toEqual([[0, 2, 4], [1, 3], [5]])
+    expect([...set.sets().values()]).toEqual([[0, 2, 4], [1, 3], [5]])
   })
 
   it('appends the next dense index and grows beyond the initial capacity', () => {

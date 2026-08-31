@@ -9,7 +9,7 @@
 import { assertElements } from '@knotkit/errors'
 import { readInternalState } from '../binary-heap'
 import { HeapParseError } from '../errors'
-import { type KHeap, type KHeapKind, restoreKHeap } from '../k-heap'
+import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../k-heap'
 import type { Order } from '../order'
 import {
   SERIALIZED_SCHEMA_VERSION,
@@ -42,7 +42,7 @@ function validateKHeapPayload(value: unknown): { kind: KHeapKind; arity: number;
   const candidate = asRecord(value, 'heap')
   const { kind } = candidate
 
-  if (kind !== 'k-min' && kind !== 'k-max') {
+  if (!isKHeapKind(kind)) {
     throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
   }
 

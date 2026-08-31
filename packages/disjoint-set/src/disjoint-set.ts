@@ -18,7 +18,7 @@
  *     nodes[4] -> { parent: 3, rank: 0 }
  *
  * Reading a parent follows that pointer, so walking up a tree hops around the
- * heap. See `disjoint-set-soa.ts` for the same forest in two typed arrays.
+ * heap. See `struct-of-arrays-disjoint-set.ts` for the same forest in two typed arrays.
  */
 
 import { createElementRegistry, groupByRepresentative } from './internal/element-registry'
@@ -39,6 +39,14 @@ import { createElementRegistry, groupByRepresentative } from './internal/element
  * All implementations mutate in place. Complexities below are stated for `n`
  * elements. `alpha` is the inverse Ackermann function, which stays below 5 for
  * every practical input size, so the amortized bounds are constant in practice.
+ *
+ * The type parameter is invariant: a mutable container both consumes and
+ * produces `T`. Every callable member is declared in property syntax so
+ * `strictFunctionTypes` keeps the parameters that mention `T` contravariant;
+ * method-syntax parameters would compare bivariantly and let `DisjointSet<Dog>`
+ * widen into `DisjointSet<Animal>`, defeating the invariance `in out T` exists
+ * to enforce. The members whose parameters mention `T` in neither position
+ * follow the same syntax so the interface reads uniformly.
  */
 export interface DisjointSet<in out T> {
   /** Stable identifier for the implementation's storage layout. */
@@ -48,7 +56,7 @@ export interface DisjointSet<in out T> {
   /** Number of disjoint sets. O(1). */
   readonly setCount: number
   /** Return `true` when the element belongs to the disjoint set. O(1) average. */
-  has: (element: T) => boolean
+  readonly has: (element: T) => boolean
   /**
    * Merge the sets containing `x` and `y`. O(alpha(n)) amortized.
    *
@@ -56,51 +64,85 @@ export interface DisjointSet<in out T> {
    * elements already belonged to the same set.
    * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
-  unite: (x: T, y: T) => boolean
+  readonly unite: (x: T, y: T) => boolean
   /**
    * Return `true` when `x` and `y` belong to the same set. O(alpha(n))
    * amortized.
    *
    * @throws {DisjointSetInvalidInputError} When either element is absent.
    */
-  areConnected: (x: T, y: T) => boolean
+  readonly areConnected: (x: T, y: T) => boolean
   /**
    * Return the representative of the set containing the element. O(alpha(n))
    * amortized.
    *
    * @throws {DisjointSetInvalidInputError} When the element is absent.
    */
-  find: (element: T) => T
+  readonly find: (element: T) => T
   /**
    * Iterate over every element in insertion order. O(1) per step, O(n) total.
    *
    * The iterator covers the elements present when the call was made, so adding
    * elements while iterating does not extend the walk.
    */
-  elements: () => IterableIterator<T>
+  readonly elements: () => IterableIterator<T>
   /**
    * Collect every set into a `Map` keyed by representative. Members appear in
    * insertion order. O(n * alpha(n)) time and O(n) space. The result is a copy
    * and does not track later mutations.
    */
-  getSets: () => Map<T, T[]>
+  readonly sets: () => Map<T, T[]>
 }
 
 /** A disjoint set whose element domain can grow after construction. */
 export interface GrowableDisjointSet<in out T> extends DisjointSet<T> {
   /** Generic growable layouts use object or struct-of-arrays storage. */
-  readonly kind: 'object' | 'soa'
+  readonly kind: GrowableDisjointSetKind
   /**
    * Add an element as its own singleton set. O(1) amortized.
    *
    * @throws {DisjointSetInvalidInputError} With code
    * `ELEMENT_ALREADY_REGISTERED` when the element is already present.
    */
-  add: (element: T) => void
+  readonly add: (element: T) => void
 }
 
+/**
+ * Every storage layout this package provides, as a runtime value.
+ *
+ * Exported so a caller can enumerate the layouts exhaustively without
+ * restating them, and so {@link DisjointSetKind} is derived from the list
+ * rather than duplicating it. `GROWABLE_DISJOINT_SET_LAYOUTS` in `layouts.ts`
+ * is the matching construction table.
+ */
+export const DISJOINT_SET_KINDS = ['indexed', 'object', 'struct-of-arrays'] as const
+
 /** Storage layouts provided by this package. */
-export type DisjointSetKind = 'indexed' | 'object' | 'soa'
+export type DisjointSetKind = (typeof DISJOINT_SET_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link DisjointSetKind}, against
+ * {@link DISJOINT_SET_KINDS} rather than a second copy of the list. Internal
+ * to this package: deserialization is the only caller.
+ */
+export function isDisjointSetKind(value: unknown): value is DisjointSetKind {
+  return DISJOINT_SET_KINDS.some((kind) => kind === value)
+}
+
+/**
+ * The layouts whose element domain can grow after construction, and which
+ * therefore share the {@link GrowableDisjointSetFactory} construction
+ * contract.
+ *
+ * `indexed` is excluded because it is built from an element count rather than
+ * an iterable of elements: it discriminates on a different axis than the two
+ * generic layouts, so folding it into one table would require a factory type
+ * that fits neither call site.
+ */
+export const GROWABLE_DISJOINT_SET_KINDS = ['object', 'struct-of-arrays'] as const
+
+/** Storage layouts that accept new elements after construction. */
+export type GrowableDisjointSetKind = (typeof GROWABLE_DISJOINT_SET_KINDS)[number]
 
 /**
  * Create a {@link DisjointSet} from an optional iterable of elements, each
@@ -126,7 +168,7 @@ interface Node {
  * they bound each operation at O(alpha(n)) amortized time.
  *
  * Prefer {@link indexedDisjointSet} when elements are the dense integer range
- * `0..size - 1`, or {@link soaDisjointSet} for large generic element counts.
+ * `0..size - 1`, or {@link structOfArraysDisjointSet} for large generic element counts.
  *
  * @param elements - Elements to insert, each in its own singleton set.
  * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.
@@ -228,7 +270,7 @@ export function objectDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSe
       return registry.elements()
     },
 
-    getSets(): Map<T, T[]> {
+    sets(): Map<T, T[]> {
       return groupByRepresentative(registry, findIndex)
     },
   }

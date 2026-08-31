@@ -1,0 +1,77 @@
+{
+  "status": "immutable-released-v1",
+  "dimensions": [
+    "wireVersion",
+    "producerVersion",
+    "hash.kind",
+    "hash.version",
+    "seedSchedule.kind",
+    "seedSchedule.version"
+  ],
+  "rows": [
+    {
+      "name": "v1-0.1.0-xxh64-0.1.0-single-v1",
+      "wireVersion": 1,
+      "producerVersion": "0.1.0",
+      "hash": { "kind": "xxh64", "version": "0.1.0", "seed": "7" },
+      "seedSchedule": { "kind": "single", "version": 1 },
+      "expected": { "status": "supported" }
+    },
+    {
+      "name": "v1-0.1.0-xxh64-0.1.0-splitmix64-v1",
+      "wireVersion": 1,
+      "producerVersion": "0.1.0",
+      "hash": { "kind": "xxh64", "version": "0.1.0", "seed": "7" },
+      "seedSchedule": { "kind": "splitmix64", "version": 1 },
+      "expected": { "status": "supported" }
+    },
+    {
+      "name": "unknown-wire-v2",
+      "wireVersion": 2,
+      "producerVersion": "0.1.0",
+      "hash": { "kind": "xxh64", "version": "0.1.0", "seed": "7" },
+      "seedSchedule": { "kind": "single", "version": 1 },
+      "expected": { "status": "rejected", "owner": "@knotkit/scalar-sketch", "code": "UNSUPPORTED_WIRE_VERSION" }
+    },
+    {
+      "name": "unknown-producer-0.2.0",
+      "wireVersion": 1,
+      "producerVersion": "0.2.0",
+      "hash": { "kind": "xxh64", "version": "0.1.0", "seed": "7" },
+      "seedSchedule": { "kind": "single", "version": 1 },
+      "expected": { "status": "rejected", "owner": "@knotkit/scalar-sketch", "code": "UNSUPPORTED_PRODUCER_VERSION" }
+    },
+    {
+      "name": "unknown-hash-kind",
+      "wireVersion": 1,
+      "producerVersion": "0.1.0",
+      "hash": { "kind": "xxh3-64", "version": "0.1.0", "seed": "7" },
+      "seedSchedule": { "kind": "single", "version": 1 },
+      "expected": { "status": "rejected", "owner": "@knotkit/hash", "code": "UNKNOWN_KIND" }
+    },
+    {
+      "name": "unknown-hash-version",
+      "wireVersion": 1,
+      "producerVersion": "0.1.0",
+      "hash": { "kind": "xxh64", "version": "0.2.0", "seed": "7" },
+      "seedSchedule": { "kind": "single", "version": 1 },
+      "expected": { "status": "rejected", "owner": "@knotkit/hash", "code": "UNSUPPORTED_VERSION" }
+    },
+    {
+      "name": "unknown-schedule-kind",
+      "wireVersion": 1,
+      "producerVersion": "0.1.0",
+      "hash": { "kind": "xxh64", "version": "0.1.0", "seed": "7" },
+      "seedSchedule": { "kind": "future", "version": 1 },
+      "expected": { "status": "rejected", "owner": "@knotkit/scalar-sketch", "code": "UNSUPPORTED_SCHEDULE" }
+    },
+    {
+      "name": "unknown-schedule-version",
+      "wireVersion": 1,
+      "producerVersion": "0.1.0",
+      "hash": { "kind": "xxh64", "version": "0.1.0", "seed": "7" },
+      "seedSchedule": { "kind": "single", "version": 2 },
+      "expected": { "status": "rejected", "owner": "@knotkit/scalar-sketch", "code": "UNSUPPORTED_SCHEDULE" }
+    }
+  ]
+}

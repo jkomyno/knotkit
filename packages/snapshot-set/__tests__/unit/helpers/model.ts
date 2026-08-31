@@ -11,9 +11,9 @@
  * checks; a value keeps its original position even after being removed and
  * re-added.
  *
- * `snapshot()` records a full copy of `present` plus the registration order
+ * `createSnapshot()` records a full copy of `present` plus the registration order
  * frozen at that moment, keyed by the model's own independent id counter.
- * Properties call `set.snapshot()` and `model.snapshot()` in lockstep and
+ * Properties call `set.createSnapshot()` and `model.createSnapshot()` in lockstep and
  * compare the two ids' *answers*, not the id values themselves, so the model
  * does not need to mint the same numbers `snapshotSet` does.
  */
@@ -41,16 +41,16 @@ export interface ReferenceSnapshotSet<T> {
    *
    * @returns the model-local id recorded for this call.
    */
-  snapshot(): number
+  createSnapshot(): number
   /**
    * Return `true` when the value was present at the recorded snapshot.
    *
-   * @throws {Error} When `id` was never returned by `snapshot()`.
+   * @throws {Error} When `id` was never returned by `createSnapshot()`.
    */
   hasAt(id: number, value: T): boolean
   /** Values present at the recorded snapshot, in first-registration order.
    *
-   * @throws {Error} When `id` was never returned by `snapshot()`.
+   * @throws {Error} When `id` was never returned by `createSnapshot()`.
    */
   valuesAt(id: number): T[]
 }
@@ -86,7 +86,7 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
     const snapshot = snapshots.get(id)
 
     if (snapshot === undefined) {
-      throw new Error(`Model snapshot id ${id} was never returned by snapshot()`)
+      throw new Error(`Model snapshot id ${id} was never returned by createSnapshot()`)
     }
 
     return snapshot
@@ -114,7 +114,7 @@ export function referenceSnapshotSet<T>(values?: Iterable<T>): ReferenceSnapshot
       return registrationOrder.filter((value) => present.has(value))
     },
 
-    snapshot(): number {
+    createSnapshot(): number {
       const id = nextSnapshotId
       nextSnapshotId += 1
       snapshots.set(id, { present: new Set(present), registrationOrder: [...registrationOrder] })

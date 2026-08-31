@@ -1,6 +1,10 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
+  // Markdown prose wraps to printWidth. Without this, oxfmt defaults to
+  // "preserve", which let package READMEs drift between hard-wrapped and
+  // one-line-per-paragraph with nothing to flag the difference.
+  "proseWrap": "always",
   "tabWidth": 2,
   "useTabs": false,
   "singleQuote": true,
@@ -12,12 +16,6 @@
       "files": ["**/tsconfig.*.json"],
       "options": {
         "trailingComma": "all",
-      },
-    },
-    {
-      "files": ["turbo.json"],
-      "options": {
-        "trailingComma": "none",
       },
     },
   ],

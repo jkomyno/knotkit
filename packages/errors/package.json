@@ -3,11 +3,22 @@
   "type": "module",
   "name": "@knotkit/errors",
   "version": "0.1.0",
-  "description": "Shared structural error contracts for Knotkit packages",
+  "description": "Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause",
+  "keywords": [
+    "errors",
+    "error-handling",
+    "error-codes",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/errors"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/errors#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",
@@ -36,14 +47,14 @@
     "registry": "https://registry.npmjs.org/"
   },
   "engines": {
-    "node": ">=24"
+    "bun": ">=1.4.0"
   },
   "scripts": {
-    "clean": "rimraf build .turbo",
+    "clean": "rimraf build",
     "build": "tsdown",
     "build:watch": "tsdown --watch",
     "check:exports": "attw --pack . --profile esm-only",
-    "typecheck": "pnpm typecheck:src && pnpm typecheck:test",
+    "typecheck": "bun run typecheck:src && bun run typecheck:test",
     "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
     "typecheck:test": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",

@@ -168,7 +168,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
     set.delete('a')
 
     expect(set.has('a')).toBe(false)
@@ -179,9 +179,9 @@ describe('snapshot / hasAt / valuesAt', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
     set.add('a')
-    const s2 = set.snapshot()
+    const s2 = set.createSnapshot()
 
     expect([...set.valuesAt(s1)]).toEqual([...set.valuesAt(s2)])
   })
@@ -190,11 +190,11 @@ describe('snapshot / hasAt / valuesAt', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
     set.delete('a')
-    const s2 = set.snapshot()
+    const s2 = set.createSnapshot()
     set.add('a')
-    const s3 = set.snapshot()
+    const s3 = set.createSnapshot()
 
     expect(set.hasAt(s1, 'a')).toBe(true)
     expect(set.hasAt(s2, 'a')).toBe(false)
@@ -205,44 +205,44 @@ describe('snapshot / hasAt / valuesAt', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
-    const s1 = set.snapshot() // 2
+    const s1 = set.createSnapshot() // 2
     set.add('b')
     set.add('c')
     set.add('d')
     set.add('e')
-    const s2 = set.snapshot() // 7
+    const s2 = set.createSnapshot() // 7
 
     expect(s1).toBeLessThan(s2)
 
     const between = s1 + 1
 
     expect(between).toBeLessThan(s2)
-    expect(() => set.hasAt(between, 'a')).toThrow(/was never returned by snapshot/)
-    expect(() => set.valuesAt(between)).toThrow(/was never returned by snapshot/)
+    expect(() => set.hasAt(between, 'a')).toThrow(/was never returned by createSnapshot/)
+    expect(() => set.valuesAt(between)).toThrow(/was never returned by createSnapshot/)
   })
 
   it('a negative id throws', () => {
     const set = snapshotSet<string>()
-    set.snapshot()
+    set.createSnapshot()
 
-    expect(() => set.hasAt(-1, 'a')).toThrow(/was never returned by snapshot/)
-    expect(() => set.valuesAt(-1)).toThrow(/was never returned by snapshot/)
+    expect(() => set.hasAt(-1, 'a')).toThrow(/was never returned by createSnapshot/)
+    expect(() => set.valuesAt(-1)).toThrow(/was never returned by createSnapshot/)
   })
 
   it('a non-integer id throws', () => {
     const set = snapshotSet<string>()
-    set.snapshot()
+    set.createSnapshot()
 
-    expect(() => set.hasAt(0.5, 'a')).toThrow(/was never returned by snapshot/)
-    expect(() => set.valuesAt(0.5)).toThrow(/was never returned by snapshot/)
+    expect(() => set.hasAt(0.5, 'a')).toThrow(/was never returned by createSnapshot/)
+    expect(() => set.valuesAt(0.5)).toThrow(/was never returned by createSnapshot/)
   })
 
   it('an id above the current version throws', () => {
     const set = snapshotSet<string>()
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
 
-    expect(() => set.hasAt(s1 + 100, 'a')).toThrow(/was never returned by snapshot/)
-    expect(() => set.valuesAt(s1 + 100)).toThrow(/was never returned by snapshot/)
+    expect(() => set.hasAt(s1 + 100, 'a')).toThrow(/was never returned by createSnapshot/)
+    expect(() => set.valuesAt(s1 + 100)).toThrow(/was never returned by createSnapshot/)
   })
 
   it('throws a SnapshotSetInvalidInputError carrying a machine-readable code', () => {
@@ -258,8 +258,8 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     set.add('b')
-    const s1 = set.snapshot()
-    const s2 = set.snapshot()
+    const s1 = set.createSnapshot()
+    const s2 = set.createSnapshot()
 
     expect(s1).not.toBe(s2)
     expect(set.hasAt(s1, 'a')).toBe(set.hasAt(s2, 'a'))
@@ -269,7 +269,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
   it('reports no values and no membership for a snapshot of an empty set', () => {
     const set = snapshotSet<string>()
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
 
     expect([...set.valuesAt(s1)]).toEqual([])
     expect(set.hasAt(s1, 'a')).toBe(false)
@@ -277,7 +277,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
   it('reports false for a value first added after the snapshot was minted', () => {
     const set = snapshotSet<string>()
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
     set.add('a')
 
     expect(set.hasAt(s1, 'a')).toBe(false)
@@ -290,7 +290,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     set.add('b')
     set.delete('b')
     set.add('c')
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
     set.add('d')
 
     expect([...set.valuesAt(s1)]).toEqual(['a', 'c'])
@@ -300,7 +300,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     const set = snapshotSet<string>()
 
     set.add('before')
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
     set.add('after')
 
     expect([...set.valuesAt(s1)]).toEqual(['before'])
@@ -311,7 +311,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     set.add('b')
-    const s1 = set.snapshot()
+    const s1 = set.createSnapshot()
 
     const seen: string[] = []
 

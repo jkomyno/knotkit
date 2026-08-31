@@ -1,12 +1,17 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { type Graph, MstParseError, parseGraph } from 'src'
 
 const fixturesUrl = new URL('../../fixtures/', import.meta.url)
+const textDecoder = new TextDecoder()
 
 /** Read one vendored fixture as text. */
 function readFixture(name: string): string {
-  return readFileSync(fileURLToPath(new URL(name, fixturesUrl)), 'utf8')
+  const result = Bun.spawnSync({
+    cmd: ['cat', Bun.fileURLToPath(new URL(name, fixturesUrl))],
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  if (result.exitCode !== 0) throw new Error(textDecoder.decode(result.stderr))
+  return textDecoder.decode(result.stdout)
 }
 
 /** Collect `[target, weight]` for every CSR entry of `vertex`. */

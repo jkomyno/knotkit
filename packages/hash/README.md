@@ -1,7 +1,11 @@
 # `@knotkit/hash`
 
-`@knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers and Node.js. It currently ships
-seeded XXH64 with one-shot paths for bytes, strings, unsigned 32-bit integers, and unsigned 64-bit integers, plus an
+[![npm version](https://img.shields.io/npm/v/@knotkit/hash?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/hash)
+[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/hash?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fhash)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fhash&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fhash)
+
+`@knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers and Bun. It currently ships seeded
+XXH64 with one-shot paths for bytes, strings, unsigned 32-bit integers, and unsigned 64-bit integers, plus an
 incremental byte API and a serializable compatibility identity.
 
 Use it for sharding, duplicate-detection fingerprints, hash tables, and probabilistic structures. Do not use it for
@@ -10,7 +14,7 @@ passwords, signatures, MACs, secret-derived identifiers, or collision resistance
 ## Install
 
 ```bash
-pnpm add @knotkit/hash
+bun add @knotkit/hash
 ```
 
 ## Use
@@ -62,9 +66,9 @@ The named input methods make the byte interpretation part of the public contract
 Unpaired UTF-16 surrogates in a string become the UTF-8 encoding of U+FFFD, matching `TextEncoder`. Numeric inputs are
 fixed-width, so `uint32(1)` hashes four bytes while `uint64(1n)` hashes eight and normally produces a different digest.
 
-XXH64 returns an unsigned 64-bit `bigint`. `toBytes` returns its conventional eight-byte big-endian representation,
-and `toHex` returns the same bytes as 16 lowercase hexadecimal digits. The `Into` methods instead write the low and
-high 32-bit words at indices 0 and 1; extra words in a larger output array are left unchanged.
+XXH64 returns an unsigned 64-bit `bigint`. `toBytes` returns its conventional eight-byte big-endian representation, and
+`toHex` returns the same bytes as 16 lowercase hexadecimal digits. The `Into` methods instead write the low and high
+32-bit words at indices 0 and 1; extra words in a larger output array are left unchanged.
 
 ## Hash incrementally
 
@@ -85,7 +89,7 @@ word representation as the one-shot `Into` methods. Either call finalizes the st
 The state consumes each chunk synchronously and does not retain it, so callers may reuse or mutate a chunk after
 `update` returns. It keeps only fixed-size algorithm state and a partial 32-byte stripe, regardless of total input size.
 
-## API and complexity
+## API
 
 `xxh64(seed?)` returns `ScalarHash<'xxh64', bigint, bigint>`. The exported `ScalarHash`, `HashState`, and `HashIdentity`
 interfaces describe the reusable contract; `HashKind`, `AnyScalarHash`, and `AnyHashIdentity` describe the algorithms
@@ -106,25 +110,27 @@ the package can currently dispatch.
 Here `n` is the number of input bytes after UTF-8 encoding. One-shot and incremental hashing use O(1) auxiliary space.
 String hashing encodes one Unicode code point at a time rather than allocating a complete UTF-8 copy first.
 
-## Save and restore a hash identity
+## Save and restore
 
 Persist the algorithm, package version, and seed when another process or a later run must reproduce hashes:
 
 ```ts
-import { hashFromIdentity, parseHashIdentity, serializeHashIdentity, xxh64 } from '@knotkit/hash'
+import { deserializeHashIdentity, hashFromIdentity, serializeHashIdentity, xxh64 } from '@knotkit/hash'
 
 const original = xxh64(7n)
 const serialized = serializeHashIdentity(original)
-const identity = parseHashIdentity(JSON.parse(serialized))
+const identity = deserializeHashIdentity(serialized)
 const restored = hashFromIdentity(identity)
 
 restored.string('hello') === original.string('hello') // true
 ```
 
-`serializeHashIdentity` emits canonical JSON with the fixed field order `kind`, `version`, `seed`; the seed is an
-unsigned decimal string because JSON cannot represent a 64-bit integer exactly. `parseHashIdentity` accepts `unknown`
-and requires exactly those fields, a supported algorithm kind and package version, and a canonical seed in the unsigned
-64-bit domain. `hashFromIdentity` restores the current implementation matching that validated identity.
+`serializeHashIdentity` returns the canonical JSON value — a parsed record, not JSON text — with the fixed field order
+`kind`, `version`, `seed`; the seed is an unsigned decimal string because JSON cannot represent a 64-bit integer
+exactly. Call `JSON.stringify` on it for the canonical text, or embed it directly in a larger payload, which is what
+`@knotkit/scalar-sketch` does. `deserializeHashIdentity` accepts `unknown` and requires exactly those fields, a
+supported algorithm kind and package version, and a canonical seed in the unsigned 64-bit domain. `hashFromIdentity`
+restores the current implementation matching that validated identity.
 
 The identity does not contain a digest, input, or in-progress incremental state. It records only the information needed
 to reproduce the same mapping from canonical inputs to digests. Persist it beside any data whose hashes will be
@@ -133,19 +139,18 @@ changing that mapping.
 
 ## Determinism and mutation
 
-The same identity and canonical input bytes produce the same digest in compatible browser and Node.js runtimes. The
-runtime implementation is pure TypeScript and uses no native or WebAssembly dependency.
+The same identity and canonical input bytes produce the same digest in compatible browser and Bun runtimes. The runtime
+implementation is pure TypeScript and uses no native or WebAssembly dependency.
 
-One-shot methods do not mutate their inputs. The hash returned by `xxh64` is frozen and reusable; only states returned by
-`create()` are mutable. The `Into` methods deliberately mutate the supplied `Uint32Array`. Input validation happens
+One-shot methods do not mutate their inputs. The hash returned by `xxh64` is frozen and reusable; only states returned
+by `create()` are mutable. The `Into` methods deliberately mutate the supplied `Uint32Array`. Input validation happens
 before a state transition, so a rejected chunk, oversized cumulative input, or invalid output does not finalize or
 otherwise change a valid incremental state.
 
 ## Errors
 
 Live API failures throw `HashInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying
-`packageName: '@knotkit/hash'`, `_tag: 'InvalidInputError'`, and one of the codes in
-`HASH_INVALID_INPUT_ERROR_CODES`:
+`packageName: '@knotkit/hash'`, `_tag: 'InvalidInputError'`, and one of the codes in `HASH_INVALID_INPUT_ERROR_CODES`:
 
 | Code              | Thrown when                                                             |
 | ----------------- | ----------------------------------------------------------------------- |
@@ -161,9 +166,34 @@ Live API failures throw `HashInvalidInputError`, a `@knotkit/errors` `InvalidInp
 | `STATE_FINALIZED` | An incremental state is used after `digest` or `digestInto`             |
 
 Identity decoding failures throw `HashParseError`, a `ParseError` with `_tag: 'ParseError'` and a code from
-`HASH_PARSE_ERROR_CODES`: `INVALID_SHAPE`, `UNKNOWN_KIND`, `UNSUPPORTED_VERSION`, or `INVALID_SEED`.
-`HashErrorCode` and `HASH_ERROR_CODES` combine the two categories for callers that do not need category-level
-precision.
+`HASH_PARSE_ERROR_CODES`: `INVALID_SHAPE`, `UNKNOWN_KIND`, `UNSUPPORTED_VERSION`, or `INVALID_SEED`. `HashErrorCode` and
+`HASH_ERROR_CODES` combine the two categories for callers that do not need category-level precision.
+
+## Performance
+
+Run the XXH64 one-shot and incremental byte benchmarks with:
+
+```bash
+bun --bun run --filter @knotkit/hash bench
+```
+
+These figures are historical. Re-run `bun --bun run --filter @knotkit/hash bench` on the target hardware before using
+them for a runtime decision. Every timed body hashes 65,536 aggregate bytes; each number below is the fastest of 200
+measured samples, in milliseconds. `xxhash-wasm` 1.1.0 is initialized outside the timed bodies and serves as a
+contextual WebAssembly performance ceiling, not a pure-TypeScript runtime competitor.
+
+| One-shot workload | `bytes` | `bytesInto` | `xxhash-wasm h64Raw` |
+| ----------------- | ------- | ----------- | -------------------- |
+| 8 bytes x 8,192   | 1.499   | 1.184       | 0.205                |
+| 1,024 bytes x 64  | 0.083   | 0.081       | 0.005                |
+| 65,536 bytes x 1  | 0.065   | 0.065       | 0.004                |
+
+Hashing 65,536 bytes incrementally in 1,024-byte chunks took 0.069 ms through `@knotkit/hash create/update/digest` and
+0.008 ms through `xxhash-wasm create64/update/digest`. WebAssembly wins every measured byte workload. The caller-owned
+output path helps most when many small values would otherwise produce a `bigint`; for a large byte buffer, the kernel
+dominates and the two Knotkit projections are effectively tied.
+
+Results vary by machine and runtime. Re-run the command on the hardware and engine you deploy to.
 
 ## How it works
 
@@ -172,34 +202,8 @@ length into the digest. The hot byte kernel represents every 64-bit value as two
 carry, rotation, and low-word multiplication with JavaScript number operations. `bigint` is used only at the seed and
 digest boundaries of byte hashing.
 
-This keeps the implementation browser-compatible while matching the official XXH64 vectors. Unit and property tests
-also compare byte inputs and seeds against the independently implemented, pinned `xxhash-wasm` package.
-
-## Benchmarks
-
-Run the XXH64 one-shot and incremental byte benchmarks with:
-
-```bash
-pnpm --filter @knotkit/hash bench
-```
-
-Measured on an Apple M4 Pro with 24 GB of memory, running Node.js 24.13.0 on macOS 26.5.1 (arm64). Every timed body
-hashes 65,536 aggregate bytes; each number below is the fastest of 200 measured samples, in milliseconds.
-`xxhash-wasm` 1.1.0 is initialized outside the timed bodies and serves as a contextual WebAssembly performance ceiling,
-not a pure-TypeScript runtime competitor.
-
-| One-shot workload | `bytes` | `bytesInto` | `xxhash-wasm h64Raw` |
-| ----------------- | ------- | ----------- | -------------------- |
-| 8 bytes x 8,192   | 1.499   | 1.184       | 0.205                |
-| 1,024 bytes x 64  | 0.083   | 0.081       | 0.005                |
-| 65,536 bytes x 1  | 0.065   | 0.065       | 0.004                |
-
-Hashing 65,536 bytes incrementally in 1,024-byte chunks took 0.069 ms through
-`@knotkit/hash create/update/digest` and 0.008 ms through `xxhash-wasm create64/update/digest`. WebAssembly wins every
-measured byte workload. The caller-owned output path helps most when many small values would otherwise produce a
-`bigint`; for a large byte buffer, the kernel dominates and the two Knotkit projections are effectively tied.
-
-Results vary by machine and runtime. Re-run the command on the hardware and engine you deploy to.
+This keeps the implementation browser-compatible while matching the official XXH64 vectors. Unit and property tests also
+compare byte inputs and seeds against the independently implemented, pinned `xxhash-wasm` package.
 
 ## References
 

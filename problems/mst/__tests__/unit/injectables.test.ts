@@ -8,18 +8,18 @@ import {
   indexedDisjointSetFactory,
   kPriorityQueue,
   objectDisjointSetFactory,
-  soaDisjointSetFactory,
+  structOfArraysDisjointSetFactory,
 } from 'src'
 
 describe('priority-queue presets', () => {
   it('builds a binary min queue', () => {
-    expect(binaryPriorityQueue(numberOrder).kind).toBe('pq-binary-min')
+    expect(binaryPriorityQueue(numberOrder).kind).toBe('binary-priority-queue-min')
   })
 
   it.each([2, 4, 8])('builds a k-ary min queue of arity %i', (k) => {
     const queue = kPriorityQueue(k)(numberOrder)
 
-    expect(queue.kind).toBe('pq-k-min')
+    expect(queue.kind).toBe('k-priority-queue-min')
     expect(queue).toHaveProperty('arity', k)
   })
 
@@ -45,7 +45,7 @@ describe('disjoint-set presets', () => {
   it.each([
     ['indexed', indexedDisjointSetFactory],
     ['object', objectDisjointSetFactory],
-    ['soa', soaDisjointSetFactory],
+    ['struct-of-arrays', structOfArraysDisjointSetFactory],
   ])('builds a %s layout over the dense vertex range', (kind, factory: DisjointSetFactory) => {
     const set = factory(5)
 
@@ -72,8 +72,8 @@ describe('preset tables', () => {
     expect(Object.keys(PRIORITY_QUEUE_PRESETS)).toEqual(['binary', 'k=2', 'k=4', 'k=8'])
   })
 
-  it('exposes every disjoint-set layout under its kind discriminant', () => {
-    expect(Object.keys(DISJOINT_SET_PRESETS)).toEqual(['indexed', 'object', 'soa'])
+  it('exposes every disjoint-set layout under a stable label', () => {
+    expect(Object.keys(DISJOINT_SET_PRESETS)).toEqual(['indexed', 'object', 'struct-of-arrays'])
   })
 
   it('constructs a usable structure for every table entry', () => {

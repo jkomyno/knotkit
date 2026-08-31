@@ -51,7 +51,7 @@ describe.each(factories)('%s serialization', (_name, make, effective) => {
 
     const originalDrain: number[] = []
 
-    while (!heap.isEmpty()) {
+    while (heap.size > 0) {
       originalDrain.push(heap.pop())
     }
 
@@ -81,13 +81,13 @@ describe.each(pqFactories)('%s serialization', (_name, make, effective) => {
 
     const originalDrain: (readonly [number, string])[] = []
 
-    while (!queue.isEmpty()) {
+    while (queue.size > 0) {
       originalDrain.push(queue.popEntry())
     }
 
     const restoredDrain: (readonly [number, string])[] = []
 
-    while (!restored.isEmpty()) {
+    while (restored.size > 0) {
       restoredDrain.push(restored.popEntry())
     }
 

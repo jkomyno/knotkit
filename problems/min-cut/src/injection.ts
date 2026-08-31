@@ -8,7 +8,7 @@ import type { DisjointSet } from '@knotkit/disjoint-set'
  * Monomorphic on `number` because vertices are dense integers, and
  * count-shaped rather than iterable-shaped because every caller has a vertex
  * count and no interesting element type. `indexedDisjointSet` already has
- * this signature. `objectDisjointSet` and `soaDisjointSet` take an `Iterable<T>`,
+ * this signature. `objectDisjointSet` and `structOfArraysDisjointSet` take an `Iterable<T>`,
  * and `./injectables` absorbs that difference.
  *
  * The problem-local factory takes a vertex count, while the public package's

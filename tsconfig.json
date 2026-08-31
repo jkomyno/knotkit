@@ -24,6 +24,9 @@
       "path": "packages/sampling"
     },
     {
+      "path": "packages/scalar-sketch"
+    },
+    {
       "path": "packages/snapshot-set"
     },
     {

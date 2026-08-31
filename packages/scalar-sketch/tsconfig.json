@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.test.json",
+  "include": ["src", "__tests__", "__tests__/**/*.json", "evaluation", "package.json"],
+  "compilerOptions": {
+    "outDir": "build",
+    "emitDeclarationOnly": true,
+    "lib": ["ESNext", "DOM"],
+    "paths": {
+      "@knotkit/scalar-sketch": ["./src/index.ts"],
+      "src": ["./src/index.ts"],
+      "src/*": ["./src/*"]
+    },
+    "types": ["bun", "vitest/globals"],
+    "allowImportingTsExtensions": true
+  }
+}

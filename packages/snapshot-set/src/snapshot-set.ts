@@ -1,6 +1,6 @@
 /*
- * Storage layout, drawn for `add('a')`, `add('b')`, `snapshot()`, `delete('a')`,
- * `snapshot()`, `add('a')`, `add('c')`, `snapshot()`:
+ * Storage layout, drawn for `add('a')`, `add('b')`, `createSnapshot()`, `delete('a')`,
+ * `createSnapshot()`, `add('a')`, `add('c')`, `createSnapshot()`:
  *
  *   version:  1     2     3     4     5     6     7     8
  *   event:    +a    +b    S     -a    S     +a    +c    S
@@ -13,7 +13,7 @@
  *     b -> [2]
  *     c -> [7]
  *
- * `snapshot()` shares the same version counter as `add`/`delete`, so it costs
+ * `createSnapshot()` shares the same version counter as `add`/`delete`, so it costs
  * one increment and mints an id without copying anything. Presence of a value
  * at version `t` is (count of its toggle entries <= t) % 2 === 1:
  *
@@ -44,10 +44,10 @@ import { type ValueRegistry, createValueRegistry } from './internal/value-regist
  * later re-added keeps its original position, because its registry index
  * never changes.
  *
- * `snapshot()` mints an id denoting the set's state at the moment of the
+ * `createSnapshot()` mints an id denoting the set's state at the moment of the
  * call. Later mutations never change any answer derived from an id minted at
  * or before that call — that is the one invariant the whole design exists to
- * hold. Only ids `snapshot()` returned are valid; `hasAt` and `valuesAt`
+ * hold. Only ids `createSnapshot()` returned are valid; `hasAt` and `valuesAt`
  * throw for anything else, including a version number the structure passed
  * through but never handed out as a snapshot id.
  *
@@ -59,7 +59,7 @@ export interface SnapshotSet<in out T> {
   /** Number of values currently present. O(1). */
   readonly size: number
   /** Return `true` when the value is currently present. O(1) average. */
-  has: (value: T) => boolean
+  readonly has: (value: T) => boolean
   /**
    * Insert a value. O(1) amortized.
    *
@@ -67,7 +67,7 @@ export interface SnapshotSet<in out T> {
    *
    * @returns `true` when the value was not already present.
    */
-  add: (value: T) => boolean
+  readonly add: (value: T) => boolean
   /**
    * Delete a value. O(1) average.
    *
@@ -75,7 +75,7 @@ export interface SnapshotSet<in out T> {
    *
    * @returns `true` when the value was present and is now removed.
    */
-  delete: (value: T) => boolean
+  readonly delete: (value: T) => boolean
   /**
    * Iterate over the values present when the call was made, in
    * first-registration order. O(1) per step, O(n) total.
@@ -83,24 +83,24 @@ export interface SnapshotSet<in out T> {
    * The iterator covers the values present at call time; mutating the set
    * while iterating does not extend the walk.
    */
-  values: () => IterableIterator<T>
+  readonly values: () => IterableIterator<T>
   /**
    * Mint an id denoting the set's state at this moment. O(1); nothing is
    * copied.
    *
-   * Shares its counter with `add`/`delete`, so two `snapshot()` calls with no
+   * Shares its counter with `add`/`delete`, so two `createSnapshot()` calls with no
    * intervening mutation return different ids that answer identically for
    * every value. Ids are strictly increasing across the structure's
    * lifetime.
    */
-  snapshot: () => number
+  readonly createSnapshot: () => number
   /**
    * Return `true` when the value was present at the given snapshot.
    * O(log h), where h is the number of times that value has toggled.
    *
-   * @throws {SnapshotSetInvalidInputError} When `id` was never returned by `snapshot()`.
+   * @throws {SnapshotSetInvalidInputError} When `id` was never returned by `createSnapshot()`.
    */
-  hasAt: (id: number, value: T) => boolean
+  readonly hasAt: (id: number, value: T) => boolean
   /**
    * Iterate over the values present at the given snapshot, in
    * first-registration order. O(r * log h) total, where r is the number of
@@ -116,13 +116,32 @@ export interface SnapshotSet<in out T> {
    * The iterator covers the registry prefix that existed when the call was
    * made; mutating the set while iterating does not change the walk.
    *
-   * @throws {SnapshotSetInvalidInputError} When `id` was never returned by `snapshot()`.
+   * @throws {SnapshotSetInvalidInputError} When `id` was never returned by `createSnapshot()`.
    */
-  valuesAt: (id: number) => IterableIterator<T>
+  readonly valuesAt: (id: number) => IterableIterator<T>
 }
 
+/**
+ * Every storage layout this package provides, as a runtime value. Only
+ * `'version-chain'` ships today.
+ *
+ * A single-entry list still earns its keep: it makes the enumeration uniform
+ * with the other Knotkit packages, so a caller sweeping layouts writes the
+ * same code here, and it gives a second layout one obvious place to land.
+ */
+export const SNAPSHOT_SET_KINDS = ['version-chain'] as const
+
 /** Storage layouts provided by this package. Only `'version-chain'` ships today. */
-export type SnapshotSetKind = 'version-chain'
+export type SnapshotSetKind = (typeof SNAPSHOT_SET_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link SnapshotSetKind}, against
+ * {@link SNAPSHOT_SET_KINDS} rather than a second copy of the list. Internal
+ * to this package: deserialization is the only caller.
+ */
+export function isSnapshotSetKind(value: unknown): value is SnapshotSetKind {
+  return SNAPSHOT_SET_KINDS.some((kind) => kind === value)
+}
 
 /**
  * Collect the values present among the first `bound` registry indices, in
@@ -211,7 +230,7 @@ export interface InternalState<T> {
   readonly registry: ValueRegistry<T>
   /** One toggle-version list per registered value, indexed the same way as the registry. */
   readonly history: number[][]
-  /** Ids `snapshot()` has returned, in the order they were minted (ascending). */
+  /** Ids `createSnapshot()` has returned, in the order they were minted (ascending). */
   readonly mintedIds: Set<number>
   version: number
   size: number
@@ -337,12 +356,12 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
     if (!state.mintedIds.has(id)) {
       throw new SnapshotSetInvalidInputError(
         'SNAPSHOT_ID_NOT_MINTED',
-        `Snapshot id ${id} was never returned by snapshot()`,
+        `Snapshot id ${id} was never returned by createSnapshot()`,
       )
     }
   }
 
-  function snapshot(): number {
+  function createSnapshot(): number {
     state.version += 1
     state.mintedIds.add(state.version)
 
@@ -388,11 +407,9 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
     add,
     delete: deleteValue,
 
-    values(): IterableIterator<T> {
-      return presentValues(registry, history, registry.size).values()
-    },
+    values: (): IterableIterator<T> => presentValues(registry, history, registry.size).values(),
 
-    snapshot,
+    createSnapshot,
     hasAt,
     valuesAt,
   }

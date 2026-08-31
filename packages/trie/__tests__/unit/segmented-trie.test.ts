@@ -1,4 +1,4 @@
-import { SegmentedTrieInvalidInputError, type SegmentedKey, segmentedTrie, segmentedTrieCompressed } from 'src'
+import { TrieInvalidInputError, type SegmentedKey, segmentedTrie, segmentedTrieCompressed } from 'src'
 import { captureError, entry, factories } from './helpers/harness'
 
 const INVALID_KEY = 'A segmented-trie key must be an array of segments'
@@ -142,9 +142,9 @@ describe.each(factories)('%s', (_name, create) => {
     it('carries a machine-readable code on invalid-input errors', () => {
       const error = captureError(() => create<number>().set(42 as unknown as SegmentedKey, 1))
 
-      expect(error).toBeInstanceOf(SegmentedTrieInvalidInputError)
-      expect((error as SegmentedTrieInvalidInputError)._tag).toBe('InvalidInputError')
-      expect((error as SegmentedTrieInvalidInputError).code).toBe('INVALID_KEY')
+      expect(error).toBeInstanceOf(TrieInvalidInputError)
+      expect((error as TrieInvalidInputError)._tag).toBe('InvalidInputError')
+      expect((error as TrieInvalidInputError).code).toBe('INVALID_KEY')
     })
   })
 
@@ -367,7 +367,7 @@ describe.each(factories)('%s', (_name, create) => {
 
   describe('storage layouts', () => {
     it('carries a stable kind discriminant per factory', () => {
-      expect(segmentedTrie<number>().kind).toBe('segment')
+      expect(segmentedTrie<number>().kind).toBe('uncompressed')
       expect(segmentedTrieCompressed<number>().kind).toBe('compressed')
     })
 

@@ -32,11 +32,10 @@ describe('kind', () => {
 })
 
 describe('empty heap', () => {
-  it.each(binaryFactories)('reports size 0 and isEmpty for a fresh %s heap', (_kind, create) => {
+  it.each(binaryFactories)('reports size 0 for a fresh %s heap', (_kind, create) => {
     const heap = create()
 
     expect(heap.size).toBe(0)
-    expect(heap.isEmpty()).toBe(true)
   })
 
   it.each(binaryFactories)('throws EMPTY from peek and pop on a fresh %s heap', (_kind, create) => {
@@ -52,7 +51,6 @@ describe('construction from an iterable', () => {
     const heap = minBinaryHeap(numberOrder, [30, 1, 50, 20])
 
     expect(heap.size).toBe(4)
-    expect(heap.isEmpty()).toBe(false)
 
     const drained = [heap.pop(), heap.pop(), heap.pop(), heap.pop()]
 
@@ -99,7 +97,6 @@ describe('construction from an iterable', () => {
     const empty = minBinaryHeap(numberOrder, [])
 
     expect(empty.size).toBe(0)
-    expect(empty.isEmpty()).toBe(true)
   })
 
   it('builds valid heaps from already-sorted, reverse-sorted, and equal inputs', () => {
@@ -300,7 +297,7 @@ describe('internal state bridge', () => {
     const symbolKeys = Object.getOwnPropertySymbols(heap)
 
     expect(symbolKeys).toHaveLength(1)
-    expect(Object.keys(heap)).toEqual(['kind', 'size', 'isEmpty', 'peek', 'pop', 'push'])
+    expect(Object.keys(heap)).toEqual(['kind', 'size', 'peek', 'pop', 'push'])
     expect(JSON.stringify(heap)).toBe('{"kind":"binary-min","size":2}')
   })
 
@@ -358,7 +355,6 @@ describe('invariant smoke loop', () => {
       expect(popped).toBe(expected)
       assertHeapInvariant(numberOrder, heap)
       expect(heap.size).toBe(mirror.length)
-      expect(heap.isEmpty()).toBe(mirror.length === 0)
     }
 
     // The final drain is nondecreasing and multiset-equivalent to the mirror.

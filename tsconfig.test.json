@@ -7,7 +7,7 @@
     "target": "ESNext",
     "moduleResolution": "Bundler",
 
-    // Include Node.js and test-specific types.
-    "types": ["node", "vitest/globals"]
+    // Include Bun and test-specific types.
+    "types": ["bun", "vitest/globals"]
   }
 }

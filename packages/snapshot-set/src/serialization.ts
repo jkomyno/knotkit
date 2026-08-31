@@ -2,7 +2,7 @@ import { assertElements, safeString } from '@knotkit/errors'
 import { SnapshotSetParseError } from './errors'
 import { createValueRegistry } from './internal/value-registry'
 import type { InternalState, SnapshotSet, SnapshotSetKind } from './snapshot-set'
-import { getInternalState, restoreSnapshotSet } from './snapshot-set'
+import { getInternalState, isSnapshotSetKind, restoreSnapshotSet } from './snapshot-set'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -17,7 +17,7 @@ const SERIALIZED_SCHEMA_VERSION = 1
  * whether it is present at any given version, so reconstructing that requires
  * every registered value, not just the current members. `history[i]` is the
  * strictly increasing toggle-version list for `values[i]`. `snapshots` is
- * every id `snapshot()` has minted, ascending. `version` is the current
+ * every id `createSnapshot()` has minted, ascending. `version` is the current
  * version counter.
  *
  * Serialization here is **faithful, not canonical**: two structures
@@ -40,7 +40,7 @@ export interface SerializedSnapshotSet<T> {
   readonly values: readonly T[]
   /** The toggle-version history of the value at the same position, strictly increasing. */
   readonly history: readonly (readonly number[])[]
-  /** Every id `snapshot()` has minted, ascending. */
+  /** Every id `createSnapshot()` has minted, ascending. */
   readonly snapshots: readonly number[]
   /** The current version counter. */
   readonly version: number
@@ -67,7 +67,7 @@ export function serializeSnapshotSet<T>(set: SnapshotSet<T>): SerializedSnapshot
   const state = getInternalState(set)
   const values = [...state.registry.values()]
   const history = state.history.map((entries) => [...entries])
-  // `mintedIds` is always populated in ascending order — by `snapshot()`,
+  // `mintedIds` is always populated in ascending order — by `createSnapshot()`,
   // which only ever inserts a strictly larger version, and by `restore`
   // below, which sorts once while decoding — so `Set` insertion order
   // (which `[...state.mintedIds]` reflects) is already ascending here.
@@ -108,7 +108,7 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     )
   }
 
-  if (candidate.kind !== 'version-chain') {
+  if (!isSnapshotSetKind(candidate.kind)) {
     throw new SnapshotSetParseError('UNKNOWN_KIND', `Unknown snapshot-set kind: ${safeString(candidate.kind)}`)
   }
 
@@ -277,7 +277,7 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
  * A round trip through `serializeSnapshotSet` and `deserializeSnapshotSet` preserves `kind`,
  * `size`, `values()` order, and every `hasAt`/`valuesAt` answer for every id
  * minted before serialization — including ids the caller held onto. A further
- * `snapshot()` on the restored structure mints an id greater than every
+ * `createSnapshot()` on the restored structure mints an id greater than every
  * restored id, because the version counter is restored exactly, not
  * recomputed by replaying `add`/`delete`.
  *

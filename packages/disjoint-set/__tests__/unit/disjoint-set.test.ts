@@ -16,7 +16,7 @@ describe.each(factories)('%s', (_name, create) => {
 
       expect(set.size).toBe(3)
       expect(set.setCount).toBe(3)
-      expect(set.getSets()).toEqual(
+      expect(set.sets()).toEqual(
         new Map([
           ['a', ['a']],
           ['b', ['b']],
@@ -46,7 +46,7 @@ describe.each(factories)('%s', (_name, create) => {
 
       expect(set.size).toBe(0)
       expect(set.setCount).toBe(0)
-      expect(set.getSets()).toEqual(new Map())
+      expect(set.sets()).toEqual(new Map())
     })
 
     it('starts empty for an empty iterable', () => {
@@ -64,7 +64,7 @@ describe.each(factories)('%s', (_name, create) => {
       expect(set.find('only')).toBe('only')
       expect(set.areConnected('only', 'only')).toBe(true)
       expect(set.unite('only', 'only')).toBe(false)
-      expect(set.getSets()).toEqual(new Map([['only', ['only']]]))
+      expect(set.sets()).toEqual(new Map([['only', ['only']]]))
     })
   })
 
@@ -135,7 +135,7 @@ describe.each(factories)('%s', (_name, create) => {
 
       expect(set.size).toBe(1)
       expect(set.setCount).toBe(1)
-      expect(set.getSets()).toEqual(new Map([['a', ['a']]]))
+      expect(set.sets()).toEqual(new Map([['a', ['a']]]))
     })
 
     it('throws on a duplicate element', () => {
@@ -178,7 +178,7 @@ describe.each(factories)('%s', (_name, create) => {
       expect(set.unite('a', 'b')).toBe(false)
       expect(set.unite('b', 'a')).toBe(false)
       expect(set.setCount).toBe(1)
-      expect(set.getSets().size).toBe(1)
+      expect(set.sets().size).toBe(1)
     })
 
     it('treats a self union as a no-op', () => {
@@ -251,7 +251,7 @@ describe.each(factories)('%s', (_name, create) => {
 
       expect(set.has(representative)).toBe(true)
       expect(['a', 'b', 'c']).toContain(representative)
-      expect(set.getSets().get(representative)).toContain(representative)
+      expect(set.sets().get(representative)).toContain(representative)
     })
 
     it('returns the same representative for every member of a set', () => {
@@ -372,22 +372,22 @@ describe.each(factories)('%s', (_name, create) => {
       expect([...set.elements()]).toEqual([1, 2, 11, 12])
     })
 
-    it('lists exactly the members reported by getSets', () => {
+    it('lists exactly the members reported by sets', () => {
       const set = create([1, 2, 3, 4])
       set.unite(1, 3)
 
-      const members = [...set.getSets().values()].flat()
+      const members = [...set.sets().values()].flat()
 
       expect(members.toSorted()).toEqual([...set.elements()].toSorted())
     })
   })
 
-  describe('getSets', () => {
+  describe('sets', () => {
     it('groups members under their representative in insertion order', () => {
       const set = create(['a', 'b', 'c', 'd'])
       set.unite('a', 'c')
 
-      const sets = set.getSets()
+      const sets = set.sets()
 
       expect(sets.size).toBe(3)
       expect(sets.get(set.find('a'))).toEqual(['a', 'c'])
@@ -400,7 +400,7 @@ describe.each(factories)('%s', (_name, create) => {
       set.unite(1, 2)
       set.unite(3, 4)
 
-      for (const [representative, members] of set.getSets()) {
+      for (const [representative, members] of set.sets()) {
         expect(members).toContain(representative)
         expect(members.every((member) => set.find(member) === representative)).toBe(true)
       }
@@ -408,7 +408,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('returns a copy that a later merge does not change', () => {
       const set = create(['a', 'b', 'c'])
-      const groups = set.getSets()
+      const groups = set.sets()
 
       set.unite('a', 'b')
 
@@ -419,25 +419,25 @@ describe.each(factories)('%s', (_name, create) => {
           ['c', ['c']],
         ]),
       )
-      expect(set.getSets().size).toBe(2)
+      expect(set.sets().size).toBe(2)
     })
 
     it('returns a copy that a later add does not change', () => {
       const set = create(['a'])
-      const groups = set.getSets()
+      const groups = set.sets()
 
       set.add('b')
 
       expect(groups).toEqual(new Map([['a', ['a']]]))
-      expect(set.getSets().size).toBe(2)
+      expect(set.sets().size).toBe(2)
     })
 
     it('returns independent group arrays on each call', () => {
       const set = create(['a', 'b'])
       set.unite('a', 'b')
 
-      const first = set.getSets().get(set.find('a'))
-      const second = set.getSets().get(set.find('a'))
+      const first = set.sets().get(set.find('a'))
+      const second = set.sets().get(set.find('a'))
 
       expect(first).toEqual(second)
       expect(first).not.toBe(second)
@@ -452,7 +452,7 @@ describe.each(factories)('%s', (_name, create) => {
       expect(set.areConnected(Number.NaN, Number.NaN)).toBe(true)
       expect(set.unite(Number.NaN, 1)).toBe(true)
       expect(set.find(Number.NaN)).toBe(set.find(1))
-      expect(set.getSets().get(set.find(1))).toEqual([Number.NaN, 1])
+      expect(set.sets().get(set.find(1))).toEqual([Number.NaN, 1])
     })
 
     it('rejects NaN as a duplicate element', () => {
@@ -483,7 +483,7 @@ describe.each(factories)('%s', (_name, create) => {
 
     it('reports a -0 element exactly as it was inserted', () => {
       const set = create([-0, 1])
-      const sets = set.getSets()
+      const sets = set.sets()
       const group = sets.get(set.find(-0))
 
       // find, elements, and the group members all read the stored value, so a
@@ -532,7 +532,7 @@ describe.each(factories)('%s', (_name, create) => {
 
       expect(set.setCount).toBe(1)
 
-      const sets = set.getSets()
+      const sets = set.sets()
 
       expect(sets.size).toBe(1)
       expect(sets.get(set.find(0))).toHaveLength(count)
@@ -563,7 +563,7 @@ describe.each(factories)('%s', (_name, create) => {
       }
 
       expect(set.areConnected(0, 16)).toBe(false)
-      expect(set.getSets().get(set.find(0))).toHaveLength(16)
+      expect(set.sets().get(set.find(0))).toHaveLength(16)
     })
 
     it('merges across the growth boundary', () => {
@@ -580,7 +580,7 @@ describe.each(factories)('%s', (_name, create) => {
 
       expect(set.setCount).toBe(1)
       expect(set.areConnected(0, 39)).toBe(true)
-      expect(set.getSets().get(set.find(39))).toHaveLength(40)
+      expect(set.sets().get(set.find(39))).toHaveLength(40)
     })
   })
 })

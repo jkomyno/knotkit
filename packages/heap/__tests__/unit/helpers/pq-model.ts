@@ -35,10 +35,8 @@ export interface ReferenceEntry<K, V> {
  * the valid path, and the real structures' error codes are asserted directly.
  */
 export interface ReferencePriorityQueue<K, V> {
-  /** Number of entries currently held. */
+  /** Number of entries currently held. The model is empty when this is `0`. */
   readonly size: number
-  /** Return `true` when no entries are held. */
-  isEmpty(): boolean
   /** Return `true` when `value` is resident. SameValueZero, O(1). */
   has(value: V): boolean
   /**
@@ -101,10 +99,6 @@ export function referencePriorityQueue<K, V>(order: Order<K>): ReferencePriority
   return {
     get size(): number {
       return entryByValue.size
-    },
-
-    isEmpty(): boolean {
-      return entryByValue.size === 0
     },
 
     has(value: V): boolean {

@@ -79,7 +79,7 @@ export function retainLargestKeys(
 
   const result: number[] = []
 
-  while (!selected.isEmpty()) {
+  while (selected.size > 0) {
     result.push(selected.pop())
   }
 

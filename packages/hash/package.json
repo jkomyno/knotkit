@@ -3,11 +3,25 @@
   "type": "module",
   "name": "@knotkit/hash",
   "version": "0.1.0",
-  "description": "Deterministic non-cryptographic hashes for compatible browser and Node.js data processing",
+  "description": "Computes deterministic non-cryptographic XXH64 hashes, identical across browsers and Bun",
+  "keywords": [
+    "hash",
+    "xxhash",
+    "xxh64",
+    "non-cryptographic",
+    "checksum",
+    "fingerprint",
+    "typescript",
+    "esm"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jkomyno/knotkit.git",
     "directory": "packages/hash"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/hash#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
   },
   "author": {
     "name": "Alberto Schiabel",
@@ -36,17 +50,17 @@
     "registry": "https://registry.npmjs.org/"
   },
   "engines": {
-    "node": ">=24"
+    "bun": ">=1.4.0"
   },
   "dependencies": {
     "@knotkit/errors": "workspace:*"
   },
   "scripts": {
-    "clean": "rimraf build .turbo",
+    "clean": "rimraf build",
     "build": "tsdown",
     "build:watch": "tsdown --watch",
     "check:exports": "attw --pack . --profile esm-only",
-    "typecheck": "pnpm typecheck:src && pnpm typecheck:test",
+    "typecheck": "bun run typecheck:src && bun run typecheck:test",
     "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
     "typecheck:test": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",

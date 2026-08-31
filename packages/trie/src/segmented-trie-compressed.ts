@@ -179,7 +179,7 @@ function* walkCompressed<T, V>(
  * @param entries - Key-value pairs to store, in iteration order. A repeated
  * key overwrites the earlier value, mirroring `Map`, and entries before an
  * invalid one stay stored.
- * @throws {SegmentedTrieInvalidInputError} When an entry key is not an array
+ * @throws {TrieInvalidInputError} When an entry key is not an array
  * of strings.
  */
 export function segmentedTrieCompressed<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {

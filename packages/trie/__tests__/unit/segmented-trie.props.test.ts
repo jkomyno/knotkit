@@ -353,7 +353,7 @@ describe('cross-implementation equivalence', () => {
     const compressedSerialized = serializeSegmentedTrie(compressed)
 
     return (
-      plainSerialized.kind === 'segment' &&
+      plainSerialized.kind === 'uncompressed' &&
       compressedSerialized.kind === 'compressed' &&
       JSON.stringify(plainSerialized.entries) === JSON.stringify(compressedSerialized.entries)
     )

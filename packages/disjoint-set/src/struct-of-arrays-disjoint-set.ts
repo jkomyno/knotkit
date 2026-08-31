@@ -35,7 +35,7 @@ const INITIAL_CAPACITY = 16
  * differs, with two consequences at scale:
  *
  * - **Node memory.** A `{ parent, rank }` object plus its slot in the backing array
- *   measures 48 bytes per element on Node.js 24 (arm64), once the object
+ *   measured 48 bytes per element in a prior V8 run (arm64), once the object
  *   header, the hidden-class pointer, and alignment are counted. The typed
  *   arrays cost exactly 5 bytes per element, so node storage shrinks by about
  *   9x. Both generic layouts additionally keep the same element registry. Use
@@ -54,7 +54,7 @@ const INITIAL_CAPACITY = 16
  * @param elements - Elements to insert, each in its own singleton set.
  * @throws {DisjointSetInvalidInputError} When `elements` yields the same element twice.
  */
-export function soaDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
+export function structOfArraysDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
   const registry = createElementRegistry<T>()
   // parents[i] is the index of i's parent. A root is its own parent.
   let parents = new Int32Array(INITIAL_CAPACITY)
@@ -104,7 +104,7 @@ export function soaDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T
   }
 
   return {
-    kind: 'soa',
+    kind: 'struct-of-arrays',
 
     get size(): number {
       return registry.size
@@ -162,7 +162,7 @@ export function soaDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T
       return registry.elements()
     },
 
-    getSets(): Map<T, T[]> {
+    sets(): Map<T, T[]> {
       return groupByRepresentative(registry, findIndex)
     },
   }

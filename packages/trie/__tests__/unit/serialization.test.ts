@@ -1,6 +1,6 @@
 import {
   type SegmentedTrie,
-  SegmentedTrieParseError,
+  TrieParseError,
   deserializeSegmentedTrie,
   segmentedTrie,
   segmentedTrieCompressed,
@@ -172,17 +172,17 @@ describe('transport safety', () => {
 const codeOf = (payload: unknown): string => {
   const error = captureError(() => deserializeSegmentedTrie(payload))
 
-  expect(error).toBeInstanceOf(SegmentedTrieParseError)
+  expect(error).toBeInstanceOf(TrieParseError)
 
-  return (error as SegmentedTrieParseError).code
+  return (error as TrieParseError).code
 }
 
 describe('deserializeSegmentedTrie validation', () => {
   it('rejects missing and unsupported schema versions', () => {
     for (const schemaVersion of [undefined, 0, 2, '1']) {
-      const error = captureError(() => deserializeSegmentedTrie({ schemaVersion, kind: 'segment', entries: [] }))
+      const error = captureError(() => deserializeSegmentedTrie({ schemaVersion, kind: 'uncompressed', entries: [] }))
 
-      expect(error).toBeInstanceOf(SegmentedTrieParseError)
+      expect(error).toBeInstanceOf(TrieParseError)
       expect(error).toMatchObject({ code: 'UNSUPPORTED_SCHEMA_VERSION' })
     }
   })
@@ -193,10 +193,10 @@ describe('deserializeSegmentedTrie validation', () => {
         throw new Error('escaped coercion')
       },
     }
-    const payload = { schemaVersion: 1, kind: 'segment', entries: [], [field]: hostile }
+    const payload = { schemaVersion: 1, kind: 'uncompressed', entries: [], [field]: hostile }
     const error = captureError(() => deserializeSegmentedTrie(payload))
 
-    expect(error).toBeInstanceOf(SegmentedTrieParseError)
+    expect(error).toBeInstanceOf(TrieParseError)
     expect(error).toMatchObject({
       code: field === 'schemaVersion' ? 'UNSUPPORTED_SCHEMA_VERSION' : 'UNKNOWN_KIND',
       message: expect.stringContaining('[unstringifiable]'),
@@ -210,7 +210,9 @@ describe('deserializeSegmentedTrie validation', () => {
   })
 
   it('returns unknown values for untyped input', () => {
-    const decoded: unknown = JSON.parse('{"schemaVersion":1,"kind":"segment","entries":[{"segments":["a"],"value":1}]}')
+    const decoded: unknown = JSON.parse(
+      '{"schemaVersion":1,"kind":"uncompressed","entries":[{"segments":["a"],"value":1}]}',
+    )
     const restored = deserializeSegmentedTrie(decoded)
 
     expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<unknown>>()
@@ -219,7 +221,7 @@ describe('deserializeSegmentedTrie validation', () => {
 
   it('returns typed values after validating untyped input', () => {
     const decoded: unknown = JSON.parse(
-      '{"schemaVersion":1,"kind":"segment","entries":[{"segments":["a"],"value":"x"}]}',
+      '{"schemaVersion":1,"kind":"uncompressed","entries":[{"segments":["a"],"value":"x"}]}',
     )
     const restored = deserializeSegmentedTrie(decoded, {
       isValue: (value): value is string => typeof value === 'string',
@@ -230,7 +232,9 @@ describe('deserializeSegmentedTrie validation', () => {
   })
 
   it('combines runtime value validation with a factory override', () => {
-    const decoded: unknown = JSON.parse('{"schemaVersion":1,"kind":"segment","entries":[{"segments":["a"],"value":1}]}')
+    const decoded: unknown = JSON.parse(
+      '{"schemaVersion":1,"kind":"uncompressed","entries":[{"segments":["a"],"value":1}]}',
+    )
     const restored = deserializeSegmentedTrie(decoded, {
       isValue: (value): value is number => typeof value === 'number',
       create: segmentedTrieCompressed,
@@ -242,7 +246,7 @@ describe('deserializeSegmentedTrie validation', () => {
   })
 
   it('rejects a value that fails runtime validation', () => {
-    const decoded: unknown = { schemaVersion: 1, kind: 'segment', entries: [{ segments: ['a'], value: 'x' }] }
+    const decoded: unknown = { schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['a'], value: 'x' }] }
 
     expect(() =>
       deserializeSegmentedTrie(decoded, { isValue: (value): value is number => typeof value === 'number' }),
@@ -251,7 +255,7 @@ describe('deserializeSegmentedTrie validation', () => {
 
   it('rejects malformed outer data', () => {
     expect(() => deserializeSegmentedTrie(null)).toThrow('must be an object')
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'segment', entries: 'not-an-array' })).toThrow(
+    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: 'not-an-array' })).toThrow(
       'must carry an entries array',
     )
     expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'custom', entries: [] })).toThrow(
@@ -260,17 +264,17 @@ describe('deserializeSegmentedTrie validation', () => {
   })
 
   it('rejects a malformed entry shape', () => {
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'segment', entries: ['a'] })).toThrow(
+    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: ['a'] })).toThrow(
       'Serialized entry at index 0 must be an object carrying a segments array',
     )
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'segment', entries: [{ value: 1 }] })).toThrow(
+    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [{ value: 1 }] })).toThrow(
       'Serialized entry at index 0 must be an object carrying a segments array',
     )
   })
 
   it('rejects a non-string segment', () => {
     expect(() =>
-      deserializeSegmentedTrie({ schemaVersion: 1, kind: 'segment', entries: [{ segments: ['a', 5], value: 1 }] }),
+      deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['a', 5], value: 1 }] }),
     ).toThrow('Segment at index 1 of serialized entry 0 is not a string')
   })
 
@@ -279,7 +283,7 @@ describe('deserializeSegmentedTrie validation', () => {
     segments.length = 3 // index 2 is now a hole, which reads as `undefined`
 
     expect(() =>
-      deserializeSegmentedTrie({ schemaVersion: 1, kind: 'segment', entries: [{ segments, value: 1 }] }),
+      deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [{ segments, value: 1 }] }),
     ).toThrow('Segment at index 2 of serialized entry 0 is not a string')
   })
 
@@ -290,13 +294,13 @@ describe('deserializeSegmentedTrie validation', () => {
       { segments: ['a'], value: 3 },
     ]
 
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'segment', entries })).toThrow(
+    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries })).toThrow(
       'Serialized entry at index 2 repeats the key first stored at index 0',
     )
   })
 
   it('accepts an empty serialized value', () => {
-    const restored = deserializeSegmentedTrie({ schemaVersion: 1, kind: 'segment', entries: [] })
+    const restored = deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [] })
 
     expect(restored.size).toBe(0)
   })
@@ -304,7 +308,7 @@ describe('deserializeSegmentedTrie validation', () => {
   it('accepts the empty key and empty segments in decoded data', () => {
     const restored = deserializeSegmentedTrie({
       schemaVersion: 1,
-      kind: 'segment',
+      kind: 'uncompressed',
       entries: [
         { segments: [], value: 1 },
         { segments: ['a', ''], value: 2 },
@@ -319,7 +323,7 @@ describe('deserializeSegmentedTrie validation', () => {
   it('restores the serialized implementation by default', () => {
     const restored = deserializeSegmentedTrie(serializeSegmentedTrie(segmentedTrie([entry('a', 1)])))
 
-    expect(restored.kind).toBe('segment')
+    expect(restored.kind).toBe('uncompressed')
   })
 
   it('accepts a factory override for typed input', () => {
@@ -329,25 +333,25 @@ describe('deserializeSegmentedTrie validation', () => {
     expect(restored.get(['a'])).toBe(1)
   })
 
-  it('rejects a malformed payload with a SegmentedTrieParseError carrying a machine-readable code', () => {
+  it('rejects a malformed payload with a TrieParseError carrying a machine-readable code', () => {
     const error = captureError(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'custom', entries: [] }))
 
-    expect(error).toBeInstanceOf(SegmentedTrieParseError)
+    expect(error).toBeInstanceOf(TrieParseError)
     expect(error).toMatchObject({ _tag: 'ParseError', packageName: '@knotkit/trie', code: 'UNKNOWN_KIND' })
   })
 
   it('covers every parse rejection with its own code', () => {
     expect(codeOf(null)).toBe('INVALID_SHAPE')
     expect(codeOf({ schemaVersion: 1, kind: 'custom', entries: [] })).toBe('UNKNOWN_KIND')
-    expect(codeOf({ schemaVersion: 1, kind: 'segment' })).toBe('MISSING_ENTRIES')
-    expect(codeOf({ schemaVersion: 1, kind: 'segment', entries: [7] })).toBe('INVALID_ENTRY')
-    expect(codeOf({ schemaVersion: 1, kind: 'segment', entries: [{ segments: [7], value: 1 }] })).toBe(
+    expect(codeOf({ schemaVersion: 1, kind: 'uncompressed' })).toBe('MISSING_ENTRIES')
+    expect(codeOf({ schemaVersion: 1, kind: 'uncompressed', entries: [7] })).toBe('INVALID_ENTRY')
+    expect(codeOf({ schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: [7], value: 1 }] })).toBe(
       'INVALID_SEGMENT',
     )
     expect(
       codeOf({
         schemaVersion: 1,
-        kind: 'segment',
+        kind: 'uncompressed',
         entries: [
           { segments: ['a'], value: 1 },
           { segments: ['a'], value: 2 },
@@ -357,7 +361,7 @@ describe('deserializeSegmentedTrie validation', () => {
 
     const invalidValueError = captureError(() =>
       deserializeSegmentedTrie(
-        { schemaVersion: 1, kind: 'segment', entries: [{ segments: ['a'], value: 'x' }] },
+        { schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['a'], value: 'x' }] },
         {
           isValue: (value): value is number => typeof value === 'number',
         },

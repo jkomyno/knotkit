@@ -119,7 +119,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     const pq = make()
 
     expect(pq.size).toBe(0)
-    expect(pq.isEmpty()).toBe(true)
     expectInvalidInput(() => pq.peek(), 'EMPTY')
     expectInvalidInput(() => pq.pop(), 'EMPTY')
     expectInvalidInput(() => pq.peekEntry(), 'EMPTY')
@@ -130,14 +129,13 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     const pq = make(MINHEAP_ENTRIES)
 
     expect(pq.size).toBe(7)
-    expect(pq.isEmpty()).toBe(false)
 
     const drained = drainEntries(pq)
 
     // Keys are unique in this fixture, so the drain is exactly the entries
     // sorted by effective key.
     expect(drained).toEqual([...MINHEAP_ENTRIES].toSorted((left, right) => effective(left[0], right[0])))
-    expect(pq.isEmpty()).toBe(true)
+    expect(pq.size).toBe(0)
   })
 
   it('peek and peekEntry are non-destructive and return fresh tuples', () => {
@@ -369,7 +367,7 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     pq.pop()
     pq.pop()
 
-    expect(pq.isEmpty()).toBe(true)
+    expect(pq.size).toBe(0)
   })
 
   it('orders string keys under stringOrder', () => {
@@ -447,13 +445,13 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
 
 describe('kind and arity', () => {
   it('records the discriminants the factories fixed', () => {
-    expect(minPriorityQueue(numberOrder).kind).toBe('pq-binary-min')
-    expect(maxPriorityQueue(numberOrder).kind).toBe('pq-binary-max')
-    expect(minKPriorityQueue(4, numberOrder).kind).toBe('pq-k-min')
+    expect(minPriorityQueue(numberOrder).kind).toBe('binary-priority-queue-min')
+    expect(maxPriorityQueue(numberOrder).kind).toBe('binary-priority-queue-max')
+    expect(minKPriorityQueue(4, numberOrder).kind).toBe('k-priority-queue-min')
 
     const kQueue = maxKPriorityQueue(6, numberOrder)
 
-    expect(kQueue.kind).toBe('pq-k-max')
+    expect(kQueue.kind).toBe('k-priority-queue-max')
     expect(kQueue.arity).toBe(6)
   })
 
@@ -622,7 +620,7 @@ describe('internal state bridge and restore path', () => {
   })
 
   it('throws FOREIGN_STRUCTURE for an object this package did not produce', () => {
-    const foreign = { kind: 'pq-binary-min' } as unknown as PriorityQueue<number, string>
+    const foreign = { kind: 'binary-priority-queue-min' } as unknown as PriorityQueue<number, string>
 
     expectInvalidInput(() => getInternalState(foreign), 'FOREIGN_STRUCTURE')
   })
@@ -632,9 +630,9 @@ describe('internal state bridge and restore path', () => {
     // precedes every child), adopted exactly rather than rearranged.
     const entries: PQEntry<number, string>[] = MIN_DRAIN.map(([key, value]) => ({ key, value }))
 
-    const pq = restoreBinaryPriorityQueue('pq-binary-min', numberOrder, entries)
+    const pq = restoreBinaryPriorityQueue('binary-priority-queue-min', numberOrder, entries)
 
-    expect(pq.kind).toBe('pq-binary-min')
+    expect(pq.kind).toBe('binary-priority-queue-min')
     expect(pq.size).toBe(7)
     expect(getInternalState(pq).nodes).toBe(entries)
     expect(pq.has('m')).toBe(true)
@@ -646,9 +644,9 @@ describe('internal state bridge and restore path', () => {
     // Descending keys: a valid k-ary max layout for any k >= 2.
     const entries: PQEntry<number, string>[] = [...MIN_DRAIN].toReversed().map(([key, value]) => ({ key, value }))
 
-    const pq = restoreKPriorityQueue('pq-k-max', 3, numberOrder, entries)
+    const pq = restoreKPriorityQueue('k-priority-queue-max', 3, numberOrder, entries)
 
-    expect(pq.kind).toBe('pq-k-max')
+    expect(pq.kind).toBe('k-priority-queue-max')
     expect(pq.arity).toBe(3)
     expect(pq.size).toBe(7)
     expect(getInternalState(pq).nodes).toBe(entries)
@@ -657,6 +655,6 @@ describe('internal state bridge and restore path', () => {
 
     expect(drained).toEqual([6, 5, 4, 3, 2, 1, 0])
 
-    expectInvalidInput(() => restoreKPriorityQueue('pq-k-min', 1, numberOrder, []), 'INVALID_ARITY')
+    expectInvalidInput(() => restoreKPriorityQueue('k-priority-queue-min', 1, numberOrder, []), 'INVALID_ARITY')
   })
 })

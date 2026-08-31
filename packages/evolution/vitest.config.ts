@@ -16,6 +16,18 @@ export default defineConfig({
           },
         },
       },
+      {
+        resolve: { alias: srcAlias(import.meta.url) },
+        ssr: { resolve: baseResolveConfig },
+        test: {
+          ...baseTestConfig,
+          name: 'bench',
+          include: [],
+          benchmark: {
+            include: ['__tests__/bench/**/*.bench.ts'],
+          },
+        },
+      },
     ],
   },
 })

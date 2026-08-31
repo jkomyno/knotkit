@@ -53,23 +53,25 @@ import {
 export interface BinaryHeap<in out A> {
   /** Storage layout and extraction direction. Either `'binary-min'` or `'binary-max'`. */
   readonly kind: BinaryHeapKind
-  /** Number of elements. O(1). */
+  /** Number of elements. O(1). The heap is empty when this is `0`. */
   readonly size: number
-  /** Return `true` when the heap holds no elements. O(1). */
-  isEmpty(): boolean
   /**
    * Return the extreme element without removing it. O(1).
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
    */
-  peek(): A
+  readonly peek: () => A
   /**
    * Remove and return the extreme element — the minimum for min kinds, the
    * maximum for max kinds, under the factory order. O(log n).
    *
+   * Property syntax for the same variance reason as {@link push}.
+   *
    * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
    */
-  pop(): A
+  readonly pop: () => A
   /**
    * Insert an element and restore the heap invariant. O(log n).
    *
@@ -77,13 +79,39 @@ export interface BinaryHeap<in out A> {
    * bivariantly, which would let `BinaryHeap<Dog>` widen into
    * `Heap<Animal>` through the union's apparent members and defeat the
    * invariance `in out A` exists to enforce. Property syntax keeps the
-   * parameter contravariant under `strictFunctionTypes`.
+   * parameter contravariant under `strictFunctionTypes`. Every callable
+   * member is declared the same way, so the interface reads uniformly.
    */
-  push: (value: A) => void
+  readonly push: (value: A) => void
 }
 
+/**
+ * Every binary-heap layout this package provides, as a runtime value.
+ *
+ * Exported so a caller can enumerate the directions exhaustively without
+ * restating them, and so {@link BinaryHeapKind} is derived from the list
+ * rather than duplicating it. `BINARY_HEAP_LAYOUTS` in `layouts.ts` is the
+ * matching construction table.
+ */
+export const BINARY_HEAP_KINDS = ['binary-min', 'binary-max'] as const
+
 /** Storage layouts and extraction directions of the binary heap factories. */
-export type BinaryHeapKind = 'binary-min' | 'binary-max'
+export type BinaryHeapKind = (typeof BINARY_HEAP_KINDS)[number]
+
+/**
+ * Narrow an untrusted value to a {@link BinaryHeapKind}, against
+ * {@link BINARY_HEAP_KINDS} rather than a second copy of the list. Internal to
+ * this package: deserialization is the only caller.
+ */
+export function isBinaryHeapKind(value: unknown): value is BinaryHeapKind {
+  return BINARY_HEAP_KINDS.some((kind) => kind === value)
+}
+
+/**
+ * Create a {@link BinaryHeap} from an order and an optional iterable of
+ * items, bulk-built in O(n) when the items are supplied.
+ */
+export type BinaryHeapFactory = <A>(order: Order<A>, items?: Iterable<A>) => BinaryHeap<A>
 
 /**
  * The state a {@link BinaryHeap} closure holds, gathered into one shape so
@@ -196,10 +224,9 @@ function assembleBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, state: Int
  */
 interface HeapSurface<A> {
   readonly size: number
-  isEmpty: () => boolean
-  peek: () => A
-  pop: () => A
-  push: (value: A) => void
+  readonly peek: () => A
+  readonly pop: () => A
+  readonly push: (value: A) => void
 }
 
 interface SiftOperations<A> {
@@ -261,9 +288,6 @@ export function assembleHeap<A, Layout extends { readonly kind: string }>(
       },
     },
     {
-      isEmpty(): boolean {
-        return nodes.length === 0
-      },
       peek,
       pop,
       push,

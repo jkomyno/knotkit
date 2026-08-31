@@ -5,7 +5,7 @@ import {
   deserializeDisjointSet,
   objectDisjointSet,
   serializeDisjointSet,
-  soaDisjointSet,
+  structOfArraysDisjointSet,
 } from 'src'
 import { expectTypeOf } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
@@ -39,9 +39,9 @@ const applyUnions = (set: DisjointSet<number>, unions: readonly UnionRequest[]):
   return merges
 }
 
-/** Check every invariant `getSets` promises about the partition it returns. */
+/** Check every invariant `sets` promises about the partition it returns. */
 const isValidPartition = (set: DisjointSet<number>, elements: readonly number[]): boolean => {
-  const sets = set.getSets()
+  const sets = set.sets()
   const seen = new Set<number>()
 
   for (const [representative, members] of sets) {
@@ -92,7 +92,7 @@ describe.each(factories)('%s', (_name, create) => {
       set.size === model.size &&
       set.setCount === model.setCount &&
       elements.every((x) => elements.every((y) => set.areConnected(x, y) === model.areConnected(x, y))) &&
-      samePartition(set.getSets().values(), model.partition())
+      samePartition(set.sets().values(), model.partition())
     )
   })
 
@@ -111,13 +111,11 @@ describe.each(factories)('%s', (_name, create) => {
 
       const merges = resolveUnions(elements, requests).every(([x, y]) => set.unite(x, y) === model.unite(x, y))
 
-      return (
-        grows && merges && set.setCount === model.setCount && samePartition(set.getSets().values(), model.partition())
-      )
+      return grows && merges && set.setCount === model.setCount && samePartition(set.sets().values(), model.partition())
     },
   )
 
-  test.prop([elementsArb, requestsArb])('keeps getSets a partition of the element set', (elements, requests) => {
+  test.prop([elementsArb, requestsArb])('keeps sets a partition of the element set', (elements, requests) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
@@ -183,7 +181,7 @@ describe.each(factories)('%s', (_name, create) => {
       restored.setCount === set.setCount &&
       [...restored.elements()].every((element, index) => element === elements[index]) &&
       elements.every((x) => elements.every((y) => restored.areConnected(x, y) === set.areConnected(x, y))) &&
-      samePartition(restored.getSets().values(), set.getSets().values())
+      samePartition(restored.sets().values(), set.sets().values())
     )
   })
 
@@ -225,7 +223,7 @@ describe.each(factories)('%s', (_name, create) => {
     return (
       restored.size === set.size &&
       restored.setCount === set.setCount &&
-      samePartition(restored.getSets().values(), set.getSets().values())
+      samePartition(restored.sets().values(), set.sets().values())
     )
   })
 })
@@ -233,7 +231,7 @@ describe.each(factories)('%s', (_name, create) => {
 describe('cross-implementation equivalence', () => {
   test.prop([elementsArb, requestsArb])('produces the same partition and setCount', (elements, requests) => {
     const objectSet = objectDisjointSet(elements)
-    const soaSet = soaDisjointSet(elements)
+    const soaSet = structOfArraysDisjointSet(elements)
 
     const merges = resolveUnions(elements, requests).every(
       ([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y) && objectSet.setCount === soaSet.setCount,
@@ -244,13 +242,13 @@ describe('cross-implementation equivalence', () => {
       objectSet.size === soaSet.size &&
       objectSet.setCount === soaSet.setCount &&
       elements.every((x) => elements.every((y) => objectSet.areConnected(x, y) === soaSet.areConnected(x, y))) &&
-      samePartition(objectSet.getSets().values(), soaSet.getSets().values())
+      samePartition(objectSet.sets().values(), soaSet.sets().values())
     )
   })
 
   test.prop([elementsArb, requestsArb])('agrees when elements arrive after construction', (elements, requests) => {
     const objectSet = objectDisjointSet<number>()
-    const soaSet = soaDisjointSet<number>()
+    const soaSet = structOfArraysDisjointSet<number>()
 
     for (const element of elements) {
       objectSet.add(element)
@@ -262,7 +260,7 @@ describe('cross-implementation equivalence', () => {
     return (
       merges &&
       objectSet.setCount === soaSet.setCount &&
-      samePartition(objectSet.getSets().values(), soaSet.getSets().values())
+      samePartition(objectSet.sets().values(), soaSet.sets().values())
     )
   })
 
@@ -270,7 +268,7 @@ describe('cross-implementation equivalence', () => {
     'serializes either implementation with identical partition data',
     (elements, requests) => {
       const objectSet = objectDisjointSet(elements)
-      const soaSet = soaDisjointSet(elements)
+      const soaSet = structOfArraysDisjointSet(elements)
       const unions = resolveUnions(elements, requests)
 
       applyUnions(objectSet, unions)
@@ -281,7 +279,7 @@ describe('cross-implementation equivalence', () => {
 
       return (
         objectSerialized.kind === 'object' &&
-        soaSerialized.kind === 'soa' &&
+        soaSerialized.kind === 'struct-of-arrays' &&
         JSON.stringify(objectSerialized.elements) === JSON.stringify(soaSerialized.elements) &&
         JSON.stringify(objectSerialized.labels) === JSON.stringify(soaSerialized.labels)
       )
@@ -296,14 +294,14 @@ describe('cross-implementation equivalence', () => {
 
       const serialized = serializeDisjointSet(source)
       const intoObject = deserializeDisjointSet(serialized, objectDisjointSet)
-      const intoSoA = deserializeDisjointSet(serialized, soaDisjointSet)
+      const intoSoA = deserializeDisjointSet(serialized, structOfArraysDisjointSet)
 
       return (
         intoObject.setCount === source.setCount &&
         intoSoA.setCount === source.setCount &&
-        samePartition(intoObject.getSets().values(), source.getSets().values()) &&
-        samePartition(intoSoA.getSets().values(), source.getSets().values()) &&
-        samePartition(intoObject.getSets().values(), intoSoA.getSets().values())
+        samePartition(intoObject.sets().values(), source.sets().values()) &&
+        samePartition(intoSoA.sets().values(), source.sets().values()) &&
+        samePartition(intoObject.sets().values(), intoSoA.sets().values())
       )
     },
   )
@@ -400,15 +398,15 @@ const findCommand = (index: number): fc.Command<Model, Real> => ({
   toString: () => `find(#${index})`,
 })
 
-const getSetsCommand = (): fc.Command<Model, Real> => ({
+const setsCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const sets = real.getSets()
+    const sets = real.sets()
 
-    invariant(sets.size === real.setCount, `getSets returned ${sets.size} groups for setCount ${real.setCount}`)
-    invariant(samePartition(sets.values(), model.partition()), 'getSets disagrees with the model partition')
+    invariant(sets.size === real.setCount, `sets returned ${sets.size} groups for setCount ${real.setCount}`)
+    invariant(samePartition(sets.values(), model.partition()), 'sets disagrees with the model partition')
   },
-  toString: () => 'getSets()',
+  toString: () => 'sets()',
 })
 
 const elementsCommand = (): fc.Command<Model, Real> => ({
@@ -438,7 +436,7 @@ const serializationCommand = (): fc.Command<Model, Real> => ({
       'serialization lost the insertion order',
     )
     invariant(
-      samePartition(restored.getSets().values(), model.partition()),
+      samePartition(restored.sets().values(), model.partition()),
       'the serialization round trip changed the partition',
     )
   },
@@ -452,7 +450,7 @@ const commandsArb = fc.commands<Model, Real>(
     fc.tuple(fc.nat(), fc.nat()).map(([left, right]) => areConnectedCommand(left, right)),
     fc.nat().map(findCommand),
     fc.nat().map(duplicateAddCommand),
-    fc.constant(getSetsCommand()),
+    fc.constant(setsCommand()),
     fc.constant(elementsCommand()),
     fc.constant(serializationCommand()),
   ],

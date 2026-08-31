@@ -1,8 +1,8 @@
 import { assertElements, safeString } from '@knotkit/errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from './segmented-trie'
-import { segmentedTrie } from './segmented-trie'
-import { segmentedTrieCompressed } from './segmented-trie-compressed'
-import { SegmentedTrieParseError } from './errors'
+import { isSegmentedTrieKind } from './segmented-trie'
+import { TrieParseError } from './errors'
+import { SEGMENTED_TRIE_LAYOUTS } from './layouts'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -49,33 +49,24 @@ export function serializeSegmentedTrie<V>(trie: SegmentedTrie<V>): SerializedSeg
 
 function validateShell(value: unknown): asserts value is SerializedSegmentedTrie<unknown> {
   if (typeof value !== 'object' || value === null) {
-    throw new SegmentedTrieParseError('INVALID_SHAPE', 'A serialized segmented trie must be an object')
+    throw new TrieParseError('INVALID_SHAPE', 'A serialized segmented trie must be an object')
   }
 
   const candidate = value as Record<string, unknown>
 
   if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
-    throw new SegmentedTrieParseError(
+    throw new TrieParseError(
       'UNSUPPORTED_SCHEMA_VERSION',
       `Unsupported segmented-trie schema version: ${safeString(candidate.schemaVersion)}`,
     )
   }
 
-  if (candidate.kind !== 'segment' && candidate.kind !== 'compressed') {
-    throw new SegmentedTrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${safeString(candidate.kind)}`)
+  if (!isSegmentedTrieKind(candidate.kind)) {
+    throw new TrieParseError('UNKNOWN_KIND', `Unknown segmented-trie kind: ${safeString(candidate.kind)}`)
   }
 
   if (!Array.isArray(candidate.entries)) {
-    throw new SegmentedTrieParseError('MISSING_ENTRIES', 'A serialized segmented trie must carry an entries array')
-  }
-}
-
-function factoryForKind(kind: SegmentedTrieKind): SegmentedTrieFactory {
-  switch (kind) {
-    case 'segment':
-      return segmentedTrie
-    case 'compressed':
-      return segmentedTrieCompressed
+    throw new TrieParseError('MISSING_ENTRIES', 'A serialized segmented trie must carry an entries array')
   }
 }
 
@@ -86,7 +77,7 @@ interface ValidatedEntry {
 
 function validateEntry(entry: unknown, index: number): ValidatedEntry {
   if (typeof entry !== 'object' || entry === null) {
-    throw new SegmentedTrieParseError(
+    throw new TrieParseError(
       'INVALID_ENTRY',
       `Serialized entry at index ${index} must be an object carrying a segments array`,
     )
@@ -96,7 +87,7 @@ function validateEntry(entry: unknown, index: number): ValidatedEntry {
   const { segments } = candidate
 
   if (!Array.isArray(segments)) {
-    throw new SegmentedTrieParseError(
+    throw new TrieParseError(
       'INVALID_ENTRY',
       `Serialized entry at index ${index} must be an object carrying a segments array`,
     )
@@ -108,7 +99,7 @@ function validateEntry(entry: unknown, index: number): ValidatedEntry {
     validatedSegments,
     (segment): segment is string => typeof segment === 'string',
     (segmentIndex) =>
-      new SegmentedTrieParseError(
+      new TrieParseError(
         'INVALID_SEGMENT',
         `Segment at index ${segmentIndex} of serialized entry ${index} is not a string`,
       ),
@@ -118,7 +109,7 @@ function validateEntry(entry: unknown, index: number): ValidatedEntry {
 }
 
 function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTrieFactory): SegmentedTrie<V> {
-  const trie = create !== undefined ? create<V>() : factoryForKind(serialized.kind)<V>()
+  const trie = create !== undefined ? create<V>() : SEGMENTED_TRIE_LAYOUTS[serialized.kind]<V>()
   // Canonical form of an already-validated segment array; the JSON encoding
   // of a string array is injective, so equal keys collide exactly.
   const firstIndexOfKey = new Map<string, number>()
@@ -129,7 +120,7 @@ function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTr
     const firstIndex = firstIndexOfKey.get(canonicalKey)
 
     if (firstIndex !== undefined) {
-      throw new SegmentedTrieParseError(
+      throw new TrieParseError(
         'DUPLICATE_KEY',
         `Serialized entry at index ${index} repeats the key first stored at index ${firstIndex}`,
       )
@@ -158,9 +149,9 @@ function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTr
  * as `unknown`.
  * @param createOrOptions - An implementation override for statically typed
  * input, or runtime decoding options for untyped input.
- * @throws {SegmentedTrieParseError} When the serialized shape, a segment, or
+ * @throws {TrieParseError} When the serialized shape, a segment, or
  * a decoded value is invalid, or an entry repeats a key. Distinguish causes
- * with `error.code`, one of {@link SegmentedTrieErrorCode}.
+ * with `error.code`, one of {@link TrieParseErrorCode}.
  */
 export function deserializeSegmentedTrie<V>(
   serialized: SerializedSegmentedTrie<V>,
@@ -184,7 +175,7 @@ export function deserializeSegmentedTrie<V>(
       const { segments, value } = validateEntry(serialized.entries[index], index)
 
       if (!createOrOptions.isValue(value)) {
-        throw new SegmentedTrieParseError('INVALID_VALUE', `Value at index ${index} failed validation`)
+        throw new TrieParseError('INVALID_VALUE', `Value at index ${index} failed validation`)
       }
 
       entries.push({ segments, value })

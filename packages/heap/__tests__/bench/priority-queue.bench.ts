@@ -35,7 +35,7 @@ for (const N of [1_000, 10_000]) {
       () => {
         const pq = minPriorityQueue(numberOrder, entries)
         let checksum = 0
-        while (!pq.isEmpty()) {
+        while (pq.size > 0) {
           checksum += pq.pop()
         }
         benchmarkSink[0] = checksum
@@ -48,7 +48,7 @@ for (const N of [1_000, 10_000]) {
       () => {
         const pq = minKPriorityQueue(4, numberOrder, entries)
         let checksum = 0
-        while (!pq.isEmpty()) {
+        while (pq.size > 0) {
           checksum += pq.pop()
         }
         benchmarkSink[0] = checksum

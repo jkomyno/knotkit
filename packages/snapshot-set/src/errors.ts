@@ -44,7 +44,7 @@ export class SnapshotSetParseError extends ParseError<SnapshotSetParseErrorCode>
   readonly packageName = '@knotkit/snapshot-set' as const
 }
 
-/** Thrown when a caller passes a snapshot id `snapshot()` never minted, or a `SnapshotSet` this module never produced. */
+/** Thrown when a caller passes a snapshot id `createSnapshot()` never minted, or a `SnapshotSet` this module never produced. */
 export class SnapshotSetInvalidInputError extends InvalidInputError<SnapshotSetInvalidInputErrorCode> {
   readonly packageName = '@knotkit/snapshot-set' as const
 }

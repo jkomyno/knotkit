@@ -1,0 +1,89 @@
+{
+  "private": false,
+  "type": "module",
+  "name": "@knotkit/scalar-sketch",
+  "version": "0.1.0",
+  "description": "Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains",
+  "keywords": [
+    "sketch",
+    "bloom-filter",
+    "hyperloglog",
+    "count-min-sketch",
+    "minhash",
+    "probabilistic-data-structures",
+    "cardinality",
+    "typescript",
+    "esm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "packages/scalar-sketch"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "files": [
+    "build",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "types": "./build/index.d.mts",
+  "exports": {
+    ".": {
+      "@knotkit/source": "./src/index.ts",
+      "types": "./build/index.d.mts",
+      "import": "./build/index.mjs",
+      "default": "./build/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "dependencies": {
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/hash": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "build": "tsdown",
+    "build:watch": "tsdown --watch",
+    "check:exports": "attw --pack . --profile esm-only",
+    "typecheck": "bun run typecheck:src && bun run typecheck:test",
+    "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
+    "typecheck:test": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:runtime": "bun run test:runtime:bun && bun run test:runtime:webview && bun run test:runtime:webview:built",
+    "test:runtime:bun": "bun test --conditions=@knotkit/source __tests__/runtime/bun.test.ts",
+    "test:runtime:webview": "bun test --conditions=@knotkit/source __tests__/runtime/webview.test.ts",
+    "test:runtime:webview:built": "bun run build && KNOTKIT_WEBVIEW_BUILD=1 bun test __tests__/runtime/webview.test.ts",
+    "bench": "vitest bench --run --project bench",
+    "bench:watch": "vitest bench --project bench",
+    "evaluate": "bun run build && bun run evaluate:bun && bun run evaluate:webview && bun run evaluate:report",
+    "evaluate:bun": "bun --conditions=@knotkit/source evaluation/bun.ts",
+    "evaluate:webview": "bun --conditions=@knotkit/source evaluation/webview.ts",
+    "evaluate:report": "bun evaluation/report.ts",
+    "evaluate:verify": "bun evaluation/report.ts --verify",
+    "evaluate:repeat": "bun --conditions=@knotkit/source evaluation/bun.ts --repeat && bun --conditions=@knotkit/source evaluation/webview.ts --repeat && bun evaluation/report.ts && bun evaluation/repeat.ts"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "@types/bun": "catalog:",
+    "bloom-filters": "3.0.4",
+    "fast-check": "catalog:"
+  }
+}
