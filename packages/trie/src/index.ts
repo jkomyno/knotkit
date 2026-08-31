@@ -1,10 +1,10 @@
-export type { SegmentedTrieErrorCode, SegmentedTrieInvalidInputErrorCode, SegmentedTrieParseErrorCode } from './errors'
+export type { TrieErrorCode, TrieInvalidInputErrorCode, TrieParseErrorCode } from './errors'
 export {
-  SEGMENTED_TRIE_ERROR_CODES,
-  SEGMENTED_TRIE_INVALID_INPUT_ERROR_CODES,
-  SEGMENTED_TRIE_PARSE_ERROR_CODES,
-  SegmentedTrieInvalidInputError,
-  SegmentedTrieParseError,
+  TRIE_ERROR_CODES,
+  TRIE_INVALID_INPUT_ERROR_CODES,
+  TRIE_PARSE_ERROR_CODES,
+  TrieInvalidInputError,
+  TrieParseError,
 } from './errors'
 export type {
   SegmentedKey,

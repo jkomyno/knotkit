@@ -23,7 +23,7 @@
  * live keys.
  */
 
-import { SegmentedTrieInvalidInputError } from './errors'
+import { TrieInvalidInputError } from './errors'
 
 /**
  * A segmented-trie key: an ordered sequence of string tokens, one per trie
@@ -87,7 +87,7 @@ export interface SegmentedTrie<in out V> {
    * Store `value` under the key, overwriting any value already there without
    * changing `size`. O(m) expected.
    *
-   * @throws {SegmentedTrieInvalidInputError} When the key is not an array of
+   * @throws {TrieInvalidInputError} When the key is not an array of
    * strings. Nothing is stored in that case, not even a partial path.
    */
   set: (segments: SegmentedKey, value: V) => void
@@ -96,7 +96,7 @@ export interface SegmentedTrie<in out V> {
    * of the removed key stay stored. O(m) expected.
    *
    * @returns `true` when a stored key was removed.
-   * @throws {SegmentedTrieInvalidInputError} When the key is not an array of
+   * @throws {TrieInvalidInputError} When the key is not an array of
    * strings.
    */
   delete: (segments: SegmentedKey) => boolean
@@ -128,7 +128,7 @@ export interface SegmentedTrie<in out V> {
 }
 
 /** Storage layouts provided by this package. */
-export type SegmentedTrieKind = 'segment' | 'compressed'
+export type SegmentedTrieKind = 'uncompressed' | 'compressed'
 
 /**
  * Create a {@link SegmentedTrie} from an optional iterable of entries,
@@ -161,7 +161,7 @@ function createNode<V>(): TrieNode<V> {
  */
 export function validateKey(segments: SegmentedKey): void {
   if (!Array.isArray(segments)) {
-    throw new SegmentedTrieInvalidInputError('INVALID_KEY', 'A segmented-trie key must be an array of segments')
+    throw new TrieInvalidInputError('INVALID_KEY', 'A segmented-trie key must be an array of segments')
   }
 
   // An indexed read, not `findIndex`: callback-based iteration skips the
@@ -171,7 +171,7 @@ export function validateKey(segments: SegmentedKey): void {
     const segment = segments[index]
 
     if (typeof segment !== 'string') {
-      throw new SegmentedTrieInvalidInputError(
+      throw new TrieInvalidInputError(
         'INVALID_SEGMENT',
         `A segmented-trie key must hold only string segments, but index ${index} holds ${typeof segment}`,
       )
@@ -241,7 +241,7 @@ function* walkTrie<T, V>(root: TrieNode<V>, project: (segments: readonly string[
  * @param entries - Key-value pairs to store, in iteration order. A repeated
  * key overwrites the earlier value, mirroring `Map`, and entries before an
  * invalid one stay stored.
- * @throws {SegmentedTrieInvalidInputError} When an entry key is not an array
+ * @throws {TrieInvalidInputError} When an entry key is not an array
  * of strings.
  */
 export function segmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {
@@ -303,7 +303,7 @@ export function segmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): Seg
   }
 
   return {
-    kind: 'segment',
+    kind: 'uncompressed',
 
     get size(): number {
       return count
