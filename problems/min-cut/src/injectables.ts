@@ -1,4 +1,10 @@
-import { type DisjointSet, indexedDisjointSet, objectDisjointSet, soaDisjointSet } from '@knotkit/disjoint-set'
+import {
+  type DisjointSet,
+  type DisjointSetKind,
+  indexedDisjointSet,
+  objectDisjointSet,
+  soaDisjointSet,
+} from '@knotkit/disjoint-set'
 import type { DisjointSetFactory } from './injection'
 
 /**
@@ -34,9 +40,13 @@ export const soaDisjointSetFactory: DisjointSetFactory = (vertexCount: number): 
  * The property suite, the solver tests, and the benchmark all iterate this
  * table rather than each maintaining its own list, so adding a layout here
  * is what enrolls it everywhere at once.
+ *
+ * The keys match `DisjointSetKind` exactly, so a benchmark row and the `kind`
+ * a restored set reports read the same. `problems/mst` keys its disjoint-set
+ * table the same way.
  */
-export const DISJOINT_SET_PRESETS: Readonly<Record<string, DisjointSetFactory>> = Object.freeze({
+export const DISJOINT_SET_PRESETS: Readonly<Record<DisjointSetKind, DisjointSetFactory>> = Object.freeze({
   indexed: indexedDisjointSetFactory,
   object: objectDisjointSetFactory,
-  soa: soaDisjointSetFactory,
+  'struct-of-arrays': soaDisjointSetFactory,
 })

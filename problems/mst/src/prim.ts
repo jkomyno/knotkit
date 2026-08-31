@@ -64,7 +64,7 @@ export function prim(graph: Graph, options: PrimOptions): MstResult {
   const visited = new Uint8Array(vertexCount)
   let weight = 0
 
-  while (!queue.isEmpty()) {
+  while (queue.size > 0) {
     const [key, vertex] = queue.popEntry()
 
     // Popping an infinite key means no unvisited vertex is adjacent to the
