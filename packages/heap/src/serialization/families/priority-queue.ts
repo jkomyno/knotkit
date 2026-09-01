@@ -7,9 +7,9 @@
  * package shares.
  */
 
-import { readInternalState } from '../binary-heap'
-import { HeapInvalidInputError, HeapParseError } from '../errors'
-import type { Order } from '../order'
+import { readInternalState } from '../../binary-heap'
+import { HeapInvalidInputError, HeapParseError } from '../../errors'
+import type { Order } from '../../order'
 import {
   type BinaryPriorityQueueKind,
   type KPriorityQueueKind,
@@ -17,7 +17,7 @@ import {
   type PriorityQueue,
   restoreBinaryPriorityQueue,
   restoreKPriorityQueue,
-} from '../priority-queue'
+} from '../../priority-queue'
 import {
   SERIALIZED_SCHEMA_VERSION,
   asRecord,
@@ -119,7 +119,7 @@ function validatePriorityQueuePayload(value: unknown): PriorityQueueLayout {
  * was not produced by this package's priority-queue factories — including a
  * heap passed by mistake.
  */
-export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V> {
+export function serializePriorityQueueJson<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V> {
   const kind = queue.kind
 
   if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
@@ -138,7 +138,7 @@ export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): Serial
 
   throw new HeapInvalidInputError(
     'FOREIGN_STRUCTURE',
-    'serializePriorityQueue accepts only priority queues produced by the @knotkit/heap factories',
+    'serializePriorityQueueJson accepts only priority queues produced by the @knotkit/heap factories',
   )
 }
 
@@ -178,17 +178,20 @@ export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): Serial
  * or a parent-child key pair violating the heap invariant
  * (`HEAP_INVARIANT_VIOLATION`, naming the offending entry index).
  */
-export function deserializePriorityQueue<K, V>(
+export function deserializePriorityQueueJson<K, V>(
   payload: SerializedPriorityQueue<K, V>,
   keyOrder: Order<K>,
 ): PriorityQueue<K, V>
-export function deserializePriorityQueue<K, V>(
+export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
   options: DeserializePriorityQueueOptions<K, V>,
 ): PriorityQueue<K, V>
-export function deserializePriorityQueue(payload: unknown, keyOrder: Order<unknown>): PriorityQueue<unknown, unknown>
-export function deserializePriorityQueue<K, V>(
+export function deserializePriorityQueueJson(
+  payload: unknown,
+  keyOrder: Order<unknown>,
+): PriorityQueue<unknown, unknown>
+export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
   options?: DeserializePriorityQueueOptions<K, V>,

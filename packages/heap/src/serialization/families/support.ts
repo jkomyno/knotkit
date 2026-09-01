@@ -6,9 +6,9 @@
  */
 
 import { safeString } from '@knotkit/errors'
-import { HeapParseError } from '../errors'
-import { isSafeArity as isSafeArityOf } from '../internal/heap-kernel'
-import type { Order } from '../order'
+import { HeapParseError } from '../../errors'
+import { isSafeArity as isSafeArityOf } from '../../internal/heap-kernel'
+import type { Order } from '../../order'
 
 export const SERIALIZED_SCHEMA_VERSION = 1
 

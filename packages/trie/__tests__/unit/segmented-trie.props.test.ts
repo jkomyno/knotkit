@@ -1,10 +1,10 @@
 import { fc, test } from '@fast-check/vitest'
 import {
   type SegmentedTrie,
-  deserializeSegmentedTrie,
+  deserializeSegmentedTrieJson,
   segmentedTrie,
   segmentedTrieCompressed,
-  serializeSegmentedTrie,
+  serializeSegmentedTrieJson,
 } from 'src'
 import { expectTypeOf } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
@@ -239,7 +239,7 @@ describe.each(factories)('%s', (_name, create) => {
       applyOperations(trie, referenceTrie(entries), operations)
       const before = [...trie.entries()]
 
-      const restored = deserializeSegmentedTrie(serializeSegmentedTrie(trie), create)
+      const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(trie), create)
 
       return (
         restored.size === trie.size &&
@@ -257,10 +257,10 @@ describe.each(factories)('%s', (_name, create) => {
     const trie = create(entries)
     applyOperations(trie, referenceTrie(entries), operations)
 
-    const serialized = serializeSegmentedTrie(trie)
+    const serialized = serializeSegmentedTrieJson(trie)
 
     return (
-      JSON.stringify(serializeSegmentedTrie(deserializeSegmentedTrie(serialized, create))) ===
+      JSON.stringify(serializeSegmentedTrieJson(deserializeSegmentedTrieJson(serialized, create))) ===
       JSON.stringify(serialized)
     )
   })
@@ -271,7 +271,7 @@ describe.each(factories)('%s', (_name, create) => {
       const trie = create(entries)
       applyOperations(trie, referenceTrie(entries), operations)
 
-      const serialized = serializeSegmentedTrie(trie)
+      const serialized = serializeSegmentedTrieJson(trie)
       const captured = JSON.stringify(serialized)
 
       for (const e of trie.entries()) {
@@ -288,7 +288,7 @@ describe.each(factories)('%s', (_name, create) => {
       const trie = create(entries)
       applyOperations(trie, referenceTrie(entries), operations)
 
-      const restored = deserializeSegmentedTrie(throughJson(serializeSegmentedTrie(trie)), create)
+      const restored = deserializeSegmentedTrieJson(throughJson(serializeSegmentedTrieJson(trie)), create)
 
       return (
         restored.size === trie.size &&
@@ -349,8 +349,8 @@ describe('cross-implementation equivalence', () => {
     applyOperations(plain, referenceTrie(entries), operations)
     applyOperations(compressed, referenceTrie(entries), operations)
 
-    const plainSerialized = serializeSegmentedTrie(plain)
-    const compressedSerialized = serializeSegmentedTrie(compressed)
+    const plainSerialized = serializeSegmentedTrieJson(plain)
+    const compressedSerialized = serializeSegmentedTrieJson(compressed)
 
     return (
       plainSerialized.kind === 'uncompressed' &&
@@ -365,9 +365,9 @@ describe('cross-implementation equivalence', () => {
       const source = segmentedTrie(entries)
       applyOperations(source, referenceTrie(entries), operations)
 
-      const serialized = serializeSegmentedTrie(source)
-      const intoPlain = deserializeSegmentedTrie(serialized, segmentedTrie)
-      const intoCompressed = deserializeSegmentedTrie(serialized, segmentedTrieCompressed)
+      const serialized = serializeSegmentedTrieJson(source)
+      const intoPlain = deserializeSegmentedTrieJson(serialized, segmentedTrie)
+      const intoCompressed = deserializeSegmentedTrieJson(serialized, segmentedTrieCompressed)
 
       return (
         intoPlain.size === source.size &&
@@ -485,8 +485,8 @@ const entriesCommand = (): fc.Command<Model, Real> => ({
 const serializationCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const serialized = serializeSegmentedTrie(real)
-    const restored = deserializeSegmentedTrie(serialized)
+    const serialized = serializeSegmentedTrieJson(real)
+    const restored = deserializeSegmentedTrieJson(serialized)
 
     invariant(restored.size === real.size, `restored size ${restored.size} !== ${real.size}`)
     invariant(
@@ -495,7 +495,7 @@ const serializationCommand = (): fc.Command<Model, Real> => ({
     )
     invariant(sameKeySet(restored.keys(), model.keys()), 'the round trip disagrees with the model key set')
   },
-  toString: () => 'deserializeSegmentedTrie(serializeSegmentedTrie())',
+  toString: () => 'deserializeSegmentedTrieJson(serializeSegmentedTrieJson())',
 })
 
 const commandsArb = fc.commands<Model, Real>(

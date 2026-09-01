@@ -17,4 +17,4 @@ export type {
 export { SEGMENTED_TRIE_KINDS, segmentedTrie } from './segmented-trie'
 export { segmentedTrieCompressed } from './segmented-trie-compressed'
 export type { DeserializeSegmentedTrieOptions, SerializedSegmentedTrie } from './serialization'
-export { deserializeSegmentedTrie, serializeSegmentedTrie } from './serialization'
+export { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from './serialization'

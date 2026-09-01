@@ -1,4 +1,10 @@
-import { type SnapshotSet, SnapshotSetParseError, deserializeSnapshotSet, serializeSnapshotSet, snapshotSet } from 'src'
+import {
+  type SnapshotSet,
+  SnapshotSetParseError,
+  deserializeSnapshotSetJson,
+  serializeSnapshotSetJson,
+  snapshotSet,
+} from 'src'
 import { captureError, throughJson } from './helpers/harness'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
@@ -20,7 +26,7 @@ describe('round trip', () => {
     set.add('c')
     ids.push(set.createSnapshot())
 
-    const restored = deserializeSnapshotSet(serializeSnapshotSet(set))
+    const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
 
     for (const id of ids) {
       for (const value of domain) {
@@ -35,7 +41,7 @@ describe('round trip', () => {
     const set = snapshotSet(['a', 'b', 'c'])
     set.delete('b')
 
-    const restored = deserializeSnapshotSet(serializeSnapshotSet(set))
+    const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
 
     expect(restored.kind).toBe(set.kind)
     expect(restored.size).toBe(set.size)
@@ -53,10 +59,10 @@ describe('round trip', () => {
     set.delete('a')
     set.add('b')
 
-    const direct = deserializeSnapshotSet(serializeSnapshotSet(set))
-    const viaJson = deserializeSnapshotSet(throughJson(serializeSnapshotSet(set)))
+    const direct = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
+    const viaJson = deserializeSnapshotSetJson(throughJson(serializeSnapshotSetJson(set)))
 
-    expect(serializeSnapshotSet(viaJson)).toEqual(serializeSnapshotSet(direct))
+    expect(serializeSnapshotSetJson(viaJson)).toEqual(serializeSnapshotSetJson(direct))
   })
 
   it('re-serializes a restored structure identically to the original payload', () => {
@@ -67,14 +73,14 @@ describe('round trip', () => {
     set.delete('a')
     set.createSnapshot()
 
-    const serialized = serializeSnapshotSet(set)
-    const restored = deserializeSnapshotSet(serialized)
+    const serialized = serializeSnapshotSetJson(set)
+    const restored = deserializeSnapshotSetJson(serialized)
 
-    expect(JSON.stringify(serializeSnapshotSet(restored))).toBe(JSON.stringify(serialized))
+    expect(JSON.stringify(serializeSnapshotSetJson(restored))).toBe(JSON.stringify(serialized))
   })
 
   it('round-trips an empty set with empty arrays and version 0', () => {
-    const serialized = serializeSnapshotSet(snapshotSet<string>())
+    const serialized = serializeSnapshotSetJson(snapshotSet<string>())
 
     expect(serialized).toEqual({
       schemaVersion: 1,
@@ -85,7 +91,7 @@ describe('round trip', () => {
       version: 0,
     })
 
-    const restored = deserializeSnapshotSet(serialized)
+    const restored = deserializeSnapshotSetJson(serialized)
 
     expect(restored.size).toBe(0)
     expect([...restored.values()]).toEqual([])
@@ -96,7 +102,7 @@ describe('round trip', () => {
     set.add('a')
     set.createSnapshot()
 
-    const serialized = serializeSnapshotSet(set)
+    const serialized = serializeSnapshotSetJson(set)
     const captured = JSON.stringify(serialized)
 
     set.add('b')
@@ -113,7 +119,7 @@ describe('round trip', () => {
     set.add('b')
     const s2 = set.createSnapshot()
 
-    const restored = deserializeSnapshotSet(serializeSnapshotSet(set))
+    const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
     const next = restored.createSnapshot()
 
     expect(next).toBeGreaterThan(s1)
@@ -127,7 +133,7 @@ describe('duplicate module copies', () => {
     // hoisting mismatch, a bundler duplicating the package): resetting the
     // module registry and re-importing gives a fresh top-level module
     // evaluation, the same relationship a genuine duplicate copy would have
-    // to the original. serializeSnapshotSet() reads internal state through a
+    // to the original. serializeSnapshotSetJson() reads internal state through a
     // Symbol.for key, which resolves to the same symbol across both
     // evaluations, unlike a plain module-scoped Symbol() or WeakMap would.
     vi.resetModules()
@@ -136,7 +142,7 @@ describe('duplicate module copies', () => {
     const set = snapshotSet(['a'])
     set.createSnapshot()
 
-    expect(duplicate.serializeSnapshotSet(set)).toEqual({
+    expect(duplicate.serializeSnapshotSetJson(set)).toEqual({
       schemaVersion: 1,
       kind: 'version-chain',
       values: ['a'],
@@ -149,19 +155,19 @@ describe('duplicate module copies', () => {
 
 describe('untyped input', () => {
   it('returns a working SnapshotSet<unknown> without an isValue guard', () => {
-    const serialized = serializeSnapshotSet(snapshotSet(['a', 'b']))
+    const serialized = serializeSnapshotSetJson(snapshotSet(['a', 'b']))
     const decoded: unknown = JSON.parse(JSON.stringify(serialized))
 
-    const restored: SnapshotSet<unknown> = deserializeSnapshotSet(decoded)
+    const restored: SnapshotSet<unknown> = deserializeSnapshotSetJson(decoded)
 
     expect(restored.has('a')).toBe(true)
     expect(restored.size).toBe(2)
   })
 
   it('narrows the type and accepts a payload whose values all satisfy isValue', () => {
-    const decoded: unknown = JSON.parse(JSON.stringify(serializeSnapshotSet(snapshotSet(['a', 'b', 'c']))))
+    const decoded: unknown = JSON.parse(JSON.stringify(serializeSnapshotSetJson(snapshotSet(['a', 'b', 'c']))))
 
-    const restored = deserializeSnapshotSet(decoded, { isValue: isString })
+    const restored = deserializeSnapshotSetJson(decoded, { isValue: isString })
 
     expect(restored.has('a')).toBe(true)
     expect([...restored.values()]).toEqual(['a', 'b', 'c'])
@@ -177,15 +183,15 @@ describe('untyped input', () => {
       version: 3,
     }
 
-    expect(() => deserializeSnapshotSet(decoded, { isValue: isString })).toThrow(/index 1/)
+    expect(() => deserializeSnapshotSetJson(decoded, { isValue: isString })).toThrow(/index 1/)
   })
 })
 
-describe('deserializeSnapshotSet validation', () => {
+describe('deserializeSnapshotSetJson validation', () => {
   it('rejects missing and unsupported schema versions', () => {
     for (const schemaVersion of [undefined, 0, 2, '1']) {
       const error = captureError(() =>
-        deserializeSnapshotSet({
+        deserializeSnapshotSetJson({
           schemaVersion,
           kind: 'version-chain',
           values: [],
@@ -215,7 +221,7 @@ describe('deserializeSnapshotSet validation', () => {
       version: 0,
       [field]: hostile,
     }
-    const error = captureError(() => deserializeSnapshotSet(payload))
+    const error = captureError(() => deserializeSnapshotSetJson(payload))
 
     expect(error).toBeInstanceOf(SnapshotSetParseError)
     expect(error).toMatchObject({
@@ -225,19 +231,26 @@ describe('deserializeSnapshotSet validation', () => {
   })
 
   it('rejects a non-object payload', () => {
-    expect(() => deserializeSnapshotSet(null)).toThrow(/must be an object/)
-    expect(() => deserializeSnapshotSet(42)).toThrow(/must be an object/)
+    expect(() => deserializeSnapshotSetJson(null)).toThrow(/must be an object/)
+    expect(() => deserializeSnapshotSetJson(42)).toThrow(/must be an object/)
   })
 
   it('rejects an unknown kind, naming it', () => {
     expect(() =>
-      deserializeSnapshotSet({ schemaVersion: 1, kind: 'hamt', values: [], history: [], snapshots: [], version: 0 }),
+      deserializeSnapshotSetJson({
+        schemaVersion: 1,
+        kind: 'hamt',
+        values: [],
+        history: [],
+        snapshots: [],
+        version: 0,
+      }),
     ).toThrow(/Unknown snapshot-set kind: hamt/)
   })
 
   it('rejects a values/history length mismatch, naming both counts', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a', 'b'],
@@ -250,7 +263,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a non-increasing history entry', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a'],
@@ -261,7 +274,7 @@ describe('deserializeSnapshotSet validation', () => {
     ).toThrow(/not strictly increasing/)
 
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a'],
@@ -274,7 +287,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a history entry above version', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a'],
@@ -287,7 +300,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a snapshot id above version', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -300,7 +313,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a duplicate value', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a', 'a'],
@@ -313,7 +326,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a duplicate under SameValueZero, not reference equality', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [0, -0],
@@ -324,7 +337,7 @@ describe('deserializeSnapshotSet validation', () => {
     ).toThrow(/duplicate value/)
 
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [Number.NaN, Number.NaN],
@@ -337,7 +350,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a values array that is not an array', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: 'a',
@@ -350,7 +363,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a history array that is not an array', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -363,7 +376,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a snapshots array that is not an array of non-negative safe integers', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -374,7 +387,7 @@ describe('deserializeSnapshotSet validation', () => {
     ).toThrow(/non-negative safe integers/)
 
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -385,7 +398,7 @@ describe('deserializeSnapshotSet validation', () => {
     ).toThrow(/non-negative safe integers/)
 
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -398,7 +411,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a version that is not a non-negative safe integer', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -409,7 +422,7 @@ describe('deserializeSnapshotSet validation', () => {
     ).toThrow(/version that is a non-negative safe integer/)
 
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -422,7 +435,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a version at Number.MAX_SAFE_INTEGER, which the next mutation could not safely increment past', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: [],
@@ -435,7 +448,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a history entry that is not an array of non-negative safe integers', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a'],
@@ -446,7 +459,7 @@ describe('deserializeSnapshotSet validation', () => {
     ).toThrow(/non-negative safe integers/)
 
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a'],
@@ -459,7 +472,7 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects an empty history entry for a registered value', () => {
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a'],
@@ -475,7 +488,7 @@ describe('deserializeSnapshotSet validation', () => {
     // version, but 'c' (index 2) starts before 'b' (index 1) -- the cross-value
     // invariant registeredCountAtOrBefore's binary search depends on.
     expect(() =>
-      deserializeSnapshotSet({
+      deserializeSnapshotSetJson({
         schemaVersion: 1,
         kind: 'version-chain',
         values: ['a', 'b', 'c'],
@@ -488,7 +501,14 @@ describe('deserializeSnapshotSet validation', () => {
 
   it('rejects a malformed payload with a SnapshotSetParseError carrying a machine-readable code', () => {
     const error = captureError(() =>
-      deserializeSnapshotSet({ schemaVersion: 1, kind: 'hamt', values: [], history: [], snapshots: [], version: 0 }),
+      deserializeSnapshotSetJson({
+        schemaVersion: 1,
+        kind: 'hamt',
+        values: [],
+        history: [],
+        snapshots: [],
+        version: 0,
+      }),
     )
 
     expect(error).toBeInstanceOf(SnapshotSetParseError)

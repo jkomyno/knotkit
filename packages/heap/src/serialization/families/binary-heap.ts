@@ -13,9 +13,9 @@ import {
   isBinaryHeapKind,
   readInternalState,
   restoreBinaryHeap,
-} from '../binary-heap'
-import { HeapParseError } from '../errors'
-import type { Order } from '../order'
+} from '../../binary-heap'
+import { HeapParseError } from '../../errors'
+import type { Order } from '../../order'
 import { SERIALIZED_SCHEMA_VERSION, asRecord, assertSerializedHeapInvariant, requireArray, safeString } from './support'
 import type { DeserializeHeapOptions } from './support'
 

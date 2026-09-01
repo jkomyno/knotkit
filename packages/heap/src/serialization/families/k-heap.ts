@@ -7,10 +7,10 @@
  */
 
 import { assertElements } from '@knotkit/errors'
-import { readInternalState } from '../binary-heap'
-import { HeapParseError } from '../errors'
-import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../k-heap'
-import type { Order } from '../order'
+import { readInternalState } from '../../binary-heap'
+import { HeapParseError } from '../../errors'
+import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../../k-heap'
+import type { Order } from '../../order'
 import {
   SERIALIZED_SCHEMA_VERSION,
   asRecord,

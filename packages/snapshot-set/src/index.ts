@@ -9,4 +9,4 @@ export {
 export type { SnapshotSet, SnapshotSetKind } from './snapshot-set'
 export { SNAPSHOT_SET_KINDS, snapshotSet } from './snapshot-set'
 export type { DeserializeSnapshotSetOptions, SerializedSnapshotSet } from './serialization'
-export { deserializeSnapshotSet, serializeSnapshotSet } from './serialization'
+export { deserializeSnapshotSetJson, serializeSnapshotSetJson } from './serialization'

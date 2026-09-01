@@ -1,10 +1,10 @@
 import {
   type SegmentedTrie,
   TrieParseError,
-  deserializeSegmentedTrie,
+  deserializeSegmentedTrieJson,
   segmentedTrie,
   segmentedTrieCompressed,
-  serializeSegmentedTrie,
+  serializeSegmentedTrieJson,
 } from 'src'
 import { captureError, entry, factories, throughJson } from './helpers/harness'
 
@@ -12,7 +12,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
   it('round-trips size, values, and iteration order', () => {
     const trie = create([entry('a', 1), entry('b_c', 2), entry('b', 3), { segments: [], value: 4 }])
 
-    const restored = deserializeSegmentedTrie(serializeSegmentedTrie(trie), create)
+    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(trie), create)
 
     expect(restored.size).toBe(trie.size)
     expect(restored.kind).toBe(trie.kind)
@@ -20,18 +20,18 @@ describe.each(factories)('serialization of %s', (_name, create) => {
   })
 
   it('round-trips an empty trie', () => {
-    const serialized = serializeSegmentedTrie(create<number>())
+    const serialized = serializeSegmentedTrieJson(create<number>())
 
     expect(serialized).toEqual({ schemaVersion: 1, kind: create().kind, entries: [] })
 
-    const restored = deserializeSegmentedTrie(serialized, create)
+    const restored = deserializeSegmentedTrieJson(serialized, create)
 
     expect(restored.size).toBe(0)
     expect([...restored.keys()]).toEqual([])
   })
 
   it('round-trips a single entry', () => {
-    const serialized = serializeSegmentedTrie(create([entry('only', 'value')]))
+    const serialized = serializeSegmentedTrieJson(create([entry('only', 'value')]))
 
     expect(serialized).toEqual({
       schemaVersion: 1,
@@ -39,7 +39,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
       entries: [{ segments: ['only'], value: 'value' }],
     })
 
-    const restored = deserializeSegmentedTrie(serialized, create)
+    const restored = deserializeSegmentedTrieJson(serialized, create)
 
     expect(restored.size).toBe(1)
     expect(restored.get(['only'])).toBe('value')
@@ -47,7 +47,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('restores longestPrefix answers unchanged', () => {
     const trie = create([entry('google', 1), entry('google_analytics', 2)])
-    const restored = deserializeSegmentedTrie(serializeSegmentedTrie(trie), create)
+    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(trie), create)
 
     expect(restored.longestPrefix(['google', 'analytics', 'run'])).toEqual({
       segments: ['google', 'analytics'],
@@ -58,7 +58,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('captures a value that later mutations do not change', () => {
     const trie = create([entry('a', 1), entry('a_b', 2)])
-    const serialized = serializeSegmentedTrie(trie)
+    const serialized = serializeSegmentedTrieJson(trie)
 
     trie.delete(['a', 'b'])
     trie.set(['c'], 3)
@@ -75,7 +75,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('restores a structure independent of its source', () => {
     const trie = create([entry('a', 1)])
-    const restored = deserializeSegmentedTrie(serializeSegmentedTrie(trie), create)
+    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(trie), create)
 
     trie.set(['b'], 2)
 
@@ -91,9 +91,9 @@ describe.each(factories)('serialization of %s', (_name, create) => {
   it('re-serializes a restored trie identically', () => {
     const trie = create([entry('b_c', 1), entry('a', 2), entry('b', 3)])
 
-    const serialized = serializeSegmentedTrie(trie)
+    const serialized = serializeSegmentedTrieJson(trie)
 
-    expect(serializeSegmentedTrie(deserializeSegmentedTrie(serialized, create))).toEqual(serialized)
+    expect(serializeSegmentedTrieJson(deserializeSegmentedTrieJson(serialized, create))).toEqual(serialized)
   })
 
   it('round-trips after deletes that prune and split branches', () => {
@@ -103,7 +103,7 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     trie.delete(['a', 'b'])
     trie.set(['y'], 4)
 
-    const restored = deserializeSegmentedTrie(serializeSegmentedTrie(trie), create)
+    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(trie), create)
 
     expect([...restored.entries()]).toEqual([
       { segments: ['x'], value: 3 },
@@ -120,19 +120,19 @@ describe('serialization determinism', () => {
 
     right.delete(['tmp'])
 
-    expect(serializeSegmentedTrie(left)).toEqual(serializeSegmentedTrie(right))
+    expect(serializeSegmentedTrieJson(left)).toEqual(serializeSegmentedTrieJson(right))
   })
 
   it('distinguishes tries with different entries or order', () => {
     const left = segmentedTrie([entry('a', 1), entry('b', 2)])
     const right = segmentedTrie([entry('b', 2), entry('a', 1)])
 
-    expect(serializeSegmentedTrie(left)).not.toEqual(serializeSegmentedTrie(right))
+    expect(serializeSegmentedTrieJson(left)).not.toEqual(serializeSegmentedTrieJson(right))
 
     right.delete(['a'])
     right.set(['a'], 1)
 
-    expect(serializeSegmentedTrie(left)).not.toEqual(serializeSegmentedTrie(right))
+    expect(serializeSegmentedTrieJson(left)).not.toEqual(serializeSegmentedTrieJson(right))
   })
 })
 
@@ -140,9 +140,9 @@ describe('transport safety', () => {
   it('survives JSON round-tripping', () => {
     const trie = segmentedTrie([entry('a_b', 1), { segments: [], value: 2 }])
 
-    const serialized = serializeSegmentedTrie(trie)
+    const serialized = serializeSegmentedTrieJson(trie)
     const parsed = throughJson(serialized)
-    const restored = deserializeSegmentedTrie(parsed)
+    const restored = deserializeSegmentedTrieJson(parsed)
 
     expect(parsed).toEqual(serialized)
     expect([...restored.entries()]).toEqual([...trie.entries()])
@@ -151,7 +151,7 @@ describe('transport safety', () => {
   it('survives JSON round-tripping for object values', () => {
     const trie = segmentedTrie<{ readonly id: number }>([{ segments: ['k'], value: { id: 1 } }])
 
-    const restored = deserializeSegmentedTrie(throughJson(serializeSegmentedTrie(trie)))
+    const restored = deserializeSegmentedTrieJson(throughJson(serializeSegmentedTrieJson(trie)))
 
     expect(restored.get(['k'])).toEqual({ id: 1 })
   })
@@ -159,9 +159,9 @@ describe('transport safety', () => {
   it('survives structuredClone', () => {
     const trie = segmentedTrie([entry('a', 1)])
 
-    const serialized = serializeSegmentedTrie(trie)
+    const serialized = serializeSegmentedTrieJson(trie)
     const cloned = structuredClone(serialized)
-    const restored = deserializeSegmentedTrie(cloned)
+    const restored = deserializeSegmentedTrieJson(cloned)
 
     expect(cloned).toEqual(serialized)
     expect([...restored.entries()]).toEqual([...trie.entries()])
@@ -170,17 +170,19 @@ describe('transport safety', () => {
 
 /** Decode a malformed payload and return the parse error's code. */
 const codeOf = (payload: unknown): string => {
-  const error = captureError(() => deserializeSegmentedTrie(payload))
+  const error = captureError(() => deserializeSegmentedTrieJson(payload))
 
   expect(error).toBeInstanceOf(TrieParseError)
 
   return (error as TrieParseError).code
 }
 
-describe('deserializeSegmentedTrie validation', () => {
+describe('deserializeSegmentedTrieJson validation', () => {
   it('rejects missing and unsupported schema versions', () => {
     for (const schemaVersion of [undefined, 0, 2, '1']) {
-      const error = captureError(() => deserializeSegmentedTrie({ schemaVersion, kind: 'uncompressed', entries: [] }))
+      const error = captureError(() =>
+        deserializeSegmentedTrieJson({ schemaVersion, kind: 'uncompressed', entries: [] }),
+      )
 
       expect(error).toBeInstanceOf(TrieParseError)
       expect(error).toMatchObject({ code: 'UNSUPPORTED_SCHEMA_VERSION' })
@@ -194,7 +196,7 @@ describe('deserializeSegmentedTrie validation', () => {
       },
     }
     const payload = { schemaVersion: 1, kind: 'uncompressed', entries: [], [field]: hostile }
-    const error = captureError(() => deserializeSegmentedTrie(payload))
+    const error = captureError(() => deserializeSegmentedTrieJson(payload))
 
     expect(error).toBeInstanceOf(TrieParseError)
     expect(error).toMatchObject({
@@ -204,7 +206,7 @@ describe('deserializeSegmentedTrie validation', () => {
   })
 
   it('keeps the static value type of a typed serialized value', () => {
-    const restored = deserializeSegmentedTrie(serializeSegmentedTrie(segmentedTrie([entry('a', 1)])))
+    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)])))
 
     expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<number>>()
   })
@@ -213,7 +215,7 @@ describe('deserializeSegmentedTrie validation', () => {
     const decoded: unknown = JSON.parse(
       '{"schemaVersion":1,"kind":"uncompressed","entries":[{"segments":["a"],"value":1}]}',
     )
-    const restored = deserializeSegmentedTrie(decoded)
+    const restored = deserializeSegmentedTrieJson(decoded)
 
     expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<unknown>>()
     expect(restored.get(['a'])).toBe(1)
@@ -223,7 +225,7 @@ describe('deserializeSegmentedTrie validation', () => {
     const decoded: unknown = JSON.parse(
       '{"schemaVersion":1,"kind":"uncompressed","entries":[{"segments":["a"],"value":"x"}]}',
     )
-    const restored = deserializeSegmentedTrie(decoded, {
+    const restored = deserializeSegmentedTrieJson(decoded, {
       isValue: (value): value is string => typeof value === 'string',
     })
 
@@ -235,7 +237,7 @@ describe('deserializeSegmentedTrie validation', () => {
     const decoded: unknown = JSON.parse(
       '{"schemaVersion":1,"kind":"uncompressed","entries":[{"segments":["a"],"value":1}]}',
     )
-    const restored = deserializeSegmentedTrie(decoded, {
+    const restored = deserializeSegmentedTrieJson(decoded, {
       isValue: (value): value is number => typeof value === 'number',
       create: segmentedTrieCompressed,
     })
@@ -249,32 +251,36 @@ describe('deserializeSegmentedTrie validation', () => {
     const decoded: unknown = { schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['a'], value: 'x' }] }
 
     expect(() =>
-      deserializeSegmentedTrie(decoded, { isValue: (value): value is number => typeof value === 'number' }),
+      deserializeSegmentedTrieJson(decoded, { isValue: (value): value is number => typeof value === 'number' }),
     ).toThrow('Value at index 0 failed validation')
   })
 
   it('rejects malformed outer data', () => {
-    expect(() => deserializeSegmentedTrie(null)).toThrow('must be an object')
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: 'not-an-array' })).toThrow(
-      'must carry an entries array',
-    )
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'custom', entries: [] })).toThrow(
+    expect(() => deserializeSegmentedTrieJson(null)).toThrow('must be an object')
+    expect(() =>
+      deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'uncompressed', entries: 'not-an-array' }),
+    ).toThrow('must carry an entries array')
+    expect(() => deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'custom', entries: [] })).toThrow(
       'Unknown segmented-trie kind: custom',
     )
   })
 
   it('rejects a malformed entry shape', () => {
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: ['a'] })).toThrow(
+    expect(() => deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'uncompressed', entries: ['a'] })).toThrow(
       'Serialized entry at index 0 must be an object carrying a segments array',
     )
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [{ value: 1 }] })).toThrow(
-      'Serialized entry at index 0 must be an object carrying a segments array',
-    )
+    expect(() =>
+      deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'uncompressed', entries: [{ value: 1 }] }),
+    ).toThrow('Serialized entry at index 0 must be an object carrying a segments array')
   })
 
   it('rejects a non-string segment', () => {
     expect(() =>
-      deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['a', 5], value: 1 }] }),
+      deserializeSegmentedTrieJson({
+        schemaVersion: 1,
+        kind: 'uncompressed',
+        entries: [{ segments: ['a', 5], value: 1 }],
+      }),
     ).toThrow('Segment at index 1 of serialized entry 0 is not a string')
   })
 
@@ -283,7 +289,7 @@ describe('deserializeSegmentedTrie validation', () => {
     segments.length = 3 // index 2 is now a hole, which reads as `undefined`
 
     expect(() =>
-      deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [{ segments, value: 1 }] }),
+      deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'uncompressed', entries: [{ segments, value: 1 }] }),
     ).toThrow('Segment at index 2 of serialized entry 0 is not a string')
   })
 
@@ -294,19 +300,19 @@ describe('deserializeSegmentedTrie validation', () => {
       { segments: ['a'], value: 3 },
     ]
 
-    expect(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries })).toThrow(
+    expect(() => deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'uncompressed', entries })).toThrow(
       'Serialized entry at index 2 repeats the key first stored at index 0',
     )
   })
 
   it('accepts an empty serialized value', () => {
-    const restored = deserializeSegmentedTrie({ schemaVersion: 1, kind: 'uncompressed', entries: [] })
+    const restored = deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'uncompressed', entries: [] })
 
     expect(restored.size).toBe(0)
   })
 
   it('accepts the empty key and empty segments in decoded data', () => {
-    const restored = deserializeSegmentedTrie({
+    const restored = deserializeSegmentedTrieJson({
       schemaVersion: 1,
       kind: 'uncompressed',
       entries: [
@@ -321,20 +327,20 @@ describe('deserializeSegmentedTrie validation', () => {
   })
 
   it('restores the serialized implementation by default', () => {
-    const restored = deserializeSegmentedTrie(serializeSegmentedTrie(segmentedTrie([entry('a', 1)])))
+    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)])))
 
     expect(restored.kind).toBe('uncompressed')
   })
 
   it('accepts a factory override for typed input', () => {
-    const serialized = serializeSegmentedTrie(segmentedTrie([entry('a', 1)]))
-    const restored = deserializeSegmentedTrie(serialized, segmentedTrie)
+    const serialized = serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)]))
+    const restored = deserializeSegmentedTrieJson(serialized, segmentedTrie)
 
     expect(restored.get(['a'])).toBe(1)
   })
 
   it('rejects a malformed payload with a TrieParseError carrying a machine-readable code', () => {
-    const error = captureError(() => deserializeSegmentedTrie({ schemaVersion: 1, kind: 'custom', entries: [] }))
+    const error = captureError(() => deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'custom', entries: [] }))
 
     expect(error).toBeInstanceOf(TrieParseError)
     expect(error).toMatchObject({ _tag: 'ParseError', packageName: '@knotkit/trie', code: 'UNKNOWN_KIND' })
@@ -360,7 +366,7 @@ describe('deserializeSegmentedTrie validation', () => {
     ).toBe('DUPLICATE_KEY')
 
     const invalidValueError = captureError(() =>
-      deserializeSegmentedTrie(
+      deserializeSegmentedTrieJson(
         { schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['a'], value: 'x' }] },
         {
           isValue: (value): value is number => typeof value === 'number',

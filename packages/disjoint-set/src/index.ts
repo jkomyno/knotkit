@@ -25,4 +25,4 @@ export type {
   SerializedGrowableDisjointSet,
   SerializedIndexedDisjointSet,
 } from './serialization'
-export { deserializeDisjointSet, serializeDisjointSet } from './serialization'
+export { deserializeDisjointSetJson, serializeDisjointSetJson } from './serialization'

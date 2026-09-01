@@ -40,4 +40,9 @@ export type {
   SerializedKPriorityQueue,
   SerializedPriorityQueue,
 } from './serialization'
-export { deserializeHeap, deserializePriorityQueue, serializeHeap, serializePriorityQueue } from './serialization'
+export {
+  deserializeHeapJson,
+  deserializePriorityQueueJson,
+  serializeHeapJson,
+  serializePriorityQueueJson,
+} from './serialization'
