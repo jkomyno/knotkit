@@ -1,0 +1,26 @@
+import { fc, test } from '@fast-check/vitest'
+import { decodeEnvelope, encodeEnvelope } from 'src'
+
+import { failureFactories } from '../test-support'
+
+test.prop([
+  fc.uint8Array({ minLength: 4, maxLength: 4 }),
+  fc.integer({ min: 0, max: 0xff }),
+  fc.uint8Array({ maxLength: 32 }),
+  fc.array(fc.record({ tag: fc.integer({ min: 0, max: 0xfe }), bytes: fc.uint8Array({ maxLength: 64 }) }), {
+    maxLength: 8,
+  }),
+])('round-trips canonical envelopes', (magic, payloadVersion, packageHeader, sections) => {
+  const encoded = encodeEnvelope({ magic, payloadVersion, packageHeader, sections })
+  const decoded = decodeEnvelope(encoded, magic, failureFactories)
+  return (
+    decoded.payloadVersion === payloadVersion &&
+    decoded.packageHeader.every((byte, index) => byte === packageHeader[index]) &&
+    decoded.sections.every(
+      (section, index) =>
+        section.tag === sections[index].tag &&
+        section.bytes.length === sections[index].bytes.length &&
+        section.bytes.every((byte, offset) => byte === sections[index].bytes[offset]),
+    )
+  )
+})

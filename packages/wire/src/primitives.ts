@@ -1,0 +1,106 @@
+import type { KnotkitError } from '@knotkit/errors'
+
+import { WireInvalidInputError } from './errors'
+import { failWire, type WireFailureFactories } from './guards'
+
+export type IntegerWidth = 1 | 2 | 4
+
+/** Choose the smallest fixed width that can represent `maximum`. */
+export function chooseIntegerWidth(maximum: number): IntegerWidth {
+  if (!Number.isInteger(maximum) || maximum < 0 || maximum > 0xffff_ffff) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Integer-run maximum must be an unsigned 32-bit integer')
+  }
+  return maximum <= 0xff ? 1 : maximum <= 0xffff ? 2 : 4
+}
+
+/** Encode unsigned integers at one declared little-endian width. */
+export function writeIntegerRun(values: readonly number[], width: IntegerWidth): Uint8Array {
+  const bytes = new Uint8Array(values.length * width)
+  const view = new DataView(bytes.buffer)
+  const maximum = width === 1 ? 0xff : width === 2 ? 0xffff : 0xffff_ffff
+  for (let index = 0; index < values.length; index += 1) {
+    const value = values[index]
+    if (!Number.isInteger(value) || value < 0 || value > maximum) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', `Integer at index ${index} does not fit width ${width}`)
+    }
+    if (width === 1) view.setUint8(index, value)
+    else if (width === 2) view.setUint16(index * width, value, true)
+    else view.setUint32(index * width, value, true)
+  }
+  return bytes
+}
+
+/** Validate a declared count against section length, then decode its run. */
+export function readIntegerRun<Error extends KnotkitError>(
+  bytes: Uint8Array,
+  width: IntegerWidth,
+  count: number,
+  factories: WireFailureFactories<Error>,
+): number[] {
+  if (!Number.isSafeInteger(count) || count < 0 || count * width !== bytes.byteLength) {
+    failWire(factories, 'invalid-section-geometry', 'Integer-run count does not match its section length')
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const values = Array.from<number>({ length: count }).fill(0)
+  for (let index = 0; index < count; index += 1) {
+    values[index] =
+      width === 1
+        ? view.getUint8(index)
+        : width === 2
+          ? view.getUint16(index * width, true)
+          : view.getUint32(index * width, true)
+  }
+  return values
+}
+
+/** Convert an ascending run to first-value-plus-deltas form. */
+export function encodeDeltas(values: readonly number[]): number[] {
+  const deltas = Array.from<number>({ length: values.length }).fill(0)
+  let previous = 0
+  for (let index = 0; index < values.length; index += 1) {
+    const value = values[index]
+    if (!Number.isSafeInteger(value) || value < previous) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'Delta input must be ascending non-negative safe integers')
+    }
+    deltas[index] = value - previous
+    previous = value
+  }
+  return deltas
+}
+
+/** Reconstruct prefix sums from a non-negative delta run. */
+export function decodeDeltas(deltas: readonly number[]): number[] {
+  const values = Array.from<number>({ length: deltas.length }).fill(0)
+  let value = 0
+  for (let index = 0; index < deltas.length; index += 1) {
+    const delta = deltas[index]
+    if (!Number.isSafeInteger(delta) || delta < 0 || value > Number.MAX_SAFE_INTEGER - delta) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'Delta run contains an invalid value')
+    }
+    value += delta
+    values[index] = value
+  }
+  return values
+}
+
+/** Read a native uint32 view when aligned, or an equal copied run otherwise. */
+export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: number): Uint32Array {
+  const byteLength = count * Uint32Array.BYTES_PER_ELEMENT
+  if (
+    !Number.isSafeInteger(offset) ||
+    !Number.isSafeInteger(count) ||
+    offset < 0 ||
+    count < 0 ||
+    byteLength > bytes.byteLength - offset
+  ) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Uint32 run exceeds its input')
+  }
+  const absoluteOffset = bytes.byteOffset + offset
+  if (absoluteOffset % Uint32Array.BYTES_PER_ELEMENT === 0) {
+    return new Uint32Array(bytes.buffer, absoluteOffset, count)
+  }
+  const values = new Uint32Array(count)
+  const view = new DataView(bytes.buffer, absoluteOffset, byteLength)
+  for (let index = 0; index < count; index += 1) values[index] = view.getUint32(index * 4, true)
+  return values
+}

@@ -8,6 +8,7 @@ const ENVELOPE_VERSION = 1
 const PREFIX_BYTES = 16
 const DIRECTORY_ENTRY_BYTES = 12
 const ALIGNMENT = 8
+const INTEGRITY_SECTION_TAG = 0xff
 
 /** One named opaque payload section in a binary envelope. */
 export interface WireSection {
@@ -21,6 +22,8 @@ export interface WireEnvelopeInput {
   readonly payloadVersion: number
   readonly packageHeader: Uint8Array
   readonly sections: readonly WireSection[]
+  /** Add and populate a CRC-32 integrity section. */
+  readonly integrity?: boolean
 }
 
 /** A decoded envelope, retaining only byte copies controlled by its caller. */
@@ -35,14 +38,22 @@ export function encodeEnvelope(input: WireEnvelopeInput): Uint8Array {
   if (input.magic.byteLength !== 4) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope magic must be exactly four bytes')
   }
-  if (!isByte(input.payloadVersion) || input.packageHeader.byteLength > 0xffff || input.sections.length > 0xffff) {
+  const sections = input.integrity
+    ? [...input.sections, { tag: INTEGRITY_SECTION_TAG, bytes: new Uint8Array(4) }]
+    : input.sections
+  if (
+    !isByte(input.payloadVersion) ||
+    input.packageHeader.byteLength > 0xffff ||
+    sections.length > 0xffff ||
+    input.sections.some((section) => section.tag === INTEGRITY_SECTION_TAG)
+  ) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope header values are out of range')
   }
 
-  let bodyLength = input.packageHeader.byteLength + input.sections.length * DIRECTORY_ENTRY_BYTES
+  let bodyLength = input.packageHeader.byteLength + sections.length * DIRECTORY_ENTRY_BYTES
   bodyLength = align(bodyLength)
 
-  for (const section of input.sections) {
+  for (const section of sections) {
     if (!isByte(section.tag)) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope section tags must be bytes')
     }
@@ -54,25 +65,28 @@ export function encodeEnvelope(input: WireEnvelopeInput): Uint8Array {
   bytes.set(input.magic, 0)
   view.setUint8(4, ENVELOPE_VERSION)
   view.setUint8(5, input.payloadVersion)
-  view.setUint16(6, input.sections.length, true)
+  view.setUint16(6, sections.length, true)
   view.setUint16(8, input.packageHeader.byteLength, true)
   view.setUint16(10, 0, true)
   view.setUint32(12, bodyLength, true)
   bytes.set(input.packageHeader, PREFIX_BYTES)
 
   const directoryStart = PREFIX_BYTES + input.packageHeader.byteLength
-  let sectionOffset =
-    PREFIX_BYTES + align(input.packageHeader.byteLength + input.sections.length * DIRECTORY_ENTRY_BYTES)
-  for (let index = 0; index < input.sections.length; index += 1) {
-    const section = input.sections[index]
+  let sectionOffset = PREFIX_BYTES + align(input.packageHeader.byteLength + sections.length * DIRECTORY_ENTRY_BYTES)
+  let integrityOffset = -1
+  for (let index = 0; index < sections.length; index += 1) {
+    const section = sections[index]
     const directoryOffset = directoryStart + index * DIRECTORY_ENTRY_BYTES
     view.setUint8(directoryOffset, section.tag)
     view.setUint32(directoryOffset + 4, sectionOffset, true)
     view.setUint32(directoryOffset + 8, section.bytes.byteLength, true)
     bytes.set(section.bytes, sectionOffset)
+    if (section.tag === INTEGRITY_SECTION_TAG) integrityOffset = sectionOffset
     sectionOffset += section.bytes.byteLength
     sectionOffset = align(sectionOffset)
   }
+
+  if (integrityOffset !== -1) view.setUint32(integrityOffset, crc32(bytes), true)
 
   return bytes
 }
@@ -122,6 +136,8 @@ export function decodeEnvelope<Error extends KnotkitError>(
   }
 
   const sections: WireSection[] = []
+  let integrityOffset = -1
+  let integrityValue = -1
   let expectedOffset = firstSectionOffset
   for (let index = 0; index < sectionCount; index += 1) {
     const directoryOffset = PREFIX_BYTES + packageHeaderLength + index * DIRECTORY_ENTRY_BYTES
@@ -141,11 +157,27 @@ export function decodeEnvelope<Error extends KnotkitError>(
     if (alignedEnd > bytes.byteLength || !zero(bytes, end, alignedEnd)) {
       return invalid(factories, 'nonzero-padding', 'Binary envelope section padding must be zero')
     }
-    sections.push({ tag: bytes[directoryOffset], bytes: bytes.slice(offset, end) })
+    const tag = bytes[directoryOffset]
+    if (tag === INTEGRITY_SECTION_TAG) {
+      if (length !== 4 || integrityOffset !== -1) {
+        return invalid(factories, 'invalid-section-geometry', 'Binary envelope integrity section is invalid')
+      }
+      integrityOffset = offset
+      integrityValue = view.getUint32(offset, true)
+    } else {
+      sections.push({ tag, bytes: bytes.slice(offset, end) })
+    }
     expectedOffset = alignedEnd
   }
   if (expectedOffset !== bytes.byteLength) {
     return invalid(factories, 'invalid-section-geometry', 'Binary envelope has an unaccounted payload gap')
+  }
+  if (integrityOffset !== -1) {
+    const checked = bytes.slice()
+    new DataView(checked.buffer).setUint32(integrityOffset, 0, true)
+    if (crc32(checked) !== integrityValue) {
+      return invalid(factories, 'integrity-mismatch', 'Binary envelope integrity checksum does not match')
+    }
   }
 
   return {
@@ -153,6 +185,16 @@ export function decodeEnvelope<Error extends KnotkitError>(
     packageHeader: bytes.slice(PREFIX_BYTES, PREFIX_BYTES + packageHeaderLength),
     sections,
   }
+}
+
+/** Compute the standard reflected CRC-32 used by integrity sections. */
+export function crc32(bytes: Uint8Array): number {
+  let crc = 0xffff_ffff
+  for (const byte of bytes) {
+    crc ^= byte
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb8_8320 & -(crc & 1))
+  }
+  return (crc ^ 0xffff_ffff) >>> 0
 }
 
 function invalid<Error extends KnotkitError>(

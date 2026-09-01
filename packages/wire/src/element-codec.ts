@@ -2,6 +2,7 @@ import type { KnotkitError } from '@knotkit/errors'
 
 import { WireInvalidInputError } from './errors'
 import { failWire, type WireFailureFactories } from './guards'
+import { decodeUtf8Strict, encodeUtf8Strict } from './internal/utf8'
 
 /** An injective, pure byte codec supplied when a structure stores generic values. */
 export interface ElementCodec<Value> {
@@ -12,6 +13,9 @@ export interface ElementCodec<Value> {
 /** Encode values as one contiguous codec run. */
 export function encodeElements<Value>(values: readonly Value[], codec: ElementCodec<Value>): Uint8Array {
   const encoded = values.map((value) => codec.encode(value))
+  if (encoded.some((bytes) => bytes.byteLength === 0)) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Element codecs must emit at least one byte per value')
+  }
   const byteLength = encoded.reduce((total, bytes) => total + bytes.byteLength, 0)
   const bytes = new Uint8Array(byteLength)
   let offset = 0
@@ -33,7 +37,15 @@ export function decodeElements<Value, Error extends KnotkitError>(
   const values: Value[] = []
   let offset = 0
   for (let index = 0; index < count; index += 1) {
-    const decoded = codec.decode(bytes.subarray(offset))
+    let decoded: ReturnType<ElementCodec<Value>['decode']>
+    try {
+      decoded = codec.decode(bytes.subarray(offset))
+    } catch (error) {
+      if (error instanceof WireInvalidInputError) {
+        failWire(factories, 'invalid-codec-result', `Element codec failed at index ${index}: ${error.message}`)
+      }
+      throw error
+    }
     if (
       !Number.isSafeInteger(decoded.bytesRead) ||
       decoded.bytesRead <= 0 ||
@@ -67,4 +79,79 @@ export const uint32Codec: ElementCodec<number> = {
     }
     return { value: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true), bytesRead: 4 }
   },
+}
+
+/** An injective codec for unsigned 64-bit bigints. */
+export const uint64Codec: ElementCodec<bigint> = {
+  encode: (value) => {
+    if (typeof value !== 'bigint' || value < 0n || value > 0xffff_ffff_ffff_ffffn) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'uint64Codec accepts unsigned 64-bit bigints')
+    }
+    const bytes = new Uint8Array(8)
+    new DataView(bytes.buffer).setBigUint64(0, value, true)
+    return bytes
+  },
+  decode: (bytes) => {
+    assertAvailable(bytes, 8, 'uint64Codec')
+    return { value: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getBigUint64(0, true), bytesRead: 8 }
+  },
+}
+
+/** A canonical IEEE-754 codec for JavaScript numbers. */
+export const float64Codec: ElementCodec<number> = {
+  encode: (value) => {
+    if (typeof value !== 'number') {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'float64Codec accepts numbers')
+    }
+    const bytes = new Uint8Array(8)
+    new DataView(bytes.buffer).setFloat64(0, value === 0 ? 0 : value, true)
+    return bytes
+  },
+  decode: (bytes) => {
+    assertAvailable(bytes, 8, 'float64Codec')
+    return { value: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getFloat64(0, true), bytesRead: 8 }
+  },
+}
+
+/** A length-prefixed codec for arbitrary bytes. */
+export const bytesCodec: ElementCodec<Uint8Array> = {
+  encode: (value) => {
+    if (!(value instanceof Uint8Array) || value.byteLength > 0xffff_ffff) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'bytesCodec accepts Uint8Array values')
+    }
+    const bytes = new Uint8Array(4 + value.byteLength)
+    new DataView(bytes.buffer).setUint32(0, value.byteLength, true)
+    bytes.set(value, 4)
+    return bytes
+  },
+  decode: (bytes) => {
+    assertAvailable(bytes, 4, 'bytesCodec')
+    const length = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true)
+    assertAvailable(bytes, 4 + length, 'bytesCodec')
+    return { value: bytes.slice(4, 4 + length), bytesRead: 4 + length }
+  },
+}
+
+/** A length-prefixed, strict UTF-8 codec for strings. */
+export const stringCodec: ElementCodec<string> = {
+  encode: (value) => {
+    if (typeof value !== 'string') {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'stringCodec accepts strings without unpaired surrogates')
+    }
+    return bytesCodec.encode(encodeUtf8Strict(value))
+  },
+  decode: (bytes) => {
+    const decoded = bytesCodec.decode(bytes)
+    try {
+      return { value: decodeUtf8Strict(decoded.value), bytesRead: decoded.bytesRead }
+    } catch {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'stringCodec input contains malformed UTF-8')
+    }
+  },
+}
+
+function assertAvailable(bytes: Uint8Array, byteLength: number, codec: string): void {
+  if (byteLength > bytes.byteLength) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', `${codec} input is truncated`)
+  }
 }
