@@ -50,6 +50,14 @@ The `problems/` directory holds benchmarked solutions to concrete algorithmic pr
   [`jkomyno/combinatorial-optimization-tsp`](https://github.com/jkomyno/combinatorial-optimization-tsp/tree/76c13d207cb52e7a3d2dfb1a90d490deb38856d5)
   revision, using deterministic farthest insertion, injected policies, and independent exact oracles.
 
+## Choosing a module
+
+[`docs/CHOOSING.md`](./docs/CHOOSING.md) routes from a problem statement to a package, an entry point, and a layout. It
+is the first thing to read when you know the problem and not the structure.
+
+[`skills/knotkit-select`](./skills/knotkit-select) carries the same routing as a harness-neutral agent skill, for use in
+repositories that consume `@knotkit/*` without cloning this one.
+
 ## Development
 
 The repository uses Bun workspaces, Turborepo, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise.
@@ -92,7 +100,11 @@ The most useful commands during development are:
 ## Contributing
 
 [CONTRIBUTING.md](./CONTRIBUTING.md) holds the checklists for adding a package or a problem, plus the error, testing,
-and documentation conventions. [`AGENTS.md`](./AGENTS.md) compresses the same rules for coding agents.
+and documentation conventions. [`AGENTS.md`](./AGENTS.md) compresses the same rules for coding agents, and
+[`docs/design/`](./docs/design) holds the reasoning behind them: the invariants every package keeps
+([`agent-interface.md`](./docs/design/agent-interface.md)), the capability-record schema
+([`capability-records.md`](./docs/design/capability-records.md)), and the closed naming vocabulary
+([`vocabulary.md`](./docs/design/vocabulary.md)).
 
 ## Releases
 

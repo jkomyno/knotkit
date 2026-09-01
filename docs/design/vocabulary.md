@@ -1,0 +1,142 @@
+# Vocabulary
+
+The closed set of words Knotkit uses, and the plane each word lives on. [`AGENTS.md`](../../AGENTS.md) states the rules
+an agent must follow; this document explains what they add up to and is where a word the tree has not needed yet gets
+settled before it is used.
+
+The purpose is narrow and testable: **an agent that has read one knotkit package should be able to guess the names in
+every other one.** Where that guess would fail, either the name is wrong or this document is missing a rule.
+
+## The four planes
+
+A name belongs to exactly one plane, and each plane has one spelling convention. Mixing planes is how a tree becomes
+unguessable.
+
+| Plane        | Examples                                           | Convention                           |
+| ------------ | -------------------------------------------------- | ------------------------------------ |
+| Module       | `binary-heap.ts`, `serialization.ts`, `errors.ts`  | kebab-case of the primary export     |
+| Export       | `BinaryHeap`, `minBinaryHeap`, `serializeHeap`     | `PascalCase` type, `camelCase` value |
+| Discriminant | `binary-priority-queue-min`, `struct-of-arrays`    | spelled-out kebab-case               |
+| Verification | `binary-heap.test.ts`, `describe('minBinaryHeap')` | mirrors the export it proves         |
+
+### Module plane
+
+- `src/index.ts` is the only public surface. `src/internal/` is unreachable from it except through re-exported types.
+- `src/errors.ts`, `src/serialization.ts`, and `src/layouts.ts` are reserved names with fixed meaning, present in every
+  package that needs them. `layouts.ts` holds the `*_LAYOUTS` construction tables; the matching `*_KINDS` arrays stay
+  beside the type they define, in the contract module, because the type is derived from the array and the table depends
+  on both. A package with more than one serialized shape uses `src/serialization/` as a directory and keeps
+  `src/serialization.ts` as its facade, so the import path is identical either way. In that directory, `binary.ts` and
+  `json.ts` name the format modules; `families/` holds heap-family implementations; and `support.ts` holds the
+  capture-and-restore bridge shared by formats.
+- Every other module is named for the export it primarily defines. A module that defines no primary export is a sign the
+  split is wrong.
+
+### Export plane
+
+The interface is a noun; the factory is that noun in `camelCase`. `BinaryHeap` / `minBinaryHeap`, `SnapshotSet` /
+`snapshotSet`, `SegmentedTrie` / `segmentedTrie`.
+
+Qualifiers prefix the noun, in a fixed order — **domain, then order, then arity, then structure**:
+
+```
+uint64CountMinSketch     domain(uint64) + structure(CountMinSketch)
+minKPriorityQueue        order(min) + arity(K) + structure(PriorityQueue)
+stringSplitBlockBloomFilter
+```
+
+A qualifier that appears in a name must also appear in the `kind`, and vice versa. The factory reporting
+`kind: 'struct-of-arrays'` was once exported as `soaDisjointSet`, which broke the rule in both directions: the
+abbreviation was unguessable from the discriminant, and the discriminant was unguessable from the export. It is
+`structOfArraysDisjointSet`, in `struct-of-arrays-disjoint-set.ts`.
+
+### Verbs
+
+The tree has one verb per operation. Adding a synonym is the most expensive kind of drift because it silently doubles
+the search space for every future agent.
+
+| Verb                                               | Means                                      | Never spelled                                           |
+| -------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
+| `add` / `delete` / `has`                           | set membership                             | `insert`, `remove`, `contains`                          |
+| `set` / `get`-free accessor                        | keyed store write, read                    | `put`, `getValue`                                       |
+| `push` / `pop` / `peek`                            | heap and queue                             | `enqueue`, `dequeue`, `top`                             |
+| `update`                                           | fold a value into a sketch                 | `observe`, `record`, `offer`                            |
+| `merge`                                            | combine two compatible instances           | `union` (reserved for disjoint-set), `combine`          |
+| `union` / `find`                                   | disjoint-set                               | `join`, `root`                                          |
+| `serialize*` / `deserialize*`                      | wire round trip                            | `parse`, `restore`, `project`, `toJSON`                 |
+| `encode` / `decode`                                | one element to and from bytes              | `toBytes`, `pack`, `unpack`, `marshal`, `read`, `write` |
+| `snapshot()` / `createSnapshot()`                  | read current state / mint a new identity   | `takeSnapshot`, `fork`                                  |
+| `size`                                             | element count, and the only emptiness test | `length`, `count`, `isEmpty`                            |
+| `elements()` / `values()` / `keys()` / `entries()` | lazy iteration                             | `toArray`, `list`, `all`                                |
+
+Where a domain has a settled verb of its own, that verb wins over the generic one. The table records those settlements
+rather than flattening them.
+
+### Discriminant plane
+
+- `kind` values are lowercase kebab-case and spelled out. No abbreviations. A single-word literature spelling that is
+  conventionally unhyphenated keeps it: `hyperloglog`, `minhash`.
+- The value names the axis that actually discriminates the implementations. For two trie layouts that are both
+  segmented, the axis is `uncompressed` against `compressed`, not `segment`.
+- Every discriminated union ships two exported runtime values beside its type:
+  - `<THING>_KINDS`, a frozen `as const` array, so an agent can enumerate exhaustively at runtime;
+  - `<THING>_LAYOUTS`, a frozen record from `kind` to factory, so an agent can construct every variant without naming
+    one.
+
+  Every package shipping more than one layout exports both. `@knotkit/scalar-sketch` is the exception on the second
+  half: its four families take family-specific option types and return scalar-specific interfaces, so one table would
+  need a signature that fits none of its sixteen factories. It exports `SKETCH_KINDS` and `SCALAR_KINDS`, and derives
+  the factory names from those two axes instead.
+
+### Verification plane
+
+- `__tests__/unit/<module>.test.ts` holds example-based tests, `<module>.props.test.ts` holds `fast-check` properties,
+  `__tests__/bench/<package>.bench.ts` holds benchmarks. An agent looking for the tests of an export derives the path
+  from the module name.
+- `describe` takes the exported name, verbatim and unquoted: `describe('weightedSample')`. Not a prose paraphrase, so
+  that grepping an export name finds its contract.
+- `it` states the behavior in the third person, positively, and names the mechanism when the mechanism is the point:
+  `it('retains the largest logarithmic keys')`, `it('surfaces invalid random-source values from @knotkit/prng')`. Not
+  `it('should work')`, not `it('test 3')`.
+- Benchmark `describe` names the export and its axes as `name (axis = value, axis = value)`:
+  `describe('sampleIndices (N = 1,000,000, k = 1,000)')`. The axes are the ones a reader would need to reproduce the
+  row.
+- A regression test names the fixed defect in its `it`, so the reason it exists survives the person who wrote it.
+- A package with layout tables carries `__tests__/unit/layouts.test.ts`, asserting that the table's keys equal the
+  `*_KINDS` array, that each factory produces the kind it is keyed by, and that the table is frozen. That test is what
+  keeps the enumeration from becoming a claim nobody checks.
+
+## Error vocabulary
+
+- Constants and classes are prefixed with the **package** name, never with the structure the package ships:
+  `@knotkit/trie` throws `TrieParseError` carrying a code from `TRIE_ERROR_CODES`, even though the structure is a
+  `SegmentedTrie`.
+- Two categories exist. `InvalidInputError` is a caller contract violation; `ParseError` is a decode failure over
+  untrusted input. A package declares the per-category list as the canonical `as const` array and derives the aggregate
+  `*_ERROR_CODES` from it, in that direction, even with one category.
+- Codes are `SCREAMING_SNAKE_CASE` and name the violated rule, not the symptom: `INVALID_ARITY`, `UNKNOWN_KIND`,
+  `TRUNCATED_PAYLOAD`. A code an agent cannot map to a fix is a bad code.
+- The shared binary parse-code spellings are `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`,
+  `UNSUPPORTED_PAYLOAD_VERSION`, `INVALID_SECTION_GEOMETRY`, `NONZERO_PADDING`, `MISALIGNED_SECTION`,
+  `TRUNCATED_PAYLOAD`, `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`, and
+  `INTEGRITY_MISMATCH`. Each package owns the corresponding code in its own closed list.
+- `@knotkit/wire` names failure reasons, never consumer-package error codes. Its frozen `WIRE_FAILURE_REASONS`
+  enumeration is mapped exhaustively to a package's `ParseError` factories at that package's boundary.
+
+## Wire vocabulary
+
+`wire` names the L1 package that owns the reusable binary-envelope vocabulary and byte primitives. An `envelope` is the
+fixed prefix and section directory that identifies and bounds an artifact; package payloads follow it. `encode` and
+`decode` are element-codec operations only. `serialize` and `deserialize` remain whole-structure operations.
+
+## Settling a new word
+
+When a package needs a name the tree has not used:
+
+1. Check whether an existing verb already covers it. Most apparent gaps are synonyms.
+2. If it is genuinely new, add the row to the table above **in the same change** that introduces the name, with the
+   spellings it displaces in the "Never spelled" column.
+3. Add the corresponding rule to `AGENTS.md` if an agent could get it wrong without being told.
+
+A name that is settled locally and generalized later is the failure mode this document exists to prevent: by the time
+the second package needs the word, the first package's spelling is already in someone's published tarball.

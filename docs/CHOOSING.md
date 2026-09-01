@@ -1,0 +1,146 @@
+# Choosing a Knotkit module
+
+Start here when you know the problem and not the structure. Every row routes to one package; every package README then
+discriminates between its layouts under `Choose an implementation`.
+
+This file is the tier-0 answer described in [`docs/design/agent-interface.md`](./design/agent-interface.md). It routes
+and does not explain. If a row does not fit, the closest row's package README will name where to go instead.
+
+## Router
+
+| You need to…                                                                  | Use                                                   | Entry point                          |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
+| repeatedly take the smallest or largest item from a changing collection       | [`@knotkit/heap`](../packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`     |
+| run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                 | [`@knotkit/heap`](../packages/heap)                   | `minPriorityQueue`                   |
+| track which elements are connected, and merge groups                          | [`@knotkit/disjoint-set`](../packages/disjoint-set)   | `indexedDisjointSet`                 |
+| resolve a delimiter-separated key by its longest matching prefix              | [`@knotkit/trie`](../packages/trie)                   | `segmentedTrie`                      |
+| read a set as it was at an earlier point, while it keeps changing             | [`@knotkit/snapshot-set`](../packages/snapshot-set)   | `snapshotSet`                        |
+| test membership over a huge set in bounded memory, tolerating false positives | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*SplitBlockBloomFilter`             |
+| count distinct values in bounded memory                                       | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*HyperLogLog`                       |
+| estimate how often values occur in a stream, in bounded memory                | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*CountMinSketch`                    |
+| estimate how similar two large sets are                                       | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*MinHash`                           |
+| draw random items, pairs, subsets, or shuffles without bias                   | [`@knotkit/sampling`](../packages/sampling)           | `shuffled`, `sampleIndices`          |
+| draw by weight, with or without replacement                                   | [`@knotkit/sampling`](../packages/sampling)           | `weightedChoice`, `weightedSample`   |
+| keep a uniform sample of a stream whose length you do not know                | [`@knotkit/sampling`](../packages/sampling)           | `reservoirSampler`                   |
+| reproduce a random result exactly, in a browser and in Bun                    | [`@knotkit/prng`](../packages/prng)                   | `splitmix32`, `xoroshiro128StarStar` |
+| hash values identically across runtimes, without cryptographic guarantees     | [`@knotkit/hash`](../packages/hash)                   | `xxh64`                              |
+| search a large combinatorial space when exact optimization is out of reach    | [`@knotkit/evolution`](../packages/evolution)         | `evolution`                          |
+| branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](../packages/errors)               | `KnotkitError`                       |
+
+### Not here
+
+| You need to…                                     | Use instead                                            |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| sort a fixed array once                          | `Array.prototype.sort` with a comparator               |
+| an exact set or map with no snapshots            | `Set`, `Map`                                           |
+| exact counts you can afford to store             | `Map<K, number>` — reach for a sketch at memory limits |
+| cryptographic hashing, signing, or password work | `crypto.subtle` — `@knotkit/hash` is non-cryptographic |
+| a general graph library                          | nothing here; `problems/*` shows how to build one      |
+
+## Discriminating within a package
+
+### Ordering — `@knotkit/heap`
+
+| Situation                                                      | Choose                                                                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| you only push and pop values                                   | `minBinaryHeap` / `maxBinaryHeap`                                                            |
+| you must lower a key already in the queue (Dijkstra, Prim)     | `minPriorityQueue` / `maxPriorityQueue`                                                      |
+| decrease-key outnumbers pop, and the queue is large            | `minKPriorityQueue(4, …)` — flatter tree, fewer sift-down levels, more comparisons per level |
+| you need an ordering other than natural number or string order | build it with `makeOrder`, `mapInputOrder`, `reverseOrder`                                   |
+
+Every heap and queue takes its `Order` as a parameter. That is invariant 4: the ordering is injected, never inferred.
+
+### Connectivity — `@knotkit/disjoint-set`
+
+| Situation                                                   | Choose                                                               |
+| ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| elements are already the dense range `0 … n - 1`            | `indexedDisjointSet`                                                 |
+| elements are arbitrary values, and the set grows as you go  | `objectDisjointSet`                                                  |
+| elements are arbitrary but the working set is large and hot | `structOfArraysDisjointSet` — parallel typed arrays, better locality |
+
+### Prefix resolution — `@knotkit/trie`
+
+| Situation                                           | Choose                    |
+| --------------------------------------------------- | ------------------------- |
+| keys are inserted and looked up in a mixed workload | `segmentedTrie`           |
+| the key set is mostly static and memory matters     | `segmentedTrieCompressed` |
+
+### Sketches — `@knotkit/scalar-sketch`
+
+Pick the family by the question, then the factory by the scalar domain. Every family ships `string`, `Uint8Array`,
+`uint32`, and `uint64` factories; numeric factories reject values outside their stated domain.
+
+| Question                                | Family                   | Error direction                             |
+| --------------------------------------- | ------------------------ | ------------------------------------------- |
+| "have I seen this before?"              | split-block Bloom filter | false positives only, never false negatives |
+| "how many distinct things have I seen?" | HyperLogLog              | relative error set by precision             |
+| "how often did I see this?"             | Count-Min Sketch         | overestimates only                          |
+| "how much do these two sets overlap?"   | MinHash                  | two-sided, set by signature size            |
+
+| Domain                   | Factory prefix |
+| ------------------------ | -------------- |
+| `string`                 | `string*`      |
+| `Uint8Array`             | `bytes*`       |
+| unsigned 32-bit `number` | `uint32*`      |
+| unsigned 64-bit `bigint` | `uint64*`      |
+
+Sketches merge only with a compatible identity — same kind, scalar, dimensions, hash, and seed. Merging is checked, not
+assumed; a mismatch throws rather than producing a quietly wrong estimate.
+
+### Random draws — `@knotkit/sampling`
+
+Every function takes a `RandomSource` as its first parameter. Supply one from `@knotkit/prng` for reproducibility, or
+`Math.random` when reproducibility does not matter.
+
+| Situation                                                  | Choose                                |
+| ---------------------------------------------------------- | ------------------------------------- |
+| shuffle a whole array                                      | `shuffled`                            |
+| take `k` distinct positions out of `n`                     | `sampleIndices`                       |
+| take two distinct positions, optionally under a constraint | `samplePair`, `sampleConstrainedPair` |
+| take one index proportional to weight, with replacement    | `weightedChoice`                      |
+| take `k` distinct indices proportional to weight           | `weightedSample`                      |
+| the weights underflow or overflow as plain numbers         | `weightedSampleFromLogWeights`        |
+| sample a stream whose length is unknown, in one pass       | `reservoirSampler`                    |
+
+### Reproducible randomness — `@knotkit/prng`
+
+| Situation                                               | Choose                 |
+| ------------------------------------------------------- | ---------------------- |
+| you need one seeded stream of 32-bit draws              | `splitmix32`           |
+| you need a longer period and better statistical quality | `xoroshiro128StarStar` |
+| you need an unbiased integer below a bound              | `uniformInt`           |
+| the bound exceeds 2^32                                  | `uniformInt64`         |
+
+Match the sampler to the generator's draw width: `uniformInt` for 32-bit sources, `uniformInt64` for 64-bit ones.
+
+### Search — `@knotkit/evolution`
+
+Reach for `evolution` only when the space is too large to enumerate and no exact method applies. It selects parents by
+index (`tournamentSelection`, `rankSelection`) and recombines with immutable permutation operators (`orderCrossover`,
+`swapMutation`, `inversionMutation`, `rotateLeftMutation`, `rotateRightMutation`) over randomness you inject. See
+[`problems/tsp`](../problems/tsp) for a complete, benchmarked use.
+
+## Handling failures
+
+Every Knotkit throw is a `KnotkitError` subclass with a stable `packageName`, a `_tag` of `InvalidInputError` or
+`ParseError`, and a `code` from that package's closed exported list. Branch on those fields rather than on class
+identity, which does not survive serialization, realms, or duplicate bundle copies:
+
+```ts
+import { KnotkitError } from '@knotkit/errors'
+
+try {
+  // …
+} catch (error) {
+  if (error instanceof KnotkitError && error._tag === 'ParseError') {
+    // error.code is one of the owning package's *_PARSE_ERROR_CODES
+  }
+}
+```
+
+## Working reproducibly
+
+1. Seed a generator from `@knotkit/prng` and record the seed alongside any result you report.
+2. Pass that generator into every sampling, evolution, or sketch call rather than letting a structure own it.
+3. Serialize with the package's `serialize*` function when a result must outlive the process; restore with
+   `deserialize*` and treat the payload as untrusted.

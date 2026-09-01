@@ -1,0 +1,83 @@
+---
+name: knotkit-select
+description:
+  Choose the right @knotkit/* module, factory, and layout for a task, and write the call correctly the first time. Use
+  when picking a data structure or a sampling utility, when a task mentions heaps, priority queues, union-find, disjoint
+  sets, tries, longest-prefix routing, snapshots of a set, Bloom filters, HyperLogLog, Count-Min Sketch, MinHash,
+  reservoir or weighted sampling, shuffles, seeded randomness, deterministic hashing, or evolutionary search, and when a
+  Knotkit call throws or a layout choice needs justifying. Do not use for changing Knotkit itself.
+---
+
+# Selecting a Knotkit module
+
+Knotkit ships focused, independently published packages under `@knotkit/*`. Every one obeys the same five rules, so a
+call you can write for one you can write for all of them.
+
+1. **A capability is a factory.** `minBinaryHeap(order)`, never `new BinaryHeap()`. Factories are `camelCase`; the
+   interface they return is the same noun in `PascalCase`.
+2. **A variant is a `kind`.** Interchangeable layouts carry a serializable kebab-case `kind`. Dispatch on `kind`, never
+   on `instanceof`.
+3. **A failure is a code.** Throws are `KnotkitError` subclasses with `packageName`, `_tag`, and a `code` from a closed
+   exported list.
+4. **Nondeterminism is injected.** Randomness, hashing, and ordering are parameters. Nothing seeds itself.
+5. **A claim has an address.** Performance statements resolve to a named benchmark case.
+
+## Workflow
+
+1. **Route.** Match the task against the table in `references/routing.md`. Match on what the caller needs, not on the
+   structure's name — the caller rarely knows the name.
+2. **Check the boundary.** Read the `notFor` entries of the package you landed on. A near miss routes you somewhere
+   else, sometimes outside Knotkit. Reaching for a sketch when an exact `Map` fits is the most common wrong turn.
+3. **Discriminate.** Where a package ships more than one layout, evaluate its `chooseWhen` predicates against the
+   caller's actual sizes, operation mix, and memory ceiling. If you cannot evaluate a predicate, say what number you are
+   missing rather than guessing.
+4. **Inject.** Supply the ordering, randomness, or hash the factory asks for. If the result must be reproducible, seed
+   from `@knotkit/prng` and record the seed with the result.
+5. **Write the failure path.** Use the package's exported error codes, matched structurally.
+
+## Routing, in one pass
+
+- Repeatedly take the smallest or largest item → `@knotkit/heap`.
+- Same, but you must lower a key already in the queue → `@knotkit/heap` priority queues.
+- Track which elements are connected → `@knotkit/disjoint-set`.
+- Resolve a delimiter-separated key by longest prefix → `@knotkit/trie`.
+- Read a set as it was earlier while it keeps changing → `@knotkit/snapshot-set`.
+- Membership, cardinality, frequency, or similarity in bounded memory → `@knotkit/scalar-sketch`.
+- Unbiased draws, shuffles, weighted or reservoir sampling → `@knotkit/sampling`.
+- Reproducible pseudorandom numbers → `@knotkit/prng`.
+- Cross-runtime non-cryptographic hashing → `@knotkit/hash`.
+- Search a combinatorial space with no exact method → `@knotkit/evolution`.
+
+`references/routing.md` holds the full table, the per-package layout predicates, and the sketch family-by-domain matrix.
+
+## Rules that prevent the common mistakes
+
+- **Do not reach for a sketch to avoid a `Map` you can afford.** Sketches trade exactness for bounded memory. State the
+  memory ceiling that justifies the trade, or use the exact structure.
+- **Do not let a structure own its randomness.** Every sampling function takes a `RandomSource` first. Passing
+  `Math.random` is fine when reproducibility does not matter; say so explicitly when you do.
+- **Match the sampler to the generator's draw width.** `uniformInt` for 32-bit sources, `uniformInt64` for 64-bit ones.
+- **Merge only compatible sketches.** Identity covers kind, scalar, dimensions, hash, and seed. A mismatch throws; do
+  not work around it by re-encoding.
+- **Treat every deserialized payload as untrusted.** `deserialize*` validates and throws a `ParseError` code; do not
+  bypass it.
+- **`size === 0` is the emptiness test.** No Knotkit container ships `isEmpty`.
+- **Never reach into `@knotkit/*/src` or build output.** Import the package entrypoint.
+
+## Handling failures
+
+```ts
+import { KnotkitError } from '@knotkit/errors'
+
+try {
+  // …
+} catch (error) {
+  if (error instanceof KnotkitError && error._tag === 'ParseError') {
+    // error.code is one of the owning package's *_PARSE_ERROR_CODES
+    // error.packageName identifies which package rejected the payload
+  }
+}
+```
+
+Match on `packageName`, `_tag`, and `code`. Class identity does not survive serialization, realms, or duplicate bundle
+copies, which is why every error carries those three fields.
