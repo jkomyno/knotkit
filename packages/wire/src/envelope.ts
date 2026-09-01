@@ -1,0 +1,179 @@
+import type { KnotkitError } from '@knotkit/errors'
+
+import { WireInvalidInputError } from './errors'
+import type { WireFailureReason } from './failure-reasons'
+import { assertStableBuffer, failWire, type WireFailureFactories } from './guards'
+
+const ENVELOPE_VERSION = 1
+const PREFIX_BYTES = 16
+const DIRECTORY_ENTRY_BYTES = 12
+const ALIGNMENT = 8
+
+/** One named opaque payload section in a binary envelope. */
+export interface WireSection {
+  readonly tag: number
+  readonly bytes: Uint8Array
+}
+
+/** Inputs for one canonical binary envelope. */
+export interface WireEnvelopeInput {
+  readonly magic: Uint8Array
+  readonly payloadVersion: number
+  readonly packageHeader: Uint8Array
+  readonly sections: readonly WireSection[]
+}
+
+/** A decoded envelope, retaining only byte copies controlled by its caller. */
+export interface WireEnvelope {
+  readonly payloadVersion: number
+  readonly packageHeader: Uint8Array
+  readonly sections: readonly WireSection[]
+}
+
+/** Serialize package bytes into a little-endian, aligned, sectioned envelope. */
+export function encodeEnvelope(input: WireEnvelopeInput): Uint8Array {
+  if (input.magic.byteLength !== 4) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope magic must be exactly four bytes')
+  }
+  if (!isByte(input.payloadVersion) || input.packageHeader.byteLength > 0xffff || input.sections.length > 0xffff) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope header values are out of range')
+  }
+
+  let bodyLength = input.packageHeader.byteLength + input.sections.length * DIRECTORY_ENTRY_BYTES
+  bodyLength = align(bodyLength)
+
+  for (const section of input.sections) {
+    if (!isByte(section.tag)) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope section tags must be bytes')
+    }
+    bodyLength = align(bodyLength + section.bytes.byteLength)
+  }
+
+  const bytes = new Uint8Array(PREFIX_BYTES + bodyLength)
+  const view = new DataView(bytes.buffer)
+  bytes.set(input.magic, 0)
+  view.setUint8(4, ENVELOPE_VERSION)
+  view.setUint8(5, input.payloadVersion)
+  view.setUint16(6, input.sections.length, true)
+  view.setUint16(8, input.packageHeader.byteLength, true)
+  view.setUint16(10, 0, true)
+  view.setUint32(12, bodyLength, true)
+  bytes.set(input.packageHeader, PREFIX_BYTES)
+
+  const directoryStart = PREFIX_BYTES + input.packageHeader.byteLength
+  let sectionOffset =
+    PREFIX_BYTES + align(input.packageHeader.byteLength + input.sections.length * DIRECTORY_ENTRY_BYTES)
+  for (let index = 0; index < input.sections.length; index += 1) {
+    const section = input.sections[index]
+    const directoryOffset = directoryStart + index * DIRECTORY_ENTRY_BYTES
+    view.setUint8(directoryOffset, section.tag)
+    view.setUint32(directoryOffset + 4, sectionOffset, true)
+    view.setUint32(directoryOffset + 8, section.bytes.byteLength, true)
+    bytes.set(section.bytes, sectionOffset)
+    sectionOffset += section.bytes.byteLength
+    sectionOffset = align(sectionOffset)
+  }
+
+  return bytes
+}
+
+/**
+ * Validate and decode an envelope before a structure allocates mutable state.
+ * Unknown section tags remain present for the package caller to ignore.
+ */
+export function decodeEnvelope<Error extends KnotkitError>(
+  bytes: Uint8Array,
+  magic: Uint8Array,
+  factories: WireFailureFactories<Error>,
+): WireEnvelope {
+  assertStableBuffer(bytes, factories)
+  if (magic.byteLength !== 4 || bytes.byteLength < PREFIX_BYTES) {
+    return invalid(factories, 'truncated-payload', 'Binary envelope is truncated')
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  for (let index = 0; index < magic.byteLength; index += 1) {
+    if (bytes[index] !== magic[index]) {
+      return invalid(factories, 'invalid-magic', 'Binary envelope has foreign magic bytes')
+    }
+  }
+  if (view.getUint8(4) !== ENVELOPE_VERSION) {
+    return invalid(factories, 'unsupported-envelope-version', 'Binary envelope version is not supported')
+  }
+  if (view.getUint16(10, true) !== 0) {
+    return invalid(factories, 'nonzero-padding', 'Binary envelope reserved bytes must be zero')
+  }
+
+  const sectionCount = view.getUint16(6, true)
+  const packageHeaderLength = view.getUint16(8, true)
+  const payloadLength = view.getUint32(12, true)
+  if (payloadLength !== bytes.byteLength - PREFIX_BYTES) {
+    return invalid(factories, 'truncated-payload', 'Binary envelope payload length does not match its buffer')
+  }
+
+  const directoryLength = sectionCount * DIRECTORY_ENTRY_BYTES
+  const directoryEnd = PREFIX_BYTES + packageHeaderLength + directoryLength
+  if (directoryEnd > bytes.byteLength) {
+    return invalid(factories, 'invalid-section-geometry', 'Binary envelope directory exceeds its payload')
+  }
+  const firstSectionOffset = PREFIX_BYTES + align(packageHeaderLength + directoryLength)
+  if (!zero(bytes, directoryEnd, firstSectionOffset)) {
+    return invalid(factories, 'nonzero-padding', 'Binary envelope directory padding must be zero')
+  }
+
+  const sections: WireSection[] = []
+  let expectedOffset = firstSectionOffset
+  for (let index = 0; index < sectionCount; index += 1) {
+    const directoryOffset = PREFIX_BYTES + packageHeaderLength + index * DIRECTORY_ENTRY_BYTES
+    if (bytes[directoryOffset + 1] !== 0 || bytes[directoryOffset + 2] !== 0 || bytes[directoryOffset + 3] !== 0) {
+      return invalid(factories, 'nonzero-padding', 'Binary envelope directory reserved bytes must be zero')
+    }
+    const offset = view.getUint32(directoryOffset + 4, true)
+    const length = view.getUint32(directoryOffset + 8, true)
+    if (offset % ALIGNMENT !== 0) {
+      return invalid(factories, 'misaligned-section', 'Binary envelope section offset is not eight-byte aligned')
+    }
+    if (offset !== expectedOffset || length > bytes.byteLength - offset) {
+      return invalid(factories, 'invalid-section-geometry', 'Binary envelope sections must partition the payload')
+    }
+    const end = offset + length
+    const alignedEnd = align(end)
+    if (alignedEnd > bytes.byteLength || !zero(bytes, end, alignedEnd)) {
+      return invalid(factories, 'nonzero-padding', 'Binary envelope section padding must be zero')
+    }
+    sections.push({ tag: bytes[directoryOffset], bytes: bytes.slice(offset, end) })
+    expectedOffset = alignedEnd
+  }
+  if (expectedOffset !== bytes.byteLength) {
+    return invalid(factories, 'invalid-section-geometry', 'Binary envelope has an unaccounted payload gap')
+  }
+
+  return {
+    payloadVersion: view.getUint8(5),
+    packageHeader: bytes.slice(PREFIX_BYTES, PREFIX_BYTES + packageHeaderLength),
+    sections,
+  }
+}
+
+function invalid<Error extends KnotkitError>(
+  factories: WireFailureFactories<Error>,
+  reason: WireFailureReason,
+  detail: string,
+): never {
+  return failWire(factories, reason, detail)
+}
+
+function align(value: number): number {
+  return (value + (ALIGNMENT - 1)) & -ALIGNMENT
+}
+
+function isByte(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= 0xff
+}
+
+function zero(bytes: Uint8Array, start: number, end: number): boolean {
+  for (let index = start; index < end; index += 1) {
+    if (bytes[index] !== 0) return false
+  }
+  return true
+}
