@@ -89,7 +89,7 @@ interface ValidatedSerializedDisjointSet {
 function validateSerialized(value: unknown): asserts value is ValidatedSerializedDisjointSet {
   if (value instanceof Uint8Array) {
     throw new DisjointSetParseError(
-      'WRONG_SERIALIZATION_FORMAT',
+      'WRONG_FORMAT',
       'deserializeDisjointSetJson accepts JSON projections; use deserializeDisjointSet for binary artifacts',
     )
   }

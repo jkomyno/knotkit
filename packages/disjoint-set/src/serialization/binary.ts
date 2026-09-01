@@ -56,7 +56,7 @@ const wireFailures = {
   'invalid-codec-result': (detail) => new DisjointSetParseError('INVALID_CODEC_RESULT', detail),
   'decode-budget-exceeded': (detail) => new DisjointSetParseError('DECODE_BUDGET_EXCEEDED', detail),
   'unstable-buffer': (detail) => new DisjointSetParseError('UNSTABLE_BUFFER', detail),
-  'wrong-format': (detail) => new DisjointSetParseError('WRONG_SERIALIZATION_FORMAT', detail),
+  'wrong-format': (detail) => new DisjointSetParseError('WRONG_FORMAT', detail),
   'integrity-mismatch': (detail) => new DisjointSetParseError('INTEGRITY_MISMATCH', detail),
 } satisfies WireFailureFactories<DisjointSetParseError>
 
@@ -147,7 +147,7 @@ export function deserializeDisjointSet<T>(
   if (!(value instanceof Uint8Array)) {
     if (isJsonProjection(value)) {
       throw new DisjointSetParseError(
-        'WRONG_SERIALIZATION_FORMAT',
+        'WRONG_FORMAT',
         'deserializeDisjointSet accepts binary artifacts; use deserializeDisjointSetJson for JSON projections',
       )
     }

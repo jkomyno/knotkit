@@ -163,10 +163,10 @@ describe('binary disjoint-set serialization', () => {
 
   it('uses explicit rename failures in both directions', () => {
     expect(() => deserializeDisjointSet({ schemaVersion: 1, kind: 'indexed', elements: [], labels: [] })).toThrow(
-      expect.objectContaining({ code: 'WRONG_SERIALIZATION_FORMAT' }),
+      expect.objectContaining({ code: 'WRONG_FORMAT' }),
     )
     expect(() => deserializeDisjointSetJson(serializeDisjointSet(indexedDisjointSet(0)))).toThrow(
-      expect.objectContaining({ code: 'WRONG_SERIALIZATION_FORMAT' }),
+      expect.objectContaining({ code: 'WRONG_FORMAT' }),
     )
     expect(() =>
       deserializeDisjointSet(JSON.parse(JSON.stringify(serializeDisjointSet(indexedDisjointSet(1))))),
@@ -190,7 +190,7 @@ describe('binary disjoint-set serialization', () => {
         'INVALID_CODEC_RESULT',
         'DECODE_BUDGET_EXCEEDED',
         'UNSTABLE_BUFFER',
-        'WRONG_SERIALIZATION_FORMAT',
+        'WRONG_FORMAT',
         'INTEGRITY_MISMATCH',
       ]),
     )
