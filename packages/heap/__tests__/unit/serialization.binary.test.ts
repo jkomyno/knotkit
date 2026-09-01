@@ -1,4 +1,4 @@
-import { encodeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
 import {
   BINARY_HEAP_LAYOUTS,
   BINARY_PRIORITY_QUEUE_LAYOUTS,
@@ -203,7 +203,7 @@ describe('binary heap serialization', () => {
     )
   })
 
-  it('propagates an arbitrary codec decode failure before restoring', () => {
+  it('maps an arbitrary codec decode failure before restoring', () => {
     const bytes = serializeHeap(minBinaryHeap(numberOrder, [1]), uint32Codec)
     const failure = new Error('codec stopped')
 
@@ -216,7 +216,22 @@ describe('binary heap serialization', () => {
           },
         },
       }),
-    ).toThrow(failure)
+    ).toThrow(
+      expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('codec stopped') }),
+    )
+  })
+
+  it('maps a codec encode failure to the package invalid-input contract', () => {
+    const codec = {
+      encode: () => {
+        throw new Error('codec stopped')
+      },
+      decode: uint32Codec.decode,
+    }
+
+    expect(() => serializeHeap(minBinaryHeap(numberOrder, [1]), codec)).toThrow(
+      expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('codec stopped') }),
+    )
   })
 
   it('maps a decoded node rejected by isElement to the codec-result failure', () => {
@@ -231,7 +246,7 @@ describe('binary heap serialization', () => {
   })
 
   it('rejects foreign package magic and unstable buffers', () => {
-    const foreign = encodeEnvelope({
+    const foreign = serializeEnvelope({
       magic: Uint8Array.of(0x4b, 0x4b, 0x44, 0x53),
       payloadVersion: 1,
       packageHeader: new Uint8Array(32),

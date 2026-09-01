@@ -1,14 +1,16 @@
 import {
   type ElementCodec,
   type WireFailureFactories,
+  WireInvalidInputError,
   assertDecodeBudget,
   decodeElements,
-  decodeEnvelope,
+  deserializeEnvelope,
   encodeElements,
-  encodeEnvelope,
+  serializeEnvelope,
   isElementCodec,
   requireSection,
 } from '@knotkit/wire'
+import { safeString } from '@knotkit/errors'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
 import { HeapInvalidInputError, HeapParseError } from '../errors'
 import { type Heap, type KHeapKind, restoreKHeap } from '../k-heap'
@@ -84,7 +86,7 @@ const wireFailures = {
  * The caller-supplied order remains outside the artifact.
  *
  * @throws {HeapInvalidInputError} With `FOREIGN_STRUCTURE`,
- * `MISSING_ELEMENT_CODEC`, `NON_INJECTIVE_CODEC`, or
+ * `MISSING_ELEMENT_CODEC`, `INVALID_CODEC_RESULT`, `NON_INJECTIVE_CODEC`, or
  * `SERIALIZATION_LIMIT_EXCEEDED` when the input cannot be represented.
  */
 export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?: SerializeHeapOptions): Uint8Array {
@@ -92,13 +94,15 @@ export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?
   const captured = captureHeap(heap)
   assertSerializeCount(captured.nodes.length)
 
-  return encodeEnvelope({
-    magic: MAGIC,
-    payloadVersion: PAYLOAD_VERSION,
-    packageHeader: encodeHeader(captured.kind, captured.arity, captured.nodes.length),
-    sections: [{ tag: NODES_SECTION, bytes: encodeInjectiveElements(captured.nodes, codec, 'heap nodes') }],
-    integrity: options?.integrity,
-  })
+  return mapSerializationError(() =>
+    serializeEnvelope({
+      magic: MAGIC,
+      payloadVersion: PAYLOAD_VERSION,
+      packageHeader: encodeHeader(captured.kind, captured.arity, captured.nodes.length),
+      sections: [{ tag: NODES_SECTION, bytes: encodeInjectiveElements(captured.nodes, codec, 'heap nodes') }],
+      integrity: options?.integrity,
+    }),
+  )
 }
 
 /**
@@ -142,7 +146,7 @@ export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: De
  * internal entry order. The key order remains outside the artifact.
  *
  * @throws {HeapInvalidInputError} With `FOREIGN_STRUCTURE`,
- * `MISSING_ELEMENT_CODEC`, `NON_INJECTIVE_CODEC`, or
+ * `MISSING_ELEMENT_CODEC`, `INVALID_CODEC_RESULT`, `NON_INJECTIVE_CODEC`, or
  * `SERIALIZATION_LIMIT_EXCEEDED` when the input cannot be represented.
  */
 export function serializePriorityQueue<K, V>(
@@ -156,16 +160,18 @@ export function serializePriorityQueue<K, V>(
   const captured = capturePriorityQueue(queue)
   assertSerializeCount(captured.keys.length)
 
-  return encodeEnvelope({
-    magic: MAGIC,
-    payloadVersion: PAYLOAD_VERSION,
-    packageHeader: encodeHeader(captured.kind, captured.arity, captured.keys.length),
-    sections: [
-      { tag: KEYS_SECTION, bytes: encodeInjectiveElements(captured.keys, keyCodec, 'priority-queue keys') },
-      { tag: VALUES_SECTION, bytes: encodeInjectiveElements(captured.values, valueCodec, 'priority-queue values') },
-    ],
-    integrity: options?.integrity,
-  })
+  return mapSerializationError(() =>
+    serializeEnvelope({
+      magic: MAGIC,
+      payloadVersion: PAYLOAD_VERSION,
+      packageHeader: encodeHeader(captured.kind, captured.arity, captured.keys.length),
+      sections: [
+        { tag: KEYS_SECTION, bytes: encodeInjectiveElements(captured.keys, keyCodec, 'priority-queue keys') },
+        { tag: VALUES_SECTION, bytes: encodeInjectiveElements(captured.values, valueCodec, 'priority-queue values') },
+      ],
+      integrity: options?.integrity,
+    }),
+  )
 }
 
 /**
@@ -248,7 +254,9 @@ function decodeArtifact(value: unknown): DecodedArtifact {
     throw new HeapParseError('INVALID_SHAPE', 'Heap binary input must be a Uint8Array')
   }
 
-  const envelope = decodeEnvelope(value, MAGIC, wireFailures)
+  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
+    retainSection: (tag) => tag === NODES_SECTION || tag === KEYS_SECTION || tag === VALUES_SECTION,
+  })
   if (envelope.payloadVersion !== PAYLOAD_VERSION) {
     throw wireFailures['unsupported-payload-version'](
       `Unsupported heap binary payload version: ${envelope.payloadVersion}`,
@@ -340,8 +348,16 @@ function encodeInjectiveElements<A>(values: readonly A[], codec: ElementCodec<A>
   const valueByEncoding = new Map<string, A>()
   const checkedCodec: ElementCodec<A> = {
     encode: (value) => {
-      const bytes = codec.encode(value)
-      if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
+      let bytes: unknown
+      try {
+        bytes = codec.encode(value)
+      } catch (error) {
+        throw new HeapInvalidInputError('INVALID_CODEC_RESULT', `The ${description} codec failed: ${safeString(error)}`)
+      }
+      if (!(bytes instanceof Uint8Array)) {
+        throw new HeapInvalidInputError('INVALID_CODEC_RESULT', `The ${description} codec must return Uint8Array bytes`)
+      }
+      if (bytes.byteLength === 0) {
         throw new HeapInvalidInputError(
           'NON_INJECTIVE_CODEC',
           `The ${description} codec must emit bytes for every value`,
@@ -360,6 +376,17 @@ function encodeInjectiveElements<A>(values: readonly A[], codec: ElementCodec<A>
     decode: codec.decode,
   }
   return encodeElements(values, checkedCodec)
+}
+
+function mapSerializationError(write: () => Uint8Array): Uint8Array {
+  try {
+    return write()
+  } catch (error) {
+    if (error instanceof WireInvalidInputError) {
+      throw new HeapInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+    }
+    throw error
+  }
 }
 
 function validateUniqueValues<V>(values: readonly V[]): void {

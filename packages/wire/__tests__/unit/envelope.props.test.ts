@@ -1,5 +1,5 @@
 import { fc, test } from '@fast-check/vitest'
-import { decodeEnvelope, encodeEnvelope } from 'src'
+import { deserializeEnvelope, serializeEnvelope } from 'src'
 
 import { failureFactories } from '../test-support'
 
@@ -11,11 +11,13 @@ test.prop([
     maxLength: 8,
   }),
 ])('round-trips canonical envelopes', (magic, payloadVersion, packageHeader, sections) => {
-  const encoded = encodeEnvelope({ magic, payloadVersion, packageHeader, sections })
-  const decoded = decodeEnvelope(encoded, magic, failureFactories)
+  const encoded = serializeEnvelope({ magic, payloadVersion, packageHeader, sections })
+  const decoded = deserializeEnvelope(encoded, magic, failureFactories)
   return (
     decoded.payloadVersion === payloadVersion &&
+    decoded.packageHeader.length === packageHeader.length &&
     decoded.packageHeader.every((byte, index) => byte === packageHeader[index]) &&
+    decoded.sections.length === sections.length &&
     decoded.sections.every(
       (section, index) =>
         section.tag === sections[index].tag &&

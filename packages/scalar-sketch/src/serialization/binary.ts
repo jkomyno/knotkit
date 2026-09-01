@@ -1,11 +1,12 @@
 import {
   type WireFailureFactories,
-  decodeEnvelope,
-  encodeEnvelope,
+  WireInvalidInputError,
+  deserializeEnvelope,
+  serializeEnvelope,
   readUint32ViewOrCopy,
   requireSection,
 } from '@knotkit/wire'
-import { ScalarSketchParseError } from '../errors'
+import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import type { ScalarKind, SketchKind } from '../internal/compatibility'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import type { ScalarSketch } from './support'
@@ -75,18 +76,25 @@ const wireFailures = {
 /**
  * Serialize exact scalar-sketch state into canonical envelope-generation v2 bytes.
  *
- * @throws {ScalarSketchInvalidInputError} With `FOREIGN_STRUCTURE` or
- * `WRONG_FAMILY` when the value was not produced by this package.
+ * @throws {ScalarSketchInvalidInputError} With `FOREIGN_STRUCTURE`,
+ * `WRONG_FAMILY`, or `STATE_TOO_LARGE` when the value cannot be serialized.
  */
 export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeScalarSketchOptions): Uint8Array {
   const captured = captureScalarSketchState(sketch)
-  return encodeEnvelope({
-    magic: MAGIC,
-    payloadVersion: SCALAR_SKETCH_WIRE_VERSION,
-    packageHeader: encodeHeader(captured),
-    sections: [{ tag: STATE_SECTION, bytes: encodeState(captured) }],
-    integrity: options?.integrity,
-  })
+  try {
+    return serializeEnvelope({
+      magic: MAGIC,
+      payloadVersion: SCALAR_SKETCH_WIRE_VERSION,
+      packageHeader: encodeHeader(captured),
+      sections: [{ tag: STATE_SECTION, bytes: encodeState(captured) }],
+      integrity: options?.integrity,
+    })
+  } catch (error) {
+    if (error instanceof WireInvalidInputError) {
+      throw new ScalarSketchInvalidInputError('STATE_TOO_LARGE', error.message)
+    }
+    throw error
+  }
 }
 
 /**
@@ -109,7 +117,9 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
     throw new ScalarSketchParseError('INVALID_SHAPE', 'Scalar-sketch binary input must be a Uint8Array')
   }
 
-  const envelope = decodeEnvelope(value, MAGIC, wireFailures)
+  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
+    retainSection: (tag) => tag === STATE_SECTION,
+  })
   if (envelope.payloadVersion !== SCALAR_SKETCH_WIRE_VERSION) {
     throw wireFailures['unsupported-payload-version'](
       `Unsupported scalar-sketch binary payload version: ${envelope.payloadVersion}`,

@@ -7,15 +7,16 @@ import {
   chooseIntegerWidth,
   decodeDeltas,
   decodeElements,
-  decodeEnvelope,
+  deserializeEnvelope,
   encodeDeltas,
   encodeElements,
-  encodeEnvelope,
+  serializeEnvelope,
   isElementCodec,
   readIntegerRun,
   requireSection,
   writeIntegerRun,
 } from '@knotkit/wire'
+import { safeString } from '@knotkit/errors'
 import { SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { SNAPSHOT_SET_PACKAGE_VERSION } from '../version'
@@ -73,8 +74,8 @@ const wireFailures = {
  * into canonical binary bytes.
  *
  * @throws {SnapshotSetInvalidInputError} With `MISSING_ELEMENT_CODEC`,
- * `NON_INJECTIVE_CODEC`, or `SERIALIZATION_LIMIT_EXCEEDED` when the state
- * cannot be represented safely.
+ * `INVALID_CODEC_RESULT`, `NON_INJECTIVE_CODEC`, or
+ * `SERIALIZATION_LIMIT_EXCEEDED` when the state cannot be represented safely.
  */
 export function serializeSnapshotSet<T>(
   set: SnapshotSet<T>,
@@ -92,32 +93,34 @@ export function serializeSnapshotSet<T>(
   const historyDeltas: number[] = []
   for (const entries of captured.history) historyDeltas.push(...encodeDeltas(entries))
 
-  return encodeEnvelope({
-    magic: MAGIC,
-    payloadVersion: PAYLOAD_VERSION,
-    packageHeader: encodeHeader(
-      captured.kind,
-      historyWidth,
-      lengthWidth,
-      captured.values.length,
-      historyCount,
-      captured.snapshots.length,
-      captured.version,
-    ),
-    sections: [
-      { tag: VALUES_SECTION, bytes: encodeInjectiveValues(captured.values, codec) },
-      {
-        tag: HISTORY_LENGTHS_SECTION,
-        bytes: writeIntegerRun(
-          captured.history.map((entries) => entries.length),
-          lengthWidth,
-        ),
-      },
-      { tag: HISTORY_DELTAS_SECTION, bytes: writeIntegerRun(historyDeltas, historyWidth) },
-      { tag: SNAPSHOTS_SECTION, bytes: writeIntegerRun(captured.snapshots, historyWidth) },
-    ],
-    integrity: options?.integrity,
-  })
+  return mapSerializationError(() =>
+    serializeEnvelope({
+      magic: MAGIC,
+      payloadVersion: PAYLOAD_VERSION,
+      packageHeader: encodeHeader(
+        captured.kind,
+        historyWidth,
+        lengthWidth,
+        captured.values.length,
+        historyCount,
+        captured.snapshots.length,
+        captured.version,
+      ),
+      sections: [
+        { tag: VALUES_SECTION, bytes: encodeInjectiveValues(captured.values, codec) },
+        {
+          tag: HISTORY_LENGTHS_SECTION,
+          bytes: writeIntegerRun(
+            captured.history.map((entries) => entries.length),
+            lengthWidth,
+          ),
+        },
+        { tag: HISTORY_DELTAS_SECTION, bytes: writeIntegerRun(historyDeltas, historyWidth) },
+        { tag: SNAPSHOTS_SECTION, bytes: writeIntegerRun(captured.snapshots, historyWidth) },
+      ],
+      integrity: options?.integrity,
+    }),
+  )
 }
 
 /**
@@ -139,7 +142,13 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     throw new SnapshotSetParseError('INVALID_SHAPE', 'Snapshot-set binary input must be a Uint8Array')
   }
 
-  const envelope = decodeEnvelope(value, MAGIC, wireFailures)
+  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
+    retainSection: (tag) =>
+      tag === VALUES_SECTION ||
+      tag === HISTORY_LENGTHS_SECTION ||
+      tag === HISTORY_DELTAS_SECTION ||
+      tag === SNAPSHOTS_SECTION,
+  })
   if (envelope.payloadVersion !== PAYLOAD_VERSION) {
     throw wireFailures['unsupported-payload-version'](
       `Unsupported snapshot-set binary payload version: ${envelope.payloadVersion}`,
@@ -337,8 +346,22 @@ function encodeInjectiveValues<T>(values: readonly T[], codec: ElementCodec<T>):
   const encodings = new Set<string>()
   const checkedCodec: ElementCodec<T> = {
     encode: (value) => {
-      const bytes = codec.encode(value)
-      if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
+      let bytes: unknown
+      try {
+        bytes = codec.encode(value)
+      } catch (error) {
+        throw new SnapshotSetInvalidInputError(
+          'INVALID_CODEC_RESULT',
+          `The snapshot-set value codec failed: ${safeString(error)}`,
+        )
+      }
+      if (!(bytes instanceof Uint8Array)) {
+        throw new SnapshotSetInvalidInputError(
+          'INVALID_CODEC_RESULT',
+          'A snapshot-set value codec must return Uint8Array bytes',
+        )
+      }
+      if (bytes.byteLength === 0) {
         throw new SnapshotSetInvalidInputError(
           'NON_INJECTIVE_CODEC',
           'A snapshot-set value codec must emit bytes for every value',
@@ -357,6 +380,17 @@ function encodeInjectiveValues<T>(values: readonly T[], codec: ElementCodec<T>):
     decode: codec.decode,
   }
   return encodeElements(values, checkedCodec)
+}
+
+function mapSerializationError(write: () => Uint8Array): Uint8Array {
+  try {
+    return write()
+  } catch (error) {
+    if (error instanceof WireInvalidInputError) {
+      throw new SnapshotSetInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+    }
+    throw error
+  }
 }
 
 function requireSerializeCodec<T>(codec: ElementCodec<T> | undefined): asserts codec is ElementCodec<T> {

@@ -1,0 +1,50 @@
+{
+  "package": "@knotkit/wire",
+  "version": "0.1.0",
+  "layer": "substrate",
+  "oneLiner": "Encodes bounded binary envelopes and element codecs for Knotkit structures",
+  "entrypoint": "@knotkit/wire",
+  "solves": [
+    "encode a package-identified binary artifact with validated section geometry",
+    "encode generic values with an injected byte codec",
+    "share bounded little-endian wire primitives across data-structure packages"
+  ],
+  "notFor": [
+    {
+      "need": "persist a Knotkit data structure directly",
+      "use": "the structure package's serialize function"
+    },
+    {
+      "need": "produce a human-readable persistence artifact",
+      "use": "the structure package's Json serializer"
+    },
+    {
+      "need": "compress a binary artifact",
+      "use": "CompressionStream"
+    }
+  ],
+  "factories": [],
+  "kinds": [],
+  "injects": [
+    {
+      "what": "generic value encoding",
+      "as": "ElementCodec<T>",
+      "from": "@knotkit/wire"
+    }
+  ],
+  "serialization": {
+    "formats": ["binary"],
+    "functions": ["serializeEnvelope", "deserializeEnvelope"],
+    "wireVersion": 1,
+    "stability": "schema-versioned"
+  },
+  "errors": {
+    "classes": ["WireInvalidInputError"],
+    "codes": ["INVALID_ARGUMENT"]
+  },
+  "evidence": {
+    "bench": "packages/wire/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

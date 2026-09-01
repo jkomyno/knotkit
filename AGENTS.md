@@ -50,7 +50,8 @@ and why breaking one is more expensive than it looks.
   somewhere for every entry, and write each `chooseWhen` as a predicate over facts the caller has — never "prefer",
   "consider", or "usually".
 - Treat code as upstream of the capability record and the record as upstream of every routing document. Do not
-  hand-maintain a routing table; a stale tier-0 answer converts a cheap read into a wrong one.
+  hand-maintain a routing table after the capability generator lands; a stale tier-0 answer converts a cheap read into a
+  wrong one. Until then, follow the explicit interim workflow in `CONTRIBUTING.md`.
 - Settle a name the tree has not used in `docs/design/vocabulary.md`, in the same change that introduces it. A name
   settled locally and generalized later is already in someone's tarball by the time the second package needs it.
 - Declare every callable member of an exported interface as a `readonly` arrow property

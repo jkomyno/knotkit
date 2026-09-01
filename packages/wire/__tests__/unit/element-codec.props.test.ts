@@ -1,7 +1,6 @@
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import {
-  bytesCodec,
   decodeElements,
   encodeElements,
   float64Codec,
@@ -18,24 +17,77 @@ test.prop([fc.array(fc.string())])('round-trips string codec runs', (values) => 
   return JSON.stringify(decoded) === JSON.stringify(values)
 })
 
-test.prop([fc.array(fc.uint8Array())])('round-trips bytes codec runs', (values) => {
-  const decoded = decodeElements(encodeElements(values, bytesCodec), values.length, bytesCodec, failureFactories)
-  return decoded.every(
-    (bytes, index) =>
-      bytes.length === values[index].length && bytes.every((byte, offset) => byte === values[index][offset]),
-  )
-})
-
 test.prop([fc.integer({ min: 0, max: 0xffff_ffff })])('round-trips uint32 values', (value) => {
-  return uint32Codec.decode(uint32Codec.encode(value)).value === value
+  const encoded = uint32Codec.encode(value)
+  const decoded = uint32Codec.decode(encoded)
+  return decoded.value === value && decoded.bytesRead === encoded.byteLength
 })
 
 test.prop([fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn })])('round-trips uint64 values', (value) => {
-  return uint64Codec.decode(uint64Codec.encode(value)).value === value
+  const encoded = uint64Codec.encode(value)
+  const decoded = uint64Codec.decode(encoded)
+  return decoded.value === value && decoded.bytesRead === encoded.byteLength
 })
 
-test.prop([fc.double({ noDefaultInfinity: true, noNaN: true })])('round-trips finite float64 values', (value) => {
-  return Object.is(float64Codec.decode(float64Codec.encode(value)).value, value === 0 ? 0 : value)
+test.prop([fc.double()])('round-trips canonicalized float64 values', (value) => {
+  const encoded = float64Codec.encode(value)
+  const decoded = float64Codec.decode(encoded)
+  return sameValueZero(decoded.value, value === 0 ? 0 : value) && decoded.bytesRead === encoded.byteLength
+})
+
+test.prop([fc.string(), fc.string()])('string codec is injective', (left, right) => {
+  return sameValueZero(left, right) || !equalBytes(stringCodec.encode(left), stringCodec.encode(right))
+})
+
+test.prop([fc.integer({ min: 0, max: 0xffff_ffff }), fc.integer({ min: 0, max: 0xffff_ffff })])(
+  'uint32 codec is injective',
+  (left, right) => sameValueZero(left, right) || !equalBytes(uint32Codec.encode(left), uint32Codec.encode(right)),
+)
+
+test.prop([fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn }), fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn })])(
+  'uint64 codec is injective',
+  (left, right) => {
+    return sameValueZero(left, right) || !equalBytes(uint64Codec.encode(left), uint64Codec.encode(right))
+  },
+)
+
+test.prop([fc.double(), fc.double()])('float64 codec is injective under SameValueZero', (left, right) => {
+  return sameValueZero(left, right) || !equalBytes(float64Codec.encode(left), float64Codec.encode(right))
+})
+
+describe('decodeElements', () => {
+  it.each([null, undefined, 1, 'value'])('maps a %s codec result to the package failure', (result) => {
+    const codec = {
+      encode: () => Uint8Array.of(1),
+      decode: () => result,
+    } as unknown as typeof uint32Codec
+
+    expect(() => decodeElements(Uint8Array.of(1), 1, codec, failureFactories)).toThrow(/codec result/i)
+  })
+
+  it('maps a thrown codec error to the package failure', () => {
+    const codec = {
+      encode: () => Uint8Array.of(1),
+      decode: () => {
+        throw new Error('foreign failure')
+      },
+    }
+
+    expect(() => decodeElements(Uint8Array.of(1), 1, codec, failureFactories)).toThrow(/foreign failure/i)
+  })
+
+  it.each([
+    ['zero bytes', 0, Uint8Array.of(1)],
+    ['too few bytes', 1, Uint8Array.of(1, 2)],
+    ['too many bytes', 2, Uint8Array.of(1)],
+  ])('rejects a codec that consumes %s', (_description, bytesRead, bytes) => {
+    const codec = {
+      encode: () => Uint8Array.of(1),
+      decode: () => ({ value: 1, bytesRead }),
+    }
+
+    expect(() => decodeElements(bytes, 1, codec, failureFactories)).toThrow(/codec/i)
+  })
 })
 
 describe('isElementCodec', () => {
@@ -45,3 +97,11 @@ describe('isElementCodec', () => {
     expect(isElementCodec(null)).toBe(false)
   })
 })
+
+function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
+  return left.length === right.length && left.every((byte, index) => byte === right[index])
+}
+
+function sameValueZero(left: unknown, right: unknown): boolean {
+  return left === right || (left !== left && right !== right)
+}

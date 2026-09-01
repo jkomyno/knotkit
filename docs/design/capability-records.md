@@ -8,6 +8,11 @@ Records exist because tier 0 of the disclosure ladder ([`agent-interface.md`](./
 inform, and tier 2 — a package README — costs thousands of tokens to answer a question that has a fifty-token answer.
 The record is the missing rung: machine-read, drift-checked, and small enough that a skill can inline the whole index.
 
+> **Rollout status:** The record schema is the destination contract, but `capabilities:build` and `check:capabilities`
+> have not landed yet. New packages must carry a record now; existing packages remain temporarily exempt. Until
+> generation lands, maintain the routing files together under the interim workflow in
+> [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+
 ## Placement and lifecycle
 
 - The record is checked in, never generated from prose, and listed in the package's `files` array so it ships in the
@@ -124,9 +129,10 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 | --------------------------------- | ------------------------------ | --------------------------------------- |
 | manifest `description`            | the one-liner                  | no — the record copies it               |
 | README `Choose an implementation` | the prose case for each layout | no — the record compresses it           |
-| `docs/CHOOSING.md` router         | the routing table              | yes — generated                         |
-| skills' package inventory         | what a foreign agent sees      | yes — generated                         |
+| `docs/CHOOSING.md` router         | the routing table              | yes after the generator lands           |
+| skills' package inventory         | what a foreign agent sees      | yes after the generator lands           |
 | `*_KINDS`, `*_LAYOUTS`            | the closed variant set         | no — the record is checked against them |
 
-The direction matters: **code is upstream of the record, and the record is upstream of every routing document.** No
-routing document is hand-maintained, so no routing document can go quietly stale.
+The direction matters: **code is upstream of the record, and the record is upstream of every routing document.** During
+the interim rollout, the same change must keep the hand-maintained copies equal. After generation lands, no routing
+document is hand-maintained, so no routing document can go quietly stale.

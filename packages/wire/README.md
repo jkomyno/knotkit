@@ -15,17 +15,17 @@ Package authors provide four package-specific magic bytes, a payload version, a 
 sections. Applications call the owning structure package's `serialize*` and `deserialize*` functions instead.
 
 ```ts
-import { decodeEnvelope, encodeEnvelope } from '@knotkit/wire'
+import { deserializeEnvelope, serializeEnvelope } from '@knotkit/wire'
 
 const magic = Uint8Array.of(0x4b, 0x4b, 0x45, 0x58)
-const bytes = encodeEnvelope({
+const bytes = serializeEnvelope({
   magic,
   payloadVersion: 1,
   packageHeader: Uint8Array.of(1),
   sections: [{ tag: 1, bytes: Uint8Array.of(2, 3) }],
 })
 
-const decoded = decodeEnvelope(bytes, magic, failureFactories)
+const decoded = deserializeEnvelope(bytes, magic, failureFactories)
 ```
 
 `failureFactories` is an exhaustive `WireFailureFactories<PackageParseError>` record. It maps every
@@ -36,17 +36,17 @@ error.
 
 | Export                                                    | Purpose                                                                  |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `encodeEnvelope`, `decodeEnvelope`                        | Write and validate the common envelope                                   |
+| `serializeEnvelope`, `deserializeEnvelope`                | Write and validate the common envelope                                   |
 | `ElementCodec<T>`, `isElementCodec`                       | Describe and recognize a generic element codec                           |
 | `encodeElements`, `decodeElements`                        | Encode and stage generic element runs                                    |
-| `stringCodec`, `bytesCodec`, `uint32Codec`, `uint64Codec` | Injective codecs for common exact domains                                |
+| `stringCodec`, `uint32Codec`, `uint64Codec`               | Injective codecs for common exact domains                                |
 | `float64Codec`                                            | Canonical IEEE-754 codec (`-0` canonicalizes to `0`; NaNs may normalize) |
 | `chooseIntegerWidth`, `writeIntegerRun`, `readIntegerRun` | Right-size unsigned fixed-width runs                                     |
 | `encodeDeltas`, `decodeDeltas`                            | Transform sorted unsigned runs to and from deltas                        |
 | `encodeStringTable`, `decodeStringTable`                  | Encode strict UTF-8 strings once per artifact                            |
 | `assertStableBuffer`, `assertDecodeBudget`                | Reject mutable-length buffers and counts above a package budget          |
 | `requireSection`                                          | Return one required tag or map missing/duplicate tags to package failure |
-| `readUint32ViewOrCopy`                                    | View aligned unsigned state, or copy it when alignment requires          |
+| `readUint32ViewOrCopy`                                    | View aligned unsigned state, or copy it when compatibility requires      |
 | `crc32`                                                   | Compute the checksum used by the optional integrity section              |
 
 The shipped codecs are injective under their stated equality domains. A caller-supplied codec must also be injective
@@ -77,12 +77,13 @@ bytes.
 
 The four magic bytes identify the producing package without an external schema. Envelope version 1 describes this shared
 framing; the payload version belongs to the structure package and changes independently. Unknown section tags are
-returned to the package decoder and may be ignored, which permits additive payload data without changing the envelope.
+validated and may be skipped without copying when the package supplies `retainSection`, which permits additive payload
+data without changing the envelope.
 
-Passing `{ integrity: true }` to `encodeEnvelope`, or to a structure serializer that exposes the option, appends the
-reserved `0xff` section containing CRC-32 over the complete artifact with the checksum field zeroed. `decodeEnvelope`
-verifies the section whenever present. It detects accidental corruption at rest; it is not authentication and does not
-defend against a crafted artifact.
+Passing `{ integrity: true }` to `serializeEnvelope`, or to a structure serializer that exposes the option, appends the
+reserved `0xff` section containing CRC-32 over the complete artifact with the checksum field zeroed.
+`deserializeEnvelope` verifies the section whenever present. It detects accidental corruption at rest; it is not
+authentication and does not defend against a crafted artifact.
 
 ## Errors
 
@@ -103,9 +104,9 @@ Envelope validation closes the complete byte range before a structure reads coun
 decoders then reconcile their declared counts with section lengths, apply explicit decode budgets, decode generic values
 into staging arrays, validate structure invariants, and only then construct live state.
 
-`decodeEnvelope` copies the package header and every returned section. A structure may use aligned typed-array views
-during validation, but it copies accepted state before returning, so later mutation of the caller's buffer cannot alter
-the restored structure.
+`deserializeEnvelope` copies the package header and every retained section. A structure filters to its known tags, may
+use compatible typed-array views during validation, and copies accepted state before returning, so later mutation of the
+caller's buffer cannot alter the restored structure.
 
 ## License
 

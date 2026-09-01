@@ -6,14 +6,15 @@ import {
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
-  decodeEnvelope,
+  deserializeEnvelope,
   decodeStringTable,
   encodeElements,
-  encodeEnvelope,
+  serializeEnvelope,
   encodeStringTable,
   isElementCodec,
   requireSection,
 } from '@knotkit/wire'
+import { safeString } from '@knotkit/errors'
 import { TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { TRIE_PACKAGE_VERSION } from '../version'
@@ -75,7 +76,7 @@ const wireFailures = {
  * parent-pointer node table, and a parallel terminal-value run.
  *
  * @throws {TrieInvalidInputError} With `INVALID_SEGMENT`,
- * `MISSING_ELEMENT_CODEC`, `NON_INJECTIVE_CODEC`, or
+ * `MISSING_ELEMENT_CODEC`, `INVALID_CODEC_RESULT`, `NON_INJECTIVE_CODEC`, or
  * `SERIALIZATION_LIMIT_EXCEEDED` when the trie cannot be represented safely.
  */
 export function serializeSegmentedTrie<V>(
@@ -98,7 +99,8 @@ export function serializeSegmentedTrie<V>(
     stringBytes = encodeStringTable(table.strings)
   } catch (error) {
     if (error instanceof WireInvalidInputError) {
-      throw new TrieInvalidInputError('INVALID_SEGMENT', error.message)
+      const code = error.message.includes('surrogate') ? 'INVALID_SEGMENT' : 'SERIALIZATION_LIMIT_EXCEEDED'
+      throw new TrieInvalidInputError(code, error.message)
     }
     throw error
   }
@@ -109,24 +111,26 @@ export function serializeSegmentedTrie<V>(
     )
   }
 
-  return encodeEnvelope({
-    magic: MAGIC,
-    payloadVersion: PAYLOAD_VERSION,
-    packageHeader: encodeHeader(
-      captured.kind,
-      table.parentWidth,
-      table.segmentWidth,
-      table.rows.length,
-      table.values.length,
-      table.strings.length,
-    ),
-    sections: [
-      { tag: STRINGS_SECTION, bytes: stringBytes },
-      { tag: NODES_SECTION, bytes: encodeNodeRows(table.rows, table.parentWidth, table.segmentWidth) },
-      { tag: VALUES_SECTION, bytes: encodeInjectiveValues(table.values, codec) },
-    ],
-    integrity: options?.integrity,
-  })
+  return mapSerializationError(() =>
+    serializeEnvelope({
+      magic: MAGIC,
+      payloadVersion: PAYLOAD_VERSION,
+      packageHeader: encodeHeader(
+        captured.kind,
+        table.parentWidth,
+        table.segmentWidth,
+        table.rows.length,
+        table.values.length,
+        table.strings.length,
+      ),
+      sections: [
+        { tag: STRINGS_SECTION, bytes: stringBytes },
+        { tag: NODES_SECTION, bytes: encodeNodeRows(table.rows, table.parentWidth, table.segmentWidth) },
+        { tag: VALUES_SECTION, bytes: encodeInjectiveValues(table.values, codec) },
+      ],
+      integrity: options?.integrity,
+    }),
+  )
 }
 
 /**
@@ -158,7 +162,9 @@ export function deserializeSegmentedTrie<V>(
     throw new TrieParseError('INVALID_SHAPE', 'Segmented-trie binary input must be a Uint8Array')
   }
 
-  const envelope = decodeEnvelope(value, MAGIC, wireFailures)
+  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
+    retainSection: (tag) => tag === STRINGS_SECTION || tag === NODES_SECTION || tag === VALUES_SECTION,
+  })
   if (envelope.payloadVersion !== PAYLOAD_VERSION) {
     throw wireFailures['unsupported-payload-version'](
       `Unsupported segmented-trie binary payload version: ${envelope.payloadVersion}`,
@@ -195,15 +201,10 @@ export function deserializeSegmentedTrie<V>(
     header.parentWidth,
     header.segmentWidth,
   )
-  const strings = decodeStringTable(stringsSection, wireFailures)
-  if (strings.length !== header.stringCount) {
-    throw new TrieParseError(
-      'INVALID_SECTION_GEOMETRY',
-      'Segmented-trie string table count does not match its package header',
-    )
-  }
+  const strings = decodeStringTable(stringsSection, wireFailures, header.stringCount)
   const keys = resolveTerminalKeys(nodeRows, strings)
   assertUniqueSegmentedKeys(keys)
+  assertCanonicalNodeTable(nodeRows, strings, keys)
 
   const codec = requireDecodeCodec(options?.codec)
   const values = decodeElements(
@@ -396,6 +397,30 @@ function resolveTerminalKeys(rows: readonly NodeRow[], strings: readonly string[
   return keys
 }
 
+function assertCanonicalNodeTable(
+  rows: readonly NodeRow[],
+  strings: readonly string[],
+  keys: readonly (readonly string[])[],
+): void {
+  const canonical = buildNodeTable(keys.map((segments, value) => ({ segments, value })))
+  const stringsMatch =
+    canonical.strings.length === strings.length && canonical.strings.every((value, index) => value === strings[index])
+  const rowsMatch =
+    canonical.rows.length === rows.length &&
+    canonical.rows.every(
+      (row, index) =>
+        row.parent === rows[index].parent &&
+        row.segment === rows[index].segment &&
+        row.hasValue === rows[index].hasValue,
+    )
+  if (!stringsMatch || !rowsMatch) {
+    throw new TrieParseError(
+      'INVALID_SECTION_GEOMETRY',
+      'Segmented-trie string and node tables are not in canonical depth-first order',
+    )
+  }
+}
+
 interface DecodedHeader {
   readonly kind: SegmentedTrieKind
   readonly parentWidth: TableWidth
@@ -488,8 +513,16 @@ function encodeInjectiveValues<V>(values: readonly V[], codec: ElementCodec<V>):
   const valueByEncoding = new Map<string, V>()
   const checkedCodec: ElementCodec<V> = {
     encode: (value) => {
-      const bytes = codec.encode(value)
-      if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
+      let bytes: unknown
+      try {
+        bytes = codec.encode(value)
+      } catch (error) {
+        throw new TrieInvalidInputError('INVALID_CODEC_RESULT', `The trie value codec failed: ${safeString(error)}`)
+      }
+      if (!(bytes instanceof Uint8Array)) {
+        throw new TrieInvalidInputError('INVALID_CODEC_RESULT', 'A trie value codec must return Uint8Array bytes')
+      }
+      if (bytes.byteLength === 0) {
         throw new TrieInvalidInputError('NON_INJECTIVE_CODEC', 'A trie value codec must emit bytes for every value')
       }
       const key = byteKey(bytes)
@@ -505,6 +538,17 @@ function encodeInjectiveValues<V>(values: readonly V[], codec: ElementCodec<V>):
     decode: codec.decode,
   }
   return encodeElements(values, checkedCodec)
+}
+
+function mapSerializationError(write: () => Uint8Array): Uint8Array {
+  try {
+    return write()
+  } catch (error) {
+    if (error instanceof WireInvalidInputError) {
+      throw new TrieInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+    }
+    throw error
+  }
 }
 
 function requireSerializeCodec<V>(codec: ElementCodec<V> | undefined): asserts codec is ElementCodec<V> {

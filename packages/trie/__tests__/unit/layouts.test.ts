@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encodeEnvelope, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, uint32Codec } from '@knotkit/wire'
 import {
   SEGMENTED_TRIE_KINDS,
   SEGMENTED_TRIE_LAYOUTS,
@@ -77,7 +77,7 @@ describe('binary layout enrollment', () => {
     )
 
     for (const magic of ['KKDS', 'KKHP', 'KKSS']) {
-      const foreign = encodeEnvelope({
+      const foreign = serializeEnvelope({
         magic: new TextEncoder().encode(magic),
         payloadVersion: 1,
         packageHeader: new Uint8Array(),

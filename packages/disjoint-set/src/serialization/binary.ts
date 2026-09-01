@@ -2,17 +2,19 @@ import {
   type ElementCodec,
   type IntegerWidth,
   type WireFailureFactories,
+  WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
-  decodeEnvelope,
+  deserializeEnvelope,
   encodeElements,
-  encodeEnvelope,
+  serializeEnvelope,
   isElementCodec,
   readIntegerRun,
   requireSection,
   writeIntegerRun,
 } from '@knotkit/wire'
+import { safeString } from '@knotkit/errors'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
 import { DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
 import type { IndexedDisjointSet } from '../indexed-disjoint-set'
@@ -67,8 +69,8 @@ const wireFailures = {
  * an injective codec; indexed layouts synthesize their dense elements.
  *
  * @throws {DisjointSetInvalidInputError} With `MISSING_ELEMENT_CODEC`,
- * `NON_INJECTIVE_CODEC`, or `SERIALIZATION_LIMIT_EXCEEDED` when the input
- * cannot be represented safely.
+ * `INVALID_CODEC_RESULT`, `NON_INJECTIVE_CODEC`, or
+ * `SERIALIZATION_LIMIT_EXCEEDED` when the input cannot be represented safely.
  */
 export function serializeDisjointSet(set: IndexedDisjointSet, options?: SerializeDisjointSetOptions): Uint8Array
 export function serializeDisjointSet<T>(
@@ -99,21 +101,22 @@ export function serializeDisjointSet<T>(
     )
   }
 
-  const width = chooseIntegerWidth(Math.max(0, captured.setCount - 1))
-  const sections =
-    captured.kind === 'indexed'
-      ? [{ tag: LABELS_SECTION, bytes: writeIntegerRun(captured.labels, width) }]
-      : [
-          { tag: ELEMENTS_SECTION, bytes: encodeInjectiveElements(captured.elements, codec as ElementCodec<T>) },
-          { tag: LABELS_SECTION, bytes: writeIntegerRun(captured.labels, width) },
-        ]
-
-  return encodeEnvelope({
-    magic: MAGIC,
-    payloadVersion: PAYLOAD_VERSION,
-    packageHeader: encodeHeader(captured.kind, width, captured.elements.length, captured.setCount),
-    sections,
-    integrity: options?.integrity,
+  return mapSerializationError(() => {
+    const width = chooseIntegerWidth(Math.max(0, captured.setCount - 1))
+    const sections =
+      captured.kind === 'indexed'
+        ? [{ tag: LABELS_SECTION, bytes: writeIntegerRun(captured.labels, width) }]
+        : [
+            { tag: ELEMENTS_SECTION, bytes: encodeInjectiveElements(captured.elements, codec as ElementCodec<T>) },
+            { tag: LABELS_SECTION, bytes: writeIntegerRun(captured.labels, width) },
+          ]
+    return serializeEnvelope({
+      magic: MAGIC,
+      payloadVersion: PAYLOAD_VERSION,
+      packageHeader: encodeHeader(captured.kind, width, captured.elements.length, captured.setCount),
+      sections,
+      integrity: options?.integrity,
+    })
   })
 }
 
@@ -157,7 +160,9 @@ export function deserializeDisjointSet<T>(
     throw new DisjointSetParseError('INVALID_SHAPE', 'Disjoint-set binary input must be a Uint8Array')
   }
 
-  const envelope = decodeEnvelope(value, MAGIC, wireFailures)
+  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
+    retainSection: (tag) => tag === ELEMENTS_SECTION || tag === LABELS_SECTION,
+  })
   if (envelope.payloadVersion !== PAYLOAD_VERSION) {
     throw wireFailures['unsupported-payload-version'](
       `Unsupported disjoint-set binary payload version: ${envelope.payloadVersion}`,
@@ -283,8 +288,16 @@ function encodeInjectiveElements<T>(elements: readonly T[], codec: ElementCodec<
   const encodings = new Set<string>()
   const checkedCodec: ElementCodec<T> = {
     encode: (value) => {
-      const bytes = codec.encode(value)
-      if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
+      let bytes: unknown
+      try {
+        bytes = codec.encode(value)
+      } catch (error) {
+        throw new DisjointSetInvalidInputError('INVALID_CODEC_RESULT', `The element codec failed: ${safeString(error)}`)
+      }
+      if (!(bytes instanceof Uint8Array)) {
+        throw new DisjointSetInvalidInputError('INVALID_CODEC_RESULT', 'An element codec must return Uint8Array bytes')
+      }
+      if (bytes.byteLength === 0) {
         throw new DisjointSetInvalidInputError(
           'NON_INJECTIVE_CODEC',
           'An element codec must emit at least one byte per value',
@@ -303,6 +316,17 @@ function encodeInjectiveElements<T>(elements: readonly T[], codec: ElementCodec<
     decode: codec.decode,
   }
   return encodeElements(elements, checkedCodec)
+}
+
+function mapSerializationError(write: () => Uint8Array): Uint8Array {
+  try {
+    return write()
+  } catch (error) {
+    if (error instanceof WireInvalidInputError) {
+      throw new DisjointSetInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+    }
+    throw error
+  }
 }
 
 function byteKey(bytes: Uint8Array): string {

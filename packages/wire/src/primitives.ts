@@ -5,7 +5,11 @@ import { failWire, type WireFailureFactories } from './guards'
 
 export type IntegerWidth = 1 | 2 | 4 | 8
 
-/** Choose the smallest fixed width that can represent `maximum`. */
+/**
+ * Choose the smallest fixed width that can represent `maximum`.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when `maximum` is not a non-negative safe integer.
+ */
 export function chooseIntegerWidth(maximum: number): IntegerWidth {
   if (!Number.isSafeInteger(maximum) || maximum < 0) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Integer-run maximum must be a non-negative safe integer')
@@ -13,7 +17,11 @@ export function chooseIntegerWidth(maximum: number): IntegerWidth {
   return maximum <= 0xff ? 1 : maximum <= 0xffff ? 2 : maximum <= 0xffff_ffff ? 4 : 8
 }
 
-/** Encode unsigned integers at one declared little-endian width. */
+/**
+ * Encode unsigned integers at one declared little-endian width.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when a value does not fit `width`.
+ */
 export function writeIntegerRun(values: readonly number[], width: IntegerWidth): Uint8Array {
   const bytes = new Uint8Array(values.length * width)
   const view = new DataView(bytes.buffer)
@@ -31,7 +39,11 @@ export function writeIntegerRun(values: readonly number[], width: IntegerWidth):
   return bytes
 }
 
-/** Validate a declared count against section length, then decode its run. */
+/**
+ * Validate a declared count against section length, then decode its run.
+ *
+ * @throws {KnotkitError} The package-owned geometry error selected by `factories`.
+ */
 export function readIntegerRun<Error extends KnotkitError>(
   bytes: Uint8Array,
   width: IntegerWidth,
@@ -60,7 +72,11 @@ export function readIntegerRun<Error extends KnotkitError>(
   return values
 }
 
-/** Convert an ascending run to first-value-plus-deltas form. */
+/**
+ * Convert an ascending run to first-value-plus-deltas form.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when input is not ascending non-negative safe integers.
+ */
 export function encodeDeltas(values: readonly number[]): number[] {
   const deltas = Array.from<number>({ length: values.length }).fill(0)
   let previous = 0
@@ -75,7 +91,11 @@ export function encodeDeltas(values: readonly number[]): number[] {
   return deltas
 }
 
-/** Reconstruct prefix sums from all or one bounded range of a non-negative delta run. */
+/**
+ * Reconstruct prefix sums from all or one bounded range of a non-negative delta run.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when the range or a delta is invalid.
+ */
 export function decodeDeltas(
   deltas: readonly number[],
   offset: number = 0,
@@ -103,7 +123,11 @@ export function decodeDeltas(
   return values
 }
 
-/** Read a native uint32 view when aligned, or an equal copied run otherwise. */
+/**
+ * Read a native little-endian uint32 view when compatible, or an equal copied run otherwise.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when the requested run exceeds `bytes`.
+ */
 export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: number): Uint32Array {
   const byteLength = count * Uint32Array.BYTES_PER_ELEMENT
   if (
@@ -116,11 +140,17 @@ export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: n
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Uint32 run exceeds its input')
   }
   const absoluteOffset = bytes.byteOffset + offset
-  if (absoluteOffset % Uint32Array.BYTES_PER_ELEMENT === 0) {
+  if (absoluteOffset % Uint32Array.BYTES_PER_ELEMENT === 0 && isLittleEndian()) {
     return new Uint32Array(bytes.buffer, absoluteOffset, count)
   }
   const values = new Uint32Array(count)
   const view = new DataView(bytes.buffer, absoluteOffset, byteLength)
   for (let index = 0; index < count; index += 1) values[index] = view.getUint32(index * 4, true)
   return values
+}
+
+function isLittleEndian(): boolean {
+  const word = new Uint32Array(1)
+  word[0] = 1
+  return new Uint8Array(word.buffer)[0] === 1
 }

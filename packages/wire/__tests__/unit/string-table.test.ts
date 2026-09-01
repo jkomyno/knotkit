@@ -7,7 +7,11 @@ import { failureFactories } from '../test-support'
 describe('encodeStringTable', () => {
   it('round-trips empty, repeated, and astral strings', () => {
     const strings = ['', 'alpha', 'alpha', '🪢']
-    expect(decodeStringTable(encodeStringTable(strings), failureFactories)).toEqual(strings)
+    const encoded = encodeStringTable(strings)
+
+    expect(encoded[0]).toBe(0)
+    expect(decodeStringTable(encoded, failureFactories)).toEqual(strings)
+    expect(encodeStringTable(['', 'alpha'])[0]).toBe(1)
   })
 
   it('rejects unpaired surrogates', () => {
@@ -22,5 +26,19 @@ describe('encodeStringTable', () => {
     const malformed = encodeStringTable(['a'])
     malformed[malformed.length - 1] = 0xff
     expect(() => decodeStringTable(malformed, failureFactories)).toThrow(/UTF-8/i)
+  })
+
+  it('rejects an ASCII flag over non-ASCII UTF-8', () => {
+    const table = encodeStringTable(['é'])
+    table[0] = 1
+
+    expect(() => decodeStringTable(table, failureFactories)).toThrow(/ASCII flag/i)
+  })
+
+  it('rejects a count that disagrees with the package header before allocating offsets', () => {
+    const table = encodeStringTable(['a'])
+    new DataView(table.buffer).setUint32(4, 0xffff_ffff, true)
+
+    expect(() => decodeStringTable(table, failureFactories, 1)).toThrow(/package header/i)
   })
 })

@@ -1,4 +1,4 @@
-import { encodeEnvelope, encodeStringTable, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, encodeStringTable, uint32Codec } from '@knotkit/wire'
 import {
   SEGMENTED_TRIE_KINDS,
   SEGMENTED_TRIE_LAYOUTS,
@@ -100,6 +100,50 @@ describe('binary segmented-trie serialization', () => {
     )
   })
 
+  it('rejects a noncanonical but structurally valid node and string ordering', () => {
+    const bytes = artifact({
+      strings: ['a', 'b'],
+      rows: [
+        [0xffff_ffff, 0xffff_ffff, false],
+        [0, 1, true],
+        [0, 0, true],
+      ],
+      values: [1, 2],
+    })
+
+    expect(() => deserializeSegmentedTrie(bytes, { codec: uint32Codec })).toThrow(
+      expect.objectContaining({ code: 'INVALID_SECTION_GEOMETRY' }),
+    )
+  })
+
+  it('rejects an unproductive node that cannot occur in a canonical trie table', () => {
+    const bytes = artifact({
+      strings: ['a', 'unused'],
+      rows: [
+        [0xffff_ffff, 0xffff_ffff, false],
+        [0, 0, true],
+        [0, 1, false],
+      ],
+      values: [1],
+    })
+
+    expect(() => deserializeSegmentedTrie(bytes, { codec: uint32Codec })).toThrow(
+      expect.objectContaining({ code: 'INVALID_SECTION_GEOMETRY' }),
+    )
+  })
+
+  it('rejects a string-table count mismatch before decoding values', () => {
+    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const bytes = serializeSegmentedTrie(source, uint32Codec)
+    new DataView(bytes.buffer).setUint32(sectionOffset(bytes, 1) + 4, 0xffff_ffff, true)
+    const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
+
+    expect(() => deserializeSegmentedTrie(bytes, { codec: { encode: uint32Codec.encode, decode } })).toThrow(
+      expect.objectContaining({ code: 'INVALID_SECTION_GEOMETRY' }),
+    )
+    expect(decode).not.toHaveBeenCalled()
+  })
+
   it('rejects a non-preceding parent before values are decoded', () => {
     const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const bytes = serializeSegmentedTrie(source, uint32Codec)
@@ -147,6 +191,20 @@ describe('binary segmented-trie serialization', () => {
 
     expect(() => serializeSegmentedTrie(source, codec)).toThrow(
       expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+    )
+  })
+
+  it('maps a codec encode failure to the package invalid-input contract', () => {
+    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const codec = {
+      encode: () => {
+        throw new Error('codec stopped')
+      },
+      decode: uint32Codec.decode,
+    }
+
+    expect(() => serializeSegmentedTrie(source, codec)).toThrow(
+      expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('codec stopped') }),
     )
   })
 
@@ -233,7 +291,7 @@ function artifact(input: ArtifactInput): Uint8Array {
     valueView.setUint32(index * 4, input.values[index], true)
   }
 
-  return encodeEnvelope({
+  return serializeEnvelope({
     magic: Uint8Array.of(0x4b, 0x4b, 0x54, 0x52),
     payloadVersion: 1,
     packageHeader: header,

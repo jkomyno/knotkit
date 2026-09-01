@@ -1,4 +1,4 @@
-import { encodeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
 import {
   SNAPSHOT_SET_PARSE_ERROR_CODES,
   SnapshotSetInvalidInputError,
@@ -137,6 +137,19 @@ describe('binary round trip', () => {
     )
   })
 
+  it('maps a codec encode failure to the package invalid-input contract', () => {
+    const codec = {
+      encode: () => {
+        throw new Error('codec stopped')
+      },
+      decode: stringCodec.decode,
+    }
+
+    expect(() => serializeSnapshotSet(snapshotSet(['a']), codec)).toThrow(
+      expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('codec stopped') }),
+    )
+  })
+
   it('uses explicit rename failures in both directions', () => {
     const set = snapshotSet(['a'])
     const json = serializeSnapshotSetJson(set)
@@ -149,7 +162,7 @@ describe('binary round trip', () => {
   })
 
   it('rejects foreign magic and verifies optional integrity metadata', () => {
-    const foreign = encodeEnvelope({
+    const foreign = serializeEnvelope({
       magic: Uint8Array.of(0x4b, 0x4b, 0x48, 0x50),
       payloadVersion: 1,
       packageHeader: new Uint8Array(32),

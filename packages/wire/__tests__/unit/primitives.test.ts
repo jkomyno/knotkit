@@ -39,9 +39,12 @@ describe('writeIntegerRun', () => {
     const aligned = new Uint8Array(8)
     new DataView(aligned.buffer).setUint32(0, 7, true)
     const view = readUint32ViewOrCopy(aligned, 0, 1)
-    const unaligned = readUint32ViewOrCopy(aligned.subarray(1), 0, 1)
+    const unalignedBytes = new Uint8Array(8)
+    new DataView(unalignedBytes.buffer).setUint32(1, 9, true)
+    const unaligned = readUint32ViewOrCopy(unalignedBytes.subarray(1), 0, 1)
 
     expect(view.buffer).toBe(aligned.buffer)
     expect(unaligned.buffer).not.toBe(aligned.buffer)
+    expect(unaligned).toEqual(Uint32Array.of(9))
   })
 })

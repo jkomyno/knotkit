@@ -9,6 +9,7 @@ const PREFIX_BYTES = 16
 const DIRECTORY_ENTRY_BYTES = 12
 const ALIGNMENT = 8
 const INTEGRITY_SECTION_TAG = 0xff
+const MAX_PAYLOAD_BYTES = 0xffff_ffff
 
 /** One named opaque payload section in a binary envelope. */
 export interface WireSection {
@@ -33,8 +34,18 @@ export interface WireEnvelope {
   readonly sections: readonly WireSection[]
 }
 
-/** Serialize package bytes into a little-endian, aligned, sectioned envelope. */
-export function encodeEnvelope(input: WireEnvelopeInput): Uint8Array {
+/** Controls which validated sections receive an owned byte copy. */
+export interface WireEnvelopeDecodeOptions {
+  /** Retain a section when its tag is recognized by the package decoder. Defaults to every tag. */
+  readonly retainSection?: (tag: number) => boolean
+}
+
+/**
+ * Serialize package bytes into a little-endian, aligned, sectioned envelope.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when header values, section tags, or artifact size are invalid.
+ */
+export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
   if (input.magic.byteLength !== 4) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope magic must be exactly four bytes')
   }
@@ -51,16 +62,21 @@ export function encodeEnvelope(input: WireEnvelopeInput): Uint8Array {
   }
 
   let bodyLength = input.packageHeader.byteLength + sections.length * DIRECTORY_ENTRY_BYTES
-  bodyLength = align(bodyLength)
+  bodyLength = checkedAlignedLength(bodyLength)
 
   for (const section of sections) {
     if (!isByte(section.tag)) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope section tags must be bytes')
     }
-    bodyLength = align(bodyLength + section.bytes.byteLength)
+    bodyLength = checkedAlignedLength(bodyLength + section.bytes.byteLength)
   }
 
-  const bytes = new Uint8Array(PREFIX_BYTES + bodyLength)
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(PREFIX_BYTES + bodyLength)
+  } catch {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', "Wire envelope exceeds this runtime's allocation limit")
+  }
   const view = new DataView(bytes.buffer)
   bytes.set(input.magic, 0)
   view.setUint8(4, ENVELOPE_VERSION)
@@ -93,12 +109,15 @@ export function encodeEnvelope(input: WireEnvelopeInput): Uint8Array {
 
 /**
  * Validate and decode an envelope before a structure allocates mutable state.
- * Unknown section tags remain present for the package caller to ignore.
+ * Unknown section tags are validated but need not be copied into the result.
+ *
+ * @throws {KnotkitError} The package-owned parse error selected by `factories` for invalid input.
  */
-export function decodeEnvelope<Error extends KnotkitError>(
+export function deserializeEnvelope<Error extends KnotkitError>(
   bytes: Uint8Array,
   magic: Uint8Array,
   factories: WireFailureFactories<Error>,
+  options?: WireEnvelopeDecodeOptions,
 ): WireEnvelope {
   assertStableBuffer(bytes, factories)
   if (magic.byteLength !== 4 || bytes.byteLength < PREFIX_BYTES) {
@@ -164,7 +183,7 @@ export function decodeEnvelope<Error extends KnotkitError>(
       }
       integrityOffset = offset
       integrityValue = view.getUint32(offset, true)
-    } else {
+    } else if (options?.retainSection?.(tag) ?? true) {
       sections.push({ tag, bytes: bytes.slice(offset, end) })
     }
     expectedOffset = alignedEnd
@@ -210,7 +229,15 @@ function invalid<Error extends KnotkitError>(
 }
 
 function align(value: number): number {
-  return (value + (ALIGNMENT - 1)) & -ALIGNMENT
+  return Math.ceil(value / ALIGNMENT) * ALIGNMENT
+}
+
+function checkedAlignedLength(value: number): number {
+  const aligned = align(value)
+  if (!Number.isSafeInteger(aligned) || aligned > MAX_PAYLOAD_BYTES) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope exceeds its unsigned 32-bit payload limit')
+  }
+  return aligned
 }
 
 function isByte(value: number): boolean {

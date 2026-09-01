@@ -55,6 +55,8 @@ call you can write for one you can write for all of them.
 
 - If storage or transport accepts `Uint8Array` and compact canonical bytes matter, use the unsuffixed
   `serialize*`/`deserialize*` pair.
+- `@knotkit/snapshot-set` binary bytes are deterministic for the same history but are not canonical across equivalent
+  current sets; do not use them for content addressing, deduplication, or equality.
 - If a human, JSON-only system, or schema-free inspection step must read or edit the projection, use
   `serialize*Json`/`deserialize*Json`.
 - If binary stores generic values, supply the same injective `ElementCodec<T>` on both sides. A non-injective codec

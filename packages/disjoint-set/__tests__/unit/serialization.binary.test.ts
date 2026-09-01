@@ -1,4 +1,4 @@
-import { encodeEnvelope, stringCodec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec } from '@knotkit/wire'
 import {
   DISJOINT_SET_PARSE_ERROR_CODES,
   DisjointSetInvalidInputError,
@@ -102,7 +102,7 @@ describe('binary disjoint-set serialization', () => {
     )
   })
 
-  it('propagates a codec decode failure before constructing a structure', () => {
+  it('maps a codec decode failure before constructing a structure', () => {
     const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
     const bytes = serializeDisjointSet(source, stringCodec)
     const failure = new Error('codec stopped')
@@ -116,7 +116,23 @@ describe('binary disjoint-set serialization', () => {
           },
         },
       }),
-    ).toThrow(failure)
+    ).toThrow(
+      expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('codec stopped') }),
+    )
+  })
+
+  it('maps a codec encode failure to the package invalid-input contract', () => {
+    const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
+    const codec = {
+      encode: () => {
+        throw new Error('codec stopped')
+      },
+      decode: stringCodec.decode,
+    }
+
+    expect(() => serializeDisjointSet(source, codec)).toThrow(
+      expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('codec stopped') }),
+    )
   })
 
   it('maps a decoded value rejected by isElement to the indexed codec-result failure', () => {
@@ -129,7 +145,7 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('rejects foreign package magic', () => {
-    const foreign = encodeEnvelope({
+    const foreign = serializeEnvelope({
       magic: Uint8Array.of(0x4b, 0x4b, 0x54, 0x52),
       payloadVersion: 1,
       packageHeader: new Uint8Array(20),

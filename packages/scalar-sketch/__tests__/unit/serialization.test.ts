@@ -3,7 +3,7 @@ import { deserializeDisjointSet } from '@knotkit/disjoint-set'
 import { deserializeHeap, numberOrder } from '@knotkit/heap'
 import { deserializeSnapshotSet } from '@knotkit/snapshot-set'
 import { deserializeSegmentedTrie } from '@knotkit/trie'
-import { encodeEnvelope, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, uint32Codec } from '@knotkit/wire'
 import {
   ScalarSketchParseError,
   stringCountMinSketch,
@@ -310,7 +310,7 @@ describe('binary payload v2 defensive decoding', () => {
   })
 
   it('uses the shared prefix and rejects reserved fields or unknown discriminants', () => {
-    const expectedPrefix = encodeEnvelope({
+    const expectedPrefix = serializeEnvelope({
       magic: new TextEncoder().encode('KKSC'),
       payloadVersion: 2,
       packageHeader: bytes.slice(16, 56),

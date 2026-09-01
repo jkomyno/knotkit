@@ -29,6 +29,7 @@
   "files": [
     "build",
     "src",
+    "knotkit.capability.json",
     "LICENSE",
     "README.md"
   ],

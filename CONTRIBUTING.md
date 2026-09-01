@@ -118,6 +118,6 @@ routing artifacts, joins this set with unit U3 of the
 [agent interface layer plan](./docs/plans/2026-08-31-1520-feat-agent-interface-layer-plan.md). Until it lands, the
 capability records and `docs/CHOOSING.md` are hand-maintained and must be updated in the same change as the exports they
 describe. The `@knotkit/wire` rows in `README.md`, `docs/CHOOSING.md`, and `skills/knotkit-select/references/routing.md`
-are covered by this interim exception. Existing packages do not yet carry capability records; when those records land,
-every serializing package's `serialization` block must list both `binary` and `json` plus the unsuffixed canonical pair
-and the `Json`-suffixed projection pair.
+are covered by this routing-only interim exception. New packages still carry a capability record. Existing packages do
+not yet carry capability records; when those records land, every serializing package's `serialization` block must list
+both `binary` and `json` plus the unsuffixed canonical pair and the `Json`-suffixed projection pair.

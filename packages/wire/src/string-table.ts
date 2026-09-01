@@ -7,7 +7,11 @@ import { decodeUtf8Strict, encodeUtf8Strict } from './internal/utf8'
 const HEADER_BYTES = 8
 const OFFSET_BYTES = 4
 
-/** Encode strings as flags, byte offsets, and one contiguous UTF-8 blob. */
+/**
+ * Encode strings as flags, byte offsets, and one contiguous UTF-8 blob.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when a string contains an unpaired surrogate.
+ */
 export function encodeStringTable(strings: readonly string[]): Uint8Array {
   const encoded: Uint8Array[] = []
   let blobLength = 0
@@ -22,10 +26,22 @@ export function encodeStringTable(strings: readonly string[]): Uint8Array {
     }
     encoded.push(bytes)
     blobLength += bytes.byteLength
+    if (!Number.isSafeInteger(blobLength) || blobLength > 0xffff_ffff) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'String-table UTF-8 data exceeds the unsigned 32-bit limit')
+    }
     if (bytes.some((byte) => byte > 0x7f)) ascii = false
   }
   const offsetsLength = (strings.length + 1) * OFFSET_BYTES
-  const output = new Uint8Array(HEADER_BYTES + offsetsLength + blobLength)
+  const outputLength = HEADER_BYTES + offsetsLength + blobLength
+  if (!Number.isSafeInteger(outputLength) || outputLength > 0xffff_ffff) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'String table exceeds the unsigned 32-bit limit')
+  }
+  let output: Uint8Array
+  try {
+    output = new Uint8Array(outputLength)
+  } catch {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', "String table exceeds this runtime's allocation limit")
+  }
   const view = new DataView(output.buffer)
   view.setUint8(0, ascii ? 1 : 0)
   view.setUint32(4, strings.length, true)
@@ -39,10 +55,15 @@ export function encodeStringTable(strings: readonly string[]): Uint8Array {
   return output
 }
 
-/** Validate and decode a UTF-8 string table. */
+/**
+ * Validate and decode a UTF-8 string table.
+ *
+ * @throws {KnotkitError} The package-owned parse error selected by `factories` for invalid input.
+ */
 export function decodeStringTable<Error extends KnotkitError>(
   input: Uint8Array,
   factories: WireFailureFactories<Error>,
+  expectedCount?: number,
 ): string[] {
   if (input.byteLength < HEADER_BYTES) {
     failWire(factories, 'truncated-payload', 'String table header is truncated')
@@ -53,6 +74,9 @@ export function decodeStringTable<Error extends KnotkitError>(
     failWire(factories, 'nonzero-padding', 'String table flags or reserved bytes are invalid')
   }
   const count = view.getUint32(4, true)
+  if (expectedCount !== undefined && count !== expectedCount) {
+    failWire(factories, 'invalid-section-geometry', 'String table count does not match its package header')
+  }
   const offsetsLength = (count + 1) * OFFSET_BYTES
   const blobStart = HEADER_BYTES + offsetsLength
   if (blobStart > input.byteLength) {
