@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { uint32VarintCodec } from '@knotkit/wire'
+import { uint32Codec } from '@knotkit/wire'
 import { assert, bench } from 'vitest'
 import {
   GROWABLE_DISJOINT_SET_LAYOUTS,
@@ -69,18 +69,37 @@ function makeInputs(layout: Layout, size: number): readonly SerializableDisjoint
   })
 }
 
+function makeBinaryInputs(layout: Layout, size: number): readonly SerializableDisjointSet[] {
+  if (layout.growableFactory === undefined) return makeInputs(layout, size)
+  const create = layout.growableFactory
+
+  return Array.from({ length: INPUT_COUNT }, (_input, inputIndex) => {
+    const elements = Array.from({ length: size }, (_element, index) => 0x8000_0000 + inputIndex * size + index)
+    const set = create(elements)
+    const random = splitmix32(0x51a1_0000 + size + inputIndex)
+
+    for (let index = 1; index < size; index += 1) {
+      if (random() < 0.8) {
+        set.unite(elements[index], elements[Math.floor(random() * index)])
+      }
+    }
+
+    return set
+  })
+}
+
 function serialize(set: SerializableDisjointSet) {
   return set.kind === 'indexed' ? serializeDisjointSetJson(set) : serializeDisjointSetJson(set)
 }
 
 function serializeBinary(set: SerializableDisjointSet): Uint8Array {
-  return set.kind === 'indexed' ? serializeDisjointSet(set) : serializeDisjointSet(set, uint32VarintCodec)
+  return set.kind === 'indexed' ? serializeDisjointSet(set) : serializeDisjointSet(set, uint32Codec)
 }
 
 function deserializeBinary(layout: Layout, bytes: Uint8Array): SerializableDisjointSet {
   return layout.growableFactory === undefined
     ? deserializeDisjointSet(bytes)
-    : deserializeDisjointSet(bytes, { codec: uint32VarintCodec, create: layout.growableFactory })
+    : deserializeDisjointSet(bytes, { codec: uint32Codec, create: layout.growableFactory })
 }
 
 for (const size of [1_000, 10_000]) {
@@ -89,8 +108,9 @@ for (const size of [1_000, 10_000]) {
   for (const layout of layouts) {
     const inputs = makeInputs(layout, size)
     const jsonInputs = inputs.map((input) => JSON.stringify(serialize(input)))
-    const binaryInputs = inputs.map(serializeBinary)
-    const jsonByteLengths = jsonInputs.map((json) => utf8.encode(json).byteLength)
+    const binaryStructures = makeBinaryInputs(layout, size)
+    const binaryInputs = binaryStructures.map(serializeBinary)
+    const jsonByteLengths = binaryStructures.map((input) => utf8.encode(JSON.stringify(serialize(input))).byteLength)
     const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / jsonByteLengths[index])
     const maximumSizeRatio = Math.max(...sizeRatios)
     assert.isAtMost(maximumSizeRatio, 0.5)
@@ -120,7 +140,7 @@ for (const size of [1_000, 10_000]) {
     bench(
       `serialize binary (kind = ${layout.kind}, N = ${size})`,
       () => {
-        const bytes = serializeBinary(inputs[inputIndex])
+        const bytes = serializeBinary(binaryStructures[inputIndex])
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         benchmarkSink[0] = bytes.byteLength
       },
