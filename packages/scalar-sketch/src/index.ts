@@ -71,6 +71,7 @@ export type {
   ScalarSketch,
   ScalarSketchJson,
   ScalarSketchJsonHashIdentity,
+  SerializeScalarSketchOptions,
   SplitBlockBloomJson,
 } from './serialization'
 export {

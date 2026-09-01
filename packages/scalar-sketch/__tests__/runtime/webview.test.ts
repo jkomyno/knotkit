@@ -24,7 +24,7 @@ function oneShot<T>(): { readonly completed: Promise<T>; readonly resolve: (valu
   return { completed, resolve: (value) => settle?.(value) }
 }
 
-test('Bun.WebView preserves released scalar-sketch vectors', async () => {
+test('Bun.WebView preserves reviewed scalar-sketch v2 vectors and rejects v1', async () => {
   const script = await bundledPage()
   const completion = oneShot<string>()
   const server = Bun.serve({

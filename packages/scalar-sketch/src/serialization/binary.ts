@@ -1,10 +1,10 @@
+import { type WireFailureFactories, decodeEnvelope, encodeEnvelope, readUint32ViewOrCopy } from '@knotkit/wire'
 import { ScalarSketchParseError } from '../errors'
 import type { ScalarKind, SketchKind } from '../internal/compatibility'
+import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import type { ScalarSketch } from './support'
 import {
   CURRENT_PRODUCER_VERSION,
-  CURRENT_WIRE_VERSION,
-  MAX_UINT32,
   assertFamilySchedule,
   captureScalarSketchState,
   makeIdentity,
@@ -12,110 +12,81 @@ import {
   requireSketchKind,
   restoreScalarSketchState,
   validateBloomDimensions,
+  validateBloomState,
   validateCountMinDimensions,
+  validateCountMinState,
   validateHyperLogLogDimensions,
+  validateHyperLogLogState,
   validateMinHashDimensions,
+  validateMinHashState,
   validateTransition,
 } from './support'
 
-const HEADER_BYTES = 48
-const MAGIC_0 = 0x4b
-const MAGIC_1 = 0x4b
-const MAGIC_2 = 0x53
-const MAGIC_3 = 0x4b
+const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
+const HEADER_BYTES = 40
+const STATE_SECTION = 1
 const HYPERLOGLOG_BIT_LAYOUT_TAG = 1
 
 /*
- * Canonical binary v1 header (48 bytes). Every multi-byte field is little-endian.
+ * Canonical scalar-sketch package header (40 bytes). The shared envelope
+ * carries magic, envelope version, payload version, and section geometry.
  *
- *  0                 4 5 6 7 8 9 10             12                  18
- * +-------------------+-+-+-+-+-+----------------+-------------------+
- * | ASCII magic "KKSK" |v|k|s|h|q|Q| flags (u16)  | producer SemVer   |
- * +-------------------+-+-+-+-+-+----------------+-------------------+
- * 24                 28                32                            40
- * +-------------------+-----------------+-----------------------------+
- * | header bytes (48) | payload bytes   | unsigned XXH64 seed (u64)   |
- * +-------------------+-----------------+-----------------------------+
- * 40       44       48
- * +---------+--------+
- * | meta 1  | meta 2 |
- * +---------+--------+
+ *  0 1 2 3 4       8             14            20            24
+ * +---------+-------+--------------+--------------+-------------+
+ * | k s h q Q | pad | producer ver | hash version | reserved    |
+ * +---------+-------+--------------+--------------+-------------+
+ * 24                         32          36          40
+ * +---------------------------+-----------+-----------+
+ * | unsigned XXH64 seed (u64) | metadata1 | metadata2 |
+ * +---------------------------+-----------+-----------+
  *
- * v=wire version, k=sketch kind, s=scalar kind, h=hash kind,
- * q=seed-schedule tag, Q=seed-schedule version. Every multi-byte field is
- * little-endian. Producer and hash SemVer values each use three u16 fields.
- *
- * Family metadata/payload:
- * - Bloom: blockCount, zero; updateCount u64 then blockCount * 8 u32 words.
- * - HyperLogLog: precision, bit-layout tag 1; 2^precision u8 registers.
- * - Count-Min: width, depth in bits 0..7 plus counterBits in bits 8..15;
- *   totalWeight u32 then width * depth u32 row-major counters.
- * - MinHash: signatureSize, observed 0/1; signatureSize * 2 u32 low/high words.
+ * k=sketch kind, s=scalar kind, h=hash kind, q=seed-schedule kind,
+ * Q=seed-schedule version. SemVer values use three little-endian u16 fields.
+ * Family state occupies the required section tagged 1.
  */
 
+/** Options for canonical binary serialization. */
+export interface SerializeScalarSketchOptions {
+  /** Include a CRC-32 integrity section for accidental corruption detection. */
+  readonly integrity?: boolean
+}
+
+const wireFailures = {
+  'invalid-magic': (detail) => new ScalarSketchParseError('INVALID_MAGIC', detail),
+  'unsupported-envelope-version': (detail) => new ScalarSketchParseError('UNSUPPORTED_ENVELOPE_VERSION', detail),
+  'unsupported-payload-version': (detail) => new ScalarSketchParseError('UNSUPPORTED_PAYLOAD_VERSION', detail),
+  'invalid-section-geometry': (detail) => new ScalarSketchParseError('INVALID_SECTION_GEOMETRY', detail),
+  'nonzero-padding': (detail) => new ScalarSketchParseError('NONZERO_PADDING', detail),
+  'misaligned-section': (detail) => new ScalarSketchParseError('MISALIGNED_SECTION', detail),
+  'truncated-payload': (detail) => new ScalarSketchParseError('TRUNCATED_PAYLOAD', detail),
+  'invalid-codec-result': (detail) => new ScalarSketchParseError('INVALID_CODEC_RESULT', detail),
+  'decode-budget-exceeded': (detail) => new ScalarSketchParseError('DECODE_BUDGET_EXCEEDED', detail),
+  'unstable-buffer': (detail) => new ScalarSketchParseError('UNSTABLE_BUFFER', detail),
+  'wrong-format': (detail) => new ScalarSketchParseError('WRONG_FORMAT', detail),
+  'integrity-mismatch': (detail) => new ScalarSketchParseError('INTEGRITY_MISMATCH', detail),
+} satisfies WireFailureFactories<ScalarSketchParseError>
+
 /**
- * Serialize exact scalar-sketch state into canonical binary v1 bytes.
+ * Serialize exact scalar-sketch state into canonical envelope-generation v2 bytes.
  *
  * @throws {ScalarSketchInvalidInputError} With `FOREIGN_STRUCTURE` or
  * `WRONG_FAMILY` when the value was not produced by this package.
  */
-export function serializeScalarSketch(sketch: ScalarSketch): Uint8Array {
+export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeScalarSketchOptions): Uint8Array {
   const captured = captureScalarSketchState(sketch)
-  const payloadLength = payloadByteLength(captured)
-  const bytes = new Uint8Array(HEADER_BYTES + payloadLength)
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const producer = semverParts(CURRENT_PRODUCER_VERSION)
-  const hashVersion = semverParts(captured.identity.hash.version)
-
-  bytes[0] = MAGIC_0
-  bytes[1] = MAGIC_1
-  bytes[2] = MAGIC_2
-  bytes[3] = MAGIC_3
-  view.setUint8(4, CURRENT_WIRE_VERSION)
-  view.setUint8(5, sketchKindTag(captured.identity.kind))
-  view.setUint8(6, scalarKindTag(captured.identity.scalarKind))
-  view.setUint8(7, 1)
-  view.setUint8(8, scheduleTag(captured.identity.seedSchedule.kind))
-  view.setUint8(9, captured.identity.seedSchedule.version)
-  view.setUint16(10, 0, true)
-  writeSemver(view, 12, producer)
-  writeSemver(view, 18, hashVersion)
-  view.setUint32(24, HEADER_BYTES, true)
-  view.setUint32(28, payloadLength, true)
-  view.setBigUint64(32, captured.identity.hash.seed, true)
-
-  switch (captured.kind) {
-    case 'split-block-bloom-filter':
-      view.setUint32(40, captured.identity.config.blockCount, true)
-      view.setUint32(44, 0, true)
-      view.setBigUint64(HEADER_BYTES, captured.updateCount, true)
-      writeUint32Values(view, HEADER_BYTES + BigUint64Array.BYTES_PER_ELEMENT, captured.words)
-      break
-    case 'hyperloglog':
-      view.setUint32(40, captured.identity.config.precision, true)
-      view.setUint32(44, HYPERLOGLOG_BIT_LAYOUT_TAG, true)
-      bytes.set(captured.registers, HEADER_BYTES)
-      break
-    case 'count-min-sketch':
-      view.setUint32(40, captured.identity.config.width, true)
-      view.setUint32(44, captured.identity.config.depth | (captured.identity.config.counterBits << 8), true)
-      view.setUint32(HEADER_BYTES, captured.totalWeight, true)
-      writeUint32Values(view, HEADER_BYTES + Uint32Array.BYTES_PER_ELEMENT, captured.counters)
-      break
-    case 'minhash':
-      view.setUint32(40, captured.identity.config.signatureSize, true)
-      view.setUint32(44, captured.observed ? 1 : 0, true)
-      writeUint32Values(view, HEADER_BYTES, captured.signatureWords)
-      break
-  }
-
-  return bytes
+  return encodeEnvelope({
+    magic: MAGIC,
+    payloadVersion: SCALAR_SKETCH_WIRE_VERSION,
+    packageHeader: encodeHeader(captured),
+    sections: [{ tag: STATE_SECTION, bytes: encodeState(captured) }],
+    integrity: options?.integrity,
+  })
 }
 
 /**
- * Deserialize exact state from untrusted canonical binary v1 bytes.
- * Header, dimensions, declared lengths, state bounds, and family invariants
- * are checked before mutable typed state is allocated.
+ * Deserialize exact state from untrusted canonical envelope-generation v2 bytes.
+ * Shared envelope geometry, family dimensions, and state invariants are checked
+ * before mutable typed state is allocated.
  *
  * @throws {ScalarSketchParseError} For malformed envelopes, unsupported
  * scalar-sketch versions, unknown discriminants, or invalid family state.
@@ -123,58 +94,96 @@ export function serializeScalarSketch(sketch: ScalarSketch): Uint8Array {
  */
 export function deserializeScalarSketch(value: unknown): ScalarSketch {
   if (!(value instanceof Uint8Array)) {
+    if (isJsonProjection(value)) {
+      throw new ScalarSketchParseError(
+        'WRONG_FORMAT',
+        'deserializeScalarSketch accepts binary artifacts; use deserializeScalarSketchJson for JSON projections',
+      )
+    }
     throw new ScalarSketchParseError('INVALID_SHAPE', 'Scalar-sketch binary input must be a Uint8Array')
   }
-  if (!(value.buffer instanceof ArrayBuffer)) {
-    throw new ScalarSketchParseError(
-      'INVALID_SHAPE',
-      'Scalar-sketch binary input must be backed by an ordinary ArrayBuffer',
+
+  const envelope = decodeEnvelope(value, MAGIC, wireFailures)
+  if (envelope.payloadVersion !== SCALAR_SKETCH_WIRE_VERSION) {
+    throw wireFailures['unsupported-payload-version'](
+      `Unsupported scalar-sketch binary payload version: ${envelope.payloadVersion}`,
     )
   }
-  if (value.byteLength < HEADER_BYTES) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Scalar-sketch binary input is truncated')
-  }
-  const view = new DataView(value.buffer, value.byteOffset, value.byteLength)
-  if (value[0] !== MAGIC_0 || value[1] !== MAGIC_1 || value[2] !== MAGIC_2 || value[3] !== MAGIC_3) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Scalar-sketch binary input has invalid magic bytes')
-  }
-  if (view.getUint16(10, true) !== 0) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Scalar-sketch binary reserved flags must be zero')
-  }
-  const headerLength = view.getUint32(24, true)
-  const payloadLength = view.getUint32(28, true)
-  if (headerLength !== HEADER_BYTES) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Scalar-sketch binary header length is invalid')
-  }
-  if (payloadLength !== value.byteLength - HEADER_BYTES) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Scalar-sketch binary payload length is invalid')
-  }
+  const header = decodeHeader(envelope.packageHeader, envelope.payloadVersion)
+  const state = requireStateSection(envelope.sections)
 
-  const kind = requireSketchKind(sketchKindFromTag(view.getUint8(5)))
-  const scalarKind = requireScalarKind(scalarKindFromTag(view.getUint8(6)))
-  const producerVersion = readSemver(view, 12)
-  const hashVersion = readSemver(view, 18)
-  const hashKind = view.getUint8(7) === 1 ? 'xxh64' : `unknown-${view.getUint8(7)}`
-  const scheduleKind = scheduleKindFromTag(view.getUint8(8))
-  const transition = validateTransition(
-    view.getUint8(4),
-    producerVersion,
-    { kind: hashKind, version: hashVersion, seed: view.getBigUint64(32, true).toString() },
-    { kind: scheduleKind, version: view.getUint8(9) },
-  )
-  assertFamilySchedule(kind, transition.seedSchedule)
-
-  const metadata1 = view.getUint32(40, true)
-  const metadata2 = view.getUint32(44, true)
-  switch (kind) {
+  switch (header.kind) {
     case 'split-block-bloom-filter':
-      return restoreBloom(view, payloadLength, metadata1, metadata2, scalarKind, transition)
+      return restoreBloom(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
     case 'hyperloglog':
-      return restoreHyperLogLog(value, payloadLength, metadata1, metadata2, scalarKind, transition)
+      return restoreHyperLogLog(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
     case 'count-min-sketch':
-      return restoreCountMin(view, payloadLength, metadata1, metadata2, scalarKind, transition)
+      return restoreCountMin(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
     case 'minhash':
-      return restoreMinHash(view, payloadLength, metadata1, metadata2, scalarKind, transition)
+      return restoreMinHash(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
+  }
+}
+
+type CapturedState = ReturnType<typeof captureScalarSketchState>
+
+function encodeHeader(state: CapturedState): Uint8Array {
+  const bytes = new Uint8Array(HEADER_BYTES)
+  const view = new DataView(bytes.buffer)
+  const producer = semverParts(CURRENT_PRODUCER_VERSION)
+  const hashVersion = semverParts(state.identity.hash.version)
+
+  view.setUint8(0, sketchKindTag(state.identity.kind))
+  view.setUint8(1, scalarKindTag(state.identity.scalarKind))
+  view.setUint8(2, 1)
+  view.setUint8(3, scheduleTag(state.identity.seedSchedule.kind))
+  view.setUint8(4, state.identity.seedSchedule.version)
+  writeSemver(view, 8, producer)
+  writeSemver(view, 14, hashVersion)
+  view.setBigUint64(24, state.identity.hash.seed, true)
+
+  switch (state.kind) {
+    case 'split-block-bloom-filter':
+      view.setUint32(32, state.identity.config.blockCount, true)
+      break
+    case 'hyperloglog':
+      view.setUint32(32, state.identity.config.precision, true)
+      view.setUint32(36, HYPERLOGLOG_BIT_LAYOUT_TAG, true)
+      break
+    case 'count-min-sketch':
+      view.setUint32(32, state.identity.config.width, true)
+      view.setUint32(36, state.identity.config.depth | (state.identity.config.counterBits << 8), true)
+      break
+    case 'minhash':
+      view.setUint32(32, state.identity.config.signatureSize, true)
+      view.setUint32(36, state.observed ? 1 : 0, true)
+      break
+  }
+  return bytes
+}
+
+function encodeState(state: CapturedState): Uint8Array {
+  switch (state.kind) {
+    case 'split-block-bloom-filter': {
+      const bytes = new Uint8Array(8 + state.words.byteLength)
+      const view = new DataView(bytes.buffer)
+      view.setBigUint64(0, state.updateCount, true)
+      writeUint32Values(view, 8, state.words)
+      return bytes
+    }
+    case 'hyperloglog':
+      return state.registers.slice()
+    case 'count-min-sketch': {
+      const bytes = new Uint8Array(4 + state.counters.byteLength)
+      const view = new DataView(bytes.buffer)
+      view.setUint32(0, state.totalWeight, true)
+      writeUint32Values(view, 4, state.counters)
+      return bytes
+    }
+    case 'minhash': {
+      const bytes = new Uint8Array(state.signatureWords.byteLength)
+      writeUint32Values(new DataView(bytes.buffer), 0, state.signatureWords)
+      return bytes
+    }
   }
 }
 
@@ -183,30 +192,70 @@ interface Transition {
   readonly seedSchedule: ReturnType<typeof validateTransition>['seedSchedule']
 }
 
+interface DecodedHeader {
+  readonly kind: SketchKind
+  readonly scalarKind: ScalarKind
+  readonly metadata1: number
+  readonly metadata2: number
+  readonly transition: Transition
+}
+
+function decodeHeader(bytes: Uint8Array, payloadVersion: number): DecodedHeader {
+  if (bytes.byteLength !== HEADER_BYTES) {
+    throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Scalar-sketch binary package header length is invalid')
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (bytes[5] !== 0 || bytes[6] !== 0 || bytes[7] !== 0 || view.getUint32(20, true) !== 0) {
+    throw new ScalarSketchParseError(
+      'INVALID_PACKAGE_HEADER',
+      'Scalar-sketch binary reserved header bytes must be zero',
+    )
+  }
+
+  const kind = requireSketchKind(sketchKindFromTag(view.getUint8(0)))
+  const scalarKind = requireScalarKind(scalarKindFromTag(view.getUint8(1)))
+  const producerVersion = readSemver(view, 8)
+  const hashVersion = readSemver(view, 14)
+  const hashTag = view.getUint8(2)
+  const scheduleKind = scheduleKindFromTag(view.getUint8(3))
+  const transition = validateTransition(
+    payloadVersion,
+    producerVersion,
+    {
+      kind: hashTag === 1 ? 'xxh64' : `unknown-${hashTag}`,
+      version: hashVersion,
+      seed: view.getBigUint64(24, true).toString(),
+    },
+    { kind: scheduleKind, version: view.getUint8(4) },
+  )
+  assertFamilySchedule(kind, transition.seedSchedule)
+
+  return {
+    kind,
+    scalarKind,
+    metadata1: view.getUint32(32, true),
+    metadata2: view.getUint32(36, true),
+    transition,
+  }
+}
+
 function restoreBloom(
-  view: DataView,
-  payloadLength: number,
+  state: Uint8Array,
   blockCountValue: number,
   reservedMetadata: number,
   scalarKind: ScalarKind,
   transition: Transition,
 ): ScalarSketch {
   if (reservedMetadata !== 0) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Bloom reserved family metadata must be zero')
+    throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Bloom reserved family metadata must be zero')
   }
   const { blockCount, wordCount } = validateBloomDimensions(blockCountValue)
-  assertPayloadLength(payloadLength, BigUint64Array.BYTES_PER_ELEMENT + wordCount * Uint32Array.BYTES_PER_ELEMENT)
-  const updateCount = view.getBigUint64(HEADER_BYTES, true)
-  let allZero = true
-  for (let index = 0; index < wordCount; index += 1) {
-    if (view.getUint32(HEADER_BYTES + 8 + index * 4, true) !== 0) {
-      allZero = false
-    }
-  }
-  if ((updateCount === 0n) !== allZero) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Bloom empty state is not canonical')
-  }
-  const words = readUint32Values(view, HEADER_BYTES + 8, wordCount)
+  assertStateLength(state, BigUint64Array.BYTES_PER_ELEMENT + wordCount * Uint32Array.BYTES_PER_ELEMENT)
+  const view = new DataView(state.buffer, state.byteOffset, state.byteLength)
+  const updateCount = view.getBigUint64(0, true)
+  const wordsView = readUint32ViewOrCopy(state, 8, wordCount)
+  validateBloomState(wordsView, updateCount)
+  const words = wordsView.slice()
   return restoreScalarSketchState({
     kind: 'split-block-bloom-filter',
     identity: makeIdentity('split-block-bloom-filter', scalarKind, transition.hashIdentity, transition.seedSchedule, {
@@ -218,25 +267,19 @@ function restoreBloom(
 }
 
 function restoreHyperLogLog(
-  bytes: Uint8Array,
-  payloadLength: number,
+  state: Uint8Array,
   precisionValue: number,
   bitLayoutTag: number,
   scalarKind: ScalarKind,
   transition: Transition,
 ): ScalarSketch {
   if (bitLayoutTag !== HYPERLOGLOG_BIT_LAYOUT_TAG) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog bit allocation is invalid for v1')
+    throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog bit allocation is invalid for v2')
   }
   const { precision, registerCount } = validateHyperLogLogDimensions(precisionValue)
-  assertPayloadLength(payloadLength, registerCount)
-  const maximumRank = 65 - precision
-  for (let index = 0; index < registerCount; index += 1) {
-    if (bytes[HEADER_BYTES + index] > maximumRank) {
-      throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog register exceeds the precision-specific rank')
-    }
-  }
-  const registers = bytes.slice(HEADER_BYTES)
+  assertStateLength(state, registerCount)
+  validateHyperLogLogState(state, precision)
+  const registers = state.slice()
   return restoreScalarSketchState({
     kind: 'hyperloglog',
     identity: makeIdentity('hyperloglog', scalarKind, transition.hashIdentity, transition.seedSchedule, {
@@ -249,35 +292,23 @@ function restoreHyperLogLog(
 }
 
 function restoreCountMin(
-  view: DataView,
-  payloadLength: number,
+  state: Uint8Array,
   widthValue: number,
   packedMetadata: number,
   scalarKind: ScalarKind,
   transition: Transition,
 ): ScalarSketch {
   if (packedMetadata >>> 16 !== 0) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Count-Min reserved family metadata must be zero')
+    throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Count-Min reserved family metadata must be zero')
   }
   const depth = packedMetadata & 0xff
   const counterBits = (packedMetadata >>> 8) & 0xff
   const dimensions = validateCountMinDimensions(widthValue, depth, counterBits)
-  assertPayloadLength(payloadLength, 4 + dimensions.counterCount * Uint32Array.BYTES_PER_ELEMENT)
-  const totalWeight = view.getUint32(HEADER_BYTES, true)
-  for (let row = 0; row < dimensions.depth; row += 1) {
-    let rowSum = 0
-    for (let column = 0; column < dimensions.width; column += 1) {
-      const index = row * dimensions.width + column
-      rowSum += view.getUint32(HEADER_BYTES + 4 + index * 4, true)
-      if (rowSum > totalWeight) {
-        throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min row sum exceeds totalWeight')
-      }
-    }
-    if (rowSum !== totalWeight) {
-      throw new ScalarSketchParseError('INVALID_STATE', 'Every Count-Min row sum must equal totalWeight')
-    }
-  }
-  const counters = readUint32Values(view, HEADER_BYTES + 4, dimensions.counterCount)
+  assertStateLength(state, 4 + dimensions.counterCount * Uint32Array.BYTES_PER_ELEMENT)
+  const totalWeight = new DataView(state.buffer, state.byteOffset, state.byteLength).getUint32(0, true)
+  const countersView = readUint32ViewOrCopy(state, 4, dimensions.counterCount)
+  validateCountMinState(countersView, dimensions.width, dimensions.depth, totalWeight)
+  const counters = countersView.slice()
   return restoreScalarSketchState({
     kind: 'count-min-sketch',
     identity: makeIdentity('count-min-sketch', scalarKind, transition.hashIdentity, transition.seedSchedule, {
@@ -291,8 +322,7 @@ function restoreCountMin(
 }
 
 function restoreMinHash(
-  view: DataView,
-  payloadLength: number,
+  state: Uint8Array,
   signatureSizeValue: number,
   observedValue: number,
   scalarKind: ScalarKind,
@@ -302,44 +332,33 @@ function restoreMinHash(
     throw new ScalarSketchParseError('INVALID_STATE', 'MinHash observed metadata must be zero or one')
   }
   const { signatureSize, wordCount } = validateMinHashDimensions(signatureSizeValue)
-  assertPayloadLength(payloadLength, wordCount * Uint32Array.BYTES_PER_ELEMENT)
-  if (observedValue === 0) {
-    for (let index = 0; index < wordCount; index += 1) {
-      if (view.getUint32(HEADER_BYTES + index * 4, true) !== MAX_UINT32) {
-        throw new ScalarSketchParseError(
-          'INVALID_STATE',
-          'Unobserved MinHash state must use the canonical all-max signature',
-        )
-      }
-    }
-  }
-  const signatureWords = readUint32Values(view, HEADER_BYTES, wordCount)
+  assertStateLength(state, wordCount * Uint32Array.BYTES_PER_ELEMENT)
+  const signatureView = readUint32ViewOrCopy(state, 0, wordCount)
+  const observed = observedValue === 1
+  validateMinHashState(signatureView, observed)
+  const signatureWords = signatureView.slice()
   return restoreScalarSketchState({
     kind: 'minhash',
-    identity: makeIdentity('minhash', scalarKind, transition.hashIdentity, transition.seedSchedule, {
-      signatureSize,
-    }),
+    identity: makeIdentity('minhash', scalarKind, transition.hashIdentity, transition.seedSchedule, { signatureSize }),
     signatureWords,
-    observed: observedValue === 1,
+    observed,
   })
 }
 
-function payloadByteLength(state: ReturnType<typeof captureScalarSketchState>): number {
-  switch (state.kind) {
-    case 'split-block-bloom-filter':
-      return 8 + state.words.byteLength
-    case 'hyperloglog':
-      return state.registers.byteLength
-    case 'count-min-sketch':
-      return 4 + state.counters.byteLength
-    case 'minhash':
-      return state.signatureWords.byteLength
+function requireStateSection(sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[]): Uint8Array {
+  const matching = sections.filter((section) => section.tag === STATE_SECTION)
+  if (matching.length !== 1) {
+    throw new ScalarSketchParseError(
+      'INVALID_SECTION_GEOMETRY',
+      'Scalar-sketch binary must carry exactly one state section',
+    )
   }
+  return matching[0].bytes
 }
 
-function assertPayloadLength(actual: number, expected: number): void {
-  if (actual !== expected) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Scalar-sketch binary family payload length is invalid')
+function assertStateLength(state: Uint8Array, expected: number): void {
+  if (state.byteLength !== expected) {
+    throw new ScalarSketchParseError('INVALID_SECTION_GEOMETRY', 'Scalar-sketch state section length is invalid')
   }
 }
 
@@ -347,14 +366,6 @@ function writeUint32Values(view: DataView, offset: number, values: Uint32Array):
   for (let index = 0; index < values.length; index += 1) {
     view.setUint32(offset + index * Uint32Array.BYTES_PER_ELEMENT, values[index], true)
   }
-}
-
-function readUint32Values(view: DataView, offset: number, count: number): Uint32Array {
-  const result = new Uint32Array(count)
-  for (let index = 0; index < count; index += 1) {
-    result[index] = view.getUint32(offset + index * Uint32Array.BYTES_PER_ELEMENT, true)
-  }
-  return result
 }
 
 function sketchKindTag(kind: SketchKind): number {
@@ -418,12 +429,8 @@ function scheduleTag(kind: 'single' | 'splitmix64'): number {
 }
 
 function scheduleKindFromTag(tag: number): unknown {
-  if (tag === 1) {
-    return 'single'
-  }
-  if (tag === 2) {
-    return 'splitmix64'
-  }
+  if (tag === 1) return 'single'
+  if (tag === 2) return 'splitmix64'
   return `unknown-${tag}`
 }
 
@@ -432,7 +439,7 @@ type SemverParts = readonly [major: number, minor: number, patch: number]
 function semverParts(version: string): SemverParts {
   const parts = version.split('.').map(Number)
   if (parts.length !== 3 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 0xffff)) {
-    throw new ScalarSketchParseError('INVALID_ENVELOPE', 'Internal package SemVer cannot be encoded in binary v1')
+    throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Internal package SemVer cannot be encoded in binary v2')
   }
   return [parts[0], parts[1], parts[2]]
 }
@@ -445,4 +452,8 @@ function writeSemver(view: DataView, offset: number, version: SemverParts): void
 
 function readSemver(view: DataView, offset: number): string {
   return `${view.getUint16(offset, true)}.${view.getUint16(offset + 2, true)}.${view.getUint16(offset + 4, true)}`
+}
+
+function isJsonProjection(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && 'wireVersion' in value && 'kind' in value
 }

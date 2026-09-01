@@ -1,7 +1,6 @@
-import { HASH_PACKAGE_VERSION, HashParseError, deserializeHashIdentity } from '@knotkit/hash'
+import { HashParseError, deserializeHashIdentity } from '@knotkit/hash'
 import type { AnyHashIdentity } from '@knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
-import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { UINT64_DECIMAL_MAX_LENGTH } from './validation'
 
 export const SKETCH_KINDS = ['split-block-bloom-filter', 'hyperloglog', 'count-min-sketch', 'minhash'] as const
@@ -113,31 +112,39 @@ function sameEffectiveConfiguration(left: object, right: object): boolean {
 }
 
 export interface SupportedVersionTransitionRow {
-  readonly wireVersion: typeof SCALAR_SKETCH_WIRE_VERSION
-  readonly producerVersion: typeof SCALAR_SKETCH_PACKAGE_VERSION
+  readonly wireVersion: 1 | 2
   readonly hashKind: 'xxh64'
-  readonly hashVersion: typeof HASH_PACKAGE_VERSION
+  readonly hashVersion: '0.1.0'
   readonly seedSchedule: SeedScheduleIdentity
 }
 
 /**
- * Reviewed version combinations admitted by the initial persistence contract.
- * A release must add transition rows and immutable restore vectors before it
- * admits a producer package version beyond the frozen v1 `0.1.0` producer.
+ * Reviewed payload, hash, and schedule combinations. Producer SemVer is
+ * diagnostic provenance and deliberately does not participate in this table.
  */
 export const SUPPORTED_VERSION_TRANSITIONS: readonly SupportedVersionTransitionRow[] = Object.freeze([
   Object.freeze({
-    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-    producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+    wireVersion: 1,
     hashKind: 'xxh64',
-    hashVersion: HASH_PACKAGE_VERSION,
+    hashVersion: '0.1.0',
     seedSchedule: SINGLE_SEED_SCHEDULE,
   }),
   Object.freeze({
-    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-    producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+    wireVersion: 1,
     hashKind: 'xxh64',
-    hashVersion: HASH_PACKAGE_VERSION,
+    hashVersion: '0.1.0',
+    seedSchedule: SPLITMIX64_SEED_SCHEDULE,
+  }),
+  Object.freeze({
+    wireVersion: 2,
+    hashKind: 'xxh64',
+    hashVersion: '0.1.0',
+    seedSchedule: SINGLE_SEED_SCHEDULE,
+  }),
+  Object.freeze({
+    wireVersion: 2,
+    hashKind: 'xxh64',
+    hashVersion: '0.1.0',
     seedSchedule: SPLITMIX64_SEED_SCHEDULE,
   }),
 ])
@@ -150,8 +157,8 @@ export interface VersionTransitionInput {
 }
 
 export interface SupportedVersionTransition {
-  readonly wireVersion: typeof SCALAR_SKETCH_WIRE_VERSION
-  readonly producerVersion: typeof SCALAR_SKETCH_PACKAGE_VERSION
+  readonly wireVersion: 1 | 2
+  readonly producerVersion: string
   readonly hashIdentity: AnyHashIdentity
   readonly seedSchedule: SeedScheduleIdentity
 }
@@ -162,21 +169,15 @@ export interface SupportedVersionTransition {
  * Hash identity validation deliberately remains owned by `@knotkit/hash`.
  *
  * @throws {ScalarSketchParseError} With `UNSUPPORTED_WIRE_VERSION`,
- * `UNSUPPORTED_PRODUCER_VERSION`, or `UNSUPPORTED_SCHEDULE` for a transition
- * this package has not reviewed. `HashParseError` from `@knotkit/hash` surfaces
- * unchanged for an invalid hash identity.
+ * `UNSUPPORTED_PRODUCER_VERSION`, or `UNSUPPORTED_SCHEDULE` for malformed
+ * provenance or a transition this package has not reviewed. `HashParseError`
+ * from `@knotkit/hash` surfaces unchanged for an invalid hash identity.
  */
 export function assertSupportedVersionTransition(input: VersionTransitionInput): SupportedVersionTransition {
-  if (input.wireVersion !== SCALAR_SKETCH_WIRE_VERSION) {
-    throw new ScalarSketchParseError(
-      'UNSUPPORTED_WIRE_VERSION',
-      'Scalar-sketch envelope has an unsupported wire version',
-    )
-  }
-  if (input.producerVersion !== SCALAR_SKETCH_PACKAGE_VERSION) {
+  if (typeof input.producerVersion !== 'string') {
     throw new ScalarSketchParseError(
       'UNSUPPORTED_PRODUCER_VERSION',
-      'Scalar-sketch envelope has an unsupported producer package version',
+      'Scalar-sketch envelope producer package version must be a string',
     )
   }
 
@@ -186,7 +187,6 @@ export function assertSupportedVersionTransition(input: VersionTransitionInput):
   const supported = SUPPORTED_VERSION_TRANSITIONS.some(
     (row) =>
       row.wireVersion === input.wireVersion &&
-      row.producerVersion === input.producerVersion &&
       row.hashKind === hashIdentity.kind &&
       row.hashVersion === hashIdentity.version &&
       row.seedSchedule.kind === seedSchedule.kind &&
@@ -194,11 +194,17 @@ export function assertSupportedVersionTransition(input: VersionTransitionInput):
   )
 
   if (!supported) {
+    if (!SUPPORTED_VERSION_TRANSITIONS.some((row) => row.wireVersion === input.wireVersion)) {
+      throw new ScalarSketchParseError(
+        'UNSUPPORTED_WIRE_VERSION',
+        'Scalar-sketch envelope has an unsupported wire version',
+      )
+    }
     throw new ScalarSketchParseError('UNSUPPORTED_SCHEDULE', 'Scalar-sketch version combination is unsupported')
   }
 
   return {
-    wireVersion: input.wireVersion,
+    wireVersion: input.wireVersion as 1 | 2,
     producerVersion: input.producerVersion,
     hashIdentity,
     seedSchedule,

@@ -1,3 +1,4 @@
+export type { SerializeScalarSketchOptions } from './serialization/binary'
 export { deserializeScalarSketch, serializeScalarSketch } from './serialization/binary'
 export type {
   CountMinJson,

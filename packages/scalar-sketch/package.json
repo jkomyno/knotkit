@@ -55,7 +55,8 @@
   },
   "dependencies": {
     "@knotkit/errors": "workspace:*",
-    "@knotkit/hash": "workspace:*"
+    "@knotkit/hash": "workspace:*",
+    "@knotkit/wire": "workspace:*"
   },
   "scripts": {
     "clean": "rimraf build",
@@ -83,7 +84,11 @@
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
+    "@knotkit/disjoint-set": "workspace:*",
+    "@knotkit/heap": "workspace:*",
     "@knotkit/prng": "workspace:*",
+    "@knotkit/snapshot-set": "workspace:*",
+    "@knotkit/trie": "workspace:*",
     "@types/bun": "catalog:",
     "bloom-filters": "3.0.4",
     "fast-check": "catalog:"

@@ -113,43 +113,41 @@ describe('bound public hash operations', () => {
 describe('version transitions', () => {
   it('keeps the exported package version synchronized with package.json', () => {
     expect(SCALAR_SKETCH_PACKAGE_VERSION).toBe(packageJson.version)
-    expect(SCALAR_SKETCH_WIRE_VERSION).toBe(1)
+    expect(SCALAR_SKETCH_WIRE_VERSION).toBe(2)
   })
 
-  it('accepts every reviewed v1 transition row', () => {
+  it('accepts every literal reviewed transition row independently of producer SemVer', () => {
     for (const row of SUPPORTED_VERSION_TRANSITIONS) {
       expect(
         assertSupportedVersionTransition({
           wireVersion: row.wireVersion,
-          producerVersion: row.producerVersion,
+          producerVersion: '9.8.7',
           hashIdentity: { kind: row.hashKind, version: row.hashVersion, seed: '7' },
           seedSchedule: row.seedSchedule,
         }),
       ).toEqual({
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+        wireVersion: row.wireVersion,
+        producerVersion: '9.8.7',
         hashIdentity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 7n },
         seedSchedule: row.seedSchedule,
       })
     }
   })
 
-  it('rejects unknown wire, producer, hash, and schedule versions through their owning errors', () => {
+  it('rejects unknown wire, malformed producer, hash, and schedule versions through their owning errors', () => {
     const base = {
-      wireVersion: 1,
+      wireVersion: 2,
       producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
       hashIdentity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: '0' },
       seedSchedule: SINGLE_SEED_SCHEDULE,
     }
 
-    expect(() => assertSupportedVersionTransition({ ...base, wireVersion: 2 })).toThrow(
+    expect(() => assertSupportedVersionTransition({ ...base, wireVersion: 3 })).toThrow(
       expect.objectContaining({ code: 'UNSUPPORTED_WIRE_VERSION' }),
     )
-    for (const producerVersion of ['0.1.1', '0.2.0']) {
-      expect(() => assertSupportedVersionTransition({ ...base, producerVersion })).toThrow(
-        expect.objectContaining({ code: 'UNSUPPORTED_PRODUCER_VERSION' }),
-      )
-    }
+    expect(() => assertSupportedVersionTransition({ ...base, producerVersion: 2 })).toThrow(
+      expect.objectContaining({ code: 'UNSUPPORTED_PRODUCER_VERSION' }),
+    )
     expect(() =>
       assertSupportedVersionTransition({
         ...base,

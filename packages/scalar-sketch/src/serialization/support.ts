@@ -41,7 +41,7 @@ import {
   SCALAR_SKETCH_STATE_CAP_BYTES,
   UINT64_DECIMAL_MAX_LENGTH,
 } from '../internal/validation'
-import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from '../version'
+import { SCALAR_SKETCH_PACKAGE_VERSION } from '../version'
 
 const UINT32_MAX = 0xffff_ffff
 const UINT64_MAX = 0xffff_ffff_ffff_ffffn
@@ -554,7 +554,8 @@ export function canonicalScheduleRecord(identity: SeedScheduleIdentity): SeedSch
   return { kind: identity.kind, version: identity.version }
 }
 
-export const CURRENT_WIRE_VERSION: 1 = SCALAR_SKETCH_WIRE_VERSION
+/** Current logical JSON format version, independent from the binary payload version. */
+export const CURRENT_WIRE_VERSION = 1
 export const CURRENT_PRODUCER_VERSION: '0.1.0' = SCALAR_SKETCH_PACKAGE_VERSION
 export const MAX_UINT32: number = UINT32_MAX
 

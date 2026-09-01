@@ -160,6 +160,12 @@ function copyNumbers(source: Uint8Array | Uint32Array): number[] {
  * @throws {HashParseError} From `@knotkit/hash` for invalid hash identities.
  */
 export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
+  if (value instanceof Uint8Array) {
+    throw new ScalarSketchParseError(
+      'WRONG_FORMAT',
+      'deserializeScalarSketchJson accepts JSON projections; use deserializeScalarSketch for binary artifacts',
+    )
+  }
   const envelope = requirePlainRecord(
     value,
     ['wireVersion', 'producerVersion', 'kind', 'scalarKind', 'hash', 'seedSchedule', 'config', 'state'],
