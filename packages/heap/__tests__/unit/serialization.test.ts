@@ -205,6 +205,20 @@ describe('round trip', () => {
     expect(heap.size).toBe(0)
     expect(queue.size).toBe(0)
   })
+
+  it('keeps canonical keys and survives structuredClone', () => {
+    const binary = serializeHeapJson(minBinaryHeap(numberOrder, heapData))
+    const kAry = serializeHeapJson(minKHeap(4, numberOrder, heapData))
+    const queue = serializePriorityQueueJson(minPriorityQueue(numberOrder, pqEntries))
+    const cloned = structuredClone(queue)
+
+    expect(Object.keys(binary)).toEqual(['schemaVersion', 'kind', 'nodes'])
+    expect(Object.keys(kAry)).toEqual(['schemaVersion', 'kind', 'arity', 'nodes'])
+    expect(Object.keys(queue)).toEqual(['schemaVersion', 'kind', 'entries'])
+    expect(drainEntries(deserializePriorityQueueJson(cloned, numberOrder))).toEqual(
+      drainEntries(minPriorityQueue(numberOrder, pqEntries)),
+    )
+  })
 })
 
 describe('serialize rejects foreign structures', () => {

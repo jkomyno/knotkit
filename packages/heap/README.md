@@ -253,6 +253,21 @@ try {
 
 ## Performance
 
+### JSON serialization qualification (2026-09-01)
+
+Against the immutable [pre-optimization baseline](../../docs/evaluations/serialization/baseline.json), positive deltas
+mean faster and negative deltas mean slower. Each range covers every named JSON benchmark at N = 1,000 and N = 10,000
+and averages two retained whole-package runs per engine.
+
+| Runtime                                    | Serialize delta | Deserialize delta | Maximum RME |
+| ------------------------------------------ | --------------- | ----------------- | ----------- |
+| Bun 1.4.0 / JavaScriptCore `0f966e81`      | 0.0% to 7.3%    | 2.1% to 14.0%     | 0.61%       |
+| Node.js 24.20.0 / V8 `13.6.233.17-node.53` | -1.4% to 9.7%   | -20.4% to 15.9%   | 1.27%       |
+
+Priority-queue decoding avoids temporary pair and key arrays and approaches the target in the largest cases. Plain heaps
+were already dominated by defensive copying and invariant validation; indexed copying is runtime-sensitive, so the
+package does not meet 15% in every case.
+
 These figures are historical. Re-run `bun --bun run --filter @knotkit/heap bench` on the target hardware before using
 them for a runtime decision, with seeded `splitmix32` data. Timed bodies build their structure from scratch unless
 noted, so push/drain rows include per-call dispatch on fresh instances. Milliseconds per operation set; speed varies by

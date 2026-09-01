@@ -393,6 +393,14 @@ describe('logical JSON v1 defensive decoding', () => {
     expect(Object.keys(json.state)).toEqual(['updateCount', 'words'])
   })
 
+  it('survives structuredClone', () => {
+    const source = stringSplitBlockBloomFilter({ expectedEntries: 1 })
+    source.update('alpha')
+    const json = serializeScalarSketchJson(source)
+
+    expect(serializeScalarSketchJson(deserializeScalarSketchJson(structuredClone(json)))).toEqual(json)
+  })
+
   it('rejects inherited fields and accessors without invoking them', () => {
     const inherited = Object.create(serializeScalarSketchJson(stringSplitBlockBloomFilter({ expectedEntries: 1 })))
     expectParseError(() => deserializeScalarSketchJson(inherited), 'INVALID_SHAPE')

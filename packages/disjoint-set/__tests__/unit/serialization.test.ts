@@ -331,6 +331,12 @@ describe('transport safety', () => {
     expect(restored.setCount).toBe(set.setCount)
     expect(partitionSignature(restored)).toBe(partitionSignature(set))
   })
+
+  it('keeps the canonical projection key order', () => {
+    const serialized = serializeDisjointSetJson(objectDisjointSet(['a']))
+
+    expect(Object.keys(serialized)).toEqual(['schemaVersion', 'kind', 'elements', 'labels'])
+  })
 })
 
 describe('deserializeDisjointSetJson validation', () => {

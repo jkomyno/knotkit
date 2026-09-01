@@ -128,18 +128,21 @@ export function deserializeHeapJson<A>(
   order: Order<A>,
   options?: DeserializeHeapJsonOptions<A>,
 ): Heap<A> {
-  // A cheap peek to route by family; each family module re-validates the
-  // full shape on its own, so it stays independently correct and testable
-  // without depending on this router having run first.
+  // Valid family payloads are routed by a non-invoking field read, then the
+  // selected family validates the complete shape exactly once.
+  if (typeof payload === 'object' && payload !== null && !(payload instanceof Uint8Array)) {
+    const kind = (payload as Record<string, unknown>).kind
+
+    if (kind === 'binary-min' || kind === 'binary-max') {
+      return deserializeBinaryHeap(payload, order, options)
+    }
+
+    if (kind === 'k-min' || kind === 'k-max') {
+      return deserializeKHeap(payload, order, options)
+    }
+  }
+
   const { kind } = asRecord(payload, 'heap')
-
-  if (kind === 'binary-min' || kind === 'binary-max') {
-    return deserializeBinaryHeap(payload, order, options)
-  }
-
-  if (kind === 'k-min' || kind === 'k-max') {
-    return deserializeKHeap(payload, order, options)
-  }
 
   throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
 }

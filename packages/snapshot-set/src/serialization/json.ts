@@ -1,8 +1,8 @@
-import { assertElements, safeString } from '@knotkit/errors'
+import { safeString } from '@knotkit/errors'
 import { SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { isSnapshotSetKind } from '../snapshot-set'
-import { assertSnapshotSetState, captureSnapshotSet, restoreSnapshotSetState } from './support'
+import { captureSnapshotSet, restoreSnapshotSetState } from './support'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -117,12 +117,6 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
       'A serialized snapshot set must carry a snapshots array of non-negative safe integers',
     )
   }
-  assertSnapshotSetState({
-    values: candidate.values,
-    history: candidate.history,
-    snapshots: candidate.snapshots,
-    version: candidate.version,
-  })
 }
 
 /**
@@ -165,15 +159,7 @@ export function deserializeSnapshotSetJson<T>(
   validateSerialized(serialized)
 
   if (options !== undefined) {
-    const { values } = serialized
-    assertElements(
-      values,
-      options.isValue,
-      (invalidIndex) =>
-        new SnapshotSetParseError('INVALID_VALUE', `Serialized value at index ${invalidIndex} failed validation`),
-    )
-
-    return restoreSnapshotSetState({ ...serialized, values })
+    return restoreSnapshotSetState(serialized, options.isValue)
   }
 
   return restoreSnapshotSetState(serialized)

@@ -6,7 +6,6 @@
  * reheapified contract every serialization module in this package shares.
  */
 
-import { assertElements } from '@knotkit/errors'
 import {
   type BinaryHeap,
   type BinaryHeapKind,
@@ -16,7 +15,15 @@ import {
 } from '../../binary-heap'
 import { HeapParseError } from '../../errors'
 import type { Order } from '../../order'
-import { SERIALIZED_SCHEMA_VERSION, asRecord, assertSerializedHeapInvariant, requireArray, safeString } from './support'
+import {
+  SERIALIZED_SCHEMA_VERSION,
+  asRecord,
+  assertSerializedHeapInvariant,
+  copyAndValidateNodes,
+  preallocateArray,
+  requireArray,
+  safeString,
+} from './support'
 import type { DeserializeHeapJsonOptions } from './support'
 
 export type { DeserializeHeapJsonOptions } from './support'
@@ -58,8 +65,10 @@ function validateBinaryHeapPayload(value: unknown): { kind: BinaryHeapKind; node
  */
 export function serializeBinaryHeap<A>(heap: BinaryHeap<A>): SerializedBinaryHeap<A> {
   const { nodes } = readInternalState<A>(heap)
+  const copiedNodes = preallocateArray<A>(nodes.length)
+  for (let index = 0; index < nodes.length; index += 1) copiedNodes[index] = nodes[index]
 
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, nodes: [...nodes] }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, nodes: copiedNodes }
 }
 
 /**
@@ -87,16 +96,7 @@ export function deserializeBinaryHeap<A>(
   // copy: an exotic array-like (a Proxy, say) can make its iterator yield
   // different values than its index reads, and walking one view while
   // adopting the other would validate content that never gets restored.
-  const elements = [...nodes] as A[]
-
-  if (options !== undefined) {
-    assertElements(
-      elements,
-      options.isElement,
-      (invalidIndex) =>
-        new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${invalidIndex} failed validation`),
-    )
-  }
+  const elements = copyAndValidateNodes(nodes, options?.isElement)
 
   assertSerializedHeapInvariant(kind, 2, order, elements)
 

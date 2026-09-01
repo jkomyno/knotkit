@@ -317,6 +317,21 @@ already rejects.
 
 ## Performance
 
+### JSON serialization qualification (2026-09-01)
+
+Against the immutable [pre-optimization baseline](../../docs/evaluations/serialization/baseline.json), positive deltas
+mean faster. Each range covers all four sketch families at N = 1,000 and N = 10,000 and averages two retained
+whole-package runs per engine.
+
+| Runtime                                    | Serialize delta | Deserialize delta | Maximum RME |
+| ------------------------------------------ | --------------- | ----------------- | ----------- |
+| Bun 1.4.0 / JavaScriptCore `0f966e81`      | 25.2% to 42.8%  | 4.4% to 41.5%     | 1.22%       |
+| Node.js 24.20.0 / V8 `13.6.233.17-node.53` | 23.5% to 52.9%  | 22.2% to 49.0%    | 0.67%       |
+
+Fixed-shape projection literals and single-pass dense-array validation exceed the target except for JavaScriptCore
+MinHash decoding. That case remains dominated by reconstructing its prefix-stable coordinate seed schedule, so its 4.4%
+improvement is the recorded shortfall.
+
 This package ships no historical figures. Quick benchmarks and the publication evaluation share the deterministic case
 registry in `evaluation/cases.ts`; produce numbers on the hardware and runtime you deploy to:
 

@@ -13,6 +13,12 @@ export interface CapturedSegmentedTrie<V> {
   readonly entries: readonly SegmentedTrieEntry<V>[]
 }
 
+/** Allocate fixed-length packed output that the caller fills by index. */
+export function preallocateArray<T>(length: number): T[] {
+  // oxlint-disable-next-line unicorn/no-new-array
+  return new Array<T>(length)
+}
+
 /** Copy a trie kind and its entries in documented iteration order. */
 export function captureSegmentedTrie<V>(trie: SegmentedTrie<V>): CapturedSegmentedTrie<V> {
   if (!isSegmentedTrieKind(trie.kind)) {
@@ -42,8 +48,13 @@ export function rebuildSegmentedTrie<V>(
   kind: SegmentedTrieKind,
   entries: readonly SegmentedTrieEntry<V>[],
   create?: SegmentedTrieFactory,
+  keysAreUnique = false,
 ): SegmentedTrie<V> {
-  assertUniqueSegmentedKeys(entries.map((entry) => entry.segments))
+  if (!keysAreUnique) {
+    const keys = preallocateArray<readonly string[]>(entries.length)
+    for (let index = 0; index < entries.length; index += 1) keys[index] = entries[index].segments
+    assertUniqueSegmentedKeys(keys)
+  }
   const trie = create !== undefined ? create<V>() : SEGMENTED_TRIE_LAYOUTS[kind]<V>()
   for (const entry of entries) trie.set(entry.segments, entry.value)
   return trie

@@ -65,6 +65,17 @@ describe('round trip', () => {
     expect(serializeSnapshotSetJson(viaJson)).toEqual(serializeSnapshotSetJson(direct))
   })
 
+  it('keeps canonical keys and survives structuredClone', () => {
+    const source = snapshotSet(['a', 'b'])
+    source.createSnapshot()
+    const serialized = serializeSnapshotSetJson(source)
+    const cloned = structuredClone(serialized)
+    const restored = deserializeSnapshotSetJson(cloned)
+
+    expect(Object.keys(serialized)).toEqual(['schemaVersion', 'kind', 'values', 'history', 'snapshots', 'version'])
+    expect(serializeSnapshotSetJson(restored)).toEqual(serialized)
+  })
+
   it('re-serializes a restored structure identically to the original payload', () => {
     const set = snapshotSet<string>()
     set.add('a')

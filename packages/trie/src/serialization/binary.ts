@@ -202,7 +202,7 @@ export function deserializeSegmentedTrie<V>(
     options?.isValue,
   )
   const entries: SegmentedTrieEntry<V>[] = keys.map((segments, index) => ({ segments, value: values[index] }))
-  return rebuildSegmentedTrie(header.kind, entries, options?.create)
+  return rebuildSegmentedTrie(header.kind, entries, options?.create, true)
 }
 
 interface CaptureNode<V> {

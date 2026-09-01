@@ -331,25 +331,20 @@ export function requirePlainRecord(
 }
 
 export function requireUint32Array(value: unknown, expectedLength: number, context: string): Uint32Array {
-  validateDenseUnsignedIntegerArray(value, expectedLength, UINT32_MAX, context)
-  const result = new Uint32Array(expectedLength)
-  copyValidatedDenseArray(value, result)
-  return result
+  return requireDenseUnsignedIntegerArray(value, expectedLength, UINT32_MAX, context, Uint32Array)
 }
 
 export function requireUint8Array(value: unknown, expectedLength: number, context: string): Uint8Array {
-  validateDenseUnsignedIntegerArray(value, expectedLength, 0xff, context)
-  const result = new Uint8Array(expectedLength)
-  copyValidatedDenseArray(value, result)
-  return result
+  return requireDenseUnsignedIntegerArray(value, expectedLength, 0xff, context, Uint8Array)
 }
 
-function validateDenseUnsignedIntegerArray(
+function requireDenseUnsignedIntegerArray<ArrayType extends Uint8Array | Uint32Array>(
   value: unknown,
   expectedLength: number,
   maximum: number,
   context: string,
-): asserts value is readonly number[] {
+  create: { new (length: number): ArrayType },
+): ArrayType {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
     throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must be a plain dense array`)
   }
@@ -362,34 +357,19 @@ function validateDenseUnsignedIntegerArray(
     throw new ScalarSketchParseError('INVALID_STATE', `${context} has an invalid length`)
   }
 
-  let elementCount = 0
-  for (const key in value) {
-    if (!Object.hasOwn(value, key)) {
-      continue
-    }
-    if (!isExpectedArrayIndex(key, expectedLength)) {
-      throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must not contain holes or extra fields`)
-    }
-    elementCount += 1
-  }
-  if (elementCount !== expectedLength || Object.getOwnPropertySymbols(value).length !== 0) {
+  if (Object.keys(value).length !== expectedLength || Object.getOwnPropertySymbols(value).length !== 0) {
     throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must not contain holes or extra fields`)
   }
 
+  const result = new create(expectedLength)
   for (let index = 0; index < expectedLength; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
     if (descriptor === undefined || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) {
       throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must contain only own data elements`)
     }
-    requireUnsignedInteger(descriptor.value, maximum, `${context}[${index}]`)
+    result[index] = requireUnsignedInteger(descriptor.value, maximum, `${context}[${index}]`)
   }
-}
-
-function copyValidatedDenseArray(value: readonly number[], target: Uint32Array | Uint8Array): void {
-  for (let index = 0; index < target.length; index += 1) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
-    target[index] = descriptor?.value as number
-  }
+  return result
 }
 
 export function requireUnsignedInteger(value: unknown, maximum: number, context: string): number {
@@ -580,9 +560,4 @@ export const MAX_UINT32: number = UINT32_MAX
 
 function isPowerOfTwo(value: number): boolean {
   return Number.isInteger(Math.log2(value))
-}
-
-function isExpectedArrayIndex(key: string, expectedLength: number): boolean {
-  const index = Number(key)
-  return Number.isSafeInteger(index) && index >= 0 && index < expectedLength && String(index) === key
 }

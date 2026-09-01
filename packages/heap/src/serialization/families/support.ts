@@ -47,6 +47,38 @@ export interface DeserializeHeapJsonOptions<A> {
   readonly isElement: (value: unknown) => value is A
 }
 
+/** Allocate fixed-length packed output that the caller fills by index. */
+export function preallocateArray<T>(length: number): T[] {
+  // oxlint-disable-next-line unicorn/no-new-array
+  return new Array<T>(length)
+}
+
+/** Copy the iterator view that the JSON contract validates and adopts. */
+export function copyAndValidateNodes<A>(nodes: readonly unknown[], isElement?: (value: unknown) => value is A): A[] {
+  if (nodes[Symbol.iterator] !== Array.prototype[Symbol.iterator]) {
+    const copied: A[] = []
+    let index = 0
+    for (const element of nodes) {
+      if (isElement !== undefined && !isElement(element)) {
+        throw new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${index} failed validation`)
+      }
+      copied.push(element as A)
+      index += 1
+    }
+    return copied
+  }
+
+  const copied = preallocateArray<A>(nodes.length)
+  for (let index = 0; index < nodes.length; index += 1) {
+    const element = nodes[index]
+    if (isElement !== undefined && !isElement(element)) {
+      throw new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${index} failed validation`)
+    }
+    copied[index] = element as A
+  }
+  return copied
+}
+
 /**
  * Read `candidate[fieldName]` and reject it unless it is an array, naming the
  * carrying kind and field in the error. Shared by every payload validator's
@@ -152,6 +184,29 @@ export function assertSerializedEntryInvariant<K>(
       throw new HeapParseError(
         'HEAP_INVARIANT_VIOLATION',
         `Serialized priority-queue invariant violated at entry index ${child}: key ${safeString(parent)} vs key ${safeString(keys[child])} under the supplied key order`,
+      )
+    }
+  }
+}
+
+/** Validate priority-queue entry objects without materializing a parallel key array. */
+export function assertSerializedPriorityQueueInvariant<K>(
+  kind: string,
+  arity: number,
+  keyOrder: Order<K>,
+  entries: readonly { readonly key: K }[],
+): void {
+  const violationSign = isMinKind(kind) ? 1 : -1
+
+  for (let child = 1; child < entries.length; child += 1) {
+    const parent = entries[Math.floor((child - 1) / arity)].key
+    const key = entries[child].key
+    const comparison = keyOrder(parent, key)
+
+    if (comparison * violationSign > 0) {
+      throw new HeapParseError(
+        'HEAP_INVARIANT_VIOLATION',
+        `Serialized priority-queue invariant violated at entry index ${child}: key ${safeString(parent)} vs key ${safeString(key)} under the supplied key order`,
       )
     }
   }

@@ -80,53 +80,70 @@ export type ScalarSketchJson = SplitBlockBloomJson | HyperLogLogJson | CountMinJ
  */
 export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJson {
   const captured = captureScalarSketchState(sketch)
-  const base = {
-    wireVersion: CURRENT_WIRE_VERSION,
-    producerVersion: CURRENT_PRODUCER_VERSION,
-    kind: captured.identity.kind,
-    scalarKind: captured.identity.scalarKind,
-    hash: canonicalHashRecord(captured.identity.hash),
-    seedSchedule: canonicalScheduleRecord(captured.identity.seedSchedule),
-  } as const
+  const hash = canonicalHashRecord(captured.identity.hash)
+  const seedSchedule = canonicalScheduleRecord(captured.identity.seedSchedule)
 
   switch (captured.kind) {
     case 'split-block-bloom-filter':
       return {
-        ...base,
-        kind: captured.identity.kind,
+        wireVersion: CURRENT_WIRE_VERSION,
+        producerVersion: CURRENT_PRODUCER_VERSION,
+        kind: captured.kind,
+        scalarKind: captured.identity.scalarKind,
+        hash,
+        seedSchedule,
         config: { blockCount: captured.identity.config.blockCount },
-        state: { updateCount: captured.updateCount.toString(), words: Array.from(captured.words) },
+        state: { updateCount: captured.updateCount.toString(), words: copyNumbers(captured.words) },
       }
     case 'hyperloglog':
       return {
-        ...base,
-        kind: captured.identity.kind,
+        wireVersion: CURRENT_WIRE_VERSION,
+        producerVersion: CURRENT_PRODUCER_VERSION,
+        kind: captured.kind,
+        scalarKind: captured.identity.scalarKind,
+        hash,
+        seedSchedule,
         config: {
           precision: captured.identity.config.precision,
           indexBits: captured.identity.config.indexBits,
           rankBits: captured.identity.config.rankBits,
         },
-        state: { registers: Array.from(captured.registers) },
+        state: { registers: copyNumbers(captured.registers) },
       }
     case 'count-min-sketch':
       return {
-        ...base,
-        kind: captured.identity.kind,
+        wireVersion: CURRENT_WIRE_VERSION,
+        producerVersion: CURRENT_PRODUCER_VERSION,
+        kind: captured.kind,
+        scalarKind: captured.identity.scalarKind,
+        hash,
+        seedSchedule,
         config: {
           width: captured.identity.config.width,
           depth: captured.identity.config.depth,
           counterBits: captured.identity.config.counterBits,
         },
-        state: { totalWeight: captured.totalWeight, counters: Array.from(captured.counters) },
+        state: { totalWeight: captured.totalWeight, counters: copyNumbers(captured.counters) },
       }
     case 'minhash':
       return {
-        ...base,
-        kind: captured.identity.kind,
+        wireVersion: CURRENT_WIRE_VERSION,
+        producerVersion: CURRENT_PRODUCER_VERSION,
+        kind: captured.kind,
+        scalarKind: captured.identity.scalarKind,
+        hash,
+        seedSchedule,
         config: { signatureSize: captured.identity.config.signatureSize },
-        state: { observed: captured.observed, signatureWords: Array.from(captured.signatureWords) },
+        state: { observed: captured.observed, signatureWords: copyNumbers(captured.signatureWords) },
       }
   }
+}
+
+function copyNumbers(source: Uint8Array | Uint32Array): number[] {
+  // oxlint-disable-next-line unicorn/no-new-array
+  const values = new Array<number>(source.length)
+  for (let index = 0; index < source.length; index += 1) values[index] = source[index]
+  return values
 }
 
 /**

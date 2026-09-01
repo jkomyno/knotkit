@@ -214,6 +214,21 @@ try {
 
 ## Performance
 
+### JSON serialization qualification (2026-09-01)
+
+Against the immutable [pre-optimization baseline](../../docs/evaluations/serialization/baseline.json), positive deltas
+mean faster and negative deltas mean slower. Each range covers both layouts at N = 1,000 and N = 10,000 and averages two
+retained whole-package runs per engine.
+
+| Runtime                                    | Serialize delta | Deserialize delta | Maximum RME |
+| ------------------------------------------ | --------------- | ----------------- | ----------- |
+| Bun 1.4.0 / JavaScriptCore `0f966e81`      | -4.3% to 1.8%   | 4.5% to 7.2%      | 1.55%       |
+| Node.js 24.20.0 / V8 `13.6.233.17-node.53` | 1.8% to 11.7%   | 4.3% to 6.5%      | 1.52%       |
+
+Decoding combines entry, segment, value, and duplicate-key validation before rebuilding the selected layout. Key
+materialization and trie insertion remain the dominant costs. Encoding retains the original iterator capture after an
+indexed version regressed JavaScriptCore, so the package does not meet 15% in either direction.
+
 These figures are historical. Re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using
 them for a runtime decision.
 

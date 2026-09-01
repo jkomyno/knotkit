@@ -1,8 +1,8 @@
-import { assertElements, safeString } from '@knotkit/errors'
+import { safeString } from '@knotkit/errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { isSegmentedTrieKind } from '../segmented-trie'
 import { TrieParseError } from '../errors'
-import { captureSegmentedTrie, rebuildSegmentedTrie } from './support'
+import { captureSegmentedTrie, preallocateArray, rebuildSegmentedTrie } from './support'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -76,42 +76,59 @@ function validateShell(value: unknown): asserts value is SerializedSegmentedTrie
   }
 }
 
-interface ValidatedEntry {
-  readonly segments: readonly string[]
-  readonly value: unknown
-}
+function validateEntries<V>(
+  source: readonly unknown[],
+  isValue?: (value: unknown) => value is V,
+): SegmentedTrieEntry<V>[] {
+  const entries = preallocateArray<SegmentedTrieEntry<V>>(source.length)
+  const firstIndexOfKey = new Map<string, number>()
 
-function validateEntry(entry: unknown, index: number): ValidatedEntry {
-  if (typeof entry !== 'object' || entry === null) {
-    throw new TrieParseError(
-      'INVALID_ENTRY',
-      `Serialized entry at index ${index} must be an object carrying a segments array`,
-    )
+  for (let index = 0; index < source.length; index += 1) {
+    const entry = source[index]
+    if (typeof entry !== 'object' || entry === null) {
+      throw new TrieParseError(
+        'INVALID_ENTRY',
+        `Serialized entry at index ${index} must be an object carrying a segments array`,
+      )
+    }
+
+    const candidate = entry as Record<string, unknown>
+    const { segments, value } = candidate
+    if (!Array.isArray(segments)) {
+      throw new TrieParseError(
+        'INVALID_ENTRY',
+        `Serialized entry at index ${index} must be an object carrying a segments array`,
+      )
+    }
+
+    const validatedSegments = preallocateArray<string>(segments.length)
+    for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex += 1) {
+      const segment = segments[segmentIndex]
+      if (typeof segment !== 'string') {
+        throw new TrieParseError(
+          'INVALID_SEGMENT',
+          `Segment at index ${segmentIndex} of serialized entry ${index} is not a string`,
+        )
+      }
+      validatedSegments[segmentIndex] = segment
+    }
+    if (isValue !== undefined && !isValue(value)) {
+      throw new TrieParseError('INVALID_VALUE', `Value at index ${index} failed validation`)
+    }
+
+    const canonicalKey = JSON.stringify(validatedSegments)
+    const firstIndex = firstIndexOfKey.get(canonicalKey)
+    if (firstIndex !== undefined) {
+      throw new TrieParseError(
+        'DUPLICATE_KEY',
+        `Serialized entry at index ${index} repeats the key first stored at index ${firstIndex}`,
+      )
+    }
+    firstIndexOfKey.set(canonicalKey, index)
+    entries[index] = { segments: validatedSegments, value: value as V }
   }
 
-  const candidate = entry as Record<string, unknown>
-  const { segments } = candidate
-
-  if (!Array.isArray(segments)) {
-    throw new TrieParseError(
-      'INVALID_ENTRY',
-      `Serialized entry at index ${index} must be an object carrying a segments array`,
-    )
-  }
-
-  const validatedSegments = [...segments]
-
-  assertElements(
-    validatedSegments,
-    (segment): segment is string => typeof segment === 'string',
-    (segmentIndex) =>
-      new TrieParseError(
-        'INVALID_SEGMENT',
-        `Segment at index ${segmentIndex} of serialized entry ${index} is not a string`,
-      ),
-  )
-
-  return { segments: validatedSegments, value: candidate.value }
+  return entries
 }
 
 /**
@@ -150,30 +167,12 @@ export function deserializeSegmentedTrieJson<V>(
   validateShell(serialized)
 
   if (typeof createOrOptions === 'object' && createOrOptions !== null) {
-    const entries: SegmentedTrieEntry<V>[] = []
-
-    for (let index = 0; index < serialized.entries.length; index += 1) {
-      const { segments, value } = validateEntry(serialized.entries[index], index)
-
-      if (!createOrOptions.isValue(value)) {
-        throw new TrieParseError('INVALID_VALUE', `Value at index ${index} failed validation`)
-      }
-
-      entries.push({ segments, value })
-    }
-
-    return rebuildSegmentedTrie(serialized.kind, entries, createOrOptions.create)
+    const entries = validateEntries(serialized.entries, createOrOptions.isValue)
+    return rebuildSegmentedTrie(serialized.kind, entries, createOrOptions.create, true)
   }
 
   // Runtime validation establishes each key; the values carry the static type
   // claim of `SerializedSegmentedTrie<V>` and stay untouched.
-  const entries = serialized.entries.map((entry, index) => {
-    const { segments, value } = validateEntry(entry, index)
-
-    // SAFETY: the statically typed overload supplies SerializedSegmentedTrie<V>;
-    // the untyped overload reaches this branch only with V = unknown.
-    return { segments, value: value as V }
-  })
-
-  return rebuildSegmentedTrie(serialized.kind, entries, createOrOptions)
+  const entries = validateEntries<V>(serialized.entries)
+  return rebuildSegmentedTrie(serialized.kind, entries, createOrOptions, true)
 }

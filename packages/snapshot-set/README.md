@@ -192,6 +192,21 @@ preserve a numbering scheme, and two structures with the same partition always s
 
 ## Performance
 
+### JSON serialization qualification (2026-09-01)
+
+Against the immutable [pre-optimization baseline](../../docs/evaluations/serialization/baseline.json), positive deltas
+mean faster and negative deltas mean slower. Each range covers the named JSON benchmarks at N = 1,000 and N = 10,000 and
+averages two retained whole-package runs per engine.
+
+| Runtime                                    | Serialize delta | Deserialize delta | Maximum RME |
+| ------------------------------------------ | --------------- | ----------------- | ----------- |
+| Bun 1.4.0 / JavaScriptCore `0f966e81`      | -8.5% to 1.8%   | 6.1% to 11.6%     | 0.69%       |
+| Node.js 24.20.0 / V8 `13.6.233.17-node.53` | 5.4% to 5.7%    | 4.0% to 17.2%     | 1.35%       |
+
+Decoding now validates, copies, and restores state in one traversal, but history rebuilding and value-registry work
+still dominate. Encoding keeps the existing iterator-based capture because indexed preallocation regressed
+JavaScriptCore, so the package does not meet 15% in every case.
+
 These figures are historical. Re-run `bun --bun run --filter @knotkit/snapshot-set bench` on the target hardware before
 using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes
 construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds — the sample

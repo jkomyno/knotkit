@@ -247,6 +247,21 @@ try {
 
 ## Performance
 
+### JSON serialization qualification (2026-09-01)
+
+Against the immutable [pre-optimization baseline](../../docs/evaluations/serialization/baseline.json), positive deltas
+mean faster and negative deltas mean slower. Each range covers every named JSON benchmark at N = 1,000 and N = 10,000
+and averages two retained whole-package runs per engine.
+
+| Runtime                                    | Serialize delta | Deserialize delta | Maximum RME |
+| ------------------------------------------ | --------------- | ----------------- | ----------- |
+| Bun 1.4.0 / JavaScriptCore `0f966e81`      | -83.5% to -6.9% | -12.3% to -0.1%   | 0.70%       |
+| Node.js 24.20.0 / V8 `13.6.233.17-node.53` | -23.3% to 1.9%  | -14.2% to 3.8%    | 1.20%       |
+
+No JSON optimization was retained. Fusing element validation with partition restoration slowed both growable layouts in
+JavaScriptCore, so the original implementation was restored; the measured post-binary module graph does not meet the 15%
+target and these figures make that shortfall explicit.
+
 These figures are historical. Re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before
 using them for a runtime decision.
 

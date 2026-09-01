@@ -17,7 +17,7 @@ import {
 import { SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { SNAPSHOT_SET_PACKAGE_VERSION } from '../version'
-import { assertSnapshotSetState, captureSnapshotSet, restoreSnapshotSetState } from './support'
+import { captureSnapshotSet, restoreSnapshotSetState } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x53)
 const PAYLOAD_VERSION = 1
@@ -193,7 +193,6 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     options?.isValue,
   )
   const state = { values, history, snapshots, version: header.version }
-  assertSnapshotSetState(state)
   return restoreSnapshotSetState(state)
 }
 

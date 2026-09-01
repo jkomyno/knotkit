@@ -166,6 +166,13 @@ describe('transport safety', () => {
     expect(cloned).toEqual(serialized)
     expect([...restored.entries()]).toEqual([...trie.entries()])
   })
+
+  it('keeps canonical projection and entry key order', () => {
+    const serialized = serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)]))
+
+    expect(Object.keys(serialized)).toEqual(['schemaVersion', 'kind', 'entries'])
+    expect(Object.keys(serialized.entries[0])).toEqual(['segments', 'value'])
+  })
 })
 
 /** Decode a malformed payload and return the parse error's code. */

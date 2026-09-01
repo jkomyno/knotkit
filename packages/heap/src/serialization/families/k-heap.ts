@@ -6,7 +6,6 @@
  * reheapified contract every serialization module in this package shares.
  */
 
-import { assertElements } from '@knotkit/errors'
 import { readInternalState } from '../../binary-heap'
 import { HeapParseError } from '../../errors'
 import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../../k-heap'
@@ -15,7 +14,9 @@ import {
   SERIALIZED_SCHEMA_VERSION,
   asRecord,
   assertSerializedHeapInvariant,
+  copyAndValidateNodes,
   isSafeArity,
+  preallocateArray,
   requireArray,
   safeString,
 } from './support'
@@ -67,8 +68,10 @@ function validateKHeapPayload(value: unknown): { kind: KHeapKind; arity: number;
  */
 export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
   const { nodes } = readInternalState<A>(heap)
+  const copiedNodes = preallocateArray<A>(nodes.length)
+  for (let index = 0; index < nodes.length; index += 1) copiedNodes[index] = nodes[index]
 
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, arity: heap.arity, nodes: [...nodes] }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, arity: heap.arity, nodes: copiedNodes }
 }
 
 /**
@@ -92,16 +95,7 @@ export function deserializeKHeap<A>(
 ): KHeap<A> {
   const { kind, arity, nodes } = validateKHeapPayload(payload)
 
-  const elements = [...nodes] as A[]
-
-  if (options !== undefined) {
-    assertElements(
-      elements,
-      options.isElement,
-      (invalidIndex) =>
-        new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${invalidIndex} failed validation`),
-    )
-  }
+  const elements = copyAndValidateNodes(nodes, options?.isElement)
 
   assertSerializedHeapInvariant(kind, arity, order, elements)
 
