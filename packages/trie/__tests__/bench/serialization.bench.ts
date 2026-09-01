@@ -1,15 +1,19 @@
 import { splitmix32 } from '@knotkit/prng'
-import { bench } from 'vitest'
+import { uint32Codec } from '@knotkit/wire'
+import { assert, bench } from 'vitest'
 import {
   SEGMENTED_TRIE_KINDS,
   SEGMENTED_TRIE_LAYOUTS,
   type SegmentedTrie,
   type SegmentedTrieEntry,
+  deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
+  serializeSegmentedTrie,
   serializeSegmentedTrieJson,
 } from 'src'
 
 const benchmarkSink = new Float64Array(1)
+const utf8 = new TextEncoder()
 const INPUT_COUNT = 4
 
 const SMALL_OPTIONS = {
@@ -36,6 +40,13 @@ const LARGE_DESERIALIZE_OPTIONS = {
   time: 8_000,
 } as const
 
+const SIZE_OPTIONS = {
+  iterations: 100,
+  time: 250,
+  warmupIterations: 10,
+  warmupTime: 50,
+} as const
+
 function makeEntries(size: number, seed: number): readonly SegmentedTrieEntry<number>[] {
   const random = splitmix32(seed)
 
@@ -55,6 +66,10 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
       create(makeEntries(size, 0x7a1e_0000 + size + inputIndex)),
     )
     const jsonInputs = inputs.map((input) => JSON.stringify(serializeSegmentedTrieJson(input)))
+    const binaryInputs = inputs.map((input) => serializeSegmentedTrie(input, uint32Codec))
+    const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / utf8.encode(jsonInputs[index]).byteLength)
+    const maximumSizeRatio = Math.max(...sizeRatios)
+    assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
     bench(
@@ -76,6 +91,34 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
         benchmarkSink[0] = restored.size
       },
       deserializeOptions,
+    )
+
+    bench(
+      `serialize binary (kind = ${kind}, N = ${size})`,
+      () => {
+        const bytes = serializeSegmentedTrie(inputs[inputIndex], uint32Codec)
+        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+        benchmarkSink[0] = bytes.byteLength
+      },
+      options,
+    )
+
+    bench(
+      `deserialize binary (kind = ${kind}, N = ${size})`,
+      () => {
+        const restored = deserializeSegmentedTrie(binaryInputs[inputIndex], { codec: uint32Codec })
+        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+        benchmarkSink[0] = restored.size
+      },
+      deserializeOptions,
+    )
+
+    bench(
+      `size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`,
+      () => {
+        benchmarkSink[0] = maximumSizeRatio
+      },
+      SIZE_OPTIONS,
     )
   }
 }

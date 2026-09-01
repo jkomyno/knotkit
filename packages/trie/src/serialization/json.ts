@@ -2,7 +2,7 @@ import { assertElements, safeString } from '@knotkit/errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { isSegmentedTrieKind } from '../segmented-trie'
 import { TrieParseError } from '../errors'
-import { SEGMENTED_TRIE_LAYOUTS } from '../layouts'
+import { captureSegmentedTrie, rebuildSegmentedTrie } from './support'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -27,7 +27,7 @@ export interface SerializedSegmentedTrie<V> {
 }
 
 /** Runtime decoding options for data whose value type is not yet known. */
-export interface DeserializeSegmentedTrieOptions<V> {
+export interface DeserializeSegmentedTrieJsonOptions<V> {
   /** Prove the type of every decoded value. */
   readonly isValue: (value: unknown) => value is V
   /** Optional implementation override. */
@@ -44,10 +44,16 @@ export interface DeserializeSegmentedTrieOptions<V> {
  * because the tree shape and the pruning it experienced are not observable.
  */
 export function serializeSegmentedTrieJson<V>(trie: SegmentedTrie<V>): SerializedSegmentedTrie<V> {
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: trie.kind, entries: Array.from(trie.entries()) }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, ...captureSegmentedTrie(trie) }
 }
 
 function validateShell(value: unknown): asserts value is SerializedSegmentedTrie<unknown> {
+  if (value instanceof Uint8Array) {
+    throw new TrieParseError(
+      'WRONG_FORMAT',
+      'deserializeSegmentedTrieJson accepts object projections; use deserializeSegmentedTrie for binary artifacts',
+    )
+  }
   if (typeof value !== 'object' || value === null) {
     throw new TrieParseError('INVALID_SHAPE', 'A serialized segmented trie must be an object')
   }
@@ -108,31 +114,6 @@ function validateEntry(entry: unknown, index: number): ValidatedEntry {
   return { segments: validatedSegments, value: candidate.value }
 }
 
-function rebuild<V>(serialized: SerializedSegmentedTrie<V>, create?: SegmentedTrieFactory): SegmentedTrie<V> {
-  const trie = create !== undefined ? create<V>() : SEGMENTED_TRIE_LAYOUTS[serialized.kind]<V>()
-  // Canonical form of an already-validated segment array; the JSON encoding
-  // of a string array is injective, so equal keys collide exactly.
-  const firstIndexOfKey = new Map<string, number>()
-
-  for (let index = 0; index < serialized.entries.length; index += 1) {
-    const { segments, value } = serialized.entries[index]
-    const canonicalKey = JSON.stringify(segments)
-    const firstIndex = firstIndexOfKey.get(canonicalKey)
-
-    if (firstIndex !== undefined) {
-      throw new TrieParseError(
-        'DUPLICATE_KEY',
-        `Serialized entry at index ${index} repeats the key first stored at index ${firstIndex}`,
-      )
-    }
-
-    firstIndexOfKey.set(canonicalKey, index)
-    trie.set(segments, value)
-  }
-
-  return trie
-}
-
 /**
  * Rebuild a segmented trie from a {@link SerializedSegmentedTrie}, restoring
  * its recorded implementation unless a factory override is supplied. O(k) time
@@ -159,12 +140,12 @@ export function deserializeSegmentedTrieJson<V>(
 ): SegmentedTrie<V>
 export function deserializeSegmentedTrieJson<V>(
   serialized: unknown,
-  options: DeserializeSegmentedTrieOptions<V>,
+  options: DeserializeSegmentedTrieJsonOptions<V>,
 ): SegmentedTrie<V>
 export function deserializeSegmentedTrieJson(serialized: unknown): SegmentedTrie<unknown>
 export function deserializeSegmentedTrieJson<V>(
   serialized: unknown,
-  createOrOptions?: SegmentedTrieFactory | DeserializeSegmentedTrieOptions<V>,
+  createOrOptions?: SegmentedTrieFactory | DeserializeSegmentedTrieJsonOptions<V>,
 ): SegmentedTrie<V> | SegmentedTrie<unknown> {
   validateShell(serialized)
 
@@ -181,7 +162,7 @@ export function deserializeSegmentedTrieJson<V>(
       entries.push({ segments, value })
     }
 
-    return rebuild({ schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: serialized.kind, entries }, createOrOptions.create)
+    return rebuildSegmentedTrie(serialized.kind, entries, createOrOptions.create)
   }
 
   // Runtime validation establishes each key; the values carry the static type
@@ -194,5 +175,5 @@ export function deserializeSegmentedTrieJson<V>(
     return { segments, value: value as V }
   })
 
-  return rebuild({ schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: serialized.kind, entries }, createOrOptions)
+  return rebuildSegmentedTrie(serialized.kind, entries, createOrOptions)
 }

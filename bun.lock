@@ -134,6 +134,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@knotkit/errors": "workspace:*",
+        "@knotkit/wire": "workspace:*",
       },
       "devDependencies": {
         "@fast-check/vitest": "catalog:",

@@ -16,5 +16,19 @@ export type {
 } from './segmented-trie'
 export { SEGMENTED_TRIE_KINDS, segmentedTrie } from './segmented-trie'
 export { segmentedTrieCompressed } from './segmented-trie-compressed'
-export type { DeserializeSegmentedTrieOptions, SerializedSegmentedTrie } from './serialization'
-export { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from './serialization'
+export type {
+  DeserializeSegmentedTrieJsonOptions,
+  DeserializeSegmentedTrieOptions,
+  SerializedSegmentedTrie,
+  SerializeSegmentedTrieOptions,
+} from './serialization'
+export {
+  TRIE_MAX_DECODE_KEY_SEGMENTS,
+  TRIE_MAX_DECODE_NODES,
+  TRIE_MAX_DECODE_STRING_TABLE_BYTES,
+  deserializeSegmentedTrie,
+  deserializeSegmentedTrieJson,
+  serializeSegmentedTrie,
+  serializeSegmentedTrieJson,
+} from './serialization'
+export { TRIE_PACKAGE_VERSION } from './version'

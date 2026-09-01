@@ -1,7 +1,14 @@
 import { InvalidInputError, ParseError } from '@knotkit/errors'
 
 /** Codes carried specifically by {@link TrieInvalidInputError}. */
-export const TRIE_INVALID_INPUT_ERROR_CODES = ['INVALID_KEY', 'INVALID_SEGMENT'] as const
+export const TRIE_INVALID_INPUT_ERROR_CODES = [
+  'INVALID_KEY',
+  'INVALID_SEGMENT',
+  'FOREIGN_STRUCTURE',
+  'MISSING_ELEMENT_CODEC',
+  'NON_INJECTIVE_CODEC',
+  'SERIALIZATION_LIMIT_EXCEEDED',
+] as const
 
 /** Codes carried specifically by {@link TrieParseError}. */
 export const TRIE_PARSE_ERROR_CODES = [
@@ -13,6 +20,20 @@ export const TRIE_PARSE_ERROR_CODES = [
   'INVALID_ENTRY',
   'INVALID_VALUE',
   'DUPLICATE_KEY',
+  'INVALID_MAGIC',
+  'UNSUPPORTED_ENVELOPE_VERSION',
+  'UNSUPPORTED_PAYLOAD_VERSION',
+  'INVALID_SECTION_GEOMETRY',
+  'NONZERO_PADDING',
+  'MISALIGNED_SECTION',
+  'TRUNCATED_PAYLOAD',
+  'INVALID_CODEC_RESULT',
+  'DECODE_BUDGET_EXCEEDED',
+  'UNSTABLE_BUFFER',
+  'WRONG_FORMAT',
+  'INTEGRITY_MISMATCH',
+  'INVALID_PACKAGE_HEADER',
+  'MISSING_ELEMENT_CODEC',
 ] as const
 
 export type TrieInvalidInputErrorCode = (typeof TRIE_INVALID_INPUT_ERROR_CODES)[number]
