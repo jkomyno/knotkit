@@ -3,21 +3,21 @@ import type { KnotkitError } from '@knotkit/errors'
 import { WireInvalidInputError } from './errors'
 import { failWire, type WireFailureFactories } from './guards'
 
-export type IntegerWidth = 1 | 2 | 4
+export type IntegerWidth = 1 | 2 | 4 | 8
 
 /** Choose the smallest fixed width that can represent `maximum`. */
 export function chooseIntegerWidth(maximum: number): IntegerWidth {
-  if (!Number.isInteger(maximum) || maximum < 0 || maximum > 0xffff_ffff) {
-    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Integer-run maximum must be an unsigned 32-bit integer')
+  if (!Number.isSafeInteger(maximum) || maximum < 0) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Integer-run maximum must be a non-negative safe integer')
   }
-  return maximum <= 0xff ? 1 : maximum <= 0xffff ? 2 : 4
+  return maximum <= 0xff ? 1 : maximum <= 0xffff ? 2 : maximum <= 0xffff_ffff ? 4 : 8
 }
 
 /** Encode unsigned integers at one declared little-endian width. */
 export function writeIntegerRun(values: readonly number[], width: IntegerWidth): Uint8Array {
   const bytes = new Uint8Array(values.length * width)
   const view = new DataView(bytes.buffer)
-  const maximum = width === 1 ? 0xff : width === 2 ? 0xffff : 0xffff_ffff
+  const maximum = width === 1 ? 0xff : width === 2 ? 0xffff : width === 4 ? 0xffff_ffff : Number.MAX_SAFE_INTEGER
   for (let index = 0; index < values.length; index += 1) {
     const value = values[index]
     if (!Number.isInteger(value) || value < 0 || value > maximum) {
@@ -25,7 +25,8 @@ export function writeIntegerRun(values: readonly number[], width: IntegerWidth):
     }
     if (width === 1) view.setUint8(index, value)
     else if (width === 2) view.setUint16(index * width, value, true)
-    else view.setUint32(index * width, value, true)
+    else if (width === 4) view.setUint32(index * width, value, true)
+    else view.setFloat64(index * width, value, true)
   }
   return bytes
 }
@@ -43,12 +44,18 @@ export function readIntegerRun<Error extends KnotkitError>(
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const values = Array.from<number>({ length: count }).fill(0)
   for (let index = 0; index < count; index += 1) {
-    values[index] =
+    const value =
       width === 1
         ? view.getUint8(index)
         : width === 2
           ? view.getUint16(index * width, true)
-          : view.getUint32(index * width, true)
+          : width === 4
+            ? view.getUint32(index * width, true)
+            : view.getFloat64(index * width, true)
+    if (!Number.isSafeInteger(value) || value < 0) {
+      failWire(factories, 'invalid-section-geometry', `Integer at index ${index} is not a non-negative safe integer`)
+    }
+    values[index] = value
   }
   return values
 }

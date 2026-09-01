@@ -17,6 +17,7 @@ describe('writeIntegerRun', () => {
     [0x100, 2],
     [0xffff, 2],
     [0x1_0000, 4],
+    [0x1_0000_0000, 8],
   ] as const)('chooses width %i for maximum %i', (maximum, width) => {
     expect(chooseIntegerWidth(maximum)).toBe(width)
   })
@@ -25,6 +26,12 @@ describe('writeIntegerRun', () => {
     const values = [1, 4, 255, 65_535]
     expect(readIntegerRun(writeIntegerRun(values, 2), 2, values.length, failureFactories)).toEqual(values)
     expect(decodeDeltas(encodeDeltas(values))).toEqual(values)
+  })
+
+  it('round-trips safe integers above uint32 without BigInt reads', () => {
+    const values = [0x1_0000_0000, Number.MAX_SAFE_INTEGER]
+
+    expect(readIntegerRun(writeIntegerRun(values, 8), 8, values.length, failureFactories)).toEqual(values)
   })
 
   it('uses a view only when the underlying offset is aligned', () => {

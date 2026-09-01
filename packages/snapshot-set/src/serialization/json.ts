@@ -1,8 +1,8 @@
 import { assertElements, safeString } from '@knotkit/errors'
 import { SnapshotSetParseError } from '../errors'
-import { createValueRegistry } from '../internal/value-registry'
-import type { InternalState, SnapshotSet, SnapshotSetKind } from '../snapshot-set'
-import { getInternalState, isSnapshotSetKind, restoreSnapshotSet } from '../snapshot-set'
+import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
+import { isSnapshotSetKind } from '../snapshot-set'
+import { assertSnapshotSetState, captureSnapshotSet, restoreSnapshotSetState } from './support'
 
 const SERIALIZED_SCHEMA_VERSION = 1
 
@@ -47,7 +47,7 @@ export interface SerializedSnapshotSet<T> {
 }
 
 /** Runtime decoding options for data whose value type is not yet known. */
-export interface DeserializeSnapshotSetOptions<T> {
+export interface DeserializeSnapshotSetJsonOptions<T> {
   /** Prove the type of every decoded value. */
   readonly isValue: (value: unknown) => value is T
 }
@@ -64,37 +64,21 @@ export interface DeserializeSnapshotSetOptions<T> {
  * including for ids the caller already held before calling `serializeSnapshotSetJson`.
  */
 export function serializeSnapshotSetJson<T>(set: SnapshotSet<T>): SerializedSnapshotSet<T> {
-  const state = getInternalState(set)
-  const values = [...state.registry.values()]
-  const history = state.history.map((entries) => [...entries])
-  // `mintedIds` is always populated in ascending order — by `createSnapshot()`,
-  // which only ever inserts a strictly larger version, and by `restore`
-  // below, which sorts once while decoding — so `Set` insertion order
-  // (which `[...state.mintedIds]` reflects) is already ascending here.
-  const snapshots = [...state.mintedIds]
+  const captured = captureSnapshotSet(set)
 
   return {
     schemaVersion: SERIALIZED_SCHEMA_VERSION,
-    kind: set.kind,
-    values,
-    history,
-    snapshots,
-    version: state.version,
+    ...captured,
   }
 }
 
-/**
- * Whether `value` is safe to use as a version or toggle-version number: a
- * non-negative integer below `Number.MAX_SAFE_INTEGER`. Rejecting exactly
- * `Number.MAX_SAFE_INTEGER` keeps every restored counter able to take at
- * least one more `+= 1` without losing precision and silently minting a
- * duplicate id.
- */
-function isSafeNonNegativeInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER
-}
-
 function validateSerialized(value: unknown): asserts value is SerializedSnapshotSet<unknown> {
+  if (value instanceof Uint8Array) {
+    throw new SnapshotSetParseError(
+      'WRONG_FORMAT',
+      'deserializeSnapshotSetJson accepts object projections; use deserializeSnapshotSet for binary artifacts',
+    )
+  }
   if (typeof value !== 'object' || value === null) {
     throw new SnapshotSetParseError('INVALID_SHAPE', 'A serialized snapshot set must be an object')
   }
@@ -127,146 +111,18 @@ function validateSerialized(value: unknown): asserts value is SerializedSnapshot
     )
   }
 
-  if (!Array.isArray(candidate.snapshots) || !candidate.snapshots.every(isSafeNonNegativeInteger)) {
+  if (!Array.isArray(candidate.snapshots)) {
     throw new SnapshotSetParseError(
       'INVALID_SNAPSHOTS',
       'A serialized snapshot set must carry a snapshots array of non-negative safe integers',
     )
   }
-
-  if (!isSafeNonNegativeInteger(candidate.version)) {
-    throw new SnapshotSetParseError(
-      'INVALID_VERSION',
-      'A serialized snapshot set must carry a version that is a non-negative safe integer',
-    )
-  }
-
-  const { history, snapshots, version } = candidate
-
-  // Tracks the previous value's first toggle version, so this loop enforces
-  // the cross-value invariant `registeredCountAtOrBefore`'s binary search
-  // depends on: a value's first toggle version is strictly increasing by
-  // registry index. Without this check, a payload could pass every
-  // per-value history check individually while still breaking `valuesAt`.
-  let previousFirstToggle = -1
-
-  for (let index = 0; index < history.length; index += 1) {
-    const entries = history[index]
-
-    if (!Array.isArray(entries)) {
-      throw new SnapshotSetParseError(
-        'INVALID_HISTORY_ENTRY',
-        `Serialized history entry at index ${index} must be an array of non-negative safe integers`,
-      )
-    }
-
-    if (entries.length === 0) {
-      throw new SnapshotSetParseError(
-        'EMPTY_HISTORY_ENTRY',
-        `Serialized history for value at index ${index} must not be empty`,
-      )
-    }
-
-    // Fused into one pass: type/range, strictly-increasing, and
-    // version-bound checks each entry once instead of walking `entries`
-    // twice (an `.every()` pass, then a separate `for` pass).
-    let previousEntry = -1
-    let firstToggle = -1
-
-    for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
-      const entry = entries[entryIndex]
-
-      if (!isSafeNonNegativeInteger(entry)) {
-        throw new SnapshotSetParseError(
-          'INVALID_HISTORY_ENTRY',
-          `Serialized history entry at index ${index} must be an array of non-negative safe integers`,
-        )
-      }
-
-      if (entryIndex > 0 && entry <= previousEntry) {
-        throw new SnapshotSetParseError(
-          'HISTORY_NOT_STRICTLY_INCREASING',
-          `Serialized history for value at index ${index} is not strictly increasing`,
-        )
-      }
-
-      if (entry > version) {
-        throw new SnapshotSetParseError(
-          'HISTORY_EXCEEDS_VERSION',
-          `Serialized history for value at index ${index} contains toggle version ${entry}, greater than the serialized version ${version}`,
-        )
-      }
-
-      if (entryIndex === 0) {
-        firstToggle = entry
-      }
-
-      previousEntry = entry
-    }
-
-    if (firstToggle <= previousFirstToggle) {
-      throw new SnapshotSetParseError(
-        'HISTORY_ORDER_VIOLATION',
-        `Serialized history for value at index ${index} starts at toggle version ${firstToggle}, which is not greater than the previous value's first toggle version ${previousFirstToggle}`,
-      )
-    }
-
-    previousFirstToggle = firstToggle
-  }
-
-  for (let index = 0; index < snapshots.length; index += 1) {
-    const id = snapshots[index]
-
-    if (id > version) {
-      throw new SnapshotSetParseError(
-        'SNAPSHOT_EXCEEDS_VERSION',
-        `Serialized snapshot at index ${index} has id ${id}, greater than the serialized version ${version}`,
-      )
-    }
-  }
-
-  const seen = new Set<unknown>()
-
-  for (let index = 0; index < candidate.values.length; index += 1) {
-    const element = candidate.values[index]
-
-    if (seen.has(element)) {
-      throw new SnapshotSetParseError(
-        'DUPLICATE_VALUE',
-        `Serialized snapshot set contains a duplicate value at index ${index}`,
-      )
-    }
-
-    seen.add(element)
-  }
-}
-
-function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
-  const registry = createValueRegistry<T>()
-
-  for (const value of serialized.values) {
-    registry.register(value)
-  }
-
-  const history = serialized.history.map((entries) => [...entries])
-  // Sorted once here, rather than on every later `serializeSnapshotSetJson()` call, so a
-  // hand-crafted out-of-order `snapshots` payload can't leave `mintedIds`
-  // insertion order (and therefore future `serializeSnapshotSetJson()` output) unsorted.
-  const mintedIds = new Set(serialized.snapshots.toSorted((a, b) => a - b))
-  // Recomputed from history parity rather than trusted from the payload, so a
-  // corrupted or malicious payload cannot assert a cardinality its own toggle
-  // history contradicts.
-  const size = history.reduce((count, entries) => count + (entries.length % 2), 0)
-
-  const state: InternalState<T> = {
-    registry,
-    history,
-    mintedIds,
-    version: serialized.version,
-    size,
-  }
-
-  return restoreSnapshotSet(state)
+  assertSnapshotSetState({
+    values: candidate.values,
+    history: candidate.history,
+    snapshots: candidate.snapshots,
+    version: candidate.version,
+  })
 }
 
 /**
@@ -299,12 +155,12 @@ function restore<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T> {
 export function deserializeSnapshotSetJson<T>(serialized: SerializedSnapshotSet<T>): SnapshotSet<T>
 export function deserializeSnapshotSetJson<T>(
   serialized: unknown,
-  options: DeserializeSnapshotSetOptions<T>,
+  options: DeserializeSnapshotSetJsonOptions<T>,
 ): SnapshotSet<T>
 export function deserializeSnapshotSetJson(serialized: unknown): SnapshotSet<unknown>
 export function deserializeSnapshotSetJson<T>(
   serialized: unknown,
-  options?: DeserializeSnapshotSetOptions<T>,
+  options?: DeserializeSnapshotSetJsonOptions<T>,
 ): SnapshotSet<T> | SnapshotSet<unknown> {
   validateSerialized(serialized)
 
@@ -317,8 +173,8 @@ export function deserializeSnapshotSetJson<T>(
         new SnapshotSetParseError('INVALID_VALUE', `Serialized value at index ${invalidIndex} failed validation`),
     )
 
-    return restore({ ...serialized, values })
+    return restoreSnapshotSetState({ ...serialized, values })
   }
 
-  return restore(serialized)
+  return restoreSnapshotSetState(serialized)
 }
