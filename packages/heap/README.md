@@ -172,48 +172,70 @@ parameter, not part of the `kind`.
 
 ## Save and restore
 
+The unsuffixed pairs are canonical binary: `serializeHeap`/`deserializeHeap` for heaps and
+`serializePriorityQueue`/`deserializePriorityQueue` for indexed queues. The `Json` pairs —
+`serializeHeapJson`/`deserializeHeapJson` and `serializePriorityQueueJson`/`deserializePriorityQueueJson` — retain the
+inspectable plain-object projections.
+
 ```ts
-import { deserializeHeap, maxBinaryHeap, numberOrder, serializeHeap } from '@knotkit/heap'
+import {
+  deserializeHeap,
+  deserializeHeapJson,
+  maxBinaryHeap,
+  numberOrder,
+  serializeHeap,
+  serializeHeapJson,
+} from '@knotkit/heap'
+import { uint32Codec } from '@knotkit/wire'
 
 const heap = maxBinaryHeap(numberOrder, [3, 1, 2])
-const payload = serializeHeap(heap)
-// { schemaVersion: 1, kind: 'binary-max', nodes: [3, 1, 2] } — the exact internal layout
-
-const restored = deserializeHeap(payload, numberOrder)
+const binary = serializeHeap(heap, uint32Codec)
+const restored = deserializeHeap(binary, numberOrder, { codec: uint32Codec })
 restored.kind // 'binary-max' — the direction lives in the payload, not the order
-```
 
-Serialization is **comparator-blind by contract**: functions do not serialize, so a payload carries `schemaVersion: 1`,
-the layout `kind`, `arity` for k-ary kinds, and the internal node or entry array in exact internal order. Restore
-re-supplies the **base order used at construction**. A max-kind payload restored with the plain order still extracts
-maximum-first. Round-trip fidelity holds when the re-supplied order is semantically equivalent to the original; a
-_different_ order that happens to satisfy the payload's heap invariant is accepted, and the restored structure then
-follows the order actually supplied. Comparator identity is the caller's responsibility in their envelope — this package
-cannot verify it.
-
-`deserializeHeap` and `deserializePriorityQueue` are separate functions, not overloads, because their comparators mean
-different things: an `Order<A>` over elements versus an `Order<K>` over keys. Both validate everything before adopting
-anything: object shape, the `kind` string (a priority-queue kind handed to `deserializeHeap` is `UNKNOWN_KIND`, and vice
-versa), arity safety, per-entry `[key, value]` pair shape, element/key/value guards when supplied, duplicate values, and
-the full heap invariant under the direction-adjusted supplied order. A corrupted payload cannot be silently
-reinterpreted — and the internal array is restored exactly, never reheapified, so a restored structure drains in the
-same sequence as the original.
-
-Data decoded from a runtime transport should start as `unknown`. A typed `SerializedHeap<A>` can be restored with its
-`Order<A>` directly; unknown data requires element guards before a narrower heap can be returned. The same rule applies
-to priority-queue keys and values:
-
-```ts
-const decoded: unknown = JSON.parse(stored)
-const restored = deserializeHeap(decoded, numberOrder, {
+const json = serializeHeapJson(heap)
+// { schemaVersion: 1, kind: 'binary-max', nodes: [3, 1, 2] } — the exact internal layout
+const restoredJson = deserializeHeapJson(JSON.parse(JSON.stringify(json)), numberOrder, {
   isElement: (value): value is number => typeof value === 'number',
 })
 ```
 
-The serialized value is an intermediate representation, not a wire format. It survives `JSON.stringify`/`JSON.parse`
-when the elements themselves do; be aware of JSON's own mangling — `NaN` becomes `null`, `-0` becomes `0`, object
-identity is lost (two distinct objects serialize identically), and `bigint` throws. Transport beyond that is the
-caller's decision.
+Choose the binary pair when the storage or transport accepts bytes and compact canonical output matters. Choose the
+`Json` pair when a human, JSON-only system, or schema-free inspection step must see the nodes or entries. Binary uses
+the shared [`@knotkit/wire` envelope](../wire#binary-envelope) and can include its optional CRC-32 integrity section
+through `{ integrity: true }`.
+
+Serialization is **comparator-blind by contract**: functions cannot serialize an `Order`, so every restore call must
+re-supply the base order used at construction. Both formats carry the layout `kind`, `arity` for k-ary kinds, and the
+internal node or entry run in exact order. A max-kind payload restored with the plain base order still extracts
+maximum-first. A different order is accepted when the stored run happens to satisfy it, and the restored structure then
+follows that supplied order. Comparator identity is therefore the caller's metadata responsibility. This risk is harder
+to audit in binary than in the JSON projection because the node run is not human-readable; persist an application-level
+comparator identifier beside binary artifacts whenever more than one order can reach the restore site.
+
+`deserializeHeap` and `deserializePriorityQueue` are separate functions, not overloads, because their comparators mean
+different things: an `Order<A>` over elements versus an `Order<K>` over keys. Their `Json` counterparts keep the same
+split. Every decoder validates the artifact, arity, family, values, duplicates where relevant, and the complete heap
+invariant under the direction-adjusted supplied order before restoring exact internal order; it never reheapifies.
+
+Binary heap nodes require one matching `ElementCodec<A>`; a priority queue requires matching key and value codecs. A
+caller-supplied codec must be injective under the structure's equality relation. If distinct elements, keys, or values
+encode to the same bytes, the round-trip contract does not hold. The shipped `@knotkit/wire` codecs satisfy that
+contract for their documented domains.
+
+JSON data decoded from a runtime transport should start as `unknown` and use guards before returning a narrower heap.
+The same rule applies to priority-queue keys and values:
+
+```ts
+const decoded: unknown = JSON.parse(stored)
+const restoredUnknown = deserializeHeapJson(decoded, numberOrder, {
+  isElement: (value): value is number => typeof value === 'number',
+})
+```
+
+The JSON projection survives `structuredClone` and `JSON.stringify` when the elements themselves do. JSON turns `NaN`
+into `null`, `-0` into `0`, loses object identity, and rejects `bigint`; choose binary with appropriate codecs when
+those transformations would violate the stored domain.
 
 ## Errors
 

@@ -24,6 +24,7 @@ than copied; until then, `docs/CHOOSING.md` is the source of truth and any disag
 | hash values identically across runtimes, without cryptographic guarantees     | [`@knotkit/hash`](https://github.com/jkomyno/knotkit/tree/main/packages/hash)                   | `xxh64`                              |
 | search a large combinatorial space when exact optimization is out of reach    | [`@knotkit/evolution`](https://github.com/jkomyno/knotkit/tree/main/packages/evolution)         | `evolution`                          |
 | branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](https://github.com/jkomyno/knotkit/tree/main/packages/errors)               | `KnotkitError`                       |
+| encode a bounded binary envelope inside a structure package                   | [`@knotkit/wire`](https://github.com/jkomyno/knotkit/tree/main/packages/wire)                   | `encodeEnvelope`                     |
 
 ### Not here
 
@@ -117,6 +118,20 @@ Reach for `evolution` only when the space is too large to enumerate and no exact
 index (`tournamentSelection`, `rankSelection`) and recombines with immutable permutation operators (`orderCrossover`,
 `swapMutation`, `inversionMutation`, `rotateLeftMutation`, `rotateRightMutation`) over randomness you inject. See
 [`problems/tsp`](https://github.com/jkomyno/knotkit/tree/main/problems/tsp) for a complete, benchmarked use.
+
+## Choosing a persistence format
+
+- If storage or transport accepts `Uint8Array` and compact canonical bytes matter, use the unsuffixed
+  `serialize*`/`deserialize*` pair.
+- If a human, JSON-only system, or schema-free inspection step must read or edit the projection, use
+  `serialize*Json`/`deserialize*Json`.
+- If binary stores generic values, supply the same injective `ElementCodec<T>` on both sides. A non-injective codec
+  voids the structure's round-trip contract.
+- If a heap or priority queue is restored, re-supply the original semantic order and persist an application-level
+  comparator identifier when more than one order can reach that restore site.
+
+Treat bytes and projections as untrusted. Each owning package validates its format and throws a package-scoped
+`ParseError`; passing one format to the other format's deserializer raises `WRONG_FORMAT`.
 
 ## Handling failures
 

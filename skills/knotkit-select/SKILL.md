@@ -47,8 +47,23 @@ call you can write for one you can write for all of them.
 - Reproducible pseudorandom numbers → `@knotkit/prng`.
 - Cross-runtime non-cryptographic hashing → `@knotkit/hash`.
 - Search a combinatorial space with no exact method → `@knotkit/evolution`.
+- Build a bounded binary envelope inside a structure package → `@knotkit/wire`.
 
 `references/routing.md` holds the full table, the per-package layout predicates, and the sketch family-by-domain matrix.
+
+## Choosing a persistence format
+
+- If storage or transport accepts `Uint8Array` and compact canonical bytes matter, use the unsuffixed
+  `serialize*`/`deserialize*` pair.
+- If a human, JSON-only system, or schema-free inspection step must read or edit the projection, use
+  `serialize*Json`/`deserialize*Json`.
+- If binary stores generic values, supply the same injective `ElementCodec<T>` on both sides. A non-injective codec
+  voids the structure's round-trip contract.
+- If a heap or priority queue is restored, re-supply the original semantic order and persist an application-level
+  comparator identifier when more than one order can reach that restore site.
+
+Treat bytes and projections as untrusted. Each owning package validates its format and throws a package-scoped
+`ParseError`; passing one format to the other format's deserializer raises `WRONG_FORMAT`.
 
 ## Rules that prevent the common mistakes
 

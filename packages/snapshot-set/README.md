@@ -114,58 +114,75 @@ obvious place to land.
 
 ## Save and restore
 
+The unsuffixed pair is canonical binary: `serializeSnapshotSet` returns a `Uint8Array`, and `deserializeSnapshotSet`
+validates and restores it. The `Json` pair — `serializeSnapshotSetJson` and `deserializeSnapshotSetJson` — produces and
+accepts the inspectable plain-object projection.
+
 ```ts
-import { deserializeSnapshotSet, serializeSnapshotSet, snapshotSet } from '@knotkit/snapshot-set'
+import {
+  deserializeSnapshotSet,
+  deserializeSnapshotSetJson,
+  serializeSnapshotSet,
+  serializeSnapshotSetJson,
+  snapshotSet,
+} from '@knotkit/snapshot-set'
+import { stringCodec } from '@knotkit/wire'
 
 const set = snapshotSet(['a', 'b'])
 const s1 = set.createSnapshot()
 set.delete('a')
 
-const serialized = serializeSnapshotSet(set)
-// { schemaVersion: 1, kind: 'version-chain', values: ['a', 'b'], history: [[1, 4], [2]], snapshots: [3], version: 4 }
-
-const restored = deserializeSnapshotSet(serialized)
+const binary = serializeSnapshotSet(set, stringCodec)
+const restored = deserializeSnapshotSet(binary, { codec: stringCodec })
 restored.hasAt(s1, 'a') // true — the id survives the round trip
+
+const json = serializeSnapshotSetJson(set)
+// { schemaVersion: 1, kind: 'version-chain', values: ['a', 'b'], history: [[1, 4], [2]], snapshots: [3], version: 4 }
+const restoredJson = deserializeSnapshotSetJson(JSON.parse(JSON.stringify(json)))
 ```
 
-A serialized value starts with `schemaVersion: 1` and captures every registered value (including currently absent ones,
-since a value's history alone determines its presence at any version), each value's toggle-version history, every minted
-snapshot id, and the current version counter. A round trip preserves `kind`, `size`, `values()` order, and every
-`hasAt`/`valuesAt` answer for every id minted before serialization — including ids the caller is still holding.
+Choose the binary pair when the storage or transport accepts bytes and compact canonical output matters. Choose the
+`Json` pair when a human, JSON-only system, or schema-free inspection step must read or edit the projection. Both
+capture every registered value, including currently absent ones, each value's toggle history, every minted snapshot id,
+and the current version counter.
 
-The serialized value is an intermediate representation, not a wire format. It survives `JSON.stringify` when the values
-themselves do; encoding it further is the caller's decision.
+Binary uses the shared [`@knotkit/wire` envelope](../wire#binary-envelope), delta-encodes sorted histories, right-sizes
+integer runs, and can include the optional CRC-32 integrity section through `{ integrity: true }`. It requires an
+`ElementCodec<T>` on serialize and the matching codec on restore. A caller-supplied codec must be injective under the
+set's equality relation: if distinct values encode to the same bytes, the round-trip contract does not hold. The shipped
+`@knotkit/wire` codecs satisfy that contract for their documented domains.
 
-The value type is preserved statically as `SerializedSnapshotSet<T>`. Data decoded from a runtime transport should start
-as `unknown`; without further evidence, `deserializeSnapshotSet` returns `SnapshotSet<unknown>`. Pass a value type guard
-to validate every value and recover a narrower type:
+The JSON projection starts with `schemaVersion: 1` and survives `structuredClone` and `JSON.stringify` when its values
+do. Data decoded from JSON should start as `unknown`; pass a value type guard to validate every value and recover a
+narrower type:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
-const restoredStrings = deserializeSnapshotSet(decoded, {
+const restoredStrings = deserializeSnapshotSetJson(decoded, {
   isValue: (value): value is string => typeof value === 'string',
 })
 // SnapshotSet<string>
 ```
 
-`deserializeSnapshotSet` rejects a malformed payload with a `SnapshotSetParseError` naming the specific cause: a missing
-or unsupported schema version, a non-object payload, an unknown `kind`, a `values`/`history` length mismatch, a history
-entry that is not strictly increasing, a history or snapshot entry above `version`, or a duplicate value.
+Both decoders reject malformed state with `SnapshotSetParseError`. Binary additionally validates envelope geometry,
+declared counts, integer widths, decode budgets, codec results, and integrity when present before materializing the set.
 
-| Function                                    | Description                                                   | Complexity |
-| ------------------------------------------- | ------------------------------------------------------------- | ---------- |
-| `serializeSnapshotSet(set)`                 | Captures the structure as a `SerializedSnapshotSet<T>`        | O(k + m)   |
-| `deserializeSnapshotSet(serialized)`        | Rebuilds typed input                                          | O(k + m)   |
-| `deserializeSnapshotSet(unknown, options?)` | Validates decoded input and optionally narrows the value type | O(k + m)   |
+| Function                                      | Description                                    | Complexity |
+| --------------------------------------------- | ---------------------------------------------- | ---------- |
+| `serializeSnapshotSet(set, codec, options?)`  | Writes canonical binary state bytes            | O(k + m)   |
+| `deserializeSnapshotSet(bytes, options)`      | Validates binary and restores a live set       | O(k + m)   |
+| `serializeSnapshotSetJson(set)`               | Produces the plain-object state projection     | O(k + m)   |
+| `deserializeSnapshotSetJson(value, options?)` | Validates a projection and restores a live set | O(k + m)   |
 
 `k` is the number of registered values and `m` is the total number of effective mutations recorded across their
-histories.
+histories. A round trip preserves `kind`, `size`, `values()` order, and every `hasAt`/`valuesAt` answer for every id
+minted before serialization, including ids the caller still holds.
 
 ## Errors
 
 `@knotkit/snapshot-set` throws two error classes, both from
 [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SnapshotSetInvalidInputError` for a caller misusing
-the live API and `SnapshotSetParseError` for `deserializeSnapshotSet` rejecting a malformed payload. Each carries
+the live API and `SnapshotSetParseError` for either deserializer rejecting malformed state. Each carries
 `packageName: '@knotkit/snapshot-set'`, a category `_tag`, and a `code` from its exact category union.
 `SnapshotSetErrorCode` combines both category unions.
 

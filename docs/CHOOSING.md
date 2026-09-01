@@ -26,6 +26,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | hash values identically across runtimes, without cryptographic guarantees     | [`@knotkit/hash`](../packages/hash)                   | `xxh64`                              |
 | search a large combinatorial space when exact optimization is out of reach    | [`@knotkit/evolution`](../packages/evolution)         | `evolution`                          |
 | branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](../packages/errors)               | `KnotkitError`                       |
+| encode a bounded binary envelope inside a structure package                   | [`@knotkit/wire`](../packages/wire)                   | `encodeEnvelope`                     |
 
 ### Not here
 
@@ -119,6 +120,20 @@ Reach for `evolution` only when the space is too large to enumerate and no exact
 index (`tournamentSelection`, `rankSelection`) and recombines with immutable permutation operators (`orderCrossover`,
 `swapMutation`, `inversionMutation`, `rotateLeftMutation`, `rotateRightMutation`) over randomness you inject. See
 [`problems/tsp`](../problems/tsp) for a complete, benchmarked use.
+
+## Choosing a persistence format
+
+- If storage or transport accepts `Uint8Array` and compact canonical bytes matter, use the unsuffixed
+  `serialize*`/`deserialize*` pair.
+- If a human, JSON-only system, or schema-free inspection step must read or edit the projection, use
+  `serialize*Json`/`deserialize*Json`.
+- If binary stores generic values, supply the same injective `ElementCodec<T>` on both sides. A non-injective codec
+  voids the structure's round-trip contract.
+- If a heap or priority queue is restored, re-supply the original semantic order and persist an application-level
+  comparator identifier when more than one order can reach that restore site.
+
+Treat bytes and projections as untrusted. Each owning package validates its format and throws a package-scoped
+`ParseError`; passing one format to the other format's deserializer raises `WRONG_FORMAT`.
 
 ## Handling failures
 

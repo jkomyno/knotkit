@@ -207,17 +207,25 @@ Guarantees worth stating plainly:
 
 ## Save and restore
 
-`serializeScalarSketch` emits canonical binary v1 as a `Uint8Array`. `serializeScalarSketchJson` emits the stable JSON
-v1 logical value — a parsed value, not JSON text — typed as `ScalarSketchJson`, the union of `SplitBlockBloomJson`,
-`HyperLogLogJson`, `CountMinJson`, and `MinHashJson`, each carrying a `ScalarSketchJsonHashIdentity`.
-`deserializeScalarSketch` and `deserializeScalarSketchJson` both take `unknown` and return a `ScalarSketch`, recovering
-exact integer state, compatibility identity, future update behavior, and eligible merge and reduction behavior.
+The unsuffixed pair is canonical binary: `serializeScalarSketch` emits a `Uint8Array`, and `deserializeScalarSketch`
+validates and restores it. The `Json` pair — `serializeScalarSketchJson` and `deserializeScalarSketchJson` — retains the
+inspectable logical projection. Both restore exact integer state, compatibility identity, future update behavior, and
+eligible merge and reduction behavior.
 
 ```ts
-import { deserializeScalarSketchJson, serializeScalarSketchJson, uint32HyperLogLog } from '@knotkit/scalar-sketch'
+import {
+  deserializeScalarSketch,
+  deserializeScalarSketchJson,
+  serializeScalarSketch,
+  serializeScalarSketchJson,
+  uint32HyperLogLog,
+} from '@knotkit/scalar-sketch'
 
 const sketch = uint32HyperLogLog({ precision: 12, seed: 7n })
 sketch.update(42)
+
+const binary = serializeScalarSketch(sketch, { integrity: true })
+const restoredBinary = deserializeScalarSketch(binary)
 
 const json = serializeScalarSketchJson(sketch)
 json.kind // 'hyperloglog'
@@ -229,41 +237,26 @@ if (restored.kind === 'hyperloglog') {
 }
 ```
 
-The binary format starts with `KKSK`, uses explicit little-endian integers, and records the wire version, producer
-version, family, scalar kind, hash identity, seed schedule, dimensions, and state:
+Choose binary when the storage or transport accepts bytes and compact canonical output matters. Choose JSON when a
+human, JSON-only system, or schema-free inspection step must read or edit the sketch identity and state. The JSON value
+is a parsed object, not JSON text, typed as `ScalarSketchJson`; it survives `structuredClone` and `JSON.stringify`.
 
-```text
-  0                 4 5 6 7 8 9 10             12                  18
-+-------------------+-+-+-+-+-+----------------+-------------------+
-| ASCII magic "KKSK" |v|k|s|h|q|Q| flags (u16)  | producer SemVer   |
-+-------------------+-+-+-+-+-+----------------+-------------------+
- 24                 28                32                            40
-+-------------------+-----------------+-----------------------------+
-| header bytes (48) | payload bytes   | unsigned XXH64 seed (u64)   |
-+-------------------+-----------------+-----------------------------+
- 40       44       48
-+---------+--------+
-| meta 1  | meta 2 |
-+---------+--------+
-
-v=wire version, k=sketch kind, s=scalar kind, h=hash kind,
-q=seed-schedule tag, Q=seed-schedule version
-```
-
-Producer and hash SemVer each use three little-endian `u16` values. Family metadata and payload then encode the
-family-specific dimensions and state. The JSON form uses canonical decimal strings for 64-bit values. Decoders reject
-unknown versions, malformed records, accessors, inherited fields, sparse arrays, invalid state, trailing bytes, and
-state above the 64 MiB limit before any package-owned state is allocated.
+Binary starts with the package magic `KKSC` and payload version 2 inside the shared
+[`@knotkit/wire` envelope](../wire#binary-envelope). Its package header records family, scalar kind, hash and schedule
+identity, producer provenance, and dimensions; one state section holds the family state. `{ integrity: true }` adds the
+optional CRC-32 section. JSON output remains logical version 1 and uses canonical decimal strings for 64-bit values.
+Both decoders reject unknown versions, malformed data, invalid state, and state above the 64 MiB cap before allocating
+package-owned mutable state.
 
 Compatibility includes the family and scalar discriminants, full hash identity and seed, the schedule identity where
 applicable, and effective family parameters. It does not rely on `instanceof`, so restored structures and compatible
 duplicate bundle copies remain interoperable.
 
-`SCALAR_SKETCH_WIRE_VERSION` is `1` and `SCALAR_SKETCH_PACKAGE_VERSION` is the producer version stamped into every
-envelope. Binary and JSON v1 currently restore only envelopes whose producer version is exactly `0.1.0`; later patch
-versions are rejected by default. Before a later package version is admitted, the release must add reviewed
-transition-matrix rows and immutable restore vectors for that producer version. This keeps persistence compatibility
-explicit instead of inferring it from semantic-version ranges.
+`SCALAR_SKETCH_WIRE_VERSION` is the current binary payload version, `2`. `SCALAR_SKETCH_PACKAGE_VERSION` is producer
+provenance, not an acceptance predicate: changing that SemVer alone does not invalidate an artifact. Acceptance is
+controlled by literal payload/hash/schedule rows in `SUPPORTED_VERSION_TRANSITIONS`. The released `KKSK` binary-v1
+artifacts remain immutable negative fixtures and are rejected by the new magic; logical JSON version 1 remains
+supported.
 
 ## Errors
 
@@ -286,29 +279,39 @@ try {
 }
 ```
 
-| Class                           | Code                           | Thrown when                                                              |
-| ------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
-| `ScalarSketchInvalidInputError` | `INVALID_PROBABILITY`          | A target rate, `epsilon`, or `confidence` outside `(0, 1)`               |
-| `ScalarSketchInvalidInputError` | `INVALID_DIMENSION`            | A non-object options value, a bad `expectedEntries`, or a depth over 32  |
-| `ScalarSketchInvalidInputError` | `INVALID_PRECISION`            | A HyperLogLog precision outside 4 through 18                             |
-| `ScalarSketchInvalidInputError` | `INVALID_SIGNATURE_SIZE`       | A MinHash size that is not a power of two in 16 through 4096             |
-| `ScalarSketchInvalidInputError` | `STATE_TOO_LARGE`              | A requested configuration exceeding the 64 MiB state cap                 |
-| `ScalarSketchInvalidInputError` | `FOREIGN_STRUCTURE`            | A merge, comparison, or serialization argument this package did not make |
-| `ScalarSketchInvalidInputError` | `WRONG_FAMILY`                 | The argument is a sketch, but of another family                          |
-| `ScalarSketchInvalidInputError` | `INCOMPATIBLE_SKETCH`          | Scalar kind, hash identity, seed schedule, or effective config differs   |
-| `ScalarSketchInvalidInputError` | `INVALID_REDUCTION`            | A `reduce` target the family cannot reconstruct                          |
-| `ScalarSketchInvalidInputError` | `INVALID_WEIGHT`               | A Count-Min weight outside the unsigned 32-bit integers                  |
-| `ScalarSketchInvalidInputError` | `CAPACITY_EXCEEDED`            | A Bloom update count or Count-Min total that would overflow              |
-| `ScalarSketchInvalidInputError` | `COUNTER_OVERFLOW`             | A Count-Min counter that would exceed 2^32 − 1                           |
-| `ScalarSketchParseError`        | `INVALID_SHAPE`                | Non-`Uint8Array` binary input, or a JSON record with the wrong own keys  |
-| `ScalarSketchParseError`        | `INVALID_ENVELOPE`             | Bad magic, truncation, nonzero reserved fields, or bad section lengths   |
-| `ScalarSketchParseError`        | `UNKNOWN_KIND`                 | The envelope names a family outside `SKETCH_KINDS`                       |
-| `ScalarSketchParseError`        | `UNKNOWN_SCALAR_KIND`          | The envelope names a domain outside `SCALAR_KINDS`                       |
-| `ScalarSketchParseError`        | `UNSUPPORTED_WIRE_VERSION`     | The wire version is not 1                                                |
-| `ScalarSketchParseError`        | `UNSUPPORTED_PRODUCER_VERSION` | The producer version has no reviewed transition row                      |
-| `ScalarSketchParseError`        | `UNSUPPORTED_SCHEDULE`         | The seed-schedule identity or version combination is not admitted        |
-| `ScalarSketchParseError`        | `INVALID_STATE`                | Non-canonical integers, bad dimensions, or a violated state invariant    |
-| `ScalarSketchParseError`        | `STATE_TOO_LARGE`              | Declared state above the 64 MiB decoded-state cap                        |
+| Class                           | Code                           | Thrown when                                                                |
+| ------------------------------- | ------------------------------ | -------------------------------------------------------------------------- |
+| `ScalarSketchInvalidInputError` | `INVALID_PROBABILITY`          | A target rate, `epsilon`, or `confidence` outside `(0, 1)`                 |
+| `ScalarSketchInvalidInputError` | `INVALID_DIMENSION`            | A non-object options value, a bad `expectedEntries`, or a depth over 32    |
+| `ScalarSketchInvalidInputError` | `INVALID_PRECISION`            | A HyperLogLog precision outside 4 through 18                               |
+| `ScalarSketchInvalidInputError` | `INVALID_SIGNATURE_SIZE`       | A MinHash size that is not a power of two in 16 through 4096               |
+| `ScalarSketchInvalidInputError` | `STATE_TOO_LARGE`              | A requested configuration exceeding the 64 MiB state cap                   |
+| `ScalarSketchInvalidInputError` | `FOREIGN_STRUCTURE`            | A merge, comparison, or serialization argument this package did not make   |
+| `ScalarSketchInvalidInputError` | `WRONG_FAMILY`                 | The argument is a sketch, but of another family                            |
+| `ScalarSketchInvalidInputError` | `INCOMPATIBLE_SKETCH`          | Scalar kind, hash identity, seed schedule, or effective config differs     |
+| `ScalarSketchInvalidInputError` | `INVALID_REDUCTION`            | A `reduce` target the family cannot reconstruct                            |
+| `ScalarSketchInvalidInputError` | `INVALID_WEIGHT`               | A Count-Min weight outside the unsigned 32-bit integers                    |
+| `ScalarSketchInvalidInputError` | `CAPACITY_EXCEEDED`            | A Bloom update count or Count-Min total that would overflow                |
+| `ScalarSketchInvalidInputError` | `COUNTER_OVERFLOW`             | A Count-Min counter that would exceed 2^32 − 1                             |
+| `ScalarSketchParseError`        | `INVALID_SHAPE`                | A value is neither the expected byte artifact nor JSON projection          |
+| `ScalarSketchParseError`        | `WRONG_FORMAT`                 | A binary artifact reaches the JSON decoder, or a projection reaches binary |
+| `ScalarSketchParseError`        | `INVALID_MAGIC`                | Binary bytes identify another package or the released binary-v1 format     |
+| `ScalarSketchParseError`        | `UNSUPPORTED_ENVELOPE_VERSION` | The shared envelope version is unknown                                     |
+| `ScalarSketchParseError`        | `UNSUPPORTED_PAYLOAD_VERSION`  | The scalar-sketch binary payload version is unknown                        |
+| `ScalarSketchParseError`        | `INVALID_SECTION_GEOMETRY`     | Binary section counts, ranges, or lengths do not reconcile                 |
+| `ScalarSketchParseError`        | `NONZERO_PADDING`              | A reserved or alignment byte is nonzero                                    |
+| `ScalarSketchParseError`        | `MISALIGNED_SECTION`           | A binary section does not start on an eight-byte boundary                  |
+| `ScalarSketchParseError`        | `TRUNCATED_PAYLOAD`            | Declared binary length differs from the supplied bytes                     |
+| `ScalarSketchParseError`        | `UNSTABLE_BUFFER`              | Binary input uses shared or resizable backing storage                      |
+| `ScalarSketchParseError`        | `INTEGRITY_MISMATCH`           | An artifact's optional CRC-32 does not match                               |
+| `ScalarSketchParseError`        | `INVALID_PACKAGE_HEADER`       | Binary family metadata or reserved header fields are invalid               |
+| `ScalarSketchParseError`        | `UNKNOWN_KIND`                 | The artifact names a family outside `SKETCH_KINDS`                         |
+| `ScalarSketchParseError`        | `UNKNOWN_SCALAR_KIND`          | The artifact names a domain outside `SCALAR_KINDS`                         |
+| `ScalarSketchParseError`        | `UNSUPPORTED_WIRE_VERSION`     | A logical payload version has no reviewed transition                       |
+| `ScalarSketchParseError`        | `UNSUPPORTED_PRODUCER_VERSION` | Producer provenance is not a string                                        |
+| `ScalarSketchParseError`        | `UNSUPPORTED_SCHEDULE`         | The payload, hash, and schedule combination is not admitted                |
+| `ScalarSketchParseError`        | `INVALID_STATE`                | Non-canonical integers, bad dimensions, or a violated state invariant      |
+| `ScalarSketchParseError`        | `STATE_TOO_LARGE`              | Declared state exceeds the 64 MiB decoded-state cap                        |
 
 Scalar values themselves are validated by `@knotkit/hash`, which owns the domain checks: `update`, `mightContain`, and
 `estimate` surface `HashInvalidInputError` for a value outside its declared domain, and `deserializeScalarSketch`

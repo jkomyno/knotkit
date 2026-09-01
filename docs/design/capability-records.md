@@ -69,9 +69,18 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   "injects": [{ "what": "ordering", "as": "Order<T>", "from": "@knotkit/heap" }],
 
   "serialization": {
-    "formats": ["json"], // json | binary
-    "functions": ["serializeHeap", "deserializeHeap"],
-    "wireVersion": null, // set only where the payload carries a producer version
+    "formats": ["binary", "json"],
+    "functions": [
+      "serializeHeap",
+      "deserializeHeap",
+      "serializePriorityQueue",
+      "deserializePriorityQueue",
+      "serializeHeapJson",
+      "deserializeHeapJson",
+      "serializePriorityQueueJson",
+      "deserializePriorityQueueJson",
+    ],
+    "wireVersion": 1, // current canonical binary payload version; null when no binary format exists
     "stability": "schema-versioned",
   },
 
@@ -104,6 +113,10 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   writes.
 - **`injects` is empty only for a package that is genuinely deterministic end to end.** An empty array is a claim, and
   the property suite is where it is defended.
+- **`serialization` lists every public format and pair.** `binary` precedes `json`; the canonical binary pair is
+  unsuffixed, and the inspectable projection carries the `Json` suffix. A package with multiple structure families, such
+  as heap and priority queue, lists each pair. `wireVersion` is the current package payload version inside the shared
+  envelope, not the envelope version or package SemVer.
 
 ## Relationship to other artifacts
 
