@@ -14,6 +14,7 @@ export {
   float64Codec,
   stringCodec,
   uint32Codec,
+  uint32VarintCodec,
   uint64Codec,
 } from './element-codec'
 export type { IntegerWidth } from './primitives'

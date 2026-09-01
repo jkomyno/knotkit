@@ -20,9 +20,12 @@ export type { IndexedDisjointSet } from './indexed-disjoint-set'
 export { indexedDisjointSet } from './indexed-disjoint-set'
 export type {
   DeserializedDisjointSet,
-  DeserializeDisjointSetOptions,
+  DeserializeDisjointSetJsonOptions,
   SerializedDisjointSet,
   SerializedGrowableDisjointSet,
   SerializedIndexedDisjointSet,
 } from './serialization'
 export { deserializeDisjointSetJson, serializeDisjointSetJson } from './serialization'
+export type { DeserializeDisjointSetOptions, SerializeDisjointSetOptions } from './serialization'
+export { DISJOINT_SET_MAX_DECODE_ELEMENTS, deserializeDisjointSet, serializeDisjointSet } from './serialization'
+export { DISJOINT_SET_PACKAGE_VERSION } from './version'

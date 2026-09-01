@@ -1,6 +1,5 @@
 import { assertElements, safeString } from '@knotkit/errors'
 import type {
-  DisjointSet,
   DisjointSetKind,
   GrowableDisjointSet,
   GrowableDisjointSetFactory,
@@ -10,8 +9,7 @@ import { isDisjointSetKind } from '../disjoint-set'
 import { DisjointSetParseError } from '../errors'
 import { type IndexedDisjointSet, indexedDisjointSet } from '../indexed-disjoint-set'
 import { GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
-
-const SERIALIZED_SCHEMA_VERSION = 1
+import { capturePartition, restorePartition, SERIALIZED_SCHEMA_VERSION } from './support'
 
 /**
  * A plain, inert description of a partition. It holds no behavior and no
@@ -52,38 +50,11 @@ export type SerializedDisjointSet<T> = SerializedGrowableDisjointSet<T> | Serial
 export type DeserializedDisjointSet<T> = GrowableDisjointSet<T> | IndexedDisjointSet
 
 /** Runtime decoding options for data whose element type is not yet known. */
-export interface DeserializeDisjointSetOptions<T> {
+export interface DeserializeDisjointSetJsonOptions<T> {
   /** Prove the type of every decoded element. */
   readonly isElement: (value: unknown) => value is T
   /** Optional implementation override. */
   readonly create?: GrowableDisjointSetFactory
-}
-
-function serializePartition<T, Kind extends DisjointSetKind>(
-  set: DisjointSet<T> & { readonly kind: Kind },
-): {
-  readonly schemaVersion: 1
-  readonly kind: Kind
-  readonly elements: readonly T[]
-  readonly labels: readonly number[]
-} {
-  const elements = [...set.elements()]
-  const labels: number[] = []
-  const labelByRepresentative = new Map<T, number>()
-
-  for (const element of elements) {
-    const representative = set.find(element)
-    let label = labelByRepresentative.get(representative)
-
-    if (label === undefined) {
-      label = labelByRepresentative.size
-      labelByRepresentative.set(representative, label)
-    }
-
-    labels.push(label)
-  }
-
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: set.kind, elements, labels }
 }
 
 /**
@@ -100,10 +71,12 @@ export function serializeDisjointSetJson<T>(
   set: GrowableDisjointSet<T> | IndexedDisjointSet,
 ): SerializedGrowableDisjointSet<T> | SerializedIndexedDisjointSet {
   if (set.kind === 'indexed') {
-    return serializePartition(set)
+    const { kind, elements, labels } = capturePartition(set)
+    return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, elements, labels }
   }
 
-  return serializePartition(set)
+  const { kind, elements, labels } = capturePartition(set)
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, elements, labels }
 }
 
 interface ValidatedSerializedDisjointSet {
@@ -114,6 +87,12 @@ interface ValidatedSerializedDisjointSet {
 }
 
 function validateSerialized(value: unknown): asserts value is ValidatedSerializedDisjointSet {
+  if (value instanceof Uint8Array) {
+    throw new DisjointSetParseError(
+      'WRONG_SERIALIZATION_FORMAT',
+      'deserializeDisjointSetJson accepts JSON projections; use deserializeDisjointSet for binary artifacts',
+    )
+  }
   if (typeof value !== 'object' || value === null) {
     throw new DisjointSetParseError('INVALID_SHAPE', 'A serialized disjoint set must be an object')
   }
@@ -176,29 +155,6 @@ function restore<T>(
   return restorePartition(GROWABLE_DISJOINT_SET_LAYOUTS[kind](elements), elements, labels)
 }
 
-function restorePartition<T, Set extends DisjointSet<T>>(
-  set: Set,
-  elements: readonly T[],
-  labels: readonly number[],
-): Set {
-  // Indices, not elements, so a `Map` miss is unambiguous even when `T` itself
-  // includes `undefined`.
-  const firstIndexOfLabel = new Map<number, number>()
-
-  for (let index = 0; index < elements.length; index += 1) {
-    const label = labels[index]
-    const firstIndex = firstIndexOfLabel.get(label)
-
-    if (firstIndex === undefined) {
-      firstIndexOfLabel.set(label, index)
-    } else {
-      set.unite(elements[firstIndex], elements[index])
-    }
-  }
-
-  return set
-}
-
 /**
  * Rebuild a disjoint set from a {@link SerializedDisjointSet}, restoring its
  * recorded implementation unless a factory override is supplied. O(n *
@@ -240,16 +196,16 @@ export function deserializeDisjointSetJson<T>(
 export function deserializeDisjointSetJson<T>(serialized: SerializedDisjointSet<T>): DeserializedDisjointSet<T>
 export function deserializeDisjointSetJson<T>(
   serialized: unknown,
-  options: DeserializeDisjointSetOptions<T> & { readonly create: GrowableDisjointSetFactory },
+  options: DeserializeDisjointSetJsonOptions<T> & { readonly create: GrowableDisjointSetFactory },
 ): GrowableDisjointSet<T>
 export function deserializeDisjointSetJson<T>(
   serialized: unknown,
-  options: DeserializeDisjointSetOptions<T>,
+  options: DeserializeDisjointSetJsonOptions<T>,
 ): DeserializedDisjointSet<T>
 export function deserializeDisjointSetJson(serialized: unknown): DeserializedDisjointSet<unknown>
 export function deserializeDisjointSetJson<T>(
   serialized: unknown,
-  createOrOptions?: GrowableDisjointSetFactory | DeserializeDisjointSetOptions<T>,
+  createOrOptions?: GrowableDisjointSetFactory | DeserializeDisjointSetJsonOptions<T>,
 ): GrowableDisjointSet<T> | IndexedDisjointSet | GrowableDisjointSet<unknown> {
   validateSerialized(serialized)
 

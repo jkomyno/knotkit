@@ -81,6 +81,43 @@ export const uint32Codec: ElementCodec<number> = {
   },
 }
 
+/** An injective unsigned LEB128 codec for unsigned 32-bit integers. */
+export const uint32VarintCodec: ElementCodec<number> = {
+  encode: (value) => {
+    if (!Number.isInteger(value) || value < 0 || value > 0xffff_ffff) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'uint32VarintCodec accepts unsigned 32-bit integers')
+    }
+    const bytes: number[] = []
+    let remaining = value
+    do {
+      const next = remaining % 0x80
+      remaining = Math.floor(remaining / 0x80)
+      bytes.push(remaining === 0 ? next : next | 0x80)
+    } while (remaining !== 0)
+    return Uint8Array.from(bytes)
+  },
+  decode: (bytes) => {
+    let value = 0
+    let multiplier = 1
+    for (let index = 0; index < Math.min(bytes.byteLength, 5); index += 1) {
+      const byte = bytes[index]
+      const payload = byte & 0x7f
+      if (index === 4 && payload > 0x0f) {
+        throw new WireInvalidInputError('INVALID_ARGUMENT', 'uint32VarintCodec input exceeds uint32 range')
+      }
+      value += payload * multiplier
+      if ((byte & 0x80) === 0) {
+        if (index > 0 && payload === 0) {
+          throw new WireInvalidInputError('INVALID_ARGUMENT', 'uint32VarintCodec input is not canonical')
+        }
+        return { value, bytesRead: index + 1 }
+      }
+      multiplier *= 0x80
+    }
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'uint32VarintCodec input is truncated')
+  },
+}
+
 /** An injective codec for unsigned 64-bit bigints. */
 export const uint64Codec: ElementCodec<bigint> = {
   encode: (value) => {
