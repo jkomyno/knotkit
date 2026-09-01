@@ -17,9 +17,9 @@ import {
 import { HeapParseError } from '../../errors'
 import type { Order } from '../../order'
 import { SERIALIZED_SCHEMA_VERSION, asRecord, assertSerializedHeapInvariant, requireArray, safeString } from './support'
-import type { DeserializeHeapOptions } from './support'
+import type { DeserializeHeapJsonOptions } from './support'
 
-export type { DeserializeHeapOptions } from './support'
+export type { DeserializeHeapJsonOptions } from './support'
 
 /**
  * A plain, inert snapshot of a binary heap. It holds no behavior and no
@@ -78,7 +78,7 @@ export function serializeBinaryHeap<A>(heap: BinaryHeap<A>): SerializedBinaryHea
 export function deserializeBinaryHeap<A>(
   payload: unknown,
   order: Order<A>,
-  options?: DeserializeHeapOptions<A>,
+  options?: DeserializeHeapJsonOptions<A>,
 ): BinaryHeap<A> {
   const { kind, nodes } = validateBinaryHeapPayload(payload)
 

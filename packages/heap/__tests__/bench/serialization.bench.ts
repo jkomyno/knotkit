@@ -1,5 +1,6 @@
 import { splitmix32 } from '@knotkit/prng'
-import { bench } from 'vitest'
+import { uint32Codec } from '@knotkit/wire'
+import { assert, bench } from 'vitest'
 import {
   BINARY_HEAP_LAYOUTS,
   BINARY_PRIORITY_QUEUE_LAYOUTS,
@@ -7,14 +8,19 @@ import {
   K_PRIORITY_QUEUE_LAYOUTS,
   type Heap,
   type PriorityQueue,
+  deserializeHeap,
   deserializeHeapJson,
+  deserializePriorityQueue,
   deserializePriorityQueueJson,
   numberOrder,
+  serializeHeap,
   serializeHeapJson,
+  serializePriorityQueue,
   serializePriorityQueueJson,
 } from 'src'
 
 const benchmarkSink = new Float64Array(1)
+const utf8 = new TextEncoder()
 const INPUT_COUNT = 4
 
 const SMALL_OPTIONS = {
@@ -29,6 +35,13 @@ const LARGE_OPTIONS = {
   time: 2_500,
   warmupIterations: 10,
   warmupTime: 250,
+} as const
+
+const SIZE_OPTIONS = {
+  iterations: 100,
+  time: 250,
+  warmupIterations: 10,
+  warmupTime: 50,
 } as const
 
 const isNumber = (value: unknown): value is number => typeof value === 'number'
@@ -79,6 +92,10 @@ for (const size of [1_000, 10_000]) {
       layout.create(randomValues(size, 0x4ea9_0000 + size + inputIndex)),
     )
     const jsonInputs = inputs.map((input) => JSON.stringify(serializeHeapJson(input)))
+    const binaryInputs = inputs.map((input) => serializeHeap(input, uint32Codec))
+    const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / utf8.encode(jsonInputs[index]).byteLength)
+    const maximumSizeRatio = Math.max(...sizeRatios)
+    assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
     bench(
@@ -101,6 +118,34 @@ for (const size of [1_000, 10_000]) {
       },
       options,
     )
+
+    bench(
+      `serialize binary (kind = ${layout.kind}, N = ${size})`,
+      () => {
+        const bytes = serializeHeap(inputs[inputIndex], uint32Codec)
+        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+        benchmarkSink[0] = bytes.byteLength
+      },
+      options,
+    )
+
+    bench(
+      `deserialize binary (kind = ${layout.kind}, N = ${size})`,
+      () => {
+        const restored = deserializeHeap(binaryInputs[inputIndex], numberOrder, { codec: uint32Codec })
+        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+        benchmarkSink[0] = restored.size
+      },
+      options,
+    )
+
+    bench(
+      `size binary / JSON (kind = ${layout.kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`,
+      () => {
+        benchmarkSink[0] = maximumSizeRatio
+      },
+      SIZE_OPTIONS,
+    )
   }
 
   for (const layout of priorityQueueLayouts) {
@@ -111,6 +156,10 @@ for (const size of [1_000, 10_000]) {
       return layout.create(entries)
     })
     const jsonInputs = inputs.map((input) => JSON.stringify(serializePriorityQueueJson(input)))
+    const binaryInputs = inputs.map((input) => serializePriorityQueue(input, uint32Codec, uint32Codec))
+    const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / utf8.encode(jsonInputs[index]).byteLength)
+    const maximumSizeRatio = Math.max(...sizeRatios)
+    assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
     bench(
@@ -135,6 +184,37 @@ for (const size of [1_000, 10_000]) {
         benchmarkSink[0] = restored.size
       },
       options,
+    )
+
+    bench(
+      `serialize binary (kind = ${layout.kind}, N = ${size})`,
+      () => {
+        const bytes = serializePriorityQueue(inputs[inputIndex], uint32Codec, uint32Codec)
+        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+        benchmarkSink[0] = bytes.byteLength
+      },
+      options,
+    )
+
+    bench(
+      `deserialize binary (kind = ${layout.kind}, N = ${size})`,
+      () => {
+        const restored = deserializePriorityQueue(binaryInputs[inputIndex], numberOrder, {
+          keyCodec: uint32Codec,
+          valueCodec: uint32Codec,
+        })
+        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+        benchmarkSink[0] = restored.size
+      },
+      options,
+    )
+
+    bench(
+      `size binary / JSON (kind = ${layout.kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`,
+      () => {
+        benchmarkSink[0] = maximumSizeRatio
+      },
+      SIZE_OPTIONS,
     )
   }
 }

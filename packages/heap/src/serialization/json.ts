@@ -29,7 +29,7 @@ import { HeapInvalidInputError, HeapParseError } from '../errors'
 import type { Heap } from '../k-heap'
 import type { Order } from '../order'
 import {
-  type DeserializeHeapOptions,
+  type DeserializeHeapJsonOptions,
   type SerializedBinaryHeap,
   deserializeBinaryHeap,
   serializeBinaryHeap,
@@ -37,10 +37,10 @@ import {
 import { type SerializedKHeap, deserializeKHeap, serializeKHeap } from './families/k-heap'
 import { asRecord, safeString } from './families/support'
 
-export type { DeserializeHeapOptions, SerializedBinaryHeap } from './families/binary-heap'
+export type { DeserializeHeapJsonOptions, SerializedBinaryHeap } from './families/binary-heap'
 export type { SerializedKHeap } from './families/k-heap'
 export type {
-  DeserializePriorityQueueOptions,
+  DeserializePriorityQueueJsonOptions,
   SerializedBinaryPriorityQueue,
   SerializedKPriorityQueue,
   SerializedPriorityQueue,
@@ -117,12 +117,16 @@ export function serializeHeapJson<A>(heap: Heap<A>): SerializedHeap<A> {
  * (`HEAP_INVARIANT_VIOLATION`, naming the offending index).
  */
 export function deserializeHeapJson<A>(payload: SerializedHeap<A>, order: Order<A>): Heap<A>
-export function deserializeHeapJson<A>(payload: unknown, order: Order<A>, options: DeserializeHeapOptions<A>): Heap<A>
+export function deserializeHeapJson<A>(
+  payload: unknown,
+  order: Order<A>,
+  options: DeserializeHeapJsonOptions<A>,
+): Heap<A>
 export function deserializeHeapJson(payload: unknown, order: Order<unknown>): Heap<unknown>
 export function deserializeHeapJson<A>(
   payload: unknown,
   order: Order<A>,
-  options?: DeserializeHeapOptions<A>,
+  options?: DeserializeHeapJsonOptions<A>,
 ): Heap<A> {
   // A cheap peek to route by family; each family module re-validates the
   // full shape on its own, so it stays independently correct and testable

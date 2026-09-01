@@ -21,6 +21,12 @@ export function requireObject(value: unknown, family: string): void {
 
 /** Reject a non-object payload, then hand back its fields for shape narrowing. */
 export function asRecord(value: unknown, family: string): Record<string, unknown> {
+  if (value instanceof Uint8Array) {
+    throw new HeapParseError(
+      'WRONG_FORMAT',
+      `The ${family} JSON deserializer accepts object projections; use the canonical binary deserializer for Uint8Array artifacts`,
+    )
+  }
   requireObject(value, family)
 
   const candidate = value as Record<string, unknown>
@@ -36,7 +42,7 @@ export function asRecord(value: unknown, family: string): Record<string, unknown
 }
 
 /** Runtime decoding options for heap payloads whose element type is not yet known. */
-export interface DeserializeHeapOptions<A> {
+export interface DeserializeHeapJsonOptions<A> {
   /** Prove the type of every decoded element. */
   readonly isElement: (value: unknown) => value is A
 }

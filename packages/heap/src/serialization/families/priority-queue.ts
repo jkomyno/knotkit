@@ -60,7 +60,7 @@ export interface SerializedKPriorityQueue<K, V> {
 export type SerializedPriorityQueue<K, V> = SerializedBinaryPriorityQueue<K, V> | SerializedKPriorityQueue<K, V>
 
 /** Runtime decoding options for priority-queue payloads whose key and value types are not yet known. */
-export interface DeserializePriorityQueueOptions<K, V> {
+export interface DeserializePriorityQueueJsonOptions<K, V> {
   /** Prove the type of every decoded key. */
   readonly isKey: (value: unknown) => value is K
   /** Prove the type of every decoded value. */
@@ -185,7 +185,7 @@ export function deserializePriorityQueueJson<K, V>(
 export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
-  options: DeserializePriorityQueueOptions<K, V>,
+  options: DeserializePriorityQueueJsonOptions<K, V>,
 ): PriorityQueue<K, V>
 export function deserializePriorityQueueJson(
   payload: unknown,
@@ -194,7 +194,7 @@ export function deserializePriorityQueueJson(
 export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
-  options?: DeserializePriorityQueueOptions<K, V>,
+  options?: DeserializePriorityQueueJsonOptions<K, V>,
 ): PriorityQueue<K, V> {
   const layout = validatePriorityQueuePayload(payload)
 

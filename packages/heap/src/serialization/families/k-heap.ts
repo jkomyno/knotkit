@@ -19,7 +19,7 @@ import {
   requireArray,
   safeString,
 } from './support'
-import type { DeserializeHeapOptions } from './support'
+import type { DeserializeHeapJsonOptions } from './support'
 
 /**
  * A plain, inert snapshot of a k-ary heap, adding the layout's `arity`.
@@ -85,7 +85,11 @@ export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
  * the heap invariant (`HEAP_INVARIANT_VIOLATION`, naming the offending
  * index).
  */
-export function deserializeKHeap<A>(payload: unknown, order: Order<A>, options?: DeserializeHeapOptions<A>): KHeap<A> {
+export function deserializeKHeap<A>(
+  payload: unknown,
+  order: Order<A>,
+  options?: DeserializeHeapJsonOptions<A>,
+): KHeap<A> {
   const { kind, arity, nodes } = validateKHeapPayload(payload)
 
   const elements = [...nodes] as A[]
