@@ -11,6 +11,8 @@ import {
   encodeElements,
   encodeEnvelope,
   encodeStringTable,
+  isElementCodec,
+  requireSection,
 } from '@knotkit/wire'
 import { TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
@@ -174,10 +176,20 @@ export function deserializeSegmentedTrie<V>(
     throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary integer widths are not canonical')
   }
 
-  const stringsSection = requireSection(envelope.sections, STRINGS_SECTION, 'strings')
+  const stringsSection = requireSection(
+    envelope.sections,
+    STRINGS_SECTION,
+    wireFailures,
+    'Segmented-trie binary must carry exactly one strings section',
+  )
   assertDecodeBudget(stringsSection.byteLength, TRIE_MAX_DECODE_STRING_TABLE_BYTES, wireFailures)
   const nodeRows = decodeNodeRows(
-    requireSection(envelope.sections, NODES_SECTION, 'nodes'),
+    requireSection(
+      envelope.sections,
+      NODES_SECTION,
+      wireFailures,
+      'Segmented-trie binary must carry exactly one nodes section',
+    ),
     header.nodeCount,
     header.entryCount,
     header.parentWidth,
@@ -195,7 +207,12 @@ export function deserializeSegmentedTrie<V>(
 
   const codec = requireDecodeCodec(options?.codec)
   const values = decodeElements(
-    requireSection(envelope.sections, VALUES_SECTION, 'values'),
+    requireSection(
+      envelope.sections,
+      VALUES_SECTION,
+      wireFailures,
+      'Segmented-trie binary must carry exactly one values section',
+    ),
     header.entryCount,
     codec,
     wireFailures,
@@ -207,6 +224,7 @@ export function deserializeSegmentedTrie<V>(
 
 interface CaptureNode<V> {
   readonly children: Map<string, CaptureNode<V>>
+  readonly segmentIndex: number
   hasValue: boolean
   value: V | undefined
 }
@@ -227,7 +245,12 @@ interface EncodedNodeTable<V> {
 }
 
 function buildNodeTable<V>(entries: readonly SegmentedTrieEntry<V>[]): EncodedNodeTable<V> {
-  const root: CaptureNode<V> = { children: new Map(), hasValue: false, value: undefined }
+  const root: CaptureNode<V> = {
+    children: new Map(),
+    segmentIndex: ROOT_SENTINEL,
+    hasValue: false,
+    value: undefined,
+  }
   const strings: string[] = []
   const stringIndices = new Map<string, number>()
   let keySegmentCount = 0
@@ -236,14 +259,16 @@ function buildNodeTable<V>(entries: readonly SegmentedTrieEntry<V>[]): EncodedNo
     let node = root
     keySegmentCount += entry.segments.length
     for (const segment of entry.segments) {
+      let segmentIndex = stringIndices.get(segment)
+      if (segmentIndex === undefined) {
+        segmentIndex = strings.length
+        stringIndices.set(segment, segmentIndex)
+        strings.push(segment)
+      }
       let child = node.children.get(segment)
       if (child === undefined) {
-        child = { children: new Map(), hasValue: false, value: undefined }
+        child = { children: new Map(), segmentIndex, hasValue: false, value: undefined }
         node.children.set(segment, child)
-      }
-      if (!stringIndices.has(segment)) {
-        stringIndices.set(segment, strings.length)
-        strings.push(segment)
       }
       node = child
     }
@@ -264,8 +289,8 @@ function buildNodeTable<V>(entries: readonly SegmentedTrieEntry<V>[]): EncodedNo
 
     const children = Array.from(current.node.children.entries())
     for (let childIndex = children.length - 1; childIndex >= 0; childIndex -= 1) {
-      const [segment, child] = children[childIndex]
-      pending.push({ node: child, parent: index, segment: stringIndices.get(segment) as number })
+      const child = children[childIndex][1]
+      pending.push({ node: child, parent: index, segment: child.segmentIndex })
     }
   }
   return {
@@ -459,18 +484,6 @@ function chooseTableWidth(maximum: number): TableWidth {
   return width
 }
 
-function requireSection(
-  sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[],
-  tag: number,
-  name: string,
-): Uint8Array {
-  const matching = sections.filter((section) => section.tag === tag)
-  if (matching.length !== 1) {
-    throw new TrieParseError('INVALID_SECTION_GEOMETRY', `Segmented-trie binary must carry exactly one ${name} section`)
-  }
-  return matching[0].bytes
-}
-
 function encodeInjectiveValues<V>(values: readonly V[], codec: ElementCodec<V>): Uint8Array {
   const valueByEncoding = new Map<string, V>()
   const checkedCodec: ElementCodec<V> = {
@@ -531,15 +544,6 @@ function kindFromTag(tag: number): SegmentedTrieKind | undefined {
   if (tag === 1) return 'uncompressed'
   if (tag === 2) return 'compressed'
   return undefined
-}
-
-function isElementCodec<V>(value: unknown): value is ElementCodec<V> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as Partial<ElementCodec<V>>).encode === 'function' &&
-    typeof (value as Partial<ElementCodec<V>>).decode === 'function'
-  )
 }
 
 function isJsonProjection(value: unknown): boolean {

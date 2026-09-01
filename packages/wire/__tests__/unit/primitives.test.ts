@@ -26,6 +26,7 @@ describe('writeIntegerRun', () => {
     const values = [1, 4, 255, 65_535]
     expect(readIntegerRun(writeIntegerRun(values, 2), 2, values.length, failureFactories)).toEqual(values)
     expect(decodeDeltas(encodeDeltas(values))).toEqual(values)
+    expect(decodeDeltas([99, ...encodeDeltas(values), 99], 1, values.length)).toEqual(values)
   })
 
   it('round-trips safe integers above uint32 without BigInt reads', () => {

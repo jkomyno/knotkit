@@ -11,7 +11,9 @@ import {
   encodeDeltas,
   encodeElements,
   encodeEnvelope,
+  isElementCodec,
   readIntegerRun,
+  requireSection,
   writeIntegerRun,
 } from '@knotkit/wire'
 import { SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
@@ -153,7 +155,12 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
 
   const codec = requireDecodeCodec(options?.codec)
   const lengths = readIntegerRun(
-    requireSection(envelope.sections, HISTORY_LENGTHS_SECTION, 'history-lengths'),
+    requireSection(
+      envelope.sections,
+      HISTORY_LENGTHS_SECTION,
+      wireFailures,
+      'Snapshot-set binary must carry exactly one history-lengths section',
+    ),
     header.lengthWidth,
     header.valueCount,
     wireFailures,
@@ -172,21 +179,36 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
   }
 
   const deltas = readIntegerRun(
-    requireSection(envelope.sections, HISTORY_DELTAS_SECTION, 'history-deltas'),
+    requireSection(
+      envelope.sections,
+      HISTORY_DELTAS_SECTION,
+      wireFailures,
+      'Snapshot-set binary must carry exactly one history-deltas section',
+    ),
     header.historyWidth,
     header.historyCount,
     wireFailures,
   )
   const history = materializeHistories(lengths, deltas)
   const snapshots = readIntegerRun(
-    requireSection(envelope.sections, SNAPSHOTS_SECTION, 'snapshots'),
+    requireSection(
+      envelope.sections,
+      SNAPSHOTS_SECTION,
+      wireFailures,
+      'Snapshot-set binary must carry exactly one snapshots section',
+    ),
     header.historyWidth,
     header.snapshotCount,
     wireFailures,
   )
   assertCanonicalSnapshots(snapshots)
   const values = decodeElements(
-    requireSection(envelope.sections, VALUES_SECTION, 'values'),
+    requireSection(
+      envelope.sections,
+      VALUES_SECTION,
+      wireFailures,
+      'Snapshot-set binary must carry exactly one values section',
+    ),
     header.valueCount,
     codec,
     wireFailures,
@@ -275,7 +297,7 @@ function materializeHistories(lengths: readonly number[], deltas: readonly numbe
   let offset = 0
   for (const length of lengths) {
     try {
-      history.push(decodeDeltas(deltas.slice(offset, offset + length)))
+      history.push(decodeDeltas(deltas, offset, length))
     } catch (error) {
       if (error instanceof WireInvalidInputError) {
         throw new SnapshotSetParseError('INVALID_HISTORY_ENTRY', error.message)
@@ -296,21 +318,6 @@ function assertCanonicalSnapshots(snapshots: readonly number[]): void {
       )
     }
   }
-}
-
-function requireSection(
-  sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[],
-  tag: number,
-  name: string,
-): Uint8Array {
-  const matching = sections.filter((section) => section.tag === tag)
-  if (matching.length !== 1) {
-    throw new SnapshotSetParseError(
-      'INVALID_SECTION_GEOMETRY',
-      `Snapshot-set binary must carry exactly one ${name} section`,
-    )
-  }
-  return matching[0].bytes
 }
 
 function assertSerializeCounts(valueCount: number, historyCount: number, snapshotCount: number): void {
@@ -387,15 +394,6 @@ function kindFromTag(tag: number): SnapshotSetKind | undefined {
 
 function isIntegerWidth(value: number): value is IntegerWidth {
   return value === 1 || value === 2 || value === 4 || value === 8
-}
-
-function isElementCodec<T>(value: unknown): value is ElementCodec<T> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as Partial<ElementCodec<T>>).encode === 'function' &&
-    typeof (value as Partial<ElementCodec<T>>).decode === 'function'
-  )
 }
 
 function isJsonProjection(value: unknown): boolean {

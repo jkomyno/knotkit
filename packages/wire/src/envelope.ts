@@ -173,9 +173,7 @@ export function decodeEnvelope<Error extends KnotkitError>(
     return invalid(factories, 'invalid-section-geometry', 'Binary envelope has an unaccounted payload gap')
   }
   if (integrityOffset !== -1) {
-    const checked = bytes.slice()
-    new DataView(checked.buffer).setUint32(integrityOffset, 0, true)
-    if (crc32(checked) !== integrityValue) {
+    if (crc32WithZeroedRange(bytes, integrityOffset, 4) !== integrityValue) {
       return invalid(factories, 'integrity-mismatch', 'Binary envelope integrity checksum does not match')
     }
   }
@@ -189,8 +187,14 @@ export function decodeEnvelope<Error extends KnotkitError>(
 
 /** Compute the standard reflected CRC-32 used by integrity sections. */
 export function crc32(bytes: Uint8Array): number {
+  return crc32WithZeroedRange(bytes, -1, 0)
+}
+
+function crc32WithZeroedRange(bytes: Uint8Array, zeroOffset: number, zeroLength: number): number {
   let crc = 0xffff_ffff
-  for (const byte of bytes) {
+  const zeroEnd = zeroOffset + zeroLength
+  for (let index = 0; index < bytes.length; index += 1) {
+    const byte = index >= zeroOffset && index < zeroEnd ? 0 : bytes[index]
     crc ^= byte
     for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb8_8320 & -(crc & 1))
   }

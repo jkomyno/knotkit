@@ -8,7 +8,9 @@ import {
   decodeEnvelope,
   encodeElements,
   encodeEnvelope,
+  isElementCodec,
   readIntegerRun,
+  requireSection,
   writeIntegerRun,
 } from '@knotkit/wire'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
@@ -87,8 +89,9 @@ export function serializeDisjointSet<T>(
     )
   }
 
-  const codec = isElementCodec<T>(codecOrOptions) ? codecOrOptions : undefined
-  const options = isElementCodec<T>(codecOrOptions) ? maybeOptions : codecOrOptions
+  const hasCodec = isElementCodec<T>(codecOrOptions)
+  const codec = hasCodec ? codecOrOptions : undefined
+  const options = hasCodec ? maybeOptions : codecOrOptions
   if (captured.kind !== 'indexed' && codec === undefined) {
     throw new DisjointSetInvalidInputError(
       'MISSING_ELEMENT_CODEC',
@@ -163,7 +166,12 @@ export function deserializeDisjointSet<T>(
   const header = decodeHeader(envelope.packageHeader)
   assertDecodeBudget(header.elementCount, DISJOINT_SET_MAX_DECODE_ELEMENTS, wireFailures)
 
-  const labelsSection = requireSection(envelope.sections, LABELS_SECTION, 'labels')
+  const labelsSection = requireSection(
+    envelope.sections,
+    LABELS_SECTION,
+    wireFailures,
+    'Disjoint-set binary must carry exactly one labels section',
+  )
   const expectedWidth = chooseIntegerWidth(Math.max(0, header.setCount - 1))
   if (header.width !== expectedWidth || header.setCount > header.elementCount) {
     throw new DisjointSetParseError('INVALID_PACKAGE_HEADER', 'Disjoint-set binary counts or label width are invalid')
@@ -185,7 +193,12 @@ export function deserializeDisjointSet<T>(
       'A growable disjoint-set artifact requires its element codec',
     )
   }
-  const elementSection = requireSection(envelope.sections, ELEMENTS_SECTION, 'elements')
+  const elementSection = requireSection(
+    envelope.sections,
+    ELEMENTS_SECTION,
+    wireFailures,
+    'Disjoint-set binary must carry exactly one elements section',
+  )
   const elements = decodeElements(elementSection, header.elementCount, codec, wireFailures, options?.isElement)
   validateUniqueElements(elements)
   const create = options?.create ?? GROWABLE_DISJOINT_SET_LAYOUTS[header.kind]
@@ -231,21 +244,6 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     elementCount: view.getUint32(4, true),
     setCount: view.getUint32(8, true),
   }
-}
-
-function requireSection(
-  sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[],
-  tag: number,
-  name: string,
-): Uint8Array {
-  const matching = sections.filter((section) => section.tag === tag)
-  if (matching.length !== 1) {
-    throw new DisjointSetParseError(
-      'INVALID_SECTION_GEOMETRY',
-      `Disjoint-set binary must carry exactly one ${name} section`,
-    )
-  }
-  return matching[0].bytes
 }
 
 function rejectSection(sections: readonly { readonly tag: number }[], tag: number, detail: string): void {
@@ -333,15 +331,6 @@ function kindFromTag(tag: number): DisjointSetKind | undefined {
 
 function isIntegerWidth(value: number): value is IntegerWidth {
   return value === 1 || value === 2 || value === 4
-}
-
-function isElementCodec<T>(value: unknown): value is ElementCodec<T> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as Partial<ElementCodec<T>>).encode === 'function' &&
-    typeof (value as Partial<ElementCodec<T>>).decode === 'function'
-  )
 }
 
 function isJsonProjection(value: unknown): boolean {

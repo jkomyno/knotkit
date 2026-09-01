@@ -75,12 +75,25 @@ export function encodeDeltas(values: readonly number[]): number[] {
   return deltas
 }
 
-/** Reconstruct prefix sums from a non-negative delta run. */
-export function decodeDeltas(deltas: readonly number[]): number[] {
-  const values = Array.from<number>({ length: deltas.length }).fill(0)
+/** Reconstruct prefix sums from all or one bounded range of a non-negative delta run. */
+export function decodeDeltas(
+  deltas: readonly number[],
+  offset: number = 0,
+  count: number = deltas.length - offset,
+): number[] {
+  if (
+    !Number.isSafeInteger(offset) ||
+    !Number.isSafeInteger(count) ||
+    offset < 0 ||
+    count < 0 ||
+    count > deltas.length - offset
+  ) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Delta range exceeds its input')
+  }
+  const values = Array.from<number>({ length: count }).fill(0)
   let value = 0
-  for (let index = 0; index < deltas.length; index += 1) {
-    const delta = deltas[index]
+  for (let index = 0; index < count; index += 1) {
+    const delta = deltas[offset + index]
     if (!Number.isSafeInteger(delta) || delta < 0 || value > Number.MAX_SAFE_INTEGER - delta) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'Delta run contains an invalid value')
     }

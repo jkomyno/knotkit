@@ -10,13 +10,26 @@ export interface ElementCodec<Value> {
   readonly decode: (bytes: Uint8Array) => { readonly value: Value; readonly bytesRead: number }
 }
 
+/** Whether a runtime value has the callable shape of an element codec. */
+export function isElementCodec<Value>(value: unknown): value is ElementCodec<Value> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Partial<ElementCodec<Value>>).encode === 'function' &&
+    typeof (value as Partial<ElementCodec<Value>>).decode === 'function'
+  )
+}
+
 /** Encode values as one contiguous codec run. */
 export function encodeElements<Value>(values: readonly Value[], codec: ElementCodec<Value>): Uint8Array {
   const encoded = values.map((value) => codec.encode(value))
-  if (encoded.some((bytes) => bytes.byteLength === 0)) {
-    throw new WireInvalidInputError('INVALID_ARGUMENT', 'Element codecs must emit at least one byte per value')
+  let byteLength = 0
+  for (const bytes of encoded) {
+    if (bytes.byteLength === 0) {
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'Element codecs must emit at least one byte per value')
+    }
+    byteLength += bytes.byteLength
   }
-  const byteLength = encoded.reduce((total, bytes) => total + bytes.byteLength, 0)
   const bytes = new Uint8Array(byteLength)
   let offset = 0
   for (const value of encoded) {

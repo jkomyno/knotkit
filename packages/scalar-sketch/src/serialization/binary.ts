@@ -1,4 +1,10 @@
-import { type WireFailureFactories, decodeEnvelope, encodeEnvelope, readUint32ViewOrCopy } from '@knotkit/wire'
+import {
+  type WireFailureFactories,
+  decodeEnvelope,
+  encodeEnvelope,
+  readUint32ViewOrCopy,
+  requireSection,
+} from '@knotkit/wire'
 import { ScalarSketchParseError } from '../errors'
 import type { ScalarKind, SketchKind } from '../internal/compatibility'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
@@ -110,7 +116,12 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
     )
   }
   const header = decodeHeader(envelope.packageHeader, envelope.payloadVersion)
-  const state = requireStateSection(envelope.sections)
+  const state = requireSection(
+    envelope.sections,
+    STATE_SECTION,
+    wireFailures,
+    'Scalar-sketch binary must carry exactly one state section',
+  )
 
   switch (header.kind) {
     case 'split-block-bloom-filter':
@@ -187,10 +198,7 @@ function encodeState(state: CapturedState): Uint8Array {
   }
 }
 
-interface Transition {
-  readonly hashIdentity: ReturnType<typeof validateTransition>['hashIdentity']
-  readonly seedSchedule: ReturnType<typeof validateTransition>['seedSchedule']
-}
+type Transition = ReturnType<typeof validateTransition>
 
 interface DecodedHeader {
   readonly kind: SketchKind
@@ -343,17 +351,6 @@ function restoreMinHash(
     signatureWords,
     observed,
   })
-}
-
-function requireStateSection(sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[]): Uint8Array {
-  const matching = sections.filter((section) => section.tag === STATE_SECTION)
-  if (matching.length !== 1) {
-    throw new ScalarSketchParseError(
-      'INVALID_SECTION_GEOMETRY',
-      'Scalar-sketch binary must carry exactly one state section',
-    )
-  }
-  return matching[0].bytes
 }
 
 function assertStateLength(state: Uint8Array, expected: number): void {

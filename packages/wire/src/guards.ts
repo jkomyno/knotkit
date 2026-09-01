@@ -1,5 +1,6 @@
 import type { KnotkitError } from '@knotkit/errors'
 
+import type { WireSection } from './envelope'
 import type { WireFailureReason } from './failure-reasons'
 
 /** A package-owned mapping from wire validation reasons to parse errors. */
@@ -36,4 +37,21 @@ export function assertDecodeBudget<Error extends KnotkitError>(
   if (!Number.isSafeInteger(count) || count < 0 || count > maximum) {
     failWire(factories, 'decode-budget-exceeded', `Decoded count ${count} exceeds the budget ${maximum}`)
   }
+}
+
+/** Return the only section carrying `tag`, or fail with package-owned geometry. */
+export function requireSection<Error extends KnotkitError>(
+  sections: readonly WireSection[],
+  tag: number,
+  factories: WireFailureFactories<Error>,
+  detail: string,
+): Uint8Array {
+  let match: Uint8Array | undefined
+  for (const section of sections) {
+    if (section.tag !== tag) continue
+    if (match !== undefined) failWire(factories, 'invalid-section-geometry', detail)
+    match = section.bytes
+  }
+  if (match === undefined) failWire(factories, 'invalid-section-geometry', detail)
+  return match
 }

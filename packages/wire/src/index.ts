@@ -5,13 +5,14 @@ export { WIRE_FAILURE_REASONS } from './failure-reasons'
 export type { WireEnvelope, WireEnvelopeInput, WireSection } from './envelope'
 export { crc32, decodeEnvelope, encodeEnvelope } from './envelope'
 export type { WireFailureFactories } from './guards'
-export { assertDecodeBudget, assertStableBuffer, failWire } from './guards'
+export { assertDecodeBudget, assertStableBuffer, failWire, requireSection } from './guards'
 export type { ElementCodec } from './element-codec'
 export {
   bytesCodec,
   decodeElements,
   encodeElements,
   float64Codec,
+  isElementCodec,
   stringCodec,
   uint32Codec,
   uint64Codec,

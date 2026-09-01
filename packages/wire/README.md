@@ -37,13 +37,15 @@ error.
 | Export                                                    | Purpose                                                                  |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `encodeEnvelope`, `decodeEnvelope`                        | Write and validate the common envelope                                   |
-| `ElementCodec<T>`, `encodeElements`, `decodeElements`     | Encode and stage generic element runs                                    |
+| `ElementCodec<T>`, `isElementCodec`                       | Describe and recognize a generic element codec                           |
+| `encodeElements`, `decodeElements`                        | Encode and stage generic element runs                                    |
 | `stringCodec`, `bytesCodec`, `uint32Codec`, `uint64Codec` | Injective codecs for common exact domains                                |
 | `float64Codec`                                            | Canonical IEEE-754 codec (`-0` canonicalizes to `0`; NaNs may normalize) |
 | `chooseIntegerWidth`, `writeIntegerRun`, `readIntegerRun` | Right-size unsigned fixed-width runs                                     |
 | `encodeDeltas`, `decodeDeltas`                            | Transform sorted unsigned runs to and from deltas                        |
 | `encodeStringTable`, `decodeStringTable`                  | Encode strict UTF-8 strings once per artifact                            |
 | `assertStableBuffer`, `assertDecodeBudget`                | Reject mutable-length buffers and counts above a package budget          |
+| `requireSection`                                          | Return one required tag or map missing/duplicate tags to package failure |
 | `readUint32ViewOrCopy`                                    | View aligned unsigned state, or copy it when alignment requires          |
 | `crc32`                                                   | Compute the checksum used by the optional integrity section              |
 

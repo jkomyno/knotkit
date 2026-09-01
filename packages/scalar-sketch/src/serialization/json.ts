@@ -195,10 +195,7 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
   }
 }
 
-interface Transition {
-  readonly hashIdentity: ReturnType<typeof validateTransition>['hashIdentity']
-  readonly seedSchedule: ReturnType<typeof validateTransition>['seedSchedule']
-}
+type Transition = ReturnType<typeof validateTransition>
 
 function restoreBloom(
   configValue: unknown,

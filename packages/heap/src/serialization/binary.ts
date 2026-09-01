@@ -6,6 +6,8 @@ import {
   decodeEnvelope,
   encodeElements,
   encodeEnvelope,
+  isElementCodec,
+  requireSection,
 } from '@knotkit/wire'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
 import { HeapInvalidInputError, HeapParseError } from '../errors'
@@ -114,7 +116,12 @@ export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: De
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A priority-queue artifact cannot be decoded as a heap')
   }
   const codec = requireDecodeCodec(options?.codec, 'heap nodes')
-  const nodesSection = requireSection(artifact.sections, NODES_SECTION, 'nodes')
+  const nodesSection = requireSection(
+    artifact.sections,
+    NODES_SECTION,
+    wireFailures,
+    'Heap binary must carry exactly one nodes section',
+  )
   rejectSection(artifact.sections, KEYS_SECTION, 'A heap artifact cannot carry a key section')
   rejectSection(artifact.sections, VALUES_SECTION, 'A heap artifact cannot carry a value section')
   const nodes = decodeElements(nodesSection, artifact.header.count, codec, wireFailures, options?.isElement)
@@ -187,14 +194,19 @@ export function deserializePriorityQueue<K, V>(
   const valueCodec = requireDecodeCodec(options?.valueCodec, 'priority-queue values')
   rejectSection(artifact.sections, NODES_SECTION, 'A priority-queue artifact cannot carry a node section')
   const keys = decodeElements(
-    requireSection(artifact.sections, KEYS_SECTION, 'keys'),
+    requireSection(artifact.sections, KEYS_SECTION, wireFailures, 'Heap binary must carry exactly one keys section'),
     artifact.header.count,
     keyCodec,
     wireFailures,
     options?.isKey,
   )
   const values = decodeElements(
-    requireSection(artifact.sections, VALUES_SECTION, 'values'),
+    requireSection(
+      artifact.sections,
+      VALUES_SECTION,
+      wireFailures,
+      'Heap binary must carry exactly one values section',
+    ),
     artifact.header.count,
     valueCodec,
     wireFailures,
@@ -293,18 +305,6 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   return { kind, count: view.getUint32(4, true), arity }
 }
 
-function requireSection(
-  sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[],
-  tag: number,
-  name: string,
-): Uint8Array {
-  const matching = sections.filter((section) => section.tag === tag)
-  if (matching.length !== 1) {
-    throw new HeapParseError('INVALID_SECTION_GEOMETRY', `Heap binary must carry exactly one ${name} section`)
-  }
-  return matching[0].bytes
-}
-
 function rejectSection(sections: readonly { readonly tag: number }[], tag: number, detail: string): void {
   if (sections.some((section) => section.tag === tag)) {
     throw new HeapParseError('INVALID_SECTION_GEOMETRY', detail)
@@ -383,15 +383,6 @@ function byteKey(bytes: Uint8Array): string {
 
 function sameValueZero(left: unknown, right: unknown): boolean {
   return left === right || (left !== left && right !== right)
-}
-
-function isElementCodec<A>(value: unknown): value is ElementCodec<A> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as Partial<ElementCodec<A>>).encode === 'function' &&
-    typeof (value as Partial<ElementCodec<A>>).decode === 'function'
-  )
 }
 
 function isHeapKind(kind: HeapArtifactKind): kind is BinaryHeapKind | KHeapKind {
