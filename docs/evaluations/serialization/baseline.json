@@ -1,0 +1,3151 @@
+{
+  "schemaVersion": 1,
+  "description": "Pre-optimization caller-visible JSON serialization baseline. Later implementation units must not rewrite this artifact.",
+  "recordedAt": "2026-09-01",
+  "sourceCommit": "3a2363e8b276d241b44269be0cf0b8192f215ef2",
+  "vitestVersion": "4.1.10",
+  "maximumObservedRmePercent": 1.513058,
+  "maximumRetainedReproductionDeltaPercent": 5.733364,
+  "methodology": {
+    "operations": [
+      "serialize: package projection followed by JSON.stringify",
+      "deserialize: JSON.parse followed by package rehydration"
+    ],
+    "inputCountPerCase": 4,
+    "inputSource": "Seeded @knotkit/prng splitmix32 streams built outside timed bodies",
+    "packageIsolation": "Each package and engine ran in a separate process",
+    "reproduction": "Two retained whole-package runs per engine; additional calibration processes were used when process-level drift exceeded 5%",
+    "retainedPairSelection": "For calibrated engines, select the whole-run pair with the lowest maximum case delta; never select runs per case",
+    "acceptance": "Every retained case has relative margin of error below 2%",
+    "calibrationRuns": {
+      "@knotkit/disjoint-set/javascriptcore": [1, 2, 3, 4],
+      "@knotkit/scalar-sketch/javascriptcore": [1, 2, 3],
+      "@knotkit/scalar-sketch/v8": [1, 2, 3]
+    }
+  },
+  "engines": {
+    "javascriptcore": {
+      "runtime": "Bun",
+      "runtimeVersion": "1.4.0",
+      "runtimeRevision": "34cbb9a40b4bd1bd767d134a7065e66c2432a676",
+      "engine": "JavaScriptCore",
+      "engineRevision": "0f966e81b78c84bb23213e391bc679c4ef83e56b",
+      "command": "bun --bun ../../node_modules/vitest/vitest.mjs bench --run --project bench __tests__/bench/serialization.bench.ts"
+    },
+    "v8": {
+      "runtime": "Node.js",
+      "runtimeVersion": "24.20.0",
+      "engine": "V8",
+      "engineVersion": "13.6.233.17-node.53",
+      "command": "node ../../node_modules/vitest/vitest.mjs bench --run --project bench __tests__/bench/serialization.bench.ts"
+    }
+  },
+  "packages": {
+    "@knotkit/disjoint-set": [
+      {
+        "name": "serialize JSON (kind = indexed, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.028674,
+          "operationsPerSecond": 34874.912365,
+          "maxRmePercent": 0.653128,
+          "reproductionDeltaPercent": 4.948132,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.029383,
+              "rmePercent": 0.653128,
+              "samples": 51050
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.027964,
+              "rmePercent": 0.600703,
+              "samples": 53640
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.04274,
+          "operationsPerSecond": 23397.085483,
+          "maxRmePercent": 0.115809,
+          "reproductionDeltaPercent": 0.048447,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.04273,
+              "rmePercent": 0.10933,
+              "samples": 35105
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.042751,
+              "rmePercent": 0.115809,
+              "samples": 35088
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = indexed, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.025455,
+          "operationsPerSecond": 39285.075485,
+          "maxRmePercent": 0.522672,
+          "reproductionDeltaPercent": 2.345946,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.025754,
+              "rmePercent": 0.522672,
+              "samples": 58245
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.025156,
+              "rmePercent": 0.514927,
+              "samples": 59628
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.025392,
+          "operationsPerSecond": 39382.932085,
+          "maxRmePercent": 0.565275,
+          "reproductionDeltaPercent": 2.143684,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.02512,
+              "rmePercent": 0.565275,
+              "samples": 59715
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.025664,
+              "rmePercent": 0.53779,
+              "samples": 58448
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = object, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.030164,
+          "operationsPerSecond": 33152.212457,
+          "maxRmePercent": 0.536577,
+          "reproductionDeltaPercent": 4.264371,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.030807,
+              "rmePercent": 0.536577,
+              "samples": 48691
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.029521,
+              "rmePercent": 0.489411,
+              "samples": 50812
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.066071,
+          "operationsPerSecond": 15135.186229,
+          "maxRmePercent": 0.415026,
+          "reproductionDeltaPercent": 2.131767,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.066775,
+              "rmePercent": 0.415026,
+              "samples": 22464
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.065367,
+              "rmePercent": 0.146755,
+              "samples": 22948
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = object, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.043699,
+          "operationsPerSecond": 22884.015352,
+          "maxRmePercent": 0.696978,
+          "reproductionDeltaPercent": 1.547921,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.044037,
+              "rmePercent": 0.696978,
+              "samples": 34063
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.04336,
+              "rmePercent": 0.661174,
+              "samples": 34594
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.075719,
+          "operationsPerSecond": 13206.785739,
+          "maxRmePercent": 1.307196,
+          "reproductionDeltaPercent": 1.845934,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.07502,
+              "rmePercent": 1.307196,
+              "samples": 19995
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.076418,
+              "rmePercent": 1.293928,
+              "samples": 19630
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = struct-of-arrays, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.030158,
+          "operationsPerSecond": 33159.023516,
+          "maxRmePercent": 0.530918,
+          "reproductionDeltaPercent": 2.379109,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.030516,
+              "rmePercent": 0.530918,
+              "samples": 49154
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.029799,
+              "rmePercent": 0.52223,
+              "samples": 50338
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.063129,
+          "operationsPerSecond": 15840.548146,
+          "maxRmePercent": 0.168282,
+          "reproductionDeltaPercent": 1.410618,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.062684,
+              "rmePercent": 0.168282,
+              "samples": 23931
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.063574,
+              "rmePercent": 0.142766,
+              "samples": 23595
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = struct-of-arrays, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.042977,
+          "operationsPerSecond": 23268.336,
+          "maxRmePercent": 0.637282,
+          "reproductionDeltaPercent": 1.976778,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.043402,
+              "rmePercent": 0.637282,
+              "samples": 34561
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.042552,
+              "rmePercent": 0.590113,
+              "samples": 35251
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.077413,
+          "operationsPerSecond": 12917.682488,
+          "maxRmePercent": 1.111888,
+          "reproductionDeltaPercent": 2.116635,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.076594,
+              "rmePercent": 1.101303,
+              "samples": 19584
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.078233,
+              "rmePercent": 1.111888,
+              "samples": 19174
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = indexed, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.356852,
+          "operationsPerSecond": 2802.283503,
+          "maxRmePercent": 0.407681,
+          "reproductionDeltaPercent": 3.647279,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.36336,
+              "rmePercent": 0.407681,
+              "samples": 6881
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.350344,
+              "rmePercent": 0.37818,
+              "samples": 7136
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.55427,
+          "operationsPerSecond": 1804.176167,
+          "maxRmePercent": 0.109812,
+          "reproductionDeltaPercent": 0.128486,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.553914,
+              "rmePercent": 0.109746,
+              "samples": 4514
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.554626,
+              "rmePercent": 0.109812,
+              "samples": 4508
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = indexed, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.301321,
+          "operationsPerSecond": 3318.71574,
+          "maxRmePercent": 0.372996,
+          "reproductionDeltaPercent": 0.832813,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.302576,
+              "rmePercent": 0.372996,
+              "samples": 8263
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.300067,
+              "rmePercent": 0.35196,
+              "samples": 8332
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.377877,
+          "operationsPerSecond": 2646.36104,
+          "maxRmePercent": 0.224306,
+          "reproductionDeltaPercent": 3.59957,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.371076,
+              "rmePercent": 0.201407,
+              "samples": 6738
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.384678,
+              "rmePercent": 0.224306,
+              "samples": 6499
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = object, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.422415,
+          "operationsPerSecond": 2367.338118,
+          "maxRmePercent": 0.419885,
+          "reproductionDeltaPercent": 4.101005,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.431077,
+              "rmePercent": 0.419885,
+              "samples": 5800
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.413754,
+              "rmePercent": 0.375613,
+              "samples": 6043
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.898746,
+          "operationsPerSecond": 1112.661268,
+          "maxRmePercent": 0.146938,
+          "reproductionDeltaPercent": 2.296425,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.888427,
+              "rmePercent": 0.135462,
+              "samples": 2814
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.909066,
+              "rmePercent": 0.146938,
+              "samples": 2751
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = object, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.570648,
+          "operationsPerSecond": 1752.39497,
+          "maxRmePercent": 0.609004,
+          "reproductionDeltaPercent": 1.786318,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.575744,
+              "rmePercent": 0.609004,
+              "samples": 4343
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.565551,
+              "rmePercent": 0.569603,
+              "samples": 4421
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.183461,
+          "operationsPerSecond": 844.979396,
+          "maxRmePercent": 1.472369,
+          "reproductionDeltaPercent": 0.464398,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.180713,
+              "rmePercent": 1.472369,
+              "samples": 2118
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.186209,
+              "rmePercent": 1.469454,
+              "samples": 2108
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = struct-of-arrays, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.420943,
+          "operationsPerSecond": 2375.616368,
+          "maxRmePercent": 0.411115,
+          "reproductionDeltaPercent": 3.524966,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.428362,
+              "rmePercent": 0.411115,
+              "samples": 5837
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.413524,
+              "rmePercent": 0.36751,
+              "samples": 6046
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.838755,
+          "operationsPerSecond": 1192.242641,
+          "maxRmePercent": 0.114351,
+          "reproductionDeltaPercent": 1.510337,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.832421,
+              "rmePercent": 0.114351,
+              "samples": 3004
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.845089,
+              "rmePercent": 0.110943,
+              "samples": 2959
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = struct-of-arrays, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.543644,
+          "operationsPerSecond": 1839.438585,
+          "maxRmePercent": 0.518385,
+          "reproductionDeltaPercent": 0.766967,
+          "runs": [
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.545729,
+              "rmePercent": 0.518385,
+              "samples": 4582
+            },
+            {
+              "runNumber": 4,
+              "meanMilliseconds": 0.541559,
+              "rmePercent": 0.472631,
+              "samples": 4617
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.131009,
+          "operationsPerSecond": 884.166219,
+          "maxRmePercent": 1.083842,
+          "reproductionDeltaPercent": 1.108757,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.124739,
+              "rmePercent": 1.083842,
+              "samples": 2223
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.137279,
+              "rmePercent": 1.046667,
+              "samples": 2199
+            }
+          ]
+        }
+      }
+    ],
+    "@knotkit/heap": [
+      {
+        "name": "serialize JSON (kind = binary-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.018059,
+          "operationsPerSecond": 55374.941064,
+          "maxRmePercent": 0.287575,
+          "reproductionDeltaPercent": 0.144681,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.018072,
+              "rmePercent": 0.278694,
+              "samples": 83003
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.018046,
+              "rmePercent": 0.287575,
+              "samples": 83123
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.023903,
+          "operationsPerSecond": 41834.990655,
+          "maxRmePercent": 0.095693,
+          "reproductionDeltaPercent": 0.52884,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.023967,
+              "rmePercent": 0.095693,
+              "samples": 62588
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.02384,
+              "rmePercent": 0.085801,
+              "samples": 62919
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.021162,
+          "operationsPerSecond": 47253.744699,
+          "maxRmePercent": 0.313383,
+          "reproductionDeltaPercent": 0.171649,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.021144,
+              "rmePercent": 0.302949,
+              "samples": 70942
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.021181,
+              "rmePercent": 0.313383,
+              "samples": 70821
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.020681,
+          "operationsPerSecond": 48352.973837,
+          "maxRmePercent": 1.170821,
+          "reproductionDeltaPercent": 0.312519,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.020649,
+              "rmePercent": 1.119204,
+              "samples": 72643
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.020714,
+              "rmePercent": 1.170821,
+              "samples": 72417
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = binary-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.017547,
+          "operationsPerSecond": 56988.247664,
+          "maxRmePercent": 0.260751,
+          "reproductionDeltaPercent": 0.953288,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.017631,
+              "rmePercent": 0.25285,
+              "samples": 85077
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.017464,
+              "rmePercent": 0.260751,
+              "samples": 85892
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.025427,
+          "operationsPerSecond": 39328.716069,
+          "maxRmePercent": 0.756305,
+          "reproductionDeltaPercent": 0.788921,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.025527,
+              "rmePercent": 0.756305,
+              "samples": 58762
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.025326,
+              "rmePercent": 0.753224,
+              "samples": 59227
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.021406,
+          "operationsPerSecond": 46716.456116,
+          "maxRmePercent": 0.31251,
+          "reproductionDeltaPercent": 0.827904,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.021317,
+              "rmePercent": 0.293605,
+              "samples": 70366
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.021494,
+              "rmePercent": 0.31251,
+              "samples": 69786
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.021091,
+          "operationsPerSecond": 47413.94772,
+          "maxRmePercent": 1.246713,
+          "reproductionDeltaPercent": 1.123314,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.021209,
+              "rmePercent": 1.246713,
+              "samples": 70724
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.020972,
+              "rmePercent": 1.181576,
+              "samples": 71523
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.017988,
+          "operationsPerSecond": 55592.88939,
+          "maxRmePercent": 0.261881,
+          "reproductionDeltaPercent": 1.086436,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.018086,
+              "rmePercent": 0.248017,
+              "samples": 82939
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.01789,
+              "rmePercent": 0.261881,
+              "samples": 83845
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.024967,
+          "operationsPerSecond": 40053.193431,
+          "maxRmePercent": 0.102851,
+          "reproductionDeltaPercent": 0.788175,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.025065,
+              "rmePercent": 0.102851,
+              "samples": 59844
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.024868,
+              "rmePercent": 0.094472,
+              "samples": 60318
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.022456,
+          "operationsPerSecond": 44531.330545,
+          "maxRmePercent": 0.304529,
+          "reproductionDeltaPercent": 0.016161,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.022458,
+              "rmePercent": 0.304529,
+              "samples": 66792
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.022454,
+              "rmePercent": 0.293629,
+              "samples": 66803
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.021595,
+          "operationsPerSecond": 46308.053523,
+          "maxRmePercent": 0.957324,
+          "reproductionDeltaPercent": 0.823549,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.021683,
+              "rmePercent": 0.906702,
+              "samples": 69178
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.021506,
+              "rmePercent": 0.957324,
+              "samples": 69750
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.017939,
+          "operationsPerSecond": 55745.582516,
+          "maxRmePercent": 0.269118,
+          "reproductionDeltaPercent": 0.456393,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.01798,
+              "rmePercent": 0.269118,
+              "samples": 83428
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.017898,
+              "rmePercent": 0.263161,
+              "samples": 83810
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.026423,
+          "operationsPerSecond": 37845.460123,
+          "maxRmePercent": 0.154102,
+          "reproductionDeltaPercent": 1.073922,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.026565,
+              "rmePercent": 0.154102,
+              "samples": 56465
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.026281,
+              "rmePercent": 0.096224,
+              "samples": 57075
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.022954,
+          "operationsPerSecond": 43566.325663,
+          "maxRmePercent": 0.293055,
+          "reproductionDeltaPercent": 0.650259,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.022879,
+              "rmePercent": 0.293055,
+              "samples": 65563
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.023028,
+              "rmePercent": 0.287652,
+              "samples": 65138
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.021908,
+          "operationsPerSecond": 45645.127407,
+          "maxRmePercent": 1.05804,
+          "reproductionDeltaPercent": 2.020558,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.022129,
+              "rmePercent": 1.05804,
+              "samples": 67783
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.021687,
+              "rmePercent": 0.845125,
+              "samples": 69167
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = binary-priority-queue-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.048011,
+          "operationsPerSecond": 20828.745042,
+          "maxRmePercent": 0.354939,
+          "reproductionDeltaPercent": 0.234655,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.048067,
+              "rmePercent": 0.354939,
+              "samples": 31207
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.047954,
+              "rmePercent": 0.349245,
+              "samples": 31280
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.051537,
+          "operationsPerSecond": 19403.526721,
+          "maxRmePercent": 0.1505,
+          "reproductionDeltaPercent": 0.45676,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.051655,
+              "rmePercent": 0.140974,
+              "samples": 29039
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.051419,
+              "rmePercent": 0.1505,
+              "samples": 29172
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-priority-queue-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.09346,
+          "operationsPerSecond": 10699.756847,
+          "maxRmePercent": 0.572087,
+          "reproductionDeltaPercent": 1.381786,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.094106,
+              "rmePercent": 0.550041,
+              "samples": 15940
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.092814,
+              "rmePercent": 0.572087,
+              "samples": 16162
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.120658,
+          "operationsPerSecond": 8287.867416,
+          "maxRmePercent": 0.958814,
+          "reproductionDeltaPercent": 1.092814,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.119999,
+              "rmePercent": 0.597526,
+              "samples": 12501
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.121318,
+              "rmePercent": 0.958814,
+              "samples": 12365
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = binary-priority-queue-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.047083,
+          "operationsPerSecond": 21239.24015,
+          "maxRmePercent": 0.343538,
+          "reproductionDeltaPercent": 0.174752,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.047124,
+              "rmePercent": 0.343538,
+              "samples": 31832
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.047042,
+              "rmePercent": 0.335453,
+              "samples": 31887
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.046488,
+          "operationsPerSecond": 21510.793464,
+          "maxRmePercent": 0.165695,
+          "reproductionDeltaPercent": 0.740819,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.04666,
+              "rmePercent": 0.160662,
+              "samples": 32148
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.046316,
+              "rmePercent": 0.165695,
+              "samples": 32387
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-priority-queue-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.09421,
+          "operationsPerSecond": 10614.570612,
+          "maxRmePercent": 0.542834,
+          "reproductionDeltaPercent": 0.456981,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.094425,
+              "rmePercent": 0.541284,
+              "samples": 15886
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.093995,
+              "rmePercent": 0.542834,
+              "samples": 15959
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.121979,
+          "operationsPerSecond": 8198.127287,
+          "maxRmePercent": 0.570524,
+          "reproductionDeltaPercent": 2.383537,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.120525,
+              "rmePercent": 0.552777,
+              "samples": 12446
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.123433,
+              "rmePercent": 0.570524,
+              "samples": 12153
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-priority-queue-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.046331,
+          "operationsPerSecond": 21584.047191,
+          "maxRmePercent": 0.348826,
+          "reproductionDeltaPercent": 1.439543,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.046664,
+              "rmePercent": 0.323581,
+              "samples": 32145
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.045997,
+              "rmePercent": 0.348826,
+              "samples": 32611
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.056677,
+          "operationsPerSecond": 17643.875059,
+          "maxRmePercent": 0.156459,
+          "reproductionDeltaPercent": 0.731565,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.056884,
+              "rmePercent": 0.142216,
+              "samples": 26370
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.05647,
+              "rmePercent": 0.156459,
+              "samples": 26563
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-priority-queue-min, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.096068,
+          "operationsPerSecond": 10409.313437,
+          "maxRmePercent": 0.561022,
+          "reproductionDeltaPercent": 0.070394,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.096102,
+              "rmePercent": 0.561022,
+              "samples": 15609
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.096034,
+              "rmePercent": 0.544149,
+              "samples": 15620
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.127855,
+          "operationsPerSecond": 7821.367382,
+          "maxRmePercent": 1.021323,
+          "reproductionDeltaPercent": 2.08868,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.12652,
+              "rmePercent": 0.587752,
+              "samples": 11856
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.12919,
+              "rmePercent": 1.021323,
+              "samples": 11611
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-priority-queue-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.045502,
+          "operationsPerSecond": 21976.930961,
+          "maxRmePercent": 0.37328,
+          "reproductionDeltaPercent": 1.427197,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.045827,
+              "rmePercent": 0.361527,
+              "samples": 32732
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.045178,
+              "rmePercent": 0.37328,
+              "samples": 33203
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.052021,
+          "operationsPerSecond": 19222.88384,
+          "maxRmePercent": 0.660505,
+          "reproductionDeltaPercent": 0.27401,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.052093,
+              "rmePercent": 0.145707,
+              "samples": 28795
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.05195,
+              "rmePercent": 0.660505,
+              "samples": 28874
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-priority-queue-max, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.096423,
+          "operationsPerSecond": 10370.941922,
+          "maxRmePercent": 0.549794,
+          "reproductionDeltaPercent": 0.869513,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.096842,
+              "rmePercent": 0.543392,
+              "samples": 15490
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.096004,
+              "rmePercent": 0.549794,
+              "samples": 15625
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.128295,
+          "operationsPerSecond": 7794.521192,
+          "maxRmePercent": 1.186409,
+          "reproductionDeltaPercent": 4.035282,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.130884,
+              "rmePercent": 1.186409,
+              "samples": 11461
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.125707,
+              "rmePercent": 0.870454,
+              "samples": 11933
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = binary-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.111459,
+          "operationsPerSecond": 8971.931046,
+          "maxRmePercent": 0.252933,
+          "reproductionDeltaPercent": 0.342289,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.111649,
+              "rmePercent": 0.252933,
+              "samples": 22392
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.111268,
+              "rmePercent": 0.250744,
+              "samples": 22469
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.233493,
+          "operationsPerSecond": 4282.789967,
+          "maxRmePercent": 0.122099,
+          "reproductionDeltaPercent": 1.003568,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.234664,
+              "rmePercent": 0.122099,
+              "samples": 10654
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.232321,
+              "rmePercent": 0.085492,
+              "samples": 10761
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.202282,
+          "operationsPerSecond": 4943.58619,
+          "maxRmePercent": 0.231833,
+          "reproductionDeltaPercent": 0.326644,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.201952,
+              "rmePercent": 0.231833,
+              "samples": 12380
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.202613,
+              "rmePercent": 0.228489,
+              "samples": 12339
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.187383,
+          "operationsPerSecond": 5336.653703,
+          "maxRmePercent": 0.705509,
+          "reproductionDeltaPercent": 0.615464,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.18796,
+              "rmePercent": 0.653177,
+              "samples": 13301
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.186807,
+              "rmePercent": 0.705509,
+              "samples": 13383
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = binary-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.109592,
+          "operationsPerSecond": 9124.789134,
+          "maxRmePercent": 0.247938,
+          "reproductionDeltaPercent": 0.364634,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.109791,
+              "rmePercent": 0.247938,
+              "samples": 22771
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.109392,
+              "rmePercent": 0.239606,
+              "samples": 22854
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.252302,
+          "operationsPerSecond": 3963.509477,
+          "maxRmePercent": 0.087026,
+          "reproductionDeltaPercent": 0.814558,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.253329,
+              "rmePercent": 0.087026,
+              "samples": 9869
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.251274,
+              "rmePercent": 0.084368,
+              "samples": 9950
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.20446,
+          "operationsPerSecond": 4890.930535,
+          "maxRmePercent": 0.22933,
+          "reproductionDeltaPercent": 1.475725,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.205969,
+              "rmePercent": 0.227975,
+              "samples": 12138
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.202951,
+              "rmePercent": 0.22933,
+              "samples": 12319
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.194757,
+          "operationsPerSecond": 5134.604421,
+          "maxRmePercent": 0.635416,
+          "reproductionDeltaPercent": 1.380165,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.196101,
+              "rmePercent": 0.635416,
+              "samples": 12749
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.193413,
+              "rmePercent": 0.609424,
+              "samples": 12926
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.111252,
+          "operationsPerSecond": 8988.603219,
+          "maxRmePercent": 0.247016,
+          "reproductionDeltaPercent": 1.361264,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.112009,
+              "rmePercent": 0.245725,
+              "samples": 22320
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.110495,
+              "rmePercent": 0.247016,
+              "samples": 22626
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.246499,
+          "operationsPerSecond": 4056.81158,
+          "maxRmePercent": 0.08976,
+          "reproductionDeltaPercent": 0.646887,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.247296,
+              "rmePercent": 0.088396,
+              "samples": 10110
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.245702,
+              "rmePercent": 0.08976,
+              "samples": 10175
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.215206,
+          "operationsPerSecond": 4646.706702,
+          "maxRmePercent": 0.22651,
+          "reproductionDeltaPercent": 0.049377,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.215259,
+              "rmePercent": 0.22651,
+              "samples": 11614
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.215153,
+              "rmePercent": 0.225027,
+              "samples": 11620
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.20317,
+          "operationsPerSecond": 4921.980829,
+          "maxRmePercent": 0.610145,
+          "reproductionDeltaPercent": 0.571644,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.203751,
+              "rmePercent": 0.610145,
+              "samples": 12270
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.20259,
+              "rmePercent": 0.583255,
+              "samples": 12341
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.109395,
+          "operationsPerSecond": 9141.15152,
+          "maxRmePercent": 0.257841,
+          "reproductionDeltaPercent": 0.89254,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.109884,
+              "rmePercent": 0.256166,
+              "samples": 22752
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.108907,
+              "rmePercent": 0.257841,
+              "samples": 22956
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.266089,
+          "operationsPerSecond": 3758.148115,
+          "maxRmePercent": 0.404513,
+          "reproductionDeltaPercent": 1.052195,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.267488,
+              "rmePercent": 0.404513,
+              "samples": 9347
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.264689,
+              "rmePercent": 0.080412,
+              "samples": 9446
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.219982,
+          "operationsPerSecond": 4545.831962,
+          "maxRmePercent": 0.214825,
+          "reproductionDeltaPercent": 1.222074,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.221326,
+              "rmePercent": 0.214825,
+              "samples": 11296
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.218638,
+              "rmePercent": 0.209954,
+              "samples": 11435
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.211112,
+          "operationsPerSecond": 4736.822643,
+          "maxRmePercent": 0.649105,
+          "reproductionDeltaPercent": 0.883066,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.212044,
+              "rmePercent": 0.649105,
+              "samples": 11791
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.21018,
+              "rmePercent": 0.514032,
+              "samples": 11895
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = binary-priority-queue-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.310714,
+          "operationsPerSecond": 3218.396509,
+          "maxRmePercent": 0.35698,
+          "reproductionDeltaPercent": 1.401775,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.312891,
+              "rmePercent": 0.35698,
+              "samples": 7990
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.308536,
+              "rmePercent": 0.355336,
+              "samples": 8103
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.54171,
+          "operationsPerSecond": 1846.006524,
+          "maxRmePercent": 0.297519,
+          "reproductionDeltaPercent": 0.827558,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.543951,
+              "rmePercent": 0.297519,
+              "samples": 4596
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.539468,
+              "rmePercent": 0.294366,
+              "samples": 4635
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-priority-queue-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.954325,
+          "operationsPerSecond": 1047.860989,
+          "maxRmePercent": 0.550575,
+          "reproductionDeltaPercent": 1.153593,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.95983,
+              "rmePercent": 0.523389,
+              "samples": 2605
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.948821,
+              "rmePercent": 0.550575,
+              "samples": 2635
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.502509,
+          "operationsPerSecond": 665.553215,
+          "maxRmePercent": 0.966306,
+          "reproductionDeltaPercent": 0.370229,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.505291,
+              "rmePercent": 0.966306,
+              "samples": 1661
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.499728,
+              "rmePercent": 0.929197,
+              "samples": 1667
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = binary-priority-queue-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.309771,
+          "operationsPerSecond": 3228.188069,
+          "maxRmePercent": 0.361131,
+          "reproductionDeltaPercent": 2.39102,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.313475,
+              "rmePercent": 0.361131,
+              "samples": 7976
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.306068,
+              "rmePercent": 0.341601,
+              "samples": 8169
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.48634,
+          "operationsPerSecond": 2056.175837,
+          "maxRmePercent": 0.561626,
+          "reproductionDeltaPercent": 0.887757,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.484181,
+              "rmePercent": 0.319045,
+              "samples": 5164
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.488498,
+              "rmePercent": 0.561626,
+              "samples": 5118
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = binary-priority-queue-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.954269,
+          "operationsPerSecond": 1047.922566,
+          "maxRmePercent": 0.515878,
+          "reproductionDeltaPercent": 1.193339,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.959963,
+              "rmePercent": 0.515878,
+              "samples": 2605
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.948575,
+              "rmePercent": 0.514504,
+              "samples": 2636
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.517801,
+          "operationsPerSecond": 658.847764,
+          "maxRmePercent": 0.933509,
+          "reproductionDeltaPercent": 0.923228,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.524808,
+              "rmePercent": 0.844128,
+              "samples": 1640
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.510795,
+              "rmePercent": 0.933509,
+              "samples": 1655
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-priority-queue-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.313546,
+          "operationsPerSecond": 3189.329469,
+          "maxRmePercent": 0.348416,
+          "reproductionDeltaPercent": 1.919075,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.316554,
+              "rmePercent": 0.345284,
+              "samples": 7898
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.310537,
+              "rmePercent": 0.348416,
+              "samples": 8051
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.618625,
+          "operationsPerSecond": 1616.488758,
+          "maxRmePercent": 0.306055,
+          "reproductionDeltaPercent": 0.164998,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.618114,
+              "rmePercent": 0.306055,
+              "samples": 4045
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.619135,
+              "rmePercent": 0.303444,
+              "samples": 4038
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-priority-queue-min, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.9625,
+          "operationsPerSecond": 1038.960899,
+          "maxRmePercent": 0.542974,
+          "reproductionDeltaPercent": 0.844561,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.966565,
+              "rmePercent": 0.535531,
+              "samples": 2587
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.958436,
+              "rmePercent": 0.542974,
+              "samples": 2609
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.554695,
+          "operationsPerSecond": 643.213069,
+          "maxRmePercent": 0.882887,
+          "reproductionDeltaPercent": 0.605417,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.559401,
+              "rmePercent": 0.814874,
+              "samples": 1604
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.549989,
+              "rmePercent": 0.882887,
+              "samples": 1613
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = k-priority-queue-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.315138,
+          "operationsPerSecond": 3173.213028,
+          "maxRmePercent": 0.34755,
+          "reproductionDeltaPercent": 1.372827,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.317301,
+              "rmePercent": 0.34755,
+              "samples": 7879
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.312975,
+              "rmePercent": 0.335493,
+              "samples": 7988
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.567248,
+          "operationsPerSecond": 1762.896196,
+          "maxRmePercent": 0.380467,
+          "reproductionDeltaPercent": 1.726745,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.572146,
+              "rmePercent": 0.380467,
+              "samples": 4370
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.562351,
+              "rmePercent": 0.379972,
+              "samples": 4446
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = k-priority-queue-max, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.974065,
+          "operationsPerSecond": 1026.625009,
+          "maxRmePercent": 0.538522,
+          "reproductionDeltaPercent": 0.960947,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.978746,
+              "rmePercent": 0.538522,
+              "samples": 2555
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.969385,
+              "rmePercent": 0.514712,
+              "samples": 2579
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.572505,
+          "operationsPerSecond": 635.928023,
+          "maxRmePercent": 1.113264,
+          "reproductionDeltaPercent": 2.011042,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.588317,
+              "rmePercent": 1.113264,
+              "samples": 1574
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.556693,
+              "rmePercent": 0.861567,
+              "samples": 1607
+            }
+          ]
+        }
+      }
+    ],
+    "@knotkit/snapshot-set": [
+      {
+        "name": "serialize JSON (kind = version-chain, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.041794,
+          "operationsPerSecond": 23926.601697,
+          "maxRmePercent": 0.644459,
+          "reproductionDeltaPercent": 1.319023,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.041519,
+              "rmePercent": 0.639116,
+              "samples": 36129
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.04207,
+              "rmePercent": 0.644459,
+              "samples": 35655
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.044539,
+          "operationsPerSecond": 22452.449975,
+          "maxRmePercent": 0.159166,
+          "reproductionDeltaPercent": 1.159984,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.04428,
+              "rmePercent": 0.159166,
+              "samples": 33876
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.044797,
+              "rmePercent": 0.155607,
+              "samples": 33485
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = version-chain, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.067654,
+          "operationsPerSecond": 14781.147035,
+          "maxRmePercent": 0.350039,
+          "reproductionDeltaPercent": 2.584314,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.06678,
+              "rmePercent": 0.350039,
+              "samples": 149747
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.068528,
+              "rmePercent": 0.346423,
+              "samples": 145926
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.092149,
+          "operationsPerSecond": 10852.044855,
+          "maxRmePercent": 1.310035,
+          "reproductionDeltaPercent": 0.344348,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.09199,
+              "rmePercent": 1.310035,
+              "samples": 108708
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.092307,
+              "rmePercent": 1.305109,
+              "samples": 108334
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = version-chain, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.324236,
+          "operationsPerSecond": 3084.173338,
+          "maxRmePercent": 0.552955,
+          "reproductionDeltaPercent": 3.200604,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.319047,
+              "rmePercent": 0.551797,
+              "samples": 7836
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.329425,
+              "rmePercent": 0.552955,
+              "samples": 7589
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.46787,
+          "operationsPerSecond": 2137.345714,
+          "maxRmePercent": 0.378427,
+          "reproductionDeltaPercent": 1.933289,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.463347,
+              "rmePercent": 0.260067,
+              "samples": 5396
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.472393,
+              "rmePercent": 0.378427,
+              "samples": 5293
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = version-chain, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.74531,
+          "operationsPerSecond": 1341.723349,
+          "maxRmePercent": 0.353882,
+          "reproductionDeltaPercent": 1.680131,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.739049,
+              "rmePercent": 0.353882,
+              "samples": 20297
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.751571,
+              "rmePercent": 0.350494,
+              "samples": 19959
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.231573,
+          "operationsPerSecond": 811.969772,
+          "maxRmePercent": 1.513058,
+          "reproductionDeltaPercent": 0.618843,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.235384,
+              "rmePercent": 1.489791,
+              "samples": 12142
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.227762,
+              "rmePercent": 1.513058,
+              "samples": 12218
+            }
+          ]
+        }
+      }
+    ],
+    "@knotkit/trie": [
+      {
+        "name": "serialize JSON (kind = uncompressed, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.111425,
+          "operationsPerSecond": 8974.640772,
+          "maxRmePercent": 0.616111,
+          "reproductionDeltaPercent": 0.965134,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.110887,
+              "rmePercent": 0.574085,
+              "samples": 13528
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.111963,
+              "rmePercent": 0.616111,
+              "samples": 13398
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.174181,
+          "operationsPerSecond": 5741.144019,
+          "maxRmePercent": 0.244313,
+          "reproductionDeltaPercent": 0.199688,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.174007,
+              "rmePercent": 0.234105,
+              "samples": 8621
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.174355,
+              "rmePercent": 0.244313,
+              "samples": 8604
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = uncompressed, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.272664,
+          "operationsPerSecond": 3667.512106,
+          "maxRmePercent": 0.299381,
+          "reproductionDeltaPercent": 0.478558,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.273317,
+              "rmePercent": 0.293684,
+              "samples": 25612
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.272012,
+              "rmePercent": 0.299381,
+              "samples": 25735
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.5278,
+          "operationsPerSecond": 1894.657845,
+          "maxRmePercent": 1.38041,
+          "reproductionDeltaPercent": 0.145452,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.527416,
+              "rmePercent": 1.38041,
+              "samples": 13273
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.528184,
+              "rmePercent": 1.253094,
+              "samples": 13253
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = uncompressed, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 1.546093,
+          "operationsPerSecond": 646.7917,
+          "maxRmePercent": 1.424666,
+          "reproductionDeltaPercent": 3.007692,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.522842,
+              "rmePercent": 1.126929,
+              "samples": 1642
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.569344,
+              "rmePercent": 1.424666,
+              "samples": 1594
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 2.131238,
+          "operationsPerSecond": 469.21075,
+          "maxRmePercent": 0.997839,
+          "reproductionDeltaPercent": 0.155532,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 2.132896,
+              "rmePercent": 0.997839,
+              "samples": 1173
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 2.129581,
+              "rmePercent": 0.979516,
+              "samples": 1175
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = uncompressed, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 2.701593,
+          "operationsPerSecond": 370.151956,
+          "maxRmePercent": 0.543844,
+          "reproductionDeltaPercent": 0.573558,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 2.709341,
+              "rmePercent": 0.543844,
+              "samples": 2953
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 2.693846,
+              "rmePercent": 0.521855,
+              "samples": 2970
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 5.150741,
+          "operationsPerSecond": 194.146821,
+          "maxRmePercent": 1.261749,
+          "reproductionDeltaPercent": 0.460132,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 5.138891,
+              "rmePercent": 1.261749,
+              "samples": 1557
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 5.162591,
+              "rmePercent": 1.257926,
+              "samples": 1550
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = compressed, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.091854,
+          "operationsPerSecond": 10886.882901,
+          "maxRmePercent": 0.496188,
+          "reproductionDeltaPercent": 1.044086,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.091374,
+              "rmePercent": 0.496188,
+              "samples": 16417
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.092333,
+              "rmePercent": 0.467329,
+              "samples": 16246
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.192673,
+          "operationsPerSecond": 5190.144595,
+          "maxRmePercent": 0.266097,
+          "reproductionDeltaPercent": 1.335326,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.193959,
+              "rmePercent": 0.266097,
+              "samples": 7734
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.191386,
+              "rmePercent": 0.2098,
+              "samples": 7838
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = compressed, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.263825,
+          "operationsPerSecond": 3790.396163,
+          "maxRmePercent": 0.284909,
+          "reproductionDeltaPercent": 0.623692,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.264647,
+              "rmePercent": 0.284909,
+              "samples": 26451
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.263002,
+              "rmePercent": 0.250785,
+              "samples": 26616
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.539358,
+          "operationsPerSecond": 1854.057831,
+          "maxRmePercent": 1.36881,
+          "reproductionDeltaPercent": 0.675672,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.537535,
+              "rmePercent": 1.308532,
+              "samples": 13023
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.54118,
+              "rmePercent": 1.36881,
+              "samples": 12935
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = compressed, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 1.262883,
+          "operationsPerSecond": 791.839242,
+          "maxRmePercent": 0.908947,
+          "reproductionDeltaPercent": 1.998915,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.275505,
+              "rmePercent": 0.769437,
+              "samples": 1961
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.250261,
+              "rmePercent": 0.908947,
+              "samples": 2000
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 2.756405,
+          "operationsPerSecond": 362.791342,
+          "maxRmePercent": 0.667671,
+          "reproductionDeltaPercent": 1.417366,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 2.77594,
+              "rmePercent": 0.645228,
+              "samples": 901
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 2.736871,
+              "rmePercent": 0.667671,
+              "samples": 914
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = compressed, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 2.780967,
+          "operationsPerSecond": 359.587159,
+          "maxRmePercent": 0.499221,
+          "reproductionDeltaPercent": 0.473528,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 2.774383,
+              "rmePercent": 0.478142,
+              "samples": 2884
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 2.787551,
+              "rmePercent": 0.499221,
+              "samples": 2870
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 5.469431,
+          "operationsPerSecond": 182.834373,
+          "maxRmePercent": 1.294926,
+          "reproductionDeltaPercent": 0.025941,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 5.468722,
+              "rmePercent": 1.281177,
+              "samples": 1463
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 5.47014,
+              "rmePercent": 1.294926,
+              "samples": 1464
+            }
+          ]
+        }
+      }
+    ],
+    "@knotkit/scalar-sketch": [
+      {
+        "name": "serialize JSON (kind = split-block-bloom-filter, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.011462,
+          "operationsPerSecond": 87245.27845,
+          "maxRmePercent": 0.695905,
+          "reproductionDeltaPercent": 4.020274,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.011692,
+              "rmePercent": 0.695905,
+              "samples": 128290
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.011232,
+              "rmePercent": 0.614107,
+              "samples": 133553
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.021328,
+          "operationsPerSecond": 46886.985877,
+          "maxRmePercent": 0.083266,
+          "reproductionDeltaPercent": 1.494674,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.021168,
+              "rmePercent": 0.081608,
+              "samples": 70861
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.021487,
+              "rmePercent": 0.083266,
+              "samples": 69809
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = split-block-bloom-filter, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.042638,
+          "operationsPerSecond": 23453.530234,
+          "maxRmePercent": 0.686253,
+          "reproductionDeltaPercent": 2.92132,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.04326,
+              "rmePercent": 0.686253,
+              "samples": 34674
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.042015,
+              "rmePercent": 0.638425,
+              "samples": 35702
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.070427,
+          "operationsPerSecond": 14199.179592,
+          "maxRmePercent": 0.560794,
+          "reproductionDeltaPercent": 0.031687,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.070438,
+              "rmePercent": 0.504486,
+              "samples": 21296
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.070415,
+              "rmePercent": 0.560794,
+              "samples": 21303
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = split-block-bloom-filter, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.0914,
+          "operationsPerSecond": 10940.942322,
+          "maxRmePercent": 0.418911,
+          "reproductionDeltaPercent": 2.478327,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.092532,
+              "rmePercent": 0.418911,
+              "samples": 27018
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.090267,
+              "rmePercent": 0.368352,
+              "samples": 27696
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.175617,
+          "operationsPerSecond": 5694.221334,
+          "maxRmePercent": 0.257047,
+          "reproductionDeltaPercent": 0.760097,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.174949,
+              "rmePercent": 0.257047,
+              "samples": 14290
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.176284,
+              "rmePercent": 0.092312,
+              "samples": 14182
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = split-block-bloom-filter, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.70391,
+          "operationsPerSecond": 1420.635771,
+          "maxRmePercent": 1.194905,
+          "reproductionDeltaPercent": 2.18662,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.711606,
+              "rmePercent": 1.194905,
+              "samples": 3514
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.696214,
+              "rmePercent": 1.10511,
+              "samples": 3592
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.535214,
+          "operationsPerSecond": 1868.411338,
+          "maxRmePercent": 0.245402,
+          "reproductionDeltaPercent": 0.987699,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.532571,
+              "rmePercent": 0.245402,
+              "samples": 4695
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.537857,
+              "rmePercent": 0.190724,
+              "samples": 4649
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = hyperloglog, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.016667,
+          "operationsPerSecond": 59997.571397,
+          "maxRmePercent": 0.711784,
+          "reproductionDeltaPercent": 2.772266,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.016898,
+              "rmePercent": 0.711784,
+              "samples": 88766
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.016436,
+              "rmePercent": 0.642588,
+              "samples": 91262
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.013103,
+          "operationsPerSecond": 76319.017491,
+          "maxRmePercent": 0.3906,
+          "reproductionDeltaPercent": 3.86313,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.01285,
+              "rmePercent": 0.3906,
+              "samples": 116734
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.013356,
+              "rmePercent": 0.141516,
+              "samples": 112310
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = hyperloglog, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.084863,
+          "operationsPerSecond": 11783.662517,
+          "maxRmePercent": 0.82785,
+          "reproductionDeltaPercent": 1.726832,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.085596,
+              "rmePercent": 0.82785,
+              "samples": 17525
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.084131,
+              "rmePercent": 0.805173,
+              "samples": 17830
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.104748,
+          "operationsPerSecond": 9546.733838,
+          "maxRmePercent": 0.24022,
+          "reproductionDeltaPercent": 0.68412,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.10439,
+              "rmePercent": 0.24022,
+              "samples": 14370
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.105106,
+              "rmePercent": 0.232585,
+              "samples": 14272
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = hyperloglog, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.257332,
+          "operationsPerSecond": 3886.032579,
+          "maxRmePercent": 0.382542,
+          "reproductionDeltaPercent": 0.437107,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.257894,
+              "rmePercent": 0.382542,
+              "samples": 9694
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.256769,
+              "rmePercent": 0.364624,
+              "samples": 9737
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.196639,
+          "operationsPerSecond": 5085.45332,
+          "maxRmePercent": 0.384016,
+          "reproductionDeltaPercent": 3.607922,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.193092,
+              "rmePercent": 0.384016,
+              "samples": 12948
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.200187,
+              "rmePercent": 0.373902,
+              "samples": 12489
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = hyperloglog, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 3.40875,
+          "operationsPerSecond": 293.362668,
+          "maxRmePercent": 1.373906,
+          "reproductionDeltaPercent": 4.307216,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 3.482161,
+              "rmePercent": 1.373906,
+              "samples": 718
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 3.335339,
+              "rmePercent": 1.277216,
+              "samples": 750
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 1.624691,
+          "operationsPerSecond": 615.501842,
+          "maxRmePercent": 0.291005,
+          "reproductionDeltaPercent": 0.728362,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.618774,
+              "rmePercent": 0.272678,
+              "samples": 1545
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 1.630607,
+              "rmePercent": 0.291005,
+              "samples": 1534
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = count-min-sketch, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.048353,
+          "operationsPerSecond": 20681.307694,
+          "maxRmePercent": 0.524975,
+          "reproductionDeltaPercent": 1.584385,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.048736,
+              "rmePercent": 0.524975,
+              "samples": 30779
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.04797,
+              "rmePercent": 0.486892,
+              "samples": 31270
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.030962,
+          "operationsPerSecond": 32297.237831,
+          "maxRmePercent": 0.699669,
+          "reproductionDeltaPercent": 5.733364,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.030075,
+              "rmePercent": 0.207806,
+              "samples": 49876
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.03185,
+              "rmePercent": 0.699669,
+              "samples": 47097
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = count-min-sketch, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.342585,
+          "operationsPerSecond": 2918.97964,
+          "maxRmePercent": 1.38536,
+          "reproductionDeltaPercent": 2.701542,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.347213,
+              "rmePercent": 1.38536,
+              "samples": 4321
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.337958,
+              "rmePercent": 1.333482,
+              "samples": 4439
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.256268,
+          "operationsPerSecond": 3902.171695,
+          "maxRmePercent": 0.348743,
+          "reproductionDeltaPercent": 0.916168,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.255094,
+              "rmePercent": 0.333411,
+              "samples": 5881
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.257441,
+              "rmePercent": 0.348743,
+              "samples": 5827
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = count-min-sketch, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.246204,
+          "operationsPerSecond": 4061.665518,
+          "maxRmePercent": 0.383467,
+          "reproductionDeltaPercent": 2.25219,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.248977,
+              "rmePercent": 0.383467,
+              "samples": 10042
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.243432,
+              "rmePercent": 0.344607,
+              "samples": 10270
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.117185,
+          "operationsPerSecond": 8533.513054,
+          "maxRmePercent": 0.110074,
+          "reproductionDeltaPercent": 3.39278,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.115197,
+              "rmePercent": 0.085386,
+              "samples": 21702
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.119173,
+              "rmePercent": 0.110074,
+              "samples": 20978
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = count-min-sketch, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 1.904824,
+          "operationsPerSecond": 524.982967,
+          "maxRmePercent": 1.454499,
+          "reproductionDeltaPercent": 3.220323,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 1.935494,
+              "rmePercent": 1.454499,
+              "samples": 1292
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 1.874153,
+              "rmePercent": 1.341004,
+              "samples": 1334
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.983113,
+          "operationsPerSecond": 1017.17665,
+          "maxRmePercent": 0.254141,
+          "reproductionDeltaPercent": 0.961011,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.978389,
+              "rmePercent": 0.245759,
+              "samples": 2556
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.987837,
+              "rmePercent": 0.254141,
+              "samples": 2531
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = minhash, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.005907,
+          "operationsPerSecond": 169295.414492,
+          "maxRmePercent": 0.585889,
+          "reproductionDeltaPercent": 2.317611,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.005975,
+              "rmePercent": 0.585889,
+              "samples": 251035
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.005838,
+              "rmePercent": 0.520634,
+              "samples": 256921
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.009207,
+          "operationsPerSecond": 108616.659878,
+          "maxRmePercent": 0.267561,
+          "reproductionDeltaPercent": 1.895616,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.009119,
+              "rmePercent": 0.113546,
+              "samples": 164484
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.009294,
+              "rmePercent": 0.267561,
+              "samples": 161396
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = minhash, N = 1000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.056003,
+          "operationsPerSecond": 17856.220958,
+          "maxRmePercent": 0.300021,
+          "reproductionDeltaPercent": 2.266258,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.056637,
+              "rmePercent": 0.300021,
+              "samples": 317811
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.055368,
+              "rmePercent": 0.286258,
+              "samples": 325096
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.064666,
+          "operationsPerSecond": 15464.046764,
+          "maxRmePercent": 0.201853,
+          "reproductionDeltaPercent": 0.290269,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.06476,
+              "rmePercent": 0.201853,
+              "samples": 277950
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.064572,
+              "rmePercent": 0.198496,
+              "samples": 278758
+            }
+          ]
+        }
+      },
+      {
+        "name": "serialize JSON (kind = minhash, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.03316,
+          "operationsPerSecond": 30156.8805,
+          "maxRmePercent": 0.380077,
+          "reproductionDeltaPercent": 0.988375,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.033324,
+              "rmePercent": 0.380077,
+              "samples": 75022
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.032996,
+              "rmePercent": 0.342759,
+              "samples": 75767
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.035325,
+          "operationsPerSecond": 28308.569433,
+          "maxRmePercent": 0.09685,
+          "reproductionDeltaPercent": 0.014359,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.035328,
+              "rmePercent": 0.09685,
+              "samples": 70768
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.035322,
+              "rmePercent": 0.095152,
+              "samples": 70777
+            }
+          ]
+        }
+      },
+      {
+        "name": "deserialize JSON (kind = minhash, N = 10000)",
+        "javascriptcore": {
+          "meanMilliseconds": 0.220912,
+          "operationsPerSecond": 4526.687577,
+          "maxRmePercent": 1.071793,
+          "reproductionDeltaPercent": 1.684486,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.222773,
+              "rmePercent": 1.070137,
+              "samples": 11223
+            },
+            {
+              "runNumber": 3,
+              "meanMilliseconds": 0.219051,
+              "rmePercent": 1.071793,
+              "samples": 11413
+            }
+          ]
+        },
+        "v8": {
+          "meanMilliseconds": 0.247846,
+          "operationsPerSecond": 4034.770989,
+          "maxRmePercent": 0.216321,
+          "reproductionDeltaPercent": 0.270018,
+          "runs": [
+            {
+              "runNumber": 1,
+              "meanMilliseconds": 0.24818,
+              "rmePercent": 0.216321,
+              "samples": 10074
+            },
+            {
+              "runNumber": 2,
+              "meanMilliseconds": 0.247511,
+              "rmePercent": 0.210248,
+              "samples": 10101
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

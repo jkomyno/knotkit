@@ -10,6 +10,14 @@ export const baseTestConfig = {
 } as const
 
 /**
+ * Shared benchmark reporting defaults. Raw samples remain available to the
+ * JSON reporter so recorded performance claims can be checked independently.
+ */
+export const baseBenchmarkConfig = {
+  includeSamples: true,
+} as const
+
+/**
  * Resolve workspace packages to their TypeScript sources through the same custom
  * export condition that tsconfig `customConditions` uses, so tests never depend on
  * potentially stale `build/` artifacts.

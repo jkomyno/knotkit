@@ -72,6 +72,7 @@
     "test:runtime:webview": "bun test --conditions=@knotkit/source __tests__/runtime/webview.test.ts",
     "test:runtime:webview:built": "bun run build && KNOTKIT_WEBVIEW_BUILD=1 bun test __tests__/runtime/webview.test.ts",
     "bench": "vitest bench --run --project bench",
+    "bench:v8": "node ../../node_modules/vitest/vitest.mjs bench --run --project bench",
     "bench:watch": "vitest bench --project bench",
     "evaluate": "bun run build && bun run evaluate:bun && bun run evaluate:webview && bun run evaluate:report",
     "evaluate:bun": "bun --conditions=@knotkit/source evaluation/bun.ts",
@@ -82,6 +83,7 @@
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
+    "@knotkit/prng": "workspace:*",
     "@types/bun": "catalog:",
     "bloom-filters": "3.0.4",
     "fast-check": "catalog:"
