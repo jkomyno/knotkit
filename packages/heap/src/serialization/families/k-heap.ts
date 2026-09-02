@@ -6,7 +6,6 @@
  * reheapified contract every serialization module in this package shares.
  */
 
-import { readInternalState } from '../../binary-heap'
 import { HeapParseError } from '../../errors'
 import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../../k-heap'
 import type { Order } from '../../order'
@@ -16,11 +15,11 @@ import {
   assertSerializedHeapInvariant,
   copyAndValidateNodes,
   isSafeArity,
-  preallocateArray,
   requireArray,
   safeString,
 } from './support'
 import type { DeserializeHeapJsonOptions } from './support'
+import { captureHeap } from '../support'
 
 /**
  * A plain, inert snapshot of a k-ary heap, adding the layout's `arity`.
@@ -67,11 +66,9 @@ function validateKHeapPayload(value: unknown): { kind: KHeapKind; arity: number;
  * either the heap or the payload cannot reach the other.
  */
 export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
-  const { nodes } = readInternalState<A>(heap)
-  const copiedNodes = preallocateArray<A>(nodes.length)
-  for (let index = 0; index < nodes.length; index += 1) copiedNodes[index] = nodes[index]
+  const { nodes } = captureHeap<A>(heap, 'serializeHeapJson')
 
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, arity: heap.arity, nodes: copiedNodes }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, arity: heap.arity, nodes }
 }
 
 /**

@@ -6,13 +6,7 @@
  * reheapified contract every serialization module in this package shares.
  */
 
-import {
-  type BinaryHeap,
-  type BinaryHeapKind,
-  isBinaryHeapKind,
-  readInternalState,
-  restoreBinaryHeap,
-} from '../../binary-heap'
+import { type BinaryHeap, type BinaryHeapKind, isBinaryHeapKind, restoreBinaryHeap } from '../../binary-heap'
 import { HeapParseError } from '../../errors'
 import type { Order } from '../../order'
 import {
@@ -20,11 +14,11 @@ import {
   asRecord,
   assertSerializedHeapInvariant,
   copyAndValidateNodes,
-  preallocateArray,
   requireArray,
   safeString,
 } from './support'
 import type { DeserializeHeapJsonOptions } from './support'
+import { captureHeap } from '../support'
 
 export type { DeserializeHeapJsonOptions } from './support'
 
@@ -64,11 +58,9 @@ function validateBinaryHeapPayload(value: unknown): { kind: BinaryHeapKind; node
  * either the heap or the payload cannot reach the other.
  */
 export function serializeBinaryHeap<A>(heap: BinaryHeap<A>): SerializedBinaryHeap<A> {
-  const { nodes } = readInternalState<A>(heap)
-  const copiedNodes = preallocateArray<A>(nodes.length)
-  for (let index = 0; index < nodes.length; index += 1) copiedNodes[index] = nodes[index]
+  const { nodes } = captureHeap<A>(heap, 'serializeHeapJson')
 
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, nodes: copiedNodes }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, nodes }
 }
 
 /**

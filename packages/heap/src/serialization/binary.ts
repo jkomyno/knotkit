@@ -108,7 +108,7 @@ const wireFailures = wireFailureFactories((code, detail) => new HeapParseError(c
  */
 export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?: SerializeHeapOptions): Uint8Array {
   const nodeCodec = requireElementCodec(codec, 'heap nodes')
-  const captured = captureHeap(heap)
+  const captured = captureHeap(heap, 'serializeHeap')
   assertSerializeCount(captured.nodes.length)
 
   const nodes = encodeRun(captured.nodes, nodeCodec, 'heap nodes', { equals: sameValueZero })
@@ -179,7 +179,7 @@ export function serializePriorityQueue<K, V>(
 ): Uint8Array {
   const checkedKeyCodec = requireElementCodec(keyCodec, 'priority-queue keys')
   const checkedValueCodec = requireElementCodec(valueCodec, 'priority-queue values')
-  const captured = capturePriorityQueue(queue)
+  const captured = capturePriorityQueue(queue, 'serializePriorityQueue')
   assertSerializeCount(captured.keys.length)
 
   // Keys may repeat across entries, so equal keys are allowed to share bytes.

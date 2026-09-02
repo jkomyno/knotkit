@@ -7,8 +7,7 @@
  * package shares.
  */
 
-import { readInternalState } from '../../binary-heap'
-import { HeapInvalidInputError, HeapParseError } from '../../errors'
+import { HeapParseError } from '../../errors'
 import type { Order } from '../../order'
 import {
   type BinaryPriorityQueueKind,
@@ -27,6 +26,7 @@ import {
   requireArray,
   safeString,
 } from './support'
+import { capturePriorityQueueEntries } from '../support'
 
 /**
  * A plain, inert snapshot of a binary priority queue: the internal entry
@@ -121,34 +121,13 @@ function validatePriorityQueuePayload(value: unknown): PriorityQueueLayout {
  * heap passed by mistake.
  */
 export function serializePriorityQueueJson<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V> {
-  const kind = queue.kind
+  const { kind, arity, entries } = capturePriorityQueueEntries<K, V>(queue, 'serializePriorityQueueJson')
 
   if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
-    const { nodes } = readInternalState<PQEntry<K, V>>(queue)
-    const entries = preallocateArray<[K, V]>(nodes.length)
-    for (let index = 0; index < nodes.length; index += 1) {
-      const { key, value } = nodes[index]
-      entries[index] = [key, value]
-    }
-
     return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, entries }
   }
 
-  if (kind === 'k-priority-queue-min' || kind === 'k-priority-queue-max') {
-    const { nodes } = readInternalState<PQEntry<K, V>>(queue)
-    const entries = preallocateArray<[K, V]>(nodes.length)
-    for (let index = 0; index < nodes.length; index += 1) {
-      const { key, value } = nodes[index]
-      entries[index] = [key, value]
-    }
-
-    return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, arity: queue.arity, entries }
-  }
-
-  throw new HeapInvalidInputError(
-    'FOREIGN_STRUCTURE',
-    'serializePriorityQueueJson accepts only priority queues produced by the @knotkit/heap factories',
-  )
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, arity, entries }
 }
 
 /**
