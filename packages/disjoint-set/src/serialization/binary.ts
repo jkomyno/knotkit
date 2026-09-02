@@ -1,7 +1,6 @@
 import {
   type ElementCodec,
   type IntegerWidth,
-  type WireFailureFactories,
   WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
@@ -12,6 +11,7 @@ import {
   isElementCodec,
   readIntegerRun,
   requireSection,
+  wireFailureFactories,
   writeIntegerRun,
 } from '@knotkit/wire'
 import { safeString } from '@knotkit/errors'
@@ -49,20 +49,7 @@ export interface DeserializeDisjointSetOptions<T> {
   readonly create?: GrowableDisjointSetFactory
 }
 
-const wireFailures = {
-  'invalid-magic': (detail) => new DisjointSetParseError('INVALID_MAGIC', detail),
-  'unsupported-envelope-version': (detail) => new DisjointSetParseError('UNSUPPORTED_ENVELOPE_VERSION', detail),
-  'unsupported-payload-version': (detail) => new DisjointSetParseError('UNSUPPORTED_PAYLOAD_VERSION', detail),
-  'invalid-section-geometry': (detail) => new DisjointSetParseError('INVALID_SECTION_GEOMETRY', detail),
-  'nonzero-padding': (detail) => new DisjointSetParseError('NONZERO_PADDING', detail),
-  'misaligned-section': (detail) => new DisjointSetParseError('MISALIGNED_SECTION', detail),
-  'truncated-payload': (detail) => new DisjointSetParseError('TRUNCATED_PAYLOAD', detail),
-  'invalid-codec-result': (detail) => new DisjointSetParseError('INVALID_CODEC_RESULT', detail),
-  'decode-budget-exceeded': (detail) => new DisjointSetParseError('DECODE_BUDGET_EXCEEDED', detail),
-  'unstable-buffer': (detail) => new DisjointSetParseError('UNSTABLE_BUFFER', detail),
-  'wrong-format': (detail) => new DisjointSetParseError('WRONG_FORMAT', detail),
-  'integrity-mismatch': (detail) => new DisjointSetParseError('INTEGRITY_MISMATCH', detail),
-} satisfies WireFailureFactories<DisjointSetParseError>
+const wireFailures = wireFailureFactories((code, detail) => new DisjointSetParseError(code, detail))
 
 /**
  * Serialize a partition into canonical binary bytes. Growable layouts require
