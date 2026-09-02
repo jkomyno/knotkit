@@ -1,12 +1,13 @@
 import {
   type ElementCodec,
   type IntegerWidth,
+  type WireInvalidInputErrorCode,
   WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
   deserializeEnvelope,
-  encodeElements,
+  encodeInjectiveElements,
   serializeEnvelope,
   isElementCodec,
   readIntegerRun,
@@ -14,8 +15,8 @@ import {
   wireFailureFactories,
   writeIntegerRun,
 } from '@knotkit/wire'
-import { safeString } from '@knotkit/errors'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
+import type { DisjointSetInvalidInputErrorCode } from '../errors'
 import { DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
 import type { IndexedDisjointSet } from '../indexed-disjoint-set'
 import { indexedDisjointSet } from '../indexed-disjoint-set'
@@ -271,55 +272,28 @@ function validateUniqueElements<T>(elements: readonly T[]): void {
   }
 }
 
-function encodeInjectiveElements<T>(elements: readonly T[], codec: ElementCodec<T>): Uint8Array {
-  const encodings = new Set<string>()
-  const checkedCodec: ElementCodec<T> = {
-    encode: (value) => {
-      let bytes: unknown
-      try {
-        bytes = codec.encode(value)
-      } catch (error) {
-        throw new DisjointSetInvalidInputError('INVALID_CODEC_RESULT', `The element codec failed: ${safeString(error)}`)
-      }
-      if (!(bytes instanceof Uint8Array)) {
-        throw new DisjointSetInvalidInputError('INVALID_CODEC_RESULT', 'An element codec must return Uint8Array bytes')
-      }
-      if (bytes.byteLength === 0) {
-        throw new DisjointSetInvalidInputError(
-          'NON_INJECTIVE_CODEC',
-          'An element codec must emit at least one byte per value',
-        )
-      }
-      const key = byteKey(bytes)
-      if (encodings.has(key)) {
-        throw new DisjointSetInvalidInputError(
-          'NON_INJECTIVE_CODEC',
-          'An element codec emitted identical bytes for distinct disjoint-set elements',
-        )
-      }
-      encodings.add(key)
-      return bytes
-    },
-    decode: codec.decode,
-  }
-  return encodeElements(elements, checkedCodec)
-}
-
 function mapSerializationError(write: () => Uint8Array): Uint8Array {
   try {
     return write()
   } catch (error) {
     if (error instanceof WireInvalidInputError) {
-      throw new DisjointSetInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+      throw new DisjointSetInvalidInputError(serializationErrorCode(error.code), error.message)
     }
     throw error
   }
 }
 
-function byteKey(bytes: Uint8Array): string {
-  let key = ''
-  for (const byte of bytes) key += byte.toString(16).padStart(2, '0')
-  return key
+function serializationErrorCode(code: WireInvalidInputErrorCode): DisjointSetInvalidInputErrorCode {
+  switch (code) {
+    case 'INVALID_CODEC_RESULT':
+      return 'INVALID_CODEC_RESULT'
+    case 'NON_INJECTIVE_CODEC':
+      return 'NON_INJECTIVE_CODEC'
+    case 'INVALID_STRING':
+      return 'SERIALIZATION_LIMIT_EXCEEDED'
+    case 'INVALID_ARGUMENT':
+      return 'SERIALIZATION_LIMIT_EXCEEDED'
+  }
 }
 
 function kindTag(kind: DisjointSetKind): number {
