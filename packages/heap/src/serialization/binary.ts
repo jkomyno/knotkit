@@ -1,6 +1,5 @@
 import {
   type ElementCodec,
-  type WireFailureFactories,
   WireInvalidInputError,
   assertDecodeBudget,
   decodeElements,
@@ -9,6 +8,7 @@ import {
   serializeEnvelope,
   isElementCodec,
   requireSection,
+  wireFailureFactories,
 } from '@knotkit/wire'
 import { safeString } from '@knotkit/errors'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
@@ -66,20 +66,7 @@ export interface DeserializePriorityQueueOptions<K, V> {
   readonly isValue?: (value: unknown) => value is V
 }
 
-const wireFailures = {
-  'invalid-magic': (detail) => new HeapParseError('INVALID_MAGIC', detail),
-  'unsupported-envelope-version': (detail) => new HeapParseError('UNSUPPORTED_ENVELOPE_VERSION', detail),
-  'unsupported-payload-version': (detail) => new HeapParseError('UNSUPPORTED_PAYLOAD_VERSION', detail),
-  'invalid-section-geometry': (detail) => new HeapParseError('INVALID_SECTION_GEOMETRY', detail),
-  'nonzero-padding': (detail) => new HeapParseError('NONZERO_PADDING', detail),
-  'misaligned-section': (detail) => new HeapParseError('MISALIGNED_SECTION', detail),
-  'truncated-payload': (detail) => new HeapParseError('TRUNCATED_PAYLOAD', detail),
-  'invalid-codec-result': (detail) => new HeapParseError('INVALID_CODEC_RESULT', detail),
-  'decode-budget-exceeded': (detail) => new HeapParseError('DECODE_BUDGET_EXCEEDED', detail),
-  'unstable-buffer': (detail) => new HeapParseError('UNSTABLE_BUFFER', detail),
-  'wrong-format': (detail) => new HeapParseError('WRONG_FORMAT', detail),
-  'integrity-mismatch': (detail) => new HeapParseError('INTEGRITY_MISMATCH', detail),
-} satisfies WireFailureFactories<HeapParseError>
+const wireFailures = wireFailureFactories((code, detail) => new HeapParseError(code, detail))
 
 /**
  * Serialize a heap's exact internal node order into canonical binary bytes.
