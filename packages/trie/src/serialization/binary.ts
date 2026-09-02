@@ -1,21 +1,21 @@
 import {
   type ElementCodec,
   type IntegerWidth,
+  type WireInvalidInputErrorCode,
   WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
   deserializeEnvelope,
   decodeStringTable,
-  encodeElements,
+  encodeInjectiveElements,
   serializeEnvelope,
   encodeStringTable,
   isElementCodec,
   requireSection,
   wireFailureFactories,
 } from '@knotkit/wire'
-import { safeString } from '@knotkit/errors'
-import { TrieInvalidInputError, TrieParseError } from '../errors'
+import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { TRIE_PACKAGE_VERSION } from '../version'
 import { assertUniqueSegmentedKeys, captureSegmentedTrie, rebuildSegmentedTrie } from './support'
@@ -81,16 +81,7 @@ export function serializeSegmentedTrie<V>(
     )
   }
 
-  let stringBytes: Uint8Array
-  try {
-    stringBytes = encodeStringTable(table.strings)
-  } catch (error) {
-    if (error instanceof WireInvalidInputError) {
-      const code = error.message.includes('surrogate') ? 'INVALID_SEGMENT' : 'SERIALIZATION_LIMIT_EXCEEDED'
-      throw new TrieInvalidInputError(code, error.message)
-    }
-    throw error
-  }
+  const stringBytes = mapSerializationError(() => encodeStringTable(table.strings))
   if (stringBytes.byteLength > TRIE_MAX_DECODE_STRING_TABLE_BYTES) {
     throw new TrieInvalidInputError(
       'SERIALIZATION_LIMIT_EXCEEDED',
@@ -113,7 +104,7 @@ export function serializeSegmentedTrie<V>(
       sections: [
         { tag: STRINGS_SECTION, bytes: stringBytes },
         { tag: NODES_SECTION, bytes: encodeNodeRows(table.rows, table.parentWidth, table.segmentWidth) },
-        { tag: VALUES_SECTION, bytes: encodeInjectiveValues(table.values, codec) },
+        { tag: VALUES_SECTION, bytes: encodeInjectiveElements(table.values, codec, { equals: sameValueZero }) },
       ],
       integrity: options?.integrity,
     }),
@@ -496,45 +487,31 @@ function chooseTableWidth(maximum: number): TableWidth {
   return width
 }
 
-function encodeInjectiveValues<V>(values: readonly V[], codec: ElementCodec<V>): Uint8Array {
-  const valueByEncoding = new Map<string, V>()
-  const checkedCodec: ElementCodec<V> = {
-    encode: (value) => {
-      let bytes: unknown
-      try {
-        bytes = codec.encode(value)
-      } catch (error) {
-        throw new TrieInvalidInputError('INVALID_CODEC_RESULT', `The trie value codec failed: ${safeString(error)}`)
-      }
-      if (!(bytes instanceof Uint8Array)) {
-        throw new TrieInvalidInputError('INVALID_CODEC_RESULT', 'A trie value codec must return Uint8Array bytes')
-      }
-      if (bytes.byteLength === 0) {
-        throw new TrieInvalidInputError('NON_INJECTIVE_CODEC', 'A trie value codec must emit bytes for every value')
-      }
-      const key = byteKey(bytes)
-      if (valueByEncoding.has(key) && !sameValueZero(valueByEncoding.get(key), value)) {
-        throw new TrieInvalidInputError(
-          'NON_INJECTIVE_CODEC',
-          'A trie value codec emitted identical bytes for distinct values',
-        )
-      }
-      valueByEncoding.set(key, value)
-      return bytes
-    },
-    decode: codec.decode,
-  }
-  return encodeElements(values, checkedCodec)
-}
-
-function mapSerializationError(write: () => Uint8Array): Uint8Array {
+function mapSerializationError<T>(write: () => T): T {
   try {
     return write()
   } catch (error) {
     if (error instanceof WireInvalidInputError) {
-      throw new TrieInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+      throw new TrieInvalidInputError(trieSerializationCode(error.code), error.message)
     }
     throw error
+  }
+}
+
+function trieSerializationCode(code: WireInvalidInputErrorCode): TrieInvalidInputErrorCode {
+  switch (code) {
+    case 'INVALID_CODEC_RESULT': {
+      return 'INVALID_CODEC_RESULT'
+    }
+    case 'NON_INJECTIVE_CODEC': {
+      return 'NON_INJECTIVE_CODEC'
+    }
+    case 'INVALID_STRING': {
+      return 'INVALID_SEGMENT'
+    }
+    case 'INVALID_ARGUMENT': {
+      return 'SERIALIZATION_LIMIT_EXCEEDED'
+    }
   }
 }
 
@@ -557,13 +534,7 @@ function requireDecodeCodec<V>(codec: ElementCodec<V> | undefined): ElementCodec
   return codec
 }
 
-function byteKey(bytes: Uint8Array): string {
-  let key = ''
-  for (const byte of bytes) key += byte.toString(16).padStart(2, '0')
-  return key
-}
-
-function sameValueZero(left: unknown, right: unknown): boolean {
+function sameValueZero<V>(left: V, right: V): boolean {
   return left === right || (left !== left && right !== right)
 }
 
