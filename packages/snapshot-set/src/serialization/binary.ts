@@ -130,7 +130,6 @@ export function serializeSnapshotSet<T>(
  */
 export function deserializeSnapshotSet<T>(value: unknown, options: DeserializeSnapshotSetOptions<T>): SnapshotSet<T>
 export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeSnapshotSetOptions<T>): SnapshotSet<T> {
-  const codec = requireDecodeCodec(options?.codec)
   if (!(value instanceof Uint8Array)) {
     if (isJsonProjection(value)) {
       throw new SnapshotSetParseError(
@@ -161,6 +160,7 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary counts or history width are invalid')
   }
 
+  const codec = requireDecodeCodec(options?.codec)
   const lengths = readIntegerRun(
     requireSection(
       envelope.sections,
