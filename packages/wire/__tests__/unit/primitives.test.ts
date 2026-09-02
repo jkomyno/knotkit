@@ -29,7 +29,7 @@ describe('writeIntegerRun', () => {
     expect(decodeDeltas([99, ...encodeDeltas(values), 99], 1, values.length)).toEqual(values)
   })
 
-  it('round-trips safe integers above uint32 without BigInt reads', () => {
+  it('round-trips safe integers above uint32 through a uint64 field', () => {
     const values = [0x1_0000_0000, Number.MAX_SAFE_INTEGER]
 
     expect(readIntegerRun(writeIntegerRun(values, 8), 8, values.length, failureFactories)).toEqual(values)
@@ -46,5 +46,21 @@ describe('writeIntegerRun', () => {
     expect(view.buffer).toBe(aligned.buffer)
     expect(unaligned.buffer).not.toBe(aligned.buffer)
     expect(unaligned).toEqual(Uint32Array.of(9))
+  })
+})
+
+describe('readIntegerRun', () => {
+  it.each([0, 2 ** 32, 2 ** 32 + 1, Number.MAX_SAFE_INTEGER])(
+    'round-trips %i through a little-endian width-8 uint64 field',
+    (value) => {
+      expect(readIntegerRun(writeIntegerRun([value], 8), 8, 1, failureFactories)).toEqual([value])
+    },
+  )
+
+  it('rejects a width-8 field above the safe-integer range', () => {
+    const bytes = new Uint8Array(8)
+    new DataView(bytes.buffer).setBigUint64(0, BigInt(Number.MAX_SAFE_INTEGER) + 1n, true)
+
+    expect(() => readIntegerRun(bytes, 8, 1, failureFactories)).toThrow(/safe-integer range/i)
   })
 })

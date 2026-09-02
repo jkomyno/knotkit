@@ -3,6 +3,9 @@ import type { KnotkitError } from '@knotkit/errors'
 import { WireInvalidInputError } from './errors'
 import { failWire, type WireFailureFactories } from './guards'
 
+const MAX_SAFE_INTEGER = BigInt(Number.MAX_SAFE_INTEGER)
+
+/** Fixed little-endian field widths: 1, 2, and 4 are uint8/16/32; 8 is a uint64 holding a safe integer. */
 export type IntegerWidth = 1 | 2 | 4 | 8
 
 /**
@@ -34,7 +37,7 @@ export function writeIntegerRun(values: readonly number[], width: IntegerWidth):
     if (width === 1) view.setUint8(index, value)
     else if (width === 2) view.setUint16(index * width, value, true)
     else if (width === 4) view.setUint32(index * width, value, true)
-    else view.setFloat64(index * width, value, true)
+    else view.setBigUint64(index * width, BigInt(value), true)
   }
   return bytes
 }
@@ -63,13 +66,26 @@ export function readIntegerRun<E extends KnotkitError>(
           ? view.getUint16(index * width, true)
           : width === 4
             ? view.getUint32(index * width, true)
-            : view.getFloat64(index * width, true)
+            : readSafeUint64(view, index * width, index, factories)
     if (!Number.isSafeInteger(value) || value < 0) {
       failWire(factories, 'invalid-section-geometry', `Integer at index ${index} is not a non-negative safe integer`)
     }
     values[index] = value
   }
   return values
+}
+
+function readSafeUint64<E extends KnotkitError>(
+  view: DataView,
+  byteOffset: number,
+  index: number,
+  factories: WireFailureFactories<E>,
+): number {
+  const value = view.getBigUint64(byteOffset, true)
+  if (value > MAX_SAFE_INTEGER) {
+    failWire(factories, 'invalid-section-geometry', `Integer at index ${index} exceeds the safe-integer range`)
+  }
+  return Number(value)
 }
 
 /**
