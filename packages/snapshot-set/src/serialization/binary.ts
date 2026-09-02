@@ -122,11 +122,15 @@ export function serializeSnapshotSet<T>(
  * Restore a binary snapshot set after validating all counts, histories,
  * snapshot identities, codec results, and duplicate values in staging data.
  *
+ * @throws {SnapshotSetInvalidInputError} With `MISSING_ELEMENT_CODEC` when
+ * `options.codec` is absent: supplying the codec is a caller contract, not a
+ * property of the bytes.
  * @throws {SnapshotSetParseError} For malformed bytes, unsupported versions,
  * invalid histories, duplicate values, or decode-budget violations.
  */
 export function deserializeSnapshotSet<T>(value: unknown, options: DeserializeSnapshotSetOptions<T>): SnapshotSet<T>
 export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeSnapshotSetOptions<T>): SnapshotSet<T> {
+  const codec = requireDecodeCodec(options?.codec)
   if (!(value instanceof Uint8Array)) {
     if (isJsonProjection(value)) {
       throw new SnapshotSetParseError(
@@ -157,7 +161,6 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary counts or history width are invalid')
   }
 
-  const codec = requireDecodeCodec(options?.codec)
   const lengths = readIntegerRun(
     requireSection(
       envelope.sections,
@@ -426,7 +429,7 @@ function requireSerializeCodec<T>(codec: ElementCodec<T> | undefined): asserts c
 
 function requireDecodeCodec<T>(codec: ElementCodec<T> | undefined): ElementCodec<T> {
   if (!isElementCodec(codec)) {
-    throw new SnapshotSetParseError(
+    throw new SnapshotSetInvalidInputError(
       'MISSING_ELEMENT_CODEC',
       'Binary snapshot-set deserialization requires the matching element codec',
     )

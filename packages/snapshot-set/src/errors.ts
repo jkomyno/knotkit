@@ -44,7 +44,6 @@ export const SNAPSHOT_SET_PARSE_ERROR_CODES = [
   'WRONG_FORMAT',
   'INTEGRITY_MISMATCH',
   'INVALID_PACKAGE_HEADER',
-  'MISSING_ELEMENT_CODEC',
 ] as const
 
 export type SnapshotSetInvalidInputErrorCode = (typeof SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES)[number]

@@ -1,5 +1,6 @@
 import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
 import {
+  SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES,
   SNAPSHOT_SET_PARSE_ERROR_CODES,
   SnapshotSetInvalidInputError,
   deserializeSnapshotSet,
@@ -235,6 +236,23 @@ describe('binary round trip', () => {
     expect(() => deserializeSnapshotSet(checked, { codec: stringCodec })).toThrow(
       expect.objectContaining({ code: 'INTEGRITY_MISMATCH' }),
     )
+  })
+
+  it('treats a missing element codec as a caller contract violation in both directions', () => {
+    const set = snapshotSet(['a'])
+    const bytes = serializeSnapshotSet(set, stringCodec)
+
+    expect(() => serializeSnapshotSet(set, undefined as unknown as typeof stringCodec)).toThrow(
+      expect.objectContaining<Partial<SnapshotSetInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+    )
+    expect(() => deserializeSnapshotSet(bytes, {} as unknown as { codec: typeof stringCodec })).toThrow(
+      expect.objectContaining<Partial<SnapshotSetInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+    )
+    expect(() => deserializeSnapshotSet(bytes, {} as unknown as { codec: typeof stringCodec })).toThrow(
+      SnapshotSetInvalidInputError,
+    )
+    expect(SNAPSHOT_SET_PARSE_ERROR_CODES).not.toContain('MISSING_ELEMENT_CODEC')
+    expect(SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES).toContain('MISSING_ELEMENT_CODEC')
   })
 
   it('lists every binary parse code once', () => {

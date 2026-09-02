@@ -150,7 +150,10 @@ Binary uses the shared [`@knotkit/wire` envelope](../wire#binary-envelope), delt
 integer runs, and can include the optional CRC-32 integrity section through `{ integrity: true }`. It requires an
 `ElementCodec<T>` on serialize and the matching codec on restore. A caller-supplied codec must be injective under the
 set's equality relation: if distinct values encode to the same bytes, the round-trip contract does not hold. The shipped
-`@knotkit/wire` codecs satisfy that contract for their documented domains.
+`@knotkit/wire` codecs satisfy that contract for their documented domains. Omitting the codec is a caller mistake rather
+than a property of the bytes, so both binary functions throw `SnapshotSetInvalidInputError` with
+`MISSING_ELEMENT_CODEC`, and a codec that fails or repeats bytes throws `INVALID_CODEC_RESULT` or `NON_INJECTIVE_CODEC`
+from the same class.
 
 The JSON projection starts with `schemaVersion: 1` and survives `structuredClone` and `JSON.stringify` when its values
 do. Data decoded from JSON should start as `unknown`; pass a value type guard to validate every value and recover a
@@ -184,7 +187,9 @@ minted before serialization, including ids the caller still holds.
 [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `SnapshotSetInvalidInputError` for a caller misusing
 the live API and `SnapshotSetParseError` for either deserializer rejecting malformed state. Each carries
 `packageName: '@knotkit/snapshot-set'`, a category `_tag`, and a `code` from its exact category union.
-`SnapshotSetErrorCode` combines both category unions.
+`SnapshotSetErrorCode` combines both category unions. Category follows the cause, not the call site:
+`deserializeSnapshotSet` without a codec throws `SnapshotSetInvalidInputError`, because untrusted bytes are not what
+went wrong.
 
 ```ts
 import { SnapshotSetInvalidInputError, snapshotSet } from '@knotkit/snapshot-set'
