@@ -1,10 +1,10 @@
 import {
-  type WireFailureFactories,
   WireInvalidInputError,
   deserializeEnvelope,
   serializeEnvelope,
   readUint32ViewOrCopy,
   requireSection,
+  wireFailureFactories,
 } from '@knotkit/wire'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import type { ScalarKind, SketchKind } from '../internal/compatibility'
@@ -58,20 +58,7 @@ export interface SerializeScalarSketchOptions {
   readonly integrity?: boolean
 }
 
-const wireFailures = {
-  'invalid-magic': (detail) => new ScalarSketchParseError('INVALID_MAGIC', detail),
-  'unsupported-envelope-version': (detail) => new ScalarSketchParseError('UNSUPPORTED_ENVELOPE_VERSION', detail),
-  'unsupported-payload-version': (detail) => new ScalarSketchParseError('UNSUPPORTED_PAYLOAD_VERSION', detail),
-  'invalid-section-geometry': (detail) => new ScalarSketchParseError('INVALID_SECTION_GEOMETRY', detail),
-  'nonzero-padding': (detail) => new ScalarSketchParseError('NONZERO_PADDING', detail),
-  'misaligned-section': (detail) => new ScalarSketchParseError('MISALIGNED_SECTION', detail),
-  'truncated-payload': (detail) => new ScalarSketchParseError('TRUNCATED_PAYLOAD', detail),
-  'invalid-codec-result': (detail) => new ScalarSketchParseError('INVALID_CODEC_RESULT', detail),
-  'decode-budget-exceeded': (detail) => new ScalarSketchParseError('DECODE_BUDGET_EXCEEDED', detail),
-  'unstable-buffer': (detail) => new ScalarSketchParseError('UNSTABLE_BUFFER', detail),
-  'wrong-format': (detail) => new ScalarSketchParseError('WRONG_FORMAT', detail),
-  'integrity-mismatch': (detail) => new ScalarSketchParseError('INTEGRITY_MISMATCH', detail),
-} satisfies WireFailureFactories<ScalarSketchParseError>
+const wireFailures = wireFailureFactories((code, detail) => new ScalarSketchParseError(code, detail))
 
 /**
  * Serialize exact scalar-sketch state into canonical envelope-generation v2 bytes.
