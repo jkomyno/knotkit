@@ -12,6 +12,7 @@ import {
   rejectSection,
   requireSection,
   wireFailureFactories,
+  writeSemver,
 } from '@knotkit/wire'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
 import { type HeapInvalidInputErrorCode, HeapInvalidInputError, HeapParseError } from '../errors'
@@ -35,7 +36,7 @@ const HEADER_BYTES = 32
 const NODES_SECTION = 1
 const KEYS_SECTION = 2
 const VALUES_SECTION = 3
-const PRODUCER_VERSION = HEAP_PACKAGE_VERSION.split('.').map(Number) as [number, number, number]
+const PRODUCER_VERSION_OFFSET = 16
 
 type HeapArtifactKind = BinaryHeapKind | KHeapKind | BinaryPriorityQueueKind | KPriorityQueueKind
 
@@ -270,9 +271,7 @@ function encodeHeader(kind: HeapArtifactKind, arity: number, count: number): Uin
   view.setUint8(0, kindTag(kind))
   view.setUint32(4, count, true)
   view.setFloat64(8, arity, true)
-  view.setUint16(16, PRODUCER_VERSION[0], true)
-  view.setUint16(18, PRODUCER_VERSION[1], true)
-  view.setUint16(20, PRODUCER_VERSION[2], true)
+  writeSemver(view, PRODUCER_VERSION_OFFSET, HEAP_PACKAGE_VERSION)
   return bytes
 }
 
