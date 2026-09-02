@@ -113,10 +113,10 @@ export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
  *
  * @throws {KnotkitError} The package-owned parse error selected by `factories` for invalid input.
  */
-export function deserializeEnvelope<Error extends KnotkitError>(
+export function deserializeEnvelope<E extends KnotkitError>(
   bytes: Uint8Array,
   magic: Uint8Array,
-  factories: WireFailureFactories<Error>,
+  factories: WireFailureFactories<E>,
   options?: WireEnvelopeDecodeOptions,
 ): WireEnvelope {
   assertStableBuffer(bytes, factories)
@@ -220,8 +220,8 @@ function crc32WithZeroedRange(bytes: Uint8Array, zeroOffset: number, zeroLength:
   return (crc ^ 0xffff_ffff) >>> 0
 }
 
-function invalid<Error extends KnotkitError>(
-  factories: WireFailureFactories<Error>,
+function invalid<E extends KnotkitError>(
+  factories: WireFailureFactories<E>,
   reason: WireFailureReason,
   detail: string,
 ): never {

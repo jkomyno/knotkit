@@ -60,9 +60,9 @@ export function encodeStringTable(strings: readonly string[]): Uint8Array {
  *
  * @throws {KnotkitError} The package-owned parse error selected by `factories` for invalid input.
  */
-export function decodeStringTable<Error extends KnotkitError>(
+export function decodeStringTable<E extends KnotkitError>(
   input: Uint8Array,
-  factories: WireFailureFactories<Error>,
+  factories: WireFailureFactories<E>,
   expectedCount?: number,
 ): string[] {
   if (input.byteLength < HEADER_BYTES) {

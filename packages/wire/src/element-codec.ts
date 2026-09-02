@@ -74,11 +74,11 @@ export function encodeElements<Value>(values: readonly Value[], codec: ElementCo
  *
  * @throws {KnotkitError} The package-owned parse error selected by `factories` when the codec result is invalid.
  */
-export function decodeElements<Value, Error extends KnotkitError>(
+export function decodeElements<Value, E extends KnotkitError>(
   bytes: Uint8Array,
   count: number,
   codec: ElementCodec<Value>,
-  factories: WireFailureFactories<Error>,
+  factories: WireFailureFactories<E>,
   isValue?: (value: unknown) => value is Value,
 ): Value[] {
   const values: Value[] = []

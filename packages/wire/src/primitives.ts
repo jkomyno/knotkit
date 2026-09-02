@@ -44,11 +44,11 @@ export function writeIntegerRun(values: readonly number[], width: IntegerWidth):
  *
  * @throws {KnotkitError} The package-owned geometry error selected by `factories`.
  */
-export function readIntegerRun<Error extends KnotkitError>(
+export function readIntegerRun<E extends KnotkitError>(
   bytes: Uint8Array,
   width: IntegerWidth,
   count: number,
-  factories: WireFailureFactories<Error>,
+  factories: WireFailureFactories<E>,
 ): number[] {
   if (!Number.isSafeInteger(count) || count < 0 || count * width !== bytes.byteLength) {
     failWire(factories, 'invalid-section-geometry', 'Integer-run count does not match its section length')
