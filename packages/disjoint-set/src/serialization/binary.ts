@@ -15,6 +15,7 @@ import {
   requireSection,
   wireFailureFactories,
   writeIntegerRun,
+  writeSemver,
 } from '@knotkit/wire'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
 import type { DisjointSetInvalidInputErrorCode } from '../errors'
@@ -30,7 +31,6 @@ const PAYLOAD_VERSION = 1
 const HEADER_BYTES = 20
 const ELEMENTS_SECTION = 1
 const LABELS_SECTION = 2
-const PRODUCER_VERSION = DISJOINT_SET_PACKAGE_VERSION.split('.').map(Number) as [number, number, number]
 
 /** Maximum element count a binary decoder stages before constructing a set. */
 export const DISJOINT_SET_MAX_DECODE_ELEMENTS = 1_000_000
@@ -211,9 +211,7 @@ function encodeHeader(kind: DisjointSetKind, width: IntegerWidth, elementCount: 
   view.setUint8(1, width)
   view.setUint32(4, elementCount, true)
   view.setUint32(8, setCount, true)
-  view.setUint16(12, PRODUCER_VERSION[0], true)
-  view.setUint16(14, PRODUCER_VERSION[1], true)
-  view.setUint16(16, PRODUCER_VERSION[2], true)
+  writeSemver(view, 12, DISJOINT_SET_PACKAGE_VERSION)
   return bytes
 }
 
