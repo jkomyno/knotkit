@@ -70,13 +70,11 @@ export function serializeDisjointSetJson<T>(set: GrowableDisjointSet<T>): Serial
 export function serializeDisjointSetJson<T>(
   set: GrowableDisjointSet<T> | IndexedDisjointSet,
 ): SerializedGrowableDisjointSet<T> | SerializedIndexedDisjointSet {
-  if (set.kind === 'indexed') {
-    const { kind, elements, labels } = capturePartition(set)
-    return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, elements, labels }
-  }
-
   const { kind, elements, labels } = capturePartition(set)
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, elements, labels }
+
+  // `kind` and `elements` stay correlated at runtime, but the union cannot be
+  // rebuilt from locals the compiler tracks independently.
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, elements, labels } as SerializedDisjointSet<T>
 }
 
 interface ValidatedSerializedDisjointSet {

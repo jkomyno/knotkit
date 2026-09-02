@@ -72,7 +72,7 @@ export function serializeDisjointSet<T>(
   codecOrOptions?: ElementCodec<T> | SerializeDisjointSetOptions,
   maybeOptions?: SerializeDisjointSetOptions,
 ): Uint8Array {
-  const captured = set.kind === 'indexed' ? capturePartition(set) : capturePartition(set)
+  const captured = capturePartition(set)
   if (captured.elements.length > DISJOINT_SET_MAX_DECODE_ELEMENTS) {
     throw new DisjointSetInvalidInputError(
       'SERIALIZATION_LIMIT_EXCEEDED',
