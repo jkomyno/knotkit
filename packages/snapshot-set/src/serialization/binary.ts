@@ -5,7 +5,6 @@ import {
   WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
-  decodeDeltas,
   decodeElements,
   deserializeEnvelope,
   encodeElements,
@@ -19,7 +18,7 @@ import { safeString } from '@knotkit/errors'
 import { SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { SNAPSHOT_SET_PACKAGE_VERSION } from '../version'
-import { captureSnapshotSet, restoreSnapshotSetState } from './support'
+import { captureSnapshotSet, restoreValidatedSnapshotSetState } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x53)
 const PAYLOAD_VERSION = 1
@@ -206,7 +205,7 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     header.historyCount,
     wireFailures,
   )
-  const history = materializeHistories(lengths, deltas)
+  const { history, size } = materializeHistories(lengths, deltas, header.version)
   const snapshots = readIntegerRun(
     requireSection(
       envelope.sections,
@@ -218,7 +217,7 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     header.snapshotCount,
     wireFailures,
   )
-  assertCanonicalSnapshots(snapshots)
+  assertCanonicalSnapshots(snapshots, header.version)
   const values = decodeElements(
     requireSection(
       envelope.sections,
@@ -231,8 +230,7 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     wireFailures,
     options?.isValue,
   )
-  const state = { values, history, snapshots, version: header.version }
-  return restoreSnapshotSetState(state)
+  return restoreValidatedSnapshotSetState({ values, history, snapshots, version: header.version, size })
 }
 
 function throwHistoryLengthMismatch(): never {
@@ -309,29 +307,75 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   }
 }
 
-function materializeHistories(lengths: readonly number[], deltas: readonly number[]): number[][] {
-  const history: number[][] = []
+/**
+ * Expand the delta runs into one toggle list per value, validating every rule
+ * `restoreValidatedSnapshotSetState` therefore does not repeat: each list is
+ * strictly increasing, stays at or below `version`, and starts strictly after
+ * the previous value's first toggle. Returns the lists together with the
+ * current size, which is the sum of their parities.
+ *
+ * The run values arrive from `readIntegerRun` as non-negative safe integers, so
+ * a strictly increasing list is exactly a run whose deltas after the first are
+ * positive, and an overflow past the safe range can only land above `version`.
+ */
+function materializeHistories(
+  lengths: readonly number[],
+  deltas: readonly number[],
+  version: number,
+): { readonly history: number[][]; readonly size: number } {
+  const history = Array.from<number[]>({ length: lengths.length })
   let offset = 0
-  for (const length of lengths) {
-    try {
-      history.push(decodeDeltas(deltas, offset, length))
-    } catch (error) {
-      if (error instanceof WireInvalidInputError) {
-        throw new SnapshotSetParseError('INVALID_HISTORY_ENTRY', error.message)
+  let size = 0
+  let previousFirstToggle = -1
+  for (let index = 0; index < lengths.length; index += 1) {
+    const length = lengths[index]
+    const entries = Array.from<number>({ length }).fill(0)
+    let entry = deltas[offset]
+    for (let entryIndex = 0; entryIndex < length; entryIndex += 1) {
+      if (entryIndex > 0) {
+        const delta = deltas[offset + entryIndex]
+        if (delta === 0) {
+          throw new SnapshotSetParseError(
+            'HISTORY_NOT_STRICTLY_INCREASING',
+            `Serialized history for value at index ${index} is not strictly increasing`,
+          )
+        }
+        entry += delta
       }
-      throw error
+      if (entry > version) {
+        throw new SnapshotSetParseError(
+          'HISTORY_EXCEEDS_VERSION',
+          `Serialized history for value at index ${index} contains toggle version ${entry}, greater than the serialized version ${version}`,
+        )
+      }
+      entries[entryIndex] = entry
     }
+    if (entries[0] <= previousFirstToggle) {
+      throw new SnapshotSetParseError(
+        'HISTORY_ORDER_VIOLATION',
+        `Serialized history for value at index ${index} starts at toggle version ${entries[0]}, which is not greater than the previous value's first toggle version ${previousFirstToggle}`,
+      )
+    }
+    previousFirstToggle = entries[0]
+    history[index] = entries
+    size += length % 2
     offset += length
   }
-  return history
+  return { history, size }
 }
 
-function assertCanonicalSnapshots(snapshots: readonly number[]): void {
-  for (let index = 1; index < snapshots.length; index += 1) {
-    if (snapshots[index] <= snapshots[index - 1]) {
+function assertCanonicalSnapshots(snapshots: readonly number[], version: number): void {
+  for (let index = 0; index < snapshots.length; index += 1) {
+    if (index > 0 && snapshots[index] <= snapshots[index - 1]) {
       throw new SnapshotSetParseError(
         'INVALID_SNAPSHOTS',
         'Snapshot-set binary snapshot identities must be strictly increasing',
+      )
+    }
+    if (snapshots[index] > version) {
+      throw new SnapshotSetParseError(
+        'SNAPSHOT_EXCEEDS_VERSION',
+        `Serialized snapshot at index ${index} has id ${snapshots[index]}, greater than the serialized version ${version}`,
       )
     }
   }

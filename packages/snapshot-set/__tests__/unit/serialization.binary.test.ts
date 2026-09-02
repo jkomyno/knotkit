@@ -95,6 +95,27 @@ describe('binary round trip', () => {
     )
   })
 
+  it('rejects a toggle version above the carried version while expanding delta runs', () => {
+    const bytes = serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec)
+    bytes[sectionOffset(bytes, 3) + 1] = 200
+
+    expect(() => deserializeSnapshotSet(bytes, { codec: stringCodec })).toThrow(
+      expect.objectContaining({ code: 'HISTORY_EXCEEDS_VERSION' }),
+    )
+  })
+
+  it('rejects a repeated toggle version while expanding delta runs', () => {
+    const set = snapshotSet<string>(['a'])
+    set.add('b')
+    set.delete('b')
+    const bytes = serializeSnapshotSet(set, stringCodec)
+    bytes[sectionOffset(bytes, 3) + 2] = 0
+
+    expect(() => deserializeSnapshotSet(bytes, { codec: stringCodec })).toThrow(
+      expect.objectContaining({ code: 'HISTORY_NOT_STRICTLY_INCREASING' }),
+    )
+  })
+
   it('rejects zero and negative zero through decoded SameValueZero equality', () => {
     const bytes = serializeSnapshotSet(snapshotSet([1, 2]), uint32Codec)
     const codec = {

@@ -1,5 +1,5 @@
 import { SnapshotSetParseError } from '../errors'
-import { createValueRegistry } from '../internal/value-registry'
+import { type ValueRegistry, createValueRegistry } from '../internal/value-registry'
 import type { InternalState, SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { getInternalState, restoreSnapshotSet } from '../snapshot-set'
 
@@ -12,6 +12,24 @@ export interface SnapshotSetState<T> {
 
 export interface CapturedSnapshotSet<T> extends SnapshotSetState<T> {
   readonly kind: SnapshotSetKind
+}
+
+/**
+ * State a decoder has already validated entry by entry, in arrays it allocated
+ * itself and hands over. {@link restoreValidatedSnapshotSetState} adopts them
+ * instead of re-checking and re-copying what the decoder just proved.
+ */
+export interface ValidatedSnapshotSetState<T> {
+  /** Decoded values, still to be checked for duplicates. */
+  readonly values: readonly T[]
+  /** One strictly increasing toggle list per value, each entry at most `version`. */
+  readonly history: number[][]
+  /** Minted ids, ascending, each at most `version`. */
+  readonly snapshots: readonly number[]
+  /** The version counter, a non-negative safe integer. */
+  readonly version: number
+  /** Number of values currently present, the sum of the history parities. */
+  readonly size: number
 }
 
 interface UnknownSnapshotSetState<T = unknown> {
@@ -133,9 +151,54 @@ export function restoreSnapshotSetState<T>(
     size += copiedEntries.length % 2
   }
 
+  const registry = registerValues(value.values, isValue)
+
+  snapshots.sort((left, right) => left - right)
+  const state: InternalState<T> = {
+    registry,
+    history,
+    mintedIds: new Set(snapshots),
+    version: value.version,
+    size,
+  }
+  return restoreSnapshotSet(state)
+}
+
+/**
+ * Rebuild a snapshot set from state a decoder has already validated, adopting
+ * its history arrays instead of walking and copying them a second time.
+ *
+ * The binary decoder proves every rule {@link restoreSnapshotSetState} proves —
+ * entry range and ordering, the cross-value first-toggle ordering, and the
+ * `version` bounds — while it expands its delta runs, so repeating that walk
+ * here would only cost a second traversal and a second copy of every entry
+ * list. Duplicate detection stays here, because it is the one rule a decoder
+ * cannot settle before its values are materialized.
+ *
+ * @throws {SnapshotSetParseError} With `DUPLICATE_VALUE` when two values are
+ * `SameValueZero`-equal.
+ */
+export function restoreValidatedSnapshotSetState<T>(state: ValidatedSnapshotSetState<T>): SnapshotSet<T> {
+  const internal: InternalState<T> = {
+    registry: registerValues(state.values),
+    history: state.history,
+    mintedIds: new Set(state.snapshots),
+    version: state.version,
+    size: state.size,
+  }
+  return restoreSnapshotSet(internal)
+}
+
+/**
+ * Register every value in order, rejecting a duplicate and, when a guard is
+ * supplied, a value that fails it.
+ *
+ * @throws {SnapshotSetParseError} With `INVALID_VALUE` or `DUPLICATE_VALUE`.
+ */
+function registerValues<T>(values: readonly T[], isValue?: (value: unknown) => value is T): ValueRegistry<T> {
   const registry = createValueRegistry<T>()
-  for (let index = 0; index < value.values.length; index += 1) {
-    const element = value.values[index]
+  for (let index = 0; index < values.length; index += 1) {
+    const element = values[index]
     if (isValue !== undefined && !isValue(element)) {
       throw new SnapshotSetParseError('INVALID_VALUE', `Serialized value at index ${index} failed validation`)
     }
@@ -147,16 +210,7 @@ export function restoreSnapshotSetState<T>(
     }
     registry.register(element)
   }
-
-  snapshots.sort((left, right) => left - right)
-  const state: InternalState<T> = {
-    registry,
-    history,
-    mintedIds: new Set(snapshots),
-    version: value.version,
-    size,
-  }
-  return restoreSnapshotSet(state)
+  return registry
 }
 
 function isSafeNonNegativeInteger(value: unknown): value is number {
