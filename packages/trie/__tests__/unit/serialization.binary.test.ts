@@ -84,7 +84,7 @@ describe('binary segmented-trie serialization', () => {
     )
   })
 
-  it('rejects duplicate resolved keys from distinct string-table indices', () => {
+  it('rejects a repeated string-table segment that would resolve two keys alike', () => {
     const bytes = artifact({
       strings: ['a', 'a'],
       rows: [
@@ -96,7 +96,7 @@ describe('binary segmented-trie serialization', () => {
     })
 
     expect(() => deserializeSegmentedTrie(bytes, { codec: uint32Codec })).toThrow(
-      expect.objectContaining({ code: 'DUPLICATE_KEY' }),
+      expect.objectContaining({ code: 'INVALID_SECTION_GEOMETRY' }),
     )
   })
 

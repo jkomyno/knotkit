@@ -19,7 +19,7 @@ import {
 import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { TRIE_PACKAGE_VERSION } from '../version'
-import { assertUniqueSegmentedKeys, captureSegmentedTrie, rebuildSegmentedTrie } from './support'
+import { captureSegmentedTrie, rebuildSegmentedTrie } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x54, 0x52)
 const PAYLOAD_VERSION = 1
@@ -123,8 +123,8 @@ export function serializeSegmentedTrie<V>(
  * `options.codec` is absent, which is a caller-contract violation rather than a
  * decode failure.
  * @throws {TrieParseError} For malformed bytes, unsupported versions,
- * invalid parent or segment indices, duplicate resolved keys, invalid values,
- * or decode-budget violations.
+ * noncanonical node or string tables, invalid values, or decode-budget
+ * violations.
  */
 export function deserializeSegmentedTrie<V>(
   value: unknown,
@@ -184,9 +184,8 @@ export function deserializeSegmentedTrie<V>(
     header.segmentWidth,
   )
   const strings = decodeStringTable(stringsSection, wireFailures, header.stringCount)
+  assertCanonicalNodeTable(nodeRows, strings)
   const keys = resolveTerminalKeys(nodeRows, strings)
-  assertUniqueSegmentedKeys(keys)
-  assertCanonicalNodeTable(nodeRows, strings, keys)
 
   const codec = requireDecodeCodec(options?.codec)
   const values = decodeElements(
@@ -350,12 +349,6 @@ function resolveTerminalKeys(rows: readonly NodeRow[], strings: readonly string[
   let totalSegments = 0
   for (let index = 1; index < rows.length; index += 1) {
     const row = rows[index]
-    if (row.segment >= strings.length) {
-      throw new TrieParseError(
-        'INVALID_SECTION_GEOMETRY',
-        `Segmented-trie node row ${index} references a missing segment`,
-      )
-    }
     depths[index] = depths[row.parent] + 1
     if (row.hasValue) {
       if (depths[index] > TRIE_MAX_DECODE_KEY_SEGMENTS - totalSegments) {
@@ -379,28 +372,74 @@ function resolveTerminalKeys(rows: readonly NodeRow[], strings: readonly string[
   return keys
 }
 
-function assertCanonicalNodeTable(
-  rows: readonly NodeRow[],
-  strings: readonly string[],
-  keys: readonly (readonly string[])[],
-): void {
-  const canonical = buildNodeTable(keys.map((segments, value) => ({ segments, value })))
-  const stringsMatch =
-    canonical.strings.length === strings.length && canonical.strings.every((value, index) => value === strings[index])
-  const rowsMatch =
-    canonical.rows.length === rows.length &&
-    canonical.rows.every(
-      (row, index) =>
-        row.parent === rows[index].parent &&
-        row.segment === rows[index].segment &&
-        row.hasValue === rows[index].hasValue,
-    )
-  if (!stringsMatch || !rowsMatch) {
-    throw new TrieParseError(
-      'INVALID_SECTION_GEOMETRY',
-      'Segmented-trie string and node tables are not in canonical depth-first order',
-    )
+/**
+ * Prove one linear pass that these tables are exactly what the canonical
+ * encoder emits: rows in depth-first pre-order with children in first-insertion
+ * order, distinct segments per parent, string indices in first-appearance
+ * order, no valueless leaf, and every string referenced.
+ *
+ * Depth-first pre-order plus per-parent distinct segments make every terminal
+ * path distinct, so duplicate resolved keys cannot survive this pass.
+ */
+function assertCanonicalNodeTable(rows: readonly NodeRow[], strings: readonly string[]): void {
+  if (new Set(strings).size !== strings.length) {
+    throw new TrieParseError('INVALID_SECTION_GEOMETRY', 'Segmented-trie string table repeats a segment')
   }
+  const stackRow: number[] = [0]
+  const stackChildCount: number[] = [0]
+  const stackFirstSegment: number[] = [0]
+  const stackSegments: (Set<number> | undefined)[] = [undefined]
+  let depth = 0
+  let distinctSegments = 0
+
+  for (let index = 1; index < rows.length; index += 1) {
+    const row = rows[index]
+    while (depth >= 0 && stackRow[depth] !== row.parent) {
+      closeCanonicalFrame(rows, stackRow[depth], stackChildCount[depth], depth)
+      depth -= 1
+    }
+    if (depth < 0) throw noncanonicalNodeTable(index)
+    if (stackChildCount[depth] === 0) {
+      stackFirstSegment[depth] = row.segment
+    } else {
+      const segments = stackSegments[depth]
+      if (segments === undefined) {
+        if (stackFirstSegment[depth] === row.segment) throw noncanonicalNodeTable(index)
+        stackSegments[depth] = new Set([stackFirstSegment[depth], row.segment])
+      } else {
+        if (segments.has(row.segment)) throw noncanonicalNodeTable(index)
+        segments.add(row.segment)
+      }
+    }
+    stackChildCount[depth] += 1
+    if (row.segment > distinctSegments) throw noncanonicalNodeTable(index)
+    if (row.segment === distinctSegments) distinctSegments += 1
+
+    depth += 1
+    stackRow[depth] = index
+    stackChildCount[depth] = 0
+    stackFirstSegment[depth] = 0
+    stackSegments[depth] = undefined
+  }
+
+  while (depth > 0) {
+    closeCanonicalFrame(rows, stackRow[depth], stackChildCount[depth], depth)
+    depth -= 1
+  }
+  if (distinctSegments !== strings.length) {
+    throw new TrieParseError('INVALID_SECTION_GEOMETRY', 'Segmented-trie string table carries an unreferenced segment')
+  }
+}
+
+function closeCanonicalFrame(rows: readonly NodeRow[], index: number, childCount: number, depth: number): void {
+  if (depth > 0 && childCount === 0 && !rows[index].hasValue) throw noncanonicalNodeTable(index)
+}
+
+function noncanonicalNodeTable(index: number): TrieParseError {
+  return new TrieParseError(
+    'INVALID_SECTION_GEOMETRY',
+    `Segmented-trie node row ${index} is not in canonical depth-first order`,
+  )
 }
 
 interface DecodedHeader {
