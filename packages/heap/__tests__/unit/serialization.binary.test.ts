@@ -6,6 +6,8 @@ import {
   HeapInvalidInputError,
   K_HEAP_LAYOUTS,
   K_PRIORITY_QUEUE_LAYOUTS,
+  type DeserializeHeapOptions,
+  type DeserializePriorityQueueOptions,
   type Heap,
   type PriorityQueue,
   deserializeHeap,
@@ -289,6 +291,27 @@ describe('binary heap serialization', () => {
     expect(() => deserializeHeap(bytes, numberOrder, { codec: uint32Codec })).toThrow(
       expect.objectContaining({ code: 'INTEGRITY_MISMATCH' }),
     )
+  })
+
+  it('treats an absent element codec as invalid input in both directions', () => {
+    const heap = minBinaryHeap(numberOrder, [1])
+    const bytes = serializeHeap(heap, uint32Codec)
+    const queue = minPriorityQueue(numberOrder, [[1, 'a']])
+    const queueBytes = serializePriorityQueue(queue, uint32Codec, stringCodec)
+    const missing = { code: 'MISSING_ELEMENT_CODEC' }
+    const noCodec = {} as DeserializeHeapOptions<number>
+    const noCodecs = {} as DeserializePriorityQueueOptions<number, string>
+
+    expect(() => serializeHeap(heap, undefined as unknown as typeof uint32Codec)).toThrow(
+      expect.objectContaining(missing),
+    )
+    expect(() => serializePriorityQueue(queue, uint32Codec, undefined as unknown as typeof stringCodec)).toThrow(
+      expect.objectContaining(missing),
+    )
+    expect(() => deserializeHeap(bytes, numberOrder, noCodec)).toThrow(expect.objectContaining(missing))
+    expect(() => deserializeHeap(bytes, numberOrder, noCodec)).toThrow(HeapInvalidInputError)
+    expect(() => deserializePriorityQueue(queueBytes, numberOrder, noCodecs)).toThrow(expect.objectContaining(missing))
+    expect(() => deserializePriorityQueue(queueBytes, numberOrder, noCodecs)).toThrow(HeapInvalidInputError)
   })
 
   it('lists every binary parse code once', () => {

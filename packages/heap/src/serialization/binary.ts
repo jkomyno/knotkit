@@ -80,11 +80,11 @@ const wireFailures = wireFailureFactories((code, detail) => new HeapParseError(c
  * `SERIALIZATION_LIMIT_EXCEEDED` when the input cannot be represented.
  */
 export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?: SerializeHeapOptions): Uint8Array {
-  requireSerializeCodec(codec, 'heap nodes')
+  const nodeCodec = requireElementCodec(codec, 'heap nodes')
   const captured = captureHeap(heap)
   assertSerializeCount(captured.nodes.length)
 
-  const nodes = encodeRun(captured.nodes, codec, 'heap nodes', { equals: sameValueZero })
+  const nodes = encodeRun(captured.nodes, nodeCodec, 'heap nodes', { equals: sameValueZero })
 
   return mapSerializationError('heap artifact', () =>
     serializeEnvelope({
@@ -101,9 +101,12 @@ export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?
  * Restore a heap from canonical binary bytes after staging and validating
  * every node. The supplied order must match the order used at construction.
  *
+ * @throws {HeapInvalidInputError} With `MISSING_ELEMENT_CODEC` when
+ * `options.codec` is absent, which is a caller contract rather than a
+ * property of the bytes.
  * @throws {HeapParseError} For malformed bytes, unsupported versions,
- * missing codecs, invalid codec results, invalid arity, heap-invariant
- * violations, or decode-budget violations.
+ * invalid codec results, invalid arity, heap-invariant violations, or
+ * decode-budget violations.
  */
 export function deserializeHeap<A>(value: unknown, order: Order<A>, options: DeserializeHeapOptions<A>): Heap<A>
 export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: DeserializeHeapOptions<A>): Heap<A> {
@@ -111,7 +114,7 @@ export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: De
   if (!isHeapKind(artifact.header.kind)) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A priority-queue artifact cannot be decoded as a heap')
   }
-  const codec = requireDecodeCodec(options?.codec, 'heap nodes')
+  const codec = requireElementCodec(options?.codec, 'heap nodes')
   const nodesSection = requireSection(
     artifact.sections,
     NODES_SECTION,
@@ -147,16 +150,16 @@ export function serializePriorityQueue<K, V>(
   valueCodec: ElementCodec<V>,
   options?: SerializeHeapOptions,
 ): Uint8Array {
-  requireSerializeCodec(keyCodec, 'priority-queue keys')
-  requireSerializeCodec(valueCodec, 'priority-queue values')
+  const checkedKeyCodec = requireElementCodec(keyCodec, 'priority-queue keys')
+  const checkedValueCodec = requireElementCodec(valueCodec, 'priority-queue values')
   const captured = capturePriorityQueue(queue)
   assertSerializeCount(captured.keys.length)
 
   // Keys may repeat across entries, so equal keys are allowed to share bytes.
   // Values are unique by the priority-queue contract, so every value run must
   // encode to distinct bytes.
-  const keys = encodeRun(captured.keys, keyCodec, 'priority-queue keys', { equals: sameValueZero })
-  const values = encodeRun(captured.values, valueCodec, 'priority-queue values')
+  const keys = encodeRun(captured.keys, checkedKeyCodec, 'priority-queue keys', { equals: sameValueZero })
+  const values = encodeRun(captured.values, checkedValueCodec, 'priority-queue values')
 
   return mapSerializationError('priority-queue artifact', () =>
     serializeEnvelope({
@@ -176,9 +179,12 @@ export function serializePriorityQueue<K, V>(
  * Restore a priority queue from canonical binary bytes after staging both
  * runs, rejecting duplicate decoded values, and validating key order.
  *
+ * @throws {HeapInvalidInputError} With `MISSING_ELEMENT_CODEC` when
+ * `options.keyCodec` or `options.valueCodec` is absent, which is a caller
+ * contract rather than a property of the bytes.
  * @throws {HeapParseError} For malformed bytes, unsupported versions,
- * missing codecs, invalid codec results, duplicate values, invalid arity,
- * heap-invariant violations, or decode-budget violations.
+ * invalid codec results, duplicate values, invalid arity, heap-invariant
+ * violations, or decode-budget violations.
  */
 export function deserializePriorityQueue<K, V>(
   value: unknown,
@@ -194,8 +200,8 @@ export function deserializePriorityQueue<K, V>(
   if (!isPriorityQueueKind(artifact.header.kind)) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A heap artifact cannot be decoded as a priority queue')
   }
-  const keyCodec = requireDecodeCodec(options?.keyCodec, 'priority-queue keys')
-  const valueCodec = requireDecodeCodec(options?.valueCodec, 'priority-queue values')
+  const keyCodec = requireElementCodec(options?.keyCodec, 'priority-queue keys')
+  const valueCodec = requireElementCodec(options?.valueCodec, 'priority-queue values')
   rejectSection(artifact.sections, NODES_SECTION, wireFailures, 'A priority-queue artifact cannot carry a node section')
   const keys = decodeElements(
     requireSection(artifact.sections, KEYS_SECTION, wireFailures, 'Heap binary must carry exactly one keys section'),
@@ -309,18 +315,13 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   return { kind, count: view.getUint32(4, true), arity }
 }
 
-function requireSerializeCodec<A>(
-  codec: ElementCodec<A> | undefined,
-  values: string,
-): asserts codec is ElementCodec<A> {
+/**
+ * Supplying the codec is a caller contract on both directions of the wire, so
+ * an absent one is invalid input rather than a malformed artifact.
+ */
+function requireElementCodec<A>(codec: ElementCodec<A> | undefined, values: string): ElementCodec<A> {
   if (!isElementCodec(codec)) {
-    throw new HeapInvalidInputError('MISSING_ELEMENT_CODEC', `Binary ${values} require an element codec`)
-  }
-}
-
-function requireDecodeCodec<A>(codec: ElementCodec<A> | undefined, values: string): ElementCodec<A> {
-  if (!isElementCodec(codec)) {
-    throw new HeapParseError('MISSING_ELEMENT_CODEC', `Binary ${values} require the matching element codec`)
+    throw new HeapInvalidInputError('MISSING_ELEMENT_CODEC', `Binary ${values} require the matching element codec`)
   }
   return codec
 }

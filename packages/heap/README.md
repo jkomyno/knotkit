@@ -264,6 +264,7 @@ try {
 | `HeapInvalidInputError` | `DUPLICATE_VALUE`                                   | Pushing an already-resident priority-queue value          |
 | `HeapInvalidInputError` | `VALUE_NOT_FOUND`                                   | `keyOf`/`updateKey` on an absent value                    |
 | `HeapInvalidInputError` | `FOREIGN_STRUCTURE`                                 | Serializing an object this package did not produce        |
+| `HeapInvalidInputError` | `MISSING_ELEMENT_CODEC`                             | A binary serialize or deserialize call without a codec    |
 | `HeapParseError`        | `INVALID_SHAPE`                                     | Payload is not an object, or a PQ entry is not a pair     |
 | `HeapParseError`        | `UNSUPPORTED_SCHEMA_VERSION`                        | Payload does not use schema version 1                     |
 | `HeapParseError`        | `UNKNOWN_KIND`                                      | A `kind` string outside the family being decoded          |
