@@ -14,6 +14,7 @@ import {
   requireSection,
   wireFailureFactories,
   writeIntegerRun,
+  writeSemver,
 } from '@knotkit/wire'
 import { SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
@@ -27,7 +28,7 @@ const VALUES_SECTION = 1
 const HISTORY_LENGTHS_SECTION = 2
 const HISTORY_DELTAS_SECTION = 3
 const SNAPSHOTS_SECTION = 4
-const PRODUCER_VERSION = SNAPSHOT_SET_PACKAGE_VERSION.split('.').map(Number) as [number, number, number]
+const PRODUCER_VERSION_OFFSET = 24
 
 /** Maximum number of registered values staged by a snapshot-set decoder. */
 export const SNAPSHOT_SET_MAX_DECODE_VALUES = 1_000_000
@@ -255,9 +256,7 @@ function encodeHeader(
   view.setUint32(8, historyCount, true)
   view.setUint32(12, snapshotCount, true)
   view.setFloat64(16, version, true)
-  view.setUint16(24, PRODUCER_VERSION[0], true)
-  view.setUint16(26, PRODUCER_VERSION[1], true)
-  view.setUint16(28, PRODUCER_VERSION[2], true)
+  writeSemver(view, PRODUCER_VERSION_OFFSET, SNAPSHOT_SET_PACKAGE_VERSION)
   return bytes
 }
 
