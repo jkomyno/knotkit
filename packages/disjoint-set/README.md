@@ -227,6 +227,10 @@ the live API and `DisjointSetParseError` for either deserializer rejecting a mal
 `packageName: '@knotkit/disjoint-set'`, a category `_tag`, and a `code` from its exact category union
 (`DisjointSetInvalidInputErrorCode` or `DisjointSetParseErrorCode`). `DisjointSetErrorCode` is their combined union.
 
+Omitting the element codec is a caller-contract violation rather than a decode failure, in both directions:
+`serializeDisjointSet` and `deserializeDisjointSet` throw `DisjointSetInvalidInputError` with `MISSING_ELEMENT_CODEC`
+when a growable layout is serialized or a growable artifact is restored without one.
+
 ```ts
 import {
   DisjointSetInvalidInputError,

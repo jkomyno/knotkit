@@ -159,7 +159,10 @@ describe('binary disjoint-set serialization', () => {
     const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
     const bytes = serializeDisjointSet(source, stringCodec)
 
-    expect(() => deserializeDisjointSet(bytes)).toThrow(expect.objectContaining({ code: 'MISSING_ELEMENT_CODEC' }))
+    expect(() => deserializeDisjointSet(bytes)).toThrow(DisjointSetInvalidInputError)
+    expect(() => deserializeDisjointSet(bytes)).toThrow(
+      expect.objectContaining<Partial<DisjointSetInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+    )
   })
 
   it('enforces the decode budget before reading sections', () => {

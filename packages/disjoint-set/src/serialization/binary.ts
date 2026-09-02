@@ -117,8 +117,10 @@ export function serializeDisjointSet<T>(
  * numeric elements `0..size - 1`.
  *
  * @throws {DisjointSetParseError} For malformed bytes, unsupported versions,
- * missing codecs, invalid codec results, duplicate elements, or decode-budget
- * violations. Distinguish causes with `error.code`.
+ * invalid codec results, duplicate elements, or decode-budget violations.
+ * Distinguish causes with `error.code`.
+ * @throws {DisjointSetInvalidInputError} With `MISSING_ELEMENT_CODEC` when a
+ * growable artifact is decoded without the codec that produced it.
  */
 export function deserializeDisjointSet<T>(
   value: unknown,
@@ -187,7 +189,7 @@ export function deserializeDisjointSet<T>(
 
   const codec = options?.codec
   if (codec === undefined) {
-    throw new DisjointSetParseError(
+    throw new DisjointSetInvalidInputError(
       'MISSING_ELEMENT_CODEC',
       'A growable disjoint-set artifact requires its element codec',
     )
