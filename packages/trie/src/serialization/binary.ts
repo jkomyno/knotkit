@@ -1,7 +1,6 @@
 import {
   type ElementCodec,
   type IntegerWidth,
-  type WireFailureFactories,
   WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
@@ -13,6 +12,7 @@ import {
   encodeStringTable,
   isElementCodec,
   requireSection,
+  wireFailureFactories,
 } from '@knotkit/wire'
 import { safeString } from '@knotkit/errors'
 import { TrieInvalidInputError, TrieParseError } from '../errors'
@@ -56,20 +56,7 @@ export interface DeserializeSegmentedTrieOptions<V> {
   readonly create?: SegmentedTrieFactory
 }
 
-const wireFailures = {
-  'invalid-magic': (detail) => new TrieParseError('INVALID_MAGIC', detail),
-  'unsupported-envelope-version': (detail) => new TrieParseError('UNSUPPORTED_ENVELOPE_VERSION', detail),
-  'unsupported-payload-version': (detail) => new TrieParseError('UNSUPPORTED_PAYLOAD_VERSION', detail),
-  'invalid-section-geometry': (detail) => new TrieParseError('INVALID_SECTION_GEOMETRY', detail),
-  'nonzero-padding': (detail) => new TrieParseError('NONZERO_PADDING', detail),
-  'misaligned-section': (detail) => new TrieParseError('MISALIGNED_SECTION', detail),
-  'truncated-payload': (detail) => new TrieParseError('TRUNCATED_PAYLOAD', detail),
-  'invalid-codec-result': (detail) => new TrieParseError('INVALID_CODEC_RESULT', detail),
-  'decode-budget-exceeded': (detail) => new TrieParseError('DECODE_BUDGET_EXCEEDED', detail),
-  'unstable-buffer': (detail) => new TrieParseError('UNSTABLE_BUFFER', detail),
-  'wrong-format': (detail) => new TrieParseError('WRONG_FORMAT', detail),
-  'integrity-mismatch': (detail) => new TrieParseError('INTEGRITY_MISMATCH', detail),
-} satisfies WireFailureFactories<TrieParseError>
+const wireFailures = wireFailureFactories((code, detail) => new TrieParseError(code, detail))
 
 /**
  * Serialize a segmented trie as a shared UTF-8 string table, a depth-first
