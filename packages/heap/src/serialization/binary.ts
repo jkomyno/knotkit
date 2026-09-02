@@ -38,7 +38,34 @@ const KEYS_SECTION = 2
 const VALUES_SECTION = 3
 const PRODUCER_VERSION_OFFSET = 16
 
+const SEMVER_BYTES = 6
+
 type HeapArtifactKind = BinaryHeapKind | KHeapKind | BinaryPriorityQueueKind | KPriorityQueueKind
+
+/** The wire tag and arity rule the header carries for one artifact kind. */
+interface HeapArtifactHeader {
+  readonly tag: number
+  readonly arity: 2 | 'k'
+}
+
+/**
+ * The single source of the kind byte and its arity rule. Tags are part of the
+ * wire contract, so a value here is never reused or renumbered.
+ */
+const HEADER_BY_KIND: Readonly<Record<HeapArtifactKind, HeapArtifactHeader>> = Object.freeze({
+  'binary-min': { tag: 1, arity: 2 },
+  'binary-max': { tag: 2, arity: 2 },
+  'k-min': { tag: 3, arity: 'k' },
+  'k-max': { tag: 4, arity: 'k' },
+  'binary-priority-queue-min': { tag: 5, arity: 2 },
+  'binary-priority-queue-max': { tag: 6, arity: 2 },
+  'k-priority-queue-min': { tag: 7, arity: 'k' },
+  'k-priority-queue-max': { tag: 8, arity: 'k' },
+})
+
+const KIND_BY_TAG: ReadonlyMap<number, HeapArtifactKind> = new Map(
+  Object.entries(HEADER_BY_KIND).map(([kind, header]) => [header.tag, kind as HeapArtifactKind]),
+)
 
 /** Maximum number of nodes or entries staged by a heap binary decoder. */
 export const HEAP_MAX_DECODE_ELEMENTS = 1_000_000
@@ -274,7 +301,7 @@ function decodeArtifact(value: unknown): DecodedArtifact {
 function encodeHeader(kind: HeapArtifactKind, arity: number, count: number): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
-  view.setUint8(0, kindTag(kind))
+  view.setUint8(0, HEADER_BY_KIND[kind].tag)
   view.setUint32(4, count, true)
   view.setFloat64(8, arity, true)
   writeSemver(view, PRODUCER_VERSION_OFFSET, HEAP_PACKAGE_VERSION)
@@ -285,34 +312,36 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary package header length is invalid')
   }
-  for (const index of [1, 2, 3, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]) {
-    if (bytes[index] !== 0) {
-      throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary reserved header bytes must be zero')
-    }
-  }
+  assertReservedHeaderBytes(bytes)
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const kind = kindFromTag(view.getUint8(0))
+  const kind = KIND_BY_TAG.get(view.getUint8(0))
   if (kind === undefined) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary kind tag is invalid')
   }
   const arity = view.getFloat64(8, true)
-  if (isHeapKind(kind) && (kind === 'k-min' || kind === 'k-max') && !isSafeArity(arity)) {
-    throw new HeapParseError('INVALID_ARITY', 'Heap binary k-ary arity must be a safe integer of at least 2')
-  }
-  if (
-    isPriorityQueueKind(kind) &&
-    (kind === 'k-priority-queue-min' || kind === 'k-priority-queue-max') &&
-    !isSafeArity(arity)
-  ) {
-    throw new HeapParseError(
-      'INVALID_ARITY',
-      'Heap binary k-ary priority-queue arity must be a safe integer of at least 2',
-    )
-  }
-  if ((kind.startsWith('binary-') && arity !== 2) || !Number.isSafeInteger(view.getUint32(4, true))) {
-    throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary count or binary arity is invalid')
+  if (HEADER_BY_KIND[kind].arity === 'k') {
+    if (!isSafeArity(arity)) {
+      throw new HeapParseError('INVALID_ARITY', 'Heap binary k-ary arity must be a safe integer of at least 2')
+    }
+  } else if (arity !== 2) {
+    throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary arity must be 2 for a binary kind')
   }
   return { kind, count: view.getUint32(4, true), arity }
+}
+
+// The header reserves the bytes after the kind tag and after the producer
+// version, so both ranges must decode as zero.
+function assertReservedHeaderBytes(bytes: Uint8Array): void {
+  for (let index = 1; index < 4; index += 1) {
+    if (bytes[index] !== 0) throw reservedHeaderByteError()
+  }
+  for (let index = PRODUCER_VERSION_OFFSET + SEMVER_BYTES; index < HEADER_BYTES; index += 1) {
+    if (bytes[index] !== 0) throw reservedHeaderByteError()
+  }
+}
+
+function reservedHeaderByteError(): HeapParseError {
+  return new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary reserved header bytes must be zero')
 }
 
 /**
@@ -395,39 +424,6 @@ function isPriorityQueueKind(kind: HeapArtifactKind): kind is BinaryPriorityQueu
     kind === 'k-priority-queue-min' ||
     kind === 'k-priority-queue-max'
   )
-}
-
-function kindTag(kind: HeapArtifactKind): number {
-  switch (kind) {
-    case 'binary-min':
-      return 1
-    case 'binary-max':
-      return 2
-    case 'k-min':
-      return 3
-    case 'k-max':
-      return 4
-    case 'binary-priority-queue-min':
-      return 5
-    case 'binary-priority-queue-max':
-      return 6
-    case 'k-priority-queue-min':
-      return 7
-    case 'k-priority-queue-max':
-      return 8
-  }
-}
-
-function kindFromTag(tag: number): HeapArtifactKind | undefined {
-  if (tag === 1) return 'binary-min'
-  if (tag === 2) return 'binary-max'
-  if (tag === 3) return 'k-min'
-  if (tag === 4) return 'k-max'
-  if (tag === 5) return 'binary-priority-queue-min'
-  if (tag === 6) return 'binary-priority-queue-max'
-  if (tag === 7) return 'k-priority-queue-min'
-  if (tag === 8) return 'k-priority-queue-max'
-  return undefined
 }
 
 function isJsonProjection(value: unknown): boolean {
