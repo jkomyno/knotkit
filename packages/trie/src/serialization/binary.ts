@@ -62,9 +62,10 @@ const wireFailures = wireFailureFactories((code, detail) => new TrieParseError(c
  * Serialize a segmented trie as a shared UTF-8 string table, a depth-first
  * parent-pointer node table, and a parallel terminal-value run.
  *
- * @throws {TrieInvalidInputError} With `INVALID_SEGMENT`,
- * `MISSING_ELEMENT_CODEC`, `INVALID_CODEC_RESULT`, `NON_INJECTIVE_CODEC`, or
- * `SERIALIZATION_LIMIT_EXCEEDED` when the trie cannot be represented safely.
+ * @throws {TrieInvalidInputError} With `MISSING_ELEMENT_CODEC` when `codec` is
+ * absent, and with `INVALID_SEGMENT`, `INVALID_CODEC_RESULT`,
+ * `NON_INJECTIVE_CODEC`, or `SERIALIZATION_LIMIT_EXCEEDED` when the trie cannot
+ * be represented safely.
  */
 export function serializeSegmentedTrie<V>(
   trie: SegmentedTrie<V>,
@@ -118,6 +119,9 @@ export function serializeSegmentedTrie<V>(
  * A factory override preserves exact entry order across layouts because node
  * rows and terminal values are emitted in depth-first iteration order.
  *
+ * @throws {TrieInvalidInputError} With `MISSING_ELEMENT_CODEC` when
+ * `options.codec` is absent, which is a caller-contract violation rather than a
+ * decode failure.
  * @throws {TrieParseError} For malformed bytes, unsupported versions,
  * invalid parent or segment indices, duplicate resolved keys, invalid values,
  * or decode-budget violations.
@@ -524,7 +528,7 @@ function requireSerializeCodec<V>(codec: ElementCodec<V> | undefined): asserts c
 
 function requireDecodeCodec<V>(codec: ElementCodec<V> | undefined): ElementCodec<V> {
   if (!isElementCodec(codec)) {
-    throw new TrieParseError(
+    throw new TrieInvalidInputError(
       'MISSING_ELEMENT_CODEC',
       'Binary segmented-trie deserialization requires the matching value codec',
     )

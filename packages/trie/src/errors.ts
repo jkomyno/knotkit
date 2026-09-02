@@ -34,7 +34,6 @@ export const TRIE_PARSE_ERROR_CODES = [
   'WRONG_FORMAT',
   'INTEGRITY_MISMATCH',
   'INVALID_PACKAGE_HEADER',
-  'MISSING_ELEMENT_CODEC',
 ] as const
 
 export type TrieInvalidInputErrorCode = (typeof TRIE_INVALID_INPUT_ERROR_CODES)[number]

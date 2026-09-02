@@ -208,6 +208,19 @@ describe('binary segmented-trie serialization', () => {
     )
   })
 
+  it('rejects a missing value codec as a caller-contract violation on both paths', () => {
+    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const bytes = serializeSegmentedTrie(source, uint32Codec)
+
+    expect(() => serializeSegmentedTrie(source, undefined as unknown as typeof uint32Codec)).toThrow(
+      expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+    )
+    expect(() => deserializeSegmentedTrie(bytes, undefined as unknown as { codec: typeof uint32Codec })).toThrow(
+      expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'MISSING_ELEMENT_CODEC' }),
+    )
+    expect(TRIE_PARSE_ERROR_CODES).not.toContain('MISSING_ELEMENT_CODEC')
+  })
+
   it('uses explicit rename failures in both directions', () => {
     const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const json = serializeSegmentedTrieJson(source)

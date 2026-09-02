@@ -178,10 +178,11 @@ on the recorded `kind`; passing a factory override deliberately converts the sto
 
 Binary uses the shared [`@knotkit/wire` envelope](../wire#binary-envelope), deduplicates segments in a strict UTF-8
 string table, stores a depth-first parent-pointer node table, and can include the optional CRC-32 integrity section
-through `{ integrity: true }`. It requires an `ElementCodec<V>` on serialize and the matching codec on restore. A
-caller-supplied codec must be injective under the trie's value equality relation: if distinct stored values encode to
-the same bytes, the round-trip contract does not hold. The shipped `@knotkit/wire` codecs satisfy that contract for
-their documented domains.
+through `{ integrity: true }`. It requires an `ElementCodec<V>` on serialize and the matching codec on restore; omitting
+it throws `TrieInvalidInputError` with `MISSING_ELEMENT_CODEC` on both paths, because a missing codec is a caller
+mistake rather than malformed bytes. A caller-supplied codec must be injective under the trie's value equality relation:
+if distinct stored values encode to the same bytes, the round-trip contract does not hold. The shipped `@knotkit/wire`
+codecs satisfy that contract for their documented domains.
 
 The JSON projection records `schemaVersion: 1`, the layout `kind`, and an entry list in `entries()` iteration order.
 Replaying entries rebuilds either layout without coupling the projection to one node shape. The projection survives
