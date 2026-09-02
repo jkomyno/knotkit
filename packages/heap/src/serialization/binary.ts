@@ -9,6 +9,7 @@ import {
   encodeInjectiveElements,
   serializeEnvelope,
   isElementCodec,
+  rejectSection,
   requireSection,
   wireFailureFactories,
 } from '@knotkit/wire'
@@ -116,8 +117,8 @@ export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: De
     wireFailures,
     'Heap binary must carry exactly one nodes section',
   )
-  rejectSection(artifact.sections, KEYS_SECTION, 'A heap artifact cannot carry a key section')
-  rejectSection(artifact.sections, VALUES_SECTION, 'A heap artifact cannot carry a value section')
+  rejectSection(artifact.sections, KEYS_SECTION, wireFailures, 'A heap artifact cannot carry a key section')
+  rejectSection(artifact.sections, VALUES_SECTION, wireFailures, 'A heap artifact cannot carry a value section')
   const nodes = decodeElements(nodesSection, artifact.header.count, codec, wireFailures, options?.isElement)
 
   assertSerializedHeapInvariant(artifact.header.kind, artifact.header.arity, order, nodes)
@@ -194,7 +195,7 @@ export function deserializePriorityQueue<K, V>(
   }
   const keyCodec = requireDecodeCodec(options?.keyCodec, 'priority-queue keys')
   const valueCodec = requireDecodeCodec(options?.valueCodec, 'priority-queue values')
-  rejectSection(artifact.sections, NODES_SECTION, 'A priority-queue artifact cannot carry a node section')
+  rejectSection(artifact.sections, NODES_SECTION, wireFailures, 'A priority-queue artifact cannot carry a node section')
   const keys = decodeElements(
     requireSection(artifact.sections, KEYS_SECTION, wireFailures, 'Heap binary must carry exactly one keys section'),
     artifact.header.count,
@@ -307,12 +308,6 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary count or binary arity is invalid')
   }
   return { kind, count: view.getUint32(4, true), arity }
-}
-
-function rejectSection(sections: readonly { readonly tag: number }[], tag: number, detail: string): void {
-  if (sections.some((section) => section.tag === tag)) {
-    throw new HeapParseError('INVALID_SECTION_GEOMETRY', detail)
-  }
 }
 
 function requireSerializeCodec<A>(
