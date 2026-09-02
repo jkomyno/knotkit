@@ -68,6 +68,22 @@ describe('binary round trip', () => {
     expect(restored.createSnapshot()).toBe(version + 1)
   })
 
+  it('serializes a single value with more than 1,000,000 toggles without overflowing the call stack', () => {
+    const set = snapshotSet<string>()
+    for (let round = 0; round < 600_000; round += 1) {
+      set.add('a')
+      set.delete('a')
+    }
+    set.add('a')
+    const id = set.createSnapshot()
+
+    const restored = deserializeSnapshotSet(serializeSnapshotSet(set, stringCodec), { codec: stringCodec })
+
+    expect(restored.size).toBe(1)
+    expect([...restored.values()]).toEqual(['a'])
+    expect(restored.hasAt(id, 'a')).toBe(true)
+  })
+
   it('rejects cross-value history order violations after decoding delta runs', () => {
     const bytes = serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec)
     const offset = sectionOffset(bytes, 3)

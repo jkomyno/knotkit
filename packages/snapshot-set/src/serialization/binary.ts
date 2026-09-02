@@ -8,7 +8,6 @@ import {
   decodeDeltas,
   decodeElements,
   deserializeEnvelope,
-  encodeDeltas,
   encodeElements,
   serializeEnvelope,
   isElementCodec,
@@ -90,8 +89,17 @@ export function serializeSnapshotSet<T>(
   const historyWidth = chooseIntegerWidth(captured.version)
   const maximumHistoryLength = captured.history.reduce((maximum, entries) => Math.max(maximum, entries.length), 0)
   const lengthWidth = chooseIntegerWidth(maximumHistoryLength)
-  const historyDeltas: number[] = []
-  for (const entries of captured.history) historyDeltas.push(...encodeDeltas(entries))
+  const historyDeltas = Array.from<number>({ length: historyCount }).fill(0)
+  let deltaOffset = 0
+  for (const entries of captured.history) {
+    let previous = 0
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index]
+      historyDeltas[deltaOffset + index] = entry - previous
+      previous = entry
+    }
+    deltaOffset += entries.length
+  }
 
   return mapSerializationError(() =>
     serializeEnvelope({
