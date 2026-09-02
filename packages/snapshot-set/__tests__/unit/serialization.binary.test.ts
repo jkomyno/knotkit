@@ -68,6 +68,27 @@ describe('binary round trip', () => {
     expect(restored.createSnapshot()).toBe(version + 1)
   })
 
+  it('selects the uint64 history width for a version above 2 ** 32', () => {
+    const version = 2 ** 40 + 7
+    const set = deserializeSnapshotSetJson({
+      schemaVersion: 1,
+      kind: 'version-chain',
+      values: ['a', 'b'],
+      history: [[1, 2], [version - 1]],
+      snapshots: [version],
+      version,
+    })
+
+    const bytes = serializeSnapshotSet(set, stringCodec)
+    const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
+
+    // The package header follows the 16-byte envelope prefix: history width, then length width.
+    expect(bytes[17]).toBe(8)
+    expect(bytes[18]).toBe(1)
+    expect(serializeSnapshotSetJson(restored)).toEqual(serializeSnapshotSetJson(set))
+    expect(restored.createSnapshot()).toBe(version + 1)
+  })
+
   it('serializes a single value with more than 1,000,000 toggles without overflowing the call stack', () => {
     const set = snapshotSet<string>()
     for (let round = 0; round < 600_000; round += 1) {
