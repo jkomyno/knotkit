@@ -1,6 +1,6 @@
 import { bench, describe } from 'vitest'
 
-import { deserializeEnvelope, serializeEnvelope } from 'src'
+import { deserializeEnvelope, encodeElements, encodeInjectiveElements, serializeEnvelope, uint32Codec } from 'src'
 
 import { failureFactories } from '../test-support'
 
@@ -19,6 +19,18 @@ describe('wire envelope (sections = 32, bytes = 32,768)', () => {
 
   bench('decode', () => {
     sink ^= deserializeEnvelope(encoded, magic, failureFactories).sections.length
+  })
+})
+
+const uint32Values = Array.from({ length: 100_000 }, (_unused, index) => index)
+
+describe('encodeInjectiveElements (codec = uint32Codec, values = 100,000)', () => {
+  bench('encodeElements', () => {
+    sink ^= encodeElements(uint32Values, uint32Codec).byteLength
+  })
+
+  bench('encodeInjectiveElements', () => {
+    sink ^= encodeInjectiveElements(uint32Values, uint32Codec).byteLength
   })
 })
 

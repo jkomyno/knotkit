@@ -13,10 +13,11 @@ export {
   requireSection,
   wireFailureFactories,
 } from './guards'
-export type { ElementCodec } from './element-codec'
+export type { ElementCodec, InjectiveElementOptions } from './element-codec'
 export {
   decodeElements,
   encodeElements,
+  encodeInjectiveElements,
   float64Codec,
   isElementCodec,
   stringCodec,
@@ -29,7 +30,9 @@ export {
   decodeDeltas,
   encodeDeltas,
   readIntegerRun,
+  readSemver,
   readUint32ViewOrCopy,
   writeIntegerRun,
+  writeSemver,
 } from './primitives'
 export { decodeStringTable, encodeStringTable } from './string-table'

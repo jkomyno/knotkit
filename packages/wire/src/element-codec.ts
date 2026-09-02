@@ -1,7 +1,8 @@
 import { KnotkitError, safeString } from '@knotkit/errors'
 
-import { WireInvalidInputError } from './errors'
+import { WireInvalidInputError, type WireInvalidInputErrorCode } from './errors'
 import { failWire, type WireFailureFactories } from './guards'
+import { byteKey } from './internal/byte-key'
 import { decodeUtf8Strict, encodeUtf8Strict } from './internal/utf8'
 
 /** An injective, pure byte codec supplied when a structure stores generic values. */
@@ -29,28 +30,83 @@ export function isElementCodec<Value>(value: unknown): value is ElementCodec<Val
  * @throws {KnotkitError} A package error thrown directly by a caller-supplied codec.
  */
 export function encodeElements<Value>(values: readonly Value[], codec: ElementCodec<Value>): Uint8Array {
+  const encoded = values.map((value, index) => encodeOne(value, index, codec, 'INVALID_ARGUMENT', 'INVALID_ARGUMENT'))
+  return concatenate(encoded)
+}
+
+/** Controls which repeated values an injective element run accepts. */
+export interface InjectiveElementOptions<Value> {
+  /**
+   * Decide whether two values that encoded to identical bytes are one value.
+   * When absent, every position must encode to distinct bytes.
+   */
+  readonly equals?: (left: Value, right: Value) => boolean
+}
+
+/**
+ * Encode values as one contiguous codec run, proving the codec injective over them.
+ *
+ * Two positions may share an encoding only when `equals` reports them equal, so
+ * a structure whose round trip depends on distinct bytes per stored value fails
+ * before an artifact is emitted rather than after it is restored.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_CODEC_RESULT` when a codec throws or returns a non-`Uint8Array`,
+ * `NON_INJECTIVE_CODEC` when it emits no bytes or repeats bytes across distinct values, and `INVALID_ARGUMENT`
+ * when the run exceeds a representable length.
+ * @throws {KnotkitError} A package error thrown directly by a caller-supplied codec.
+ */
+export function encodeInjectiveElements<Value>(
+  values: readonly Value[],
+  codec: ElementCodec<Value>,
+  options?: InjectiveElementOptions<Value>,
+): Uint8Array {
+  const equals = options?.equals
+  const valueByEncoding = new Map<string, Value>()
   const encoded = values.map((value, index) => {
-    let bytes: unknown
-    try {
-      bytes = codec.encode(value)
-    } catch (error) {
-      if (error instanceof KnotkitError) throw error
-      throw new WireInvalidInputError(
-        'INVALID_ARGUMENT',
-        `Element codec failed at index ${index}: ${safeString(error)}`,
-      )
-    }
-    if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
-      throw new WireInvalidInputError(
-        'INVALID_ARGUMENT',
-        `Element codec must emit at least one byte for value ${index}`,
-      )
+    const bytes = encodeOne(value, index, codec, 'INVALID_CODEC_RESULT', 'NON_INJECTIVE_CODEC')
+    const key = byteKey(bytes)
+    if (valueByEncoding.has(key)) {
+      if (equals === undefined || !equals(valueByEncoding.get(key) as Value, value)) {
+        throw new WireInvalidInputError(
+          'NON_INJECTIVE_CODEC',
+          `Element codec emitted identical bytes for distinct values at index ${index}`,
+        )
+      }
+    } else {
+      valueByEncoding.set(key, value)
     }
     return bytes
   })
+  return concatenate(encoded)
+}
+
+function encodeOne<Value>(
+  value: Value,
+  index: number,
+  codec: ElementCodec<Value>,
+  invalidResult: WireInvalidInputErrorCode,
+  missingBytes: WireInvalidInputErrorCode,
+): Uint8Array {
+  let bytes: unknown
+  try {
+    bytes = codec.encode(value)
+  } catch (error) {
+    if (error instanceof KnotkitError) throw error
+    throw new WireInvalidInputError(invalidResult, `Element codec failed at index ${index}: ${safeString(error)}`)
+  }
+  if (!(bytes instanceof Uint8Array)) {
+    throw new WireInvalidInputError(invalidResult, `Element codec must return Uint8Array bytes for value ${index}`)
+  }
+  if (bytes.byteLength === 0) {
+    throw new WireInvalidInputError(missingBytes, `Element codec must emit at least one byte for value ${index}`)
+  }
+  return bytes
+}
+
+function concatenate(encoded: readonly Uint8Array[]): Uint8Array {
   let byteLength = 0
-  for (const bytes of encoded) {
-    byteLength += bytes.byteLength
+  for (const value of encoded) {
+    byteLength += value.byteLength
     if (!Number.isSafeInteger(byteLength) || byteLength > 0xffff_ffff) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'Encoded element run exceeds the unsigned 32-bit limit')
     }

@@ -2,13 +2,15 @@ import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import {
   decodeElements,
+  type ElementCodec,
   encodeElements,
+  encodeInjectiveElements,
   float64Codec,
   isElementCodec,
   stringCodec,
   uint32Codec,
   uint64Codec,
-  type WireInvalidInputError,
+  WireInvalidInputError,
 } from 'src'
 
 import { failureFactories } from '../test-support'
@@ -96,6 +98,93 @@ describe('isElementCodec', () => {
     expect(isElementCodec(stringCodec)).toBe(true)
     expect(isElementCodec({ encode: stringCodec.encode })).toBe(false)
     expect(isElementCodec(null)).toBe(false)
+  })
+})
+
+test.prop([fc.uniqueArray(fc.integer({ min: 0, max: 0xffff_ffff }))])(
+  'accepts the shipped uint32 codec over distinct values',
+  (values) => {
+    return equalBytes(encodeInjectiveElements(values, uint32Codec), encodeElements(values, uint32Codec))
+  },
+)
+
+test.prop([fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { minLength: 2 })])(
+  'rejects a codec that collapses every value to one encoding',
+  (values) => {
+    const constantCodec: ElementCodec<number> = {
+      encode: () => Uint8Array.of(7),
+      decode: () => ({ value: 7, bytesRead: 1 }),
+    }
+
+    try {
+      encodeInjectiveElements(values, constantCodec)
+      return false
+    } catch (error) {
+      return error instanceof WireInvalidInputError && error.code === 'NON_INJECTIVE_CODEC'
+    }
+  },
+)
+
+describe('encodeInjectiveElements', () => {
+  it('emits the same run as encodeElements for distinct values', () => {
+    const values = ['alpha', 'beta', 'gamma']
+
+    expect(encodeInjectiveElements(values, stringCodec)).toEqual(encodeElements(values, stringCodec))
+  })
+
+  it('rejects distinct values that encode to identical bytes', () => {
+    const constantCodec: ElementCodec<number> = {
+      encode: () => Uint8Array.of(1),
+      decode: () => ({ value: 1, bytesRead: 1 }),
+    }
+
+    expect(() => encodeInjectiveElements([1, 2], constantCodec)).toThrow(
+      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+    )
+  })
+
+  it('rejects a repeated value without equals and accepts it under SameValueZero', () => {
+    const values = ['alpha', 'alpha']
+
+    expect(() => encodeInjectiveElements(values, stringCodec)).toThrow(/identical bytes/i)
+    expect(encodeInjectiveElements(values, stringCodec, { equals: sameValueZero })).toEqual(
+      encodeElements(values, stringCodec),
+    )
+  })
+
+  it('rejects a codec that emits no bytes', () => {
+    const emptyCodec: ElementCodec<number> = {
+      encode: () => new Uint8Array(0),
+      decode: () => ({ value: 1, bytesRead: 1 }),
+    }
+
+    expect(() => encodeInjectiveElements([1], emptyCodec)).toThrow(
+      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'NON_INJECTIVE_CODEC' }),
+    )
+  })
+
+  it('maps a non-Uint8Array result and a foreign throw to INVALID_CODEC_RESULT', () => {
+    const foreignCodec = {
+      encode: () => 'bytes',
+      decode: () => ({ value: 1, bytesRead: 1 }),
+    } as unknown as ElementCodec<number>
+    const throwingCodec: ElementCodec<number> = {
+      encode: () => {
+        throw new Error('foreign failure')
+      },
+      decode: () => ({ value: 1, bytesRead: 1 }),
+    }
+
+    expect(() => encodeInjectiveElements([1], foreignCodec)).toThrow(
+      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'INVALID_CODEC_RESULT' }),
+    )
+    expect(() => encodeInjectiveElements([1], throwingCodec)).toThrow(/foreign failure/i)
+  })
+
+  it('propagates a knotkit error thrown by the codec unchanged', () => {
+    expect(() => encodeInjectiveElements([-1], uint32Codec)).toThrow(
+      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'INVALID_ARGUMENT' }),
+    )
   })
 })
 
