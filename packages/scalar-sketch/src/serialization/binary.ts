@@ -3,8 +3,10 @@ import {
   deserializeEnvelope,
   serializeEnvelope,
   readUint32ViewOrCopy,
+  readSemver,
   requireSection,
   wireFailureFactories,
+  writeSemver,
 } from '@knotkit/wire'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import type { ScalarKind, SketchKind } from '../internal/compatibility'
@@ -137,16 +139,13 @@ type CapturedState = ReturnType<typeof captureScalarSketchState>
 function encodeHeader(state: CapturedState): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
-  const producer = semverParts(CURRENT_PRODUCER_VERSION)
-  const hashVersion = semverParts(state.identity.hash.version)
-
   view.setUint8(0, sketchKindTag(state.identity.kind))
   view.setUint8(1, scalarKindTag(state.identity.scalarKind))
   view.setUint8(2, 1)
   view.setUint8(3, scheduleTag(state.identity.seedSchedule.kind))
   view.setUint8(4, state.identity.seedSchedule.version)
-  writeSemver(view, 8, producer)
-  writeSemver(view, 14, hashVersion)
+  writeSemver(view, 8, CURRENT_PRODUCER_VERSION)
+  writeSemver(view, 14, state.identity.hash.version)
   view.setBigUint64(24, state.identity.hash.seed, true)
 
   switch (state.kind) {
@@ -426,26 +425,6 @@ function scheduleKindFromTag(tag: number): unknown {
   if (tag === 1) return 'single'
   if (tag === 2) return 'splitmix64'
   return `unknown-${tag}`
-}
-
-type SemverParts = readonly [major: number, minor: number, patch: number]
-
-function semverParts(version: string): SemverParts {
-  const parts = version.split('.').map(Number)
-  if (parts.length !== 3 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 0xffff)) {
-    throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Internal package SemVer cannot be encoded in binary v2')
-  }
-  return [parts[0], parts[1], parts[2]]
-}
-
-function writeSemver(view: DataView, offset: number, version: SemverParts): void {
-  view.setUint16(offset, version[0], true)
-  view.setUint16(offset + 2, version[1], true)
-  view.setUint16(offset + 4, version[2], true)
-}
-
-function readSemver(view: DataView, offset: number): string {
-  return `${view.getUint16(offset, true)}.${view.getUint16(offset + 2, true)}.${view.getUint16(offset + 4, true)}`
 }
 
 function isJsonProjection(value: unknown): boolean {
