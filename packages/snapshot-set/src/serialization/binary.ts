@@ -1,12 +1,13 @@
 import {
   type ElementCodec,
   type IntegerWidth,
+  type WireInvalidInputErrorCode,
   WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
   deserializeEnvelope,
-  encodeElements,
+  encodeInjectiveElements,
   serializeEnvelope,
   isElementCodec,
   readIntegerRun,
@@ -14,7 +15,6 @@ import {
   wireFailureFactories,
   writeIntegerRun,
 } from '@knotkit/wire'
-import { safeString } from '@knotkit/errors'
 import { SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { SNAPSHOT_SET_PACKAGE_VERSION } from '../version'
@@ -101,7 +101,7 @@ export function serializeSnapshotSet<T>(
         captured.version,
       ),
       sections: [
-        { tag: VALUES_SECTION, bytes: encodeInjectiveValues(captured.values, codec) },
+        { tag: VALUES_SECTION, bytes: encodeInjectiveElements(captured.values, codec) },
         {
           tag: HISTORY_LENGTHS_SECTION,
           bytes: writeIntegerRun(
@@ -381,54 +381,38 @@ function assertSerializeCounts(valueCount: number, historyCount: number, snapsho
   }
 }
 
-function encodeInjectiveValues<T>(values: readonly T[], codec: ElementCodec<T>): Uint8Array {
-  const encodings = new Set<string>()
-  const checkedCodec: ElementCodec<T> = {
-    encode: (value) => {
-      let bytes: unknown
-      try {
-        bytes = codec.encode(value)
-      } catch (error) {
-        throw new SnapshotSetInvalidInputError(
-          'INVALID_CODEC_RESULT',
-          `The snapshot-set value codec failed: ${safeString(error)}`,
-        )
-      }
-      if (!(bytes instanceof Uint8Array)) {
-        throw new SnapshotSetInvalidInputError(
-          'INVALID_CODEC_RESULT',
-          'A snapshot-set value codec must return Uint8Array bytes',
-        )
-      }
-      if (bytes.byteLength === 0) {
-        throw new SnapshotSetInvalidInputError(
-          'NON_INJECTIVE_CODEC',
-          'A snapshot-set value codec must emit bytes for every value',
-        )
-      }
-      const key = byteKey(bytes)
-      if (encodings.has(key)) {
-        throw new SnapshotSetInvalidInputError(
-          'NON_INJECTIVE_CODEC',
-          'A snapshot-set value codec emitted identical bytes for distinct values',
-        )
-      }
-      encodings.add(key)
-      return bytes
-    },
-    decode: codec.decode,
-  }
-  return encodeElements(values, checkedCodec)
-}
-
+/**
+ * Run one write, translating every `@knotkit/wire` caller-contract failure into
+ * this package's own invalid-input code.
+ *
+ * A snapshot set stores each value once, so the value run is encoded without an
+ * `equals` option: two positions sharing an encoding is always a codec that is
+ * not injective over the set's values, never a legitimate repeat.
+ *
+ * @throws {SnapshotSetInvalidInputError} With `INVALID_CODEC_RESULT`,
+ * `NON_INJECTIVE_CODEC`, or `SERIALIZATION_LIMIT_EXCEEDED`.
+ */
 function mapSerializationError(write: () => Uint8Array): Uint8Array {
   try {
     return write()
   } catch (error) {
-    if (error instanceof WireInvalidInputError) {
-      throw new SnapshotSetInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+    if (!(error instanceof WireInvalidInputError)) throw error
+    throw serializationError(error.code, error.message)
+  }
+}
+
+function serializationError(code: WireInvalidInputErrorCode, detail: string): SnapshotSetInvalidInputError {
+  switch (code) {
+    case 'INVALID_CODEC_RESULT': {
+      return new SnapshotSetInvalidInputError('INVALID_CODEC_RESULT', detail)
     }
-    throw error
+    case 'NON_INJECTIVE_CODEC': {
+      return new SnapshotSetInvalidInputError('NON_INJECTIVE_CODEC', detail)
+    }
+    case 'INVALID_STRING':
+    case 'INVALID_ARGUMENT': {
+      return new SnapshotSetInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', detail)
+    }
   }
 }
 
@@ -449,12 +433,6 @@ function requireDecodeCodec<T>(codec: ElementCodec<T> | undefined): ElementCodec
     )
   }
   return codec
-}
-
-function byteKey(bytes: Uint8Array): string {
-  let key = ''
-  for (const byte of bytes) key += byte.toString(16).padStart(2, '0')
-  return key
 }
 
 function kindTag(kind: SnapshotSetKind): number {
