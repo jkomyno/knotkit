@@ -11,6 +11,7 @@ import {
   serializeEnvelope,
   isElementCodec,
   readIntegerRun,
+  rejectSection,
   requireSection,
   wireFailureFactories,
   writeIntegerRun,
@@ -173,7 +174,12 @@ export function deserializeDisjointSet<T>(
   validateCanonicalLabels(labels, header.setCount)
 
   if (header.kind === 'indexed') {
-    rejectSection(envelope.sections, ELEMENTS_SECTION, 'indexed disjoint sets cannot carry an element section')
+    rejectSection(
+      envelope.sections,
+      ELEMENTS_SECTION,
+      wireFailures,
+      'indexed disjoint sets cannot carry an element section',
+    )
     const elements = denseElements(header.elementCount)
     const set = options?.create?.(elements) ?? indexedDisjointSet(header.elementCount)
     return restorePartition(set, elements, labels)
@@ -236,12 +242,6 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     width,
     elementCount: view.getUint32(4, true),
     setCount: view.getUint32(8, true),
-  }
-}
-
-function rejectSection(sections: readonly { readonly tag: number }[], tag: number, detail: string): void {
-  if (sections.some((section) => section.tag === tag)) {
-    throw new DisjointSetParseError('INVALID_SECTION_GEOMETRY', detail)
   }
 }
 
