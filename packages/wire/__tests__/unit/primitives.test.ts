@@ -5,8 +5,10 @@ import {
   decodeDeltas,
   encodeDeltas,
   readIntegerRun,
+  readSemver,
   readUint32ViewOrCopy,
   writeIntegerRun,
+  writeSemver,
 } from 'src'
 
 import { failureFactories } from '../test-support'
@@ -63,4 +65,31 @@ describe('readIntegerRun', () => {
 
     expect(() => readIntegerRun(bytes, 8, 1, failureFactories)).toThrow(/safe-integer range/i)
   })
+})
+
+describe('writeSemver', () => {
+  it.each(['0.0.0', '1.2.3', '65535.65535.65535'])('round-trips %s through six little-endian bytes', (version) => {
+    const view = new DataView(new ArrayBuffer(6))
+
+    writeSemver(view, 0, version)
+
+    expect(readSemver(view, 0)).toBe(version)
+  })
+
+  it('writes three unsigned 16-bit fields from the requested offset', () => {
+    const view = new DataView(new ArrayBuffer(8))
+
+    writeSemver(view, 2, '1.2.3')
+
+    expect(new Uint8Array(view.buffer)).toEqual(Uint8Array.of(0, 0, 1, 0, 2, 0, 3, 0))
+  })
+
+  it.each(['1.2', '1.2.3.4', '1.2.x', '1.2.-1', '65536.0.0', '1.2.3-beta', '1.2.3 ', ''])(
+    'rejects the version %s',
+    (version) => {
+      const view = new DataView(new ArrayBuffer(6))
+
+      expect(() => writeSemver(view, 0, version)).toThrow(/version/i)
+    },
+  )
 })

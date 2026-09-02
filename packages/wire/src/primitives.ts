@@ -4,6 +4,9 @@ import { WireInvalidInputError } from './errors'
 import { failWire, type WireFailureFactories } from './guards'
 
 const MAX_SAFE_INTEGER = BigInt(Number.MAX_SAFE_INTEGER)
+const SEMVER_FIELDS = 3
+const SEMVER_FIELD_BYTES = 2
+const SEMVER_FIELD = /^\d+$/
 
 /** Fixed little-endian field widths: 1, 2, and 4 are uint8/16/32; 8 is a uint64 holding a safe integer. */
 export type IntegerWidth = 1 | 2 | 4 | 8
@@ -169,4 +172,38 @@ function isLittleEndian(): boolean {
   const word = new Uint32Array(1)
   word[0] = 1
   return new Uint8Array(word.buffer)[0] === 1
+}
+
+/**
+ * Write a producer version as three little-endian unsigned 16-bit fields.
+ *
+ * Occupies six bytes from `offset`.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` unless `version` is three non-negative integers,
+ * each at most 65,535, separated by dots.
+ */
+export function writeSemver(view: DataView, offset: number, version: string): void {
+  const fields = version.split('.')
+  if (fields.length !== SEMVER_FIELDS) {
+    throw new WireInvalidInputError('INVALID_ARGUMENT', `Version ${version} must be three dot-separated integers`)
+  }
+  for (let index = 0; index < SEMVER_FIELDS; index += 1) {
+    const field = fields[index]
+    const value = Number(field)
+    if (!SEMVER_FIELD.test(field) || !Number.isInteger(value) || value > 0xffff) {
+      throw new WireInvalidInputError(
+        'INVALID_ARGUMENT',
+        `Version ${version} must be three non-negative integers of at most 65535`,
+      )
+    }
+    view.setUint16(offset + index * SEMVER_FIELD_BYTES, value, true)
+  }
+}
+
+/** Read the three little-endian unsigned 16-bit fields written by {@link writeSemver}. */
+export function readSemver(view: DataView, offset: number): string {
+  const major = view.getUint16(offset, true)
+  const minor = view.getUint16(offset + SEMVER_FIELD_BYTES, true)
+  const patch = view.getUint16(offset + 2 * SEMVER_FIELD_BYTES, true)
+  return `${major}.${minor}.${patch}`
 }
