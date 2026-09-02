@@ -1,7 +1,6 @@
 import {
   type ElementCodec,
   type IntegerWidth,
-  type WireFailureFactories,
   WireInvalidInputError,
   assertDecodeBudget,
   chooseIntegerWidth,
@@ -12,6 +11,7 @@ import {
   isElementCodec,
   readIntegerRun,
   requireSection,
+  wireFailureFactories,
   writeIntegerRun,
 } from '@knotkit/wire'
 import { safeString } from '@knotkit/errors'
@@ -52,20 +52,7 @@ export interface DeserializeSnapshotSetOptions<T> {
   readonly isValue?: (value: unknown) => value is T
 }
 
-const wireFailures = {
-  'invalid-magic': (detail) => new SnapshotSetParseError('INVALID_MAGIC', detail),
-  'unsupported-envelope-version': (detail) => new SnapshotSetParseError('UNSUPPORTED_ENVELOPE_VERSION', detail),
-  'unsupported-payload-version': (detail) => new SnapshotSetParseError('UNSUPPORTED_PAYLOAD_VERSION', detail),
-  'invalid-section-geometry': (detail) => new SnapshotSetParseError('INVALID_SECTION_GEOMETRY', detail),
-  'nonzero-padding': (detail) => new SnapshotSetParseError('NONZERO_PADDING', detail),
-  'misaligned-section': (detail) => new SnapshotSetParseError('MISALIGNED_SECTION', detail),
-  'truncated-payload': (detail) => new SnapshotSetParseError('TRUNCATED_PAYLOAD', detail),
-  'invalid-codec-result': (detail) => new SnapshotSetParseError('INVALID_CODEC_RESULT', detail),
-  'decode-budget-exceeded': (detail) => new SnapshotSetParseError('DECODE_BUDGET_EXCEEDED', detail),
-  'unstable-buffer': (detail) => new SnapshotSetParseError('UNSTABLE_BUFFER', detail),
-  'wrong-format': (detail) => new SnapshotSetParseError('WRONG_FORMAT', detail),
-  'integrity-mismatch': (detail) => new SnapshotSetParseError('INTEGRITY_MISMATCH', detail),
-} satisfies WireFailureFactories<SnapshotSetParseError>
+const wireFailures = wireFailureFactories((code, detail) => new SnapshotSetParseError(code, detail))
 
 /**
  * Serialize exact snapshot identity, version, value order, and toggle history
