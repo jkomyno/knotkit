@@ -11,7 +11,12 @@ describe('WireInvalidInputError', () => {
       code: 'INVALID_ARGUMENT',
       packageName: '@knotkit/wire',
     })
-    expect(WIRE_INVALID_INPUT_ERROR_CODES).toEqual(['INVALID_ARGUMENT'])
+    expect(WIRE_INVALID_INPUT_ERROR_CODES).toEqual([
+      'INVALID_ARGUMENT',
+      'INVALID_STRING',
+      'INVALID_CODEC_RESULT',
+      'NON_INJECTIVE_CODEC',
+    ])
     expect(WIRE_ERROR_CODES).toEqual(WIRE_INVALID_INPUT_ERROR_CODES)
     expect(Object.isFrozen(WIRE_INVALID_INPUT_ERROR_CODES)).toBe(true)
     expect(Object.isFrozen(WIRE_ERROR_CODES)).toBe(true)

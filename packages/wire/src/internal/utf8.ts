@@ -18,7 +18,7 @@ const decoder: TextDecoderLike = new constructors.TextDecoder('utf-8', { fatal: 
 
 export function encodeUtf8Strict(value: string): Uint8Array {
   if (hasUnpairedSurrogate(value)) {
-    throw new WireInvalidInputError('INVALID_ARGUMENT', 'String contains an unpaired surrogate')
+    throw new WireInvalidInputError('INVALID_STRING', 'String contains an unpaired surrogate')
   }
   return encoder.encode(value)
 }

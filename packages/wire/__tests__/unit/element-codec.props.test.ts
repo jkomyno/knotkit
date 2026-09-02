@@ -8,6 +8,7 @@ import {
   stringCodec,
   uint32Codec,
   uint64Codec,
+  type WireInvalidInputError,
 } from 'src'
 
 import { failureFactories } from '../test-support'
@@ -95,6 +96,14 @@ describe('isElementCodec', () => {
     expect(isElementCodec(stringCodec)).toBe(true)
     expect(isElementCodec({ encode: stringCodec.encode })).toBe(false)
     expect(isElementCodec(null)).toBe(false)
+  })
+})
+
+describe('stringCodec', () => {
+  it('propagates INVALID_STRING for an unpaired surrogate', () => {
+    expect(() => stringCodec.encode('\ud800')).toThrow(
+      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'INVALID_STRING' }),
+    )
   })
 })
 

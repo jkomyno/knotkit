@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { decodeStringTable, encodeStringTable } from 'src'
+import { decodeStringTable, encodeStringTable, type WireInvalidInputError } from 'src'
 
 import { failureFactories } from '../test-support'
 
@@ -14,8 +14,11 @@ describe('encodeStringTable', () => {
     expect(encodeStringTable(['', 'alpha'])[0]).toBe(1)
   })
 
-  it('rejects unpaired surrogates', () => {
-    expect(() => encodeStringTable(['\ud800'])).toThrow(/surrogate/i)
+  it('rejects unpaired surrogates with INVALID_STRING and the offending index', () => {
+    expect(() => encodeStringTable(['a', '\ud800'])).toThrow(/index 1 contains an unpaired surrogate/i)
+    expect(() => encodeStringTable(['\ud800'])).toThrow(
+      expect.objectContaining<Partial<WireInvalidInputError>>({ code: 'INVALID_STRING' }),
+    )
   })
 
   it('rejects non-monotone offsets and malformed UTF-8', () => {

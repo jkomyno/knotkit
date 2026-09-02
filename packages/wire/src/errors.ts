@@ -1,6 +1,11 @@
 import { InvalidInputError } from '@knotkit/errors'
 
-const invalidInputErrorCodes = ['INVALID_ARGUMENT'] as const
+const invalidInputErrorCodes = [
+  'INVALID_ARGUMENT',
+  'INVALID_STRING',
+  'INVALID_CODEC_RESULT',
+  'NON_INJECTIVE_CODEC',
+] as const
 
 /** Every caller-state error code emitted by {@link WireInvalidInputError}. */
 export const WIRE_INVALID_INPUT_ERROR_CODES: Readonly<typeof invalidInputErrorCodes> =

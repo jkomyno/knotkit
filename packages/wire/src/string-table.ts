@@ -10,7 +10,8 @@ const OFFSET_BYTES = 4
 /**
  * Encode strings as flags, byte offsets, and one contiguous UTF-8 blob.
  *
- * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when a string contains an unpaired surrogate.
+ * @throws {WireInvalidInputError} With `INVALID_STRING` when a string contains an unpaired surrogate, or
+ * `INVALID_ARGUMENT` when the encoded table exceeds a representable limit.
  */
 export function encodeStringTable(strings: readonly string[]): Uint8Array {
   const encoded: Uint8Array[] = []
@@ -22,7 +23,7 @@ export function encodeStringTable(strings: readonly string[]): Uint8Array {
     try {
       bytes = encodeUtf8Strict(value)
     } catch {
-      throw new WireInvalidInputError('INVALID_ARGUMENT', `String at index ${index} contains an unpaired surrogate`)
+      throw new WireInvalidInputError('INVALID_STRING', `String at index ${index} contains an unpaired surrogate`)
     }
     encoded.push(bytes)
     blobLength += bytes.byteLength
