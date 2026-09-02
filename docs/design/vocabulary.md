@@ -129,6 +129,19 @@ rather than flattening them.
 fixed prefix and section directory that identifies and bounds an artifact; package payloads follow it. `encode` and
 `decode` are element-codec operations only. `serialize` and `deserialize` remain whole-structure operations.
 
+`read*` and `write*` name a fixed-width field primitive that moves bytes within an already-bounded region:
+`writeIntegerRun`, `readIntegerRun`, `writeSemver`, `readSemver`. They are not synonyms for `encode`/`decode`, which
+stay element-codec operations, nor for `serialize`/`deserialize`, which stay whole-structure operations.
+
+`WIRE_FAILURE_REASONS` holds the kebab-case reasons; `WIRE_FAILURE_CODES` is their `SCREAMING_SNAKE_CASE` projection,
+which is the spelling each consumer package owns in its own closed code list. `wireFailureFactories` builds a consumer's
+`WireFailureFactories` record from that projection, so a package proves its coverage at the type level rather than by
+restating twelve keys.
+
+Wire's own caller-contract codes are `INVALID_ARGUMENT`, `INVALID_STRING` (an unpaired surrogate has no strict UTF-8
+encoding), `INVALID_CODEC_RESULT`, and `NON_INJECTIVE_CODEC` (a codec emitting no bytes, or identical bytes for two
+values the caller treats as distinct).
+
 ## Settling a new word
 
 When a package needs a name the tree has not used:

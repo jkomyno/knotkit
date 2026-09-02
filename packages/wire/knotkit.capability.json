@@ -7,6 +7,7 @@
   "solves": [
     "encode a package-identified binary artifact with validated section geometry",
     "encode generic values with an injected byte codec",
+    "prove an element codec injective over a run before emitting an artifact",
     "share bounded little-endian wire primitives across data-structure packages"
   ],
   "notFor": [
@@ -40,7 +41,7 @@
   },
   "errors": {
     "classes": ["WireInvalidInputError"],
-    "codes": ["INVALID_ARGUMENT"]
+    "codes": ["INVALID_ARGUMENT", "INVALID_STRING", "INVALID_CODEC_RESULT", "NON_INJECTIVE_CODEC"]
   },
   "evidence": {
     "bench": "packages/wire/__tests__/bench",

@@ -30,7 +30,16 @@ const decoded = deserializeEnvelope(bytes, magic, failureFactories)
 
 `failureFactories` is an exhaustive `WireFailureFactories<PackageParseError>` record. It maps every
 `WIRE_FAILURE_REASONS` member to the owning package's `ParseError`, so malformed bytes never escape as a wire-package
-error.
+error. Build it with `wireFailureFactories`, which hands each factory the `WIRE_FAILURE_CODES` spelling of its reason:
+
+```ts
+import { wireFailureFactories } from '@knotkit/wire'
+
+const failureFactories = wireFailureFactories((code, detail) => new TrieParseError(code, detail))
+```
+
+`WIRE_FAILURE_CODES` maps every kebab-case reason to its `SCREAMING_SNAKE_CASE` code, so the package `ParseError`
+constructor type-checks that the package's closed code list covers all twelve reasons.
 
 ## API
 
@@ -39,6 +48,7 @@ error.
 | `serializeEnvelope`, `deserializeEnvelope`                | Write and validate the common envelope                                   |
 | `ElementCodec<T>`, `isElementCodec`                       | Describe and recognize a generic element codec                           |
 | `encodeElements`, `decodeElements`                        | Encode and stage generic element runs                                    |
+| `encodeInjectiveElements`                                 | Encode a run, proving the codec injective over its values                |
 | `stringCodec`, `uint32Codec`, `uint64Codec`               | Injective codecs for common exact domains                                |
 | `float64Codec`                                            | Canonical IEEE-754 codec (`-0` canonicalizes to `0`; NaNs may normalize) |
 | `chooseIntegerWidth`, `writeIntegerRun`, `readIntegerRun` | Right-size unsigned fixed-width runs                                     |
@@ -46,12 +56,33 @@ error.
 | `encodeStringTable`, `decodeStringTable`                  | Encode strict UTF-8 strings once per artifact                            |
 | `assertStableBuffer`, `assertDecodeBudget`                | Reject mutable-length buffers and counts above a package budget          |
 | `requireSection`                                          | Return one required tag or map missing/duplicate tags to package failure |
+| `rejectSection`                                           | Fail when an artifact carries a tag its layout forbids                   |
+| `wireFailureFactories`, `WIRE_FAILURE_CODES`              | Build one package parse-error factory per failure reason                 |
+| `writeSemver`, `readSemver`                               | Write and read a producer version as three unsigned 16-bit fields        |
 | `readUint32ViewOrCopy`                                    | View aligned unsigned state, or copy it when compatibility requires      |
 | `crc32`                                                   | Compute the checksum used by the optional integrity section              |
 
 The shipped codecs are injective under their stated equality domains. A caller-supplied codec must also be injective
 under the structure's equality relation: distinct stored values must not encode to the same bytes. If that condition
-does not hold, the structure's round-trip contract does not hold.
+does not hold, the structure's round-trip contract does not hold. `encodeInjectiveElements` checks it while encoding:
+two positions may share an encoding only when the caller's `equals` reports them equal, and without `equals` every
+position must encode to distinct bytes.
+
+### Integer runs
+
+`writeIntegerRun` and `readIntegerRun` store unsigned values at one declared little-endian width, and
+`chooseIntegerWidth` picks the smallest width that fits a declared maximum:
+
+| Width | Field  | Maximum               |
+| ----- | ------ | --------------------- |
+| 1     | uint8  | 255                   |
+| 2     | uint16 | 65,535                |
+| 4     | uint32 | 4,294,967,295         |
+| 8     | uint64 | 9,007,199,254,740,991 |
+
+A width-8 field is a true unsigned 64-bit integer, but a run decodes into JavaScript numbers, so `readIntegerRun` maps
+any field above `Number.MAX_SAFE_INTEGER` to the package's `invalid-section-geometry` failure rather than returning a
+lossy value.
 
 ### Binary envelope
 
@@ -87,16 +118,27 @@ authentication and does not defend against a crafted artifact.
 
 ## Errors
 
-Invalid API arguments throw `WireInvalidInputError` with code `INVALID_ARGUMENT`. Decode failures use the caller's
-exhaustive factory record and therefore throw the structure package's own `ParseError` and code. The closed
-`WIRE_FAILURE_REASONS` list includes invalid magic or versions, malformed geometry, padding or alignment, truncation,
-bad codec results, exceeded budgets, unstable buffers, wrong-format input, and integrity mismatch.
+Invalid API arguments throw `WireInvalidInputError`, whose closed `WIRE_INVALID_INPUT_ERROR_CODES` list holds four
+codes:
+
+| Code                   | Raised when                                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------- |
+| `INVALID_ARGUMENT`     | An argument violates a documented bound, shape, or limit                                            |
+| `INVALID_STRING`       | A string carries an unpaired surrogate, so it has no strict UTF-8 encoding                          |
+| `INVALID_CODEC_RESULT` | A caller-supplied codec throws a foreign error or returns something other than bytes                |
+| `NON_INJECTIVE_CODEC`  | A codec emits no bytes for a value, or identical bytes for two values the caller treats as distinct |
+
+Decode failures use the caller's exhaustive factory record and therefore throw the structure package's own `ParseError`
+and code. The closed `WIRE_FAILURE_REASONS` list includes invalid magic or versions, malformed geometry, padding or
+alignment, truncation, bad codec results, exceeded budgets, unstable buffers, wrong-format input, and integrity
+mismatch.
 
 ## Performance
 
 `bun --bun run --filter @knotkit/wire bench` measures envelope encode and decode with 32 sections and 32,768 payload
-bytes. Structure-package serialization benchmarks measure complete public workloads and compare binary bytes with the
-UTF-8 size of their JSON projections.
+bytes, and compares `encodeElements` with `encodeInjectiveElements` over 100,000 uint32 values, where the injectivity
+proof costs roughly 1.5x the plain run. Structure-package serialization benchmarks measure complete public workloads and
+compare binary bytes with the UTF-8 size of their JSON projections.
 
 ## How it works
 
