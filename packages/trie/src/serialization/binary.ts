@@ -14,6 +14,7 @@ import {
   isElementCodec,
   requireSection,
   wireFailureFactories,
+  writeSemver,
 } from '@knotkit/wire'
 import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
@@ -27,7 +28,6 @@ const ROOT_SENTINEL = 0xffff_ffff
 const STRINGS_SECTION = 1
 const NODES_SECTION = 2
 const VALUES_SECTION = 3
-const PRODUCER_VERSION = TRIE_PACKAGE_VERSION.split('.').map(Number) as [number, number, number]
 
 type TableWidth = Exclude<IntegerWidth, 8>
 
@@ -424,9 +424,7 @@ function encodeHeader(
   view.setUint32(4, nodeCount, true)
   view.setUint32(8, entryCount, true)
   view.setUint32(12, stringCount, true)
-  view.setUint16(16, PRODUCER_VERSION[0], true)
-  view.setUint16(18, PRODUCER_VERSION[1], true)
-  view.setUint16(20, PRODUCER_VERSION[2], true)
+  writeSemver(view, 16, TRIE_PACKAGE_VERSION)
   return bytes
 }
 
