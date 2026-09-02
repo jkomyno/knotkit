@@ -1,11 +1,18 @@
 export type { WireErrorCode, WireInvalidInputErrorCode } from './errors'
 export { WIRE_ERROR_CODES, WIRE_INVALID_INPUT_ERROR_CODES, WireInvalidInputError } from './errors'
-export type { WireFailureReason } from './failure-reasons'
-export { WIRE_FAILURE_REASONS } from './failure-reasons'
+export type { WireFailureCode, WireFailureReason } from './failure-reasons'
+export { WIRE_FAILURE_CODES, WIRE_FAILURE_REASONS } from './failure-reasons'
 export type { WireEnvelope, WireEnvelopeDecodeOptions, WireEnvelopeInput, WireSection } from './envelope'
 export { crc32, deserializeEnvelope, serializeEnvelope } from './envelope'
 export type { WireFailureFactories } from './guards'
-export { assertDecodeBudget, assertStableBuffer, failWire, requireSection } from './guards'
+export {
+  assertDecodeBudget,
+  assertStableBuffer,
+  failWire,
+  rejectSection,
+  requireSection,
+  wireFailureFactories,
+} from './guards'
 export type { ElementCodec } from './element-codec'
 export {
   decodeElements,

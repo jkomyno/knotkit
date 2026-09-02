@@ -1,7 +1,12 @@
 import type { KnotkitError } from '@knotkit/errors'
 
 import type { WireSection } from './envelope'
-import type { WireFailureReason } from './failure-reasons'
+import {
+  WIRE_FAILURE_CODES,
+  WIRE_FAILURE_REASONS,
+  type WireFailureCode,
+  type WireFailureReason,
+} from './failure-reasons'
 
 /** A package-owned mapping from wire validation reasons to parse errors. */
 export type WireFailureFactories<E extends KnotkitError> = Readonly<Record<WireFailureReason, (detail: string) => E>>
@@ -68,4 +73,36 @@ export function requireSection<E extends KnotkitError>(
   }
   if (match === undefined) failWire(factories, 'invalid-section-geometry', detail)
   return match
+}
+
+/**
+ * Build one package parse-error factory per wire failure reason.
+ *
+ * `create` receives the code a consumer package owns for each reason, so the
+ * package error constructor type-checks that its closed code list covers every
+ * member of {@link WIRE_FAILURE_REASONS}.
+ */
+export function wireFailureFactories<E extends KnotkitError>(
+  create: (code: WireFailureCode, detail: string) => E,
+): WireFailureFactories<E> {
+  const factories = Object.fromEntries(
+    WIRE_FAILURE_REASONS.map((reason) => [reason, (detail: string) => create(WIRE_FAILURE_CODES[reason], detail)]),
+  ) as Record<WireFailureReason, (detail: string) => E>
+  return Object.freeze(factories)
+}
+
+/**
+ * Reject an artifact carrying a section its layout forbids.
+ *
+ * @throws {KnotkitError} The package-owned `invalid-section-geometry` error.
+ */
+export function rejectSection<E extends KnotkitError>(
+  sections: readonly WireSection[],
+  tag: number,
+  factories: WireFailureFactories<E>,
+  detail: string,
+): void {
+  for (const section of sections) {
+    if (section.tag === tag) failWire(factories, 'invalid-section-geometry', detail)
+  }
 }
