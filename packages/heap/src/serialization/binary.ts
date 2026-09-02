@@ -1,18 +1,19 @@
 import {
   type ElementCodec,
+  type InjectiveElementOptions,
+  type WireInvalidInputErrorCode,
   WireInvalidInputError,
   assertDecodeBudget,
   decodeElements,
   deserializeEnvelope,
-  encodeElements,
+  encodeInjectiveElements,
   serializeEnvelope,
   isElementCodec,
   requireSection,
   wireFailureFactories,
 } from '@knotkit/wire'
-import { safeString } from '@knotkit/errors'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
-import { HeapInvalidInputError, HeapParseError } from '../errors'
+import { type HeapInvalidInputErrorCode, HeapInvalidInputError, HeapParseError } from '../errors'
 import { type Heap, type KHeapKind, restoreKHeap } from '../k-heap'
 import type { Order } from '../order'
 import {
@@ -81,12 +82,14 @@ export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?
   const captured = captureHeap(heap)
   assertSerializeCount(captured.nodes.length)
 
-  return mapSerializationError(() =>
+  const nodes = encodeRun(captured.nodes, codec, 'heap nodes', { equals: sameValueZero })
+
+  return mapSerializationError('heap artifact', () =>
     serializeEnvelope({
       magic: MAGIC,
       payloadVersion: PAYLOAD_VERSION,
       packageHeader: encodeHeader(captured.kind, captured.arity, captured.nodes.length),
-      sections: [{ tag: NODES_SECTION, bytes: encodeInjectiveElements(captured.nodes, codec, 'heap nodes') }],
+      sections: [{ tag: NODES_SECTION, bytes: nodes }],
       integrity: options?.integrity,
     }),
   )
@@ -147,14 +150,20 @@ export function serializePriorityQueue<K, V>(
   const captured = capturePriorityQueue(queue)
   assertSerializeCount(captured.keys.length)
 
-  return mapSerializationError(() =>
+  // Keys may repeat across entries, so equal keys are allowed to share bytes.
+  // Values are unique by the priority-queue contract, so every value run must
+  // encode to distinct bytes.
+  const keys = encodeRun(captured.keys, keyCodec, 'priority-queue keys', { equals: sameValueZero })
+  const values = encodeRun(captured.values, valueCodec, 'priority-queue values')
+
+  return mapSerializationError('priority-queue artifact', () =>
     serializeEnvelope({
       magic: MAGIC,
       payloadVersion: PAYLOAD_VERSION,
       packageHeader: encodeHeader(captured.kind, captured.arity, captured.keys.length),
       sections: [
-        { tag: KEYS_SECTION, bytes: encodeInjectiveElements(captured.keys, keyCodec, 'priority-queue keys') },
-        { tag: VALUES_SECTION, bytes: encodeInjectiveElements(captured.values, valueCodec, 'priority-queue values') },
+        { tag: KEYS_SECTION, bytes: keys },
+        { tag: VALUES_SECTION, bytes: values },
       ],
       integrity: options?.integrity,
     }),
@@ -331,48 +340,35 @@ function assertSerializeCount(count: number): void {
   }
 }
 
-function encodeInjectiveElements<A>(values: readonly A[], codec: ElementCodec<A>, description: string): Uint8Array {
-  const valueByEncoding = new Map<string, A>()
-  const checkedCodec: ElementCodec<A> = {
-    encode: (value) => {
-      let bytes: unknown
-      try {
-        bytes = codec.encode(value)
-      } catch (error) {
-        throw new HeapInvalidInputError('INVALID_CODEC_RESULT', `The ${description} codec failed: ${safeString(error)}`)
-      }
-      if (!(bytes instanceof Uint8Array)) {
-        throw new HeapInvalidInputError('INVALID_CODEC_RESULT', `The ${description} codec must return Uint8Array bytes`)
-      }
-      if (bytes.byteLength === 0) {
-        throw new HeapInvalidInputError(
-          'NON_INJECTIVE_CODEC',
-          `The ${description} codec must emit bytes for every value`,
-        )
-      }
-      const key = byteKey(bytes)
-      if (valueByEncoding.has(key) && !sameValueZero(valueByEncoding.get(key), value)) {
-        throw new HeapInvalidInputError(
-          'NON_INJECTIVE_CODEC',
-          `The ${description} codec emitted identical bytes for distinct values`,
-        )
-      }
-      valueByEncoding.set(key, value)
-      return bytes
-    },
-    decode: codec.decode,
-  }
-  return encodeElements(values, checkedCodec)
+function encodeRun<A>(
+  values: readonly A[],
+  codec: ElementCodec<A>,
+  description: string,
+  options?: InjectiveElementOptions<A>,
+): Uint8Array {
+  return mapSerializationError(description, () => encodeInjectiveElements(values, codec, options))
 }
 
-function mapSerializationError(write: () => Uint8Array): Uint8Array {
+function mapSerializationError<T>(description: string, write: () => T): T {
   try {
     return write()
   } catch (error) {
     if (error instanceof WireInvalidInputError) {
-      throw new HeapInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', error.message)
+      throw new HeapInvalidInputError(serializationErrorCode(error.code), `Binary ${description}: ${error.message}`)
     }
     throw error
+  }
+}
+
+function serializationErrorCode(code: WireInvalidInputErrorCode): HeapInvalidInputErrorCode {
+  switch (code) {
+    case 'INVALID_CODEC_RESULT':
+      return 'INVALID_CODEC_RESULT'
+    case 'NON_INJECTIVE_CODEC':
+      return 'NON_INJECTIVE_CODEC'
+    case 'INVALID_STRING':
+    case 'INVALID_ARGUMENT':
+      return 'SERIALIZATION_LIMIT_EXCEEDED'
   }
 }
 
@@ -387,12 +383,6 @@ function validateUniqueValues<V>(values: readonly V[]): void {
     }
     seen.add(values[index])
   }
-}
-
-function byteKey(bytes: Uint8Array): string {
-  let key = ''
-  for (const byte of bytes) key += byte.toString(16).padStart(2, '0')
-  return key
 }
 
 function sameValueZero(left: unknown, right: unknown): boolean {
