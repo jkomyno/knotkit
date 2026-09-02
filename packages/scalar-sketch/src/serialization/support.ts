@@ -556,7 +556,7 @@ export function canonicalScheduleRecord(identity: SeedScheduleIdentity): SeedSch
 
 /** Current logical JSON format version, independent from the binary payload version. */
 export const CURRENT_WIRE_VERSION = 1
-export const CURRENT_PRODUCER_VERSION: '0.1.0' = SCALAR_SKETCH_PACKAGE_VERSION
+export const CURRENT_PRODUCER_VERSION: string = SCALAR_SKETCH_PACKAGE_VERSION
 export const MAX_UINT32: number = UINT32_MAX
 
 function isPowerOfTwo(value: number): boolean {

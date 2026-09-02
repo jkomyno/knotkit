@@ -37,7 +37,7 @@ export interface ScalarSketchJsonHashIdentity {
 
 interface ScalarSketchJsonBase {
   readonly wireVersion: 1
-  readonly producerVersion: '0.1.0'
+  readonly producerVersion: string
   readonly scalarKind: 'string' | 'bytes' | 'uint32' | 'uint64'
   readonly hash: ScalarSketchJsonHashIdentity
   readonly seedSchedule: SeedScheduleIdentity
