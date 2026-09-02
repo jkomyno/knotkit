@@ -10,6 +10,8 @@ const DIRECTORY_ENTRY_BYTES = 12
 const ALIGNMENT = 8
 const INTEGRITY_SECTION_TAG = 0xff
 const MAX_PAYLOAD_BYTES = 0xffff_ffff
+const CRC32_POLYNOMIAL = 0xedb8_8320
+const CRC32_TABLE = createCrc32Table()
 
 /** One named opaque payload section in a binary envelope. */
 export interface WireSection {
@@ -214,10 +216,19 @@ function crc32WithZeroedRange(bytes: Uint8Array, zeroOffset: number, zeroLength:
   const zeroEnd = zeroOffset + zeroLength
   for (let index = 0; index < bytes.length; index += 1) {
     const byte = index >= zeroOffset && index < zeroEnd ? 0 : bytes[index]
-    crc ^= byte
-    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb8_8320 & -(crc & 1))
+    crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ byte) & 0xff]
   }
   return (crc ^ 0xffff_ffff) >>> 0
+}
+
+function createCrc32Table(): Uint32Array {
+  const table = new Uint32Array(256)
+  for (let byte = 0; byte < table.length; byte += 1) {
+    let crc = byte
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (CRC32_POLYNOMIAL & -(crc & 1))
+    table[byte] = crc >>> 0
+  }
+  return table
 }
 
 function invalid<E extends KnotkitError>(

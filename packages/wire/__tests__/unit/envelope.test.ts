@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { deserializeEnvelope, serializeEnvelope, WireInvalidInputError } from 'src'
+import { crc32, deserializeEnvelope, serializeEnvelope, WireInvalidInputError } from 'src'
 
 import { failureFactories } from '../test-support'
 
@@ -104,5 +104,15 @@ describe('serializeEnvelope', () => {
         sections: [{ tag: 1, bytes: oversized }],
       }),
     ).toThrow(/32-bit payload limit/i)
+  })
+})
+
+describe('crc32', () => {
+  it('computes the reflected CRC-32 check value for the standard nine-byte vector', () => {
+    expect(crc32(Uint8Array.from('123456789', (character) => character.charCodeAt(0)))).toBe(0xcbf4_3926)
+  })
+
+  it('computes zero for empty input', () => {
+    expect(crc32(new Uint8Array(0))).toBe(0)
   })
 })
