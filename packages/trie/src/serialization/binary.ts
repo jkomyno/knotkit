@@ -137,6 +137,20 @@ export function deserializeSegmentedTrie<V>(
   value: unknown,
   options?: DeserializeSegmentedTrieOptions<V>,
 ): SegmentedTrie<V> {
+  const artifact = decodeArtifact(value)
+  const keys = readTerminalKeys(artifact)
+  const values = readTerminalValues(artifact, options)
+  const entries: SegmentedTrieEntry<V>[] = keys.map((segments, index) => ({ segments, value: values[index] }))
+  return rebuildSegmentedTrie(artifact.header.kind, entries, options?.create, true)
+}
+
+/** A validated envelope whose header counts and widths are already known to be canonical. */
+interface DecodedArtifact {
+  readonly header: DecodedHeader
+  readonly sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[]
+}
+
+function decodeArtifact(value: unknown): DecodedArtifact {
   if (!(value instanceof Uint8Array)) {
     if (isJsonProjection(value)) {
       throw new TrieParseError(
@@ -166,21 +180,21 @@ export function deserializeSegmentedTrie<V>(
   ) {
     throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary integer widths are not canonical')
   }
+  return { header, sections: envelope.sections }
+}
 
+/** Stage the string and node tables, prove the node table canonical, and resolve one key per terminal row. */
+function readTerminalKeys(artifact: DecodedArtifact): readonly (readonly string[])[] {
+  const { header, sections } = artifact
   const stringsSection = requireSection(
-    envelope.sections,
+    sections,
     STRINGS_SECTION,
     wireFailures,
     'Segmented-trie binary must carry exactly one strings section',
   )
   assertDecodeBudget(stringsSection.byteLength, TRIE_MAX_DECODE_STRING_TABLE_BYTES, wireFailures)
   const nodeRows = decodeNodeRows(
-    requireSection(
-      envelope.sections,
-      NODES_SECTION,
-      wireFailures,
-      'Segmented-trie binary must carry exactly one nodes section',
-    ),
+    requireSection(sections, NODES_SECTION, wireFailures, 'Segmented-trie binary must carry exactly one nodes section'),
     header.nodeCount,
     header.entryCount,
     header.parentWidth,
@@ -188,23 +202,26 @@ export function deserializeSegmentedTrie<V>(
   )
   const strings = decodeStringTable(stringsSection, wireFailures, header.stringCount)
   assertCanonicalNodeTable(nodeRows, strings)
-  const keys = resolveTerminalKeys(nodeRows, strings)
+  return resolveTerminalKeys(nodeRows, strings)
+}
 
+function readTerminalValues<V>(
+  artifact: DecodedArtifact,
+  options: DeserializeSegmentedTrieOptions<V> | undefined,
+): V[] {
   const codec = requireDecodeCodec(options?.codec)
-  const values = decodeElements(
+  return decodeElements(
     requireSection(
-      envelope.sections,
+      artifact.sections,
       VALUES_SECTION,
       wireFailures,
       'Segmented-trie binary must carry exactly one values section',
     ),
-    header.entryCount,
+    artifact.header.entryCount,
     codec,
     wireFailures,
     options?.isValue,
   )
-  const entries: SegmentedTrieEntry<V>[] = keys.map((segments, index) => ({ segments, value: values[index] }))
-  return rebuildSegmentedTrie(header.kind, entries, options?.create, true)
 }
 
 interface CaptureNode<V> {

@@ -130,6 +130,33 @@ export function serializeSnapshotSet<T>(
  */
 export function deserializeSnapshotSet<T>(value: unknown, options: DeserializeSnapshotSetOptions<T>): SnapshotSet<T>
 export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeSnapshotSetOptions<T>): SnapshotSet<T> {
+  const artifact = decodeArtifact(value)
+  const codec = requireDecodeCodec(options?.codec)
+  const lengths = readHistoryLengths(artifact)
+  const { history, size } = readHistories(artifact, lengths)
+  const snapshots = readSnapshots(artifact)
+  const values = decodeElements(
+    requireSection(
+      artifact.sections,
+      VALUES_SECTION,
+      wireFailures,
+      'Snapshot-set binary must carry exactly one values section',
+    ),
+    artifact.header.valueCount,
+    codec,
+    wireFailures,
+    options?.isValue,
+  )
+  return restoreValidatedSnapshotSetState({ values, history, snapshots, version: artifact.header.version, size })
+}
+
+/** A validated envelope whose header counts fit the decode budgets and agree with each other. */
+interface DecodedArtifact {
+  readonly header: DecodedHeader
+  readonly sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[]
+}
+
+function decodeArtifact(value: unknown): DecodedArtifact {
   if (!(value instanceof Uint8Array)) {
     if (isJsonProjection(value)) {
       throw new SnapshotSetParseError(
@@ -159,11 +186,15 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
   if (header.historyCount < header.valueCount || header.historyWidth !== chooseIntegerWidth(header.version)) {
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary counts or history width are invalid')
   }
+  return { header, sections: envelope.sections }
+}
 
-  const codec = requireDecodeCodec(options?.codec)
+/** Read one history length per value and prove they partition the toggle run at a canonical width. */
+function readHistoryLengths(artifact: DecodedArtifact): number[] {
+  const { header, sections } = artifact
   const lengths = readIntegerRun(
     requireSection(
-      envelope.sections,
+      sections,
       HISTORY_LENGTHS_SECTION,
       wireFailures,
       'Snapshot-set binary must carry exactly one history-lengths section',
@@ -184,44 +215,41 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
   if (historyLengthSum !== header.historyCount || header.lengthWidth !== chooseIntegerWidth(maximumHistoryLength)) {
     throwHistoryLengthMismatch()
   }
+  return lengths
+}
 
+function readHistories(
+  artifact: DecodedArtifact,
+  lengths: readonly number[],
+): { readonly history: number[][]; readonly size: number } {
   const deltas = readIntegerRun(
     requireSection(
-      envelope.sections,
+      artifact.sections,
       HISTORY_DELTAS_SECTION,
       wireFailures,
       'Snapshot-set binary must carry exactly one history-deltas section',
     ),
-    header.historyWidth,
-    header.historyCount,
+    artifact.header.historyWidth,
+    artifact.header.historyCount,
     wireFailures,
   )
-  const { history, size } = materializeHistories(lengths, deltas, header.version)
+  return materializeHistories(lengths, deltas, artifact.header.version)
+}
+
+function readSnapshots(artifact: DecodedArtifact): number[] {
   const snapshots = readIntegerRun(
     requireSection(
-      envelope.sections,
+      artifact.sections,
       SNAPSHOTS_SECTION,
       wireFailures,
       'Snapshot-set binary must carry exactly one snapshots section',
     ),
-    header.historyWidth,
-    header.snapshotCount,
+    artifact.header.historyWidth,
+    artifact.header.snapshotCount,
     wireFailures,
   )
-  assertCanonicalSnapshots(snapshots, header.version)
-  const values = decodeElements(
-    requireSection(
-      envelope.sections,
-      VALUES_SECTION,
-      wireFailures,
-      'Snapshot-set binary must carry exactly one values section',
-    ),
-    header.valueCount,
-    codec,
-    wireFailures,
-    options?.isValue,
-  )
-  return restoreValidatedSnapshotSetState({ values, history, snapshots, version: header.version, size })
+  assertCanonicalSnapshots(snapshots, artifact.header.version)
+  return snapshots
 }
 
 function throwHistoryLengthMismatch(): never {

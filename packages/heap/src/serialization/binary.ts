@@ -141,6 +141,24 @@ export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: De
   if (!isHeapKind(artifact.header.kind)) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A priority-queue artifact cannot be decoded as a heap')
   }
+  const nodes = readNodes(artifact, artifact.header.kind, order, options)
+  switch (artifact.header.kind) {
+    case 'binary-min':
+    case 'binary-max':
+      return restoreBinaryHeap(artifact.header.kind, order, nodes)
+    case 'k-min':
+    case 'k-max':
+      return restoreKHeap(artifact.header.kind, artifact.header.arity, order, nodes)
+  }
+}
+
+/** Stage the node run of a heap artifact and prove it satisfies the heap invariant under `order`. */
+function readNodes<A>(
+  artifact: DecodedArtifact,
+  kind: BinaryHeapKind | KHeapKind,
+  order: Order<A>,
+  options: DeserializeHeapOptions<A> | undefined,
+): A[] {
   const codec = requireElementCodec(options?.codec, 'heap nodes')
   const nodesSection = requireSection(
     artifact.sections,
@@ -151,16 +169,8 @@ export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: De
   rejectSection(artifact.sections, KEYS_SECTION, wireFailures, 'A heap artifact cannot carry a key section')
   rejectSection(artifact.sections, VALUES_SECTION, wireFailures, 'A heap artifact cannot carry a value section')
   const nodes = decodeElements(nodesSection, artifact.header.count, codec, wireFailures, options?.isElement)
-
-  assertSerializedHeapInvariant(artifact.header.kind, artifact.header.arity, order, nodes)
-  switch (artifact.header.kind) {
-    case 'binary-min':
-    case 'binary-max':
-      return restoreBinaryHeap(artifact.header.kind, order, nodes)
-    case 'k-min':
-    case 'k-max':
-      return restoreKHeap(artifact.header.kind, artifact.header.arity, order, nodes)
-  }
+  assertSerializedHeapInvariant(kind, artifact.header.arity, order, nodes)
+  return nodes
 }
 
 /**
@@ -227,6 +237,28 @@ export function deserializePriorityQueue<K, V>(
   if (!isPriorityQueueKind(artifact.header.kind)) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A heap artifact cannot be decoded as a priority queue')
   }
+  const entries = readEntries(artifact, artifact.header.kind, keyOrder, options)
+  switch (artifact.header.kind) {
+    case 'binary-priority-queue-min':
+    case 'binary-priority-queue-max':
+      return restoreBinaryPriorityQueue(artifact.header.kind, keyOrder, entries)
+    case 'k-priority-queue-min':
+    case 'k-priority-queue-max':
+      return restoreKPriorityQueue(artifact.header.kind, artifact.header.arity, keyOrder, entries)
+  }
+}
+
+/**
+ * Stage the parallel key and value runs of a priority-queue artifact, reject
+ * duplicate values, and prove the keys satisfy the heap invariant under
+ * `keyOrder`.
+ */
+function readEntries<K, V>(
+  artifact: DecodedArtifact,
+  kind: BinaryPriorityQueueKind | KPriorityQueueKind,
+  keyOrder: Order<K>,
+  options: DeserializePriorityQueueOptions<K, V> | undefined,
+): PQEntry<K, V>[] {
   const keyCodec = requireElementCodec(options?.keyCodec, 'priority-queue keys')
   const valueCodec = requireElementCodec(options?.valueCodec, 'priority-queue values')
   rejectSection(artifact.sections, NODES_SECTION, wireFailures, 'A priority-queue artifact cannot carry a node section')
@@ -250,17 +282,8 @@ export function deserializePriorityQueue<K, V>(
     options?.isValue,
   )
   validateUniqueValues(values)
-  assertSerializedEntryInvariant(artifact.header.kind, artifact.header.arity, keyOrder, keys)
-  const entries: PQEntry<K, V>[] = keys.map((key, index) => ({ key, value: values[index] }))
-
-  switch (artifact.header.kind) {
-    case 'binary-priority-queue-min':
-    case 'binary-priority-queue-max':
-      return restoreBinaryPriorityQueue(artifact.header.kind, keyOrder, entries)
-    case 'k-priority-queue-min':
-    case 'k-priority-queue-max':
-      return restoreKPriorityQueue(artifact.header.kind, artifact.header.arity, keyOrder, entries)
-  }
+  assertSerializedEntryInvariant(kind, artifact.header.arity, keyOrder, keys)
+  return keys.map((key, index) => ({ key, value: values[index] }))
 }
 
 interface DecodedHeader {

@@ -141,6 +141,20 @@ export function deserializeDisjointSet<T>(
   value: unknown,
   options?: DeserializeDisjointSetOptions<T>,
 ): GrowableDisjointSet<T> | GrowableDisjointSet<number> | IndexedDisjointSet {
+  const artifact = decodeArtifact(value)
+  const labels = readLabels(artifact)
+  return artifact.header.kind === 'indexed'
+    ? restoreIndexed(artifact, labels, options)
+    : restoreGrowable(artifact, artifact.header.kind, labels, options)
+}
+
+/** A validated envelope whose element count fits the decode budget. */
+interface DecodedArtifact {
+  readonly header: DecodedHeader
+  readonly sections: readonly { readonly tag: number; readonly bytes: Uint8Array }[]
+}
+
+function decodeArtifact(value: unknown): DecodedArtifact {
   if (!(value instanceof Uint8Array)) {
     if (isJsonProjection(value)) {
       throw new DisjointSetParseError(
@@ -161,9 +175,14 @@ export function deserializeDisjointSet<T>(
   }
   const header = decodeHeader(envelope.packageHeader)
   assertDecodeBudget(header.elementCount, DISJOINT_SET_MAX_DECODE_ELEMENTS, wireFailures)
+  return { header, sections: envelope.sections }
+}
 
+/** Read the label run at its declared width and prove it canonical against the header counts. */
+function readLabels(artifact: DecodedArtifact): number[] {
+  const { header, sections } = artifact
   const labelsSection = requireSection(
-    envelope.sections,
+    sections,
     LABELS_SECTION,
     wireFailures,
     'Disjoint-set binary must carry exactly one labels section',
@@ -174,19 +193,31 @@ export function deserializeDisjointSet<T>(
   }
   const labels = readIntegerRun(labelsSection, header.width, header.elementCount, wireFailures)
   validateCanonicalLabels(labels, header.setCount)
+  return labels
+}
 
-  if (header.kind === 'indexed') {
-    rejectSection(
-      envelope.sections,
-      ELEMENTS_SECTION,
-      wireFailures,
-      'indexed disjoint sets cannot carry an element section',
-    )
-    const elements = denseElements(header.elementCount)
-    const set = options?.create?.(elements) ?? indexedDisjointSet(header.elementCount)
-    return restorePartition(set, elements, labels)
-  }
+function restoreIndexed<T>(
+  artifact: DecodedArtifact,
+  labels: readonly number[],
+  options: DeserializeDisjointSetOptions<T> | undefined,
+): GrowableDisjointSet<number> | IndexedDisjointSet {
+  rejectSection(
+    artifact.sections,
+    ELEMENTS_SECTION,
+    wireFailures,
+    'indexed disjoint sets cannot carry an element section',
+  )
+  const elements = denseElements(artifact.header.elementCount)
+  const set = options?.create?.(elements) ?? indexedDisjointSet(artifact.header.elementCount)
+  return restorePartition(set, elements, labels)
+}
 
+function restoreGrowable<T>(
+  artifact: DecodedArtifact,
+  kind: Exclude<DisjointSetKind, 'indexed'>,
+  labels: readonly number[],
+  options: DeserializeDisjointSetOptions<T> | undefined,
+): GrowableDisjointSet<T> {
   const codec = options?.codec
   if (codec === undefined) {
     throw new DisjointSetInvalidInputError(
@@ -195,14 +226,14 @@ export function deserializeDisjointSet<T>(
     )
   }
   const elementSection = requireSection(
-    envelope.sections,
+    artifact.sections,
     ELEMENTS_SECTION,
     wireFailures,
     'Disjoint-set binary must carry exactly one elements section',
   )
-  const elements = decodeElements(elementSection, header.elementCount, codec, wireFailures, options?.isElement)
+  const elements = decodeElements(elementSection, artifact.header.elementCount, codec, wireFailures, options?.isElement)
   validateUniqueElements(elements)
-  const create = options?.create ?? GROWABLE_DISJOINT_SET_LAYOUTS[header.kind]
+  const create = options?.create ?? GROWABLE_DISJOINT_SET_LAYOUTS[kind]
   return restorePartition(create(elements), elements, labels)
 }
 
