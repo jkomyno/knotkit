@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 
 import { deserializeEnvelope, encodeElements, encodeInjectiveElements, serializeEnvelope, uint32Codec } from 'src'
 
@@ -12,26 +12,28 @@ const sections = Array.from({ length: 32 }, (_unused, tag) => ({
 const encoded = serializeEnvelope({ magic, payloadVersion: 1, packageHeader: new Uint8Array(16), sections })
 let sink = 0
 
-describe('wire envelope (sections = 32, bytes = 32,768)', () => {
-  bench('encode', () => {
-    sink ^= serializeEnvelope({ magic, payloadVersion: 1, packageHeader: new Uint8Array(16), sections }).byteLength
-  })
-
-  bench('decode', () => {
-    sink ^= deserializeEnvelope(encoded, magic, failureFactories).sections.length
-  })
+test('wire envelope (sections = 32, bytes = 32,768)', async ({ bench }) => {
+  await bench.compare(
+    bench('encode', () => {
+      sink ^= serializeEnvelope({ magic, payloadVersion: 1, packageHeader: new Uint8Array(16), sections }).byteLength
+    }),
+    bench('decode', () => {
+      sink ^= deserializeEnvelope(encoded, magic, failureFactories).sections.length
+    }),
+  )
 })
 
 const uint32Values = Array.from({ length: 100_000 }, (_unused, index) => index)
 
-describe('encodeInjectiveElements (codec = uint32Codec, values = 100,000)', () => {
-  bench('encodeElements', () => {
-    sink ^= encodeElements(uint32Values, uint32Codec).byteLength
-  })
-
-  bench('encodeInjectiveElements', () => {
-    sink ^= encodeInjectiveElements(uint32Values, uint32Codec).byteLength
-  })
+test('encodeInjectiveElements (codec = uint32Codec, values = 100,000)', async ({ bench }) => {
+  await bench.compare(
+    bench('encodeElements', () => {
+      sink ^= encodeElements(uint32Values, uint32Codec).byteLength
+    }),
+    bench('encodeInjectiveElements', () => {
+      sink ^= encodeInjectiveElements(uint32Values, uint32Codec).byteLength
+    }),
+  )
 })
 
 void sink

@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { DISJOINT_SET_PRESETS, karger, kargerStein } from 'src'
 import { loadFixtures } from '../support/fixtures'
 
@@ -34,31 +34,27 @@ const LAYOUT_OPTIONS = {
 const graphLabel = `${fixture.name} (n = ${graph.vertexCount}, m = ${graph.edgeCount})`
 
 describe(`Per-run algorithm cost, not equal-confidence performance: ${graphLabel}`, () => {
-  bench(
-    'classic Karger / one full contraction',
-    () => {
-      benchmarkSink[0] = karger(graph, { trials: TRIALS, random: splitmix32(SEED) }).cutSize
-    },
-    ALGORITHM_OPTIONS,
-  )
-
-  bench(
-    'Karger-Stein / one recursive run',
-    () => {
-      benchmarkSink[0] = kargerStein(graph, { trials: TRIALS, random: splitmix32(SEED) }).cutSize
-    },
-    ALGORITHM_OPTIONS,
-  )
+  test('classic Karger and Karger-Stein', async ({ bench }) => {
+    await bench.compare(
+      bench('classic Karger / one full contraction', () => {
+        benchmarkSink[0] = karger(graph, { trials: TRIALS, random: splitmix32(SEED) }).cutSize
+      }),
+      bench('Karger-Stein / one recursive run', () => {
+        benchmarkSink[0] = kargerStein(graph, { trials: TRIALS, random: splitmix32(SEED) }).cutSize
+      }),
+      ALGORITHM_OPTIONS,
+    )
+  })
 })
 
 describe(`Classic contraction by disjoint-set layout: ${graphLabel}`, () => {
-  for (const [layout, disjointSet] of Object.entries(DISJOINT_SET_PRESETS)) {
-    bench(
-      `classic Karger / ${layout}`,
-      () => {
+  test('all disjoint-set presets', async ({ bench }) => {
+    const layouts = Object.entries(DISJOINT_SET_PRESETS).map(([layout, disjointSet]) =>
+      bench(`classic Karger / ${layout}`, () => {
         benchmarkSink[0] = karger(graph, { trials: TRIALS, random: splitmix32(SEED), disjointSet }).cutSize
-      },
-      LAYOUT_OPTIONS,
+      }),
     )
-  }
+
+    await bench.compare(...layouts, LAYOUT_OPTIONS)
+  })
 })

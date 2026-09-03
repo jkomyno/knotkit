@@ -10,6 +10,14 @@
     "Bun": "readonly",
   },
   "ignorePatterns": ["**/node_modules", "**/build", "**/dist", "**/.turbo", "public"],
+  "overrides": [
+    {
+      "files": ["**/__tests__/bench/**/*.bench.ts"],
+      "rules": {
+        "vitest/expect-expect": "off",
+      },
+    },
+  ],
   "categories": {
     "correctness": "error",
     "suspicious": "error",

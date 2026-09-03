@@ -14,7 +14,7 @@ export const baseTestConfig = {
  * JSON reporter so recorded performance claims can be checked independently.
  */
 export const baseBenchmarkConfig = {
-  includeSamples: true,
+  retainSamples: true,
 } as const
 
 /**

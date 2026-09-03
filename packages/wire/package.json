@@ -64,8 +64,8 @@
     "typecheck:test": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
-    "bench": "vitest bench --run --project bench",
-    "bench:watch": "vitest bench --project bench"
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench"
   },
   "devDependencies": {
     "fast-check": "catalog:"

@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { xoroshiro128StarStar } from 'src'
 import type { Xoroshiro128StarStar } from 'src'
 
@@ -41,25 +41,17 @@ function drawBatch(random: Xoroshiro128StarStar, count: number): bigint {
 }
 
 describe('xoroshiro128StarStar', () => {
-  describe(`create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`, () => {
-    bench(
-      'xoroshiro128StarStar',
-      () => {
-        benchmarkSink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
-      },
-      benchOptions,
-    )
+  test(`create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`, async ({ bench }) => {
+    await bench('xoroshiro128StarStar', () => {
+      benchmarkSink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
+    }).run(benchOptions)
   })
 
-  describe(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from one generator`, () => {
+  test(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from one generator`, async ({ bench }) => {
     const random = xoroshiro128StarStar(INITIAL_STATE)
 
-    bench(
-      'xoroshiro128StarStar',
-      () => {
-        benchmarkSink[0] = drawBatch(random, DRAW_BATCH_SIZE)
-      },
-      benchOptions,
-    )
+    await bench('xoroshiro128StarStar', () => {
+      benchmarkSink[0] = drawBatch(random, DRAW_BATCH_SIZE)
+    }).run(benchOptions)
   })
 })

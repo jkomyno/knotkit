@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { stringSplitBlockBloomFilter } from 'src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
 
@@ -25,28 +25,24 @@ const benchOptions = {
 } as const
 
 describe(`string split-block Bloom (${VALUES_PER_SAMPLE.toLocaleString()} operations per sample)`, () => {
-  bench(
-    'update',
-    () => {
-      for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
-        updateFilter.update(values[(updateOffset + index) & 0xff])
-      }
-      updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
-      benchmarkSink[0] = Number(updateFilter.updateCount & 0xffff_ffffn)
-    },
-    benchOptions,
-  )
-
-  bench(
-    'membership query',
-    () => {
-      let positives = 0
-      for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
-        positives += queryFilter.mightContain(values[(queryOffset + index) & 0xff]) ? 1 : 0
-      }
-      queryOffset = (queryOffset + VALUES_PER_SAMPLE) & 0xff
-      benchmarkSink[0] = positives
-    },
-    benchOptions,
-  )
+  test('updates and membership queries', async ({ bench }) => {
+    await bench.compare(
+      bench('update', () => {
+        for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
+          updateFilter.update(values[(updateOffset + index) & 0xff])
+        }
+        updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
+        benchmarkSink[0] = Number(updateFilter.updateCount & 0xffff_ffffn)
+      }),
+      bench('membership query', () => {
+        let positives = 0
+        for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
+          positives += queryFilter.mightContain(values[(queryOffset + index) & 0xff]) ? 1 : 0
+        }
+        queryOffset = (queryOffset + VALUES_PER_SAMPLE) & 0xff
+        benchmarkSink[0] = positives
+      }),
+      benchOptions,
+    )
+  })
 })

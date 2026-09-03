@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 import { snapshotSet } from 'src'
 
 /**
@@ -135,20 +135,14 @@ for (const { size, options } of CONFIGS) {
 
   // Construction only: inserting `size` elements with no snapshots. Reading
   // `size` back keeps the structure observable.
-  describe(`construct (N = ${label})`, () => {
-    bench(
-      'snapshotSet',
-      () => {
+  test(`construct (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('snapshotSet', () => {
         benchmarkSink[0] = snapshotSet(elements).size
-      },
-      options,
-    )
-
-    bench(
-      'naive Set/Map',
-      () => {
+      }),
+      bench('naive Set/Map', () => {
         benchmarkSink[0] = naiveSnapshotSet(elements).size
-      },
+      }),
       options,
     )
   })
@@ -157,10 +151,9 @@ for (const { size, options } of CONFIGS) {
   // interleaved. Isolates steady-state mutation cost from snapshot cost. The
   // timed body rebuilds the structure every iteration, so it costs
   // construction plus `2 * size` effective mutations.
-  describe(`mutate, no snapshots (N = ${label})`, () => {
-    bench(
-      'snapshotSet',
-      () => {
+  test(`mutate, no snapshots (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
 
         for (let index = 0; index < size; index += 1) {
@@ -169,13 +162,8 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = structure.size
-      },
-      options,
-    )
-
-    bench(
-      'naive Set/Map',
-      () => {
+      }),
+      bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
 
         for (let index = 0; index < size; index += 1) {
@@ -184,7 +172,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = structure.size
-      },
+      }),
       options,
     )
   })
@@ -196,10 +184,9 @@ for (const { size, options } of CONFIGS) {
   // where its O(n)-per-snapshot cost should dominate the total.
   const snapshotInterval = Math.max(1, Math.floor(size / 10))
 
-  describe(`mutate with a snapshot every ${snapshotInterval} operations (N = ${label})`, () => {
-    bench(
-      'snapshotSet',
-      () => {
+  test(`mutate with a snapshot every ${snapshotInterval} operations (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
         let opCount = 0
         let lastSnapshot = 0
@@ -221,13 +208,8 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = lastSnapshot
-      },
-      options,
-    )
-
-    bench(
-      'naive Set/Map',
-      () => {
+      }),
+      bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
         let opCount = 0
         let lastSnapshot = 0
@@ -249,7 +231,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = lastSnapshot
-      },
+      }),
       options,
     )
   })
@@ -267,10 +249,9 @@ for (const { size, options } of CONFIGS) {
   // then calls `hasAt` once per value. This exercises `snapshotSet`'s O(log h)
   // binary search against the naive baseline's O(1) hash lookup into an
   // already-cloned `Set`.
-  describe(`hasAt against the oldest snapshot after churn (N = ${label})`, () => {
-    bench(
-      'snapshotSet',
-      () => {
+  test(`hasAt against the oldest snapshot after churn (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
         const oldestId = structure.createSnapshot()
 
@@ -290,13 +271,8 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = present
-      },
-      options,
-    )
-
-    bench(
-      'naive Set/Map',
-      () => {
+      }),
+      bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
         const oldestId = structure.createSnapshot()
 
@@ -316,7 +292,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = present
-      },
+      }),
       options,
     )
   })
@@ -329,10 +305,9 @@ for (const { size, options } of CONFIGS) {
   // O(r * log h) cost the version-chain design trades away. The naive
   // baseline just returns the cloned `Set`'s iterator. The iterator is
   // drained into a checksum so the walk cannot be optimised away.
-  describe(`valuesAt on the oldest snapshot after churn (N = ${label})`, () => {
-    bench(
-      'snapshotSet',
-      () => {
+  test(`valuesAt on the oldest snapshot after churn (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('snapshotSet', () => {
         const structure = snapshotSet(elements)
         const oldestId = structure.createSnapshot()
 
@@ -350,13 +325,8 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
-
-    bench(
-      'naive Set/Map',
-      () => {
+      }),
+      bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
         const oldestId = structure.createSnapshot()
 
@@ -374,7 +344,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
+      }),
       options,
     )
   })

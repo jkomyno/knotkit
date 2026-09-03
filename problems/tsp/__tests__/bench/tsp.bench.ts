@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { MUTATION_PRESETS, PARENT_SELECTION_PRESETS, disabledLocalSearch, tspEvolution } from 'src'
 import type { TspEvolutionOptions, TspInstance } from 'src'
 import { loadTspFixtures } from '../support/fixtures'
@@ -59,10 +59,9 @@ const COMPLETE_RUN_OPTIONS = {
 } as const
 
 describe('One-generation policy cost on sim-grid-B-050, including population construction', () => {
-  for (const [preset, parentSelection] of Object.entries(PARENT_SELECTION_PRESETS)) {
-    bench(
-      `parent selection / ${preset}`,
-      () => {
+  test('all parent-selection and mutation presets', async ({ bench }) => {
+    const parentSelectionBenchmarks = Object.entries(PARENT_SELECTION_PRESETS).map(([preset, parentSelection]) =>
+      bench(`parent selection / ${preset}`, () => {
         recordRun(medium, {
           ...baseOptions(),
           maxGenerations: 1,
@@ -72,15 +71,11 @@ describe('One-generation policy cost on sim-grid-B-050, including population con
           localSearch: disabledLocalSearch,
           parentSelection,
         })
-      },
-      OPERATOR_OPTIONS,
+      }),
     )
-  }
 
-  for (const [preset, mutation] of Object.entries(MUTATION_PRESETS)) {
-    bench(
-      `mutation / ${preset}`,
-      () => {
+    const mutationBenchmarks = Object.entries(MUTATION_PRESETS).map(([preset, mutation]) =>
+      bench(`mutation / ${preset}`, () => {
         recordRun(medium, {
           ...baseOptions(),
           maxGenerations: 1,
@@ -90,20 +85,21 @@ describe('One-generation policy cost on sim-grid-B-050, including population con
           localSearch: disabledLocalSearch,
           mutation,
         })
-      },
-      OPERATOR_OPTIONS,
+      }),
     )
-  }
+
+    await bench.compare(...parentSelectionBenchmarks, ...mutationBenchmarks, OPERATOR_OPTIONS)
+  })
 })
 
 describe('Bounded complete runs with identical policy budgets', () => {
-  for (const instance of [small, medium]) {
-    bench(
-      `${instance.name} / at most ${GENERATION_BUDGET} generations`,
-      () => {
+  test('10-city and 50-city fixtures', async ({ bench }) => {
+    const fixtureBenchmarks = [small, medium].map((instance) =>
+      bench(`${instance.name} / at most ${GENERATION_BUDGET} generations`, () => {
         recordRun(instance, baseOptions())
-      },
-      COMPLETE_RUN_OPTIONS,
+      }),
     )
-  }
+
+    await bench.compare(...fixtureBenchmarks, COMPLETE_RUN_OPTIONS)
+  })
 })

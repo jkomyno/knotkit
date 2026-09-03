@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 import { xxh64 } from 'src'
 import createReferenceXxh64 from 'xxhash-wasm'
 
@@ -27,67 +27,54 @@ for (const byteLength of [8, 1_024, 65_536]) {
   const input = makeInput(byteLength)
   const hashesPerSample = Math.max(1, Math.floor(TARGET_BYTES_PER_SAMPLE / byteLength))
 
-  describe(`one-shot bytes (${byteLength.toLocaleString()} bytes x ${hashesPerSample.toLocaleString()})`, () => {
-    bench(
-      '@knotkit/hash bytes',
-      () => {
+  test(`one-shot bytes (${byteLength.toLocaleString()} bytes x ${hashesPerSample.toLocaleString()})`, async ({
+    bench,
+  }) => {
+    await bench.compare(
+      bench('@knotkit/hash bytes', () => {
         let digest = 0n
         for (let index = 0; index < hashesPerSample; index += 1) {
           digest ^= knotkit.bytes(input)
         }
         benchmarkDigestSink[0] = digest
-      },
-      benchOptions,
-    )
-
-    bench(
-      '@knotkit/hash bytesInto',
-      () => {
+      }),
+      bench('@knotkit/hash bytesInto', () => {
         for (let index = 0; index < hashesPerSample; index += 1) {
           knotkit.bytesInto(input, benchmarkWordSink)
         }
-      },
-      benchOptions,
-    )
-
-    bench(
-      'xxhash-wasm h64Raw',
-      () => {
+      }),
+      bench('xxhash-wasm h64Raw', () => {
         let digest = 0n
         for (let index = 0; index < hashesPerSample; index += 1) {
           digest ^= reference.h64Raw(input, SEED)
         }
         benchmarkDigestSink[0] = digest
-      },
+      }),
       benchOptions,
     )
   })
 }
 
-describe(`incremental bytes (${TARGET_BYTES_PER_SAMPLE.toLocaleString()} bytes in ${CHUNK_SIZE}-byte chunks)`, () => {
+test(`incremental bytes (${TARGET_BYTES_PER_SAMPLE.toLocaleString()} bytes in ${CHUNK_SIZE}-byte chunks)`, async ({
+  bench,
+}) => {
   const input = makeInput(TARGET_BYTES_PER_SAMPLE)
 
-  bench(
-    '@knotkit/hash create/update/digest',
-    () => {
+  await bench.compare(
+    bench('@knotkit/hash create/update/digest', () => {
       const state = knotkit.create()
       for (let offset = 0; offset < input.length; offset += CHUNK_SIZE) {
         state.update(input.subarray(offset, offset + CHUNK_SIZE))
       }
       benchmarkDigestSink[0] = state.digest()
-    },
-    benchOptions,
-  )
-
-  bench(
-    'xxhash-wasm create64/update/digest',
-    () => {
+    }),
+    bench('xxhash-wasm create64/update/digest', () => {
       const state = reference.create64(SEED)
       for (let offset = 0; offset < input.length; offset += CHUNK_SIZE) {
         state.update(input.subarray(offset, offset + CHUNK_SIZE))
       }
       benchmarkDigestSink[0] = state.digest()
-    },
+    }),
     benchOptions,
   )
 })

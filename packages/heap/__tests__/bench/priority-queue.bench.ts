@@ -1,5 +1,5 @@
 import { Heap } from 'heap-js'
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 import { minKPriorityQueue, minPriorityQueue, numberOrder } from 'src'
 import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, benchmarkSink } from './bench-support'
 import { randomArray } from './random-array'
@@ -12,6 +12,9 @@ interface Entry {
 
 /** Min-heap comparator over `Entry`, comparing by key only. */
 const entryComparator = (a: Entry, b: Entry): number => a.key - b.key
+
+/** Vitest 5 runs the three 10,000-entry update rows inside one benchmark test. */
+const LARGE_UPDATE_KEY_BENCHMARK_TIMEOUT = 360_000
 
 for (const N of [1_000, 10_000]) {
   const data = randomArray(N)
@@ -29,36 +32,25 @@ for (const N of [1_000, 10_000]) {
    */
   const updates: readonly (readonly [number, number])[] = randomArray(N, 7).map((key, value) => [key, value])
 
-  describe(`construction and drain (N = ${N.toLocaleString()}, fresh queue per iteration)`, () => {
-    bench(
-      'closure binary PQ',
-      () => {
+  test(`construction and drain (N = ${N.toLocaleString()}, fresh queue per iteration)`, async ({ bench }) => {
+    await bench.compare(
+      bench('closure binary PQ', () => {
         const pq = minPriorityQueue(numberOrder, entries)
         let checksum = 0
         while (pq.size > 0) {
           checksum += pq.pop()
         }
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
-
-    bench(
-      'closure k=4 PQ',
-      () => {
+      }),
+      bench('closure k=4 PQ', () => {
         const pq = minKPriorityQueue(4, numberOrder, entries)
         let checksum = 0
         while (pq.size > 0) {
           checksum += pq.pop()
         }
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
-
-    bench(
-      'heap-js reference',
-      () => {
+      }),
+      bench('heap-js reference', () => {
         const heapEntries: Entry[] = entries.map(([key, value]) => ({ key, value }))
         const pq = new Heap(entryComparator)
         pq.init(heapEntries)
@@ -67,69 +59,62 @@ for (const N of [1_000, 10_000]) {
           checksum += (pq.pop() as Entry).value
         }
         benchmarkSink[0] = checksum
-      },
+      }),
       options,
     )
   })
 
-  describe(`updateKey sweep (N = ${N.toLocaleString()}, build + N updates combined, fresh queue per iteration)`, () => {
-    bench(
-      'closure binary PQ',
-      () => {
-        const pq = minPriorityQueue(numberOrder, entries)
-        for (const [key, value] of updates) {
-          pq.updateKey(key, value)
-        }
-        benchmarkSink[0] = pq.size
-      },
-      options,
-    )
-
-    bench(
-      'closure k=4 PQ',
-      () => {
-        const pq = minKPriorityQueue(4, numberOrder, entries)
-        for (const [key, value] of updates) {
-          pq.updateKey(key, value)
-        }
-        benchmarkSink[0] = pq.size
-      },
-      options,
-    )
-
-    bench(
-      /**
-       * heap-js has no indexed decrease-key, so the honest baseline for a
-       * generic heap library without a value-to-entry index is `remove` (an
-       * O(n) scan by object identity via `Heap.defaultIsEqual`, `a === b`)
-       * followed by `push`. The `Map<number, Entry>` below tracks each
-       * value's *current entry object* (not an index) purely so the timed
-       * body can hand `remove` the right object identity to find.
-       */
-      'heap-js reference (remove+push, unindexed)',
-      () => {
-        const pq = new Heap(entryComparator)
-        const byValue = new Map<number, Entry>()
-        const heapEntries: Entry[] = entries.map(([key, value]) => {
-          const entry = { key, value }
-          byValue.set(value, entry)
-          return entry
-        })
-        pq.init(heapEntries)
-
-        for (const [key, value] of updates) {
-          const oldEntry = byValue.get(value)
-          if (oldEntry === undefined) {
-            throw new Error('missing entry')
+  test(
+    `updateKey sweep (N = ${N.toLocaleString()}, build + N updates combined, fresh queue per iteration)`,
+    async ({ bench }) => {
+      await bench.compare(
+        bench('closure binary PQ', () => {
+          const pq = minPriorityQueue(numberOrder, entries)
+          for (const [key, value] of updates) {
+            pq.updateKey(key, value)
           }
-          pq.remove(oldEntry)
-          const newEntry: Entry = { key, value }
-          byValue.set(value, newEntry)
-          pq.push(newEntry)
-        }
-        benchmarkSink[0] = pq.length
-      },
-      options,
-    )
-  })
+          benchmarkSink[0] = pq.size
+        }),
+        bench('closure k=4 PQ', () => {
+          const pq = minKPriorityQueue(4, numberOrder, entries)
+          for (const [key, value] of updates) {
+            pq.updateKey(key, value)
+          }
+          benchmarkSink[0] = pq.size
+        }),
+        bench(/**
+         * heap-js has no indexed decrease-key, so the honest baseline for a
+         * generic heap library without a value-to-entry index is `remove` (an
+         * O(n) scan by object identity via `Heap.defaultIsEqual`, `a === b`)
+         * followed by `push`. The `Map<number, Entry>` below tracks each
+         * value's *current entry object* (not an index) purely so the timed
+         * body can hand `remove` the right object identity to find.
+         */
+        'heap-js reference (remove+push, unindexed)', () => {
+          const pq = new Heap(entryComparator)
+          const byValue = new Map<number, Entry>()
+          const heapEntries: Entry[] = entries.map(([key, value]) => {
+            const entry = { key, value }
+            byValue.set(value, entry)
+            return entry
+          })
+          pq.init(heapEntries)
+
+          for (const [key, value] of updates) {
+            const oldEntry = byValue.get(value)
+            if (oldEntry === undefined) {
+              throw new Error('missing entry')
+            }
+            pq.remove(oldEntry)
+            const newEntry: Entry = { key, value }
+            byValue.set(value, newEntry)
+            pq.push(newEntry)
+          }
+          benchmarkSink[0] = pq.length
+        }),
+        options,
+      )
+    },
+    N === 10_000 ? LARGE_UPDATE_KEY_BENCHMARK_TIMEOUT : 60_000,
+  )
 }

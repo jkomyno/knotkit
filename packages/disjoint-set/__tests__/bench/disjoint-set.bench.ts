@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 import { objectDisjointSet, structOfArraysDisjointSet, indexedDisjointSet } from 'src'
 
 /**
@@ -143,36 +143,23 @@ for (const { size, options } of CONFIGS) {
   // implementations register every element, while the indexed implementation
   // initializes its parent array directly. Reading `size` back keeps the
   // structure observable.
-  describe(`construct (N = ${label})`, () => {
-    bench(
-      'objectDisjointSet',
-      () => {
+  test(`construct (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('objectDisjointSet', () => {
         benchmarkSink[0] = objectDisjointSet(elements).size
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'structOfArraysDisjointSet',
-      () => {
+      bench('structOfArraysDisjointSet', () => {
         benchmarkSink[0] = structOfArraysDisjointSet(elements).size
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'indexedDisjointSet',
-      () => {
+      bench('indexedDisjointSet', () => {
         benchmarkSink[0] = indexedDisjointSet(size).size
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'naive Map<T, Set<T>>',
-      () => {
+      bench('naive Map<T, Set<T>>', () => {
         benchmarkSink[0] = naiveDisjointSet(elements).size
-      },
+      }),
       options,
     )
   })
@@ -183,10 +170,9 @@ for (const { size, options } of CONFIGS) {
   // timed body rebuilds the structure every iteration, so it costs construction
   // plus `size - 1` merges. Subtract the matching `construct` result to isolate
   // the merges.
-  describe(`unite ascending pairs (N = ${label})`, () => {
-    bench(
-      'objectDisjointSet',
-      () => {
+  test(`unite ascending pairs (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
         let merged = 0
 
@@ -197,13 +183,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'structOfArraysDisjointSet',
-      () => {
+      bench('structOfArraysDisjointSet', () => {
         const structure = structOfArraysDisjointSet(elements)
         let merged = 0
 
@@ -214,13 +196,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'indexedDisjointSet',
-      () => {
+      bench('indexedDisjointSet', () => {
         const structure = indexedDisjointSet(size)
         let merged = 0
 
@@ -231,13 +209,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'naive Map<T, Set<T>>',
-      () => {
+      bench('naive Map<T, Set<T>>', () => {
         const structure = naiveDisjointSet(elements)
         let merged = 0
 
@@ -248,7 +222,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
+      }),
       options,
     )
   })
@@ -256,10 +230,9 @@ for (const { size, options } of CONFIGS) {
   // `unite` over a scattered pairing, where merges hit unrelated trees and the
   // union-by-rank tie-breaking actually varies. Construction is again part of
   // the timed body, because the workload mutates.
-  describe(`unite scattered (N = ${label})`, () => {
-    bench(
-      'objectDisjointSet',
-      () => {
+  test(`unite scattered (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
         let merged = 0
 
@@ -270,13 +243,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'structOfArraysDisjointSet',
-      () => {
+      bench('structOfArraysDisjointSet', () => {
         const structure = structOfArraysDisjointSet(elements)
         let merged = 0
 
@@ -287,13 +256,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'indexedDisjointSet',
-      () => {
+      bench('indexedDisjointSet', () => {
         const structure = indexedDisjointSet(size)
         let merged = 0
 
@@ -304,13 +269,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'naive Map<T, Set<T>>',
-      () => {
+      bench('naive Map<T, Set<T>>', () => {
         const structure = naiveDisjointSet(elements)
         let merged = 0
 
@@ -321,7 +282,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = merged
-      },
+      }),
       options,
     )
   })
@@ -332,10 +293,9 @@ for (const { size, options } of CONFIGS) {
   // body is deliberate, since reusing one structure would measure an already
   // flattened tree from the second iteration onwards. Construction and the
   // merges are therefore included in every row of this group.
-  describe(`find after balanced merges (N = ${label})`, () => {
-    bench(
-      'objectDisjointSet',
-      () => {
+  test(`find after balanced merges (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -351,13 +311,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'structOfArraysDisjointSet',
-      () => {
+      bench('structOfArraysDisjointSet', () => {
         const structure = structOfArraysDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -373,13 +329,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'indexedDisjointSet',
-      () => {
+      bench('indexedDisjointSet', () => {
         const structure = indexedDisjointSet(size)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -395,13 +347,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'naive Map<T, Set<T>>',
-      () => {
+      bench('naive Map<T, Set<T>>', () => {
         const structure = naiveDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -417,7 +365,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
+      }),
       options,
     )
   })
@@ -425,10 +373,9 @@ for (const { size, options } of CONFIGS) {
   // `areConnected` over long-range pairs on the same deep forest. Every pair is
   // connected, so each call resolves two roots and halves the paths it walks.
   // Same rebuild caveat as the `find` group.
-  describe(`areConnected after balanced merges (N = ${label})`, () => {
-    bench(
-      'objectDisjointSet',
-      () => {
+  test(`areConnected after balanced merges (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -446,13 +393,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = connected
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'structOfArraysDisjointSet',
-      () => {
+      bench('structOfArraysDisjointSet', () => {
         const structure = structOfArraysDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -470,13 +413,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = connected
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'indexedDisjointSet',
-      () => {
+      bench('indexedDisjointSet', () => {
         const structure = indexedDisjointSet(size)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -494,13 +433,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = connected
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'naive Map<T, Set<T>>',
-      () => {
+      bench('naive Map<T, Set<T>>', () => {
         const structure = naiveDisjointSet(elements)
 
         for (let stride = 1; stride < size; stride *= 2) {
@@ -518,7 +453,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = connected
-      },
+      }),
       options,
     )
   })
@@ -526,10 +461,9 @@ for (const { size, options } of CONFIGS) {
   // `sets` over ascending pairs broken at every tenth link, so the result
   // holds `size / 10` groups of ten. The timed body includes the rebuild and
   // the merges.
-  describe(`sets over ${(size / 10).toLocaleString()} sets (N = ${label})`, () => {
-    bench(
-      'objectDisjointSet',
-      () => {
+  test(`sets over ${(size / 10).toLocaleString()} sets (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('objectDisjointSet', () => {
         const structure = objectDisjointSet(elements)
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -539,13 +473,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = structure.sets().size
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'structOfArraysDisjointSet',
-      () => {
+      bench('structOfArraysDisjointSet', () => {
         const structure = structOfArraysDisjointSet(elements)
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -555,13 +485,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = structure.sets().size
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'indexedDisjointSet',
-      () => {
+      bench('indexedDisjointSet', () => {
         const structure = indexedDisjointSet(size)
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -571,13 +497,9 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = structure.sets().size
-      },
-      options,
-    )
+      }),
 
-    bench(
-      'naive Map<T, Set<T>>',
-      () => {
+      bench('naive Map<T, Set<T>>', () => {
         const structure = naiveDisjointSet(elements)
 
         for (let index = 0; index < size - 1; index += 1) {
@@ -587,7 +509,7 @@ for (const { size, options } of CONFIGS) {
         }
 
         benchmarkSink[0] = structure.sets().size
-      },
+      }),
       options,
     )
   })
