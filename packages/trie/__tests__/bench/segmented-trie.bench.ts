@@ -48,7 +48,7 @@ const LARGE_LOOKUP_OPTIONS = {
   warmupTime: 0,
 } as const
 
-/** Vitest 5 runs each comparison inside one test, so the six deep-path rows share this timeout. */
+/** Comparison rows run serially inside one test, so deep-path queries need a shared timeout. */
 const DEEP_PATH_BENCHMARK_TIMEOUT = 180_000
 
 interface BenchRunOptions {

@@ -13,7 +13,7 @@ interface Entry {
 /** Min-heap comparator over `Entry`, comparing by key only. */
 const entryComparator = (a: Entry, b: Entry): number => a.key - b.key
 
-/** Vitest 5 runs the three 10,000-entry update rows inside one benchmark test. */
+/** Comparison rows run serially inside one test, so the large update sweep needs a shared timeout. */
 const LARGE_UPDATE_KEY_BENCHMARK_TIMEOUT = 360_000
 
 for (const N of [1_000, 10_000]) {
@@ -82,7 +82,7 @@ for (const N of [1_000, 10_000]) {
           }
           benchmarkSink[0] = pq.size
         }),
-        bench(/**
+        /**
          * heap-js has no indexed decrease-key, so the honest baseline for a
          * generic heap library without a value-to-entry index is `remove` (an
          * O(n) scan by object identity via `Heap.defaultIsEqual`, `a === b`)
@@ -90,7 +90,7 @@ for (const N of [1_000, 10_000]) {
          * value's *current entry object* (not an index) purely so the timed
          * body can hand `remove` the right object identity to find.
          */
-        'heap-js reference (remove+push, unindexed)', () => {
+        bench('heap-js reference (remove+push, unindexed)', () => {
           const pq = new Heap(entryComparator)
           const byValue = new Map<number, Entry>()
           const heapEntries: Entry[] = entries.map(([key, value]) => {
