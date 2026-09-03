@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { InvalidInputError, KnotkitError, ParseError, assertElements, safeString } from 'src'
+import {
+  InvalidInputError,
+  KnotkitError,
+  ParseError,
+  assertElements,
+  isInvalidInputError,
+  isKnotkitError,
+  isParseError,
+  safeString,
+} from 'src'
 
 type Code = 'FOO' | 'BAR'
 
@@ -44,6 +53,47 @@ describe('ParseError', () => {
     const error = new TestParseError('BAR', 'bad payload')
 
     expect(error).not.toBeInstanceOf(InvalidInputError)
+  })
+})
+
+describe('structural guards', () => {
+  const parse = new TestParseError('BAR', 'bad payload')
+  const input = new TestInvalidInputError('FOO', 'bad input')
+  const foreign = {
+    packageName: '@knotkit/other',
+    _tag: 'ParseError',
+    code: 'BAR',
+    message: 'from another realm',
+  }
+
+  it('recognise instances by shape, not by class identity', () => {
+    expect(isKnotkitError(parse)).toBe(true)
+    expect(isKnotkitError(input)).toBe(true)
+    expect(isKnotkitError(foreign)).toBe(true)
+    expect(isParseError(foreign)).toBe(true)
+    expect(foreign).not.toBeInstanceOf(KnotkitError)
+  })
+
+  it('discriminate the two categories', () => {
+    expect(isParseError(parse)).toBe(true)
+    expect(isParseError(input)).toBe(false)
+    expect(isInvalidInputError(input)).toBe(true)
+    expect(isInvalidInputError(parse)).toBe(false)
+  })
+
+  it('reject values that lack the Knotkit shape', () => {
+    expect(isKnotkitError(null)).toBe(false)
+    expect(isKnotkitError(new Error('plain'))).toBe(false)
+    expect(isKnotkitError({ ...foreign, packageName: 'other' })).toBe(false)
+    expect(isKnotkitError({ ...foreign, code: 1 })).toBe(false)
+  })
+
+  it('narrow to the category shape', () => {
+    const value: unknown = parse
+    if (isParseError(value)) {
+      expectTypeOf(value._tag).toEqualTypeOf<'ParseError'>()
+      expectTypeOf(value.code).toEqualTypeOf<string>()
+    }
   })
 })
 

@@ -84,17 +84,18 @@ Treat bytes and projections as untrusted. Each owning package validates its form
 ## Handling failures
 
 ```ts
-import { KnotkitError } from '@knotkit/errors'
+import { isParseError } from '@knotkit/errors'
 
 try {
   // …
 } catch (error) {
-  if (error instanceof KnotkitError && error._tag === 'ParseError') {
+  if (isParseError(error)) {
     // error.code is one of the owning package's *_PARSE_ERROR_CODES
     // error.packageName identifies which package rejected the payload
   }
 }
 ```
 
-Match on `packageName`, `_tag`, and `code`. Class identity does not survive serialization, realms, or duplicate bundle
-copies, which is why every error carries those three fields.
+Match through the structural guards `isKnotkitError`, `isInvalidInputError`, and `isParseError`, then on `packageName`
+and `code`. Class identity does not survive serialization, realms, or duplicate bundle copies, which is why every error
+carries those fields and why the guards check shape instead of `instanceof`.

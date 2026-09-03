@@ -140,16 +140,17 @@ Treat bytes and projections as untrusted. Each owning package validates its form
 ## Handling failures
 
 Every Knotkit throw is a `KnotkitError` subclass with a stable `packageName`, a `_tag` of `InvalidInputError` or
-`ParseError`, and a `code` from that package's closed exported list. Branch on those fields rather than on class
-identity, which does not survive serialization, realms, or duplicate bundle copies:
+`ParseError`, and a `code` from that package's closed exported list. Branch through the structural guards
+`isKnotkitError`, `isInvalidInputError`, and `isParseError` rather than on class identity, which does not survive
+serialization, realms, or duplicate bundle copies:
 
 ```ts
-import { KnotkitError } from '@knotkit/errors'
+import { isParseError } from '@knotkit/errors'
 
 try {
   // …
 } catch (error) {
-  if (error instanceof KnotkitError && error._tag === 'ParseError') {
+  if (isParseError(error)) {
     // error.code is one of the owning package's *_PARSE_ERROR_CODES
   }
 }
