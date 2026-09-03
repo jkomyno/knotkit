@@ -32,7 +32,8 @@ the previous Knotkit codebase is still being ported, and new modules are listed 
   mutation and snapshot cost, because `createSnapshot()` copies nothing.
 - [`@knotkit/trie`](./packages/trie) resolves delimiter-separated token keys by longest prefix in a single walk, through
   uncompressed and path-compressed layouts behind one contract.
-- [`@knotkit/wire`](./packages/wire) Encodes bounded binary envelopes and element codecs for Knotkit structures.
+- [`@knotkit/wire`](./packages/wire) encodes bounded binary envelopes and element codecs for Knotkit structures, shared
+  by every structure package's canonical binary format.
 
 ## Problems
 
