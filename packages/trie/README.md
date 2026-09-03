@@ -141,64 +141,84 @@ prefer a sentinel in that case.
 
 ## Save and restore
 
-`serializeSegmentedTrie` and `deserializeSegmentedTrie` live outside the structure and work with both layouts.
+The unsuffixed pair is canonical binary: `serializeSegmentedTrie` returns a `Uint8Array`, and `deserializeSegmentedTrie`
+validates and restores it. The `Json` pair — `serializeSegmentedTrieJson` and `deserializeSegmentedTrieJson` — produces
+and accepts the inspectable entry-list projection. Both pairs work with both layouts.
 
 ```ts
-import { deserializeSegmentedTrie, segmentedTrie, segmentedTrieCompressed, serializeSegmentedTrie } from '@knotkit/trie'
+import {
+  deserializeSegmentedTrie,
+  deserializeSegmentedTrieJson,
+  segmentedTrie,
+  segmentedTrieCompressed,
+  serializeSegmentedTrie,
+  serializeSegmentedTrieJson,
+} from '@knotkit/trie'
+import { uint32Codec } from '@knotkit/wire'
 
 const catalog = segmentedTrie([
   /* ... */
 ])
 
-const serialized = serializeSegmentedTrie(catalog)
-// { schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['google'], value: 0 }, ...] }
-
-const restored = deserializeSegmentedTrie(serialized)
+const binary = serializeSegmentedTrie(catalog, uint32Codec)
+const restored = deserializeSegmentedTrie(binary, { codec: uint32Codec })
 // restored.kind === 'uncompressed'
 
+const json = serializeSegmentedTrieJson(catalog)
+// { schemaVersion: 1, kind: 'uncompressed', entries: [{ segments: ['google'], value: 0 }, ...] }
+const restoredJson = deserializeSegmentedTrieJson(JSON.parse(JSON.stringify(json)))
+
 // A factory override deliberately converts the storage layout.
-const asCompressed = deserializeSegmentedTrie(serialized, segmentedTrieCompressed)
+const asCompressed = deserializeSegmentedTrie(binary, { codec: uint32Codec, create: segmentedTrieCompressed })
 ```
 
-A serialized trie records `schemaVersion: 1`, its layout as `kind`, and its contents as the entry list, in the iteration
-order `entries()` reports. `deserializeSegmentedTrie` dispatches on `kind`; passing a factory explicitly overrides it.
+Choose the binary pair when the storage or transport accepts bytes and compact canonical output matters. Choose the
+`Json` pair when a human, JSON-only system, or schema-free inspection step must read or edit the entries. Both dispatch
+on the recorded `kind`; passing a factory override deliberately converts the storage layout.
 
-The format is an entry list rather than a dump of the node tree, deliberately. Replaying entries rebuilds any layout
-from the same data — including layouts this package may add — so the wire format never couples to one storage shape or
-needs a post-restore hydration pass. The cost is that shared prefixes are written out once per key rather than once per
-branch, which compression in the encoding layer can recover if it ever matters.
+Binary uses the shared [`@knotkit/wire` envelope](../wire#binary-envelope), deduplicates segments in a strict UTF-8
+string table, stores a depth-first parent-pointer node table, and can include the optional CRC-32 integrity section
+through `{ integrity: true }`. It requires an `ElementCodec<V>` on serialize and the matching codec on restore; omitting
+it throws `TrieInvalidInputError` with `MISSING_ELEMENT_CODEC` on both paths, because a missing codec is a caller
+mistake rather than malformed bytes. A caller-supplied codec must be injective under the trie's value equality relation:
+if distinct stored values encode to the same bytes, the round-trip contract does not hold. The shipped `@knotkit/wire`
+codecs satisfy that contract for their documented domains.
 
-The serialized value is a snapshot: later mutations cannot change it. A round trip preserves `size`, iteration order,
-every stored value, and every `longestPrefix` answer, and re-serializing a restored trie produces the identical value.
-The same entries in the same order serialize identically from either layout.
+The JSON projection records `schemaVersion: 1`, the layout `kind`, and an entry list in `entries()` iteration order.
+Replaying entries rebuilds either layout without coupling the projection to one node shape. The projection survives
+`structuredClone` and `JSON.stringify` when its values do.
 
-The value type is preserved statically as `SerializedSegmentedTrie<V>`. Data decoded from a runtime transport should
-start as `unknown`; without further evidence, `deserializeSegmentedTrie` returns `SegmentedTrie<unknown>`. Pass a value
-type guard to validate every decoded value and recover a narrower type:
+Data decoded from JSON should start as `unknown`. Pass a value type guard to validate every decoded value and recover a
+narrower type:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
-const restored = deserializeSegmentedTrie(decoded, { isValue: (value): value is number => typeof value === 'number' })
+const restoredUnknown = deserializeSegmentedTrieJson(decoded, {
+  isValue: (value): value is number => typeof value === 'number',
+})
 // SegmentedTrie<number>
 ```
 
-`deserializeSegmentedTrie` rejects malformed payloads with `TrieParseError` and a machine-readable `code`, including
-`UNSUPPORTED_SCHEMA_VERSION`, `INVALID_SHAPE`, `UNKNOWN_KIND`, `MISSING_ENTRIES`, `INVALID_ENTRY`, `INVALID_SEGMENT`,
-`INVALID_VALUE`, and `DUPLICATE_KEY`. Keys must be arrays of strings, and no key may repeat, because replaying a repeat
-would be a silent overwrite.
+Both decoders reject malformed state with `TrieParseError`. Binary additionally validates envelope geometry, its full
+node graph, decoded keys, counts, widths, budgets, codec results, and integrity when present before constructing a trie.
 
-| Function                                        | Description                                            | Complexity |
-| ----------------------------------------------- | ------------------------------------------------------ | ---------- |
-| `serializeSegmentedTrie(trie)`                  | Captures the entries as a `SerializedSegmentedTrie<V>` | O(k)       |
-| `deserializeSegmentedTrie(serialized, create?)` | Rebuilds typed input, optionally using `create`        | O(k)       |
-| `deserializeSegmentedTrie(unknown, options?)`   | Validates decoded input and optionally narrows values  | O(k)       |
+| Function                                        | Description                                     | Complexity |
+| ----------------------------------------------- | ----------------------------------------------- | ---------- |
+| `serializeSegmentedTrie(trie, codec, options?)` | Writes canonical binary trie bytes              | O(k)       |
+| `deserializeSegmentedTrie(bytes, options)`      | Validates binary and restores a live trie       | O(k)       |
+| `serializeSegmentedTrieJson(trie)`              | Produces the plain-object entry-list projection | O(k)       |
+| `deserializeSegmentedTrieJson(value, options?)` | Validates a projection and restores a live trie | O(k)       |
+
+Both artifacts are snapshots: later mutations cannot change them. A round trip preserves `size`, iteration order, every
+stored value, and every `longestPrefix` answer. Apart from the recorded layout `kind`, the same entries in the same
+order produce the same logical content from either layout.
 
 ## Errors
 
 `@knotkit/trie` throws two error classes, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors):
-`TrieInvalidInputError` for a caller misusing the live API and `TrieParseError` for `deserializeSegmentedTrie` rejecting
-a malformed payload. Each carries `packageName: '@knotkit/trie'`, a category `_tag`, and a `code` from its exact
-category union. `TrieErrorCode` combines both category unions.
+`TrieInvalidInputError` for a caller misusing the live API and `TrieParseError` for either deserializer rejecting
+malformed state. Each carries `packageName: '@knotkit/trie'`, a category `_tag`, and a `code` from its exact category
+union. `TrieErrorCode` combines both category unions.
 
 ```js
 import { TrieInvalidInputError, segmentedTrie } from '@knotkit/trie'
@@ -213,6 +233,21 @@ try {
 ```
 
 ## Performance
+
+### JSON serialization qualification (2026-09-01)
+
+Against the immutable [pre-optimization baseline](../../docs/evaluations/serialization/baseline.json), positive deltas
+mean faster and negative deltas mean slower. Each range covers both layouts at N = 1,000 and N = 10,000 and averages two
+retained whole-package runs per engine.
+
+| Runtime                                    | Serialize delta | Deserialize delta | Maximum RME |
+| ------------------------------------------ | --------------- | ----------------- | ----------- |
+| Bun 1.4.0 / JavaScriptCore `0f966e81`      | -4.3% to 1.8%   | 4.5% to 7.2%      | 1.55%       |
+| Node.js 24.20.0 / V8 `13.6.233.17-node.53` | 1.8% to 11.7%   | 4.3% to 6.5%      | 1.52%       |
+
+Decoding combines entry, segment, value, and duplicate-key validation before rebuilding the selected layout. Key
+materialization and trie insertion remain the dominant costs. Encoding retains the original iterator capture after an
+indexed version regressed JavaScriptCore, so the package does not meet 15% in either direction.
 
 These figures are historical. Re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using
 them for a runtime decision.

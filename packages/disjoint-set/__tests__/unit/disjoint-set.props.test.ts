@@ -2,9 +2,9 @@ import { fc, test } from '@fast-check/vitest'
 import {
   type DisjointSet,
   type GrowableDisjointSet,
-  deserializeDisjointSet,
+  deserializeDisjointSetJson,
   objectDisjointSet,
-  serializeDisjointSet,
+  serializeDisjointSetJson,
   structOfArraysDisjointSet,
 } from 'src'
 import { expectTypeOf } from 'vitest'
@@ -174,7 +174,7 @@ describe.each(factories)('%s', (_name, create) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const restored = deserializeDisjointSet(serializeDisjointSet(set), create)
+    const restored = deserializeDisjointSetJson(serializeDisjointSetJson(set), create)
 
     return (
       restored.size === set.size &&
@@ -189,10 +189,10 @@ describe.each(factories)('%s', (_name, create) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const serialized = serializeDisjointSet(set)
-    const restored = deserializeDisjointSet(serialized, create)
+    const serialized = serializeDisjointSetJson(set)
+    const restored = deserializeDisjointSetJson(serialized, create)
 
-    return JSON.stringify(serializeDisjointSet(restored)) === JSON.stringify(serialized)
+    return JSON.stringify(serializeDisjointSetJson(restored)) === JSON.stringify(serialized)
   })
 
   test.prop([elementsArb, requestsArb])(
@@ -201,7 +201,7 @@ describe.each(factories)('%s', (_name, create) => {
       const set = create(elements)
       applyUnions(set, resolveUnions(elements, requests))
 
-      const serialized = serializeDisjointSet(set)
+      const serialized = serializeDisjointSetJson(set)
       const captured = JSON.stringify(serialized)
 
       // Collapse the whole structure into one set, which changes every partition
@@ -218,7 +218,7 @@ describe.each(factories)('%s', (_name, create) => {
     const set = create(elements)
     applyUnions(set, resolveUnions(elements, requests))
 
-    const restored = deserializeDisjointSet(throughJson(serializeDisjointSet(set)), create)
+    const restored = deserializeDisjointSetJson(throughJson(serializeDisjointSetJson(set)), create)
 
     return (
       restored.size === set.size &&
@@ -274,8 +274,8 @@ describe('cross-implementation equivalence', () => {
       applyUnions(objectSet, unions)
       applyUnions(soaSet, unions)
 
-      const objectSerialized = serializeDisjointSet(objectSet)
-      const soaSerialized = serializeDisjointSet(soaSet)
+      const objectSerialized = serializeDisjointSetJson(objectSet)
+      const soaSerialized = serializeDisjointSetJson(soaSet)
 
       return (
         objectSerialized.kind === 'object' &&
@@ -292,9 +292,9 @@ describe('cross-implementation equivalence', () => {
       const source = objectDisjointSet(elements)
       applyUnions(source, resolveUnions(elements, requests))
 
-      const serialized = serializeDisjointSet(source)
-      const intoObject = deserializeDisjointSet(serialized, objectDisjointSet)
-      const intoSoA = deserializeDisjointSet(serialized, structOfArraysDisjointSet)
+      const serialized = serializeDisjointSetJson(source)
+      const intoObject = deserializeDisjointSetJson(serialized, objectDisjointSet)
+      const intoSoA = deserializeDisjointSetJson(serialized, structOfArraysDisjointSet)
 
       return (
         intoObject.setCount === source.setCount &&
@@ -426,8 +426,8 @@ const elementsCommand = (): fc.Command<Model, Real> => ({
 const serializationCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const serialized = serializeDisjointSet(real)
-    const restored = deserializeDisjointSet(serialized)
+    const serialized = serializeDisjointSetJson(real)
+    const restored = deserializeDisjointSetJson(serialized)
 
     invariant(restored.size === real.size, `restored size ${restored.size} !== ${real.size}`)
     invariant(restored.setCount === real.setCount, `restored setCount ${restored.setCount} !== ${real.setCount}`)
@@ -440,7 +440,7 @@ const serializationCommand = (): fc.Command<Model, Real> => ({
       'the serialization round trip changed the partition',
     )
   },
-  toString: () => 'deserializeDisjointSet(serializeDisjointSet())',
+  toString: () => 'deserializeDisjointSetJson(serializeDisjointSetJson())',
 })
 
 const commandsArb = fc.commands<Model, Real>(

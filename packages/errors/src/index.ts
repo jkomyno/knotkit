@@ -55,6 +55,57 @@ export abstract class ParseError<Code extends string> extends KnotkitError {
 }
 
 /**
+ * Structural shape shared by every Knotkit error, independent of class identity.
+ *
+ * Use it in a `catch` clause where the concrete class may come from another realm or
+ * a duplicate bundle copy, so `instanceof` would report a false negative.
+ */
+export interface KnotkitErrorShape {
+  readonly packageName: `@knotkit/${string}`
+  readonly _tag: string
+  readonly code: string
+  readonly message: string
+}
+
+/** A Knotkit error whose category is `InvalidInputError`. */
+export interface InvalidInputErrorShape extends KnotkitErrorShape {
+  readonly _tag: 'InvalidInputError'
+}
+
+/** A Knotkit error whose category is `ParseError`. */
+export interface ParseErrorShape extends KnotkitErrorShape {
+  readonly _tag: 'ParseError'
+}
+
+/**
+ * Whether `value` carries the `packageName`, `_tag`, `code`, and `message` fields every Knotkit error
+ * exposes. Structural, so it recognises an error from another realm or a duplicate bundle copy.
+ */
+export function isKnotkitError(value: unknown): value is KnotkitErrorShape {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  const candidate = value as Record<string, unknown>
+  return (
+    typeof candidate.packageName === 'string' &&
+    candidate.packageName.startsWith('@knotkit/') &&
+    typeof candidate._tag === 'string' &&
+    typeof candidate.code === 'string' &&
+    typeof candidate.message === 'string'
+  )
+}
+
+/** Whether `value` is a Knotkit error in the `InvalidInputError` category. */
+export function isInvalidInputError(value: unknown): value is InvalidInputErrorShape {
+  return isKnotkitError(value) && value._tag === 'InvalidInputError'
+}
+
+/** Whether `value` is a Knotkit error in the `ParseError` category. */
+export function isParseError(value: unknown): value is ParseErrorShape {
+  return isKnotkitError(value) && value._tag === 'ParseError'
+}
+
+/**
  * Format an unknown value for an error message without allowing its
  * `toString` or `Symbol.toPrimitive` implementation to replace the caller's
  * intended error.

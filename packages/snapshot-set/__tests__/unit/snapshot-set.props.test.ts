@@ -1,5 +1,5 @@
 import { fc, test } from '@fast-check/vitest'
-import { type SnapshotSet, deserializeSnapshotSet, serializeSnapshotSet, snapshotSet } from 'src'
+import { type SnapshotSet, deserializeSnapshotSetJson, serializeSnapshotSetJson, snapshotSet } from 'src'
 import { expectTypeOf } from 'vitest'
 import { type ReferenceSnapshotSet, referenceSnapshotSet } from './helpers/model'
 
@@ -216,7 +216,7 @@ describe('minted snapshot ids', () => {
 
 describe('serialization round trip', () => {
   test.prop([setOperationsArb])(
-    'deserializeSnapshotSet(serializeSnapshotSet(set)) agrees with the original on size, has, values(), and every minted hasAt/valuesAt',
+    'deserializeSnapshotSetJson(serializeSnapshotSetJson(set)) agrees with the original on size, has, values(), and every minted hasAt/valuesAt',
     (operations) => {
       const set = snapshotSet<number>()
       const mintedIds: number[] = []
@@ -229,7 +229,7 @@ describe('serialization round trip', () => {
         }
       }
 
-      const restored = deserializeSnapshotSet(serializeSnapshotSet(set))
+      const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
 
       const sizeAgrees = restored.size === set.size
       const hasAgrees = domain.every((value) => restored.has(value) === set.has(value))
@@ -404,21 +404,21 @@ const unmintedHasAtCommand = (id: number, value: number): fc.Command<RunModel, R
 const deserializeRoundTripCommand = (): fc.Command<RunModel, Real> => ({
   check: () => true,
   run: (_model, real) => {
-    const restored = deserializeSnapshotSet(serializeSnapshotSet(real))
+    const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(real))
 
     invariant(restored.size === real.size, `restored size ${restored.size} !== ${real.size}`)
 
     const hasAgrees = domain.every((value) => restored.has(value) === real.has(value))
-    invariant(hasAgrees, 'deserializeSnapshotSet(serializeSnapshotSet()) diverged from the original on has()')
+    invariant(hasAgrees, 'deserializeSnapshotSetJson(serializeSnapshotSetJson()) diverged from the original on has()')
 
     const restoredValues = [...restored.values()]
     const realValues = [...real.values()]
     invariant(
       JSON.stringify(restoredValues) === JSON.stringify(realValues),
-      `deserializeSnapshotSet(serializeSnapshotSet()) diverged from the original on values(): got ${JSON.stringify(restoredValues)}, expected ${JSON.stringify(realValues)}`,
+      `deserializeSnapshotSetJson(serializeSnapshotSetJson()) diverged from the original on values(): got ${JSON.stringify(restoredValues)}, expected ${JSON.stringify(realValues)}`,
     )
   },
-  toString: () => 'deserializeSnapshotSet(serializeSnapshotSet())',
+  toString: () => 'deserializeSnapshotSetJson(serializeSnapshotSetJson())',
 })
 
 const commandsArb = fc.commands<RunModel, Real>(

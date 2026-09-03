@@ -15,11 +15,7 @@ import type {
   Uint32SplitBlockBloomFilter,
   Uint64SplitBlockBloomFilter,
 } from '../split-block-bloom-filter'
-import {
-  SINGLE_SEED_SCHEDULE,
-  SPLITMIX64_SEED_SCHEDULE,
-  assertSupportedVersionTransition,
-} from '../internal/compatibility'
+import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
 import type { ScalarKind, SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
 import { COUNT_MIN_SEED_DOMAIN, createCountMinSketch } from '../internal/count-min-sketch'
 import type { CountMinSketchData } from '../internal/count-min-sketch'
@@ -32,21 +28,11 @@ import { deriveSplitMix64Seeds } from '../internal/seed-schedule'
 import { createSplitBlockBloomFilter } from '../internal/split-block-bloom-filter'
 import type { SplitBlockBloomFilterData } from '../internal/split-block-bloom-filter'
 import { readInternalState } from '../internal/state'
-import {
-  COUNT_MIN_MAX_DEPTH,
-  HYPERLOGLOG_MAX_PRECISION,
-  HYPERLOGLOG_MIN_PRECISION,
-  MINHASH_MAX_SIGNATURE_SIZE,
-  MINHASH_MIN_SIGNATURE_SIZE,
-  SCALAR_SKETCH_STATE_CAP_BYTES,
-  UINT64_DECIMAL_MAX_LENGTH,
-} from '../internal/validation'
-import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from '../version'
+import { SCALAR_SKETCH_STATE_CAP_BYTES, UINT64_DECIMAL_MAX_LENGTH } from '../internal/validation'
+import { SCALAR_SKETCH_PACKAGE_VERSION } from '../version'
 
 const UINT32_MAX = 0xffff_ffff
 const UINT64_MAX = 0xffff_ffff_ffff_ffffn
-const BLOOM_WORDS_PER_BLOCK = 8
-const MINHASH_WORDS_PER_COORDINATE = 2
 
 export type ScalarSketch =
   | StringSplitBlockBloomFilter
@@ -258,28 +244,13 @@ export function makeIdentity<Kind extends PersistedScalarSketchState['identity']
   return { kind, scalarKind, hash: hashIdentity, seedSchedule, config } as SketchCompatibilityIdentity<Kind>
 }
 
-export function validateTransition(
-  wireVersion: unknown,
-  producerVersion: unknown,
-  hash: { readonly kind: unknown; readonly version: unknown; readonly seed: unknown },
-  seedSchedule: { readonly kind: unknown; readonly version: unknown },
-): { readonly hashIdentity: AnyHashIdentity; readonly seedSchedule: SeedScheduleIdentity } {
-  const transition = assertSupportedVersionTransition({
-    wireVersion,
-    producerVersion,
-    hashIdentity: hash,
-    seedSchedule,
-  })
-  return { hashIdentity: transition.hashIdentity, seedSchedule: transition.seedSchedule }
-}
-
 export function assertFamilySchedule(
   kind: PersistedScalarSketchState['identity']['kind'],
   schedule: SeedScheduleIdentity,
 ): void {
   const expected = kind === 'count-min-sketch' || kind === 'minhash' ? SPLITMIX64_SEED_SCHEDULE : SINGLE_SEED_SCHEDULE
   if (schedule.kind !== expected.kind || schedule.version !== expected.version) {
-    throw new ScalarSketchParseError('INVALID_STATE', `The ${kind} seed schedule does not match its v1 state layout`)
+    throw new ScalarSketchParseError('INVALID_STATE', `The ${kind} seed schedule does not match its family`)
   }
 }
 
@@ -331,25 +302,20 @@ export function requirePlainRecord(
 }
 
 export function requireUint32Array(value: unknown, expectedLength: number, context: string): Uint32Array {
-  validateDenseUnsignedIntegerArray(value, expectedLength, UINT32_MAX, context)
-  const result = new Uint32Array(expectedLength)
-  copyValidatedDenseArray(value, result)
-  return result
+  return requireDenseUnsignedIntegerArray(value, expectedLength, UINT32_MAX, context, Uint32Array)
 }
 
 export function requireUint8Array(value: unknown, expectedLength: number, context: string): Uint8Array {
-  validateDenseUnsignedIntegerArray(value, expectedLength, 0xff, context)
-  const result = new Uint8Array(expectedLength)
-  copyValidatedDenseArray(value, result)
-  return result
+  return requireDenseUnsignedIntegerArray(value, expectedLength, 0xff, context, Uint8Array)
 }
 
-function validateDenseUnsignedIntegerArray(
+function requireDenseUnsignedIntegerArray<ArrayType extends Uint8Array | Uint32Array>(
   value: unknown,
   expectedLength: number,
   maximum: number,
   context: string,
-): asserts value is readonly number[] {
+  create: { new (length: number): ArrayType },
+): ArrayType {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
     throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must be a plain dense array`)
   }
@@ -362,34 +328,19 @@ function validateDenseUnsignedIntegerArray(
     throw new ScalarSketchParseError('INVALID_STATE', `${context} has an invalid length`)
   }
 
-  let elementCount = 0
-  for (const key in value) {
-    if (!Object.hasOwn(value, key)) {
-      continue
-    }
-    if (!isExpectedArrayIndex(key, expectedLength)) {
-      throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must not contain holes or extra fields`)
-    }
-    elementCount += 1
-  }
-  if (elementCount !== expectedLength || Object.getOwnPropertySymbols(value).length !== 0) {
+  if (Object.keys(value).length !== expectedLength || Object.getOwnPropertySymbols(value).length !== 0) {
     throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must not contain holes or extra fields`)
   }
 
+  const result = new create(expectedLength)
   for (let index = 0; index < expectedLength; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
     if (descriptor === undefined || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) {
       throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must contain only own data elements`)
     }
-    requireUnsignedInteger(descriptor.value, maximum, `${context}[${index}]`)
+    result[index] = requireUnsignedInteger(descriptor.value, maximum, `${context}[${index}]`)
   }
-}
-
-function copyValidatedDenseArray(value: readonly number[], target: Uint32Array | Uint8Array): void {
-  for (let index = 0; index < target.length; index += 1) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
-    target[index] = descriptor?.value as number
-  }
+  return result
 }
 
 export function requireUnsignedInteger(value: unknown, maximum: number, context: string): number {
@@ -443,125 +394,6 @@ export function checkedProductStateByteLength(
   return left * right * bytesPerElement
 }
 
-export function validateBloomDimensions(blockCountValue: unknown): {
-  readonly blockCount: number
-  readonly wordCount: number
-} {
-  const blockCount = requireUnsignedInteger(blockCountValue, UINT32_MAX, 'Bloom blockCount')
-  if (blockCount < 1 || !isPowerOfTwo(blockCount)) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Bloom blockCount must be a positive power of two')
-  }
-  checkedProductStateByteLength(blockCount, BLOOM_WORDS_PER_BLOCK, Uint32Array.BYTES_PER_ELEMENT, 'Bloom state')
-  return { blockCount, wordCount: blockCount * BLOOM_WORDS_PER_BLOCK }
-}
-
-export function validateHyperLogLogDimensions(precisionValue: unknown): {
-  readonly precision: number
-  readonly registerCount: number
-} {
-  const precision = requireUnsignedInteger(precisionValue, UINT32_MAX, 'HyperLogLog precision')
-  if (precision < HYPERLOGLOG_MIN_PRECISION || precision > HYPERLOGLOG_MAX_PRECISION) {
-    throw new ScalarSketchParseError(
-      'INVALID_STATE',
-      `HyperLogLog precision must be ${HYPERLOGLOG_MIN_PRECISION} through ${HYPERLOGLOG_MAX_PRECISION}`,
-    )
-  }
-  const registerCount = 2 ** precision
-  checkedStateByteLength(registerCount, Uint8Array.BYTES_PER_ELEMENT, 'HyperLogLog state')
-  return { precision, registerCount }
-}
-
-export function validateCountMinDimensions(
-  widthValue: unknown,
-  depthValue: unknown,
-  counterBitsValue: unknown,
-): { readonly width: number; readonly depth: number; readonly counterCount: number } {
-  const width = requireUnsignedInteger(widthValue, UINT32_MAX, 'Count-Min width')
-  const depth = requireUnsignedInteger(depthValue, UINT32_MAX, 'Count-Min depth')
-  if (width < 4 || !isPowerOfTwo(width) || depth < 1 || depth > COUNT_MIN_MAX_DEPTH || counterBitsValue !== 32) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min dimensions or counter width are invalid for v1')
-  }
-  checkedProductStateByteLength(width, depth, Uint32Array.BYTES_PER_ELEMENT, 'Count-Min state')
-  return { width, depth, counterCount: width * depth }
-}
-
-export function validateMinHashDimensions(signatureSizeValue: unknown): {
-  readonly signatureSize: number
-  readonly wordCount: number
-} {
-  const signatureSize = requireUnsignedInteger(signatureSizeValue, UINT32_MAX, 'MinHash signatureSize')
-  if (
-    signatureSize < MINHASH_MIN_SIGNATURE_SIZE ||
-    signatureSize > MINHASH_MAX_SIGNATURE_SIZE ||
-    !isPowerOfTwo(signatureSize)
-  ) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'MinHash signatureSize is invalid for v1')
-  }
-  checkedProductStateByteLength(
-    signatureSize,
-    MINHASH_WORDS_PER_COORDINATE,
-    Uint32Array.BYTES_PER_ELEMENT,
-    'MinHash state',
-  )
-  return { signatureSize, wordCount: signatureSize * MINHASH_WORDS_PER_COORDINATE }
-}
-
-export function validateBloomState(words: ArrayLike<number>, updateCount: bigint): void {
-  let allZero = true
-  for (let index = 0; index < words.length; index += 1) {
-    if (words[index] !== 0) {
-      allZero = false
-      break
-    }
-  }
-  if ((updateCount === 0n) !== allZero) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Bloom empty state is not canonical')
-  }
-}
-
-export function validateHyperLogLogState(registers: ArrayLike<number>, precision: number): void {
-  const maximumRank = 65 - precision
-  for (let index = 0; index < registers.length; index += 1) {
-    if (registers[index] > maximumRank) {
-      throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog register exceeds the precision-specific rank')
-    }
-  }
-}
-
-export function validateCountMinState(
-  counters: ArrayLike<number>,
-  width: number,
-  depth: number,
-  totalWeight: number,
-): void {
-  for (let row = 0; row < depth; row += 1) {
-    let rowSum = 0
-    for (let column = 0; column < width; column += 1) {
-      rowSum += counters[row * width + column]
-      if (rowSum > totalWeight) {
-        throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min row sum exceeds totalWeight')
-      }
-    }
-    if (rowSum !== totalWeight) {
-      throw new ScalarSketchParseError('INVALID_STATE', 'Every Count-Min row sum must equal totalWeight')
-    }
-  }
-}
-
-export function validateMinHashState(signatureWords: ArrayLike<number>, observed: boolean): void {
-  if (observed) {
-    return
-  }
-  for (let index = 0; index < signatureWords.length; index += 1) {
-    if (signatureWords[index] !== UINT32_MAX) {
-      throw new ScalarSketchParseError(
-        'INVALID_STATE',
-        'Unobserved MinHash state must use the canonical all-max signature',
-      )
-    }
-  }
-}
-
 export function canonicalHashRecord(identity: AnyHashIdentity): {
   readonly kind: 'xxh64'
   readonly version: typeof HASH_PACKAGE_VERSION
@@ -574,15 +406,9 @@ export function canonicalScheduleRecord(identity: SeedScheduleIdentity): SeedSch
   return { kind: identity.kind, version: identity.version }
 }
 
-export const CURRENT_WIRE_VERSION: 1 = SCALAR_SKETCH_WIRE_VERSION
-export const CURRENT_PRODUCER_VERSION: '0.1.0' = SCALAR_SKETCH_PACKAGE_VERSION
+export const CURRENT_PRODUCER_VERSION: string = SCALAR_SKETCH_PACKAGE_VERSION
 export const MAX_UINT32: number = UINT32_MAX
 
-function isPowerOfTwo(value: number): boolean {
+export function isPowerOfTwo(value: number): boolean {
   return Number.isInteger(Math.log2(value))
-}
-
-function isExpectedArrayIndex(key: string, expectedLength: number): boolean {
-  const index = Number(key)
-  return Number.isSafeInteger(index) && index >= 0 && index < expectedLength && String(index) === key
 }

@@ -147,64 +147,73 @@ queries. Do not share one instance across threads.
 
 ## Save and restore
 
-`serializeDisjointSet` and `deserializeDisjointSet` live outside the structure and work with all three implementations.
+The unsuffixed pair is canonical binary: `serializeDisjointSet` returns a `Uint8Array`, and `deserializeDisjointSet`
+validates and restores it. The `Json` pair — `serializeDisjointSetJson` and `deserializeDisjointSetJson` — produces and
+accepts the inspectable plain-object projection.
 
 ```ts
 import {
   deserializeDisjointSet,
+  deserializeDisjointSetJson,
   objectDisjointSet,
   structOfArraysDisjointSet,
   serializeDisjointSet,
+  serializeDisjointSetJson,
 } from '@knotkit/disjoint-set'
+import { stringCodec } from '@knotkit/wire'
 
 const network = objectDisjointSet(['a', 'b', 'c', 'd'])
 network.unite('a', 'b')
 
-const serialized = serializeDisjointSet(network)
-// { schemaVersion: 1, kind: 'object', elements: ['a', 'b', 'c', 'd'], labels: [0, 0, 1, 2] }
-
-const restored = deserializeDisjointSet(serialized)
+const binary = serializeDisjointSet(network, stringCodec)
+const restored = deserializeDisjointSet(binary, { codec: stringCodec })
 // restored.kind === 'object'
 
+const json = serializeDisjointSetJson(network)
+// { schemaVersion: 1, kind: 'object', elements: ['a', 'b', 'c', 'd'], labels: [0, 0, 1, 2] }
+const restoredJson = deserializeDisjointSetJson(JSON.parse(JSON.stringify(json)))
+
 // A factory override deliberately converts the storage layout.
-const asTypedArrays = deserializeDisjointSet(serialized, structOfArraysDisjointSet)
+const asTypedArrays = deserializeDisjointSet(binary, { codec: stringCodec, create: structOfArraysDisjointSet })
 ```
 
-An indexed structure records `kind: 'indexed'` and the dense numeric range. `deserializeDisjointSet` verifies that the
-elements are exactly `0..size - 1` before rebuilding it without a registry.
+Choose the binary pair when the storage or transport accepts bytes and compact canonical output matters. Choose the
+`Json` pair when a human, JSON-only system, or schema-free inspection step must read or edit the projection. Both
+formats preserve the implementation kind unless a factory override is supplied.
 
-A serialized disjoint set records `schemaVersion: 1`, its implementation as `kind`, and its partition as two parallel
-arrays. `elements` holds every element in insertion order, and `labels[i]` is the group of `elements[i]`. Labels are
-opaque integers assigned from 0 in order of first appearance, so equal labels mean the same set and nothing more.
-`deserializeDisjointSet(serialized)` dispatches on `kind`; passing a factory explicitly overrides it.
+Binary uses the shared [`@knotkit/wire` envelope](../wire#binary-envelope), right-sizes the label run, and can include
+the optional CRC-32 integrity section through `{ integrity: true }`. Growable layouts require an `ElementCodec<T>` on
+serialize and the matching codec on restore. The indexed layout needs no codec and synthesizes the dense numeric range
+`0..size - 1`; restoring it through a growable factory uses those numbers as elements.
 
-The serialized value is an intermediate representation, not an opinion about the wire format. It can be passed to
-`JSON.stringify`, a MessagePack encoder, or another serialization library. No encoder is injected into this package
-because choosing JSON versus bytes is independent of rebuilding a disjoint set.
+The JSON projection records `schemaVersion: 1`, its implementation as `kind`, and its partition as parallel `elements`
+and `labels` arrays. Elements retain insertion order. Labels are opaque integers assigned from 0 in first-appearance
+order, so equal labels mean the same set and nothing more. The projection survives `structuredClone` and
+`JSON.stringify` when its elements do.
 
-Generic layouts preserve their element type as `SerializedGrowableDisjointSet<T>`; an indexed payload is always
-`SerializedIndexedDisjointSet`. Data decoded from a runtime transport should start as `unknown`. Because its `kind` is
-known only at runtime, `deserializeDisjointSet` returns `GrowableDisjointSet<unknown> | IndexedDisjointSet`. Pass an
-element type guard to validate every generic element and recover a narrower union:
+Data decoded from JSON should start as `unknown`. Pass an element type guard to validate every generic element and
+recover a narrower union:
 
 ```ts
 const decoded: unknown = JSON.parse(stored)
-const restoredNumbers = deserializeDisjointSet(decoded, {
+const restoredNumbers = deserializeDisjointSetJson(decoded, {
   isElement: (value): value is number => typeof value === 'number',
 })
 // GrowableDisjointSet<number> | IndexedDisjointSet
 ```
 
-A factory chooses the Knotkit implementation but cannot prove the element type. JSON handles JSON values but turns a
-`Date` into a string and cannot encode values such as `BigInt` without help. Use a format with the required built-in
-support or register codecs for application classes. The `kind` discriminator only restores Knotkit's implementation; it
-cannot restore arbitrary element prototypes.
+A caller-supplied binary codec must be injective under the set's equality relation: distinct elements must encode to
+different byte strings. A non-injective codec voids the round-trip contract even if decoding succeeds. The shipped
+`@knotkit/wire` codecs satisfy that contract for their documented domains. JSON can turn a `Date` into a string, cannot
+encode `BigInt` without help, and cannot restore arbitrary prototypes; use binary with an appropriate codec when those
+facts matter.
 
-| Function                                      | Description                                             | Complexity                        |
-| --------------------------------------------- | ------------------------------------------------------- | --------------------------------- |
-| `serializeDisjointSet(set)`                   | Captures the partition as a `SerializedDisjointSet<T>`  | O(n \* alpha(n)) time, O(n) space |
-| `deserializeDisjointSet(serialized, create?)` | Rebuilds typed input, optionally using `create`         | O(n \* alpha(n))                  |
-| `deserializeDisjointSet(unknown, options?)`   | Validates decoded input and optionally narrows elements | O(n \* alpha(n))                  |
+| Function                                      | Description                                    | Complexity                        |
+| --------------------------------------------- | ---------------------------------------------- | --------------------------------- |
+| `serializeDisjointSet(set, codec?, options?)` | Writes canonical binary partition bytes        | O(n \* alpha(n)) time, O(n) space |
+| `deserializeDisjointSet(bytes, options?)`     | Validates binary and restores a live set       | O(n \* alpha(n))                  |
+| `serializeDisjointSetJson(set)`               | Produces the plain-object partition projection | O(n \* alpha(n)) time, O(n) space |
+| `deserializeDisjointSetJson(value, options?)` | Validates a projection and restores a live set | O(n \* alpha(n))                  |
 
 A round trip preserves the implementation kind, `size`, `setCount`, element order, and connectivity. It does not
 preserve which member is the representative, or the internal tree shape and ranks, because none of those are observable
@@ -214,15 +223,19 @@ through `DisjointSet`.
 
 `@knotkit/disjoint-set` throws two error classes, both from
 [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `DisjointSetInvalidInputError` for a caller misusing
-the live API and `DisjointSetParseError` for `deserializeDisjointSet` rejecting a malformed payload. Each carries
+the live API and `DisjointSetParseError` for either deserializer rejecting a malformed payload. Each carries
 `packageName: '@knotkit/disjoint-set'`, a category `_tag`, and a `code` from its exact category union
 (`DisjointSetInvalidInputErrorCode` or `DisjointSetParseErrorCode`). `DisjointSetErrorCode` is their combined union.
+
+Omitting the element codec is a caller-contract violation rather than a decode failure, in both directions:
+`serializeDisjointSet` and `deserializeDisjointSet` throw `DisjointSetInvalidInputError` with `MISSING_ELEMENT_CODEC`
+when a growable layout is serialized or a growable artifact is restored without one.
 
 ```ts
 import {
   DisjointSetInvalidInputError,
   DisjointSetParseError,
-  deserializeDisjointSet,
+  deserializeDisjointSetJson,
   objectDisjointSet,
 } from '@knotkit/disjoint-set'
 
@@ -237,7 +250,7 @@ try {
 }
 
 try {
-  deserializeDisjointSet({ schemaVersion: 1, kind: 'unknown' })
+  deserializeDisjointSetJson({ schemaVersion: 1, kind: 'unknown' })
 } catch (error) {
   if (error instanceof DisjointSetParseError) {
     error.code // 'UNKNOWN_KIND'
@@ -246,6 +259,21 @@ try {
 ```
 
 ## Performance
+
+### JSON serialization qualification (2026-09-01)
+
+Against the immutable [pre-optimization baseline](../../docs/evaluations/serialization/baseline.json), positive deltas
+mean faster and negative deltas mean slower. Each range covers every named JSON benchmark at N = 1,000 and N = 10,000
+and averages two retained whole-package runs per engine.
+
+| Runtime                                    | Serialize delta | Deserialize delta | Maximum RME |
+| ------------------------------------------ | --------------- | ----------------- | ----------- |
+| Bun 1.4.0 / JavaScriptCore `0f966e81`      | -83.5% to -6.9% | -12.3% to -0.1%   | 0.70%       |
+| Node.js 24.20.0 / V8 `13.6.233.17-node.53` | -23.3% to 1.9%  | -14.2% to 3.8%    | 1.20%       |
+
+No JSON optimization was retained. Fusing element validation with partition restoration slowed both growable layouts in
+JavaScriptCore, so the original implementation was restored; the measured post-binary module graph does not meet the 15%
+target and these figures make that shortfall explicit.
 
 These figures are historical. Re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before
 using them for a runtime decision.

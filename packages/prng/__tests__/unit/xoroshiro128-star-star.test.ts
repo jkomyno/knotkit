@@ -161,6 +161,10 @@ describe('xoroshiro128StarStar', () => {
     return Array.from({ length: 256 }, () => real.next() === model.next()).every(Boolean)
   })
 
+  // The BigInt reference model over growing command sequences is the slowest
+  // property in the tree: under a fully parallel workspace run on a two-core CI
+  // runner it has taken over 11s, past the 5s default. Keep the coverage and
+  // budget the time it actually needs.
   test.prop([validState, commandsArb])(
     'follows the reference model across generated operation sequences',
     (state, commands) => {
@@ -172,5 +176,6 @@ describe('xoroshiro128StarStar', () => {
         commands,
       )
     },
+    30_000,
   )
 })

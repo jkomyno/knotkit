@@ -30,8 +30,11 @@ Model the manifest and configuration on an existing package such as `packages/pr
   undone), References, License. Use those headings verbatim — not `Failures` for `Errors`, not `Benchmarks` or
   `Complexity` for `Performance`.
 - export a frozen `*_KINDS` array and a frozen `*_LAYOUTS` record beside every discriminated union it ships, so callers
-  and sweeps can enumerate and construct every layout without naming one, and cover both in a `layouts.test.ts` that
-  asserts the table's keys equal the array and that each factory reports the kind it is keyed by.
+  and sweeps can enumerate and construct every layout without naming one.
+- carry a `knotkit.capability.json` beside its manifest, listed in `files`, following
+  [`docs/design/capability-records.md`](./docs/design/capability-records.md). `solves` is written in the caller's
+  vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the caller has.
+- appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md) through the generated router table, not through a hand-written row.
 - include a changeset for consumer-visible changes once the package is published on npm, and not before.
 
 ## Adding a problem
@@ -80,12 +83,20 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 
 ## Documentation
 
+Three audiences read this tree, and each has one canonical answer site. Package READMEs serve a reader who has already
+chosen the package. [`docs/CHOOSING.md`](./docs/CHOOSING.md) and the capability records serve an agent who has not.
+[`docs/design/`](./docs/design) serves whoever is about to change what either of those can promise. An answer belongs in
+exactly one of the three: the router routes and does not explain, `Choose an implementation` discriminates and does not
+re-teach the API, and `Performance` cites evidence rather than restating it.
+
 - Document complexity, mutation, and failure behavior on public APIs, with a `@throws` entry naming the error class and
   codes wherever a function can throw.
 - When a module deliberately diverges from a sibling's approach, say why in the doc comment — the divergence is
   otherwise indistinguishable from an oversight.
-- Follow the naming rules in `AGENTS.md` for `kind` values, interface members, serialization verbs, and accessors. A new
-  package that needs a name the tree has not used yet should add the rule there rather than settling it locally.
+- Follow the naming rules in `AGENTS.md` for `kind` values, interface members, serialization verbs, and accessors, and
+  the plane conventions in [`docs/design/vocabulary.md`](./docs/design/vocabulary.md) for modules, exports,
+  discriminants, and test grammar. A new package that needs a name the tree has not used yet settles it in
+  `vocabulary.md` in the same change, rather than locally and later.
 - Name tests so an agent can find them by grepping an export: `describe` takes the exported name verbatim, `it` states
   the behavior in the third person, and a benchmark `describe` reads `name (axis = value, axis = value)`.
 
@@ -101,3 +112,12 @@ bun --bun run build
 bun --bun run check:exports
 bun --bun run check:packed
 ```
+
+`check:capabilities`, which verifies each package's capability record against its emitted exports and regenerates the
+routing artifacts, joins this set with unit U3 of the
+[agent interface layer plan](./docs/plans/2026-08-31-1520-feat-agent-interface-layer-plan.md). Until it lands, the
+capability records and `docs/CHOOSING.md` are hand-maintained and must be updated in the same change as the exports they
+describe. The `@knotkit/wire` rows in `README.md`, `docs/CHOOSING.md`, and `skills/knotkit-select/references/routing.md`
+are covered by this routing-only interim exception. New packages still carry a capability record. Existing packages do
+not yet carry capability records; when those records land, every serializing package's `serialization` block must list
+both `binary` and `json` plus the unsuffixed canonical pair and the `Json`-suffixed projection pair.

@@ -1,5 +1,5 @@
 import { fc, test } from '@fast-check/vitest'
-import { type IndexedDisjointSet, deserializeDisjointSet, indexedDisjointSet, serializeDisjointSet } from 'src'
+import { type IndexedDisjointSet, deserializeDisjointSetJson, indexedDisjointSet, serializeDisjointSetJson } from 'src'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
 const sizeArb = fc.integer({ min: 1, max: 64 })
@@ -38,7 +38,7 @@ const uniteCommand = (left: number, right: number): fc.Command<Model, Real> => (
 const inspectCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
-    const restored = deserializeDisjointSet(serializeDisjointSet(real))
+    const restored = deserializeDisjointSetJson(serializeDisjointSetJson(real))
 
     if (
       restored.kind !== 'indexed' ||
@@ -49,7 +49,7 @@ const inspectCommand = (): fc.Command<Model, Real> => ({
       throw new Error('Indexed disjoint set diverged during inspection and serialization')
     }
   },
-  toString: () => 'inspect and serializeDisjointSet',
+  toString: () => 'inspect and serializeDisjointSetJson',
 })
 
 const commandsArb = fc.commands<Model, Real>(
@@ -89,8 +89,8 @@ describe('indexedDisjointSet properties', () => {
       set.unite(left % size, right % size)
     }
 
-    const decoded: unknown = JSON.parse(JSON.stringify(serializeDisjointSet(set)))
-    const restored = deserializeDisjointSet(decoded, {
+    const decoded: unknown = JSON.parse(JSON.stringify(serializeDisjointSetJson(set)))
+    const restored = deserializeDisjointSetJson(decoded, {
       isElement: (value): value is number => typeof value === 'number',
     })
 

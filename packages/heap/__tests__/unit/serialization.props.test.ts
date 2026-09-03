@@ -1,5 +1,11 @@
 import { fc, test } from '@fast-check/vitest'
-import { deserializeHeap, deserializePriorityQueue, numberOrder, serializeHeap, serializePriorityQueue } from 'src'
+import {
+  deserializeHeapJson,
+  deserializePriorityQueueJson,
+  numberOrder,
+  serializeHeapJson,
+  serializePriorityQueueJson,
+} from 'src'
 import { drain, factories, isNondecreasing, pqFactories, throughJson } from './helpers/harness'
 
 /** JSON-safe integer elements: duplicates common, magnitudes varied, no NaN/-0/undefined. */
@@ -38,16 +44,16 @@ function keysOf(entries: readonly (readonly [number, string])[]): readonly numbe
 
 describe.each(factories)('%s serialization', (_name, make, effective) => {
   test.prop([valuesArb])('serialize→JSON→restore→serialize is a fixed point', (values) => {
-    const payload = serializeHeap(make(values))
-    const restored = deserializeHeap(throughJson(payload), numberOrder)
+    const payload = serializeHeapJson(make(values))
+    const restored = deserializeHeapJson(throughJson(payload), numberOrder)
 
-    return JSON.stringify(serializeHeap(restored)) === JSON.stringify(payload)
+    return JSON.stringify(serializeHeapJson(restored)) === JSON.stringify(payload)
   })
 
   test.prop([valuesArb])('a restored heap drains as the original drains, ties tolerated', (values) => {
     const heap = make(values)
-    const payload = serializeHeap(heap)
-    const restored = deserializeHeap(throughJson(payload), numberOrder)
+    const payload = serializeHeapJson(heap)
+    const restored = deserializeHeapJson(throughJson(payload), numberOrder)
 
     const originalDrain: number[] = []
 
@@ -68,16 +74,16 @@ describe.each(factories)('%s serialization', (_name, make, effective) => {
 
 describe.each(pqFactories)('%s serialization', (_name, make, effective) => {
   test.prop([entriesArb])('serialize→JSON→restore→serialize is a fixed point', (entries) => {
-    const payload = serializePriorityQueue(make(entries))
-    const restored = deserializePriorityQueue<number, string>(throughJson(payload), numberOrder)
+    const payload = serializePriorityQueueJson(make(entries))
+    const restored = deserializePriorityQueueJson<number, string>(throughJson(payload), numberOrder)
 
-    return JSON.stringify(serializePriorityQueue(restored)) === JSON.stringify(payload)
+    return JSON.stringify(serializePriorityQueueJson(restored)) === JSON.stringify(payload)
   })
 
   test.prop([entriesArb])('a restored queue drains as the original drains, ties tolerated', (entries) => {
     const queue = make(entries)
-    const payload = serializePriorityQueue(queue)
-    const restored = deserializePriorityQueue<number, string>(throughJson(payload), numberOrder)
+    const payload = serializePriorityQueueJson(queue)
+    const restored = deserializePriorityQueueJson<number, string>(throughJson(payload), numberOrder)
 
     const originalDrain: (readonly [number, string])[] = []
 

@@ -10,6 +10,11 @@ published independently under `@knotkit/*`.
 Keep modules focused, deterministic, and readable. Add a shared abstraction only after more than one package needs the
 contract.
 
+Knotkit's largest consumer group is coding agents working in other repositories. Five invariants hold in every package
+so that an agent who has read one can predict the rest: a capability is a factory; a variant is a `kind`; a failure is a
+code; nondeterminism is injected; a claim has an address. `docs/design/agent-interface.md` explains what each obliges
+and why breaking one is more expensive than it looks.
+
 ## Rules
 
 - Put each module in `packages/<name>`. Expose deliberate entrypoints with the `@knotkit/source` condition.
@@ -34,13 +39,21 @@ contract.
   implementations — for two trie layouts that are both segmented, that axis is `uncompressed` against `compressed`, not
   `segment`.
 - Export the closed enumeration beside every discriminated union: a frozen `*_KINDS` array of the `kind` values and a
-  frozen `*_LAYOUTS` record mapping each kind to its factory. A kind a caller can name but not construct from is half an
-  answer; the table is what lets a sweep cover every layout without naming one, which is how property tests, benchmarks,
-  and `problems/*` presets stay complete when a layout is added. Derive the `*Kind` union from the array, never the
-  reverse, and narrow untrusted input through one `is*Kind` predicate per package rather than restating the list.
+  frozen `*_LAYOUTS` record mapping each kind to its factory. A kind an agent can name but not construct from is half an
+  answer; the table is what lets a caller sweep every layout without naming one, which is how property tests,
+  benchmarks, and `problems/*` presets stay complete when a layout is added.
 - Keep the export plane and the discriminant plane in agreement. Every qualifier in an export name appears in the
   corresponding `kind`, and every kind is reachable from an export name a reader could guess. An abbreviation banned in
-  a `kind` is banned in the export that returns it, and in the module that defines it.
+  a `kind` is banned in the export that returns it.
+- Give every publishable package a `knotkit.capability.json` beside its manifest, listed in `files`, following the
+  schema in `docs/design/capability-records.md`. Write `solves` in the caller's vocabulary, make `notFor` route
+  somewhere for every entry, and write each `chooseWhen` as a predicate over facts the caller has — never "prefer",
+  "consider", or "usually".
+- Treat code as upstream of the capability record and the record as upstream of every routing document. Do not
+  hand-maintain a routing table after the capability generator lands; a stale tier-0 answer converts a cheap read into a
+  wrong one. Until then, follow the explicit interim workflow in `CONTRIBUTING.md`.
+- Settle a name the tree has not used in `docs/design/vocabulary.md`, in the same change that introduces it. A name
+  settled locally and generalized later is already in someone's tarball by the time the second package needs it.
 - Declare every callable member of an exported interface as a `readonly` arrow property
   (`readonly push: (value: A) => void`), never method syntax. Method-syntax parameters compare bivariantly, which lets
   an implementation widen unsoundly through a union of layouts; arrow properties stay strictly contravariant under
@@ -59,6 +72,9 @@ contract.
   format, and leave the canonical format unsuffixed: `serializeScalarSketch` for binary, `serializeScalarSketchJson`
   beside it. Do not introduce a third verb — `parse`, `restore`, and `project` in this position all read as a different
   operation. `ParseError` stays the category name for a decode failure.
+- Reserve `encode` and `decode` for an element codec's conversion to and from bytes; whole structures use `serialize*`
+  and `deserialize*`. Shared binary-envelope primitives belong in `@knotkit/wire`, which exports failure reasons rather
+  than package error codes. Each consumer maps those reasons exhaustively to its own package-scoped parse errors.
 - Expose emptiness as `readonly size: number` alone. Callers write `size === 0`; no container ships `isEmpty`.
 - Reserve `snapshot()` for a read of current state. An operation that mints a new snapshot identity is
   `createSnapshot()`, because it mutates.
@@ -91,6 +107,19 @@ contract.
 - Add a changeset for consumer-visible changes after the affected package is published.
 
 See `CONTRIBUTING.md` for the package and problem checklists these rules compress.
+
+## Design documents
+
+`docs/design/` holds the reasoning the rules above compress. Read the relevant one before a change that would alter what
+an agent can predict about this tree.
+
+- `agent-interface.md` — the five invariants, the layer tower, the disclosure ladder, and the anti-goals.
+- `capability-records.md` — the schema and drift rules for `packages/*/knotkit.capability.json`.
+- `vocabulary.md` — the closed set of verbs, accessors, kind spellings, and test grammar, and where a new word is
+  settled.
+
+`docs/CHOOSING.md` is the tier-0 routing table. `skills/` holds harness-neutral skills for agents using Knotkit in other
+repositories; `.agents/skills/` holds skills for agents changing Knotkit itself. Do not mix the two audiences.
 
 ## Local skills
 

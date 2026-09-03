@@ -6,20 +6,20 @@
  * reheapified contract every serialization module in this package shares.
  */
 
-import { assertElements } from '@knotkit/errors'
-import { readInternalState } from '../binary-heap'
-import { HeapParseError } from '../errors'
-import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../k-heap'
-import type { Order } from '../order'
+import { HeapParseError } from '../../errors'
+import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../../k-heap'
+import type { Order } from '../../order'
 import {
   SERIALIZED_SCHEMA_VERSION,
   asRecord,
   assertSerializedHeapInvariant,
+  copyAndValidateNodes,
   isSafeArity,
   requireArray,
   safeString,
 } from './support'
-import type { DeserializeHeapOptions } from './support'
+import type { DeserializeHeapJsonOptions } from './support'
+import { captureHeap } from '../support'
 
 /**
  * A plain, inert snapshot of a k-ary heap, adding the layout's `arity`.
@@ -66,9 +66,9 @@ function validateKHeapPayload(value: unknown): { kind: KHeapKind; arity: number;
  * either the heap or the payload cannot reach the other.
  */
 export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
-  const { nodes } = readInternalState<A>(heap)
+  const { nodes } = captureHeap<A>(heap, 'serializeHeapJson')
 
-  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, arity: heap.arity, nodes: [...nodes] }
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind: heap.kind, arity: heap.arity, nodes }
 }
 
 /**
@@ -85,19 +85,14 @@ export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
  * the heap invariant (`HEAP_INVARIANT_VIOLATION`, naming the offending
  * index).
  */
-export function deserializeKHeap<A>(payload: unknown, order: Order<A>, options?: DeserializeHeapOptions<A>): KHeap<A> {
+export function deserializeKHeap<A>(
+  payload: unknown,
+  order: Order<A>,
+  options?: DeserializeHeapJsonOptions<A>,
+): KHeap<A> {
   const { kind, arity, nodes } = validateKHeapPayload(payload)
 
-  const elements = [...nodes] as A[]
-
-  if (options !== undefined) {
-    assertElements(
-      elements,
-      options.isElement,
-      (invalidIndex) =>
-        new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${invalidIndex} failed validation`),
-    )
-  }
+  const elements = copyAndValidateNodes(nodes, options?.isElement)
 
   assertSerializedHeapInvariant(kind, arity, order, elements)
 

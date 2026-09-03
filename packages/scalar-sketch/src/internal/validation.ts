@@ -40,7 +40,7 @@ export function assertPositiveSafeInteger(value: number, name: string): number {
   return value
 }
 
-/** Validate the HyperLogLog precision supported by the v1 register layout. */
+/** Validate the HyperLogLog precision supported by the register layout. */
 export function assertHyperLogLogPrecision(value: number): number {
   if (!Number.isInteger(value) || value < HYPERLOGLOG_MIN_PRECISION || value > HYPERLOGLOG_MAX_PRECISION) {
     throw new ScalarSketchInvalidInputError(
@@ -64,7 +64,7 @@ export function assertCountMinDepth(value: number): number {
   return value
 }
 
-/** Validate a power-of-two MinHash coordinate count within the v1 range. */
+/** Validate a power-of-two MinHash coordinate count within the supported range. */
 export function assertMinHashSignatureSize(value: number): number {
   if (
     !Number.isInteger(value) ||

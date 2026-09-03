@@ -4,7 +4,14 @@ import { InvalidInputError, ParseError } from '@knotkit/errors'
  * The canonical, ordered list of machine-readable error codes emitted by
  * `@knotkit/snapshot-set`'s public API.
  */
-export const SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES = ['FOREIGN_SNAPSHOT_SET', 'SNAPSHOT_ID_NOT_MINTED'] as const
+export const SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES = [
+  'FOREIGN_SNAPSHOT_SET',
+  'SNAPSHOT_ID_NOT_MINTED',
+  'MISSING_ELEMENT_CODEC',
+  'INVALID_CODEC_RESULT',
+  'NON_INJECTIVE_CODEC',
+  'SERIALIZATION_LIMIT_EXCEEDED',
+] as const
 
 /** Codes carried specifically by {@link SnapshotSetParseError}. */
 export const SNAPSHOT_SET_PARSE_ERROR_CODES = [
@@ -24,6 +31,19 @@ export const SNAPSHOT_SET_PARSE_ERROR_CODES = [
   'SNAPSHOT_EXCEEDS_VERSION',
   'DUPLICATE_VALUE',
   'INVALID_VALUE',
+  'INVALID_MAGIC',
+  'UNSUPPORTED_ENVELOPE_VERSION',
+  'UNSUPPORTED_PAYLOAD_VERSION',
+  'INVALID_SECTION_GEOMETRY',
+  'NONZERO_PADDING',
+  'MISALIGNED_SECTION',
+  'TRUNCATED_PAYLOAD',
+  'INVALID_CODEC_RESULT',
+  'DECODE_BUDGET_EXCEEDED',
+  'UNSTABLE_BUFFER',
+  'WRONG_FORMAT',
+  'INTEGRITY_MISMATCH',
+  'INVALID_PACKAGE_HEADER',
 ] as const
 
 export type SnapshotSetInvalidInputErrorCode = (typeof SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES)[number]

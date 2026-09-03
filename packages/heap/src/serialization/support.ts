@@ -1,152 +1,124 @@
-/*
- * Shared, family-agnostic helpers used by all three serialization modules
- * (./binary-heap.ts, ./k-heap.ts, ./priority-queue.ts): payload shape
- * guards, safe stringification, and the direction-aware invariant walks
- * both heap and priority-queue payloads share.
- */
+import { type BinaryHeapKind, readInternalState } from '../binary-heap'
+import { HeapInvalidInputError } from '../errors'
+import type { Heap, KHeapKind } from '../k-heap'
+import type { BinaryPriorityQueueKind, KPriorityQueueKind, PQEntry, PriorityQueue } from '../priority-queue'
+import { preallocateArray } from './families/support'
 
-import { safeString } from '@knotkit/errors'
-import { HeapParseError } from '../errors'
-import { isSafeArity as isSafeArityOf } from '../internal/heap-kernel'
-import type { Order } from '../order'
-
-export const SERIALIZED_SCHEMA_VERSION = 1
-
-/** Reject a payload that is not an object, with the family named in the message. */
-export function requireObject(value: unknown, family: string): void {
-  if (typeof value !== 'object' || value === null) {
-    throw new HeapParseError('INVALID_SHAPE', `A serialized ${family} must be an object`)
-  }
+/** A heap's discriminants beside a defensive copy of its internal node order. */
+export interface CapturedHeap<A> {
+  readonly kind: BinaryHeapKind | KHeapKind
+  /** The node fan-out: `2` for every binary layout, `heap.arity` for a k-ary one. */
+  readonly arity: number
+  readonly nodes: readonly A[]
 }
 
-/** Reject a non-object payload, then hand back its fields for shape narrowing. */
-export function asRecord(value: unknown, family: string): Record<string, unknown> {
-  requireObject(value, family)
-
-  const candidate = value as Record<string, unknown>
-
-  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
-    throw new HeapParseError(
-      'UNSUPPORTED_SCHEMA_VERSION',
-      `Unsupported ${family} schema version: ${safeString(candidate.schemaVersion)}`,
-    )
-  }
-
-  return candidate
+/** A priority queue's discriminants beside parallel copies of its key and value runs. */
+export interface CapturedPriorityQueue<K, V> {
+  readonly kind: BinaryPriorityQueueKind | KPriorityQueueKind
+  /** The node fan-out: `2` for every binary layout, `queue.arity` for a k-ary one. */
+  readonly arity: number
+  readonly keys: readonly K[]
+  readonly values: readonly V[]
 }
 
-/** Runtime decoding options for heap payloads whose element type is not yet known. */
-export interface DeserializeHeapOptions<A> {
-  /** Prove the type of every decoded element. */
-  readonly isElement: (value: unknown) => value is A
+/** A priority queue's discriminants beside a copy of its entries as `[key, value]` pairs. */
+export interface CapturedPriorityQueueEntries<K, V> {
+  readonly kind: BinaryPriorityQueueKind | KPriorityQueueKind
+  /** The node fan-out: `2` for every binary layout, `queue.arity` for a k-ary one. */
+  readonly arity: number
+  readonly entries: readonly (readonly [K, V])[]
 }
 
 /**
- * Read `candidate[fieldName]` and reject it unless it is an array, naming the
- * carrying kind and field in the error. Shared by every payload validator's
- * "must carry a nodes/entries array" check.
- */
-export function requireArray(
-  candidate: Record<string, unknown>,
-  fieldName: 'nodes' | 'entries',
-  kind: string,
-  code: 'MISSING_NODES' | 'MISSING_ENTRIES',
-  family: string,
-): readonly unknown[] {
-  const value = candidate[fieldName]
-
-  if (!Array.isArray(value)) {
-    throw new HeapParseError(code, `A serialized ${family} of kind ${kind} must carry a ${fieldName} array`)
-  }
-
-  return value
-}
-
-/**
- * Stringify a payload-derived value for an error message without letting
- * its `toString`/`Symbol.toPrimitive` throw: a hostile payload can define
- * either, and an unguarded `String(x)` would escape the validation path as
- * a raw `TypeError` instead of the coded {@link HeapParseError} the caller
- * is catching. Falls back to a type-descriptive literal when
- * stringification fails, so the message still says something was rejected.
- */
-export { safeString }
-
-/**
- * Whether a serialized arity is usable: a safe integer of at least 2.
- * Delegates to the kernel predicate the live factories use, so the parse-
- * time rule can never drift from the factory-time one.
- */
-export function isSafeArity(value: unknown): value is number {
-  return typeof value === 'number' && isSafeArityOf(value)
-}
-
-/**
- * Whether `kind` extracts the minimum first — the four `-min` discriminants
- * across both families. The serialized walk treats a `-max` kind as the
- * mirror: every parent must compare *at least* its child, not at most.
- */
-export function isMinKind(kind: string): boolean {
-  return (
-    kind === 'binary-min' || kind === 'k-min' || kind === 'binary-priority-queue-min' || kind === 'k-priority-queue-min'
-  )
-}
-
-/**
- * Walk every parent-child pair of `nodes` under `order`, in the direction
- * `kind` fixes, and reject the first violation by naming the child's index.
- * O(n) comparisons: every non-root node has exactly one parent, so one pass
- * over child indices 1..n-1 covers the whole tree for any arity. A k-ary
- * layout is walked with k-ary parent arithmetic (`Math.floor((i - 1) / k)`),
- * a binary layout with k = 2 — the same formula.
+ * Copy a heap's faithful internal node order for serialization.
  *
- * This is the first place the supplied order is invoked; every guard and
- * shape check runs before it.
+ * @throws {HeapInvalidInputError} With code `FOREIGN_STRUCTURE` when `heap`
+ * carries no heap `kind` this package produces.
  */
-export function assertSerializedHeapInvariant<A>(
-  kind: string,
-  arity: number,
-  order: Order<A>,
-  nodes: readonly A[],
-): void {
-  const violationSign = isMinKind(kind) ? 1 : -1
+export function captureHeap<A>(heap: Heap<A>, serializer: string): CapturedHeap<A> {
+  const arity = heapArity(heap, serializer)
+  const { nodes } = readInternalState<A>(heap)
+  const copied = preallocateArray<A>(nodes.length)
+  for (let index = 0; index < nodes.length; index += 1) copied[index] = nodes[index]
 
-  for (let child = 1; child < nodes.length; child += 1) {
-    const parent = nodes[Math.floor((child - 1) / arity)]
-    const comparison = order(parent, nodes[child])
-
-    if (comparison * violationSign > 0) {
-      throw new HeapParseError(
-        'HEAP_INVARIANT_VIOLATION',
-        `Serialized heap invariant violated at node index ${child}: parent ${safeString(parent)} vs child ${safeString(nodes[child])} under the supplied order`,
-      )
-    }
-  }
+  return { kind: heap.kind, arity, nodes: copied }
 }
 
 /**
- * The same walk over a priority-queue payload's keys: every parent key must
- * compare correctly against every child key under the direction `kind`
- * fixes. The message names entry indices, since keys are what the walk
- * reads.
+ * Copy a priority queue into parallel key and value runs in faithful internal
+ * order.
+ *
+ * @throws {HeapInvalidInputError} With code `FOREIGN_STRUCTURE` when `queue`
+ * carries no priority-queue `kind` this package produces.
  */
-export function assertSerializedEntryInvariant<K>(
-  kind: string,
-  arity: number,
-  keyOrder: Order<K>,
-  keys: readonly K[],
-): void {
-  const violationSign = isMinKind(kind) ? 1 : -1
-
-  for (let child = 1; child < keys.length; child += 1) {
-    const parent = keys[Math.floor((child - 1) / arity)]
-    const comparison = keyOrder(parent, keys[child])
-
-    if (comparison * violationSign > 0) {
-      throw new HeapParseError(
-        'HEAP_INVARIANT_VIOLATION',
-        `Serialized priority-queue invariant violated at entry index ${child}: key ${safeString(parent)} vs key ${safeString(keys[child])} under the supplied key order`,
-      )
-    }
+export function capturePriorityQueue<K, V>(
+  queue: PriorityQueue<K, V>,
+  serializer: string,
+): CapturedPriorityQueue<K, V> {
+  const arity = priorityQueueArity(queue, serializer)
+  const { nodes } = readInternalState<PQEntry<K, V>>(queue)
+  const keys = preallocateArray<K>(nodes.length)
+  const values = preallocateArray<V>(nodes.length)
+  for (let index = 0; index < nodes.length; index += 1) {
+    const { key, value } = nodes[index]
+    keys[index] = key
+    values[index] = value
   }
+
+  return { kind: queue.kind, arity, keys, values }
+}
+
+/**
+ * Copy a priority queue's faithful internal entry order as `[key, value]`
+ * pairs, the projection the JSON payload carries.
+ *
+ * @throws {HeapInvalidInputError} With code `FOREIGN_STRUCTURE` when `queue`
+ * carries no priority-queue `kind` this package produces.
+ */
+export function capturePriorityQueueEntries<K, V>(
+  queue: PriorityQueue<K, V>,
+  serializer: string,
+): CapturedPriorityQueueEntries<K, V> {
+  const arity = priorityQueueArity(queue, serializer)
+  const { nodes } = readInternalState<PQEntry<K, V>>(queue)
+  const entries = preallocateArray<[K, V]>(nodes.length)
+  for (let index = 0; index < nodes.length; index += 1) {
+    const { key, value } = nodes[index]
+    entries[index] = [key, value]
+  }
+
+  return { kind: queue.kind, arity, entries }
+}
+
+function heapArity<A>(heap: Heap<A>, serializer: string): number {
+  switch (heap.kind) {
+    case 'binary-min':
+    case 'binary-max':
+      return 2
+    case 'k-min':
+    case 'k-max':
+      return heap.arity
+    default:
+      throw foreignStructure(serializer, 'heaps')
+  }
+}
+
+function priorityQueueArity<K, V>(queue: PriorityQueue<K, V>, serializer: string): number {
+  switch (queue.kind) {
+    case 'binary-priority-queue-min':
+    case 'binary-priority-queue-max':
+      return 2
+    case 'k-priority-queue-min':
+    case 'k-priority-queue-max':
+      return queue.arity
+    default:
+      throw foreignStructure(serializer, 'priority queues')
+  }
+}
+
+function foreignStructure(serializer: string, structures: string): HeapInvalidInputError {
+  return new HeapInvalidInputError(
+    'FOREIGN_STRUCTURE',
+    `${serializer} accepts only ${structures} produced by the @knotkit/heap factories`,
+  )
 }

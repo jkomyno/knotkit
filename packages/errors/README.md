@@ -25,13 +25,15 @@ without depending on a package-specific subclass identity. Error transports deci
 serialize an explicit error envelope when these discriminants must cross a process or realm boundary.
 
 ```ts
-import { KnotkitError } from '@knotkit/errors'
+import { isKnotkitError, isParseError } from '@knotkit/errors'
 import { deserializeSnapshotSet } from '@knotkit/snapshot-set'
 
 try {
   deserializeSnapshotSet(payload)
 } catch (error) {
-  if (error instanceof KnotkitError) {
+  if (isParseError(error)) {
+    console.error('rejected payload:', error.packageName, error.code)
+  } else if (isKnotkitError(error)) {
     console.error(error.packageName, error._tag, error.code, error.message)
   } else {
     throw error
@@ -41,18 +43,25 @@ try {
 
 ## API
 
-| Export                    | Description                                                                               |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| `KnotkitError`            | Abstract base of every Knotkit error. Declares `packageName`, `_tag`, and `code`.         |
-| `InvalidInputError<Code>` | Abstract base for a caller passing an argument or object that violates a public contract. |
-| `ParseError<Code>`        | Abstract base for decoding a serialized payload that is malformed or fails validation.    |
-| `assertElements`          | Package-author utility that validates and narrows an array with a caller-provided guard.  |
-| `safeString`              | Package-author utility that formats hostile unknown values without throwing.              |
+| Export                    | Description                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `KnotkitError`            | Abstract base of every Knotkit error. Declares `packageName`, `_tag`, and `code`.           |
+| `InvalidInputError<Code>` | Abstract base for a caller passing an argument or object that violates a public contract.   |
+| `ParseError<Code>`        | Abstract base for decoding a serialized payload that is malformed or fails validation.      |
+| `isKnotkitError`          | Structural guard for any Knotkit error; narrows to `KnotkitErrorShape`.                     |
+| `isInvalidInputError`     | Structural guard for the `InvalidInputError` category; narrows to `InvalidInputErrorShape`. |
+| `isParseError`            | Structural guard for the `ParseError` category; narrows to `ParseErrorShape`.               |
+| `assertElements`          | Package-author utility that validates and narrows an array with a caller-provided guard.    |
+| `safeString`              | Package-author utility that formats hostile unknown values without throwing.                |
 
 Both category classes are abstract and generic over `Code`, a package's closed union of string-literal error codes for
 that category. A throwing package extends the categories it needs — for example, `SnapshotSetParseError` fixes `Code` to
 `SnapshotSetParseErrorCode` and fixes `packageName` to `@knotkit/snapshot-set`. Each package also exports a combined
 `ErrorCode` union for callers that do not need category-level precision.
+
+The three `is*` guards check `packageName`, `_tag`, `code`, and `message` structurally, so they recognise an error
+thrown by a duplicate copy of a package or one that crossed a realm boundary, where `instanceof KnotkitError` would
+report a false negative. Prefer them over comparing `_tag` by hand.
 
 `assertElements` is intentionally public for Knotkit package authors. It throws the `KnotkitError` returned by
 `makeError` for the first value rejected by the supplied type guard; otherwise it narrows the whole readonly array.

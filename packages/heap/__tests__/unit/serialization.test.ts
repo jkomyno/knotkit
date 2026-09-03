@@ -4,8 +4,8 @@ import {
   type Heap,
   type Order,
   type PriorityQueue,
-  deserializeHeap,
-  deserializePriorityQueue,
+  deserializeHeapJson,
+  deserializePriorityQueueJson,
   makeOrder,
   mapInputOrder,
   maxBinaryHeap,
@@ -18,8 +18,8 @@ import {
   minPriorityQueue,
   numberOrder,
   reverseOrder,
-  serializeHeap,
-  serializePriorityQueue,
+  serializeHeapJson,
+  serializePriorityQueueJson,
   stringOrder,
 } from 'src'
 import { expectTypeOf } from 'vitest'
@@ -33,19 +33,20 @@ const numberHeapOptions = { isElement: isNumber }
 
 const numberStringPriorityQueueOptions = { isKey: isNumber, isValue: isString }
 
-const decodeNumberHeap = (payload: unknown): Heap<number> => deserializeHeap(payload, numberOrder, numberHeapOptions)
+const decodeNumberHeap = (payload: unknown): Heap<number> =>
+  deserializeHeapJson(payload, numberOrder, numberHeapOptions)
 
 const decodeNumberStringPriorityQueue = (payload: unknown): PriorityQueue<number, string> =>
-  deserializePriorityQueue(payload, numberOrder, numberStringPriorityQueueOptions)
+  deserializePriorityQueueJson(payload, numberOrder, numberStringPriorityQueueOptions)
 
 const decodeHeapUnsafely = (payload: unknown): void => {
   // @ts-expect-error A number-only order cannot validate unknown heap elements.
-  deserializeHeap(payload, numberOrder)
+  deserializeHeapJson(payload, numberOrder)
 }
 
 const decodePriorityQueueUnsafely = (payload: unknown): void => {
   // @ts-expect-error A number-only order cannot validate unknown priority-queue keys.
-  deserializePriorityQueue(payload, numberOrder)
+  deserializePriorityQueueJson(payload, numberOrder)
 }
 
 /** A total order on `number | undefined` that sorts `undefined` last — `undefined` is a legitimate element. */
@@ -173,8 +174,8 @@ const pqRows: readonly PqRow[] = [
 describe('round trip', () => {
   it.each(heapRows)('round-trips %s through JSON with identical kind, arity, size, and drain', (_name, make, arity) => {
     const heap = make(heapData)
-    const payload = serializeHeap(heap)
-    const restored = deserializeHeap(throughJson(payload), numberOrder)
+    const payload = serializeHeapJson(heap)
+    const restored = deserializeHeapJson(throughJson(payload), numberOrder)
 
     expect(restored.kind).toBe(heap.kind)
     expect(restored.size).toBe(heap.size)
@@ -184,8 +185,8 @@ describe('round trip', () => {
 
   it.each(pqRows)('round-trips %s through JSON with identical kind, arity, size, and entries', (_name, make, arity) => {
     const queue = make(pqEntries)
-    const payload = serializePriorityQueue(queue)
-    const restored = deserializePriorityQueue(throughJson(payload), numberOrder)
+    const payload = serializePriorityQueueJson(queue)
+    const restored = deserializePriorityQueueJson(throughJson(payload), numberOrder)
 
     expect(restored.kind).toBe(queue.kind)
     expect(restored.size).toBe(queue.size)
@@ -195,56 +196,70 @@ describe('round trip', () => {
   })
 
   it('round-trips an empty heap and an empty priority queue', () => {
-    const heap = deserializeHeap(throughJson(serializeHeap(minBinaryHeap(numberOrder))), numberOrder)
-    const queue = deserializePriorityQueue(
-      throughJson(serializePriorityQueue(minPriorityQueue(numberOrder))),
+    const heap = deserializeHeapJson(throughJson(serializeHeapJson(minBinaryHeap(numberOrder))), numberOrder)
+    const queue = deserializePriorityQueueJson(
+      throughJson(serializePriorityQueueJson(minPriorityQueue(numberOrder))),
       numberOrder,
     )
 
     expect(heap.size).toBe(0)
     expect(queue.size).toBe(0)
   })
+
+  it('keeps canonical keys and survives structuredClone', () => {
+    const binary = serializeHeapJson(minBinaryHeap(numberOrder, heapData))
+    const kAry = serializeHeapJson(minKHeap(4, numberOrder, heapData))
+    const queue = serializePriorityQueueJson(minPriorityQueue(numberOrder, pqEntries))
+    const cloned = structuredClone(queue)
+
+    expect(Object.keys(binary)).toEqual(['schemaVersion', 'kind', 'nodes'])
+    expect(Object.keys(kAry)).toEqual(['schemaVersion', 'kind', 'arity', 'nodes'])
+    expect(Object.keys(queue)).toEqual(['schemaVersion', 'kind', 'entries'])
+    expect(drainEntries(deserializePriorityQueueJson(cloned, numberOrder))).toEqual(
+      drainEntries(minPriorityQueue(numberOrder, pqEntries)),
+    )
+  })
 })
 
 describe('serialize rejects foreign structures', () => {
-  it('throws FOREIGN_STRUCTURE from serializeHeap for an object without the state bridge', () => {
+  it('throws FOREIGN_STRUCTURE from serializeHeapJson for an object without the state bridge', () => {
     const impostor = { schemaVersion: 1, kind: 'binary-min', size: 3 }
 
-    expectInvalidInput(() => serializeHeap(impostor as unknown as Heap<number>), 'FOREIGN_STRUCTURE')
+    expectInvalidInput(() => serializeHeapJson(impostor as unknown as Heap<number>), 'FOREIGN_STRUCTURE')
   })
 
-  it('throws FOREIGN_STRUCTURE from serializePriorityQueue for an object without the state bridge', () => {
+  it('throws FOREIGN_STRUCTURE from serializePriorityQueueJson for an object without the state bridge', () => {
     const impostor = { schemaVersion: 1, kind: 'binary-priority-queue-min', size: 3 }
 
     expectInvalidInput(
-      () => serializePriorityQueue(impostor as unknown as PriorityQueue<number, string>),
+      () => serializePriorityQueueJson(impostor as unknown as PriorityQueue<number, string>),
       'FOREIGN_STRUCTURE',
     )
   })
 
   it('throws FOREIGN_STRUCTURE for class instances this package did not produce', () => {
-    expectInvalidInput(() => serializeHeap(new Date() as unknown as Heap<number>), 'FOREIGN_STRUCTURE')
+    expectInvalidInput(() => serializeHeapJson(new Date() as unknown as Heap<number>), 'FOREIGN_STRUCTURE')
     expectInvalidInput(
-      () => serializePriorityQueue(new Map() as unknown as PriorityQueue<number, string>),
+      () => serializePriorityQueueJson(new Map() as unknown as PriorityQueue<number, string>),
       'FOREIGN_STRUCTURE',
     )
   })
 
-  it('throws FOREIGN_STRUCTURE when a heap reaches serializePriorityQueue and vice versa', () => {
+  it('throws FOREIGN_STRUCTURE when a heap reaches serializePriorityQueueJson and vice versa', () => {
     // The state bridge is package-wide, so the symbol alone cannot tell the
     // families apart — the kind discriminant does.
     const heap = minBinaryHeap(numberOrder, [1, 2])
     const queue = minPriorityQueue(numberOrder, [[1, 'a']])
 
     expectInvalidInput(
-      () => serializePriorityQueue(heap as unknown as PriorityQueue<number, string>),
+      () => serializePriorityQueueJson(heap as unknown as PriorityQueue<number, string>),
       'FOREIGN_STRUCTURE',
     )
-    expectInvalidInput(() => serializeHeap(queue as unknown as Heap<number>), 'FOREIGN_STRUCTURE')
+    expectInvalidInput(() => serializeHeapJson(queue as unknown as Heap<number>), 'FOREIGN_STRUCTURE')
   })
 })
 
-describe('deserializeHeap validation', () => {
+describe('deserializeHeapJson validation', () => {
   it('rejects missing and unsupported schema versions', () => {
     for (const schemaVersion of [undefined, 0, 2, '1']) {
       expectParseError(
@@ -271,7 +286,7 @@ describe('deserializeHeap validation', () => {
     }
   })
 
-  it('rejects a priority-queue kind inside deserializeHeap, and a heap kind inside deserializePriorityQueue', () => {
+  it('rejects a priority-queue kind inside deserializeHeapJson, and a heap kind inside deserializePriorityQueueJson', () => {
     expectParseError(
       () => decodeNumberHeap({ schemaVersion: 1, kind: 'binary-priority-queue-min', entries: [] }),
       'UNKNOWN_KIND',
@@ -328,7 +343,7 @@ describe('deserializeHeap validation', () => {
   it('rejects an element that fails isElement with INVALID_ELEMENT, naming the index', () => {
     expectParseError(
       () =>
-        deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 'x', 3] }, numberOrder, {
+        deserializeHeapJson({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 'x', 3] }, numberOrder, {
           isElement: isNumber,
         }),
       'INVALID_ELEMENT',
@@ -337,7 +352,7 @@ describe('deserializeHeap validation', () => {
   })
 })
 
-describe('deserializePriorityQueue validation', () => {
+describe('deserializePriorityQueueJson validation', () => {
   it('rejects missing and unsupported schema versions', () => {
     for (const schemaVersion of [undefined, 0, 2, '1']) {
       expectParseError(
@@ -433,7 +448,7 @@ describe('deserializePriorityQueue validation', () => {
   it('rejects keys and values failing their guards, naming the entry index', () => {
     expectParseError(
       () =>
-        deserializePriorityQueue(
+        deserializePriorityQueueJson(
           {
             schemaVersion: 1,
             kind: 'binary-priority-queue-min',
@@ -451,7 +466,7 @@ describe('deserializePriorityQueue validation', () => {
 
     expectParseError(
       () =>
-        deserializePriorityQueue(
+        deserializePriorityQueueJson(
           {
             schemaVersion: 1,
             kind: 'binary-priority-queue-min',
@@ -471,7 +486,7 @@ describe('deserializePriorityQueue validation', () => {
   it('rejects duplicate values with DUPLICATE_VALUE, naming the index', () => {
     expectParseError(
       () =>
-        deserializePriorityQueue(
+        deserializePriorityQueueJson(
           {
             schemaVersion: 1,
             kind: 'binary-priority-queue-min',
@@ -490,7 +505,7 @@ describe('deserializePriorityQueue validation', () => {
   it('rejects duplicates under SameValueZero, not reference equality', () => {
     expectParseError(
       () =>
-        deserializePriorityQueue(
+        deserializePriorityQueueJson(
           {
             schemaVersion: 1,
             kind: 'binary-priority-queue-min',
@@ -507,7 +522,7 @@ describe('deserializePriorityQueue validation', () => {
 
     expectParseError(
       () =>
-        deserializePriorityQueue(
+        deserializePriorityQueueJson(
           {
             schemaVersion: 1,
             kind: 'binary-priority-queue-min',
@@ -527,7 +542,7 @@ describe('deserializePriorityQueue validation', () => {
 describe('heap invariant validation', () => {
   it('rejects a descending array restored as a min heap, naming the first violating index', () => {
     expectParseError(
-      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [4, 3, 2, 1] }, numberOrder),
+      () => deserializeHeapJson({ schemaVersion: 1, kind: 'binary-min', nodes: [4, 3, 2, 1] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -536,7 +551,7 @@ describe('heap invariant validation', () => {
   it('rejects a mid-array violation whose root is fine, naming the offending index', () => {
     // parent 5 at index 1 sits above child 3 at index 3; the root pair is valid.
     expectParseError(
-      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 5, 2, 3, 6, 4] }, numberOrder),
+      () => deserializeHeapJson({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 5, 2, 3, 6, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 3/,
     )
@@ -545,7 +560,7 @@ describe('heap invariant validation', () => {
   it('rejects k-ary violations under k-ary index arithmetic', () => {
     // arity 3: parent of index 1 is 0; node 1 above node 0 violates a min layout.
     expectParseError(
-      () => deserializeHeap({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 0, 2, 3, 4] }, numberOrder),
+      () => deserializeHeapJson({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 0, 2, 3, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -556,19 +571,22 @@ describe('heap invariant validation', () => {
     // binary arithmetic the parent of 5 is 2, and 2 <= 4 holds — the same
     // array is a valid binary heap.
     expectParseError(
-      () => deserializeHeap({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 9, 2, 9, 9, 4] }, numberOrder),
+      () => deserializeHeapJson({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 9, 2, 9, 9, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 5/,
     )
 
-    const asBinary = deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 9, 2, 9, 9, 4] }, numberOrder)
+    const asBinary = deserializeHeapJson(
+      { schemaVersion: 1, kind: 'binary-min', nodes: [1, 9, 2, 9, 9, 4] },
+      numberOrder,
+    )
 
     expect(asBinary.size).toBe(6)
   })
 
   it('rejects max-kind violations under the max direction', () => {
     expectParseError(
-      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-max', nodes: [1, 2] }, numberOrder),
+      () => deserializeHeapJson({ schemaVersion: 1, kind: 'binary-max', nodes: [1, 2] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -577,7 +595,7 @@ describe('heap invariant validation', () => {
   it('rejects a priority-queue payload whose keys violate the invariant, naming the entry index', () => {
     expectParseError(
       () =>
-        deserializePriorityQueue(
+        deserializePriorityQueueJson(
           {
             schemaVersion: 1,
             kind: 'binary-priority-queue-min',
@@ -594,16 +612,20 @@ describe('heap invariant validation', () => {
   })
 
   it('rejects a min payload restored under a reversed order rather than restoring garbage', () => {
-    const payload = serializeHeap(minBinaryHeap(numberOrder, [30, 1, 50, 20]))
+    const payload = serializeHeapJson(minBinaryHeap(numberOrder, [30, 1, 50, 20]))
 
-    expectParseError(() => deserializeHeap(payload, reverseOrder(numberOrder)), 'HEAP_INVARIANT_VIOLATION', /index 1/)
+    expectParseError(
+      () => deserializeHeapJson(payload, reverseOrder(numberOrder)),
+      'HEAP_INVARIANT_VIOLATION',
+      /index 1/,
+    )
   })
 
   it('rejects a string payload restored under a disagreeing projection order', () => {
     const byLength = mapInputOrder(numberOrder, (value: string) => value.length)
     // ['aa', 'b', 'ab'] is a valid stringOrder min heap; 'aa' (length 2) above 'b' (length 1) violates byLength.
     expectParseError(
-      () => deserializeHeap({ schemaVersion: 1, kind: 'binary-min', nodes: ['aa', 'b', 'ab'] }, byLength),
+      () => deserializeHeapJson({ schemaVersion: 1, kind: 'binary-min', nodes: ['aa', 'b', 'ab'] }, byLength),
       'HEAP_INVARIANT_VIOLATION',
       /index 1/,
     )
@@ -626,7 +648,7 @@ describe('hostile payloads: validation and adoption read one array', () => {
 
     const restored = decodeNumberHeap({ schemaVersion: 1, kind: 'binary-min', nodes })
 
-    expect(serializeHeap(restored).nodes).toEqual([1, 2, 3])
+    expect(serializeHeapJson(restored).nodes).toEqual([1, 2, 3])
     expect(drainHeap(restored)).toEqual([1, 2, 3])
   })
 })
@@ -679,7 +701,7 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
     const payload = { schemaVersion: 1, kind: 'binary-min', nodes: [unstringifiable(), unstringifiable()] }
 
     const error = captureError(() =>
-      deserializeHeap(payload, alwaysGreater, {
+      deserializeHeapJson(payload, alwaysGreater, {
         isElement: (value): value is object => typeof value === 'object' && value !== null,
       }),
     )
@@ -694,16 +716,16 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
 
 describe('direction lives in the payload kind', () => {
   it('restores a max-kind payload with the plain base order and drains descending', () => {
-    const payload = serializeHeap(maxBinaryHeap(numberOrder, heapData))
-    const restored = deserializeHeap(throughJson(payload), numberOrder)
+    const payload = serializeHeapJson(maxBinaryHeap(numberOrder, heapData))
+    const restored = deserializeHeapJson(throughJson(payload), numberOrder)
 
     expect(restored.kind).toBe('binary-max')
     expect(drainHeap(restored)).toEqual([...heapData].toSorted((a, b) => a - b).toReversed())
   })
 
   it('restores a max priority queue with the plain base order', () => {
-    const payload = serializePriorityQueue(maxPriorityQueue(numberOrder, pqEntries))
-    const restored = deserializePriorityQueue(throughJson(payload), numberOrder)
+    const payload = serializePriorityQueueJson(maxPriorityQueue(numberOrder, pqEntries))
+    const restored = deserializePriorityQueueJson(throughJson(payload), numberOrder)
 
     expect(restored.kind).toBe('binary-priority-queue-max')
     expect(drainEntries(restored).map(([, value]) => value)).toEqual(['a', 'c', 'd', 'b'])
@@ -712,12 +734,12 @@ describe('direction lives in the payload kind', () => {
 
 describe('wrong-order acceptance is the documented limitation', () => {
   it('accepts a payload whose invariant happens to hold under a different order, then follows the supplied order', () => {
-    const payload = serializeHeap(minBinaryHeap(numberOrder, [30, 1, 50, 20]))
+    const payload = serializeHeapJson(minBinaryHeap(numberOrder, [30, 1, 50, 20]))
 
     // A constant order holds every invariant trivially, so it is accepted —
     // comparator identity cannot be verified; the caller owns it.
     const constant = makeOrder<number>(() => 0)
-    const restored = deserializeHeap(payload, constant)
+    const restored = deserializeHeapJson(payload, constant)
 
     expect(restored.size).toBe(4)
 
@@ -731,7 +753,7 @@ describe('wrong-order acceptance is the documented limitation', () => {
 describe('defensive copies', () => {
   it('does not change a captured heap payload when the original heap mutates afterward', () => {
     const heap = minBinaryHeap(numberOrder, [2, 1])
-    const payload = serializeHeap(heap)
+    const payload = serializeHeapJson(heap)
 
     heap.push(99)
     heap.pop()
@@ -740,8 +762,8 @@ describe('defensive copies', () => {
   })
 
   it('does not change a restored heap when the payload mutates afterward', () => {
-    const payload = serializeHeap(minBinaryHeap(numberOrder, [2, 1]))
-    const restored = deserializeHeap(payload, numberOrder)
+    const payload = serializeHeapJson(minBinaryHeap(numberOrder, [2, 1]))
+    const restored = deserializeHeapJson(payload, numberOrder)
 
     const mutableNodes = payload.nodes as number[]
     mutableNodes.push(77)
@@ -756,7 +778,7 @@ describe('defensive copies', () => {
       [2, 'a'],
       [1, 'b'],
     ])
-    const payload = serializePriorityQueue(queue)
+    const payload = serializePriorityQueueJson(queue)
 
     queue.push(9, 'c')
     queue.updateKey(0, 'a')
@@ -768,13 +790,13 @@ describe('defensive copies', () => {
   })
 
   it('does not change a restored priority queue when the payload mutates afterward', () => {
-    const payload = serializePriorityQueue(
+    const payload = serializePriorityQueueJson(
       minPriorityQueue(numberOrder, [
         [2, 'a'],
         [1, 'b'],
       ]),
     )
-    const restored = deserializePriorityQueue(payload, numberOrder)
+    const restored = deserializePriorityQueueJson(payload, numberOrder)
 
     const mutableEntries = payload.entries as [number, string][]
     mutableEntries.push([7, 'z'])
@@ -790,7 +812,7 @@ describe('defensive copies', () => {
 describe('elements JSON cannot represent', () => {
   it('round-trips undefined elements without JSON, since throwing is reserved for empty heaps', () => {
     const heap = minBinaryHeap(undefinedLast, [3, undefined, 1])
-    const restored = deserializeHeap(serializeHeap(heap), undefinedLast)
+    const restored = deserializeHeapJson(serializeHeapJson(heap), undefinedLast)
 
     expect(restored.size).toBe(3)
     expect(drainHeap(restored)).toEqual([1, 3, undefined])
@@ -798,7 +820,7 @@ describe('elements JSON cannot represent', () => {
 
   it('round-trips NaN elements without JSON', () => {
     const heap = minBinaryHeap(numberOrder, [3, Number.NaN, 1])
-    const restored = deserializeHeap(serializeHeap(heap), numberOrder)
+    const restored = deserializeHeapJson(serializeHeapJson(heap), numberOrder)
 
     expect(restored.size).toBe(3)
 
@@ -814,8 +836,8 @@ describe('untyped input', () => {
   const unknownOrder: Order<unknown> = makeOrder((self, that) => String(self).localeCompare(String(that)))
 
   it('restores a Heap<unknown> without guards when the order accepts unknown values', () => {
-    const decoded: unknown = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
-    const restored = deserializeHeap(decoded, unknownOrder)
+    const decoded: unknown = throughJson(serializeHeapJson(minBinaryHeap(numberOrder, [2, 1])))
+    const restored = deserializeHeapJson(decoded, unknownOrder)
 
     expectTypeOf(restored).toEqualTypeOf<Heap<unknown>>()
     expect(restored.size).toBe(2)
@@ -824,14 +846,14 @@ describe('untyped input', () => {
 
   it('restores a PriorityQueue<unknown, unknown> without guards when the key order accepts unknown values', () => {
     const decoded: unknown = throughJson(
-      serializePriorityQueue(
+      serializePriorityQueueJson(
         minPriorityQueue(numberOrder, [
           [2, 'a'],
           [1, 'b'],
         ]),
       ),
     )
-    const restored = deserializePriorityQueue(decoded, unknownOrder)
+    const restored = deserializePriorityQueueJson(decoded, unknownOrder)
 
     expectTypeOf(restored).toEqualTypeOf<PriorityQueue<unknown, unknown>>()
     expect(restored.size).toBe(2)
@@ -844,9 +866,9 @@ describe('untyped input', () => {
   })
 
   it('narrows through guards when decoding an unknown heap payload', () => {
-    const decoded: unknown = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
+    const decoded: unknown = throughJson(serializeHeapJson(minBinaryHeap(numberOrder, [2, 1])))
 
-    const restored = deserializeHeap(decoded, numberOrder, { isElement: isNumber })
+    const restored = deserializeHeapJson(decoded, numberOrder, { isElement: isNumber })
 
     expect(restored.size).toBe(2)
     expect(drainHeap(restored)).toEqual([1, 2])
@@ -854,7 +876,7 @@ describe('untyped input', () => {
 
   it('narrows keys and values through guards when decoding an unknown priority-queue payload', () => {
     const decoded: unknown = throughJson(
-      serializePriorityQueue(
+      serializePriorityQueueJson(
         minPriorityQueue(numberOrder, [
           [2, 'a'],
           [1, 'b'],
@@ -862,7 +884,7 @@ describe('untyped input', () => {
       ),
     )
 
-    const restored = deserializePriorityQueue(decoded, numberOrder, numberStringPriorityQueueOptions)
+    const restored = deserializePriorityQueueJson(decoded, numberOrder, numberStringPriorityQueueOptions)
 
     expectTypeOf(restored).toEqualTypeOf<PriorityQueue<number, string>>()
     expect(drainEntries(restored)).toEqual([
@@ -875,7 +897,7 @@ describe('untyped input', () => {
 describe('string elements', () => {
   it('round-trips a string heap through JSON under stringOrder', () => {
     const heap = minBinaryHeap(stringOrder, ['pear', 'apple', 'fig'])
-    const restored = deserializeHeap(throughJson(serializeHeap(heap)), stringOrder)
+    const restored = deserializeHeapJson(throughJson(serializeHeapJson(heap)), stringOrder)
 
     expect(restored.kind).toBe('binary-min')
 
@@ -908,10 +930,10 @@ describe('guards run before the supplied order is ever invoked', () => {
   const throwingOrder: Order<number> = makeThrowingOrder()
 
   it('rejects a failing heap element guard without invoking the order', () => {
-    const payload = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
+    const payload = throughJson(serializeHeapJson(minBinaryHeap(numberOrder, [2, 1])))
 
     const error = captureError(() =>
-      deserializeHeap(payload, throwingOrder, { isElement: (value): value is number => typeof value === 'string' }),
+      deserializeHeapJson(payload, throwingOrder, { isElement: (value): value is number => typeof value === 'string' }),
     )
 
     expect(error).toBeInstanceOf(HeapParseError)
@@ -920,7 +942,7 @@ describe('guards run before the supplied order is ever invoked', () => {
 
   it('rejects a failing PQ key guard without invoking the key order', () => {
     const payload = throughJson(
-      serializePriorityQueue(
+      serializePriorityQueueJson(
         minPriorityQueue(numberOrder, [
           [2, 'a'],
           [1, 'b'],
@@ -929,7 +951,7 @@ describe('guards run before the supplied order is ever invoked', () => {
     )
 
     const error = captureError(() =>
-      deserializePriorityQueue(payload, throwingOrder, {
+      deserializePriorityQueueJson(payload, throwingOrder, {
         isKey: (value): value is number => typeof value === 'string',
         isValue: (value): value is string => typeof value === 'string',
       }),
@@ -941,7 +963,7 @@ describe('guards run before the supplied order is ever invoked', () => {
 
   it('rejects a failing PQ value guard without invoking the key order', () => {
     const payload = throughJson(
-      serializePriorityQueue(
+      serializePriorityQueueJson(
         minPriorityQueue(numberOrder, [
           [2, 'a'],
           [1, 'b'],
@@ -950,7 +972,7 @@ describe('guards run before the supplied order is ever invoked', () => {
     )
 
     const error = captureError(() =>
-      deserializePriorityQueue(payload, throwingOrder, {
+      deserializePriorityQueueJson(payload, throwingOrder, {
         isKey: (value): value is number => typeof value === 'number',
         isValue: (value): value is string => typeof value === 'number',
       }),
@@ -961,7 +983,7 @@ describe('guards run before the supplied order is ever invoked', () => {
   })
 
   it('invokes the order on the success path, proving the invariant walk ran', () => {
-    const payload = throughJson(serializeHeap(minBinaryHeap(numberOrder, [2, 1])))
+    const payload = throughJson(serializeHeapJson(minBinaryHeap(numberOrder, [2, 1])))
 
     // If validation never reached the invariant walk, this restore would
     // silently skip it; the counting order distinguishes "validated" from
@@ -972,7 +994,7 @@ describe('guards run before the supplied order is ever invoked', () => {
       return numberOrder(self, that)
     }
 
-    const restored = deserializeHeap(payload, countingOrder, { isElement: isNumber })
+    const restored = deserializeHeapJson(payload, countingOrder, { isElement: isNumber })
 
     expect(restored.size).toBe(2)
     expect(invocations).toBeGreaterThan(0)

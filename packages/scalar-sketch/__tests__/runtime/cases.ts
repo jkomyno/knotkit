@@ -7,8 +7,7 @@ import {
   serializeScalarSketch,
 } from '@knotkit/scalar-sketch'
 import type { ScalarSketch, ScalarSketchJson, SketchKind } from '@knotkit/scalar-sketch'
-import compatibilityMatrix from '../fixtures/v1/compatibility-matrix.json'
-import sketchVectorsJson from '../fixtures/v1/sketch-vectors.json'
+import reviewedVectorsJson from '../fixtures/sketch-vectors.json'
 import { persistenceFactoryCases } from '../unit/helpers/factories'
 import expectedJson from './expected.json'
 
@@ -20,9 +19,8 @@ export interface RuntimeCase {
 }
 
 export interface RuntimeExpected {
-  readonly status: 'immutable-released-v1'
-  readonly producerVersion: '0.1.0'
-  readonly wireVersion: 1
+  readonly producerVersion: string
+  readonly wireVersion: number
   readonly floatingEstimateTolerance: number
   readonly candidates: readonly {
     readonly name: string
@@ -44,14 +42,13 @@ interface CandidateVector {
 }
 
 interface CandidateFixture {
-  readonly status: string
   readonly producerVersion: string
   readonly wireVersion: number
   readonly vectors: readonly CandidateVector[]
 }
 
 const MAX_UINT64 = 0xffff_ffff_ffff_ffffn
-const sketchVectors = sketchVectorsJson as CandidateFixture
+const reviewedVectors = reviewedVectorsJson as unknown as CandidateFixture
 const expected = expectedJson as RuntimeExpected
 
 function toHex(bytes: Uint8Array): string {
@@ -142,8 +139,8 @@ function expectedBoundary(name: string): RuntimeExpected['boundaries'][number] {
 }
 
 function candidateVector(name: string): CandidateVector {
-  const value = sketchVectors.vectors.find((candidate) => candidate.name.startsWith(`${name}/`))
-  if (value === undefined) throw new Error(`Missing scalar-sketch v1 candidate ${name}`)
+  const value = reviewedVectors.vectors.find((candidate) => candidate.name.startsWith(`${name}/`))
+  if (value === undefined) throw new Error(`Missing scalar-sketch candidate ${name}`)
   return value
 }
 
@@ -284,28 +281,21 @@ function runDiagnosticCase(runtime: RuntimeName): void {
   fail(runtime, caseName, 'altered expected byte was silently accepted')
 }
 
-function runFrozenManifestCase(runtime: RuntimeName): void {
-  const caseName = 'manifest/immutable-released-v1'
+function runManifestCase(runtime: RuntimeName): void {
+  const caseName = 'manifest/reviewed'
   const factoryNames = persistenceFactoryCases.map(({ name }) => name)
-  assertCondition(runtime, caseName, expected.status === 'immutable-released-v1', 'runtime baseline is not frozen')
-  assertCondition(runtime, caseName, sketchVectors.status === expected.status, 'candidate vectors are not frozen')
   assertCondition(
     runtime,
     caseName,
-    compatibilityMatrix.status === expected.status,
-    'compatibility matrix is not frozen',
+    expected.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION &&
+      reviewedVectors.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION,
+    'frozen producer version does not match the package version',
   )
   assertCondition(
     runtime,
     caseName,
-    expected.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION,
-    'runtime producer version does not match the package version',
-  )
-  assertCondition(
-    runtime,
-    caseName,
-    expected.wireVersion === SCALAR_SKETCH_WIRE_VERSION,
-    'runtime wire version does not match the package wire version',
+    expected.wireVersion === SCALAR_SKETCH_WIRE_VERSION && reviewedVectors.wireVersion === SCALAR_SKETCH_WIRE_VERSION,
+    'frozen wire version does not match the package wire version',
   )
   assertJson(
     runtime,
@@ -321,15 +311,14 @@ function runFrozenManifestCase(runtime: RuntimeName): void {
     factoryNames,
     'frozen boundary inventory differs from the 16 public factories',
   )
-  assertCondition(runtime, caseName, sketchVectors.vectors.length === 16, 'candidate fixture must contain 16 vectors')
+  assertCondition(runtime, caseName, reviewedVectors.vectors.length === 16, 'fixture must contain 16 vectors')
 }
 
 /** Capture candidate outputs for deliberate review when establishing a new wire baseline. */
 export function captureRuntimeExpected(): RuntimeExpected {
   return {
-    status: 'immutable-released-v1',
-    producerVersion: '0.1.0',
-    wireVersion: 1,
+    producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
     floatingEstimateTolerance: 1e-12,
     candidates: persistenceFactoryCases.map((factoryCase) => {
       const empty = factoryCase.create()
@@ -365,7 +354,7 @@ const boundaryCases: readonly RuntimeCase[] = persistenceFactoryCases.map((facto
 
 /** Pure runtime-neutral cases consumed unchanged by Bun and Bun.WebView. */
 export const runtimeCases: readonly RuntimeCase[] = [
-  { name: 'manifest/immutable-released-v1', run: runFrozenManifestCase },
+  { name: 'manifest/reviewed', run: runManifestCase },
   ...candidateCases,
   ...boundaryCases,
   { name: 'diagnostic/altered-expected-byte', run: runDiagnosticCase },

@@ -7,9 +7,8 @@
  * package shares.
  */
 
-import { readInternalState } from '../binary-heap'
-import { HeapInvalidInputError, HeapParseError } from '../errors'
-import type { Order } from '../order'
+import { HeapParseError } from '../../errors'
+import type { Order } from '../../order'
 import {
   type BinaryPriorityQueueKind,
   type KPriorityQueueKind,
@@ -17,15 +16,17 @@ import {
   type PriorityQueue,
   restoreBinaryPriorityQueue,
   restoreKPriorityQueue,
-} from '../priority-queue'
+} from '../../priority-queue'
 import {
   SERIALIZED_SCHEMA_VERSION,
   asRecord,
-  assertSerializedEntryInvariant,
+  assertSerializedPriorityQueueInvariant,
   isSafeArity,
+  preallocateArray,
   requireArray,
   safeString,
 } from './support'
+import { capturePriorityQueueEntries } from '../support'
 
 /**
  * A plain, inert snapshot of a binary priority queue: the internal entry
@@ -60,7 +61,7 @@ export interface SerializedKPriorityQueue<K, V> {
 export type SerializedPriorityQueue<K, V> = SerializedBinaryPriorityQueue<K, V> | SerializedKPriorityQueue<K, V>
 
 /** Runtime decoding options for priority-queue payloads whose key and value types are not yet known. */
-export interface DeserializePriorityQueueOptions<K, V> {
+export interface DeserializePriorityQueueJsonOptions<K, V> {
   /** Prove the type of every decoded key. */
   readonly isKey: (value: unknown) => value is K
   /** Prove the type of every decoded value. */
@@ -119,27 +120,14 @@ function validatePriorityQueuePayload(value: unknown): PriorityQueueLayout {
  * was not produced by this package's priority-queue factories — including a
  * heap passed by mistake.
  */
-export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V> {
-  const kind = queue.kind
+export function serializePriorityQueueJson<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V> {
+  const { kind, arity, entries } = capturePriorityQueueEntries<K, V>(queue, 'serializePriorityQueueJson')
 
   if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
-    const { nodes } = readInternalState<PQEntry<K, V>>(queue)
-    const entries = nodes.map(({ key, value }) => [key, value] as const)
-
     return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, entries }
   }
 
-  if (kind === 'k-priority-queue-min' || kind === 'k-priority-queue-max') {
-    const { nodes } = readInternalState<PQEntry<K, V>>(queue)
-    const entries = nodes.map(({ key, value }) => [key, value] as const)
-
-    return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, arity: queue.arity, entries }
-  }
-
-  throw new HeapInvalidInputError(
-    'FOREIGN_STRUCTURE',
-    'serializePriorityQueue accepts only priority queues produced by the @knotkit/heap factories',
-  )
+  return { schemaVersion: SERIALIZED_SCHEMA_VERSION, kind, arity, entries }
 }
 
 /**
@@ -178,20 +166,23 @@ export function serializePriorityQueue<K, V>(queue: PriorityQueue<K, V>): Serial
  * or a parent-child key pair violating the heap invariant
  * (`HEAP_INVARIANT_VIOLATION`, naming the offending entry index).
  */
-export function deserializePriorityQueue<K, V>(
+export function deserializePriorityQueueJson<K, V>(
   payload: SerializedPriorityQueue<K, V>,
   keyOrder: Order<K>,
 ): PriorityQueue<K, V>
-export function deserializePriorityQueue<K, V>(
+export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
-  options: DeserializePriorityQueueOptions<K, V>,
+  options: DeserializePriorityQueueJsonOptions<K, V>,
 ): PriorityQueue<K, V>
-export function deserializePriorityQueue(payload: unknown, keyOrder: Order<unknown>): PriorityQueue<unknown, unknown>
-export function deserializePriorityQueue<K, V>(
+export function deserializePriorityQueueJson(
+  payload: unknown,
+  keyOrder: Order<unknown>,
+): PriorityQueue<unknown, unknown>
+export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
-  options?: DeserializePriorityQueueOptions<K, V>,
+  options?: DeserializePriorityQueueJsonOptions<K, V>,
 ): PriorityQueue<K, V> {
   const layout = validatePriorityQueuePayload(payload)
 
@@ -199,40 +190,23 @@ export function deserializePriorityQueue<K, V>(
   // path: JSON transport can smuggle in a non-pair entry the static type
   // cannot see, and destructuring it would silently mint undefined keys
   // or values.
-  const pairs = layout.entries.map((entry, index) => {
+  const entries = preallocateArray<PQEntry<K, V>>(layout.entries.length)
+  const seen = new Set<unknown>()
+
+  for (let index = 0; index < layout.entries.length; index += 1) {
+    const entry = layout.entries[index]
     if (!Array.isArray(entry) || entry.length !== 2) {
       throw new HeapParseError('INVALID_SHAPE', `Serialized entry at entry index ${index} must be a [key, value] pair`)
     }
+    const key = entry[0]
+    const value = entry[1]
 
-    return [entry[0], entry[1]] as readonly [unknown, unknown]
-  })
-
-  if (options !== undefined) {
-    const { isKey, isValue } = options
-
-    for (let index = 0; index < pairs.length; index += 1) {
-      const [key, value] = pairs[index]
-
-      if (!isKey(key)) {
-        throw new HeapParseError('INVALID_KEY', `Serialized key at entry index ${index} failed validation`)
-      }
-
-      if (!isValue(value)) {
-        throw new HeapParseError('INVALID_VALUE', `Serialized value at entry index ${index} failed validation`)
-      }
+    if (options !== undefined && !options.isKey(key)) {
+      throw new HeapParseError('INVALID_KEY', `Serialized key at entry index ${index} failed validation`)
     }
-  }
-
-  const typedPairs = pairs as readonly (readonly [K, V])[]
-
-  // Duplicate values are rejected before restore: the value-to-index overlay
-  // is rebuilt in one sweep under the assumption values are unique, so a
-  // duplicate payload would corrupt it silently. `Set` compares by
-  // SameValueZero — exactly the queue's own value identity.
-  const seen = new Set<unknown>()
-
-  for (let index = 0; index < typedPairs.length; index += 1) {
-    const value = typedPairs[index][1]
+    if (options !== undefined && !options.isValue(value)) {
+      throw new HeapParseError('INVALID_VALUE', `Serialized value at entry index ${index} failed validation`)
+    }
 
     if (seen.has(value)) {
       throw new HeapParseError(
@@ -242,21 +216,19 @@ export function deserializePriorityQueue<K, V>(
     }
 
     seen.add(value)
+    entries[index] = { key: key as K, value: value as V }
   }
-
-  const keys = typedPairs.map(([key]) => key)
-  const entries: PQEntry<K, V>[] = typedPairs.map(([key, value]) => ({ key, value }))
 
   switch (layout.kind) {
     case 'binary-priority-queue-min':
     case 'binary-priority-queue-max': {
-      assertSerializedEntryInvariant(layout.kind, 2, keyOrder, keys)
+      assertSerializedPriorityQueueInvariant(layout.kind, 2, keyOrder, entries)
 
       return restoreBinaryPriorityQueue(layout.kind, keyOrder, entries)
     }
     case 'k-priority-queue-min':
     case 'k-priority-queue-max': {
-      assertSerializedEntryInvariant(layout.kind, layout.arity, keyOrder, keys)
+      assertSerializedPriorityQueueInvariant(layout.kind, layout.arity, keyOrder, entries)
 
       return restoreKPriorityQueue(layout.kind, layout.arity, keyOrder, entries)
     }

@@ -46,6 +46,7 @@ jobs:
             packages/scalar-sketch \
             packages/hash \
             packages/errors \
+            packages/wire \
             package.json \
             bun.lock \
             .mise.toml \
@@ -78,7 +79,7 @@ jobs:
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
 
       - name: 'Test Bun and Bun.WebView runtimes'
-        run: bun --bun run --filter @knotkit/scalar-sketch test:runtimes
+        run: bun --bun run --filter @knotkit/scalar-sketch test:runtime
 
   build:
     runs-on: ${{ matrix.os }}

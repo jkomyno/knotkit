@@ -53,7 +53,8 @@
     "bun": ">=1.4.0"
   },
   "dependencies": {
-    "@knotkit/errors": "workspace:*"
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/wire": "workspace:*"
   },
   "scripts": {
     "clean": "rimraf build",
@@ -66,10 +67,12 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "bench": "vitest bench --run --project bench",
+    "bench:v8": "node ../../node_modules/vitest/vitest.mjs bench --run --project bench",
     "bench:watch": "vitest bench --project bench"
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
+    "@knotkit/prng": "workspace:*",
     "fast-check": "catalog:"
   }
 }

@@ -10,10 +10,13 @@ import { InvalidInputError, ParseError } from '@knotkit/errors'
  * payload failures (`INVALID_SHAPE`, `UNSUPPORTED_SCHEMA_VERSION`,
  * `UNKNOWN_KIND`, `MISSING_NODES`, `MISSING_ENTRIES`,
  * `HEAP_INVARIANT_VIOLATION`, `INVALID_ELEMENT`, `INVALID_KEY`,
- * `INVALID_VALUE`). `INVALID_ARITY` and `DUPLICATE_VALUE`
- * appear in both classes — rejected at factory time as invalid input, and
- * rejected at deserialize time as malformed payloads — because the codes are
- * scoped to the package, not to one class.
+ * `INVALID_VALUE`). `INVALID_ARITY`, `DUPLICATE_VALUE`, and
+ * `INVALID_CODEC_RESULT` appear in both classes — rejected at factory or
+ * serialize time as invalid input, and rejected at deserialize time as
+ * malformed payloads — because the codes are scoped to the package, not to
+ * one class. `MISSING_ELEMENT_CODEC` is invalid input in both directions:
+ * an absent codec is a caller contract violation, never a property of the
+ * bytes being decoded.
  */
 export const HEAP_INVALID_INPUT_ERROR_CODES = [
   'EMPTY',
@@ -21,6 +24,10 @@ export const HEAP_INVALID_INPUT_ERROR_CODES = [
   'DUPLICATE_VALUE',
   'VALUE_NOT_FOUND',
   'FOREIGN_STRUCTURE',
+  'MISSING_ELEMENT_CODEC',
+  'INVALID_CODEC_RESULT',
+  'NON_INJECTIVE_CODEC',
+  'SERIALIZATION_LIMIT_EXCEEDED',
 ] as const
 
 /** Codes carried specifically by {@link HeapParseError}. */
@@ -36,6 +43,19 @@ export const HEAP_PARSE_ERROR_CODES = [
   'INVALID_ELEMENT',
   'INVALID_KEY',
   'INVALID_VALUE',
+  'INVALID_MAGIC',
+  'UNSUPPORTED_ENVELOPE_VERSION',
+  'UNSUPPORTED_PAYLOAD_VERSION',
+  'INVALID_SECTION_GEOMETRY',
+  'NONZERO_PADDING',
+  'MISALIGNED_SECTION',
+  'TRUNCATED_PAYLOAD',
+  'INVALID_CODEC_RESULT',
+  'DECODE_BUDGET_EXCEEDED',
+  'UNSTABLE_BUFFER',
+  'WRONG_FORMAT',
+  'INTEGRITY_MISMATCH',
+  'INVALID_PACKAGE_HEADER',
 ] as const
 
 export type HeapInvalidInputErrorCode = (typeof HEAP_INVALID_INPUT_ERROR_CODES)[number]
