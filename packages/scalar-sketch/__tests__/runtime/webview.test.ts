@@ -24,6 +24,8 @@ function oneShot<T>(): { readonly completed: Promise<T>; readonly resolve: (valu
   return { completed, resolve: (value) => settle?.(value) }
 }
 
+// On Linux this test drives a real Chrome over the DevTools protocol, and a
+// cold browser start on a shared CI runner takes well past the 5s default.
 test('Bun.WebView preserves reviewed scalar-sketch vectors', async () => {
   const script = await bundledPage()
   const completion = oneShot<string>()
@@ -52,4 +54,4 @@ test('Bun.WebView preserves reviewed scalar-sketch vectors', async () => {
     view.close()
     server.stop(true)
   }
-})
+}, 60_000)
