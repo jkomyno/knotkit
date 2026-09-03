@@ -71,7 +71,7 @@
     "test:runtime": "bun run test:runtime:bun && bun run test:runtime:webview && bun run test:runtime:webview:built",
     "test:runtime:bun": "bun test --conditions=@knotkit/source __tests__/runtime/bun.test.ts",
     "test:runtime:webview": "bun test --conditions=@knotkit/source __tests__/runtime/webview.test.ts",
-    "test:runtime:webview:built": "bun run build && KNOTKIT_WEBVIEW_BUILD=1 bun test __tests__/runtime/webview.test.ts",
+    "test:runtime:webview:built": "bun run --filter @knotkit/errors --filter @knotkit/hash --filter @knotkit/wire --filter @knotkit/scalar-sketch build && KNOTKIT_WEBVIEW_BUILD=1 bun test __tests__/runtime/webview.test.ts",
     "bench": "vitest bench --run --project bench",
     "bench:v8": "node ../../node_modules/vitest/vitest.mjs bench --run --project bench",
     "bench:watch": "vitest bench --project bench",
