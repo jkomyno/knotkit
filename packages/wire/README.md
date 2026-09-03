@@ -52,6 +52,7 @@ constructor type-checks that the package's closed code list covers all twelve re
 | `stringCodec`, `uint32Codec`, `uint64Codec`               | Injective codecs for common exact domains                                |
 | `float64Codec`                                            | Canonical IEEE-754 codec (`-0` canonicalizes to `0`; NaNs may normalize) |
 | `chooseIntegerWidth`, `writeIntegerRun`, `readIntegerRun` | Right-size unsigned fixed-width runs                                     |
+| `writeUnsigned`, `readUnsigned`, `integerWidthMaximum`    | Move one unsigned field of a declared width inside a bounded view        |
 | `encodeDeltas`, `decodeDeltas`                            | Transform sorted unsigned runs to and from deltas                        |
 | `encodeStringTable`, `decodeStringTable`                  | Encode strict UTF-8 strings once per artifact                            |
 | `assertStableBuffer`, `assertDecodeBudget`                | Reject mutable-length buffers and counts above a package budget          |

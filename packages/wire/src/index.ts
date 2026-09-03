@@ -29,10 +29,13 @@ export {
   chooseIntegerWidth,
   decodeDeltas,
   encodeDeltas,
+  integerWidthMaximum,
   readIntegerRun,
   readSemver,
   readUint32ViewOrCopy,
+  readUnsigned,
   writeIntegerRun,
   writeSemver,
+  writeUnsigned,
 } from './primitives'
 export { decodeStringTable, encodeStringTable } from './string-table'

@@ -130,8 +130,9 @@ fixed prefix and section directory that identifies and bounds an artifact; packa
 `decode` are element-codec operations only. `serialize` and `deserialize` remain whole-structure operations.
 
 `read*` and `write*` name a fixed-width field primitive that moves bytes within an already-bounded region:
-`writeIntegerRun`, `readIntegerRun`, `writeSemver`, `readSemver`. They are not synonyms for `encode`/`decode`, which
-stay element-codec operations, nor for `serialize`/`deserialize`, which stay whole-structure operations.
+`writeIntegerRun`, `readIntegerRun`, `writeUnsigned`, `readUnsigned`, `writeSemver`, `readSemver`. They are not synonyms
+for `encode`/`decode`, which stay element-codec operations, nor for `serialize`/`deserialize`, which stay
+whole-structure operations.
 
 `WIRE_FAILURE_REASONS` holds the kebab-case reasons; `WIRE_FAILURE_CODES` is their `SCREAMING_SNAKE_CASE` projection,
 which is the spelling each consumer package owns in its own closed code list. `wireFailureFactories` builds a consumer's

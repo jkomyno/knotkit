@@ -4,11 +4,14 @@ import {
   chooseIntegerWidth,
   decodeDeltas,
   encodeDeltas,
+  integerWidthMaximum,
   readIntegerRun,
   readSemver,
   readUint32ViewOrCopy,
+  readUnsigned,
   writeIntegerRun,
   writeSemver,
+  writeUnsigned,
 } from 'src'
 
 import { failureFactories } from '../test-support'
@@ -64,6 +67,27 @@ describe('readIntegerRun', () => {
     new DataView(bytes.buffer).setBigUint64(0, BigInt(Number.MAX_SAFE_INTEGER) + 1n, true)
 
     expect(() => readIntegerRun(bytes, 8, 1, failureFactories)).toThrow(/safe-integer range/i)
+  })
+})
+
+describe('writeUnsigned and readUnsigned', () => {
+  it.each([1, 2, 4, 8] as const)('round-trip the width-%i maximum at an odd offset in little-endian order', (width) => {
+    const view = new DataView(new ArrayBuffer(1 + width))
+    const maximum = integerWidthMaximum(width)
+
+    writeUnsigned(view, 1, width, maximum)
+
+    expect(readUnsigned(view, 1, width)).toBe(maximum)
+    expect(view.getUint8(1)).toBe(0xff)
+    expect(view.getUint8(0)).toBe(0)
+  })
+
+  it('agrees with writeIntegerRun byte for byte', () => {
+    const values = [0, 1, 0x1234, 0xffff]
+    const view = new DataView(new ArrayBuffer(values.length * 2))
+    values.forEach((value, index) => writeUnsigned(view, index * 2, 2, value))
+
+    expect(new Uint8Array(view.buffer)).toEqual(writeIntegerRun(values, 2))
   })
 })
 

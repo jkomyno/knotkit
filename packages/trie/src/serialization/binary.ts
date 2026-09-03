@@ -11,10 +11,13 @@ import {
   encodeInjectiveElements,
   serializeEnvelope,
   encodeStringTable,
+  integerWidthMaximum,
   isElementCodec,
+  readUnsigned,
   requireSection,
   wireFailureFactories,
   writeSemver,
+  writeUnsigned,
 } from '@knotkit/wire'
 import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
@@ -291,12 +294,12 @@ function encodeNodeRows(rows: readonly NodeRow[], parentWidth: TableWidth, segme
   const view = new DataView(bytes.buffer)
   for (let index = 0; index < rows.length; index += 1) {
     const offset = index * rowBytes
-    writeInteger(view, offset, parentWidth, index === 0 ? maximumForWidth(parentWidth) : rows[index].parent)
-    writeInteger(
+    writeUnsigned(view, offset, parentWidth, index === 0 ? integerWidthMaximum(parentWidth) : rows[index].parent)
+    writeUnsigned(
       view,
       offset + parentWidth,
       segmentWidth,
-      index === 0 ? maximumForWidth(segmentWidth) : rows[index].segment,
+      index === 0 ? integerWidthMaximum(segmentWidth) : rows[index].segment,
     )
     view.setUint8(offset + parentWidth + segmentWidth, rows[index].hasValue ? 1 : 0)
   }
@@ -319,14 +322,14 @@ function decodeNodeRows(
   let terminalCount = 0
   for (let index = 0; index < nodeCount; index += 1) {
     const offset = index * rowBytes
-    const encodedParent = readInteger(view, offset, parentWidth)
-    const encodedSegment = readInteger(view, offset + parentWidth, segmentWidth)
+    const encodedParent = readUnsigned(view, offset, parentWidth)
+    const encodedSegment = readUnsigned(view, offset + parentWidth, segmentWidth)
     const parent = index === 0 ? ROOT_SENTINEL : encodedParent
     const segment = index === 0 ? ROOT_SENTINEL : encodedSegment
     const hasValue = view.getUint8(offset + parentWidth + segmentWidth)
     if (
       (index === 0 &&
-        (encodedParent !== maximumForWidth(parentWidth) || encodedSegment !== maximumForWidth(segmentWidth))) ||
+        (encodedParent !== integerWidthMaximum(parentWidth) || encodedSegment !== integerWidthMaximum(segmentWidth))) ||
       (index > 0 && parent >= index) ||
       (hasValue !== 0 && hasValue !== 1)
     ) {
@@ -495,22 +498,6 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     entryCount: view.getUint32(8, true),
     stringCount: view.getUint32(12, true),
   }
-}
-
-function writeInteger(view: DataView, offset: number, width: TableWidth, value: number): void {
-  if (width === 1) view.setUint8(offset, value)
-  else if (width === 2) view.setUint16(offset, value, true)
-  else view.setUint32(offset, value, true)
-}
-
-function readInteger(view: DataView, offset: number, width: TableWidth): number {
-  if (width === 1) return view.getUint8(offset)
-  if (width === 2) return view.getUint16(offset, true)
-  return view.getUint32(offset, true)
-}
-
-function maximumForWidth(width: TableWidth): number {
-  return width === 1 ? 0xff : width === 2 ? 0xffff : 0xffff_ffff
 }
 
 function isTableWidth(value: number): value is TableWidth {

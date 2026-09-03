@@ -25,8 +25,34 @@ export function chooseIntegerWidth(maximum: number): IntegerWidth {
 
 const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1
 
-function integerMaximum(width: IntegerWidth): number {
+/** The largest value a field of `width` bytes stores: the unsigned maximum for 1, 2, and 4; the safe-integer maximum for 8. */
+export function integerWidthMaximum(width: IntegerWidth): number {
   return width === 1 ? 0xff : width === 2 ? 0xffff : width === 4 ? 0xffff_ffff : Number.MAX_SAFE_INTEGER
+}
+
+/**
+ * Write one unsigned little-endian field of `width` bytes at `offset`.
+ *
+ * The caller has already bounded `value` to {@link integerWidthMaximum}; this primitive does not re-check it.
+ */
+export function writeUnsigned(view: DataView, offset: number, width: IntegerWidth, value: number): void {
+  if (width === 1) view.setUint8(offset, value)
+  else if (width === 2) view.setUint16(offset, value, true)
+  else if (width === 4) view.setUint32(offset, value, true)
+  else view.setBigUint64(offset, BigInt(value), true)
+}
+
+/**
+ * Read one unsigned little-endian field of `width` bytes at `offset`.
+ *
+ * A width-8 field is returned as a `number` and may exceed the safe-integer range; callers that need the safe
+ * bound use {@link readIntegerRun}, which rejects it with the package's geometry failure.
+ */
+export function readUnsigned(view: DataView, offset: number, width: IntegerWidth): number {
+  if (width === 1) return view.getUint8(offset)
+  if (width === 2) return view.getUint16(offset, true)
+  if (width === 4) return view.getUint32(offset, true)
+  return Number(view.getBigUint64(offset, true))
 }
 
 /**
@@ -35,7 +61,7 @@ function integerMaximum(width: IntegerWidth): number {
  * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when a value does not fit `width`.
  */
 export function writeIntegerRun(values: readonly number[], width: IntegerWidth): Uint8Array {
-  const maximum = integerMaximum(width)
+  const maximum = integerWidthMaximum(width)
   for (let index = 0; index < values.length; index += 1) {
     const value = values[index]
     if (!Number.isInteger(value) || value < 0 || value > maximum) {
@@ -46,17 +72,11 @@ export function writeIntegerRun(values: readonly number[], width: IntegerWidth):
   const bytes = new Uint8Array(values.length * width)
   if (width === 1) {
     bytes.set(values)
-  } else if (width === 8) {
-    const view = new DataView(bytes.buffer)
-    for (let index = 0; index < values.length; index += 1) view.setBigUint64(index * 8, BigInt(values[index]), true)
-  } else if (LITTLE_ENDIAN) {
+  } else if (width !== 8 && LITTLE_ENDIAN) {
     ;(width === 2 ? new Uint16Array(bytes.buffer) : new Uint32Array(bytes.buffer)).set(values)
   } else {
     const view = new DataView(bytes.buffer)
-    for (let index = 0; index < values.length; index += 1) {
-      if (width === 2) view.setUint16(index * 2, values[index], true)
-      else view.setUint32(index * 4, values[index], true)
-    }
+    for (let index = 0; index < values.length; index += 1) writeUnsigned(view, index * width, width, values[index])
   }
   return bytes
 }
@@ -89,9 +109,7 @@ export function readIntegerRun<E extends KnotkitError>(
     for (let index = 0; index < count; index += 1) values[index] = source[index]
   } else {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    for (let index = 0; index < count; index += 1) {
-      values[index] = width === 2 ? view.getUint16(index * 2, true) : view.getUint32(index * 4, true)
-    }
+    for (let index = 0; index < count; index += 1) values[index] = readUnsigned(view, index * width, width)
   }
   return values
 }
