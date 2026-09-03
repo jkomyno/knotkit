@@ -1,4 +1,4 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import {
   type BinaryPriorityQueue,
   HeapInvalidInputError,
@@ -12,7 +12,7 @@ import {
   type PriorityQueue,
   stringOrder,
 } from 'src'
-import { expectTypeOf } from 'vitest'
+import { expectTypeOf, test } from 'vitest'
 import { captureError, drainEntries, isNondecreasing, pqFactories } from './helpers/harness'
 import {
   type ReferenceEntry,
@@ -58,26 +58,30 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
    * full drain against a freshly built model is safe to compare per value:
    * no partial extraction happened, so no tie was ever broken.
    */
-  test.prop([keysArb])('drains as the sorted oracle, ties tolerated', (keys) => {
-    const entries = keys.map((key, index) => [key, `v${index}`] as const)
-    const real = make(entries)
-    const model = referencePriorityQueue<number, string>(effective)
+  test('drains as the sorted oracle, ties tolerated', () => {
+    fc.assert(
+      fc.property(keysArb, (keys) => {
+        const entries = keys.map((key, index) => [key, `v${index}`] as const)
+        const real = make(entries)
+        const model = referencePriorityQueue<number, string>(effective)
 
-    for (const [key, value] of entries) {
-      model.push(key, value)
-    }
+        for (const [key, value] of entries) {
+          model.push(key, value)
+        }
 
-    const drained = drainEntries(real)
+        const drained = drainEntries(real)
 
-    return (
-      drained.length === keys.length &&
-      isNondecreasing(
-        drained.map(([key]) => key),
-        effective,
-      ) &&
-      samePairMultiset(drained, modelPairs(model.drain())) &&
-      real.size === 0 &&
-      model.size === 0
+        return (
+          drained.length === keys.length &&
+          isNondecreasing(
+            drained.map(([key]) => key),
+            effective,
+          ) &&
+          samePairMultiset(drained, modelPairs(model.drain())) &&
+          real.size === 0 &&
+          model.size === 0
+        )
+      }),
     )
   })
 
@@ -90,35 +94,39 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
    */
   const updatesArb = fc.array(fc.tuple(fc.nat(), keyArb), { maxLength: 64 })
 
-  test.prop([keysArb, updatesArb])('updateKey chains keep the model and the queue consistent', (keys, updates) => {
-    const entries = keys.map((key, index) => [key, `v${index}`] as const)
-    const real = make(entries)
-    const model = referencePriorityQueue<number, string>(effective)
+  test('updateKey chains keep the model and the queue consistent', () => {
+    fc.assert(
+      fc.property(keysArb, updatesArb, (keys, updates) => {
+        const entries = keys.map((key, index) => [key, `v${index}`] as const)
+        const real = make(entries)
+        const model = referencePriorityQueue<number, string>(effective)
 
-    for (const [key, value] of entries) {
-      model.push(key, value)
-    }
+        for (const [key, value] of entries) {
+          model.push(key, value)
+        }
 
-    for (const [index, key] of updates) {
-      const value = `v${index % keys.length}`
+        for (const [index, key] of updates) {
+          const value = `v${index % keys.length}`
 
-      real.updateKey(key, value)
-      model.updateKey(key, value)
+          real.updateKey(key, value)
+          model.updateKey(key, value)
 
-      if (real.size !== model.size || real.keyOf(value) !== model.keyOf(value) || !real.has(value)) {
-        return false
-      }
-    }
+          if (real.size !== model.size || real.keyOf(value) !== model.keyOf(value) || !real.has(value)) {
+            return false
+          }
+        }
 
-    const drained = drainEntries(real)
+        const drained = drainEntries(real)
 
-    return (
-      isNondecreasing(
-        drained.map(([key]) => key),
-        effective,
-      ) &&
-      samePairMultiset(drained, modelPairs(model.drain())) &&
-      real.size === 0
+        return (
+          isNondecreasing(
+            drained.map(([key]) => key),
+            effective,
+          ) &&
+          samePairMultiset(drained, modelPairs(model.drain())) &&
+          real.size === 0
+        )
+      }),
     )
   })
 })
@@ -372,28 +380,35 @@ function pqCommandsArb(effective: Order<number>) {
 describe.each(pqFactories)('%s command sequences', (_name, make, effective) => {
   const commandsArb = pqCommandsArb(effective)
 
-  test.prop([commandsArb])('follow the reference model', (commands) => {
-    const real = make()
-    const model = referencePriorityQueue<number, string>(effective)
+  test('follow the reference model', () => {
+    fc.assert(
+      fc.property(commandsArb, (commands) => {
+        const real = make()
+        const model = referencePriorityQueue<number, string>(effective)
 
-    fc.modelRun(() => ({ model, real }), commands)
+        fc.modelRun(() => ({ model, real }), commands)
 
-    // The final drain must be nondecreasing under the row's effective order
-    // and exactly multiset-equivalent to the model's contents — per-value
-    // identical, because every extraction was mirrored. The interleaved
-    // extraction prefix is *not* claimed monotone: a later push can
-    // legitimately undercut an earlier pop's key.
-    const drained = drainEntries(real)
+        // The final drain must be nondecreasing under the row's effective order
+        // and exactly multiset-equivalent to the model's contents — per-value
+        // identical, because every extraction was mirrored. The interleaved
+        // extraction prefix is *not* claimed monotone: a later push can
+        // legitimately undercut an earlier pop's key.
+        const drained = drainEntries(real)
 
-    invariant(
-      isNondecreasing(
-        drained.map(([key]) => key),
-        effective,
-      ),
-      'the final drain is not nondecreasing under the effective order',
+        invariant(
+          isNondecreasing(
+            drained.map(([key]) => key),
+            effective,
+          ),
+          'the final drain is not nondecreasing under the effective order',
+        )
+        invariant(
+          samePairMultiset(drained, modelPairs(model.drain())),
+          'the final drain is not the model pair multiset',
+        )
+        invariant(real.size === 0 && model.size === 0, 'the final drain left entries behind')
+      }),
     )
-    invariant(samePairMultiset(drained, modelPairs(model.drain())), 'the final drain is not the model pair multiset')
-    invariant(real.size === 0 && model.size === 0, 'the final drain left entries behind')
   })
 })
 

@@ -84,9 +84,8 @@ and why breaking one is more expensive than it looks.
   structure to one vocabulary.
 - Document complexity, mutation, and failure behavior when consumers need them for correct use, including a `@throws`
   entry naming the error class and codes on every public function that can throw.
-- Property-test every data structure with `fast-check` and `@fast-check/vitest`. Cover public invariants,
-  reference-model equivalence, and generated operation sequences for stateful APIs. Keep explicit edge-case and
-  regression tests.
+- Property-test every data structure with `fast-check` under Vitest. Cover public invariants, reference-model
+  equivalence, and generated operation sequences for stateful APIs. Keep explicit edge-case and regression tests.
 - Give every publishable package a benchmark suite under `__tests__/bench`, register a `bench` Vitest project, expose
   `bench` and `bench:watch` scripts, and document how to run it. Benchmark representative public workloads with
   deterministic inputs and a relevant baseline when one exists. Keep setup outside timed bodies and treat benchmarks as

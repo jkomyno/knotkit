@@ -1,17 +1,24 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { sampleConstrainedPair, samplePair } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
 describe('samplePair', () => {
-  test.prop([fc.integer(), fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 2, max: 128 })])(
-    'returns distinct ascending values inside the requested range',
-    (seed, lowerBound, width) => {
-      const [left, right] = samplePair(splitmix32(seed), lowerBound, lowerBound + width)
+  test('returns distinct ascending values inside the requested range', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.integer({ min: -1000, max: 1000 }),
+        fc.integer({ min: 2, max: 128 }),
+        (seed, lowerBound, width) => {
+          const [left, right] = samplePair(splitmix32(seed), lowerBound, lowerBound + width)
 
-      return left >= lowerBound && left < right && right < lowerBound + width
-    },
-  )
+          return left >= lowerBound && left < right && right < lowerBound + width
+        },
+      ),
+    )
+  })
 
   it.each([
     [0, 0],
@@ -59,25 +66,32 @@ describe('sampleConstrainedPair', () => {
     ])
   })
 
-  test.prop([
-    fc.integer(),
-    fc.integer({ min: -100, max: 100 }),
-    fc.integer({ min: 2, max: 64 }).chain((width) =>
-      fc.record({
-        width: fc.constant(width),
-        minimumGap: fc.integer({ min: 1, max: width - 1 }),
-      }),
-    ),
-  ])('returns a pair inside the requested gap interval', (seed, lowerBound, { width, minimumGap }) => {
-    const maximumGap = width - 1
-    const [left, right] = sampleConstrainedPair(splitmix32(seed), {
-      lowerBound,
-      upperExclusive: lowerBound + width,
-      minimumGap,
-      maximumGap,
-    })
+  test('returns a pair inside the requested gap interval', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.integer({ min: -100, max: 100 }),
+        fc.integer({ min: 2, max: 64 }).chain((width) =>
+          fc.record({
+            width: fc.constant(width),
+            minimumGap: fc.integer({ min: 1, max: width - 1 }),
+          }),
+        ),
+        (seed, lowerBound, { width, minimumGap }) => {
+          const maximumGap = width - 1
+          const [left, right] = sampleConstrainedPair(splitmix32(seed), {
+            lowerBound,
+            upperExclusive: lowerBound + width,
+            minimumGap,
+            maximumGap,
+          })
 
-    return left >= lowerBound && right < lowerBound + width && right - left >= minimumGap && right - left <= maximumGap
+          return (
+            left >= lowerBound && right < lowerBound + width && right - left >= minimumGap && right - left <= maximumGap
+          )
+        },
+      ),
+    )
   })
 
   it.each([

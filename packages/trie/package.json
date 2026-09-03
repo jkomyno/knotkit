@@ -71,7 +71,6 @@
     "bench:watch": "vitest bench --project bench"
   },
   "devDependencies": {
-    "@fast-check/vitest": "catalog:",
     "@knotkit/prng": "workspace:*",
     "fast-check": "catalog:"
   }

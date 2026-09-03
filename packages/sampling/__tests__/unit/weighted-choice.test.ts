@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { splitmix32 } from '@knotkit/prng'
 import { weightedChoice } from 'src'
 import { sourceFromDraws } from './helpers/scripted-source'
@@ -16,58 +17,69 @@ describe('weightedChoice', () => {
     expect(weightedChoice(sourceFromDraws([UINT32_RANGE - 1]), [1, 2])).toBe(1)
   })
 
-  test.prop([
-    fc.integer(),
-    fc
-      .array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 64 })
-      .filter((weights) => weights.some((weight) => weight > 0)),
-  ])('always returns a positively weighted index and leaves the weights unchanged', (seed, weights) => {
-    const before = weights.slice()
-    const index = weightedChoice(splitmix32(seed), weights)
+  test('always returns a positively weighted index and leaves the weights unchanged', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc
+          .array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 64 })
+          .filter((weights) => weights.some((weight) => weight > 0)),
+        (seed, weights) => {
+          const before = weights.slice()
+          const index = weightedChoice(splitmix32(seed), weights)
 
-    return (
-      Number.isSafeInteger(index) &&
-      index >= 0 &&
-      index < weights.length &&
-      (weights[index] ?? 0) > 0 &&
-      weights.every((weight, position) => weight === before[position])
+          return (
+            Number.isSafeInteger(index) &&
+            index >= 0 &&
+            index < weights.length &&
+            (weights[index] ?? 0) > 0 &&
+            weights.every((weight, position) => weight === before[position])
+          )
+        },
+      ),
     )
   })
 
-  test.prop([fc.integer(), fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 32 })])(
-    'replays a seeded choice',
-    (seed, weights) => weightedChoice(splitmix32(seed), weights) === weightedChoice(splitmix32(seed), weights),
-  )
+  test('replays a seeded choice', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 32 }),
+        (seed, weights) => weightedChoice(splitmix32(seed), weights) === weightedChoice(splitmix32(seed), weights),
+      ),
+    )
+  })
 
-  test.prop([fc.integer({ min: 1, max: 100 }), fc.integer({ min: 1, max: 100 })])(
-    'matches an independent cumulative-walk reference model',
-    (first, second) => {
-      const weights = [first, second, first + second]
-      const total = weights.reduce((sum, weight) => sum + weight, 0)
+  test('matches an independent cumulative-walk reference model', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 100 }), fc.integer({ min: 1, max: 100 }), (first, second) => {
+        const weights = [first, second, first + second]
+        const total = weights.reduce((sum, weight) => sum + weight, 0)
 
-      // Reference: walk the raw cumulative sums, no max-weight scaling.
-      for (const draw of [0, 1, Math.floor(UINT32_RANGE / 2), UINT32_RANGE - 1]) {
-        const target = (draw / UINT32_RANGE) * total
-        let cumulative = 0
-        let expected = weights.length - 1
+        // Reference: walk the raw cumulative sums, no max-weight scaling.
+        for (const draw of [0, 1, Math.floor(UINT32_RANGE / 2), UINT32_RANGE - 1]) {
+          const target = (draw / UINT32_RANGE) * total
+          let cumulative = 0
+          let expected = weights.length - 1
 
-        for (let index = 0; index < weights.length; index += 1) {
-          cumulative += weights[index] ?? 0
+          for (let index = 0; index < weights.length; index += 1) {
+            cumulative += weights[index] ?? 0
 
-          if (target < cumulative) {
-            expected = index
-            break
+            if (target < cumulative) {
+              expected = index
+              break
+            }
+          }
+
+          if (weightedChoice(sourceFromDraws([draw]), weights) !== expected) {
+            return false
           }
         }
 
-        if (weightedChoice(sourceFromDraws([draw]), weights) !== expected) {
-          return false
-        }
-      }
-
-      return true
-    },
-  )
+        return true
+      }),
+    )
+  })
 
   it('never returns a zero-weight index', () => {
     expect(weightedChoice(sourceFromDraws([0]), [0, 4, 0])).toBe(1)

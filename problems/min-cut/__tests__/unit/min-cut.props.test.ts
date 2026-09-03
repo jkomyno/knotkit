@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { splitmix32 } from '@knotkit/prng'
 import {
   DISJOINT_SET_PRESETS,
@@ -73,28 +74,32 @@ function isValidCut(graph: Graph, result: MinCutResult): boolean {
 }
 
 describe('minimum-cut solvers against a brute-force oracle', () => {
-  test.prop([connectedMultigraphArbitrary, fc.integer()], { numRuns: 40 })(
-    'classic Karger finds the oracle cut within an explicit high-confidence budget across every layout',
-    (graph, seed) => {
-      const expected = bruteForceMinCut(graph)
-      const trials = estimateKargerTrials(graph.vertexCount, 1e-12)
+  test('classic Karger finds the oracle cut within an explicit high-confidence budget across every layout', () => {
+    fc.assert(
+      fc.property(connectedMultigraphArbitrary, fc.integer(), (graph, seed) => {
+        const expected = bruteForceMinCut(graph)
+        const trials = estimateKargerTrials(graph.vertexCount, 1e-12)
 
-      return Object.values(DISJOINT_SET_PRESETS).every((disjointSet) => {
-        const result = karger(graph, { trials, random: splitmix32(seed), disjointSet })
-        return result.cutSize === expected && isValidCut(graph, result)
-      })
-    },
-  )
+        return Object.values(DISJOINT_SET_PRESETS).every((disjointSet) => {
+          const result = karger(graph, { trials, random: splitmix32(seed), disjointSet })
+          return result.cutSize === expected && isValidCut(graph, result)
+        })
+      }),
+      { numRuns: 40 },
+    )
+  })
 
-  test.prop([connectedMultigraphArbitrary, fc.integer()], { numRuns: 40 })(
-    'Karger-Stein exact enumeration matches the oracle across every layout',
-    (graph, seed) => {
-      const expected = bruteForceMinCut(graph)
+  test('Karger-Stein exact enumeration matches the oracle across every layout', () => {
+    fc.assert(
+      fc.property(connectedMultigraphArbitrary, fc.integer(), (graph, seed) => {
+        const expected = bruteForceMinCut(graph)
 
-      return Object.values(DISJOINT_SET_PRESETS).every((disjointSet) => {
-        const result = kargerStein(graph, { trials: 1, random: splitmix32(seed), disjointSet })
-        return result.cutSize === expected && isValidCut(graph, result)
-      })
-    },
-  )
+        return Object.values(DISJOINT_SET_PRESETS).every((disjointSet) => {
+          const result = kargerStein(graph, { trials: 1, random: splitmix32(seed), disjointSet })
+          return result.cutSize === expected && isValidCut(graph, result)
+        })
+      }),
+      { numRuns: 40 },
+    )
+  })
 })

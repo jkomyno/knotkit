@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from 'src'
 import type { Objective } from 'src'
 import { splitmix32 } from '@knotkit/prng'
@@ -58,10 +59,9 @@ describe('tournamentSelection', () => {
     expect(tournamentSelection(() => 0, [4, 4, 4], 2, 3, 'minimize')).toEqual([0, 0])
   })
 
-  test.prop([fc.integer(), tournamentCaseArb])(
-    'preserves length, index bounds, replay, and score-array immutability',
-    tournamentInvariant,
-  )
+  test('preserves length, index bounds, replay, and score-array immutability', () => {
+    fc.assert(fc.property(fc.integer(), tournamentCaseArb, tournamentInvariant))
+  })
 
   it.each([
     { scores: [], selectionSize: 1, tournamentSize: 1, code: 'EMPTY_POPULATION' },
@@ -131,18 +131,23 @@ describe('exponentialRankLogWeights', () => {
     expect(logWeights.at(-1)).toBe(-799)
   })
 
-  test.prop([
-    fc.array(fc.integer({ min: -10_000, max: 10_000 }), { minLength: 1, maxLength: 64 }),
-    fc.constantFrom('minimize', 'maximize'),
-  ])('exponentiates to the matching rank weight without mutating the scores', (scores, objective) => {
-    const original = [...scores]
-    const logWeights = exponentialRankLogWeights(scores, objective)
-    const weights = exponentialRankWeights(scores, objective)
+  test('exponentiates to the matching rank weight without mutating the scores', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: -10_000, max: 10_000 }), { minLength: 1, maxLength: 64 }),
+        fc.constantFrom('minimize', 'maximize'),
+        (scores, objective) => {
+          const original = [...scores]
+          const logWeights = exponentialRankLogWeights(scores, objective)
+          const weights = exponentialRankWeights(scores, objective)
 
-    return (
-      logWeights.length === scores.length &&
-      logWeights.every((logWeight, index) => Math.exp(logWeight) === weights[index]) &&
-      scores.every((score, index) => score === original[index])
+          return (
+            logWeights.length === scores.length &&
+            logWeights.every((logWeight, index) => Math.exp(logWeight) === weights[index]) &&
+            scores.every((score, index) => score === original[index])
+          )
+        },
+      ),
     )
   })
 

@@ -77,7 +77,7 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 
 - Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ packageName, _tag, code }))`,
   plus one test per package that the concrete class is exported.
-- Property-test with `fast-check` and `@fast-check/vitest`; use seeded randomness so failures replay.
+- Property-test with `fast-check` under Vitest; use seeded randomness so failures replay.
 - Compare randomized or injected variants against an independent oracle that shares no machinery with them.
 - Read `.agents/skills/testing/SKILL.md` before adding or changing tests.
 

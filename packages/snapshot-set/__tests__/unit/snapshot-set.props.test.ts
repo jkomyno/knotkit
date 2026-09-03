@@ -1,6 +1,6 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import { type SnapshotSet, deserializeSnapshotSetJson, serializeSnapshotSetJson, snapshotSet } from 'src'
-import { expectTypeOf } from 'vitest'
+import { expectTypeOf, test } from 'vitest'
 import { type ReferenceSnapshotSet, referenceSnapshotSet } from './helpers/model'
 
 /** Values small enough that generated operation sequences produce meaningful overlap. */
@@ -39,212 +39,229 @@ function applySetOperation(set: ReturnType<typeof snapshotSet<number>>, operatio
 }
 
 describe('agrees with the reference model', () => {
-  test.prop([operationsArb])('for size, has, and values() after a generated sequence', (operations) => {
-    const set = snapshotSet<number>()
-    const model = referenceSnapshotSet<number>()
+  test('for size, has, and values() after a generated sequence', () => {
+    fc.assert(
+      fc.property(operationsArb, (operations) => {
+        const set = snapshotSet<number>()
+        const model = referenceSnapshotSet<number>()
 
-    const returnsAgree = operations.every((operation) => {
-      const real = operation.kind === 'add' ? set.add(operation.value) : set.delete(operation.value)
-      const expected = operation.kind === 'add' ? model.add(operation.value) : model.delete(operation.value)
+        const returnsAgree = operations.every((operation) => {
+          const real = operation.kind === 'add' ? set.add(operation.value) : set.delete(operation.value)
+          const expected = operation.kind === 'add' ? model.add(operation.value) : model.delete(operation.value)
 
-      return real === expected
-    })
+          return real === expected
+        })
 
-    const hasAgrees = Array.from({ length: 17 }, (_, value) => value).every(
-      (value) => set.has(value) === model.has(value),
-    )
+        const hasAgrees = Array.from({ length: 17 }, (_, value) => value).every(
+          (value) => set.has(value) === model.has(value),
+        )
 
-    return (
-      returnsAgree &&
-      set.size === model.size &&
-      hasAgrees &&
-      JSON.stringify([...set.values()]) === JSON.stringify(model.values())
+        return (
+          returnsAgree &&
+          set.size === model.size &&
+          hasAgrees &&
+          JSON.stringify([...set.values()]) === JSON.stringify(model.values())
+        )
+      }),
     )
   })
 
-  test.prop([fc.array(valueArb, { maxLength: 32 })])(
-    'for a set pre-populated from an iterable, including duplicates',
-    (values) => {
-      const set = snapshotSet(values)
-      const model = referenceSnapshotSet(values)
+  test('for a set pre-populated from an iterable, including duplicates', () => {
+    fc.assert(
+      fc.property(fc.array(valueArb, { maxLength: 32 }), (values) => {
+        const set = snapshotSet(values)
+        const model = referenceSnapshotSet(values)
 
-      return set.size === model.size && JSON.stringify([...set.values()]) === JSON.stringify(model.values())
-    },
-  )
+        return set.size === model.size && JSON.stringify([...set.values()]) === JSON.stringify(model.values())
+      }),
+    )
+  })
 })
 
 describe('size tracks toggle-history parity', () => {
-  test.prop([operationsArb])('equals the count of values whose effective-mutation count is odd', (operations) => {
-    const set = snapshotSet<number>()
-    // Independent bookkeeping: count effective (non-no-op) toggles per value,
-    // exactly mirroring the alternation rule, without touching the
-    // implementation's internals.
-    const toggles = new Map<number, number>()
+  test('equals the count of values whose effective-mutation count is odd', () => {
+    fc.assert(
+      fc.property(operationsArb, (operations) => {
+        const set = snapshotSet<number>()
+        // Independent bookkeeping: count effective (non-no-op) toggles per value,
+        // exactly mirroring the alternation rule, without touching the
+        // implementation's internals.
+        const toggles = new Map<number, number>()
 
-    const changesAgree = operations.every((operation) => {
-      const before = toggles.get(operation.value) ?? 0
-      const wasPresent = before % 2 === 1
+        const changesAgree = operations.every((operation) => {
+          const before = toggles.get(operation.value) ?? 0
+          const wasPresent = before % 2 === 1
 
-      if (operation.kind === 'add') {
-        const changed = set.add(operation.value)
+          if (operation.kind === 'add') {
+            const changed = set.add(operation.value)
 
-        if (!wasPresent) {
-          toggles.set(operation.value, before + 1)
-        }
+            if (!wasPresent) {
+              toggles.set(operation.value, before + 1)
+            }
 
-        return changed === !wasPresent
-      }
+            return changed === !wasPresent
+          }
 
-      const changed = set.delete(operation.value)
+          const changed = set.delete(operation.value)
 
-      if (wasPresent) {
-        toggles.set(operation.value, before + 1)
-      }
+          if (wasPresent) {
+            toggles.set(operation.value, before + 1)
+          }
 
-      return changed === wasPresent
-    })
+          return changed === wasPresent
+        })
 
-    const expectedSize = [...toggles.values()].filter((count) => count % 2 === 1).length
+        const expectedSize = [...toggles.values()].filter((count) => count % 2 === 1).length
 
-    return changesAgree && set.size === expectedSize
+        return changesAgree && set.size === expectedSize
+      }),
+    )
   })
 })
 
 describe('snapshots are immune to later mutation', () => {
-  test.prop([setOperationsArb, operationsArb])(
-    'every hasAt/valuesAt answer recorded before a further mutation sequence still holds after it',
-    (initialOps, laterOps) => {
-      const set = snapshotSet<number>()
-      const mintedIds: number[] = []
+  test('every hasAt/valuesAt answer recorded before a further mutation sequence still holds after it', () => {
+    fc.assert(
+      fc.property(setOperationsArb, operationsArb, (initialOps, laterOps) => {
+        const set = snapshotSet<number>()
+        const mintedIds: number[] = []
 
-      for (const operation of initialOps) {
-        const id = applySetOperation(set, operation)
+        for (const operation of initialOps) {
+          const id = applySetOperation(set, operation)
 
-        if (id !== undefined) {
-          mintedIds.push(id)
+          if (id !== undefined) {
+            mintedIds.push(id)
+          }
         }
-      }
 
-      const recorded = mintedIds.map((id) => ({
-        id,
-        hasAt: domain.map((value) => set.hasAt(id, value)),
-        valuesAt: [...set.valuesAt(id)],
-      }))
+        const recorded = mintedIds.map((id) => ({
+          id,
+          hasAt: domain.map((value) => set.hasAt(id, value)),
+          valuesAt: [...set.valuesAt(id)],
+        }))
 
-      for (const operation of laterOps) {
-        if (operation.kind === 'add') {
-          set.add(operation.value)
-        } else {
-          set.delete(operation.value)
+        for (const operation of laterOps) {
+          if (operation.kind === 'add') {
+            set.add(operation.value)
+          } else {
+            set.delete(operation.value)
+          }
         }
-      }
 
-      return recorded.every(
-        (entry) =>
-          JSON.stringify(entry.hasAt) === JSON.stringify(domain.map((value) => set.hasAt(entry.id, value))) &&
-          JSON.stringify(entry.valuesAt) === JSON.stringify([...set.valuesAt(entry.id)]),
-      )
-    },
-  )
+        return recorded.every(
+          (entry) =>
+            JSON.stringify(entry.hasAt) === JSON.stringify(domain.map((value) => set.hasAt(entry.id, value))) &&
+            JSON.stringify(entry.valuesAt) === JSON.stringify([...set.valuesAt(entry.id)]),
+        )
+      }),
+    )
+  })
 })
 
 describe('snapshot reads agree with the reference model', () => {
-  test.prop([setOperationsArb])(
-    'hasAt(id, value) agrees with the full-copy oracle for every minted id and every value',
-    (operations) => {
-      const set = snapshotSet<number>()
-      const model = referenceSnapshotSet<number>()
-      const idPairs: Array<{ setId: number; modelId: number }> = []
+  test('hasAt(id, value) agrees with the full-copy oracle for every minted id and every value', () => {
+    fc.assert(
+      fc.property(setOperationsArb, (operations) => {
+        const set = snapshotSet<number>()
+        const model = referenceSnapshotSet<number>()
+        const idPairs: Array<{ setId: number; modelId: number }> = []
 
-      for (const operation of operations) {
-        if (operation.kind === 'snapshot') {
-          idPairs.push({ setId: set.createSnapshot(), modelId: model.createSnapshot() })
-        } else if (operation.kind === 'add') {
-          set.add(operation.value)
-          model.add(operation.value)
-        } else {
-          set.delete(operation.value)
-          model.delete(operation.value)
+        for (const operation of operations) {
+          if (operation.kind === 'snapshot') {
+            idPairs.push({ setId: set.createSnapshot(), modelId: model.createSnapshot() })
+          } else if (operation.kind === 'add') {
+            set.add(operation.value)
+            model.add(operation.value)
+          } else {
+            set.delete(operation.value)
+            model.delete(operation.value)
+          }
         }
-      }
 
-      return idPairs.every(({ setId, modelId }) =>
-        domain.every((value) => set.hasAt(setId, value) === model.hasAt(modelId, value)),
-      )
-    },
-  )
+        return idPairs.every(({ setId, modelId }) =>
+          domain.every((value) => set.hasAt(setId, value) === model.hasAt(modelId, value)),
+        )
+      }),
+    )
+  })
 
-  test.prop([operationsArb])(
-    'for the most recently minted id with no intervening mutation, hasAt and valuesAt match current state',
-    (operations) => {
-      const set = snapshotSet<number>()
+  test('for the most recently minted id with no intervening mutation, hasAt and valuesAt match current state', () => {
+    fc.assert(
+      fc.property(operationsArb, (operations) => {
+        const set = snapshotSet<number>()
 
-      for (const operation of operations) {
-        if (operation.kind === 'add') {
-          set.add(operation.value)
-        } else {
-          set.delete(operation.value)
+        for (const operation of operations) {
+          if (operation.kind === 'add') {
+            set.add(operation.value)
+          } else {
+            set.delete(operation.value)
+          }
         }
-      }
 
-      const id = set.createSnapshot()
+        const id = set.createSnapshot()
 
-      const hasAtAgrees = domain.every((value) => set.hasAt(id, value) === set.has(value))
-      const valuesAgree = JSON.stringify([...set.valuesAt(id)]) === JSON.stringify([...set.values()])
+        const hasAtAgrees = domain.every((value) => set.hasAt(id, value) === set.has(value))
+        const valuesAgree = JSON.stringify([...set.valuesAt(id)]) === JSON.stringify([...set.values()])
 
-      return hasAtAgrees && valuesAgree
-    },
-  )
+        return hasAtAgrees && valuesAgree
+      }),
+    )
+  })
 })
 
 describe('minted snapshot ids', () => {
-  test.prop([setOperationsArb])('are strictly increasing across a generated sequence', (operations) => {
-    const set = snapshotSet<number>()
-    const mintedIds: number[] = []
+  test('are strictly increasing across a generated sequence', () => {
+    fc.assert(
+      fc.property(setOperationsArb, (operations) => {
+        const set = snapshotSet<number>()
+        const mintedIds: number[] = []
 
-    for (const operation of operations) {
-      const id = applySetOperation(set, operation)
+        for (const operation of operations) {
+          const id = applySetOperation(set, operation)
 
-      if (id !== undefined) {
-        mintedIds.push(id)
-      }
-    }
+          if (id !== undefined) {
+            mintedIds.push(id)
+          }
+        }
 
-    return mintedIds.every((id, index) => index === 0 || id > mintedIds[index - 1])
+        return mintedIds.every((id, index) => index === 0 || id > mintedIds[index - 1])
+      }),
+    )
   })
 })
 
 describe('serialization round trip', () => {
-  test.prop([setOperationsArb])(
-    'deserializeSnapshotSetJson(serializeSnapshotSetJson(set)) agrees with the original on size, has, values(), and every minted hasAt/valuesAt',
-    (operations) => {
-      const set = snapshotSet<number>()
-      const mintedIds: number[] = []
+  test('deserializeSnapshotSetJson(serializeSnapshotSetJson(set)) agrees with the original on size, has, values(), and every minted hasAt/valuesAt', () => {
+    fc.assert(
+      fc.property(setOperationsArb, (operations) => {
+        const set = snapshotSet<number>()
+        const mintedIds: number[] = []
 
-      for (const operation of operations) {
-        const id = applySetOperation(set, operation)
+        for (const operation of operations) {
+          const id = applySetOperation(set, operation)
 
-        if (id !== undefined) {
-          mintedIds.push(id)
+          if (id !== undefined) {
+            mintedIds.push(id)
+          }
         }
-      }
 
-      const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
+        const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
 
-      const sizeAgrees = restored.size === set.size
-      const hasAgrees = domain.every((value) => restored.has(value) === set.has(value))
-      const valuesAgree = JSON.stringify([...restored.values()]) === JSON.stringify([...set.values()])
+        const sizeAgrees = restored.size === set.size
+        const hasAgrees = domain.every((value) => restored.has(value) === set.has(value))
+        const valuesAgree = JSON.stringify([...restored.values()]) === JSON.stringify([...set.values()])
 
-      const mintedAgree = mintedIds.every((id) => {
-        const hasAtAgrees = domain.every((value) => restored.hasAt(id, value) === set.hasAt(id, value))
-        const valuesAtAgree = JSON.stringify([...restored.valuesAt(id)]) === JSON.stringify([...set.valuesAt(id)])
+        const mintedAgree = mintedIds.every((id) => {
+          const hasAtAgrees = domain.every((value) => restored.hasAt(id, value) === set.hasAt(id, value))
+          const valuesAtAgree = JSON.stringify([...restored.valuesAt(id)]) === JSON.stringify([...set.valuesAt(id)])
 
-        return hasAtAgrees && valuesAtAgree
-      })
+          return hasAtAgrees && valuesAtAgree
+        })
 
-      return sizeAgrees && hasAgrees && valuesAgree && mintedAgree
-    },
-  )
+        return sizeAgrees && hasAgrees && valuesAgree && mintedAgree
+      }),
+    )
+  })
 })
 
 type Model = ReferenceSnapshotSet<number>
@@ -437,13 +454,17 @@ const commandsArb = fc.commands<RunModel, Real>(
 )
 
 describe('command sequences', () => {
-  test.prop([commandsArb])('follow the reference model', (commands) => {
-    fc.modelRun(
-      () => ({
-        model: { model: referenceSnapshotSet<number>(), mintedRealIds: [], mintedModelIds: [] },
-        real: snapshotSet<number>(),
+  test('follow the reference model', () => {
+    fc.assert(
+      fc.property(commandsArb, (commands) => {
+        fc.modelRun(
+          () => ({
+            model: { model: referenceSnapshotSet<number>(), mintedRealIds: [], mintedModelIds: [] },
+            real: snapshotSet<number>(),
+          }),
+          commands,
+        )
       }),
-      commands,
     )
   })
 })

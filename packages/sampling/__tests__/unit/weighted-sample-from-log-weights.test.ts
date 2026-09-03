@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { weightedSample, weightedSampleFromLogWeights } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
@@ -27,21 +28,22 @@ const equivalenceArb = fc
   )
 
 describe('weightedSampleFromLogWeights', () => {
-  test.prop([fc.integer(), equivalenceArb])(
-    'matches weightedSample over the same finite weights, source state, and sample size',
-    (seed, { weights, sampleSize }) => {
-      const logWeights = weights.map((weight) => Math.log(weight))
-      const before = logWeights.slice()
-      const fromLogWeights = weightedSampleFromLogWeights(splitmix32(seed), logWeights, sampleSize)
-      const fromWeights = weightedSample(splitmix32(seed), weights, sampleSize)
+  test('matches weightedSample over the same finite weights, source state, and sample size', () => {
+    fc.assert(
+      fc.property(fc.integer(), equivalenceArb, (seed, { weights, sampleSize }) => {
+        const logWeights = weights.map((weight) => Math.log(weight))
+        const before = logWeights.slice()
+        const fromLogWeights = weightedSampleFromLogWeights(splitmix32(seed), logWeights, sampleSize)
+        const fromWeights = weightedSample(splitmix32(seed), weights, sampleSize)
 
-      return (
-        fromLogWeights.length === fromWeights.length &&
-        fromLogWeights.every((index, position) => index === fromWeights[position]) &&
-        logWeights.every((logWeight, index) => Object.is(logWeight, before[index]))
-      )
-    },
-  )
+        return (
+          fromLogWeights.length === fromWeights.length &&
+          fromLogWeights.every((index, position) => index === fromWeights[position]) &&
+          logWeights.every((logWeight, index) => Object.is(logWeight, before[index]))
+        )
+      }),
+    )
+  })
 
   it('retains the largest logarithmic keys', () => {
     const result = weightedSampleFromLogWeights(sourceFromDraws([0xc000_0000, 0x8000_0000, 0x4000_0000]), [0, 0, 0], 2)

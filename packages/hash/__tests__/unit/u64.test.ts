@@ -1,4 +1,4 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import {
   add64,
   multiply32x32To64,
@@ -10,6 +10,7 @@ import {
   subtract64,
   xor64,
 } from 'src/internal/u64'
+import { test } from 'vitest'
 import {
   addReference,
   multiply64LowReference,
@@ -34,63 +35,97 @@ function result64(write: (out: Uint32Array) => void): bigint {
 }
 
 describe('u64 primitives', () => {
-  test.prop([uint64, uint64], { numRuns: 10_000 })('adds modulo 2^64', (left, right) => {
-    const [leftLow, leftHigh] = uint64ToWords(left)
-    const [rightLow, rightHigh] = uint64ToWords(right)
+  test('adds modulo 2^64', () => {
+    fc.assert(
+      fc.property(uint64, uint64, (left, right) => {
+        const [leftLow, leftHigh] = uint64ToWords(left)
+        const [rightLow, rightHigh] = uint64ToWords(right)
 
-    return result64((out) => add64(out, leftLow, leftHigh, rightLow, rightHigh)) === addReference(left, right)
-  })
-
-  test.prop([uint64, uint64], { numRuns: 10_000 })('subtracts modulo 2^64', (left, right) => {
-    const [leftLow, leftHigh] = uint64ToWords(left)
-    const [rightLow, rightHigh] = uint64ToWords(right)
-
-    return result64((out) => subtract64(out, leftLow, leftHigh, rightLow, rightHigh)) === subtractReference(left, right)
-  })
-
-  test.prop([uint64, uint64], { numRuns: 10_000 })('xors words', (left, right) => {
-    const [leftLow, leftHigh] = uint64ToWords(left)
-    const [rightLow, rightHigh] = uint64ToWords(right)
-
-    return result64((out) => xor64(out, leftLow, leftHigh, rightLow, rightHigh)) === (left ^ right)
-  })
-
-  test.prop([uint64, distances], { numRuns: 10_000 })('shifts and rotates exactly', (value, distance) => {
-    const [low, high] = uint64ToWords(value)
-
-    return (
-      result64((out) => shiftLeft64(out, low, high, distance)) === shiftLeftReference(value, BigInt(distance)) &&
-      result64((out) => shiftRight64(out, low, high, distance)) === shiftRightReference(value, BigInt(distance)) &&
-      result64((out) => rotateLeft64(out, low, high, distance)) === rotateLeftReference(value, BigInt(distance))
+        return result64((out) => add64(out, leftLow, leftHigh, rightLow, rightHigh)) === addReference(left, right)
+      }),
+      { numRuns: 10_000 },
     )
   })
 
-  test.prop([uint32, uint32], { numRuns: 10_000 })('multiplies unsigned 32-bit words exactly', (left, right) => {
-    const actual = result64((out) => multiply32x32To64(out, left, right))
-    return actual === BigInt(left) * BigInt(right)
-  })
+  test('subtracts modulo 2^64', () => {
+    fc.assert(
+      fc.property(uint64, uint64, (left, right) => {
+        const [leftLow, leftHigh] = uint64ToWords(left)
+        const [rightLow, rightHigh] = uint64ToWords(right)
 
-  test.prop([uint64, uint64], { numRuns: 10_000 })('multiplies 64-bit words modulo 2^64', (left, right) => {
-    const [leftLow, leftHigh] = uint64ToWords(left)
-    const [rightLow, rightHigh] = uint64ToWords(right)
-
-    return (
-      result64((out) => multiply64Low(out, leftLow, leftHigh, rightLow, rightHigh)) ===
-      multiply64LowReference(left, right)
+        return (
+          result64((out) => subtract64(out, leftLow, leftHigh, rightLow, rightHigh)) === subtractReference(left, right)
+        )
+      }),
+      { numRuns: 10_000 },
     )
   })
 
-  test.prop([uint64, uint64], { numRuns: 10_000 })(
-    'multiplies 64-bit words into exact 128-bit output',
-    (left, right) => {
-      const [leftLow, leftHigh] = uint64ToWords(left)
-      const [rightLow, rightHigh] = uint64ToWords(right)
-      const out = new Uint32Array(4)
-      multiply64To128(out, leftLow, leftHigh, rightLow, rightHigh)
+  test('xors words', () => {
+    fc.assert(
+      fc.property(uint64, uint64, (left, right) => {
+        const [leftLow, leftHigh] = uint64ToWords(left)
+        const [rightLow, rightHigh] = uint64ToWords(right)
 
-      return wordsToUint128(out) === multiply64To128Reference(left, right)
-    },
-  )
+        return result64((out) => xor64(out, leftLow, leftHigh, rightLow, rightHigh)) === (left ^ right)
+      }),
+      { numRuns: 10_000 },
+    )
+  })
+
+  test('shifts and rotates exactly', () => {
+    fc.assert(
+      fc.property(uint64, distances, (value, distance) => {
+        const [low, high] = uint64ToWords(value)
+
+        return (
+          result64((out) => shiftLeft64(out, low, high, distance)) === shiftLeftReference(value, BigInt(distance)) &&
+          result64((out) => shiftRight64(out, low, high, distance)) === shiftRightReference(value, BigInt(distance)) &&
+          result64((out) => rotateLeft64(out, low, high, distance)) === rotateLeftReference(value, BigInt(distance))
+        )
+      }),
+      { numRuns: 10_000 },
+    )
+  })
+
+  test('multiplies unsigned 32-bit words exactly', () => {
+    fc.assert(
+      fc.property(uint32, uint32, (left, right) => {
+        const actual = result64((out) => multiply32x32To64(out, left, right))
+        return actual === BigInt(left) * BigInt(right)
+      }),
+      { numRuns: 10_000 },
+    )
+  })
+
+  test('multiplies 64-bit words modulo 2^64', () => {
+    fc.assert(
+      fc.property(uint64, uint64, (left, right) => {
+        const [leftLow, leftHigh] = uint64ToWords(left)
+        const [rightLow, rightHigh] = uint64ToWords(right)
+
+        return (
+          result64((out) => multiply64Low(out, leftLow, leftHigh, rightLow, rightHigh)) ===
+          multiply64LowReference(left, right)
+        )
+      }),
+      { numRuns: 10_000 },
+    )
+  })
+
+  test('multiplies 64-bit words into exact 128-bit output', () => {
+    fc.assert(
+      fc.property(uint64, uint64, (left, right) => {
+        const [leftLow, leftHigh] = uint64ToWords(left)
+        const [rightLow, rightHigh] = uint64ToWords(right)
+        const out = new Uint32Array(4)
+        multiply64To128(out, leftLow, leftHigh, rightLow, rightHigh)
+
+        return wordsToUint128(out) === multiply64To128Reference(left, right)
+      }),
+      { numRuns: 10_000 },
+    )
+  })
 
   it('propagates low-word carries and handles the full-width product', () => {
     expect(result64((out) => add64(out, 0xffff_ffff, 0, 1, 0))).toBe(0x1_0000_0000n)

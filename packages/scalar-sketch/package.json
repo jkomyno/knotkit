@@ -83,7 +83,6 @@
     "evaluate:repeat": "bun --conditions=@knotkit/source evaluation/bun.ts --repeat && bun --conditions=@knotkit/source evaluation/webview.ts --repeat && bun evaluation/report.ts && bun evaluation/repeat.ts"
   },
   "devDependencies": {
-    "@fast-check/vitest": "catalog:",
     "@knotkit/disjoint-set": "workspace:*",
     "@knotkit/heap": "workspace:*",
     "@knotkit/prng": "workspace:*",

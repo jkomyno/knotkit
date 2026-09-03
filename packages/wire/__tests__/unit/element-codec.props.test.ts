@@ -1,5 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
-import { describe, expect, it } from 'vitest'
+import fc from 'fast-check'
+import { describe, expect, it, test } from 'vitest'
 import {
   decodeElements,
   type ElementCodec,
@@ -15,47 +15,81 @@ import {
 
 import { failureFactories } from '../test-support'
 
-test.prop([fc.array(fc.string())])('round-trips string codec runs', (values) => {
-  const decoded = decodeElements(encodeElements(values, stringCodec), values.length, stringCodec, failureFactories)
-  return JSON.stringify(decoded) === JSON.stringify(values)
+test('round-trips string codec runs', () => {
+  fc.assert(
+    fc.property(fc.array(fc.string()), (values) => {
+      const decoded = decodeElements(encodeElements(values, stringCodec), values.length, stringCodec, failureFactories)
+      return JSON.stringify(decoded) === JSON.stringify(values)
+    }),
+  )
 })
 
-test.prop([fc.integer({ min: 0, max: 0xffff_ffff })])('round-trips uint32 values', (value) => {
-  const encoded = uint32Codec.encode(value)
-  const decoded = uint32Codec.decode(encoded)
-  return decoded.value === value && decoded.bytesRead === encoded.byteLength
+test('round-trips uint32 values', () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 0, max: 0xffff_ffff }), (value) => {
+      const encoded = uint32Codec.encode(value)
+      const decoded = uint32Codec.decode(encoded)
+      return decoded.value === value && decoded.bytesRead === encoded.byteLength
+    }),
+  )
 })
 
-test.prop([fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn })])('round-trips uint64 values', (value) => {
-  const encoded = uint64Codec.encode(value)
-  const decoded = uint64Codec.decode(encoded)
-  return decoded.value === value && decoded.bytesRead === encoded.byteLength
+test('round-trips uint64 values', () => {
+  fc.assert(
+    fc.property(fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn }), (value) => {
+      const encoded = uint64Codec.encode(value)
+      const decoded = uint64Codec.decode(encoded)
+      return decoded.value === value && decoded.bytesRead === encoded.byteLength
+    }),
+  )
 })
 
-test.prop([fc.double()])('round-trips canonicalized float64 values', (value) => {
-  const encoded = float64Codec.encode(value)
-  const decoded = float64Codec.decode(encoded)
-  return sameValueZero(decoded.value, value === 0 ? 0 : value) && decoded.bytesRead === encoded.byteLength
+test('round-trips canonicalized float64 values', () => {
+  fc.assert(
+    fc.property(fc.double(), (value) => {
+      const encoded = float64Codec.encode(value)
+      const decoded = float64Codec.decode(encoded)
+      return sameValueZero(decoded.value, value === 0 ? 0 : value) && decoded.bytesRead === encoded.byteLength
+    }),
+  )
 })
 
-test.prop([fc.string(), fc.string()])('string codec is injective', (left, right) => {
-  return sameValueZero(left, right) || !equalBytes(stringCodec.encode(left), stringCodec.encode(right))
+test('string codec is injective', () => {
+  fc.assert(
+    fc.property(fc.string(), fc.string(), (left, right) => {
+      return sameValueZero(left, right) || !equalBytes(stringCodec.encode(left), stringCodec.encode(right))
+    }),
+  )
 })
 
-test.prop([fc.integer({ min: 0, max: 0xffff_ffff }), fc.integer({ min: 0, max: 0xffff_ffff })])(
-  'uint32 codec is injective',
-  (left, right) => sameValueZero(left, right) || !equalBytes(uint32Codec.encode(left), uint32Codec.encode(right)),
-)
+test('uint32 codec is injective', () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 0, max: 0xffff_ffff }),
+      fc.integer({ min: 0, max: 0xffff_ffff }),
+      (left, right) => sameValueZero(left, right) || !equalBytes(uint32Codec.encode(left), uint32Codec.encode(right)),
+    ),
+  )
+})
 
-test.prop([fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn }), fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn })])(
-  'uint64 codec is injective',
-  (left, right) => {
-    return sameValueZero(left, right) || !equalBytes(uint64Codec.encode(left), uint64Codec.encode(right))
-  },
-)
+test('uint64 codec is injective', () => {
+  fc.assert(
+    fc.property(
+      fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn }),
+      fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn }),
+      (left, right) => {
+        return sameValueZero(left, right) || !equalBytes(uint64Codec.encode(left), uint64Codec.encode(right))
+      },
+    ),
+  )
+})
 
-test.prop([fc.double(), fc.double()])('float64 codec is injective under SameValueZero', (left, right) => {
-  return sameValueZero(left, right) || !equalBytes(float64Codec.encode(left), float64Codec.encode(right))
+test('float64 codec is injective under SameValueZero', () => {
+  fc.assert(
+    fc.property(fc.double(), fc.double(), (left, right) => {
+      return sameValueZero(left, right) || !equalBytes(float64Codec.encode(left), float64Codec.encode(right))
+    }),
+  )
 })
 
 describe('decodeElements', () => {
@@ -101,29 +135,31 @@ describe('isElementCodec', () => {
   })
 })
 
-test.prop([fc.uniqueArray(fc.integer({ min: 0, max: 0xffff_ffff }))])(
-  'accepts the shipped uint32 codec over distinct values',
-  (values) => {
-    return equalBytes(encodeInjectiveElements(values, uint32Codec), encodeElements(values, uint32Codec))
-  },
-)
+test('accepts the shipped uint32 codec over distinct values', () => {
+  fc.assert(
+    fc.property(fc.uniqueArray(fc.integer({ min: 0, max: 0xffff_ffff })), (values) => {
+      return equalBytes(encodeInjectiveElements(values, uint32Codec), encodeElements(values, uint32Codec))
+    }),
+  )
+})
 
-test.prop([fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { minLength: 2 })])(
-  'rejects a codec that collapses every value to one encoding',
-  (values) => {
-    const constantCodec: ElementCodec<number> = {
-      encode: () => Uint8Array.of(7),
-      decode: () => ({ value: 7, bytesRead: 1 }),
-    }
+test('rejects a codec that collapses every value to one encoding', () => {
+  fc.assert(
+    fc.property(fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { minLength: 2 }), (values) => {
+      const constantCodec: ElementCodec<number> = {
+        encode: () => Uint8Array.of(7),
+        decode: () => ({ value: 7, bytesRead: 1 }),
+      }
 
-    try {
-      encodeInjectiveElements(values, constantCodec)
-      return false
-    } catch (error) {
-      return error instanceof WireInvalidInputError && error.code === 'NON_INJECTIVE_CODEC'
-    }
-  },
-)
+      try {
+        encodeInjectiveElements(values, constantCodec)
+        return false
+      } catch (error) {
+        return error instanceof WireInvalidInputError && error.code === 'NON_INJECTIVE_CODEC'
+      }
+    }),
+  )
+})
 
 describe('encodeInjectiveElements', () => {
   it('emits the same run as encodeElements for distinct values', () => {

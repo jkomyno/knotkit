@@ -1,4 +1,4 @@
-import { test } from '@fast-check/vitest'
+import { test } from 'vitest'
 import { encodeStringTable, serializeEnvelope, uint32Codec } from '@knotkit/wire'
 import fc from 'fast-check'
 import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, deserializeSegmentedTrie, serializeSegmentedTrie } from 'src'
@@ -9,27 +9,35 @@ const keysArbitrary = fc.uniqueArray(fc.array(fc.string({ maxLength: 8 }), { max
 })
 
 describe.each(SEGMENTED_TRIE_KINDS)('%s binary serialization', (sourceKind) => {
-  test.prop([keysArbitrary])('preserves entry order and reaches a byte fixed point', (keys) => {
-    const entries = keys.map((segments, value) => ({ segments, value }))
-    const source = SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
-    const bytes = serializeSegmentedTrie(source, uint32Codec)
-    const restored = deserializeSegmentedTrie(bytes, { codec: uint32Codec })
-    const serializedAgain = serializeSegmentedTrie(restored, uint32Codec)
+  test('preserves entry order and reaches a byte fixed point', () => {
+    fc.assert(
+      fc.property(keysArbitrary, (keys) => {
+        const entries = keys.map((segments, value) => ({ segments, value }))
+        const source = SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
+        const bytes = serializeSegmentedTrie(source, uint32Codec)
+        const restored = deserializeSegmentedTrie(bytes, { codec: uint32Codec })
+        const serializedAgain = serializeSegmentedTrie(restored, uint32Codec)
 
-    return equalEntries([...source.entries()], [...restored.entries()]) && equalBytes(bytes, serializedAgain)
+        return equalEntries([...source.entries()], [...restored.entries()]) && equalBytes(bytes, serializedAgain)
+      }),
+    )
   })
 
-  test.prop([keysArbitrary])('preserves entry order when restored into every layout', (keys) => {
-    const entries = keys.map((segments, value) => ({ segments, value }))
-    const source = SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
+  test('preserves entry order when restored into every layout', () => {
+    fc.assert(
+      fc.property(keysArbitrary, (keys) => {
+        const entries = keys.map((segments, value) => ({ segments, value }))
+        const source = SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
 
-    return SEGMENTED_TRIE_KINDS.every((targetKind) => {
-      const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
-        codec: uint32Codec,
-        create: SEGMENTED_TRIE_LAYOUTS[targetKind],
-      })
-      return equalEntries([...source.entries()], [...restored.entries()])
-    })
+        return SEGMENTED_TRIE_KINDS.every((targetKind) => {
+          const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
+            codec: uint32Codec,
+            create: SEGMENTED_TRIE_LAYOUTS[targetKind],
+          })
+          return equalEntries([...source.entries()], [...restored.entries()])
+        })
+      }),
+    )
   })
 })
 
@@ -50,24 +58,25 @@ const tableKeysArbitrary = fc.uniqueArray(fc.array(fc.string({ maxLength: 3 }), 
 })
 
 describe('deserializeSegmentedTrie', () => {
-  test.prop([tableKeysArbitrary, fc.nat(3), fc.nat(1023), fc.nat(1023)])(
-    'accepts exactly the node and string tables the canonical reference model accepts',
-    (keys, mutation, first, second) => {
-      const table = buildReferenceTable(keys)
-      const rows = mutateRows(table.rows, table.strings, mutation, first, second)
-      const strings = mutateStrings(table.strings, mutation, first, second)
-      const bytes = referenceArtifact(strings, rows)
+  test('accepts exactly the node and string tables the canonical reference model accepts', () => {
+    fc.assert(
+      fc.property(tableKeysArbitrary, fc.nat(3), fc.nat(1023), fc.nat(1023), (keys, mutation, first, second) => {
+        const table = buildReferenceTable(keys)
+        const rows = mutateRows(table.rows, table.strings, mutation, first, second)
+        const strings = mutateStrings(table.strings, mutation, first, second)
+        const bytes = referenceArtifact(strings, rows)
 
-      let accepted = true
-      try {
-        deserializeSegmentedTrie(bytes, { codec: uint32Codec })
-      } catch {
-        accepted = false
-      }
+        let accepted = true
+        try {
+          deserializeSegmentedTrie(bytes, { codec: uint32Codec })
+        } catch {
+          accepted = false
+        }
 
-      return accepted === isCanonicalTable(rows, strings)
-    },
-  )
+        return accepted === isCanonicalTable(rows, strings)
+      }),
+    )
+  })
 })
 
 interface ReferenceRow {

@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { tourCost, tspInstance } from 'src'
 import { bruteForceOptimalCost, heldKarpOptimalCost, oracleTourCost } from '../support/oracles'
 
@@ -16,21 +17,26 @@ describe('independent TSP oracles', () => {
     expect(heldKarpOptimalCost(instance)).toBe(40)
   })
 
-  test.prop([
-    fc.array(fc.record({ x: fc.integer({ min: -25, max: 25 }), y: fc.integer({ min: -25, max: 25 }) }), {
-      minLength: 3,
-      maxLength: 7,
-    }),
-    fc.integer(),
-  ])('independently confirms generated tour costs and small optima', (points, rotation) => {
-    const instance = tspInstance('generated-oracle', points)
-    const ordered = Array.from({ length: points.length }, (_unused, index) => index)
-    const offset = Math.abs(rotation) % ordered.length
-    const tour = [...ordered.slice(offset), ...ordered.slice(0, offset)]
+  test('independently confirms generated tour costs and small optima', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ x: fc.integer({ min: -25, max: 25 }), y: fc.integer({ min: -25, max: 25 }) }), {
+          minLength: 3,
+          maxLength: 7,
+        }),
+        fc.integer(),
+        (points, rotation) => {
+          const instance = tspInstance('generated-oracle', points)
+          const ordered = Array.from({ length: points.length }, (_unused, index) => index)
+          const offset = Math.abs(rotation) % ordered.length
+          const tour = [...ordered.slice(offset), ...ordered.slice(0, offset)]
 
-    return (
-      oracleTourCost(instance, tour) === tourCost(instance, tour) &&
-      bruteForceOptimalCost(instance) === heldKarpOptimalCost(instance)
+          return (
+            oracleTourCost(instance, tour) === tourCost(instance, tour) &&
+            bruteForceOptimalCost(instance) === heldKarpOptimalCost(instance)
+          )
+        },
+      ),
     )
   })
 })

@@ -1,7 +1,8 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import { HashInvalidInputError } from 'src'
 import { createScalarHash } from 'src/internal/scalar-hash'
 import type { DigestProjection, ScalarKernel } from 'src/internal/scalar-hash'
+import { test } from 'vitest'
 
 const uint32 = fc.integer({ min: 0, max: 0xffff_ffff })
 const string16bits = fc
@@ -62,31 +63,44 @@ const strictHash = createScalarHash({
 })
 
 describe('createScalarHash', () => {
-  test.prop([uint32])('gives uint32 the documented little-endian scalar encoding', (input) => {
-    return hash.uint32(input) === hash.bytes(Uint8Array.of(input, input >>> 8, input >>> 16, input >>> 24))
+  test('gives uint32 the documented little-endian scalar encoding', () => {
+    fc.assert(
+      fc.property(uint32, (input) => {
+        return hash.uint32(input) === hash.bytes(Uint8Array.of(input, input >>> 8, input >>> 16, input >>> 24))
+      }),
+    )
   })
 
-  test.prop([fc.bigInt({ min: 0n, max: (1n << 64n) - 1n })])(
-    'gives uint64 the documented little-endian scalar encoding',
-    (input) => {
-      const bytes = new Uint8Array(8)
-      for (let index = 0; index < 8; index += 1) {
-        bytes[index] = Number((input >> BigInt(index * 8)) & 0xffn)
-      }
-      return hash.uint64(input) === hash.bytes(bytes)
-    },
-  )
-
-  test.prop([string16bits])('gives strings TextEncoder-compatible UTF-8 encoding', (input) => {
-    return hash.string(input) === hash.bytes(new TextEncoder().encode(input))
+  test('gives uint64 the documented little-endian scalar encoding', () => {
+    fc.assert(
+      fc.property(fc.bigInt({ min: 0n, max: (1n << 64n) - 1n }), (input) => {
+        const bytes = new Uint8Array(8)
+        for (let index = 0; index < 8; index += 1) {
+          bytes[index] = Number((input >> BigInt(index * 8)) & 0xffn)
+        }
+        return hash.uint64(input) === hash.bytes(bytes)
+      }),
+    )
   })
 
-  test.prop([fc.uint8Array({ maxLength: 8 })])('gives chunked bytes the same digest as one-shot bytes', (input) => {
-    const state = strictHash.create()
-    for (let offset = 0; offset < input.length; offset += 2) {
-      state.update(input.subarray(offset, offset + 2))
-    }
-    return state.digest() === hash.bytes(input)
+  test('gives strings TextEncoder-compatible UTF-8 encoding', () => {
+    fc.assert(
+      fc.property(string16bits, (input) => {
+        return hash.string(input) === hash.bytes(new TextEncoder().encode(input))
+      }),
+    )
+  })
+
+  test('gives chunked bytes the same digest as one-shot bytes', () => {
+    fc.assert(
+      fc.property(fc.uint8Array({ maxLength: 8 }), (input) => {
+        const state = strictHash.create()
+        for (let offset = 0; offset < input.length; offset += 2) {
+          state.update(input.subarray(offset, offset + 2))
+        }
+        return state.digest() === hash.bytes(input)
+      }),
+    )
   })
 
   it('writes words into caller-owned output and finalizes state exactly once', () => {

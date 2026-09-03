@@ -1,5 +1,6 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import { HashInvalidInputError, xxh64 } from 'src'
+import { test } from 'vitest'
 import createReferenceXxh64 from 'xxhash-wasm'
 
 const { h64Raw: referenceXxh64 } = await createReferenceXxh64()
@@ -15,18 +16,27 @@ describe('xxh64', () => {
     expect(xxh64().string(input)).toBe(expected)
   })
 
-  test.prop([fc.uint8Array({ maxLength: 256 })])('has the same one-shot and chunked digest', (input) => {
-    const state = xxh64().create()
-    for (let offset = 0; offset < input.length; offset += 7) {
-      state.update(input.subarray(offset, offset + 7))
-    }
-    return state.digest() === xxh64().bytes(input)
+  test('has the same one-shot and chunked digest', () => {
+    fc.assert(
+      fc.property(fc.uint8Array({ maxLength: 256 }), (input) => {
+        const state = xxh64().create()
+        for (let offset = 0; offset < input.length; offset += 7) {
+          state.update(input.subarray(offset, offset + 7))
+        }
+        return state.digest() === xxh64().bytes(input)
+      }),
+    )
   })
 
-  test.prop([fc.uint8Array({ maxLength: 4_160 }), fc.bigInt({ min: 0n, max: (1n << 64n) - 1n })])(
-    'matches the independent xxhash-wasm oracle at every seed',
-    (input, seed) => xxh64(seed).bytes(input) === referenceXxh64(input, seed),
-  )
+  test('matches the independent xxhash-wasm oracle at every seed', () => {
+    fc.assert(
+      fc.property(
+        fc.uint8Array({ maxLength: 4_160 }),
+        fc.bigInt({ min: 0n, max: (1n << 64n) - 1n }),
+        (input, seed) => xxh64(seed).bytes(input) === referenceXxh64(input, seed),
+      ),
+    )
+  })
 
   it.each([0, 1, 7, 8, 9, 15, 16, 17, 23, 24, 25, 31, 32, 33, 63, 64, 65, 4_160])(
     'matches the oracle at the %i-byte boundary',

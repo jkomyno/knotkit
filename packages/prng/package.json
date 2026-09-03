@@ -69,7 +69,6 @@
     "bench:watch": "vitest bench --project bench"
   },
   "devDependencies": {
-    "@fast-check/vitest": "catalog:",
     "fast-check": "catalog:"
   }
 }

@@ -1,4 +1,4 @@
-import { test } from '@fast-check/vitest'
+import { test } from 'vitest'
 import { stringCodec, uint32Codec } from '@knotkit/wire'
 import fc from 'fast-check'
 import {
@@ -52,35 +52,43 @@ const entriesArbitrary = fc
   .map((keys) => keys.map((key, index) => [key, `value-${index}`] as const))
 
 describe.each(heapFactories)('%s binary heap properties', (_kind, create) => {
-  test.prop([valuesArbitrary])('preserves pop order and reaches a byte fixed point', (values) => {
-    const source = create(values)
-    const bytes = serializeHeap(source, uint32Codec)
-    const restored = deserializeHeap(bytes, numberOrder, { codec: uint32Codec })
-    const serializedAgain = serializeHeap(restored, uint32Codec)
+  test('preserves pop order and reaches a byte fixed point', () => {
+    fc.assert(
+      fc.property(valuesArbitrary, (values) => {
+        const source = create(values)
+        const bytes = serializeHeap(source, uint32Codec)
+        const restored = deserializeHeap(bytes, numberOrder, { codec: uint32Codec })
+        const serializedAgain = serializeHeap(restored, uint32Codec)
 
-    if (!equalBytes(serializedAgain, bytes)) return false
-    while (source.size > 0) {
-      if (source.pop() !== restored.pop()) return false
-    }
-    return restored.size === 0
+        if (!equalBytes(serializedAgain, bytes)) return false
+        while (source.size > 0) {
+          if (source.pop() !== restored.pop()) return false
+        }
+        return restored.size === 0
+      }),
+    )
   })
 })
 
 describe.each(priorityQueueFactories)('%s binary priority-queue properties', (_kind, create) => {
-  test.prop([entriesArbitrary])('preserves pop order and reaches a byte fixed point', (entries) => {
-    const source = create(entries)
-    const bytes = serializePriorityQueue(source, uint32Codec, stringCodec)
-    const restored = deserializePriorityQueue(bytes, numberOrder, {
-      keyCodec: uint32Codec,
-      valueCodec: stringCodec,
-    })
-    const serializedAgain = serializePriorityQueue(restored, uint32Codec, stringCodec)
+  test('preserves pop order and reaches a byte fixed point', () => {
+    fc.assert(
+      fc.property(entriesArbitrary, (entries) => {
+        const source = create(entries)
+        const bytes = serializePriorityQueue(source, uint32Codec, stringCodec)
+        const restored = deserializePriorityQueue(bytes, numberOrder, {
+          keyCodec: uint32Codec,
+          valueCodec: stringCodec,
+        })
+        const serializedAgain = serializePriorityQueue(restored, uint32Codec, stringCodec)
 
-    if (!equalBytes(serializedAgain, bytes)) return false
-    while (source.size > 0) {
-      if (JSON.stringify(source.popEntry()) !== JSON.stringify(restored.popEntry())) return false
-    }
-    return restored.size === 0
+        if (!equalBytes(serializedAgain, bytes)) return false
+        while (source.size > 0) {
+          if (JSON.stringify(source.popEntry()) !== JSON.stringify(restored.popEntry())) return false
+        }
+        return restored.size === 0
+      }),
+    )
   })
 })
 

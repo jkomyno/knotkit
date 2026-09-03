@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { SamplingInvalidInputError, sampleIndices } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
@@ -29,36 +30,44 @@ function combinations(populationSize: number, sampleSize: number): string[] {
 }
 
 describe('sampleIndices', () => {
-  test.prop([
-    fc.integer(),
-    fc.integer({ min: 0, max: 128 }).chain((populationSize) =>
-      fc.record({
-        populationSize: fc.constant(populationSize),
-        sampleSize: fc.integer({ min: 0, max: populationSize }),
-      }),
-    ),
-  ])('returns a canonical subset of the requested size', (seed, { populationSize, sampleSize }) => {
-    const result = sampleIndices(splitmix32(seed), populationSize, sampleSize)
+  test('returns a canonical subset of the requested size', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.integer({ min: 0, max: 128 }).chain((populationSize) =>
+          fc.record({
+            populationSize: fc.constant(populationSize),
+            sampleSize: fc.integer({ min: 0, max: populationSize }),
+          }),
+        ),
+        (seed, { populationSize, sampleSize }) => {
+          const result = sampleIndices(splitmix32(seed), populationSize, sampleSize)
 
-    return (
-      result.length === sampleSize &&
-      new Set(result).size === sampleSize &&
-      result.every((value) => Number.isInteger(value) && value >= 0 && value < populationSize) &&
-      result.every((value, index) => index === 0 || (result[index - 1] ?? value) < value)
+          return (
+            result.length === sampleSize &&
+            new Set(result).size === sampleSize &&
+            result.every((value) => Number.isInteger(value) && value >= 0 && value < populationSize) &&
+            result.every((value, index) => index === 0 || (result[index - 1] ?? value) < value)
+          )
+        },
+      ),
     )
   })
 
-  test.prop([
-    fc.integer(),
-    fc.integer({ min: 0, max: 128 }).chain((populationSize) =>
-      fc.record({
-        populationSize: fc.constant(populationSize),
-        sampleSize: fc.integer({ min: 0, max: populationSize }),
-      }),
-    ),
-  ])('replays a seeded sample', (seed, { populationSize, sampleSize }) =>
-    samplesMatch(seed, populationSize, sampleSize),
-  )
+  test('replays a seeded sample', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.integer({ min: 0, max: 128 }).chain((populationSize) =>
+          fc.record({
+            populationSize: fc.constant(populationSize),
+            sampleSize: fc.integer({ min: 0, max: populationSize }),
+          }),
+        ),
+        (seed, { populationSize, sampleSize }) => samplesMatch(seed, populationSize, sampleSize),
+      ),
+    )
+  })
 
   it('returns the empty and full-domain edges canonically', () => {
     expect(sampleIndices(() => 0, 0, 0)).toEqual([])
