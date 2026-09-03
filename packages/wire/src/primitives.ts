@@ -23,24 +23,40 @@ export function chooseIntegerWidth(maximum: number): IntegerWidth {
   return maximum <= 0xff ? 1 : maximum <= 0xffff ? 2 : maximum <= 0xffff_ffff ? 4 : 8
 }
 
+const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1
+
+function integerMaximum(width: IntegerWidth): number {
+  return width === 1 ? 0xff : width === 2 ? 0xffff : width === 4 ? 0xffff_ffff : Number.MAX_SAFE_INTEGER
+}
+
 /**
  * Encode unsigned integers at one declared little-endian width.
  *
  * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when a value does not fit `width`.
  */
 export function writeIntegerRun(values: readonly number[], width: IntegerWidth): Uint8Array {
-  const bytes = new Uint8Array(values.length * width)
-  const view = new DataView(bytes.buffer)
-  const maximum = width === 1 ? 0xff : width === 2 ? 0xffff : width === 4 ? 0xffff_ffff : Number.MAX_SAFE_INTEGER
+  const maximum = integerMaximum(width)
   for (let index = 0; index < values.length; index += 1) {
     const value = values[index]
     if (!Number.isInteger(value) || value < 0 || value > maximum) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', `Integer at index ${index} does not fit width ${width}`)
     }
-    if (width === 1) view.setUint8(index, value)
-    else if (width === 2) view.setUint16(index * width, value, true)
-    else if (width === 4) view.setUint32(index * width, value, true)
-    else view.setBigUint64(index * width, BigInt(value), true)
+  }
+
+  const bytes = new Uint8Array(values.length * width)
+  if (width === 1) {
+    bytes.set(values)
+  } else if (width === 8) {
+    const view = new DataView(bytes.buffer)
+    for (let index = 0; index < values.length; index += 1) view.setBigUint64(index * 8, BigInt(values[index]), true)
+  } else if (LITTLE_ENDIAN) {
+    ;(width === 2 ? new Uint16Array(bytes.buffer) : new Uint32Array(bytes.buffer)).set(values)
+  } else {
+    const view = new DataView(bytes.buffer)
+    for (let index = 0; index < values.length; index += 1) {
+      if (width === 2) view.setUint16(index * 2, values[index], true)
+      else view.setUint32(index * 4, values[index], true)
+    }
   }
   return bytes
 }
@@ -59,21 +75,23 @@ export function readIntegerRun<E extends KnotkitError>(
   if (!Number.isSafeInteger(count) || count < 0 || count * width !== bytes.byteLength) {
     failWire(factories, 'invalid-section-geometry', 'Integer-run count does not match its section length')
   }
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const values = Array.from<number>({ length: count }).fill(0)
-  for (let index = 0; index < count; index += 1) {
-    const value =
+  if (width === 8) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    for (let index = 0; index < count; index += 1) values[index] = readSafeUint64(view, index * 8, index, factories)
+  } else if (width === 1 || (LITTLE_ENDIAN && bytes.byteOffset % width === 0)) {
+    const source =
       width === 1
-        ? view.getUint8(index)
+        ? bytes
         : width === 2
-          ? view.getUint16(index * width, true)
-          : width === 4
-            ? view.getUint32(index * width, true)
-            : readSafeUint64(view, index * width, index, factories)
-    if (!Number.isSafeInteger(value) || value < 0) {
-      failWire(factories, 'invalid-section-geometry', `Integer at index ${index} is not a non-negative safe integer`)
+          ? new Uint16Array(bytes.buffer, bytes.byteOffset, count)
+          : new Uint32Array(bytes.buffer, bytes.byteOffset, count)
+    for (let index = 0; index < count; index += 1) values[index] = source[index]
+  } else {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    for (let index = 0; index < count; index += 1) {
+      values[index] = width === 2 ? view.getUint16(index * 2, true) : view.getUint32(index * 4, true)
     }
-    values[index] = value
   }
   return values
 }
@@ -159,19 +177,13 @@ export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: n
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Uint32 run exceeds its input')
   }
   const absoluteOffset = bytes.byteOffset + offset
-  if (absoluteOffset % Uint32Array.BYTES_PER_ELEMENT === 0 && isLittleEndian()) {
+  if (absoluteOffset % Uint32Array.BYTES_PER_ELEMENT === 0 && LITTLE_ENDIAN) {
     return new Uint32Array(bytes.buffer, absoluteOffset, count)
   }
   const values = new Uint32Array(count)
   const view = new DataView(bytes.buffer, absoluteOffset, byteLength)
   for (let index = 0; index < count; index += 1) values[index] = view.getUint32(index * 4, true)
   return values
-}
-
-function isLittleEndian(): boolean {
-  const word = new Uint32Array(1)
-  word[0] = 1
-  return new Uint8Array(word.buffer)[0] === 1
 }
 
 /**

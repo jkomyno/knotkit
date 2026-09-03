@@ -136,9 +136,12 @@ mismatch.
 ## Performance
 
 `bun --bun run --filter @knotkit/wire bench` measures envelope encode and decode with 32 sections and 32,768 payload
-bytes, and compares `encodeElements` with `encodeInjectiveElements` over 100,000 uint32 values, where the injectivity
-proof costs roughly 1.5x the plain run. Structure-package serialization benchmarks measure complete public workloads and
-compare binary bytes with the UTF-8 size of their JSON projections.
+bytes, compares `encodeElements` with `encodeInjectiveElements` over 100,000 uint32 values, where the injectivity proof
+costs roughly 1.5x the plain run, and times `writeIntegerRun` and `readIntegerRun` at every width over 100,000 values.
+Widths 1, 2, and 4 write through a typed-array bulk copy on little-endian hosts and read through a typed-array view when
+the section is aligned; width 8 and unaligned or big-endian inputs fall back to `DataView`. Structure-package
+serialization benchmarks measure complete public workloads and compare binary bytes with the UTF-8 size of their JSON
+projections.
 
 ## How it works
 
