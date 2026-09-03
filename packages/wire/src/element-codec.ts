@@ -149,14 +149,7 @@ export function decodeElements<Value, E extends KnotkitError>(
     if (typeof decoded !== 'object' || decoded === null) {
       failWire(factories, 'invalid-codec-result', `Element codec result at index ${index} is invalid`)
     }
-    let value: unknown
-    let bytesRead: unknown
-    try {
-      value = (decoded as { readonly value?: unknown }).value
-      bytesRead = (decoded as { readonly bytesRead?: unknown }).bytesRead
-    } catch (error) {
-      failWire(factories, 'invalid-codec-result', `Element codec result at index ${index} failed: ${safeString(error)}`)
-    }
+    const { value, bytesRead } = decoded as { readonly value: unknown; readonly bytesRead: unknown }
     if (
       !Number.isSafeInteger(bytesRead) ||
       (bytesRead as number) <= 0 ||
@@ -228,7 +221,7 @@ export const float64Codec: ElementCodec<number> = {
 export const stringCodec: ElementCodec<string> = {
   encode: (value) => {
     if (typeof value !== 'string') {
-      throw new WireInvalidInputError('INVALID_ARGUMENT', 'stringCodec accepts strings without unpaired surrogates')
+      throw new WireInvalidInputError('INVALID_ARGUMENT', 'stringCodec accepts strings')
     }
     return encodeBytes(encodeUtf8Strict(value))
   },
