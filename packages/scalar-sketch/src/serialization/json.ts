@@ -2,6 +2,10 @@ import { requireEnvelopeProvenance } from '../internal/compatibility'
 import type { EnvelopeProvenance, SeedScheduleIdentity } from '../internal/compatibility'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { ScalarSketchParseError } from '../errors'
+import { validateCountMinDimensions, validateCountMinState } from './families/count-min-sketch'
+import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
+import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
+import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
 import type { ScalarSketch } from './support'
 import {
   CURRENT_PRODUCER_VERSION,
@@ -19,14 +23,6 @@ import {
   requireUint8Array,
   requireUnsignedInteger,
   restoreScalarSketchState,
-  validateBloomDimensions,
-  validateBloomState,
-  validateCountMinDimensions,
-  validateCountMinState,
-  validateHyperLogLogDimensions,
-  validateHyperLogLogState,
-  validateMinHashDimensions,
-  validateMinHashState,
 } from './support'
 
 export interface ScalarSketchJsonHashIdentity {

@@ -28,21 +28,11 @@ import { deriveSplitMix64Seeds } from '../internal/seed-schedule'
 import { createSplitBlockBloomFilter } from '../internal/split-block-bloom-filter'
 import type { SplitBlockBloomFilterData } from '../internal/split-block-bloom-filter'
 import { readInternalState } from '../internal/state'
-import {
-  COUNT_MIN_MAX_DEPTH,
-  HYPERLOGLOG_MAX_PRECISION,
-  HYPERLOGLOG_MIN_PRECISION,
-  MINHASH_MAX_SIGNATURE_SIZE,
-  MINHASH_MIN_SIGNATURE_SIZE,
-  SCALAR_SKETCH_STATE_CAP_BYTES,
-  UINT64_DECIMAL_MAX_LENGTH,
-} from '../internal/validation'
+import { SCALAR_SKETCH_STATE_CAP_BYTES, UINT64_DECIMAL_MAX_LENGTH } from '../internal/validation'
 import { SCALAR_SKETCH_PACKAGE_VERSION } from '../version'
 
 const UINT32_MAX = 0xffff_ffff
 const UINT64_MAX = 0xffff_ffff_ffff_ffffn
-const BLOOM_WORDS_PER_BLOCK = 8
-const MINHASH_WORDS_PER_COORDINATE = 2
 
 export type ScalarSketch =
   | StringSplitBlockBloomFilter
@@ -404,125 +394,6 @@ export function checkedProductStateByteLength(
   return left * right * bytesPerElement
 }
 
-export function validateBloomDimensions(blockCountValue: unknown): {
-  readonly blockCount: number
-  readonly wordCount: number
-} {
-  const blockCount = requireUnsignedInteger(blockCountValue, UINT32_MAX, 'Bloom blockCount')
-  if (blockCount < 1 || !isPowerOfTwo(blockCount)) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Bloom blockCount must be a positive power of two')
-  }
-  checkedProductStateByteLength(blockCount, BLOOM_WORDS_PER_BLOCK, Uint32Array.BYTES_PER_ELEMENT, 'Bloom state')
-  return { blockCount, wordCount: blockCount * BLOOM_WORDS_PER_BLOCK }
-}
-
-export function validateHyperLogLogDimensions(precisionValue: unknown): {
-  readonly precision: number
-  readonly registerCount: number
-} {
-  const precision = requireUnsignedInteger(precisionValue, UINT32_MAX, 'HyperLogLog precision')
-  if (precision < HYPERLOGLOG_MIN_PRECISION || precision > HYPERLOGLOG_MAX_PRECISION) {
-    throw new ScalarSketchParseError(
-      'INVALID_STATE',
-      `HyperLogLog precision must be ${HYPERLOGLOG_MIN_PRECISION} through ${HYPERLOGLOG_MAX_PRECISION}`,
-    )
-  }
-  const registerCount = 2 ** precision
-  checkedStateByteLength(registerCount, Uint8Array.BYTES_PER_ELEMENT, 'HyperLogLog state')
-  return { precision, registerCount }
-}
-
-export function validateCountMinDimensions(
-  widthValue: unknown,
-  depthValue: unknown,
-  counterBitsValue: unknown,
-): { readonly width: number; readonly depth: number; readonly counterCount: number } {
-  const width = requireUnsignedInteger(widthValue, UINT32_MAX, 'Count-Min width')
-  const depth = requireUnsignedInteger(depthValue, UINT32_MAX, 'Count-Min depth')
-  if (width < 4 || !isPowerOfTwo(width) || depth < 1 || depth > COUNT_MIN_MAX_DEPTH || counterBitsValue !== 32) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min dimensions or counter width are invalid')
-  }
-  checkedProductStateByteLength(width, depth, Uint32Array.BYTES_PER_ELEMENT, 'Count-Min state')
-  return { width, depth, counterCount: width * depth }
-}
-
-export function validateMinHashDimensions(signatureSizeValue: unknown): {
-  readonly signatureSize: number
-  readonly wordCount: number
-} {
-  const signatureSize = requireUnsignedInteger(signatureSizeValue, UINT32_MAX, 'MinHash signatureSize')
-  if (
-    signatureSize < MINHASH_MIN_SIGNATURE_SIZE ||
-    signatureSize > MINHASH_MAX_SIGNATURE_SIZE ||
-    !isPowerOfTwo(signatureSize)
-  ) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'MinHash signatureSize is invalid')
-  }
-  checkedProductStateByteLength(
-    signatureSize,
-    MINHASH_WORDS_PER_COORDINATE,
-    Uint32Array.BYTES_PER_ELEMENT,
-    'MinHash state',
-  )
-  return { signatureSize, wordCount: signatureSize * MINHASH_WORDS_PER_COORDINATE }
-}
-
-export function validateBloomState(words: ArrayLike<number>, updateCount: bigint): void {
-  let allZero = true
-  for (let index = 0; index < words.length; index += 1) {
-    if (words[index] !== 0) {
-      allZero = false
-      break
-    }
-  }
-  if ((updateCount === 0n) !== allZero) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Bloom empty state is not canonical')
-  }
-}
-
-export function validateHyperLogLogState(registers: ArrayLike<number>, precision: number): void {
-  const maximumRank = 65 - precision
-  for (let index = 0; index < registers.length; index += 1) {
-    if (registers[index] > maximumRank) {
-      throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog register exceeds the precision-specific rank')
-    }
-  }
-}
-
-export function validateCountMinState(
-  counters: ArrayLike<number>,
-  width: number,
-  depth: number,
-  totalWeight: number,
-): void {
-  for (let row = 0; row < depth; row += 1) {
-    let rowSum = 0
-    for (let column = 0; column < width; column += 1) {
-      rowSum += counters[row * width + column]
-      if (rowSum > totalWeight) {
-        throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min row sum exceeds totalWeight')
-      }
-    }
-    if (rowSum !== totalWeight) {
-      throw new ScalarSketchParseError('INVALID_STATE', 'Every Count-Min row sum must equal totalWeight')
-    }
-  }
-}
-
-export function validateMinHashState(signatureWords: ArrayLike<number>, observed: boolean): void {
-  if (observed) {
-    return
-  }
-  for (let index = 0; index < signatureWords.length; index += 1) {
-    if (signatureWords[index] !== UINT32_MAX) {
-      throw new ScalarSketchParseError(
-        'INVALID_STATE',
-        'Unobserved MinHash state must use the canonical all-max signature',
-      )
-    }
-  }
-}
-
 export function canonicalHashRecord(identity: AnyHashIdentity): {
   readonly kind: 'xxh64'
   readonly version: typeof HASH_PACKAGE_VERSION
@@ -538,6 +409,6 @@ export function canonicalScheduleRecord(identity: SeedScheduleIdentity): SeedSch
 export const CURRENT_PRODUCER_VERSION: string = SCALAR_SKETCH_PACKAGE_VERSION
 export const MAX_UINT32: number = UINT32_MAX
 
-function isPowerOfTwo(value: number): boolean {
+export function isPowerOfTwo(value: number): boolean {
   return Number.isInteger(Math.log2(value))
 }

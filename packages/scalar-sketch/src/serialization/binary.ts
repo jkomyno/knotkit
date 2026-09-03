@@ -12,6 +12,10 @@ import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors
 import { requireEnvelopeProvenance } from '../internal/compatibility'
 import type { EnvelopeProvenance, ScalarKind, SketchKind } from '../internal/compatibility'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
+import { validateCountMinDimensions, validateCountMinState } from './families/count-min-sketch'
+import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
+import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
+import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
 import type { ScalarSketch } from './support'
 import {
   CURRENT_PRODUCER_VERSION,
@@ -21,14 +25,6 @@ import {
   requireScalarKind,
   requireSketchKind,
   restoreScalarSketchState,
-  validateBloomDimensions,
-  validateBloomState,
-  validateCountMinDimensions,
-  validateCountMinState,
-  validateHyperLogLogDimensions,
-  validateHyperLogLogState,
-  validateMinHashDimensions,
-  validateMinHashState,
 } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
