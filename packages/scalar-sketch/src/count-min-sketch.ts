@@ -25,7 +25,7 @@ export interface CountMinSketchMetadata {
   readonly epsilon: number
   /** Model-based per-query confidence lower bound `1 - exp(-depth)`. */
   readonly confidence: number
-  /** Counter width, fixed at 32 bits in v1. */
+  /** Counter width, fixed at 32 bits. */
   readonly counterBits: 32
   /** Accepted sum of update weights, capped at `2^32 - 1`. */
   readonly totalWeight: number

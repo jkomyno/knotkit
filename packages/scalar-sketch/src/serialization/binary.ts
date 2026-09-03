@@ -9,7 +9,8 @@ import {
   writeSemver,
 } from '@knotkit/wire'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
-import type { ScalarKind, SketchKind } from '../internal/compatibility'
+import { requireEnvelopeProvenance } from '../internal/compatibility'
+import type { EnvelopeProvenance, ScalarKind, SketchKind } from '../internal/compatibility'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import type { ScalarSketch } from './support'
 import {
@@ -28,7 +29,6 @@ import {
   validateHyperLogLogState,
   validateMinHashDimensions,
   validateMinHashState,
-  validateTransition,
 } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
@@ -63,7 +63,7 @@ export interface SerializeScalarSketchOptions {
 const wireFailures = wireFailureFactories((code, detail) => new ScalarSketchParseError(code, detail))
 
 /**
- * Serialize exact scalar-sketch state into canonical envelope-generation v2 bytes.
+ * Serialize exact scalar-sketch state into canonical binary bytes.
  *
  * @throws {ScalarSketchInvalidInputError} With `FOREIGN_STRUCTURE`,
  * `WRONG_FAMILY`, or `STATE_TOO_LARGE` when the value cannot be serialized.
@@ -87,7 +87,7 @@ export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeS
 }
 
 /**
- * Deserialize exact state from untrusted canonical envelope-generation v2 bytes.
+ * Deserialize exact state from untrusted canonical binary bytes.
  * Shared envelope geometry, family dimensions, and state invariants are checked
  * before mutable typed state is allocated.
  *
@@ -114,7 +114,7 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
       `Unsupported scalar-sketch binary payload version: ${envelope.payloadVersion}`,
     )
   }
-  const header = decodeHeader(envelope.packageHeader, envelope.payloadVersion)
+  const header = decodeHeader(envelope.packageHeader)
   const state = requireSection(
     envelope.sections,
     STATE_SECTION,
@@ -124,13 +124,13 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
 
   switch (header.kind) {
     case 'split-block-bloom-filter':
-      return restoreBloom(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
+      return restoreBloom(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
     case 'hyperloglog':
-      return restoreHyperLogLog(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
+      return restoreHyperLogLog(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
     case 'count-min-sketch':
-      return restoreCountMin(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
+      return restoreCountMin(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
     case 'minhash':
-      return restoreMinHash(state, header.metadata1, header.metadata2, header.scalarKind, header.transition)
+      return restoreMinHash(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
   }
 }
 
@@ -194,17 +194,15 @@ function encodeState(state: CapturedState): Uint8Array {
   }
 }
 
-type Transition = ReturnType<typeof validateTransition>
-
 interface DecodedHeader {
   readonly kind: SketchKind
   readonly scalarKind: ScalarKind
   readonly metadata1: number
   readonly metadata2: number
-  readonly transition: Transition
+  readonly provenance: EnvelopeProvenance
 }
 
-function decodeHeader(bytes: Uint8Array, payloadVersion: number): DecodedHeader {
+function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Scalar-sketch binary package header length is invalid')
   }
@@ -222,24 +220,24 @@ function decodeHeader(bytes: Uint8Array, payloadVersion: number): DecodedHeader 
   const hashVersion = readSemver(view, 14)
   const hashTag = view.getUint8(2)
   const scheduleKind = scheduleKindFromTag(view.getUint8(3))
-  const transition = validateTransition(
-    payloadVersion,
+  const provenance = requireEnvelopeProvenance({
+    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
     producerVersion,
-    {
+    hashIdentity: {
       kind: hashTag === 1 ? 'xxh64' : `unknown-${hashTag}`,
       version: hashVersion,
       seed: view.getBigUint64(24, true).toString(),
     },
-    { kind: scheduleKind, version: view.getUint8(4) },
-  )
-  assertFamilySchedule(kind, transition.seedSchedule)
+    seedSchedule: { kind: scheduleKind, version: view.getUint8(4) },
+  })
+  assertFamilySchedule(kind, provenance.seedSchedule)
 
   return {
     kind,
     scalarKind,
     metadata1: view.getUint32(32, true),
     metadata2: view.getUint32(36, true),
-    transition,
+    provenance,
   }
 }
 
@@ -248,7 +246,7 @@ function restoreBloom(
   blockCountValue: number,
   reservedMetadata: number,
   scalarKind: ScalarKind,
-  transition: Transition,
+  provenance: EnvelopeProvenance,
 ): ScalarSketch {
   if (reservedMetadata !== 0) {
     throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Bloom reserved family metadata must be zero')
@@ -262,7 +260,7 @@ function restoreBloom(
   const words = wordsView.slice()
   return restoreScalarSketchState({
     kind: 'split-block-bloom-filter',
-    identity: makeIdentity('split-block-bloom-filter', scalarKind, transition.hashIdentity, transition.seedSchedule, {
+    identity: makeIdentity('split-block-bloom-filter', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
       blockCount,
     }),
     words,
@@ -275,10 +273,10 @@ function restoreHyperLogLog(
   precisionValue: number,
   bitLayoutTag: number,
   scalarKind: ScalarKind,
-  transition: Transition,
+  provenance: EnvelopeProvenance,
 ): ScalarSketch {
   if (bitLayoutTag !== HYPERLOGLOG_BIT_LAYOUT_TAG) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog bit allocation is invalid for v2')
+    throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog bit allocation is invalid')
   }
   const { precision, registerCount } = validateHyperLogLogDimensions(precisionValue)
   assertStateLength(state, registerCount)
@@ -286,7 +284,7 @@ function restoreHyperLogLog(
   const registers = state.slice()
   return restoreScalarSketchState({
     kind: 'hyperloglog',
-    identity: makeIdentity('hyperloglog', scalarKind, transition.hashIdentity, transition.seedSchedule, {
+    identity: makeIdentity('hyperloglog', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
       precision,
       indexBits: 'high',
       rankBits: 'remaining',
@@ -300,7 +298,7 @@ function restoreCountMin(
   widthValue: number,
   packedMetadata: number,
   scalarKind: ScalarKind,
-  transition: Transition,
+  provenance: EnvelopeProvenance,
 ): ScalarSketch {
   if (packedMetadata >>> 16 !== 0) {
     throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Count-Min reserved family metadata must be zero')
@@ -315,7 +313,7 @@ function restoreCountMin(
   const counters = countersView.slice()
   return restoreScalarSketchState({
     kind: 'count-min-sketch',
-    identity: makeIdentity('count-min-sketch', scalarKind, transition.hashIdentity, transition.seedSchedule, {
+    identity: makeIdentity('count-min-sketch', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
       width: dimensions.width,
       depth: dimensions.depth,
       counterBits: 32,
@@ -330,7 +328,7 @@ function restoreMinHash(
   signatureSizeValue: number,
   observedValue: number,
   scalarKind: ScalarKind,
-  transition: Transition,
+  provenance: EnvelopeProvenance,
 ): ScalarSketch {
   if (observedValue !== 0 && observedValue !== 1) {
     throw new ScalarSketchParseError('INVALID_STATE', 'MinHash observed metadata must be zero or one')
@@ -343,7 +341,7 @@ function restoreMinHash(
   const signatureWords = signatureView.slice()
   return restoreScalarSketchState({
     kind: 'minhash',
-    identity: makeIdentity('minhash', scalarKind, transition.hashIdentity, transition.seedSchedule, { signatureSize }),
+    identity: makeIdentity('minhash', scalarKind, provenance.hashIdentity, provenance.seedSchedule, { signatureSize }),
     signatureWords,
     observed,
   })

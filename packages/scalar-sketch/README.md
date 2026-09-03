@@ -144,19 +144,19 @@ actually built. Construction rejects any configuration whose state would exceed 
 Every sketch carries `kind`, `scalarKind`, `seed`, and `stateByteLength` (bytes of mutable state, excluding object
 overhead). Beyond that:
 
-| Family      | Field                               | Meaning                                                       |
-| ----------- | ----------------------------------- | ------------------------------------------------------------- |
-| Bloom       | `blockCount`                        | Effective 256-bit block count, always a power of two          |
-| Bloom       | `updateCount`                       | Accepted update attempts as a `bigint`, repeats included      |
-| Bloom       | `estimatedFalsePositiveProbability` | Live model estimate at the current load                       |
-| HyperLogLog | `precision` / `registerCount`       | Effective precision, and `2 ** precision` one-byte registers  |
-| HyperLogLog | `estimator`                         | `'ertl-improved-raw'`                                         |
-| HyperLogLog | `relativeStandardError`             | `1.04 / sqrt(registerCount)`                                  |
-| Count-Min   | `width` / `depth`                   | Power-of-two columns, and rows from 1 through 32              |
-| Count-Min   | `epsilon` / `confidence`            | Realized model bounds `e / width` and `1 - exp(-depth)`       |
-| Count-Min   | `counterBits` / `totalWeight`       | Counter width, fixed at 32 in v1, and the accepted weight sum |
-| MinHash     | `signatureSize`                     | Number of ordered 64-bit coordinate minima                    |
-| MinHash     | `maximumStandardError`              | `1 / (2 * sqrt(signatureSize))`                               |
+| Family      | Field                               | Meaning                                                      |
+| ----------- | ----------------------------------- | ------------------------------------------------------------ |
+| Bloom       | `blockCount`                        | Effective 256-bit block count, always a power of two         |
+| Bloom       | `updateCount`                       | Accepted update attempts as a `bigint`, repeats included     |
+| Bloom       | `estimatedFalsePositiveProbability` | Live model estimate at the current load                      |
+| HyperLogLog | `precision` / `registerCount`       | Effective precision, and `2 ** precision` one-byte registers |
+| HyperLogLog | `estimator`                         | `'ertl-improved-raw'`                                        |
+| HyperLogLog | `relativeStandardError`             | `1.04 / sqrt(registerCount)`                                 |
+| Count-Min   | `width` / `depth`                   | Power-of-two columns, and rows from 1 through 32             |
+| Count-Min   | `epsilon` / `confidence`            | Realized model bounds `e / width` and `1 - exp(-depth)`      |
+| Count-Min   | `counterBits` / `totalWeight`       | Counter width, fixed at 32, and the accepted weight sum      |
+| MinHash     | `signatureSize`                     | Number of ordered 64-bit coordinate minima                   |
+| MinHash     | `maximumStandardError`              | `1 / (2 * sqrt(signatureSize))`                              |
 
 Count-Min and MinHash also expose `seedSchedule`, a `SeedScheduleIdentity` naming the derivation that produced their
 per-row or per-coordinate seeds. `SplitBlockBloomCompatibilityConfig`, `HyperLogLogCompatibilityConfig`,
@@ -241,22 +241,20 @@ Choose binary when the storage or transport accepts bytes and compact canonical 
 human, JSON-only system, or schema-free inspection step must read or edit the sketch identity and state. The JSON value
 is a parsed object, not JSON text, typed as `ScalarSketchJson`; it survives `structuredClone` and `JSON.stringify`.
 
-Binary starts with the package magic `KKSC` and payload version 2 inside the shared
+Binary starts with the package magic `KKSC` and payload version `SCALAR_SKETCH_WIRE_VERSION` inside the shared
 [`@knotkit/wire` envelope](../wire#binary-envelope). Its package header records family, scalar kind, hash and schedule
 identity, producer provenance, and dimensions; one state section holds the family state. `{ integrity: true }` adds the
-optional CRC-32 section. JSON output remains logical version 1 and uses canonical decimal strings for 64-bit values.
-Both decoders reject unknown versions, malformed data, invalid state, and state above the 64 MiB cap before allocating
-package-owned mutable state.
+optional CRC-32 section. JSON output carries the same value in `wireVersion` and uses canonical decimal strings for
+64-bit values. Both decoders reject unknown versions, malformed data, invalid state, and state above the 64 MiB cap
+before allocating package-owned mutable state.
 
 Compatibility includes the family and scalar discriminants, full hash identity and seed, the schedule identity where
 applicable, and effective family parameters. It does not rely on `instanceof`, so restored structures and compatible
 duplicate bundle copies remain interoperable.
 
-`SCALAR_SKETCH_WIRE_VERSION` is the current binary payload version, `2`. `SCALAR_SKETCH_PACKAGE_VERSION` is producer
-provenance, not an acceptance predicate: changing that SemVer alone does not invalidate an artifact. Acceptance is
-controlled by literal payload/hash/schedule rows in `SUPPORTED_VERSION_TRANSITIONS`. The released `KKSK` binary-v1
-artifacts remain immutable negative fixtures and are rejected by the new magic; logical JSON version 1 remains
-supported.
+`SCALAR_SKETCH_WIRE_VERSION` is the one format version both decoders accept. `SCALAR_SKETCH_PACKAGE_VERSION` is producer
+provenance, not an acceptance predicate: changing that SemVer alone does not invalidate an artifact. Hash identity is
+validated by `@knotkit/hash`, and the seed schedule must be the one the family uses.
 
 ## Errors
 
@@ -295,7 +293,7 @@ try {
 | `ScalarSketchInvalidInputError` | `COUNTER_OVERFLOW`             | A Count-Min counter that would exceed 2^32 − 1                             |
 | `ScalarSketchParseError`        | `INVALID_SHAPE`                | A value is neither the expected byte artifact nor JSON projection          |
 | `ScalarSketchParseError`        | `WRONG_FORMAT`                 | A binary artifact reaches the JSON decoder, or a projection reaches binary |
-| `ScalarSketchParseError`        | `INVALID_MAGIC`                | Binary bytes identify another package or the released binary-v1 format     |
+| `ScalarSketchParseError`        | `INVALID_MAGIC`                | Binary bytes identify another package                                      |
 | `ScalarSketchParseError`        | `UNSUPPORTED_ENVELOPE_VERSION` | The shared envelope version is unknown                                     |
 | `ScalarSketchParseError`        | `UNSUPPORTED_PAYLOAD_VERSION`  | The scalar-sketch binary payload version is unknown                        |
 | `ScalarSketchParseError`        | `INVALID_SECTION_GEOMETRY`     | Binary section counts, ranges, or lengths do not reconcile                 |
@@ -361,7 +359,7 @@ which makes `signatureSize` the dominant cost of a MinHash workload rather than 
 
 ### Runtime verification
 
-The released-v1 vectors are immutable and run through the same public entrypoints in Bun and Bun.WebView:
+The reviewed fixture vectors run through the same public entrypoints in Bun and Bun.WebView:
 
 ```bash
 mise exec -- bun --bun run --filter @knotkit/scalar-sketch test:runtime

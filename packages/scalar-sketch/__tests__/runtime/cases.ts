@@ -7,9 +7,7 @@ import {
   serializeScalarSketch,
 } from '@knotkit/scalar-sketch'
 import type { ScalarSketch, ScalarSketchJson, SketchKind } from '@knotkit/scalar-sketch'
-import compatibilityMatrix from '../fixtures/v1/compatibility-matrix.json'
-import releasedV1VectorsJson from '../fixtures/v1/sketch-vectors.json'
-import reviewedV2VectorsJson from '../fixtures/v2/sketch-vectors.json'
+import reviewedVectorsJson from '../fixtures/sketch-vectors.json'
 import { persistenceFactoryCases } from '../unit/helpers/factories'
 import expectedJson from './expected.json'
 
@@ -21,10 +19,8 @@ export interface RuntimeCase {
 }
 
 export interface RuntimeExpected {
-  readonly status: 'reviewed-envelope-v2'
-  readonly producerVersion: '0.1.0'
-  readonly payloadVersion: 2
-  readonly logicalJsonVersion: 1
+  readonly producerVersion: string
+  readonly wireVersion: number
   readonly floatingEstimateTolerance: number
   readonly candidates: readonly {
     readonly name: string
@@ -46,15 +42,13 @@ interface CandidateVector {
 }
 
 interface CandidateFixture {
-  readonly status: string
   readonly producerVersion: string
-  readonly payloadVersion?: number
+  readonly wireVersion: number
   readonly vectors: readonly CandidateVector[]
 }
 
 const MAX_UINT64 = 0xffff_ffff_ffff_ffffn
-const releasedV1Vectors = releasedV1VectorsJson as unknown as CandidateFixture
-const reviewedV2Vectors = reviewedV2VectorsJson as unknown as CandidateFixture
+const reviewedVectors = reviewedVectorsJson as unknown as CandidateFixture
 const expected = expectedJson as RuntimeExpected
 
 function toHex(bytes: Uint8Array): string {
@@ -145,8 +139,8 @@ function expectedBoundary(name: string): RuntimeExpected['boundaries'][number] {
 }
 
 function candidateVector(name: string): CandidateVector {
-  const value = reviewedV2Vectors.vectors.find((candidate) => candidate.name.startsWith(`${name}/`))
-  if (value === undefined) throw new Error(`Missing scalar-sketch v2 candidate ${name}`)
+  const value = reviewedVectors.vectors.find((candidate) => candidate.name.startsWith(`${name}/`))
+  if (value === undefined) throw new Error(`Missing scalar-sketch candidate ${name}`)
   return value
 }
 
@@ -287,35 +281,22 @@ function runDiagnosticCase(runtime: RuntimeName): void {
   fail(runtime, caseName, 'altered expected byte was silently accepted')
 }
 
-function runReviewedManifestCase(runtime: RuntimeName): void {
-  const caseName = 'manifest/reviewed-envelope-v2'
+function runManifestCase(runtime: RuntimeName): void {
+  const caseName = 'manifest/reviewed'
   const factoryNames = persistenceFactoryCases.map(({ name }) => name)
-  assertCondition(runtime, caseName, expected.status === 'reviewed-envelope-v2', 'runtime baseline is not reviewed v2')
   assertCondition(
     runtime,
     caseName,
-    reviewedV2Vectors.status === expected.status,
-    'candidate vectors are not reviewed v2',
+    expected.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION &&
+      reviewedVectors.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION,
+    'frozen producer version does not match the package version',
   )
   assertCondition(
     runtime,
     caseName,
-    releasedV1Vectors.status === compatibilityMatrix.status,
-    'released-v1 compatibility inputs are not frozen',
+    expected.wireVersion === SCALAR_SKETCH_WIRE_VERSION && reviewedVectors.wireVersion === SCALAR_SKETCH_WIRE_VERSION,
+    'frozen wire version does not match the package wire version',
   )
-  assertCondition(
-    runtime,
-    caseName,
-    expected.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION,
-    'runtime producer version does not match the package version',
-  )
-  assertCondition(
-    runtime,
-    caseName,
-    expected.payloadVersion === SCALAR_SKETCH_WIRE_VERSION,
-    'runtime payload version does not match the package payload version',
-  )
-  assertCondition(runtime, caseName, expected.logicalJsonVersion === 1, 'logical JSON version changed unexpectedly')
   assertJson(
     runtime,
     caseName,
@@ -330,41 +311,14 @@ function runReviewedManifestCase(runtime: RuntimeName): void {
     factoryNames,
     'frozen boundary inventory differs from the 16 public factories',
   )
-  assertCondition(runtime, caseName, reviewedV2Vectors.vectors.length === 16, 'v2 fixture must contain 16 vectors')
-  assertCondition(runtime, caseName, releasedV1Vectors.vectors.length === 16, 'v1 fixture must contain 16 vectors')
-}
-
-function runReleasedV1RejectionCase(runtime: RuntimeName, vector: CandidateVector): void {
-  const caseName = `released-v1-rejection/${vector.name}`
-  for (const bytes of [fromHex(vector.binaryHex), reconcileV2Length(fromHex(vector.binaryHex))]) {
-    try {
-      deserializeScalarSketch(bytes)
-    } catch (error) {
-      const failure = error as { readonly packageName?: unknown; readonly code?: unknown }
-      assertCondition(
-        runtime,
-        caseName,
-        failure.packageName === '@knotkit/scalar-sketch' && failure.code === 'INVALID_MAGIC',
-        `expected scalar-sketch INVALID_MAGIC, received ${String(failure.code)}`,
-      )
-      continue
-    }
-    fail(runtime, caseName, 'released-v1 binary was accepted')
-  }
-}
-
-function reconcileV2Length(bytes: Uint8Array): Uint8Array {
-  if (bytes.byteLength >= 16) new DataView(bytes.buffer).setUint32(12, bytes.byteLength - 16, true)
-  return bytes
+  assertCondition(runtime, caseName, reviewedVectors.vectors.length === 16, 'fixture must contain 16 vectors')
 }
 
 /** Capture candidate outputs for deliberate review when establishing a new wire baseline. */
 export function captureRuntimeExpected(): RuntimeExpected {
   return {
-    status: 'reviewed-envelope-v2',
-    producerVersion: '0.1.0',
-    payloadVersion: 2,
-    logicalJsonVersion: 1,
+    producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
     floatingEstimateTolerance: 1e-12,
     candidates: persistenceFactoryCases.map((factoryCase) => {
       const empty = factoryCase.create()
@@ -398,15 +352,9 @@ const boundaryCases: readonly RuntimeCase[] = persistenceFactoryCases.map((facto
   run: (runtime) => runBoundaryCase(runtime, factoryCase),
 }))
 
-const releasedV1RejectionCases: readonly RuntimeCase[] = releasedV1Vectors.vectors.map((vector) => ({
-  name: `released-v1-rejection/${vector.name}`,
-  run: (runtime) => runReleasedV1RejectionCase(runtime, vector),
-}))
-
 /** Pure runtime-neutral cases consumed unchanged by Bun and Bun.WebView. */
 export const runtimeCases: readonly RuntimeCase[] = [
-  { name: 'manifest/reviewed-envelope-v2', run: runReviewedManifestCase },
-  ...releasedV1RejectionCases,
+  { name: 'manifest/reviewed', run: runManifestCase },
   ...candidateCases,
   ...boundaryCases,
   { name: 'diagnostic/altered-expected-byte', run: runDiagnosticCase },

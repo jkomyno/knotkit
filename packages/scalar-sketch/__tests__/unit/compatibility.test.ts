@@ -4,9 +4,8 @@ import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from 'src'
 import {
   SINGLE_SEED_SCHEDULE,
   SPLITMIX64_SEED_SCHEDULE,
-  SUPPORTED_VERSION_TRANSITIONS,
   assertSketchesCompatible,
-  assertSupportedVersionTransition,
+  requireEnvelopeProvenance,
 } from 'src/internal/compatibility'
 import type { SketchCompatibilityIdentity } from 'src/internal/compatibility'
 import { bindScalarHash } from 'src/internal/hash'
@@ -110,55 +109,41 @@ describe('bound public hash operations', () => {
   })
 })
 
-describe('version transitions', () => {
+describe('envelope provenance', () => {
+  const base = {
+    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
+    producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+    hashIdentity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: '7' },
+    seedSchedule: SINGLE_SEED_SCHEDULE,
+  }
+
   it('keeps the exported package version synchronized with package.json', () => {
     expect(SCALAR_SKETCH_PACKAGE_VERSION).toBe(packageJson.version)
-    expect(SCALAR_SKETCH_WIRE_VERSION).toBe(2)
+    expect(SCALAR_SKETCH_WIRE_VERSION).toBe(1)
   })
 
-  it('accepts every literal reviewed transition row independently of producer SemVer', () => {
-    for (const row of SUPPORTED_VERSION_TRANSITIONS) {
-      expect(
-        assertSupportedVersionTransition({
-          wireVersion: row.wireVersion,
-          producerVersion: '9.8.7',
-          hashIdentity: { kind: row.hashKind, version: row.hashVersion, seed: '7' },
-          seedSchedule: row.seedSchedule,
-        }),
-      ).toEqual({
-        wireVersion: row.wireVersion,
+  it('accepts both seed schedules independently of producer SemVer', () => {
+    for (const seedSchedule of [SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE]) {
+      expect(requireEnvelopeProvenance({ ...base, producerVersion: '9.8.7', seedSchedule })).toEqual({
         producerVersion: '9.8.7',
         hashIdentity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 7n },
-        seedSchedule: row.seedSchedule,
+        seedSchedule,
       })
     }
   })
 
   it('rejects unknown wire, malformed producer, hash, and schedule versions through their owning errors', () => {
-    const base = {
-      wireVersion: 2,
-      producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
-      hashIdentity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: '0' },
-      seedSchedule: SINGLE_SEED_SCHEDULE,
-    }
-
-    expect(() => assertSupportedVersionTransition({ ...base, wireVersion: 3 })).toThrow(
+    expect(() => requireEnvelopeProvenance({ ...base, wireVersion: 2 })).toThrow(
       expect.objectContaining({ code: 'UNSUPPORTED_WIRE_VERSION' }),
     )
-    expect(() => assertSupportedVersionTransition({ ...base, producerVersion: 2 })).toThrow(
+    expect(() => requireEnvelopeProvenance({ ...base, producerVersion: 2 })).toThrow(
       expect.objectContaining({ code: 'UNSUPPORTED_PRODUCER_VERSION' }),
     )
     expect(() =>
-      assertSupportedVersionTransition({
-        ...base,
-        hashIdentity: { ...base.hashIdentity, version: '0.2.0' },
-      }),
+      requireEnvelopeProvenance({ ...base, hashIdentity: { ...base.hashIdentity, version: '0.2.0' } }),
     ).toThrow(HashParseError)
-    expect(() =>
-      assertSupportedVersionTransition({
-        ...base,
-        seedSchedule: { kind: 'single', version: 2 },
-      }),
-    ).toThrow(expect.objectContaining({ code: 'UNSUPPORTED_SCHEDULE' }))
+    expect(() => requireEnvelopeProvenance({ ...base, seedSchedule: { kind: 'single', version: 2 } })).toThrow(
+      expect.objectContaining({ code: 'UNSUPPORTED_SCHEDULE' }),
+    )
   })
 })

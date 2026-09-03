@@ -15,11 +15,7 @@ import type {
   Uint32SplitBlockBloomFilter,
   Uint64SplitBlockBloomFilter,
 } from '../split-block-bloom-filter'
-import {
-  SINGLE_SEED_SCHEDULE,
-  SPLITMIX64_SEED_SCHEDULE,
-  assertSupportedVersionTransition,
-} from '../internal/compatibility'
+import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
 import type { ScalarKind, SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
 import { COUNT_MIN_SEED_DOMAIN, createCountMinSketch } from '../internal/count-min-sketch'
 import type { CountMinSketchData } from '../internal/count-min-sketch'
@@ -258,28 +254,13 @@ export function makeIdentity<Kind extends PersistedScalarSketchState['identity']
   return { kind, scalarKind, hash: hashIdentity, seedSchedule, config } as SketchCompatibilityIdentity<Kind>
 }
 
-export function validateTransition(
-  wireVersion: unknown,
-  producerVersion: unknown,
-  hash: { readonly kind: unknown; readonly version: unknown; readonly seed: unknown },
-  seedSchedule: { readonly kind: unknown; readonly version: unknown },
-): { readonly hashIdentity: AnyHashIdentity; readonly seedSchedule: SeedScheduleIdentity } {
-  const transition = assertSupportedVersionTransition({
-    wireVersion,
-    producerVersion,
-    hashIdentity: hash,
-    seedSchedule,
-  })
-  return { hashIdentity: transition.hashIdentity, seedSchedule: transition.seedSchedule }
-}
-
 export function assertFamilySchedule(
   kind: PersistedScalarSketchState['identity']['kind'],
   schedule: SeedScheduleIdentity,
 ): void {
   const expected = kind === 'count-min-sketch' || kind === 'minhash' ? SPLITMIX64_SEED_SCHEDULE : SINGLE_SEED_SCHEDULE
   if (schedule.kind !== expected.kind || schedule.version !== expected.version) {
-    throw new ScalarSketchParseError('INVALID_STATE', `The ${kind} seed schedule does not match its v1 state layout`)
+    throw new ScalarSketchParseError('INVALID_STATE', `The ${kind} seed schedule does not match its family`)
   }
 }
 
@@ -459,7 +440,7 @@ export function validateCountMinDimensions(
   const width = requireUnsignedInteger(widthValue, UINT32_MAX, 'Count-Min width')
   const depth = requireUnsignedInteger(depthValue, UINT32_MAX, 'Count-Min depth')
   if (width < 4 || !isPowerOfTwo(width) || depth < 1 || depth > COUNT_MIN_MAX_DEPTH || counterBitsValue !== 32) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min dimensions or counter width are invalid for v1')
+    throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min dimensions or counter width are invalid')
   }
   checkedProductStateByteLength(width, depth, Uint32Array.BYTES_PER_ELEMENT, 'Count-Min state')
   return { width, depth, counterCount: width * depth }
@@ -475,7 +456,7 @@ export function validateMinHashDimensions(signatureSizeValue: unknown): {
     signatureSize > MINHASH_MAX_SIGNATURE_SIZE ||
     !isPowerOfTwo(signatureSize)
   ) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'MinHash signatureSize is invalid for v1')
+    throw new ScalarSketchParseError('INVALID_STATE', 'MinHash signatureSize is invalid')
   }
   checkedProductStateByteLength(
     signatureSize,
@@ -554,8 +535,6 @@ export function canonicalScheduleRecord(identity: SeedScheduleIdentity): SeedSch
   return { kind: identity.kind, version: identity.version }
 }
 
-/** Current logical JSON format version, independent from the binary payload version. */
-export const CURRENT_WIRE_VERSION = 1
 export const CURRENT_PRODUCER_VERSION: string = SCALAR_SKETCH_PACKAGE_VERSION
 export const MAX_UINT32: number = UINT32_MAX
 

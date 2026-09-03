@@ -1,6 +1,7 @@
 import { HashParseError, deserializeHashIdentity } from '@knotkit/hash'
 import type { AnyHashIdentity } from '@knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
+import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { UINT64_DECIMAL_MAX_LENGTH } from './validation'
 
 export const SKETCH_KINDS = ['split-block-bloom-filter', 'hyperloglog', 'count-min-sketch', 'minhash'] as const
@@ -111,69 +112,37 @@ function sameEffectiveConfiguration(left: object, right: object): boolean {
   return leftKeys.every((key) => Object.hasOwn(right, key) && Object.is(leftValues[key], rightValues[key]))
 }
 
-export interface SupportedVersionTransitionRow {
-  readonly wireVersion: 1 | 2
-  readonly hashKind: 'xxh64'
-  readonly hashVersion: '0.1.0'
-  readonly seedSchedule: SeedScheduleIdentity
-}
-
-/**
- * Reviewed payload, hash, and schedule combinations. Producer SemVer is
- * diagnostic provenance and deliberately does not participate in this table.
- */
-export const SUPPORTED_VERSION_TRANSITIONS: readonly SupportedVersionTransitionRow[] = Object.freeze([
-  Object.freeze({
-    wireVersion: 1,
-    hashKind: 'xxh64',
-    hashVersion: '0.1.0',
-    seedSchedule: SINGLE_SEED_SCHEDULE,
-  }),
-  Object.freeze({
-    wireVersion: 1,
-    hashKind: 'xxh64',
-    hashVersion: '0.1.0',
-    seedSchedule: SPLITMIX64_SEED_SCHEDULE,
-  }),
-  Object.freeze({
-    wireVersion: 2,
-    hashKind: 'xxh64',
-    hashVersion: '0.1.0',
-    seedSchedule: SINGLE_SEED_SCHEDULE,
-  }),
-  Object.freeze({
-    wireVersion: 2,
-    hashKind: 'xxh64',
-    hashVersion: '0.1.0',
-    seedSchedule: SPLITMIX64_SEED_SCHEDULE,
-  }),
-])
-
-export interface VersionTransitionInput {
+export interface EnvelopeProvenanceInput {
   readonly wireVersion: unknown
   readonly producerVersion: unknown
   readonly hashIdentity: unknown
   readonly seedSchedule: unknown
 }
 
-export interface SupportedVersionTransition {
-  readonly wireVersion: 1 | 2
+export interface EnvelopeProvenance {
   readonly producerVersion: string
   readonly hashIdentity: AnyHashIdentity
   readonly seedSchedule: SeedScheduleIdentity
 }
 
 /**
- * Validate the independent producer, wire, hash, and schedule versions of a persisted envelope.
+ * Validate the format version and identity fields of a persisted envelope.
  *
- * Hash identity validation deliberately remains owned by `@knotkit/hash`.
+ * Producer SemVer is diagnostic provenance, so any string is accepted. Hash
+ * identity validation deliberately remains owned by `@knotkit/hash`.
  *
  * @throws {ScalarSketchParseError} With `UNSUPPORTED_WIRE_VERSION`,
- * `UNSUPPORTED_PRODUCER_VERSION`, or `UNSUPPORTED_SCHEDULE` for malformed
- * provenance or a transition this package has not reviewed. `HashParseError`
+ * `UNSUPPORTED_PRODUCER_VERSION`, or `UNSUPPORTED_SCHEDULE` for a format
+ * version this package does not read or malformed provenance. `HashParseError`
  * from `@knotkit/hash` surfaces unchanged for an invalid hash identity.
  */
-export function assertSupportedVersionTransition(input: VersionTransitionInput): SupportedVersionTransition {
+export function requireEnvelopeProvenance(input: EnvelopeProvenanceInput): EnvelopeProvenance {
+  if (input.wireVersion !== SCALAR_SKETCH_WIRE_VERSION) {
+    throw new ScalarSketchParseError(
+      'UNSUPPORTED_WIRE_VERSION',
+      'Scalar-sketch envelope has an unsupported wire version',
+    )
+  }
   if (typeof input.producerVersion !== 'string') {
     throw new ScalarSketchParseError(
       'UNSUPPORTED_PRODUCER_VERSION',
@@ -182,32 +151,10 @@ export function assertSupportedVersionTransition(input: VersionTransitionInput):
   }
 
   rejectOversizedHashSeed(input.hashIdentity)
-  const hashIdentity = deserializeHashIdentity(input.hashIdentity)
-  const seedSchedule = parseSeedSchedule(input.seedSchedule)
-  const supported = SUPPORTED_VERSION_TRANSITIONS.some(
-    (row) =>
-      row.wireVersion === input.wireVersion &&
-      row.hashKind === hashIdentity.kind &&
-      row.hashVersion === hashIdentity.version &&
-      row.seedSchedule.kind === seedSchedule.kind &&
-      row.seedSchedule.version === seedSchedule.version,
-  )
-
-  if (!supported) {
-    if (!SUPPORTED_VERSION_TRANSITIONS.some((row) => row.wireVersion === input.wireVersion)) {
-      throw new ScalarSketchParseError(
-        'UNSUPPORTED_WIRE_VERSION',
-        'Scalar-sketch envelope has an unsupported wire version',
-      )
-    }
-    throw new ScalarSketchParseError('UNSUPPORTED_SCHEDULE', 'Scalar-sketch version combination is unsupported')
-  }
-
   return {
-    wireVersion: input.wireVersion as 1 | 2,
     producerVersion: input.producerVersion,
-    hashIdentity,
-    seedSchedule,
+    hashIdentity: deserializeHashIdentity(input.hashIdentity),
+    seedSchedule: parseSeedSchedule(input.seedSchedule),
   }
 }
 
