@@ -1,6 +1,7 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import { PrngInvalidInputError, uniformInt64, xoroshiro128StarStar } from 'src'
 import type { Xoroshiro128StarStarState } from 'src'
+import { test } from 'vitest'
 
 const UINT64_RANGE = 1n << 64n
 
@@ -22,17 +23,21 @@ function sequencesMatch(state: Xoroshiro128StarStarState, upperExclusive: bigint
 }
 
 describe('uniformInt64', () => {
-  test.prop([validState, boundArb])('returns integers inside the requested range', (state, upperExclusive) => {
-    const random = xoroshiro128StarStar(state)
+  test('returns integers inside the requested range', () => {
+    fc.assert(
+      fc.property(validState, boundArb, (state, upperExclusive) => {
+        const random = xoroshiro128StarStar(state)
 
-    return Array.from({ length: 64 }, () => uniformInt64(random.next, upperExclusive)).every(
-      (value) => value >= 0n && value < upperExclusive,
+        return Array.from({ length: 64 }, () => uniformInt64(random.next, upperExclusive)).every(
+          (value) => value >= 0n && value < upperExclusive,
+        )
+      }),
     )
   })
 
-  test.prop([validState, boundArb])('replays the same sequence for a seeded source', (state, upperExclusive) =>
-    sequencesMatch(state, upperExclusive, 32),
-  )
+  test('replays the same sequence for a seeded source', () => {
+    fc.assert(fc.property(validState, boundArb, (state, upperExclusive) => sequencesMatch(state, upperExclusive, 32)))
+  })
 
   it('accepts a xoroshiro128** generator as its source', () => {
     const random = xoroshiro128StarStar([1n, 2n])

@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { shuffled } from '@knotkit/sampling'
@@ -111,10 +112,9 @@ describe('orderCrossover', () => {
     ])
   })
 
-  test.prop([crossoverCaseArb])(
-    'preserves unique domains, parent immutability, and deterministic output',
-    crossoverInvariant,
-  )
+  test('preserves unique domains, parent immutability, and deterministic output', () => {
+    fc.assert(fc.property(crossoverCaseArb, crossoverInvariant))
+  })
 
   it.each([
     { first: [0, 1], second: [0], cut: [0, 0], code: 'UNEQUAL_PARENT_DOMAIN' },
@@ -173,7 +173,9 @@ describe('permutation mutations', () => {
     expect(outputs.every((output) => output !== values)).toBe(true)
   })
 
-  test.prop([mutationCaseArb])('preserves the input multiset without mutation', mutationInvariant)
+  test('preserves the input multiset without mutation', () => {
+    fc.assert(fc.property(mutationCaseArb, mutationInvariant))
+  })
 
   it.each([
     { mutate: swapMutation, first: -1, second: 0 },

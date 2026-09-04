@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { bench } from 'vitest'
+import { test } from 'vitest'
 import {
   type ScalarSketch,
   SKETCH_KINDS,
@@ -73,25 +73,21 @@ for (const kind of SKETCH_KINDS) {
     const jsonInputs = inputs.map((input) => JSON.stringify(serializeScalarSketchJson(input)))
     let inputIndex = 0
 
-    bench(
-      `serialize JSON (kind = ${kind}, N = ${size})`,
-      () => {
+    test(`serialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializeScalarSketchJson(inputs[inputIndex]))
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         benchmarkSink[0] = json.length
-      },
-      options,
-    )
+      }).run(options)
+    })
 
-    bench(
-      `deserialize JSON (kind = ${kind}, N = ${size})`,
-      () => {
+    test(`deserialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeScalarSketchJson(parsed)
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         benchmarkSink[0] = restored.stateByteLength
-      },
-      deserializeOptions,
-    )
+      }).run(deserializeOptions)
+    })
   }
 }

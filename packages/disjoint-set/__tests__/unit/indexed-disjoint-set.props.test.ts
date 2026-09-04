@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { type IndexedDisjointSet, deserializeDisjointSetJson, indexedDisjointSet, serializeDisjointSetJson } from 'src'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
@@ -62,71 +63,84 @@ const commandsArb = fc.commands<Model, Real>(
 )
 
 describe('indexedDisjointSet properties', () => {
-  test.prop([sizeArb, requestsArb])('agrees with the reference model', (size, requests) => {
-    const elements = Array.from({ length: size }, (_, index) => index)
-    const set = indexedDisjointSet(size)
-    const model = referenceDisjointSet(elements)
+  test('agrees with the reference model', () => {
+    fc.assert(
+      fc.property(sizeArb, requestsArb, (size, requests) => {
+        const elements = Array.from({ length: size }, (_, index) => index)
+        const set = indexedDisjointSet(size)
+        const model = referenceDisjointSet(elements)
 
-    const mergesAgree = requests.every(([left, right]) => {
-      const x = left % size
-      const y = right % size
-      return set.unite(x, y) === model.unite(x, y)
-    })
+        const mergesAgree = requests.every(([left, right]) => {
+          const x = left % size
+          const y = right % size
+          return set.unite(x, y) === model.unite(x, y)
+        })
 
-    return (
-      mergesAgree &&
-      set.size === model.size &&
-      set.setCount === model.setCount &&
-      elements.every((x) => elements.every((y) => set.areConnected(x, y) === model.areConnected(x, y))) &&
-      samePartition(set.sets().values(), model.partition())
+        return (
+          mergesAgree &&
+          set.size === model.size &&
+          set.setCount === model.setCount &&
+          elements.every((x) => elements.every((y) => set.areConnected(x, y) === model.areConnected(x, y))) &&
+          samePartition(set.sets().values(), model.partition())
+        )
+      }),
     )
   })
 
-  test.prop([sizeArb, requestsArb])('round-trips through JSON', (size, requests) => {
-    const set = indexedDisjointSet(size)
+  test('round-trips through JSON', () => {
+    fc.assert(
+      fc.property(sizeArb, requestsArb, (size, requests) => {
+        const set = indexedDisjointSet(size)
 
-    for (const [left, right] of requests) {
-      set.unite(left % size, right % size)
-    }
-
-    const decoded: unknown = JSON.parse(JSON.stringify(serializeDisjointSetJson(set)))
-    const restored = deserializeDisjointSetJson(decoded, {
-      isElement: (value): value is number => typeof value === 'number',
-    })
-
-    return (
-      restored.kind === 'indexed' &&
-      restored.size === set.size &&
-      restored.setCount === set.setCount &&
-      samePartition(restored.sets().values(), set.sets().values())
-    )
-  })
-
-  test.prop([fc.integer({ min: 0, max: 64 }), fc.integer({ min: 0, max: 64 })])(
-    'appends a dense suffix without changing existing connectivity',
-    (initialSize, appendCount) => {
-      const set = indexedDisjointSet(initialSize)
-
-      if (initialSize > 1) {
-        set.unite(0, initialSize - 1)
-      }
-
-      for (let index = initialSize; index < initialSize + appendCount; index += 1) {
-        if (set.append() !== index) {
-          return false
+        for (const [left, right] of requests) {
+          set.unite(left % size, right % size)
         }
-      }
 
-      return (
-        set.size === initialSize + appendCount &&
-        set.setCount === initialSize + appendCount - (initialSize > 1 ? 1 : 0) &&
-        [...set.elements()].every((element, index) => element === index) &&
-        (initialSize <= 1 || set.areConnected(0, initialSize - 1))
-      )
-    },
-  )
+        const decoded: unknown = JSON.parse(JSON.stringify(serializeDisjointSetJson(set)))
+        const restored = deserializeDisjointSetJson(decoded, {
+          isElement: (value): value is number => typeof value === 'number',
+        })
 
-  test.prop([commandsArb])('follows the reference model across generated operation sequences', (commands) => {
-    fc.modelRun(() => ({ model: referenceDisjointSet<number>(), real: indexedDisjointSet(0) }), commands)
+        return (
+          restored.kind === 'indexed' &&
+          restored.size === set.size &&
+          restored.setCount === set.setCount &&
+          samePartition(restored.sets().values(), set.sets().values())
+        )
+      }),
+    )
+  })
+
+  test('appends a dense suffix without changing existing connectivity', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 64 }), fc.integer({ min: 0, max: 64 }), (initialSize, appendCount) => {
+        const set = indexedDisjointSet(initialSize)
+
+        if (initialSize > 1) {
+          set.unite(0, initialSize - 1)
+        }
+
+        for (let index = initialSize; index < initialSize + appendCount; index += 1) {
+          if (set.append() !== index) {
+            return false
+          }
+        }
+
+        return (
+          set.size === initialSize + appendCount &&
+          set.setCount === initialSize + appendCount - (initialSize > 1 ? 1 : 0) &&
+          [...set.elements()].every((element, index) => element === index) &&
+          (initialSize <= 1 || set.areConnected(0, initialSize - 1))
+        )
+      }),
+    )
+  })
+
+  test('follows the reference model across generated operation sequences', () => {
+    fc.assert(
+      fc.property(commandsArb, (commands) => {
+        fc.modelRun(() => ({ model: referenceDisjointSet<number>(), real: indexedDisjointSet(0) }), commands)
+      }),
+    )
   })
 })

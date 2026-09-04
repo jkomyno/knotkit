@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { type RandomSource, splitmix32, uniformInt } from '@knotkit/prng'
 import { type ReservoirSampler, reservoirSampler } from 'src'
 import { reservoirCore } from 'src/internal/reservoir-core'
@@ -204,59 +205,61 @@ describe('reservoirSampler properties', () => {
   const capacityArb = fc.integer({ min: 0, max: 5 })
   const valuesArb = fc.array(fc.integer(), { maxLength: 40 })
 
-  test.prop([fc.integer(), capacityArb, valuesArb])(
-    'replays identical snapshots for the same seed and values',
-    (seed, capacity, values) => {
-      const left = reservoirSampler<number>(splitmix32(seed), capacity)
-      const right = reservoirSampler<number>(splitmix32(seed), capacity)
+  test('replays identical snapshots for the same seed and values', () => {
+    fc.assert(
+      fc.property(fc.integer(), capacityArb, valuesArb, (seed, capacity, values) => {
+        const left = reservoirSampler<number>(splitmix32(seed), capacity)
+        const right = reservoirSampler<number>(splitmix32(seed), capacity)
 
-      return values.every((value) => {
-        left.add(value)
-        right.add(value)
+        return values.every((value) => {
+          left.add(value)
+          right.add(value)
 
-        const leftSnapshot = left.snapshot()
-        const rightSnapshot = right.snapshot()
+          const leftSnapshot = left.snapshot()
+          const rightSnapshot = right.snapshot()
 
-        return (
-          left.seenCount() === right.seenCount() &&
-          leftSnapshot.length === rightSnapshot.length &&
-          leftSnapshot.every((item, index) => item === rightSnapshot[index])
+          return (
+            left.seenCount() === right.seenCount() &&
+            leftSnapshot.length === rightSnapshot.length &&
+            leftSnapshot.every((item, index) => item === rightSnapshot[index])
+          )
+        })
+      }),
+    )
+  })
+
+  test('treats addAll as sequential add, including over a lazily yielding generator', () => {
+    fc.assert(
+      fc.property(fc.integer(), capacityArb, valuesArb, (seed, capacity, values) => {
+        const sequential = reservoirSampler<number>(splitmix32(seed), capacity)
+
+        for (const value of values) {
+          sequential.add(value)
+        }
+
+        const bulk = reservoirSampler<number>(splitmix32(seed), capacity)
+        bulk.addAll(values)
+
+        const lazy = reservoirSampler<number>(splitmix32(seed), capacity)
+        lazy.addAll(
+          (function* yieldEach(): Generator<number> {
+            for (const value of values) {
+              yield value
+            }
+          })(),
         )
-      })
-    },
-  )
 
-  test.prop([fc.integer(), capacityArb, valuesArb])(
-    'treats addAll as sequential add, including over a lazily yielding generator',
-    (seed, capacity, values) => {
-      const sequential = reservoirSampler<number>(splitmix32(seed), capacity)
+        const expected = sequential.snapshot()
 
-      for (const value of values) {
-        sequential.add(value)
-      }
-
-      const bulk = reservoirSampler<number>(splitmix32(seed), capacity)
-      bulk.addAll(values)
-
-      const lazy = reservoirSampler<number>(splitmix32(seed), capacity)
-      lazy.addAll(
-        (function* yieldEach(): Generator<number> {
-          for (const value of values) {
-            yield value
-          }
-        })(),
-      )
-
-      const expected = sequential.snapshot()
-
-      return [bulk, lazy].every(
-        (sampler) =>
-          sampler.seenCount() === sequential.seenCount() &&
-          sampler.snapshot().length === expected.length &&
-          sampler.snapshot().every((item, index) => item === expected[index]),
-      )
-    },
-  )
+        return [bulk, lazy].every(
+          (sampler) =>
+            sampler.seenCount() === sequential.seenCount() &&
+            sampler.snapshot().length === expected.length &&
+            sampler.snapshot().every((item, index) => item === expected[index]),
+        )
+      }),
+    )
+  })
 })
 
 // The model keeps the entire stream and recomputes Algorithm R from scratch on
@@ -361,18 +364,19 @@ describe('reservoirSampler model', () => {
 
   const drawsArb = fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { minLength: 128, maxLength: 256 })
 
-  test.prop([fc.integer({ min: 0, max: 4 }), drawsArb, commandsArb])(
-    'follows the full-history reference model across generated operation sequences',
-    (capacity, draws, commands) => {
-      fc.modelRun(
-        () => ({
-          model: { capacity, draws, history: [] },
-          real: reservoirSampler<number>(sourceFromDraws(draws), capacity),
-        }),
-        commands,
-      )
-    },
-  )
+  test('follows the full-history reference model across generated operation sequences', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 4 }), drawsArb, commandsArb, (capacity, draws, commands) => {
+        fc.modelRun(
+          () => ({
+            model: { capacity, draws, history: [] },
+            real: reservoirSampler<number>(sourceFromDraws(draws), capacity),
+          }),
+          commands,
+        )
+      }),
+    )
+  })
 })
 
 describe('reservoirSampler failures', () => {

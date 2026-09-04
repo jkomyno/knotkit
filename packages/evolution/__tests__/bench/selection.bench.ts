@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from 'src'
 import { BENCH_OPTIONS, benchmarkSink, LARGE_BENCH_OPTIONS, scores, SEED } from './bench-support'
 
@@ -15,40 +15,34 @@ for (const { size, options } of POPULATIONS) {
   describe(`selection of ${label} indices from ${label} scores`, () => {
     const random = splitmix32(SEED)
 
-    for (const tournamentSize of [2, 8]) {
-      bench(
-        `tournamentSelection (t = ${tournamentSize})`,
-        () => {
+    test('tournament and rank policies', async ({ bench }) => {
+      const tournaments = [2, 8].map((tournamentSize) =>
+        bench(`tournamentSelection (t = ${tournamentSize})`, () => {
           benchmarkSink[0] = tournamentSelection(random, population, size, tournamentSize, 'minimize').length
-        },
+        }),
+      )
+
+      await bench.compare(
+        ...tournaments,
+        bench('rankSelection', () => {
+          benchmarkSink[0] = rankSelection(random, population, size, 'minimize').length
+        }),
         options,
       )
-    }
-
-    bench(
-      'rankSelection',
-      () => {
-        benchmarkSink[0] = rankSelection(random, population, size, 'minimize').length
-      },
-      options,
-    )
+    })
   })
 
   describe(`rank weights over ${label} scores`, () => {
-    bench(
-      'exponentialRankWeights',
-      () => {
-        benchmarkSink[0] = exponentialRankWeights(population, 'minimize').length
-      },
-      options,
-    )
-
-    bench(
-      'exponentialRankLogWeights',
-      () => {
-        benchmarkSink[0] = exponentialRankLogWeights(population, 'minimize').length
-      },
-      options,
-    )
+    test('linear-space and log-space weights', async ({ bench }) => {
+      await bench.compare(
+        bench('exponentialRankWeights', () => {
+          benchmarkSink[0] = exponentialRankWeights(population, 'minimize').length
+        }),
+        bench('exponentialRankLogWeights', () => {
+          benchmarkSink[0] = exponentialRankLogWeights(population, 'minimize').length
+        }),
+        options,
+      )
+    })
   })
 }

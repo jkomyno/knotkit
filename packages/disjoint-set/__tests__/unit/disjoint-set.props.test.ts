@@ -1,4 +1,4 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import {
   type DisjointSet,
   type GrowableDisjointSet,
@@ -7,7 +7,7 @@ import {
   serializeDisjointSetJson,
   structOfArraysDisjointSet,
 } from 'src'
-import { expectTypeOf } from 'vitest'
+import { expectTypeOf, test } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
@@ -64,247 +64,296 @@ const isValidPartition = (set: DisjointSet<number>, elements: readonly number[])
 }
 
 describe.each(factories)('%s', (_name, create) => {
-  test.prop([smallElementsArb, requestsArb])('keeps areConnected an equivalence relation', (elements, requests) => {
-    const set = create(elements)
-    applyUnions(set, resolveUnions(elements, requests))
+  test('keeps areConnected an equivalence relation', () => {
+    fc.assert(
+      fc.property(smallElementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        applyUnions(set, resolveUnions(elements, requests))
 
-    const reflexive = elements.every((x) => set.areConnected(x, x))
+        const reflexive = elements.every((x) => set.areConnected(x, x))
 
-    const symmetric = elements.every((x) => elements.every((y) => set.areConnected(x, y) === set.areConnected(y, x)))
+        const symmetric = elements.every((x) =>
+          elements.every((y) => set.areConnected(x, y) === set.areConnected(y, x)),
+        )
 
-    const transitive = elements.every((x) =>
-      elements.every(
-        (y) => !set.areConnected(x, y) || elements.every((z) => !set.areConnected(y, z) || set.areConnected(x, z)),
-      ),
-    )
+        const transitive = elements.every((x) =>
+          elements.every(
+            (y) => !set.areConnected(x, y) || elements.every((z) => !set.areConnected(y, z) || set.areConnected(x, z)),
+          ),
+        )
 
-    return reflexive && symmetric && transitive
-  })
-
-  test.prop([elementsArb, requestsArb])('agrees with the reference model', (elements, requests) => {
-    const set = create(elements)
-    const model = referenceDisjointSet(elements)
-
-    const merges = resolveUnions(elements, requests).every(([x, y]) => set.unite(x, y) === model.unite(x, y))
-
-    return (
-      merges &&
-      set.size === model.size &&
-      set.setCount === model.setCount &&
-      elements.every((x) => elements.every((y) => set.areConnected(x, y) === model.areConnected(x, y))) &&
-      samePartition(set.sets().values(), model.partition())
+        return reflexive && symmetric && transitive
+      }),
     )
   })
 
-  test.prop([elementsArb, requestsArb])(
-    'agrees with the reference model when elements arrive late',
-    (elements, requests) => {
-      const set = create<number>()
-      const model = referenceDisjointSet<number>()
+  test('agrees with the reference model', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        const model = referenceDisjointSet(elements)
 
-      const grows = elements.every((element) => {
-        set.add(element)
-        model.add(element)
-
-        return set.size === model.size && set.setCount === model.setCount && set.has(element)
-      })
-
-      const merges = resolveUnions(elements, requests).every(([x, y]) => set.unite(x, y) === model.unite(x, y))
-
-      return grows && merges && set.setCount === model.setCount && samePartition(set.sets().values(), model.partition())
-    },
-  )
-
-  test.prop([elementsArb, requestsArb])('keeps sets a partition of the element set', (elements, requests) => {
-    const set = create(elements)
-    applyUnions(set, resolveUnions(elements, requests))
-
-    return isValidPartition(set, elements)
-  })
-
-  test.prop([elementsArb, requestsArb])('derives setCount from the merges that happened', (elements, requests) => {
-    const set = create(elements)
-    const merges = applyUnions(set, resolveUnions(elements, requests))
-
-    return set.setCount === set.size - merges && set.setCount >= 1 && set.setCount <= set.size
-  })
-
-  test.prop([elementsArb, requestsArb])(
-    'resolves every member of a set to one representative',
-    (elements, requests) => {
-      const set = create(elements)
-      applyUnions(set, resolveUnions(elements, requests))
-
-      return elements.every((element) => {
-        const representative = set.find(element)
+        const merges = resolveUnions(elements, requests).every(([x, y]) => set.unite(x, y) === model.unite(x, y))
 
         return (
-          set.has(representative) &&
-          // find is idempotent, and a representative represents itself.
-          set.find(element) === representative &&
-          set.find(representative) === representative &&
-          set.areConnected(element, representative)
+          merges &&
+          set.size === model.size &&
+          set.setCount === model.setCount &&
+          elements.every((x) => elements.every((y) => set.areConnected(x, y) === model.areConnected(x, y))) &&
+          samePartition(set.sets().values(), model.partition())
         )
-      })
-    },
-  )
-
-  test.prop([elementsArb, requestsArb])('iterates every element once, in insertion order', (elements, requests) => {
-    const set = create<number>()
-
-    for (const element of elements) {
-      set.add(element)
-    }
-
-    const beforeMerges = [...set.elements()]
-
-    applyUnions(set, resolveUnions(elements, requests))
-
-    const afterMerges = [...set.elements()]
-
-    return (
-      beforeMerges.length === set.size &&
-      afterMerges.length === set.size &&
-      beforeMerges.every((element, index) => element === elements[index]) &&
-      afterMerges.every((element, index) => element === elements[index])
+      }),
     )
   })
 
-  test.prop([elementsArb, requestsArb])('round-trips through serialization', (elements, requests) => {
-    const set = create(elements)
-    applyUnions(set, resolveUnions(elements, requests))
+  test('agrees with the reference model when elements arrive late', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create<number>()
+        const model = referenceDisjointSet<number>()
 
-    const restored = deserializeDisjointSetJson(serializeDisjointSetJson(set), create)
+        const grows = elements.every((element) => {
+          set.add(element)
+          model.add(element)
 
-    return (
-      restored.size === set.size &&
-      restored.setCount === set.setCount &&
-      [...restored.elements()].every((element, index) => element === elements[index]) &&
-      elements.every((x) => elements.every((y) => restored.areConnected(x, y) === set.areConnected(x, y))) &&
-      samePartition(restored.sets().values(), set.sets().values())
+          return set.size === model.size && set.setCount === model.setCount && set.has(element)
+        })
+
+        const merges = resolveUnions(elements, requests).every(([x, y]) => set.unite(x, y) === model.unite(x, y))
+
+        return (
+          grows && merges && set.setCount === model.setCount && samePartition(set.sets().values(), model.partition())
+        )
+      }),
     )
   })
 
-  test.prop([elementsArb, requestsArb])('re-serializes a restored structure identically', (elements, requests) => {
-    const set = create(elements)
-    applyUnions(set, resolveUnions(elements, requests))
+  test('keeps sets a partition of the element set', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        applyUnions(set, resolveUnions(elements, requests))
 
-    const serialized = serializeDisjointSetJson(set)
-    const restored = deserializeDisjointSetJson(serialized, create)
-
-    return JSON.stringify(serializeDisjointSetJson(restored)) === JSON.stringify(serialized)
+        return isValidPartition(set, elements)
+      }),
+    )
   })
 
-  test.prop([elementsArb, requestsArb])(
-    'captures a serialized value that later merges cannot change',
-    (elements, requests) => {
-      const set = create(elements)
-      applyUnions(set, resolveUnions(elements, requests))
+  test('derives setCount from the merges that happened', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        const merges = applyUnions(set, resolveUnions(elements, requests))
 
-      const serialized = serializeDisjointSetJson(set)
-      const captured = JSON.stringify(serialized)
+        return set.setCount === set.size - merges && set.setCount >= 1 && set.setCount <= set.size
+      }),
+    )
+  })
 
-      // Collapse the whole structure into one set, which changes every partition
-      // that was not already trivial.
-      for (const element of elements) {
-        set.unite(elements[0], element)
-      }
+  test('resolves every member of a set to one representative', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        applyUnions(set, resolveUnions(elements, requests))
 
-      return set.setCount === 1 && JSON.stringify(serialized) === captured
-    },
-  )
+        return elements.every((element) => {
+          const representative = set.find(element)
 
-  test.prop([elementsArb, requestsArb])('restores an equivalent structure through JSON', (elements, requests) => {
-    const set = create(elements)
-    applyUnions(set, resolveUnions(elements, requests))
+          return (
+            set.has(representative) &&
+            // find is idempotent, and a representative represents itself.
+            set.find(element) === representative &&
+            set.find(representative) === representative &&
+            set.areConnected(element, representative)
+          )
+        })
+      }),
+    )
+  })
 
-    const restored = deserializeDisjointSetJson(throughJson(serializeDisjointSetJson(set)), create)
+  test('iterates every element once, in insertion order', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create<number>()
 
-    return (
-      restored.size === set.size &&
-      restored.setCount === set.setCount &&
-      samePartition(restored.sets().values(), set.sets().values())
+        for (const element of elements) {
+          set.add(element)
+        }
+
+        const beforeMerges = [...set.elements()]
+
+        applyUnions(set, resolveUnions(elements, requests))
+
+        const afterMerges = [...set.elements()]
+
+        return (
+          beforeMerges.length === set.size &&
+          afterMerges.length === set.size &&
+          beforeMerges.every((element, index) => element === elements[index]) &&
+          afterMerges.every((element, index) => element === elements[index])
+        )
+      }),
+    )
+  })
+
+  test('round-trips through serialization', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        applyUnions(set, resolveUnions(elements, requests))
+
+        const restored = deserializeDisjointSetJson(serializeDisjointSetJson(set), create)
+
+        return (
+          restored.size === set.size &&
+          restored.setCount === set.setCount &&
+          [...restored.elements()].every((element, index) => element === elements[index]) &&
+          elements.every((x) => elements.every((y) => restored.areConnected(x, y) === set.areConnected(x, y))) &&
+          samePartition(restored.sets().values(), set.sets().values())
+        )
+      }),
+    )
+  })
+
+  test('re-serializes a restored structure identically', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        applyUnions(set, resolveUnions(elements, requests))
+
+        const serialized = serializeDisjointSetJson(set)
+        const restored = deserializeDisjointSetJson(serialized, create)
+
+        return JSON.stringify(serializeDisjointSetJson(restored)) === JSON.stringify(serialized)
+      }),
+    )
+  })
+
+  test('captures a serialized value that later merges cannot change', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        applyUnions(set, resolveUnions(elements, requests))
+
+        const serialized = serializeDisjointSetJson(set)
+        const captured = JSON.stringify(serialized)
+
+        // Collapse the whole structure into one set, which changes every partition
+        // that was not already trivial.
+        for (const element of elements) {
+          set.unite(elements[0], element)
+        }
+
+        return set.setCount === 1 && JSON.stringify(serialized) === captured
+      }),
+    )
+  })
+
+  test('restores an equivalent structure through JSON', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const set = create(elements)
+        applyUnions(set, resolveUnions(elements, requests))
+
+        const restored = deserializeDisjointSetJson(throughJson(serializeDisjointSetJson(set)), create)
+
+        return (
+          restored.size === set.size &&
+          restored.setCount === set.setCount &&
+          samePartition(restored.sets().values(), set.sets().values())
+        )
+      }),
     )
   })
 })
 
 describe('cross-implementation equivalence', () => {
-  test.prop([elementsArb, requestsArb])('produces the same partition and setCount', (elements, requests) => {
-    const objectSet = objectDisjointSet(elements)
-    const soaSet = structOfArraysDisjointSet(elements)
+  test('produces the same partition and setCount', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const objectSet = objectDisjointSet(elements)
+        const soaSet = structOfArraysDisjointSet(elements)
 
-    const merges = resolveUnions(elements, requests).every(
-      ([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y) && objectSet.setCount === soaSet.setCount,
-    )
+        const merges = resolveUnions(elements, requests).every(
+          ([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y) && objectSet.setCount === soaSet.setCount,
+        )
 
-    return (
-      merges &&
-      objectSet.size === soaSet.size &&
-      objectSet.setCount === soaSet.setCount &&
-      elements.every((x) => elements.every((y) => objectSet.areConnected(x, y) === soaSet.areConnected(x, y))) &&
-      samePartition(objectSet.sets().values(), soaSet.sets().values())
-    )
-  })
-
-  test.prop([elementsArb, requestsArb])('agrees when elements arrive after construction', (elements, requests) => {
-    const objectSet = objectDisjointSet<number>()
-    const soaSet = structOfArraysDisjointSet<number>()
-
-    for (const element of elements) {
-      objectSet.add(element)
-      soaSet.add(element)
-    }
-
-    const merges = resolveUnions(elements, requests).every(([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y))
-
-    return (
-      merges &&
-      objectSet.setCount === soaSet.setCount &&
-      samePartition(objectSet.sets().values(), soaSet.sets().values())
+        return (
+          merges &&
+          objectSet.size === soaSet.size &&
+          objectSet.setCount === soaSet.setCount &&
+          elements.every((x) => elements.every((y) => objectSet.areConnected(x, y) === soaSet.areConnected(x, y))) &&
+          samePartition(objectSet.sets().values(), soaSet.sets().values())
+        )
+      }),
     )
   })
 
-  test.prop([elementsArb, requestsArb])(
-    'serializes either implementation with identical partition data',
-    (elements, requests) => {
-      const objectSet = objectDisjointSet(elements)
-      const soaSet = structOfArraysDisjointSet(elements)
-      const unions = resolveUnions(elements, requests)
+  test('agrees when elements arrive after construction', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const objectSet = objectDisjointSet<number>()
+        const soaSet = structOfArraysDisjointSet<number>()
 
-      applyUnions(objectSet, unions)
-      applyUnions(soaSet, unions)
+        for (const element of elements) {
+          objectSet.add(element)
+          soaSet.add(element)
+        }
 
-      const objectSerialized = serializeDisjointSetJson(objectSet)
-      const soaSerialized = serializeDisjointSetJson(soaSet)
+        const merges = resolveUnions(elements, requests).every(([x, y]) => objectSet.unite(x, y) === soaSet.unite(x, y))
 
-      return (
-        objectSerialized.kind === 'object' &&
-        soaSerialized.kind === 'struct-of-arrays' &&
-        JSON.stringify(objectSerialized.elements) === JSON.stringify(soaSerialized.elements) &&
-        JSON.stringify(objectSerialized.labels) === JSON.stringify(soaSerialized.labels)
-      )
-    },
-  )
+        return (
+          merges &&
+          objectSet.setCount === soaSet.setCount &&
+          samePartition(objectSet.sets().values(), soaSet.sets().values())
+        )
+      }),
+    )
+  })
 
-  test.prop([elementsArb, requestsArb])(
-    'restores one serialized value into either implementation',
-    (elements, requests) => {
-      const source = objectDisjointSet(elements)
-      applyUnions(source, resolveUnions(elements, requests))
+  test('serializes either implementation with identical partition data', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const objectSet = objectDisjointSet(elements)
+        const soaSet = structOfArraysDisjointSet(elements)
+        const unions = resolveUnions(elements, requests)
 
-      const serialized = serializeDisjointSetJson(source)
-      const intoObject = deserializeDisjointSetJson(serialized, objectDisjointSet)
-      const intoSoA = deserializeDisjointSetJson(serialized, structOfArraysDisjointSet)
+        applyUnions(objectSet, unions)
+        applyUnions(soaSet, unions)
 
-      return (
-        intoObject.setCount === source.setCount &&
-        intoSoA.setCount === source.setCount &&
-        samePartition(intoObject.sets().values(), source.sets().values()) &&
-        samePartition(intoSoA.sets().values(), source.sets().values()) &&
-        samePartition(intoObject.sets().values(), intoSoA.sets().values())
-      )
-    },
-  )
+        const objectSerialized = serializeDisjointSetJson(objectSet)
+        const soaSerialized = serializeDisjointSetJson(soaSet)
+
+        return (
+          objectSerialized.kind === 'object' &&
+          soaSerialized.kind === 'struct-of-arrays' &&
+          JSON.stringify(objectSerialized.elements) === JSON.stringify(soaSerialized.elements) &&
+          JSON.stringify(objectSerialized.labels) === JSON.stringify(soaSerialized.labels)
+        )
+      }),
+    )
+  })
+
+  test('restores one serialized value into either implementation', () => {
+    fc.assert(
+      fc.property(elementsArb, requestsArb, (elements, requests) => {
+        const source = objectDisjointSet(elements)
+        applyUnions(source, resolveUnions(elements, requests))
+
+        const serialized = serializeDisjointSetJson(source)
+        const intoObject = deserializeDisjointSetJson(serialized, objectDisjointSet)
+        const intoSoA = deserializeDisjointSetJson(serialized, structOfArraysDisjointSet)
+
+        return (
+          intoObject.setCount === source.setCount &&
+          intoSoA.setCount === source.setCount &&
+          samePartition(intoObject.sets().values(), source.sets().values()) &&
+          samePartition(intoSoA.sets().values(), source.sets().values()) &&
+          samePartition(intoObject.sets().values(), intoSoA.sets().values())
+        )
+      }),
+    )
+  })
 })
 
 type Model = ReferenceDisjointSet<number>
@@ -458,8 +507,12 @@ const commandsArb = fc.commands<Model, Real>(
 )
 
 describe.each(factories)('%s command sequences', (_name, create) => {
-  test.prop([commandsArb])('follow the reference model', (commands) => {
-    fc.modelRun(() => ({ model: referenceDisjointSet<number>(), real: create<number>() }), commands)
+  test('follow the reference model', () => {
+    fc.assert(
+      fc.property(commandsArb, (commands) => {
+        fc.modelRun(() => ({ model: referenceDisjointSet<number>(), real: create<number>() }), commands)
+      }),
+    )
   })
 })
 

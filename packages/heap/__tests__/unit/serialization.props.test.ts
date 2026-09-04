@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import {
   deserializeHeapJson,
   deserializePriorityQueueJson,
@@ -43,65 +44,81 @@ function keysOf(entries: readonly (readonly [number, string])[]): readonly numbe
 }
 
 describe.each(factories)('%s serialization', (_name, make, effective) => {
-  test.prop([valuesArb])('serialize→JSON→restore→serialize is a fixed point', (values) => {
-    const payload = serializeHeapJson(make(values))
-    const restored = deserializeHeapJson(throughJson(payload), numberOrder)
+  test('serialize→JSON→restore→serialize is a fixed point', () => {
+    fc.assert(
+      fc.property(valuesArb, (values) => {
+        const payload = serializeHeapJson(make(values))
+        const restored = deserializeHeapJson(throughJson(payload), numberOrder)
 
-    return JSON.stringify(serializeHeapJson(restored)) === JSON.stringify(payload)
+        return JSON.stringify(serializeHeapJson(restored)) === JSON.stringify(payload)
+      }),
+    )
   })
 
-  test.prop([valuesArb])('a restored heap drains as the original drains, ties tolerated', (values) => {
-    const heap = make(values)
-    const payload = serializeHeapJson(heap)
-    const restored = deserializeHeapJson(throughJson(payload), numberOrder)
+  test('a restored heap drains as the original drains, ties tolerated', () => {
+    fc.assert(
+      fc.property(valuesArb, (values) => {
+        const heap = make(values)
+        const payload = serializeHeapJson(heap)
+        const restored = deserializeHeapJson(throughJson(payload), numberOrder)
 
-    const originalDrain: number[] = []
+        const originalDrain: number[] = []
 
-    while (heap.size > 0) {
-      originalDrain.push(heap.pop())
-    }
+        while (heap.size > 0) {
+          originalDrain.push(heap.pop())
+        }
 
-    const restoredDrain = drain(restored)
+        const restoredDrain = drain(restored)
 
-    return (
-      originalDrain.length === restoredDrain.length &&
-      sameNumberMultiset(originalDrain, restoredDrain) &&
-      isNondecreasing(restoredDrain, effective) &&
-      isNondecreasing(originalDrain, effective)
+        return (
+          originalDrain.length === restoredDrain.length &&
+          sameNumberMultiset(originalDrain, restoredDrain) &&
+          isNondecreasing(restoredDrain, effective) &&
+          isNondecreasing(originalDrain, effective)
+        )
+      }),
     )
   })
 })
 
 describe.each(pqFactories)('%s serialization', (_name, make, effective) => {
-  test.prop([entriesArb])('serialize→JSON→restore→serialize is a fixed point', (entries) => {
-    const payload = serializePriorityQueueJson(make(entries))
-    const restored = deserializePriorityQueueJson<number, string>(throughJson(payload), numberOrder)
+  test('serialize→JSON→restore→serialize is a fixed point', () => {
+    fc.assert(
+      fc.property(entriesArb, (entries) => {
+        const payload = serializePriorityQueueJson(make(entries))
+        const restored = deserializePriorityQueueJson<number, string>(throughJson(payload), numberOrder)
 
-    return JSON.stringify(serializePriorityQueueJson(restored)) === JSON.stringify(payload)
+        return JSON.stringify(serializePriorityQueueJson(restored)) === JSON.stringify(payload)
+      }),
+    )
   })
 
-  test.prop([entriesArb])('a restored queue drains as the original drains, ties tolerated', (entries) => {
-    const queue = make(entries)
-    const payload = serializePriorityQueueJson(queue)
-    const restored = deserializePriorityQueueJson<number, string>(throughJson(payload), numberOrder)
+  test('a restored queue drains as the original drains, ties tolerated', () => {
+    fc.assert(
+      fc.property(entriesArb, (entries) => {
+        const queue = make(entries)
+        const payload = serializePriorityQueueJson(queue)
+        const restored = deserializePriorityQueueJson<number, string>(throughJson(payload), numberOrder)
 
-    const originalDrain: (readonly [number, string])[] = []
+        const originalDrain: (readonly [number, string])[] = []
 
-    while (queue.size > 0) {
-      originalDrain.push(queue.popEntry())
-    }
+        while (queue.size > 0) {
+          originalDrain.push(queue.popEntry())
+        }
 
-    const restoredDrain: (readonly [number, string])[] = []
+        const restoredDrain: (readonly [number, string])[] = []
 
-    while (restored.size > 0) {
-      restoredDrain.push(restored.popEntry())
-    }
+        while (restored.size > 0) {
+          restoredDrain.push(restored.popEntry())
+        }
 
-    return (
-      originalDrain.length === restoredDrain.length &&
-      sameEntryMultiset(originalDrain, restoredDrain) &&
-      isNondecreasing(keysOf(originalDrain), effective) &&
-      isNondecreasing(keysOf(restoredDrain), effective)
+        return (
+          originalDrain.length === restoredDrain.length &&
+          sameEntryMultiset(originalDrain, restoredDrain) &&
+          isNondecreasing(keysOf(originalDrain), effective) &&
+          isNondecreasing(keysOf(restoredDrain), effective)
+        )
+      }),
     )
   })
 })

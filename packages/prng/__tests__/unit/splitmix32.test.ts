@@ -1,5 +1,6 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import { splitmix32 } from 'src'
+import { test } from 'vitest'
 import { type ReferenceSplitmix32, referenceSplitmix32 } from './helpers/model'
 
 const draw = (random: () => number, count = 32): number[] => Array.from({ length: count }, random)
@@ -57,38 +58,56 @@ describe('splitmix32', () => {
     ])
   })
 
-  test.prop([fc.integer()])('replays the same sequence for any seed', (seed) => {
-    return sequencesMatch(splitmix32(seed), splitmix32(seed))
+  test('replays the same sequence for any seed', () => {
+    fc.assert(
+      fc.property(fc.integer(), (seed) => {
+        return sequencesMatch(splitmix32(seed), splitmix32(seed))
+      }),
+    )
   })
 
-  test.prop([fc.integer()])('returns values in [0, 1) for any 32-bit seed', (seed) => {
-    return draw(splitmix32(seed), 64).every((value) => value >= 0 && value < 1)
+  test('returns values in [0, 1) for any 32-bit seed', () => {
+    fc.assert(
+      fc.property(fc.integer(), (seed) => {
+        return draw(splitmix32(seed), 64).every((value) => value >= 0 && value < 1)
+      }),
+    )
   })
 
-  test.prop([fc.double()])('coerces any number to a signed 32-bit seed', (seed) => {
-    return sequencesMatch(splitmix32(seed), splitmix32(seed | 0))
+  test('coerces any number to a signed 32-bit seed', () => {
+    fc.assert(
+      fc.property(fc.double(), (seed) => {
+        return sequencesMatch(splitmix32(seed), splitmix32(seed | 0))
+      }),
+    )
   })
 
-  test.prop([fc.integer(), fc.integer({ min: -1_000_000, max: 1_000_000 })])(
-    'treats seeds as equivalent modulo 2^32',
-    (seed, multiple) => {
-      const equivalentSeed = seed + multiple * 0x1_0000_0000
+  test('treats seeds as equivalent modulo 2^32', () => {
+    fc.assert(
+      fc.property(fc.integer(), fc.integer({ min: -1_000_000, max: 1_000_000 }), (seed, multiple) => {
+        const equivalentSeed = seed + multiple * 0x1_0000_0000
 
-      return sequencesMatch(splitmix32(equivalentSeed), splitmix32(seed))
-    },
-  )
-
-  test.prop([fc.integer()])('agrees with the reference model over a long run', (seed) => {
-    const real = splitmix32(seed)
-    const model = referenceSplitmix32(seed)
-
-    return Array.from({ length: 256 }, () => real() === model.next()).every(Boolean)
+        return sequencesMatch(splitmix32(equivalentSeed), splitmix32(seed))
+      }),
+    )
   })
 
-  test.prop([fc.double(), commandsArb])(
-    'follows the reference model across generated operation sequences',
-    (seed, commands) => {
-      fc.modelRun(() => ({ model: referenceSplitmix32(seed), real: splitmix32(seed) }), commands)
-    },
-  )
+  test('agrees with the reference model over a long run', () => {
+    fc.assert(
+      fc.property(fc.integer(), (seed) => {
+        const real = splitmix32(seed)
+        const model = referenceSplitmix32(seed)
+
+        return Array.from({ length: 256 }, () => real() === model.next()).every(Boolean)
+      }),
+    )
+  })
+
+  test('follows the reference model across generated operation sequences', () => {
+    fc.assert(
+      fc.property(fc.double(), commandsArb, (seed, commands) => {
+        fc.modelRun(() => ({ model: referenceSplitmix32(seed), real: splitmix32(seed) }), commands)
+      }),
+    )
+  })
 })

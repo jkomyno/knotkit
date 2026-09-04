@@ -1,4 +1,4 @@
-import { test } from '@fast-check/vitest'
+import { test } from 'vitest'
 import { stringCodec } from '@knotkit/wire'
 import fc from 'fast-check'
 import { deserializeSnapshotSet, serializeSnapshotSet, snapshotSet } from 'src'
@@ -14,31 +14,32 @@ const operationArbitrary: fc.Arbitrary<Operation> = fc.oneof(
   fc.record({ kind: fc.constant('create-snapshot' as const) }),
 )
 
-test.prop([fc.array(operationArbitrary, { maxLength: 100 })])(
-  'binary round trip preserves every minted snapshot and reaches a byte fixed point',
-  (operations) => {
-    const source = snapshotSet<string>()
-    const snapshotIds: number[] = []
-    for (const operation of operations) {
-      if (operation.kind === 'add') source.add(operation.value)
-      else if (operation.kind === 'delete') source.delete(operation.value)
-      else snapshotIds.push(source.createSnapshot())
-    }
-
-    const bytes = serializeSnapshotSet(source, stringCodec)
-    const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
-    const serializedAgain = serializeSnapshotSet(restored, stringCodec)
-    if (!equalBytes(bytes, serializedAgain)) return false
-
-    for (const id of snapshotIds) {
-      for (const value of ['a', 'b', 'c', 'd']) {
-        if (source.hasAt(id, value) !== restored.hasAt(id, value)) return false
+test('binary round trip preserves every minted snapshot and reaches a byte fixed point', () => {
+  fc.assert(
+    fc.property(fc.array(operationArbitrary, { maxLength: 100 }), (operations) => {
+      const source = snapshotSet<string>()
+      const snapshotIds: number[] = []
+      for (const operation of operations) {
+        if (operation.kind === 'add') source.add(operation.value)
+        else if (operation.kind === 'delete') source.delete(operation.value)
+        else snapshotIds.push(source.createSnapshot())
       }
-      if (JSON.stringify([...source.valuesAt(id)]) !== JSON.stringify([...restored.valuesAt(id)])) return false
-    }
-    return true
-  },
-)
+
+      const bytes = serializeSnapshotSet(source, stringCodec)
+      const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
+      const serializedAgain = serializeSnapshotSet(restored, stringCodec)
+      if (!equalBytes(bytes, serializedAgain)) return false
+
+      for (const id of snapshotIds) {
+        for (const value of ['a', 'b', 'c', 'd']) {
+          if (source.hasAt(id, value) !== restored.hasAt(id, value)) return false
+        }
+        if (JSON.stringify([...source.valuesAt(id)]) !== JSON.stringify([...restored.valuesAt(id)])) return false
+      }
+      return true
+    }),
+  )
+})
 
 function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
   return left.length === right.length && left.every((byte, index) => byte === right[index])

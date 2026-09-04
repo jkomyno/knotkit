@@ -1,6 +1,6 @@
 import { splitmix32 } from '@knotkit/prng'
 import { uint32Codec } from '@knotkit/wire'
-import { assert, bench } from 'vitest'
+import { assert, test } from 'vitest'
 import {
   SEGMENTED_TRIE_KINDS,
   SEGMENTED_TRIE_LAYOUTS,
@@ -72,53 +72,45 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
     assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
-    bench(
-      `serialize JSON (kind = ${kind}, N = ${size})`,
-      () => {
-        const json = JSON.stringify(serializeSegmentedTrieJson(inputs[inputIndex]))
-        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = json.length
-      },
-      options,
-    )
+    test(`serialize formats (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench.compare(
+        bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
+          const json = JSON.stringify(serializeSegmentedTrieJson(inputs[inputIndex]))
+          inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+          benchmarkSink[0] = json.length
+        }),
+        bench(`serialize binary (kind = ${kind}, N = ${size})`, () => {
+          const bytes = serializeSegmentedTrie(inputs[inputIndex], uint32Codec)
+          inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+          benchmarkSink[0] = bytes.byteLength
+        }),
+        options,
+      )
+    })
 
-    bench(
-      `deserialize JSON (kind = ${kind}, N = ${size})`,
-      () => {
-        const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
-        const restored = deserializeSegmentedTrieJson(parsed)
-        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = restored.size
-      },
-      deserializeOptions,
-    )
+    test(`deserialize formats (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench.compare(
+        bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
+          const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
+          const restored = deserializeSegmentedTrieJson(parsed)
+          inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+          benchmarkSink[0] = restored.size
+        }),
+        bench(`deserialize binary (kind = ${kind}, N = ${size})`, () => {
+          const restored = deserializeSegmentedTrie(binaryInputs[inputIndex], { codec: uint32Codec })
+          inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
+          benchmarkSink[0] = restored.size
+        }),
+        deserializeOptions,
+      )
+    })
 
-    bench(
-      `serialize binary (kind = ${kind}, N = ${size})`,
-      () => {
-        const bytes = serializeSegmentedTrie(inputs[inputIndex], uint32Codec)
-        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = bytes.byteLength
-      },
-      options,
-    )
-
-    bench(
-      `deserialize binary (kind = ${kind}, N = ${size})`,
-      () => {
-        const restored = deserializeSegmentedTrie(binaryInputs[inputIndex], { codec: uint32Codec })
-        inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = restored.size
-      },
-      deserializeOptions,
-    )
-
-    bench(
-      `size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`,
-      () => {
+    test(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, async ({
+      bench,
+    }) => {
+      await bench(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, () => {
         benchmarkSink[0] = maximumSizeRatio
-      },
-      SIZE_OPTIONS,
-    )
+      }).run(SIZE_OPTIONS)
+    })
   }
 }

@@ -1,6 +1,7 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import { PrngInvalidInputError, xoroshiro128StarStar } from 'src'
 import type { Xoroshiro128StarStar, Xoroshiro128StarStarState } from 'src'
+import { test } from 'vitest'
 import { type ReferenceXoroshiro128StarStar, referenceXoroshiro128StarStar } from './helpers/model'
 
 const UINT64_MAX = (1n << 64n) - 1n
@@ -132,50 +133,63 @@ describe('xoroshiro128StarStar', () => {
     },
   )
 
-  test.prop([validState])('replays the same sequence for any nonzero state', (state) => {
-    return sequencesMatch(state, state)
+  test('replays the same sequence for any nonzero state', () => {
+    fc.assert(
+      fc.property(validState, (state) => {
+        return sequencesMatch(state, state)
+      }),
+    )
   })
 
-  test.prop([validState])('returns unsigned 64-bit values', (state) => {
-    const random = xoroshiro128StarStar(state)
+  test('returns unsigned 64-bit values', () => {
+    fc.assert(
+      fc.property(validState, (state) => {
+        const random = xoroshiro128StarStar(state)
 
-    return Array.from({ length: 32 }, () => random.next()).every((value) => value >= 0n && value <= UINT64_MAX)
+        return Array.from({ length: 32 }, () => random.next()).every((value) => value >= 0n && value <= UINT64_MAX)
+      }),
+    )
   })
 
-  test.prop([validState, fc.bigInt(), fc.bigInt()])(
-    'reduces both state words modulo 2^64',
-    (state, firstMultiple, secondMultiple) => {
-      const equivalentState = [
-        state[0] + firstMultiple * UINT64_MODULUS,
-        state[1] + secondMultiple * UINT64_MODULUS,
-      ] as const
+  test('reduces both state words modulo 2^64', () => {
+    fc.assert(
+      fc.property(validState, fc.bigInt(), fc.bigInt(), (state, firstMultiple, secondMultiple) => {
+        const equivalentState = [
+          state[0] + firstMultiple * UINT64_MODULUS,
+          state[1] + secondMultiple * UINT64_MODULUS,
+        ] as const
 
-      return sequencesMatch(state, equivalentState)
-    },
-  )
+        return sequencesMatch(state, equivalentState)
+      }),
+    )
+  })
 
-  test.prop([validState])('agrees with the reference model over a long run', (state) => {
-    const real = xoroshiro128StarStar(state)
-    const model = referenceXoroshiro128StarStar(state[0], state[1])
+  test('agrees with the reference model over a long run', () => {
+    fc.assert(
+      fc.property(validState, (state) => {
+        const real = xoroshiro128StarStar(state)
+        const model = referenceXoroshiro128StarStar(state[0], state[1])
 
-    return Array.from({ length: 256 }, () => real.next() === model.next()).every(Boolean)
+        return Array.from({ length: 256 }, () => real.next() === model.next()).every(Boolean)
+      }),
+    )
   })
 
   // The BigInt reference model over growing command sequences is the slowest
   // property in the tree: under a fully parallel workspace run on a two-core CI
   // runner it has taken over 11s, past the 5s default. Keep the coverage and
   // budget the time it actually needs.
-  test.prop([validState, commandsArb])(
-    'follows the reference model across generated operation sequences',
-    (state, commands) => {
-      fc.modelRun(
-        () => ({
-          model: referenceXoroshiro128StarStar(state[0], state[1]),
-          real: xoroshiro128StarStar(state),
-        }),
-        commands,
-      )
-    },
-    30_000,
-  )
+  test('follows the reference model across generated operation sequences', () => {
+    fc.assert(
+      fc.property(validState, commandsArb, (state, commands) => {
+        fc.modelRun(
+          () => ({
+            model: referenceXoroshiro128StarStar(state[0], state[1]),
+            real: xoroshiro128StarStar(state),
+          }),
+          commands,
+        )
+      }),
+    )
+  }, 30_000)
 })

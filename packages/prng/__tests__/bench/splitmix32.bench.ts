@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { splitmix32 } from 'src'
 
 const SEED = 42
@@ -36,31 +36,22 @@ function drawBatch(random: () => number, count: number): number {
 }
 
 describe('splitmix32', () => {
-  describe(`create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`, () => {
-    bench(
-      'splitmix32',
-      () => {
-        benchmarkSink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
-      },
-      benchOptions,
-    )
+  test(`create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`, async ({ bench }) => {
+    await bench('splitmix32', () => {
+      benchmarkSink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
+    }).run(benchOptions)
   })
 
-  describe(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from an existing source`, () => {
+  test(`draw ${DRAW_BATCH_SIZE.toLocaleString()} values from an existing source`, async ({ bench }) => {
     const random = splitmix32(SEED)
 
-    bench(
-      'splitmix32',
-      () => {
+    await bench.compare(
+      bench('splitmix32', () => {
         benchmarkSink[0] = drawBatch(random, DRAW_BATCH_SIZE)
-      },
-      benchOptions,
-    )
-    bench(
-      'Math.random (unseeded)',
-      () => {
+      }),
+      bench('Math.random (unseeded)', () => {
         benchmarkSink[0] = drawBatch(Math.random, DRAW_BATCH_SIZE)
-      },
+      }),
       benchOptions,
     )
   })

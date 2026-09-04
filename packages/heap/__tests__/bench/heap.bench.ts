@@ -1,5 +1,5 @@
 import { Heap } from 'heap-js'
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 import { minBinaryHeap, minKHeap, numberOrder } from 'src'
 import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, benchmarkSink } from './bench-support'
 import { randomArray } from './random-array'
@@ -11,113 +11,77 @@ for (const N of [1_000, 10_000]) {
   const data = randomArray(N)
   const options = N === 1_000 ? BENCH_OPTIONS : LARGE_BENCH_OPTIONS
 
-  describe(`construction (N = ${N.toLocaleString()})`, () => {
-    bench(
-      'closure BinaryHeap (Floyd)',
-      () => {
+  test(`construction (N = ${N.toLocaleString()})`, async ({ bench }) => {
+    await bench.compare(
+      bench('closure BinaryHeap (Floyd)', () => {
         const heap = minBinaryHeap(numberOrder, data)
         benchmarkSink[0] = heap.size
-      },
-      options,
-    )
-
-    bench(
-      'closure KHeap(4) (Floyd)',
-      () => {
+      }),
+      bench('closure KHeap(4) (Floyd)', () => {
         const heap = minKHeap(4, numberOrder, data)
         benchmarkSink[0] = heap.size
-      },
-      options,
-    )
-
-    bench(
-      'heap-js reference (Floyd)',
-      () => {
+      }),
+      bench('heap-js reference (Floyd)', () => {
         const heap = new Heap(numberComparator)
         heap.init(data)
         benchmarkSink[0] = heap.length
-      },
-      options,
-    )
-
-    bench(
-      'copy-and-sort baseline',
-      () => {
+      }),
+      bench('copy-and-sort baseline', () => {
         const sorted = [...data].toSorted((a, b) => a - b)
         benchmarkSink[0] = sorted.length
-      },
+      }),
       options,
     )
   })
 
-  describe(`push N (N = ${N.toLocaleString()}, fresh heap per iteration)`, () => {
-    bench(
-      'closure BinaryHeap',
-      () => {
+  test(`push N (N = ${N.toLocaleString()}, fresh heap per iteration)`, async ({ bench }) => {
+    await bench.compare(
+      bench('closure BinaryHeap', () => {
         const heap = minBinaryHeap(numberOrder)
         for (let i = 0; i < N; i++) {
           heap.push(data[i])
         }
         benchmarkSink[0] = heap.size
-      },
-      options,
-    )
-
-    bench(
-      'closure KHeap(4)',
-      () => {
+      }),
+      bench('closure KHeap(4)', () => {
         const heap = minKHeap(4, numberOrder)
         for (let i = 0; i < N; i++) {
           heap.push(data[i])
         }
         benchmarkSink[0] = heap.size
-      },
-      options,
-    )
-
-    bench(
-      'heap-js reference',
-      () => {
+      }),
+      bench('heap-js reference', () => {
         const heap = new Heap(numberComparator)
         for (let i = 0; i < N; i++) {
           heap.push(data[i])
         }
         benchmarkSink[0] = heap.length
-      },
+      }),
       options,
     )
   })
 
-  describe(`construct-and-drain, combined (N = ${N.toLocaleString()}, fresh structures per iteration)`, () => {
-    bench(
-      'closure BinaryHeap',
-      () => {
+  test(`construct-and-drain, combined (N = ${N.toLocaleString()}, fresh structures per iteration)`, async ({
+    bench,
+  }) => {
+    await bench.compare(
+      bench('closure BinaryHeap', () => {
         const heap = minBinaryHeap(numberOrder, data)
         let checksum = 0
         while (heap.size > 0) {
           checksum += heap.pop()
         }
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
-
-    bench(
-      'closure KHeap(4)',
-      () => {
+      }),
+      bench('closure KHeap(4)', () => {
         const heap = minKHeap(4, numberOrder, data)
         let checksum = 0
         while (heap.size > 0) {
           checksum += heap.pop()
         }
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
-
-    bench(
-      'heap-js reference',
-      () => {
+      }),
+      bench('heap-js reference', () => {
         const heap = new Heap(numberComparator)
         heap.init(data)
         let checksum = 0
@@ -125,20 +89,15 @@ for (const N of [1_000, 10_000]) {
           checksum += heap.pop() as number
         }
         benchmarkSink[0] = checksum
-      },
-      options,
-    )
-
-    bench(
-      'copy-and-sort baseline (sort, then index-walk)',
-      () => {
+      }),
+      bench('copy-and-sort baseline (sort, then index-walk)', () => {
         const sorted = [...data].toSorted((a, b) => a - b)
         let checksum = 0
         for (let i = 0; i < sorted.length; i++) {
           checksum += sorted[i]
         }
         benchmarkSink[0] = checksum
-      },
+      }),
       options,
     )
   })
@@ -158,30 +117,26 @@ for (const N of [1_000, 10_000]) {
   const referenceHeap = new Heap(numberComparator)
   referenceHeap.init(data)
 
-  describe(`single-instance drain and refill (N = ${N.toLocaleString()}, one instance, stable call sites)`, () => {
-    bench(
-      'closure BinaryHeap',
-      () => {
+  test(`single-instance drain and refill (N = ${N.toLocaleString()}, one instance, stable call sites)`, async ({
+    bench,
+  }) => {
+    await bench.compare(
+      bench('closure BinaryHeap', () => {
         while (closureHeap.size > 0) {
           closureHeap.pop()
         }
         for (let i = 0; i < N; i++) {
           closureHeap.push(data[i])
         }
-      },
-      BENCH_OPTIONS,
-    )
-
-    bench(
-      'heap-js reference',
-      () => {
+      }),
+      bench('heap-js reference', () => {
         while (!referenceHeap.isEmpty()) {
           referenceHeap.pop()
         }
         for (let i = 0; i < N; i++) {
           referenceHeap.push(data[i])
         }
-      },
+      }),
       BENCH_OPTIONS,
     )
   })

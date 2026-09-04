@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { uint32MinHash } from 'src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
 
@@ -33,40 +33,26 @@ const benchOptions = {
 } as const
 
 describe(`uint32 MinHash (${VALUES_PER_SAMPLE.toLocaleString()} updates per sample)`, () => {
-  bench(
-    'update',
-    () => {
-      for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
-        updateSketch.update(values[(updateOffset + index) & 0xff])
-      }
-      updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
-      benchmarkSink[0] = updateOffset + updateSketch.signatureSize
-    },
-    benchOptions,
-  )
-
-  bench(
-    'similarity',
-    () => {
-      benchmarkSink[0] = similarityLeft.similarity(similarityRight)
-    },
-    benchOptions,
-  )
-
-  bench(
-    'merge',
-    () => {
-      mergeReceiver.merge(mergeSource)
-      benchmarkSink[0] = mergeReceiver.signatureSize
-    },
-    benchOptions,
-  )
-
-  bench(
-    'reduce 128 to 64 coordinates',
-    () => {
-      benchmarkSink[0] = similarityLeft.reduce(64).stateByteLength
-    },
-    benchOptions,
-  )
+  test('updates, similarities, merges, and reductions', async ({ bench }) => {
+    await bench.compare(
+      bench('update', () => {
+        for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
+          updateSketch.update(values[(updateOffset + index) & 0xff])
+        }
+        updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
+        benchmarkSink[0] = updateOffset + updateSketch.signatureSize
+      }),
+      bench('similarity', () => {
+        benchmarkSink[0] = similarityLeft.similarity(similarityRight)
+      }),
+      bench('merge', () => {
+        mergeReceiver.merge(mergeSource)
+        benchmarkSink[0] = mergeReceiver.signatureSize
+      }),
+      bench('reduce 128 to 64 coordinates', () => {
+        benchmarkSink[0] = similarityLeft.reduce(64).stateByteLength
+      }),
+      benchOptions,
+    )
+  })
 })

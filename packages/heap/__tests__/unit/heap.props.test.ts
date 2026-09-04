@@ -1,4 +1,4 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import {
   type BinaryHeap,
   type Heap,
@@ -12,7 +12,7 @@ import {
   numberOrder,
   stringOrder,
 } from 'src'
-import { expectTypeOf } from 'vitest'
+import { expectTypeOf, test } from 'vitest'
 import { captureError, drain, factories, isNondecreasing } from './helpers/harness'
 import { type ReferenceHeap, referenceHeap, sameMultiset } from './helpers/model'
 
@@ -38,21 +38,25 @@ describe.each(factories)('%s', (_name, make, effective) => {
    * duplicate-heavy domains.
    */
   const drainMatchesOracle = (inputArb: fc.Arbitrary<readonly number[]>): void => {
-    test.prop([inputArb])('drains as the sorted oracle, ties tolerated', (values) => {
-      const real = make(values)
-      const model = referenceHeap(effective)
+    test('drains as the sorted oracle, ties tolerated', () => {
+      fc.assert(
+        fc.property(inputArb, (values) => {
+          const real = make(values)
+          const model = referenceHeap(effective)
 
-      for (const value of values) {
-        model.push(value)
-      }
+          for (const value of values) {
+            model.push(value)
+          }
 
-      const drained = drain(real)
+          const drained = drain(real)
 
-      return (
-        drained.length === values.length &&
-        isNondecreasing(drained, effective) &&
-        sameMultiset(drained, values, effective) &&
-        real.size === 0
+          return (
+            drained.length === values.length &&
+            isNondecreasing(drained, effective) &&
+            sameMultiset(drained, values, effective) &&
+            real.size === 0
+          )
+        }),
       )
     })
   }
@@ -76,43 +80,47 @@ describe.each(factories)('%s', (_name, make, effective) => {
     { maxLength: 128 },
   )
 
-  test.prop([opArb])('agrees with the reference model under interleaved operations', (ops) => {
-    const real = make()
-    const model = referenceHeap(effective)
-    const popped: number[] = []
-    const expected: number[] = []
-    const pushed: number[] = []
+  test('agrees with the reference model under interleaved operations', () => {
+    fc.assert(
+      fc.property(opArb, (ops) => {
+        const real = make()
+        const model = referenceHeap(effective)
+        const popped: number[] = []
+        const expected: number[] = []
+        const pushed: number[] = []
 
-    for (const op of ops) {
-      if (op.op === 'push') {
-        real.push(op.value)
-        model.push(op.value)
-        pushed.push(op.value)
-      } else if (model.size > 0) {
-        // A pop on an empty structure is not silently skipped: the command
-        // property below asserts it throws EMPTY. Here it would invalidate
-        // the lockstep, so the generator's pop requests are only honored
-        // while the model holds elements.
-        popped.push(real.pop())
-        expected.push(model.pop())
-      }
+        for (const op of ops) {
+          if (op.op === 'push') {
+            real.push(op.value)
+            model.push(op.value)
+            pushed.push(op.value)
+          } else if (model.size > 0) {
+            // A pop on an empty structure is not silently skipped: the command
+            // property below asserts it throws EMPTY. Here it would invalidate
+            // the lockstep, so the generator's pop requests are only honored
+            // while the model holds elements.
+            popped.push(real.pop())
+            expected.push(model.pop())
+          }
 
-      if (real.size !== model.size) {
-        return false
-      }
-    }
+          if (real.size !== model.size) {
+            return false
+          }
+        }
 
-    const finalDrain = drain(real)
-    const expectedDrain = model.drain()
+        const finalDrain = drain(real)
+        const expectedDrain = model.drain()
 
-    return (
-      popped.every((value, index) => value === expected[index]) &&
-      popped.length === expected.length &&
-      isNondecreasing(finalDrain, effective) &&
-      sameMultiset([...popped, ...finalDrain], pushed, effective) &&
-      sameMultiset(finalDrain, expectedDrain, effective) &&
-      real.size === 0 &&
-      model.size === 0
+        return (
+          popped.every((value, index) => value === expected[index]) &&
+          popped.length === expected.length &&
+          isNondecreasing(finalDrain, effective) &&
+          sameMultiset([...popped, ...finalDrain], pushed, effective) &&
+          sameMultiset(finalDrain, expectedDrain, effective) &&
+          real.size === 0 &&
+          model.size === 0
+        )
+      }),
     )
   })
 })
@@ -224,8 +232,12 @@ const commandsArb = fc.commands<Model, Real>(
 )
 
 describe.each(factories)('%s command sequences', (_name, make, effective) => {
-  test.prop([commandsArb])('follow the reference model', (commands) => {
-    fc.modelRun(() => ({ model: referenceHeap(effective), real: make() }), commands)
+  test('follow the reference model', () => {
+    fc.assert(
+      fc.property(commandsArb, (commands) => {
+        fc.modelRun(() => ({ model: referenceHeap(effective), real: make() }), commands)
+      }),
+    )
   })
 })
 

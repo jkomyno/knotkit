@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { splitmix32 } from '@knotkit/prng'
 import {
   type LocalSearch,
@@ -307,73 +308,78 @@ describe('tspEvolution', () => {
     expect(calls).toBe(0)
   })
 
-  test.prop([
-    fc.integer(),
-    fc.array(fc.constantFrom<'step' | 'snapshot' | 'isComplete'>('step', 'snapshot', 'isComplete'), {
-      minLength: 1,
-      maxLength: 20,
-    }),
-  ])('holds its generation invariants across generated operation sequences', (seed, operations) => {
-    // Stagnation can never exceed the generation count, so matching both budgets makes
-    // completion a function of the generation count alone and keeps the invariant well posed.
-    const solver = tspEvolution(
-      baseInstance,
-      options(splitmix32(seed), { maxGenerations: 8, maxGenerationsWithoutImprovement: 8 }),
-    )
-    let expectedGeneration = 0
-    let bestSoFar = Number.POSITIVE_INFINITY
+  test('holds its generation invariants across generated operation sequences', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.array(fc.constantFrom<'step' | 'snapshot' | 'isComplete'>('step', 'snapshot', 'isComplete'), {
+          minLength: 1,
+          maxLength: 20,
+        }),
+        (seed, operations) => {
+          // Stagnation can never exceed the generation count, so matching both budgets makes
+          // completion a function of the generation count alone and keeps the invariant well posed.
+          const solver = tspEvolution(
+            baseInstance,
+            options(splitmix32(seed), { maxGenerations: 8, maxGenerationsWithoutImprovement: 8 }),
+          )
+          let expectedGeneration = 0
+          let bestSoFar = Number.POSITIVE_INFINITY
 
-    for (const operation of operations) {
-      if (operation === 'isComplete') {
-        if (solver.isComplete() !== expectedGeneration >= 8) {
-          return false
-        }
+          for (const operation of operations) {
+            if (operation === 'isComplete') {
+              if (solver.isComplete() !== expectedGeneration >= 8) {
+                return false
+              }
 
-        continue
-      }
+              continue
+            }
 
-      if (operation === 'snapshot') {
-        // Reading state never advances the solver.
-        if (solver.snapshot().generation !== expectedGeneration) {
-          return false
-        }
+            if (operation === 'snapshot') {
+              // Reading state never advances the solver.
+              if (solver.snapshot().generation !== expectedGeneration) {
+                return false
+              }
 
-        continue
-      }
+              continue
+            }
 
-      if (solver.isComplete()) {
-        // A completed solver must refuse to step rather than silently advance.
-        try {
-          solver.step()
-          return false
-        } catch (error) {
-          if (!(error instanceof TspInvalidInputError) || error.code !== 'EVOLUTION_COMPLETE') {
-            return false
+            if (solver.isComplete()) {
+              // A completed solver must refuse to step rather than silently advance.
+              try {
+                solver.step()
+                return false
+              } catch (error) {
+                if (!(error instanceof TspInvalidInputError) || error.code !== 'EVOLUTION_COMPLETE') {
+                  return false
+                }
+
+                continue
+              }
+            }
+
+            const generation = solver.step()
+            expectedGeneration += 1
+
+            if (generation.generation !== expectedGeneration || generation.bestCost > bestSoFar) {
+              return false
+            }
+
+            bestSoFar = generation.bestCost
+
+            if (
+              generation.bestCost > generation.generationBestCost ||
+              generation.bestCost !== tourCost(baseInstance, generation.bestTour) ||
+              !Object.isFrozen(generation)
+            ) {
+              return false
+            }
           }
 
-          continue
-        }
-      }
-
-      const generation = solver.step()
-      expectedGeneration += 1
-
-      if (generation.generation !== expectedGeneration || generation.bestCost > bestSoFar) {
-        return false
-      }
-
-      bestSoFar = generation.bestCost
-
-      if (
-        generation.bestCost > generation.generationBestCost ||
-        generation.bestCost !== tourCost(baseInstance, generation.bestTour) ||
-        !Object.isFrozen(generation)
-      ) {
-        return false
-      }
-    }
-
-    return true
+          return true
+        },
+      ),
+    )
   })
 
   it('completes a generation for a population past the former exponential-weight ceiling', () => {
@@ -434,52 +440,57 @@ describe('tspEvolution', () => {
     expect(solver.snapshot()).toBe(initial)
   })
 
-  test.prop([
-    fc.integer(),
-    fc.array(fc.record({ x: fc.integer({ min: -100, max: 100 }), y: fc.integer({ min: -100, max: 100 }) }), {
-      minLength: 3,
-      maxLength: 8,
-    }),
-  ])('preserves generation invariants and deterministic replay', (seed, points) => {
-    const instance = tspInstance('generated', points)
-    const observedPopulationSizes: number[] = []
-    const parents: ParentSelectionFactory = (tournamentSize) => {
-      const select = sequentialParents(tournamentSize)
-      return (random, costs, selectionSize) => {
-        observedPopulationSizes.push(costs.length)
-        return select(random, costs, selectionSize)
-      }
-    }
-    const makeSolver = () =>
-      tspEvolution(
-        instance,
-        options(splitmix32(seed), {
-          maxGenerations: 3,
-          maxGenerationsWithoutImprovement: 3,
-          localSearchInterval: 1,
-          localSearchAttempts: 1,
-          parentSelection: parents,
+  test('preserves generation invariants and deterministic replay', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.array(fc.record({ x: fc.integer({ min: -100, max: 100 }), y: fc.integer({ min: -100, max: 100 }) }), {
+          minLength: 3,
+          maxLength: 8,
         }),
-      )
-    const left = makeSolver()
-    const right = makeSolver()
-    let previousBest = left.snapshot().bestCost
+        (seed, points) => {
+          const instance = tspInstance('generated', points)
+          const observedPopulationSizes: number[] = []
+          const parents: ParentSelectionFactory = (tournamentSize) => {
+            const select = sequentialParents(tournamentSize)
+            return (random, costs, selectionSize) => {
+              observedPopulationSizes.push(costs.length)
+              return select(random, costs, selectionSize)
+            }
+          }
+          const makeSolver = () =>
+            tspEvolution(
+              instance,
+              options(splitmix32(seed), {
+                maxGenerations: 3,
+                maxGenerationsWithoutImprovement: 3,
+                localSearchInterval: 1,
+                localSearchAttempts: 1,
+                parentSelection: parents,
+              }),
+            )
+          const left = makeSolver()
+          const right = makeSolver()
+          let previousBest = left.snapshot().bestCost
 
-    while (!left.isComplete()) {
-      const generation = left.step()
-      expectGeneration(instance, generation)
+          while (!left.isComplete()) {
+            const generation = left.step()
+            expectGeneration(instance, generation)
 
-      if (generation.bestCost > previousBest) {
-        return false
-      }
+            if (generation.bestCost > previousBest) {
+              return false
+            }
 
-      previousBest = generation.bestCost
-    }
+            previousBest = generation.bestCost
+          }
 
-    const rightResult = right.run()
-    return (
-      JSON.stringify(left.snapshot()) === JSON.stringify(rightResult) &&
-      observedPopulationSizes.every((size) => size === 4)
+          const rightResult = right.run()
+          return (
+            JSON.stringify(left.snapshot()) === JSON.stringify(rightResult) &&
+            observedPopulationSizes.every((size) => size === 4)
+          )
+        },
+      ),
     )
   })
 })

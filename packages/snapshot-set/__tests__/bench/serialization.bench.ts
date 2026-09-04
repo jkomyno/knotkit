@@ -1,6 +1,6 @@
 import { splitmix32 } from '@knotkit/prng'
 import { uint32Codec } from '@knotkit/wire'
-import { assert, bench } from 'vitest'
+import { assert, test } from 'vitest'
 import {
   type SnapshotSet,
   SNAPSHOT_SET_KINDS,
@@ -104,53 +104,45 @@ for (const kind of SNAPSHOT_SET_KINDS) {
     assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
-    bench(
-      `serialize JSON (kind = ${kind}, N = ${size})`,
-      () => {
+    test(`serialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializeSnapshotSetJson(inputs[inputIndex]))
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         benchmarkSink[0] = json.length
-      },
-      options,
-    )
+      }).run(options)
+    })
 
-    bench(
-      `deserialize JSON (kind = ${kind}, N = ${size})`,
-      () => {
+    test(`deserialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeSnapshotSetJson(parsed)
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         benchmarkSink[0] = restored.size
-      },
-      deserializeOptions,
-    )
+      }).run(deserializeOptions)
+    })
 
-    bench(
-      `serialize binary (kind = ${kind}, N = ${size})`,
-      () => {
+    test(`serialize binary (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench(`serialize binary (kind = ${kind}, N = ${size})`, () => {
         const bytes = serializeSnapshotSet(binaryStructures[inputIndex], uint32Codec)
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         benchmarkSink[0] = bytes.byteLength
-      },
-      options,
-    )
+      }).run(options)
+    })
 
-    bench(
-      `deserialize binary (kind = ${kind}, N = ${size})`,
-      () => {
+    test(`deserialize binary (kind = ${kind}, N = ${size})`, async ({ bench }) => {
+      await bench(`deserialize binary (kind = ${kind}, N = ${size})`, () => {
         const restored = deserializeSnapshotSet(binaryInputs[inputIndex], { codec: uint32Codec })
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         benchmarkSink[0] = restored.size
-      },
-      deserializeOptions,
-    )
+      }).run(deserializeOptions)
+    })
 
-    bench(
-      `size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`,
-      () => {
+    test(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, async ({
+      bench,
+    }) => {
+      await bench(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, () => {
         benchmarkSink[0] = maximumSizeRatio
-      },
-      SIZE_OPTIONS,
-    )
+      }).run(SIZE_OPTIONS)
+    })
   }
 }

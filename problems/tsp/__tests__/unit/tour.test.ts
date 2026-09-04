@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { canonicalTour, tourCost, tspInstance } from 'src'
 
 const square = tspInstance('square', [
@@ -28,20 +29,25 @@ describe('tourCost', () => {
     )
   })
 
-  test.prop([
-    fc.uniqueArray(fc.tuple(fc.integer({ min: -100, max: 100 }), fc.integer({ min: -100, max: 100 })), {
-      minLength: 3,
-      maxLength: 9,
-      selector: ([x, y]) => `${x},${y}`,
-    }),
-  ])('is invariant under reversal', (coordinates) => {
-    const instance = tspInstance(
-      'generated',
-      coordinates.map(([x, y]) => ({ x, y })),
-    )
-    const tour = Array.from({ length: coordinates.length }, (_unused, index) => index)
+  test('is invariant under reversal', () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.tuple(fc.integer({ min: -100, max: 100 }), fc.integer({ min: -100, max: 100 })), {
+          minLength: 3,
+          maxLength: 9,
+          selector: ([x, y]) => `${x},${y}`,
+        }),
+        (coordinates) => {
+          const instance = tspInstance(
+            'generated',
+            coordinates.map(([x, y]) => ({ x, y })),
+          )
+          const tour = Array.from({ length: coordinates.length }, (_unused, index) => index)
 
-    return tourCost(instance, tour) === tourCost(instance, tour.toReversed())
+          return tourCost(instance, tour) === tourCost(instance, tour.toReversed())
+        },
+      ),
+    )
   })
 })
 

@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 import { evolution, inversionMutation, rankSelection, tournamentSelection } from 'src'
 import type { EvolutionContext } from 'src'
 import { BENCH_OPTIONS, benchmarkSink, displacement, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
@@ -76,27 +76,22 @@ for (const { size, options } of POPULATIONS) {
         ),
     })
 
-    bench(
-      'tournament policy (t = 3)',
-      () => {
-        benchmarkSink[0] = tournamentEngine.step().best.score
-      },
-      options,
-    )
-
-    bench(
-      'rank policy',
-      () => {
-        benchmarkSink[0] = rankEngine.step().best.score
-      },
-      options,
-    )
+    test('tournament and rank policies', async ({ bench }) => {
+      await bench.compare(
+        bench('tournament policy (t = 3)', () => {
+          benchmarkSink[0] = tournamentEngine.step().best.score
+        }),
+        bench('rank policy', () => {
+          benchmarkSink[0] = rankEngine.step().best.score
+        }),
+        options,
+      )
+    })
   })
 
   describe(`evolution.run(10) from a fresh engine (population ${label})`, () => {
-    bench(
-      'construct and run 10 generations, tournament policy (t = 3)',
-      () => {
+    test('tournament policy (t = 3)', async ({ bench }) => {
+      await bench('construct and run 10 generations, tournament policy (t = 3)', () => {
         const engine = evolution<Candidate>({
           initialPopulation: population,
           evaluate: displacement,
@@ -116,8 +111,7 @@ for (const { size, options } of POPULATIONS) {
         })
 
         benchmarkSink[0] = engine.run(10).best.score
-      },
-      options,
-    )
+      }).run(options)
+    })
   })
 }

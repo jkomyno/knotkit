@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { EvolutionInvalidInputError, evolution } from 'src'
 import type { EvolutionOptions, EvolutionSnapshot } from 'src'
 import { splitmix32, uniformInt } from '@knotkit/prng'
@@ -285,103 +286,109 @@ describe('evolution', () => {
     expect(() => engine.step()).toThrow(policyFailure)
   })
 
-  test.prop([
-    fc.integer(),
-    fc.array(fc.constantFrom<'step' | 'run' | 'snapshot'>('step', 'run', 'snapshot'), {
-      minLength: 1,
-      maxLength: 24,
-    }),
-    fc.array(fc.integer({ min: 0, max: 3 }), { minLength: 24, maxLength: 24 }),
-  ])('holds its snapshot invariants across generated operation sequences', (seed, operations, runLengths) => {
-    let draws = 0
-    const source = splitmix32(seed)
-    const engine = evolution({
-      initialPopulation: [5, 2, 9, 4],
-      evaluate: (value) => value,
-      objective: 'minimize',
-      random: () => {
-        draws += 1
-        return source()
-      },
-      nextPopulation: ({ snapshot, random }) =>
-        snapshot.population.map(({ value }) => value + uniformInt(random, 5) - 2),
-    })
+  test('holds its snapshot invariants across generated operation sequences', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.array(fc.constantFrom<'step' | 'run' | 'snapshot'>('step', 'run', 'snapshot'), {
+          minLength: 1,
+          maxLength: 24,
+        }),
+        fc.array(fc.integer({ min: 0, max: 3 }), { minLength: 24, maxLength: 24 }),
+        (seed, operations, runLengths) => {
+          let draws = 0
+          const source = splitmix32(seed)
+          const engine = evolution({
+            initialPopulation: [5, 2, 9, 4],
+            evaluate: (value) => value,
+            objective: 'minimize',
+            random: () => {
+              draws += 1
+              return source()
+            },
+            nextPopulation: ({ snapshot, random }) =>
+              snapshot.population.map(({ value }) => value + uniformInt(random, 5) - 2),
+          })
 
-    let expectedGeneration = 0
-    let bestSoFar = engine.snapshot().best.score
+          let expectedGeneration = 0
+          let bestSoFar = engine.snapshot().best.score
 
-    for (const [index, operation] of operations.entries()) {
-      const drawsBefore = draws
+          for (const [index, operation] of operations.entries()) {
+            const drawsBefore = draws
 
-      if (operation === 'snapshot') {
-        const snapshot = engine.snapshot()
+            if (operation === 'snapshot') {
+              const snapshot = engine.snapshot()
 
-        // Reading state must never advance the engine or consume randomness.
-        if (draws !== drawsBefore || snapshot.generation !== expectedGeneration) {
-          return false
-        }
+              // Reading state must never advance the engine or consume randomness.
+              if (draws !== drawsBefore || snapshot.generation !== expectedGeneration) {
+                return false
+              }
 
-        continue
-      }
+              continue
+            }
 
-      const generations = operation === 'step' ? 1 : (runLengths[index] ?? 0)
+            const generations = operation === 'step' ? 1 : (runLengths[index] ?? 0)
 
-      if (operation === 'step') {
-        engine.step()
-      } else {
-        engine.run(generations)
-      }
+            if (operation === 'step') {
+              engine.step()
+            } else {
+              engine.run(generations)
+            }
 
-      expectedGeneration += generations
-      const snapshot = engine.snapshot()
+            expectedGeneration += generations
+            const snapshot = engine.snapshot()
 
-      if (snapshot.generation !== expectedGeneration) {
-        return false
-      }
+            if (snapshot.generation !== expectedGeneration) {
+              return false
+            }
 
-      // A minimizing engine's best-so-far can only improve or hold.
-      if (snapshot.best.score > bestSoFar) {
-        return false
-      }
+            // A minimizing engine's best-so-far can only improve or hold.
+            if (snapshot.best.score > bestSoFar) {
+              return false
+            }
 
-      if (snapshot.best.score < bestSoFar) {
-        bestSoFar = snapshot.best.score
-      }
+            if (snapshot.best.score < bestSoFar) {
+              bestSoFar = snapshot.best.score
+            }
 
-      const scores = snapshot.population.map(({ score }) => score)
-      const worst = Math.max(...scores)
-      const mean = scores.reduce((total, score) => total + score, 0) / scores.length
+            const scores = snapshot.population.map(({ score }) => score)
+            const worst = Math.max(...scores)
+            const mean = scores.reduce((total, score) => total + score, 0) / scores.length
 
-      if (
-        snapshot.kind !== 'evolution-snapshot' ||
-        !Object.isFrozen(snapshot) ||
-        snapshot.generationBest.score !== Math.min(...scores) ||
-        snapshot.worstScore !== worst ||
-        Math.abs(snapshot.meanScore - mean) > 1e-9 ||
-        snapshot.best.score > snapshot.generationBest.score
-      ) {
-        return false
-      }
-    }
+            if (
+              snapshot.kind !== 'evolution-snapshot' ||
+              !Object.isFrozen(snapshot) ||
+              snapshot.generationBest.score !== Math.min(...scores) ||
+              snapshot.worstScore !== worst ||
+              Math.abs(snapshot.meanScore - mean) > 1e-9 ||
+              snapshot.best.score > snapshot.generationBest.score
+            ) {
+              return false
+            }
+          }
 
-    return true
+          return true
+        },
+      ),
+    )
   })
 
-  test.prop([fc.integer(), fc.integer({ min: 0, max: 12 })])(
-    'reaches the same state through run(n) and n separate steps',
-    (seed, generations) => {
-      const viaRun = replayableEvolution(seed)
-      const viaSteps = replayableEvolution(seed)
+  test('reaches the same state through run(n) and n separate steps', () => {
+    fc.assert(
+      fc.property(fc.integer(), fc.integer({ min: 0, max: 12 }), (seed, generations) => {
+        const viaRun = replayableEvolution(seed)
+        const viaSteps = replayableEvolution(seed)
 
-      viaRun.run(generations)
+        viaRun.run(generations)
 
-      for (let index = 0; index < generations; index += 1) {
-        viaSteps.step()
-      }
+        for (let index = 0; index < generations; index += 1) {
+          viaSteps.step()
+        }
 
-      return JSON.stringify(viaRun.snapshot()) === JSON.stringify(viaSteps.snapshot())
-    },
-  )
+        return JSON.stringify(viaRun.snapshot()) === JSON.stringify(viaSteps.snapshot())
+      }),
+    )
+  })
 
   it('exports its concrete invalid-input error', () => {
     expect(() =>

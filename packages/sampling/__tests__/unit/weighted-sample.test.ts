@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { weightedSample } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
@@ -27,28 +28,33 @@ describe('weightedSample', () => {
     expect(results.size).toBeGreaterThan(1)
   })
 
-  test.prop([
-    fc.integer(),
-    fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 64 }).chain((weights) => {
-      const positiveCount = weights.filter((weight) => weight > 0).length
+  test('returns canonical eligible indices without mutation and replays by seed', () => {
+    fc.assert(
+      fc.property(
+        fc.integer(),
+        fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 64 }).chain((weights) => {
+          const positiveCount = weights.filter((weight) => weight > 0).length
 
-      return fc.record({
-        weights: fc.constant(weights),
-        sampleSize: fc.integer({ min: 0, max: positiveCount }),
-      })
-    }),
-  ])('returns canonical eligible indices without mutation and replays by seed', (seed, { weights, sampleSize }) => {
-    const before = weights.slice()
-    const left = weightedSample(splitmix32(seed), weights, sampleSize)
-    const right = weightedSample(splitmix32(seed), weights, sampleSize)
+          return fc.record({
+            weights: fc.constant(weights),
+            sampleSize: fc.integer({ min: 0, max: positiveCount }),
+          })
+        }),
+        (seed, { weights, sampleSize }) => {
+          const before = weights.slice()
+          const left = weightedSample(splitmix32(seed), weights, sampleSize)
+          const right = weightedSample(splitmix32(seed), weights, sampleSize)
 
-    return (
-      left.length === sampleSize &&
-      new Set(left).size === sampleSize &&
-      left.every((index) => weights[index] !== undefined && (weights[index] ?? 0) > 0) &&
-      left.every((value, index) => index === 0 || (left[index - 1] ?? value) < value) &&
-      left.every((value, index) => value === right[index]) &&
-      weights.every((value, index) => value === before[index])
+          return (
+            left.length === sampleSize &&
+            new Set(left).size === sampleSize &&
+            left.every((index) => weights[index] !== undefined && (weights[index] ?? 0) > 0) &&
+            left.every((value, index) => index === 0 || (left[index - 1] ?? value) < value) &&
+            left.every((value, index) => value === right[index]) &&
+            weights.every((value, index) => value === before[index])
+          )
+        },
+      ),
     )
   })
 

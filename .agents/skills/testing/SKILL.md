@@ -25,7 +25,7 @@ Read the relevant reference before editing:
 
 Name tests so an agent can find them by grepping an export: the file mirrors the module (`<module>.test.ts`,
 `<module>.props.test.ts`), `describe` takes the exported name verbatim, `it` states the behavior in the third person,
-and a benchmark `describe` reads `name (axis = value, axis = value)`. A regression test names the defect it fixed.
+and a benchmark test reads `name (axis = value, axis = value)`. A regression test names the defect it fixed.
 
 Sweep a package's layouts by iterating its `*_LAYOUTS` table rather than listing factories, so a new layout is covered
 the moment it is added.

@@ -1,5 +1,6 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
 import { PrngInvalidInputError, splitmix32, uniformInt } from 'src'
+import { test } from 'vitest'
 
 function sequencesMatch(seed: number, upperExclusive: number, count: number): boolean {
   const left = splitmix32(seed)
@@ -15,21 +16,25 @@ function sequencesMatch(seed: number, upperExclusive: number, count: number): bo
 }
 
 describe('uniformInt', () => {
-  test.prop([fc.integer(), fc.integer({ min: 1, max: 0x1_0000_0000 })])(
-    'returns integers inside the requested range',
-    (seed, upperExclusive) => {
-      const random = splitmix32(seed)
+  test('returns integers inside the requested range', () => {
+    fc.assert(
+      fc.property(fc.integer(), fc.integer({ min: 1, max: 0x1_0000_0000 }), (seed, upperExclusive) => {
+        const random = splitmix32(seed)
 
-      return Array.from({ length: 64 }, () => uniformInt(random, upperExclusive)).every(
-        (value) => Number.isInteger(value) && value >= 0 && value < upperExclusive,
-      )
-    },
-  )
+        return Array.from({ length: 64 }, () => uniformInt(random, upperExclusive)).every(
+          (value) => Number.isInteger(value) && value >= 0 && value < upperExclusive,
+        )
+      }),
+    )
+  })
 
-  test.prop([fc.integer(), fc.integer({ min: 1, max: 0x1_0000_0000 })])(
-    'replays the same sequence for a seeded source',
-    (seed, upperExclusive) => sequencesMatch(seed, upperExclusive, 32),
-  )
+  test('replays the same sequence for a seeded source', () => {
+    fc.assert(
+      fc.property(fc.integer(), fc.integer({ min: 1, max: 0x1_0000_0000 }), (seed, upperExclusive) =>
+        sequencesMatch(seed, upperExclusive, 32),
+      ),
+    )
+  })
 
   it('rejects the incomplete high end before taking the remainder', () => {
     const values = [(0x1_0000_0000 - 1) / 0x1_0000_0000, 2 / 0x1_0000_0000]

@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 
 import { readIntegerRun, writeIntegerRun } from 'src'
 import type { IntegerWidth } from 'src'
@@ -13,14 +13,15 @@ for (const width of [1, 2, 4, 8] as const satisfies readonly IntegerWidth[]) {
   const values = Array.from({ length: COUNT }, (_unused, index) => (index * 2_654_435_761) % (maximum + 1))
   const encoded = writeIntegerRun(values, width)
 
-  describe(`integer run (width = ${width}, values = ${COUNT})`, () => {
-    bench('writeIntegerRun', () => {
-      sink ^= writeIntegerRun(values, width).byteLength
-    })
-
-    bench('readIntegerRun', () => {
-      sink ^= readIntegerRun(encoded, width, COUNT, failureFactories).length
-    })
+  test(`integer run (width = ${width}, values = ${COUNT})`, async ({ bench }) => {
+    await bench.compare(
+      bench('writeIntegerRun', () => {
+        sink ^= writeIntegerRun(values, width).byteLength
+      }),
+      bench('readIntegerRun', () => {
+        sink ^= readIntegerRun(encoded, width, COUNT, failureFactories).length
+      }),
+    )
   })
 }
 

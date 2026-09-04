@@ -1,4 +1,5 @@
-import { fc, test } from '@fast-check/vitest'
+import fc from 'fast-check'
+import { test } from 'vitest'
 import { inversionDelta, rotateLeftDelta, rotateRightDelta, swapDelta, uncheckedTourCost } from 'src/internal/tour-math'
 import {
   inversionTourMutation,
@@ -49,50 +50,54 @@ const caseArb = fc
   }))
 
 describe('local-search cost deltas', () => {
-  test.prop([caseArb], { numRuns: 2_000 })(
-    'each delta equals the full recomputed cost change',
-    ({ points, tour, first, second }) => {
-      const instance = tspInstance('delta', points)
-      const before = uncheckedTourCost(instance, tour)
+  test('each delta equals the full recomputed cost change', () => {
+    fc.assert(
+      fc.property(caseArb, ({ points, tour, first, second }) => {
+        const instance = tspInstance('delta', points)
+        const before = uncheckedTourCost(instance, tour)
 
-      return MOVES.every(([, apply, delta]) => {
-        const neighbor = apply(tour, first, second)
-        const recomputed = tourCost(instance, neighbor) - before
+        return MOVES.every(([, apply, delta]) => {
+          const neighbor = apply(tour, first, second)
+          const recomputed = tourCost(instance, neighbor) - before
 
-        return delta(instance, tour, first, second) === recomputed
-      })
-    },
-  )
+          return delta(instance, tour, first, second) === recomputed
+        })
+      }),
+      { numRuns: 2_000 },
+    )
+  })
 
-  test.prop([caseArb], { numRuns: 2_000 })(
-    'deltas rank the four moves exactly as their full costs do',
-    ({ points, tour, first, second }) => {
-      const instance = tspInstance('rank', points)
-      const before = uncheckedTourCost(instance, tour)
+  test('deltas rank the four moves exactly as their full costs do', () => {
+    fc.assert(
+      fc.property(caseArb, ({ points, tour, first, second }) => {
+        const instance = tspInstance('rank', points)
+        const before = uncheckedTourCost(instance, tour)
 
-      // Mirror the descent's first-wins-on-ties selection under both scoring schemes.
-      let byCost: string | undefined
-      let bestCost = before
-      let byDelta: string | undefined
-      let bestDelta = 0
+        // Mirror the descent's first-wins-on-ties selection under both scoring schemes.
+        let byCost: string | undefined
+        let bestCost = before
+        let byDelta: string | undefined
+        let bestDelta = 0
 
-      for (const [name, apply, delta] of MOVES) {
-        const cost = tourCost(instance, apply(tour, first, second))
+        for (const [name, apply, delta] of MOVES) {
+          const cost = tourCost(instance, apply(tour, first, second))
 
-        if (cost < bestCost) {
-          bestCost = cost
-          byCost = name
+          if (cost < bestCost) {
+            bestCost = cost
+            byCost = name
+          }
+
+          const candidate = delta(instance, tour, first, second)
+
+          if (candidate < bestDelta) {
+            bestDelta = candidate
+            byDelta = name
+          }
         }
 
-        const candidate = delta(instance, tour, first, second)
-
-        if (candidate < bestDelta) {
-          bestDelta = candidate
-          byDelta = name
-        }
-      }
-
-      return byCost === byDelta && bestCost === before + bestDelta
-    },
-  )
+        return byCost === byDelta && bestCost === before + bestDelta
+      }),
+      { numRuns: 2_000 },
+    )
+  })
 })

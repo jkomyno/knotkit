@@ -139,6 +139,9 @@ coverage
 # nyc test coverage
 .nyc_output
 
+# Vitest reports and artifacts
+.vitest/
+
 # Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
 .grunt
 

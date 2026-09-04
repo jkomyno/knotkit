@@ -77,7 +77,7 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 
 - Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ packageName, _tag, code }))`,
   plus one test per package that the concrete class is exported.
-- Property-test with `fast-check` and `@fast-check/vitest`; use seeded randomness so failures replay.
+- Property-test with `fast-check` under Vitest; use seeded randomness so failures replay.
 - Compare randomized or injected variants against an independent oracle that shares no machinery with them.
 - Read `.agents/skills/testing/SKILL.md` before adding or changing tests.
 
@@ -98,7 +98,7 @@ re-teach the API, and `Performance` cites evidence rather than restating it.
   discriminants, and test grammar. A new package that needs a name the tree has not used yet settles it in
   `vocabulary.md` in the same change, rather than locally and later.
 - Name tests so an agent can find them by grepping an export: `describe` takes the exported name verbatim, `it` states
-  the behavior in the third person, and a benchmark `describe` reads `name (axis = value, axis = value)`.
+  the behavior in the third person, and a benchmark test reads `name (axis = value, axis = value)`.
 
 ## Verification
 

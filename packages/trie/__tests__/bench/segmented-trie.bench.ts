@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { test } from 'vitest'
 import { type SegmentedTrieEntry, segmentedTrie, segmentedTrieCompressed } from 'src'
 
 /**
@@ -47,6 +47,9 @@ const LARGE_LOOKUP_OPTIONS = {
   warmupIterations: 20,
   warmupTime: 0,
 } as const
+
+/** Comparison rows run serially inside one test, so deep-path queries need a shared timeout. */
+const DEEP_PATH_BENCHMARK_TIMEOUT = 180_000
 
 interface BenchRunOptions {
   readonly iterations: number
@@ -284,36 +287,20 @@ for (const { size, construct, lookup } of CONFIGS) {
   // trie splits every key once, the way a caller building it from joined
   // strings would, while the Set and Map key on the joined strings directly.
   // Reading `size` back keeps the structures observable.
-  describe(`construct (N = ${label})`, () => {
-    bench(
-      'segmentedTrie',
-      () => {
+  test(`construct (N = ${label})`, async ({ bench }) => {
+    await bench.compare(
+      bench('segmentedTrie', () => {
         benchmarkSink[0] = segmentedTrie(trieEntriesOf(slugs, '_')).size
-      },
-      construct,
-    )
-
-    bench(
-      'segmentedTrieCompressed',
-      () => {
+      }),
+      bench('segmentedTrieCompressed', () => {
         benchmarkSink[0] = segmentedTrieCompressed(trieEntriesOf(slugs, '_')).size
-      },
-      construct,
-    )
-
-    bench(
-      'Set<string>',
-      () => {
+      }),
+      bench('Set<string>', () => {
         benchmarkSink[0] = new Set(slugs).size
-      },
-      construct,
-    )
-
-    bench(
-      'Map<string, number>',
-      () => {
+      }),
+      bench('Map<string, number>', () => {
         benchmarkSink[0] = new Map(slugs.map((slug, index) => [slug, index] as const)).size
-      },
+      }),
       construct,
     )
   })
@@ -322,14 +309,13 @@ for (const { size, construct, lookup } of CONFIGS) {
   // Hits match one or two segments below the full query, the shape the naive
   // scan handles best, because its candidate loop stops after one or two
   // joins. Misses walk past every stored prefix first, its worst case.
-  describe(`longestPrefix slug queries (N = ${label})`, () => {
+  test(`longestPrefix slug queries (N = ${label})`, async ({ bench }) => {
     const trie = segmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = segmentedTrieCompressed(trieEntriesOf(slugs, '_'))
     const naiveHits = makeNaivePrefixMatcher(slugs, '_')
 
-    bench(
-      'segmentedTrie, hits',
-      () => {
+    await bench.compare(
+      bench('segmentedTrie, hits', () => {
         let resolved = 0
 
         for (const query of slugHits) {
@@ -339,13 +325,8 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
-
-    bench(
-      'segmentedTrieCompressed, hits',
-      () => {
+      }),
+      bench('segmentedTrieCompressed, hits', () => {
         let resolved = 0
 
         for (const query of slugHits) {
@@ -355,13 +336,8 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
-
-    bench(
-      'naive Set slice-and-rejoin, hits',
-      () => {
+      }),
+      bench('naive Set slice-and-rejoin, hits', () => {
         let resolved = 0
 
         for (const query of slugHits) {
@@ -371,13 +347,8 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
-
-    bench(
-      'segmentedTrie, misses',
-      () => {
+      }),
+      bench('segmentedTrie, misses', () => {
         let resolved = 0
 
         for (const query of slugMisses) {
@@ -387,13 +358,8 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
-
-    bench(
-      'segmentedTrieCompressed, misses',
-      () => {
+      }),
+      bench('segmentedTrieCompressed, misses', () => {
         let resolved = 0
 
         for (const query of slugMisses) {
@@ -403,13 +369,8 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
-
-    bench(
-      'naive Set slice-and-rejoin, misses',
-      () => {
+      }),
+      bench('naive Set slice-and-rejoin, misses', () => {
         let resolved = 0
 
         for (const query of slugMisses) {
@@ -419,7 +380,7 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = resolved
-      },
+      }),
       lookup,
     )
   })
@@ -429,120 +390,97 @@ for (const { size, construct, lookup } of CONFIGS) {
   // the naive scan stops after a single join on hits but pays a join per
   // candidate on misses, where the trie pays one Map lookup per segment and
   // allocates nothing.
-  describe(`longestPrefix deep path queries (N = ${label})`, () => {
-    const trie = segmentedTrie(trieEntriesOf(paths, '/'))
-    const compressed = segmentedTrieCompressed(trieEntriesOf(paths, '/'))
-    const naive = makeNaivePrefixMatcher(paths, '/')
+  test(
+    `longestPrefix deep path queries (N = ${label})`,
+    async ({ bench }) => {
+      const trie = segmentedTrie(trieEntriesOf(paths, '/'))
+      const compressed = segmentedTrieCompressed(trieEntriesOf(paths, '/'))
+      const naive = makeNaivePrefixMatcher(paths, '/')
 
-    bench(
-      'segmentedTrie, hits',
-      () => {
-        let resolved = 0
+      await bench.compare(
+        bench('segmentedTrie, hits', () => {
+          let resolved = 0
 
-        for (const query of pathHits) {
-          if (trie.longestPrefix(query.split('/')) !== undefined) {
-            resolved += 1
+          for (const query of pathHits) {
+            if (trie.longestPrefix(query.split('/')) !== undefined) {
+              resolved += 1
+            }
           }
-        }
 
-        benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
+          benchmarkSink[0] = resolved
+        }),
+        bench('segmentedTrieCompressed, hits', () => {
+          let resolved = 0
 
-    bench(
-      'segmentedTrieCompressed, hits',
-      () => {
-        let resolved = 0
-
-        for (const query of pathHits) {
-          if (compressed.longestPrefix(query.split('/')) !== undefined) {
-            resolved += 1
+          for (const query of pathHits) {
+            if (compressed.longestPrefix(query.split('/')) !== undefined) {
+              resolved += 1
+            }
           }
-        }
 
-        benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
+          benchmarkSink[0] = resolved
+        }),
+        bench('naive Set slice-and-rejoin, hits', () => {
+          let resolved = 0
 
-    bench(
-      'naive Set slice-and-rejoin, hits',
-      () => {
-        let resolved = 0
-
-        for (const query of pathHits) {
-          if (naive(query) !== undefined) {
-            resolved += 1
+          for (const query of pathHits) {
+            if (naive(query) !== undefined) {
+              resolved += 1
+            }
           }
-        }
 
-        benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
+          benchmarkSink[0] = resolved
+        }),
+        bench('segmentedTrie, misses', () => {
+          let resolved = 0
 
-    bench(
-      'segmentedTrie, misses',
-      () => {
-        let resolved = 0
-
-        for (const query of pathMisses) {
-          if (trie.longestPrefix(query.split('/')) !== undefined) {
-            resolved += 1
+          for (const query of pathMisses) {
+            if (trie.longestPrefix(query.split('/')) !== undefined) {
+              resolved += 1
+            }
           }
-        }
 
-        benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
+          benchmarkSink[0] = resolved
+        }),
+        bench('segmentedTrieCompressed, misses', () => {
+          let resolved = 0
 
-    bench(
-      'segmentedTrieCompressed, misses',
-      () => {
-        let resolved = 0
-
-        for (const query of pathMisses) {
-          if (compressed.longestPrefix(query.split('/')) !== undefined) {
-            resolved += 1
+          for (const query of pathMisses) {
+            if (compressed.longestPrefix(query.split('/')) !== undefined) {
+              resolved += 1
+            }
           }
-        }
 
-        benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
+          benchmarkSink[0] = resolved
+        }),
+        bench('naive Set slice-and-rejoin, misses', () => {
+          let resolved = 0
 
-    bench(
-      'naive Set slice-and-rejoin, misses',
-      () => {
-        let resolved = 0
-
-        for (const query of pathMisses) {
-          if (naive(query) !== undefined) {
-            resolved += 1
+          for (const query of pathMisses) {
+            if (naive(query) !== undefined) {
+              resolved += 1
+            }
           }
-        }
 
-        benchmarkSink[0] = resolved
-      },
-      lookup,
-    )
-  })
+          benchmarkSink[0] = resolved
+        }),
+        lookup,
+      )
+    },
+    DEEP_PATH_BENCHMARK_TIMEOUT,
+  )
 
   // Exact `get` over stored keys against a prebuilt Map, to show what the
   // trie is not: a Map keyed on the joined string resolves exact matches with
   // one hash of the whole key and is the right structure when no prefix ever
   // needs to resolve.
-  describe(`exact get of stored keys (N = ${label})`, () => {
+  test(`exact get of stored keys (N = ${label})`, async ({ bench }) => {
     const trie = segmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = segmentedTrieCompressed(trieEntriesOf(slugs, '_'))
     const map = new Map(slugs.map((slug, index) => [slug, index] as const))
 
-    bench(
-      'segmentedTrie',
-      () => {
+    await bench.compare(
+      bench('segmentedTrie', () => {
         let checksum = 0
 
         for (const query of exactQueries) {
@@ -554,13 +492,8 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
-      lookup,
-    )
-
-    bench(
-      'segmentedTrieCompressed',
-      () => {
+      }),
+      bench('segmentedTrieCompressed', () => {
         let checksum = 0
 
         for (const query of exactQueries) {
@@ -572,13 +505,8 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
-      lookup,
-    )
-
-    bench(
-      'Map<string, number>',
-      () => {
+      }),
+      bench('Map<string, number>', () => {
         let checksum = 0
 
         for (const query of exactQueries) {
@@ -590,7 +518,7 @@ for (const { size, construct, lookup } of CONFIGS) {
         }
 
         benchmarkSink[0] = checksum
-      },
+      }),
       lookup,
     )
   })
