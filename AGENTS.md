@@ -4,8 +4,8 @@
 
 ## Project
 
-Knotkit is a TypeScript collection of data structures, algorithms, and utilities for browsers and Bun. Packages are
-published independently under `@knotkit/*`.
+Knotkit is a TypeScript collection of data structures, algorithms, and utilities for browsers, Node.js, and Bun.
+Packages are published independently under `@knotkit/*`.
 
 Keep modules focused, deterministic, and readable. Add a shared abstraction only after more than one package needs the
 contract.

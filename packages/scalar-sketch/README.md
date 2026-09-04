@@ -17,8 +17,10 @@ sketch can be `reduce`d to a smaller configuration without the original data.
 ## Install
 
 ```bash
-bun add @knotkit/scalar-sketch
+npm install @knotkit/scalar-sketch
 ```
+
+`@knotkit/scalar-sketch` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

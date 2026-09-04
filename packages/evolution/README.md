@@ -8,13 +8,16 @@
 frozen snapshot, and applies whatever next-generation policy the caller returns. It ships tournament and rank selection
 plus order crossover and permutation mutations for problems such as routing and scheduling.
 
-Every source of randomness is injected, so the same inputs and seed replay the same evolution in browsers and Bun.
+Every source of randomness is injected, so the same inputs and seed replay the same evolution in browsers, Node.js, and
+Bun.
 
 ## Install
 
 ```bash
-bun add @knotkit/evolution @knotkit/prng
+npm install @knotkit/evolution @knotkit/prng
 ```
+
+`@knotkit/evolution` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

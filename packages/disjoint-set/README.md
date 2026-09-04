@@ -14,8 +14,10 @@ by merging.
 ## Install
 
 ```bash
-bun add @knotkit/disjoint-set
+npm install @knotkit/disjoint-set
 ```
+
+`@knotkit/disjoint-set` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

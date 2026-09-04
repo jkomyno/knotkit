@@ -14,8 +14,10 @@ Fisher-Yates shuffling, Efraimidis-Spirakis weighted sampling, and Vitter's Algo
 ## Install
 
 ```bash
-bun add @knotkit/sampling @knotkit/prng
+npm install @knotkit/sampling @knotkit/prng
 ```
+
+`@knotkit/sampling` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

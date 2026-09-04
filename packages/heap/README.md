@@ -14,8 +14,10 @@ structure serializes to a binary or JSON snapshot that restores exactly.
 ## Install
 
 ```bash
-bun add @knotkit/heap
+npm install @knotkit/heap
 ```
+
+`@knotkit/heap` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

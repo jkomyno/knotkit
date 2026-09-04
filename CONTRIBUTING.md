@@ -1,8 +1,20 @@
 # Contributing to Knotkit
 
-This guide expands the rules in [`AGENTS.md`](./AGENTS.md) into checklists. Setup and the command reference live in the
-[README](./README.md). When in doubt, open the closest existing package or problem and mirror it; every convention below
-is already implemented somewhere in the tree.
+This guide expands the rules in [`AGENTS.md`](./AGENTS.md) into checklists. Setup lives in the [README](./README.md) and
+the release path in [`RELEASING.md`](./RELEASING.md). When in doubt, open the closest existing package or problem and
+mirror it; every convention below is already implemented somewhere in the tree.
+
+## Scripts
+
+- `bun --bun run build`: build every package. `build:watch` rebuilds packages as their sources change.
+- `bun --bun run typecheck`: typecheck every package.
+- `bun --bun run lint:ci`: check formatting and lint rules without changing files. `lint` formats and applies fixes.
+- `bun --bun run test`: run all package tests. `test:unit` and `test:integration` run one project each.
+- `bun --bun run bench`: run package benchmarks.
+- `bun --bun run check:exports`: validate each public package's packed exports.
+- `bun --bun run check:packed`: pack and install all public packages together, then verify their ESM runtime under Bun
+  and Node.js and their type resolution.
+- `bun --bun run changeset`: record a consumer-visible package change.
 
 ## Repository layout
 
@@ -19,7 +31,8 @@ Model the manifest and configuration on an existing package such as `packages/pr
   `__tests__/bench`.
 - extend the shared TypeScript configuration and register itself in the root project references.
 - expose its public API through package exports, including the `@knotkit/source` condition used by workspace tests.
-- ship ESM only, target ES2023, declare Bun 1.4 support, and set public npm access in its manifest.
+- ship ESM only, target ES2023, declare `"node": ">=22.12.0"` as its only `engines` entry, and set public npm access in
+  its manifest. Do not pin a Bun version; `.mise.toml` owns the development toolchain.
 - define the build, typecheck, test, and export-check scripts its siblings define.
 - set `keywords`, `homepage`, and `bugs` in its manifest alongside `description`, which doubles as the package's bullet
   in the root README.
@@ -27,14 +40,17 @@ Model the manifest and configuration on an existing package such as `packages/pr
 - write a README with the sibling packages' sections, in this order: title, one-paragraph pitch, Install, Use, Choose an
   implementation (only when the package ships more than one layout behind one contract), API, Save and restore (only
   when the package serializes), Errors, Performance, How it works, References, License. Use those headings verbatim —
-  not `Failures` for `Errors`, not `Benchmarks` or `Complexity` for `Performance`.
+  not `Failures` for `Errors`, not `Benchmarks` or `Complexity` for `Performance`. Omit a section only when the package
+  has nothing to put under it, as `@knotkit/errors` omits Errors, Performance, and How it works. Open Install with
+  `npm install`, then state that the package is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 - export a frozen `*_KINDS` array and a frozen `*_LAYOUTS` record beside every discriminated union it ships, so callers
   and sweeps can enumerate and construct every layout without naming one.
 - carry a `knotkit.capability.json` beside its manifest, listed in `files`, following
   [`docs/design/capability-records.md`](./docs/design/capability-records.md). `solves` is written in the caller's
   vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the caller has.
 - appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md) through the generated router table, not through a hand-written row.
-- include a changeset for consumer-visible changes once the package is published on npm, and not before.
+- include a changeset for consumer-visible changes once the package is published on npm, and not before. See
+  [`RELEASING.md`](./RELEASING.md).
 
 ## Adding a problem
 
@@ -52,8 +68,10 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
   objects, shaped like the sibling problems' helpers.
 - split Vitest projects into `unit`, `dataset`, and `bench`, following a sibling's `vitest.config.ts`.
 - link the root LICENSE from the README instead of duplicating the file.
-- write a README with the sibling problems' sections: origin, usage, injected layouts, correctness oracles, benchmark
-  results with machine details and explicit caveats, layout, license.
+- write a README with the sibling problems' sections, in this order: title, one-paragraph pitch, Origin, Usage, Injected
+  layouts (or the problem's own axis name, such as `Policies and generations`), Correctness, Benchmarks, Layout,
+  License. Problem-specific sections go between Usage and Correctness. Benchmarks state the machine, the seed, and the
+  caveats, and open with the same historical-figures sentence the siblings use.
 
 ## Errors
 
@@ -96,26 +114,9 @@ re-teach the API, and `Performance` cites evidence rather than restating it.
   the plane conventions in [`docs/design/vocabulary.md`](./docs/design/vocabulary.md) for modules, exports,
   discriminants, and test grammar. A new package that needs a name the tree has not used yet settles it in
   `vocabulary.md` in the same change, rather than locally and later.
+- Record work a package knowingly leaves undone in [`docs/deferred-work.md`](./docs/deferred-work.md), with the trigger
+  that would justify doing it, rather than in a README or a code comment.
 - Name tests so an agent can find them by grepping an export: `describe` takes the exported name verbatim, `it` states
   the behavior in the third person, and a benchmark test reads `name (axis = value, axis = value)`.
 
-## Verification
-
-Run the narrowest relevant check while iterating. Before handing off:
-
-```bash
-bun --bun run lint:ci
-bun --bun run typecheck
-bun --bun run test
-bun --bun run build
-bun --bun run check:exports
-bun --bun run check:packed
-```
-
-`check:capabilities`, which verifies each package's capability record against its emitted exports and regenerates the
-routing artifacts, is planned but has not landed. Until it lands, the capability records and `docs/CHOOSING.md` are
-hand-maintained and must be updated in the same change as the exports they describe. The `@knotkit/wire` rows in
-`README.md`, `docs/CHOOSING.md`, and `skills/knotkit-select/references/routing.md` are covered by this routing-only
-interim exception. New packages still carry a capability record. Existing packages do not yet carry capability records;
-when those records land, every serializing package's `serialization` block must list both `binary` and `json` plus the
-unsuffixed canonical pair and the `Json`-suffixed projection pair.
+## Routing artifacts

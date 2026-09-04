@@ -5,8 +5,8 @@
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fprng&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fprng)
 
 `@knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling: the same seed replays the
-same sequence in browsers and Bun. It ships SplitMix32 for 32-bit draws in `[0, 1)` and xoroshiro128\*\* for unsigned
-64-bit `bigint` output, each paired with a rejection sampler that matches its draw width.
+same sequence in browsers, Node.js, and Bun. It ships SplitMix32 for 32-bit draws in `[0, 1)` and xoroshiro128\*\* for
+unsigned 64-bit `bigint` output, each paired with a rejection sampler that matches its draw width.
 
 Use it for simulations, property tests, procedural generation, and any other workload that must be reproducible. Neither
 generator is cryptographically secure; use
@@ -16,8 +16,10 @@ unpredictable.
 ## Install
 
 ```bash
-bun add @knotkit/prng
+npm install @knotkit/prng
 ```
+
+`@knotkit/prng` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

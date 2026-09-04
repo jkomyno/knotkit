@@ -3,7 +3,7 @@
   "type": "module",
   "name": "@knotkit/hash",
   "version": "0.1.0",
-  "description": "Computes deterministic non-cryptographic XXH64 hashes, identical across browsers and Bun",
+  "description": "Computes deterministic non-cryptographic XXH64 hashes, identical across browsers, Node.js, and Bun",
   "keywords": [
     "hash",
     "xxhash",
@@ -50,7 +50,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "engines": {
-    "bun": ">=1.4.0"
+    "node": ">=22.12.0"
   },
   "dependencies": {
     "@knotkit/errors": "workspace:*"

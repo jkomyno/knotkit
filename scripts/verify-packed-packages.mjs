@@ -75,7 +75,8 @@ function verifyPackedManifest(workspace, packedManifest, publicVersions) {
   equal(packedManifest.main, undefined, `${name} must not expose a CJS main`)
   equal(packedManifest.module, undefined, `${name} must not use the legacy module field`)
   equal(packedManifest.publishConfig?.access, 'public')
-  equal(packedManifest.engines?.bun, '>=1.4.0')
+  equal(packedManifest.engines?.node, '>=22.12.0', `${name} must declare the supported Node.js range`)
+  equal(packedManifest.engines?.bun, undefined, `${name} must not pin a Bun version`)
 
   const rootExport = packedManifest.exports?.['.']
   equal(rootExport?.types, './build/index.d.mts')
@@ -132,7 +133,7 @@ async function verifyInstalledConsumer(publicPackages, tarballs, temporaryRoot) 
   )
   await Bun.write(
     `${consumerDirectory}/package.json`,
-    `${JSON.stringify({ private: true, type: 'module', engines: { bun: '>=1.4.0' }, dependencies, overrides: dependencies }, null, 2)}\n`,
+    `${JSON.stringify({ private: true, type: 'module', engines: { node: '>=22.12.0' }, dependencies, overrides: dependencies }, null, 2)}\n`,
   )
   await run(['bun', 'install', '--ignore-scripts'], consumerDirectory)
 
@@ -154,6 +155,7 @@ async function verifyInstalledConsumer(publicPackages, tarballs, temporaryRoot) 
     consumerDirectory,
   )
   await run(['bun', `${consumerDirectory}/runtime.mjs`], consumerDirectory)
+  await run(['node', `${consumerDirectory}/runtime.mjs`], consumerDirectory)
 }
 
 const publicPackages = await readWorkspaces(publicPackagesRoot)

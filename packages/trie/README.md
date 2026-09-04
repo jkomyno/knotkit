@@ -15,8 +15,10 @@ and any lookup where the answer is the longest known prefix of the query.
 ## Install
 
 ```bash
-bun add @knotkit/trie
+npm install @knotkit/trie
 ```
+
+`@knotkit/trie` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

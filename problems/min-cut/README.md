@@ -1,4 +1,4 @@
-# ✂️ `@knotkit/problem-min-cut`
+# `@knotkit/problem-min-cut`
 
 Global minimum cut for connected, undirected, unweighted multigraphs, implemented with classic Karger and recursive
 Karger–Stein over injected `@knotkit/disjoint-set` layouts.
@@ -6,12 +6,14 @@ Karger–Stein over injected `@knotkit/disjoint-set` layouts.
 This package is **private, never published, and never built**. It exists to exercise published Knotkit structures inside
 a real randomized graph workload.
 
-## Provenance
+## Origin
 
-The 40 input/output pairs in [`fixtures/`](./fixtures) come from
-[`jkomyno/algorithms-hw3` at commit `80d1368`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606).
-The inputs use that repository's 1-based symmetric adjacency-list format, and the outputs record the expected cut sizes.
-Their original MIT notice is preserved in [`fixtures/LICENSE.algorithms-hw3`](./fixtures/LICENSE.algorithms-hw3).
+The problem is a port of
+[`jkomyno/algorithms-hw3` at commit `80d1368`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606),
+an assignment the author wrote as a university student. The 40 input/output pairs in [`fixtures/`](./fixtures) come from
+that repository. The inputs use that repository's 1-based symmetric adjacency-list format, and the outputs record the
+expected cut sizes. Their original MIT notice is preserved in
+[`fixtures/LICENSE.algorithms-hw3`](./fixtures/LICENSE.algorithms-hw3).
 
 The port deliberately keeps graph construction local to this problem. No second package needs an unweighted multigraph
 contract yet, so promoting one would make a shared abstraction precede its use cases.

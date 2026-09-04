@@ -10,8 +10,10 @@ catch any Knotkit error without knowing which package raised it, then read its p
 ## Install
 
 ```bash
-bun add @knotkit/errors
+npm install @knotkit/errors
 ```
+
+`@knotkit/errors` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 Packages that throw Knotkit errors declare this as a dependency; install it directly only to reference the base classes
 or guards in a `catch` clause.

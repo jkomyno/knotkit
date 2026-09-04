@@ -22,7 +22,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | draw random items, pairs, subsets, or shuffles without bias                   | [`@knotkit/sampling`](../packages/sampling)           | `shuffled`, `sampleIndices`          |
 | draw by weight, with or without replacement                                   | [`@knotkit/sampling`](../packages/sampling)           | `weightedChoice`, `weightedSample`   |
 | keep a uniform sample of a stream whose length you do not know                | [`@knotkit/sampling`](../packages/sampling)           | `reservoirSampler`                   |
-| reproduce a random result exactly, in a browser and in Bun                    | [`@knotkit/prng`](../packages/prng)                   | `splitmix32`, `xoroshiro128StarStar` |
+| reproduce a random result exactly, in a browser, Node.js, and Bun             | [`@knotkit/prng`](../packages/prng)                   | `splitmix32`, `xoroshiro128StarStar` |
 | hash values identically across runtimes, without cryptographic guarantees     | [`@knotkit/hash`](../packages/hash)                   | `xxh64`                              |
 | search a large combinatorial space when exact optimization is out of reach    | [`@knotkit/evolution`](../packages/evolution)         | `evolution`                          |
 | branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](../packages/errors)               | `KnotkitError`                       |

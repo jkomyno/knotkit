@@ -15,8 +15,10 @@ and audit trails over membership. Snapshots copy nothing: each value keeps a ver
 ## Install
 
 ```bash
-bun add @knotkit/snapshot-set
+npm install @knotkit/snapshot-set
 ```
+
+`@knotkit/snapshot-set` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 

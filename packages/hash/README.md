@@ -4,9 +4,9 @@
 [![bundle size](https://img.shields.io/bundlejs/size/@knotkit/hash?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fhash)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fhash&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fhash)
 
-`@knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers and Bun. It currently ships seeded
-XXH64 with one-shot paths for bytes, strings, unsigned 32-bit integers, and unsigned 64-bit integers, plus an
-incremental byte API and a serializable compatibility identity.
+`@knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers, Node.js, and Bun. It currently
+ships seeded XXH64 with one-shot paths for bytes, strings, unsigned 32-bit integers, and unsigned 64-bit integers, plus
+an incremental byte API and a serializable compatibility identity.
 
 Use it for sharding, duplicate-detection fingerprints, hash tables, and probabilistic structures. Do not use it for
 passwords, signatures, MACs, secret-derived identifiers, or collision resistance against hostile input.
@@ -14,8 +14,10 @@ passwords, signatures, MACs, secret-derived identifiers, or collision resistance
 ## Install
 
 ```bash
-bun add @knotkit/hash
+npm install @knotkit/hash
 ```
+
+`@knotkit/hash` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
@@ -48,9 +50,9 @@ state.update(new TextEncoder().encode('lo'))
 state.digest() // same as seeded.string('hello')
 ```
 
-The same identity and canonical input bytes produce the same digest in compatible browser and Bun runtimes. One-shot
-methods do not mutate their inputs and the hash returned by `xxh64` is frozen; only states returned by `create()` and
-the `Uint32Array` passed to an `Into` method are mutated.
+The same identity and canonical input bytes produce the same digest in compatible browser, Node.js, and Bun runtimes.
+One-shot methods do not mutate their inputs and the hash returned by `xxh64` is frozen; only states returned by
+`create()` and the `Uint32Array` passed to an `Into` method are mutated.
 
 ## API
 

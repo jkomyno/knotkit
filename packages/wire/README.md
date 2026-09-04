@@ -11,8 +11,10 @@ package authors import `@knotkit/wire` itself.
 ## Install
 
 ```bash
-bun add @knotkit/wire
+npm install @knotkit/wire
 ```
+
+`@knotkit/wire` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
