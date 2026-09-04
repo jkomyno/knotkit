@@ -1,15 +1,16 @@
-# 🌲 `@knotkit/problem-mst`
+# `@knotkit/problem-mst`
 
 Minimum spanning tree, solved seven ways over the same vendored graphs, so the knotkit data structures can be compared
 inside a real workload instead of a micro-benchmark.
 
-The problem comes from [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), the C++ repository this
-package ports. Its `test/` directory supplies the 68 vendored graphs and their exact expected weights.
-
 This package is **private and never published**. It consumes `@knotkit/heap` and `@knotkit/disjoint-set` through their
 public entrypoints, and nothing consumes it. It has no build step and no export map, because it exists to be run.
 
-## Why
+## Origin
+
+The problem is a port of [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), a C++ assignment the
+author wrote as a university student. Its `test/` directory supplies the 68 vendored graphs and their exact expected
+weights.
 
 `@knotkit/heap` and `@knotkit/disjoint-set` each ship their own micro-benchmarks, and those measure `pop` and `unite` in
 isolation. They do not answer the question a caller actually has, which is which layout wins inside an algorithm whose
@@ -18,14 +19,6 @@ access pattern interleaves those operations against a graph's structure.
 Prim's inner loop is `popEntry` and `updateKey` against an indexed priority queue, and Kruskal's is `unite` against a
 disjoint set. Each family has exactly one axis of variation and the graphs are fixed, so what moves between rows is the
 data structure and nothing else.
-
-## Variants
-
-| Family          | Injected structure     | Variants                                |
-| --------------- | ---------------------- | --------------------------------------- |
-| Prim (eager)    | `PriorityQueueFactory` | `binary`, `k=2`, `k=4`, `k=8`           |
-| Kruskal         | `DisjointSetFactory`   | `indexed`, `object`, `struct-of-arrays` |
-| Kruskal (naive) | none                   | one, as an algorithmic baseline         |
 
 ## Usage
 
@@ -56,6 +49,14 @@ bun --bun run --filter @knotkit/problem-mst test:integration  # the 68-graph swe
 bun --bun run --filter @knotkit/problem-mst bench
 ```
 
+## Injected layouts
+
+| Family          | Injected structure     | Variants                                |
+| --------------- | ---------------------- | --------------------------------------- |
+| Prim (eager)    | `PriorityQueueFactory` | `binary`, `k=2`, `k=4`, `k=8`           |
+| Kruskal         | `DisjointSetFactory`   | `indexed`, `object`, `struct-of-arrays` |
+| Kruskal (naive) | none                   | one, as an algorithmic baseline         |
+
 ## Correctness
 
 Three independent oracles:
@@ -73,13 +74,11 @@ Three independent oracles:
 The naive reference runs in the conformance sweep only up to 2 000 vertices. Above that its `O(m · n)` cost is
 impractical, and the suite names the graphs it skipped rather than dropping them quietly.
 
-## Results
+## Benchmarks
 
-One representative graph at each of four sizes, out of the seventeen in the dataset. Times are the mean of a
-`vitest bench` run. Lower is better.
-
-**Benchmark context:** Historical measurement. Re-run `bun --bun run --filter @knotkit/problem-mst bench` on the target
-hardware before using these figures for a runtime decision.
+These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-mst bench` on the target hardware before
+using them for a runtime decision. One representative graph at each of four sizes, out of the seventeen in the dataset.
+Times are the mean of a `vitest bench` run in milliseconds; lower is better.
 
 ### Prim, by priority-queue layout (ms)
 

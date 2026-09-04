@@ -51,7 +51,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "engines": {
-    "bun": ">=1.4.0"
+    "node": ">=22.12.0"
   },
   "dependencies": {
     "@knotkit/errors": "workspace:*",

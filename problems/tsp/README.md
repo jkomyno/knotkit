@@ -1,4 +1,4 @@
-# 🧬 `@knotkit/problem-tsp`
+# `@knotkit/problem-tsp`
 
 A deterministic evolutionary solver for symmetric Euclidean traveling-salesperson instances. It combines farthest
 insertion with the public selection, permutation, sampling, and evolution contracts from `@knotkit/*`.
@@ -8,11 +8,11 @@ proposed public TSP abstraction.
 
 ## Origin
 
-This is a port of my own
+The problem is a port of
 [`jkomyno/combinatorial-optimization-tsp` at commit `76c13d2`](https://github.com/jkomyno/combinatorial-optimization-tsp/tree/76c13d207cb52e7a3d2dfb1a90d490deb38856d5),
-which contributes the educational structure: rounded `EUC_2D` distances, a farthest-insertion seed, shuffled initial
-tours, tournament and exponential-rank parents, order crossover, four permutation mutations, local improvement, and
-generation/stagnation budgets.
+a project the author wrote as a university student. It contributes the educational structure: rounded `EUC_2D`
+distances, a farthest-insertion seed, shuffled initial tours, tournament and exponential-rank parents, order crossover,
+four permutation mutations, local improvement, and generation/stagnation budgets.
 
 [`fixtures/`](./fixtures) holds all 25 benchmark instances copied from that repository: 20 synthetic `sim-grid-B-*`
 grids from 10 through 100 cities in steps of five plus 200 cities, and the five `d198`, `d493`, `d657`, `d1291`, and
