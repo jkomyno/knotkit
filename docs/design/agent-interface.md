@@ -26,9 +26,9 @@ predict the shape of a package it has never opened, and every new package is obl
 4. **Nondeterminism is injected.** Randomness, hashing, ordering, and iteration order enter through parameters —
    `@knotkit/prng`, `@knotkit/hash`, `Order` — never through ambient state. Any result an agent reports can be replayed
    from its seed by a reader who has only the seed.
-5. **A claim has an address.** Every performance or accuracy statement resolves to a named benchmark case and, where it
-   is published, an evaluation record under `docs/evaluations/<package>/<version>/<revision>/`. An agent never has to
-   decide whether to trust prose.
+5. **A claim has an address.** Every performance or accuracy statement resolves to a named benchmark case under
+   `packages/<name>/__tests__/bench` or `problems/<name>/__tests__/bench`. An agent never has to decide whether to trust
+   prose.
 
 These are load-bearing. A package that breaks one of them does not merely differ in style: it forces every future agent
 to read its source to learn what the other packages advertise, and it invalidates the skills that route work here.
@@ -38,7 +38,7 @@ to read its source to learn what the other packages advertise, and it invalidate
 Dependencies point strictly downward. A layer names the layers below it and never the layers above it.
 
 ```
-L4  evidence     problems/*, packages/*/__tests__/bench, docs/evaluations/
+L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution
 L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch
 L1  substrate    errors, prng, hash, wire
@@ -75,7 +75,7 @@ budgeted so the agent can afford to read it whole.
 | 1   | Which package solves this? | [`docs/CHOOSING.md`](../CHOOSING.md) router table         | ~1 screen |
 | 2   | Which variant, and why?    | package README `Choose an implementation`, plus `*_KINDS` | ~1 screen |
 | 3   | How do I call it?          | package README `API`, plus the emitted `.d.ts`            | as needed |
-| 4   | Will it hold up?           | package README `Performance`, plus `docs/evaluations/…`   | as needed |
+| 4   | Will it hold up?           | package README `Performance`, plus `__tests__/bench`      | as needed |
 
 Two rules keep those sites honest. First, **an answer appears once**: the router table routes and does not explain, the
 `Choose an implementation` section discriminates and does not re-teach the API, and the `Performance` section cites
@@ -96,7 +96,7 @@ precisely, and it never leaves the agent to guess.
 | 1    | `packages/<name>/knotkit.capability.json` | agent or tool, machine-read | small  |
 | 2    | package `README.md` section               | agent or human              | medium |
 | 3    | emitted `.d.ts` and doc comments          | agent writing the call      | medium |
-| 4    | `src/`, `__tests__/`, `docs/evaluations/` | agent changing or verifying | large  |
+| 4    | `src/` and `__tests__/`                   | agent changing or verifying | large  |
 
 Tier 1 is the tier this tree is currently missing, and it is the one that makes the others cheap: a single machine-read
 record per package that a skill in a foreign repository can consume without cloning knotkit. Its schema is

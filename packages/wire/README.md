@@ -1,7 +1,12 @@
 # `@knotkit/wire`
 
+[![npm version](https://img.shields.io/npm/v/@knotkit/wire?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/wire)
+[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/wire?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fwire)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fwire&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fwire)
+
 `@knotkit/wire` encodes bounded binary envelopes and element codecs for Knotkit structures. Structure packages use it to
-validate hostile bytes before materializing state; applications normally use those structure packages directly.
+validate hostile bytes before materializing state; applications normally use those structure packages directly, and only
+package authors import `@knotkit/wire` itself.
 
 ## Install
 
@@ -11,13 +16,15 @@ bun add @knotkit/wire
 
 ## Use
 
-Package authors provide four package-specific magic bytes, a payload version, a package header, and tagged payload
-sections. Applications call the owning structure package's `serialize*` and `deserialize*` functions instead.
+A package supplies four magic bytes, a payload version, an opaque header, tagged sections, and a factory record that
+turns every wire failure reason into its own `ParseError`:
 
 ```ts
-import { deserializeEnvelope, serializeEnvelope } from '@knotkit/wire'
+import { deserializeEnvelope, serializeEnvelope, wireFailureFactories } from '@knotkit/wire'
 
 const magic = Uint8Array.of(0x4b, 0x4b, 0x45, 0x58)
+const failureFactories = wireFailureFactories((code, detail) => new MyParseError(code, detail))
+
 const bytes = serializeEnvelope({
   magic,
   payloadVersion: 1,
@@ -28,18 +35,9 @@ const bytes = serializeEnvelope({
 const decoded = deserializeEnvelope(bytes, magic, failureFactories)
 ```
 
-`failureFactories` is an exhaustive `WireFailureFactories<PackageParseError>` record. It maps every
-`WIRE_FAILURE_REASONS` member to the owning package's `ParseError`, so malformed bytes never escape as a wire-package
-error. Build it with `wireFailureFactories`, which hands each factory the `WIRE_FAILURE_CODES` spelling of its reason:
-
-```ts
-import { wireFailureFactories } from '@knotkit/wire'
-
-const failureFactories = wireFailureFactories((code, detail) => new TrieParseError(code, detail))
-```
-
-`WIRE_FAILURE_CODES` maps every kebab-case reason to its `SCREAMING_SNAKE_CASE` code, so the package `ParseError`
-constructor type-checks that the package's closed code list covers all twelve reasons.
+`wireFailureFactories` hands each factory the `WIRE_FAILURE_CODES` spelling of its reason, so the package's closed
+`ParseError` code list must cover all twelve `WIRE_FAILURE_REASONS` members and malformed bytes never escape as a
+wire-package error.
 
 ## API
 
@@ -58,16 +56,16 @@ constructor type-checks that the package's closed code list covers all twelve re
 | `assertStableBuffer`, `assertDecodeBudget`                | Reject mutable-length buffers and counts above a package budget          |
 | `requireSection`                                          | Return one required tag or map missing/duplicate tags to package failure |
 | `rejectSection`                                           | Fail when an artifact carries a tag its layout forbids                   |
-| `wireFailureFactories`, `WIRE_FAILURE_CODES`              | Build one package parse-error factory per failure reason                 |
+| `wireFailureFactories`, `WIRE_FAILURE_CODES`, `failWire`  | Build and invoke one package parse-error factory per failure reason      |
 | `writeSemver`, `readSemver`                               | Write and read a producer version as three unsigned 16-bit fields        |
 | `readUint32ViewOrCopy`                                    | View aligned unsigned state, or copy it when compatibility requires      |
 | `crc32`                                                   | Compute the checksum used by the optional integrity section              |
 
 The shipped codecs are injective under their stated equality domains. A caller-supplied codec must also be injective
-under the structure's equality relation: distinct stored values must not encode to the same bytes. If that condition
-does not hold, the structure's round-trip contract does not hold. `encodeInjectiveElements` checks it while encoding:
-two positions may share an encoding only when the caller's `equals` reports them equal, and without `equals` every
-position must encode to distinct bytes.
+under the structure's equality relation: distinct stored values must not encode to the same bytes, or the structure's
+round-trip contract does not hold. `encodeInjectiveElements` checks this while encoding: two positions may share an
+encoding only when the caller's `equals` reports them equal, and without `equals` every position must encode to distinct
+bytes.
 
 ### Integer runs
 
@@ -119,10 +117,23 @@ authentication and does not defend against a crafted artifact.
 
 ## Errors
 
-Invalid API arguments throw `WireInvalidInputError`, whose closed `WIRE_INVALID_INPUT_ERROR_CODES` list holds four
-codes:
+Invalid API arguments throw `WireInvalidInputError`, an `InvalidInputError` from
+[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carrying a code from the closed
+`WIRE_INVALID_INPUT_ERROR_CODES` list:
 
-| Code                   | Raised when                                                                                         |
+```ts
+import { WireInvalidInputError } from '@knotkit/wire'
+
+try {
+  encodeInjectiveElements(values, codec)
+} catch (error) {
+  if (error instanceof WireInvalidInputError && error.code === 'NON_INJECTIVE_CODEC') {
+    // two distinct values shared an encoding
+  }
+}
+```
+
+| Code                   | Thrown when                                                                                         |
 | ---------------------- | --------------------------------------------------------------------------------------------------- |
 | `INVALID_ARGUMENT`     | An argument violates a documented bound, shape, or limit                                            |
 | `INVALID_STRING`       | A string carries an unpaired surrogate, so it has no strict UTF-8 encoding                          |
@@ -136,13 +147,10 @@ mismatch.
 
 ## Performance
 
-`bun --bun run --filter @knotkit/wire bench` measures envelope encode and decode with 32 sections and 32,768 payload
-bytes, compares `encodeElements` with `encodeInjectiveElements` over 100,000 uint32 values, where the injectivity proof
-costs roughly 1.5x the plain run, and times `writeIntegerRun` and `readIntegerRun` at every width over 100,000 values.
-Widths 1, 2, and 4 write through a typed-array bulk copy on little-endian hosts and read through a typed-array view when
-the section is aligned; width 8 and unaligned or big-endian inputs fall back to `DataView`. Structure-package
-serialization benchmarks measure complete public workloads and compare binary bytes with the UTF-8 size of their JSON
-projections.
+Figures are historical; re-run `bun --bun run --filter @knotkit/wire bench` on the target hardware. The bench measures
+envelope encode and decode with 32 sections and 32,768 payload bytes, compares `encodeElements` with
+`encodeInjectiveElements` over 100,000 uint32 values, where the injectivity proof costs roughly 1.5x the plain run, and
+times `writeIntegerRun` and `readIntegerRun` at every width over 100,000 values.
 
 ## How it works
 
@@ -152,8 +160,10 @@ into staging arrays, validate structure invariants, and only then construct live
 
 `deserializeEnvelope` copies the package header and every retained section. A structure filters to its known tags, may
 use compatible typed-array views during validation, and copies accepted state before returning, so later mutation of the
-caller's buffer cannot alter the restored structure.
+caller's buffer cannot alter the restored structure. Integer runs at widths 1, 2, and 4 write through a typed-array bulk
+copy on little-endian hosts and read through a typed-array view when the section is aligned; width 8 and unaligned or
+big-endian inputs fall back to `DataView`.
 
 ## License
 
-[MIT](./LICENSE)
+`@knotkit/wire` is available under the [MIT License](./LICENSE).

@@ -96,7 +96,7 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 
   "evidence": {
     "bench": "packages/heap/__tests__/bench",
-    "evaluations": null, // docs/evaluations/<package>/<version>/<revision>/ where published
+    "evaluations": null, // reserved for a published evaluation record; null until one exists
   },
 
   "since": "0.1.0",

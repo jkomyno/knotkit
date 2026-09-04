@@ -4,9 +4,14 @@
 [![bundle size](https://img.shields.io/bundlejs/size/@knotkit/prng?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fprng)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fprng&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fprng)
 
-`@knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling for work that needs
-repeatable output. It exposes SplitMix32 for 32-bit draws in `[0, 1)` and xoroshiro128\*\* for unsigned 64-bit output,
-each paired with a sampler that matches its draw width.
+`@knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling: the same seed replays the
+same sequence in browsers and Bun. It ships SplitMix32 for 32-bit draws in `[0, 1)` and xoroshiro128\*\* for unsigned
+64-bit `bigint` output, each paired with a rejection sampler that matches its draw width.
+
+Use it for simulations, property tests, procedural generation, and any other workload that must be reproducible. Neither
+generator is cryptographically secure; use
+[`crypto.getRandomValues()`](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues) when values must be
+unpredictable.
 
 ## Install
 
@@ -16,75 +21,27 @@ bun add @knotkit/prng
 
 ## Use
 
-### SplitMix32
-
 ```ts
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32, uniformInt } from '@knotkit/prng'
 
 const random = splitmix32(42)
 
 random() // 0.12848330102860928
 random() // 0.03353364090435207
+uniformInt(random, 6) + 1 // a fair die roll
 ```
 
-Each generator keeps its own private state. Reusing a seed replays the same sequence. Every call runs in constant time,
-mutates that private state, and returns a number in `[0, 1)`.
-
-The seed is coerced to a signed 32-bit integer. Fractional values are truncated, and integers that differ by a multiple
-of 2^32 produce the same sequence.
-
-SplitMix32 is not cryptographically secure. Use
-[`crypto.getRandomValues()`](https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues) when values must be
-unpredictable.
-
-### xoroshiro128\*\*
-
-```ts
-import { xoroshiro128StarStar } from '@knotkit/prng'
-
-const random = xoroshiro128StarStar([1n, 2n])
-
-random.next() // 0x1680n
-random.next() // 0x16c3804380n
-```
-
-xoroshiro128\*\* keeps two unsigned 64-bit state words and returns an unsigned 64-bit `bigint` from each `next()` call.
-Input words are reduced modulo 2^64 and must not both reduce to zero. The generator also exposes `jump()` and
-`longJump()`, which advance its private state by 2^64 and 2^96 outputs respectively, making reproducible non-overlapping
-subsequences available for parallel work.
-
-The generator matches the xoroshiro128\*\* 1.0 transition and output function. It has a period of 2^128 - 1, but its
-authors recommend its 128-bit state only for mild parallelism. It is not cryptographically secure.
-
-### Sample an integer
-
-```ts
-import { splitmix32, uniformInt } from '@knotkit/prng'
-
-const random = splitmix32(42)
-const dieRoll = uniformInt(random, 6) + 1
-```
-
-`uniformInt(random, upperExclusive)` returns an integer in `0..upperExclusive - 1`. The bound must be an integer from 1
-through 2^32, and the random source must return values in `[0, 1)`. It uses rejection sampling over 32-bit draws rather
-than a biased direct remainder.
-
-### Sample a 64-bit integer
+xoroshiro128\*\* returns 64-bit `bigint` draws and feeds `uniformInt64`:
 
 ```ts
 import { uniformInt64, xoroshiro128StarStar } from '@knotkit/prng'
 
 const random = xoroshiro128StarStar([1n, 2n])
-const dieRoll = uniformInt64(random.next, 6n) + 1n
+
+random.next() // 0x1680n
+random.next() // 0x16c3804380n
+uniformInt64(random.next, 6n) + 1n // a fair die roll as a bigint
 ```
-
-The two generators produce different draw types, so each has its own sampler. `splitmix32` returns a `RandomSource`, a
-`() => number` in `[0, 1)`, which feeds `uniformInt`. `xoroshiro128StarStar(...).next` is a `RandomSource64`, a
-`() => bigint` in `[0, 2^64)`, which feeds `uniformInt64`. The two are deliberately not interchangeable: routing a
-64-bit draw through a `[0, 1)` double would discard bits and cap exact bounds at 2^32.
-
-`uniformInt64(random, upperExclusive)` returns a `bigint` in `0..upperExclusive - 1`. The bound must be a `bigint` from
-1 through 2^64. It uses the same rejection sampling as `uniformInt`, over 64-bit draws.
 
 ## API
 
@@ -96,9 +53,17 @@ The two generators produce different draw types, so each has its own sampler. `s
 | `uniformInt64(random, upperExclusive)` | `bigint`               | Unbiased `bigint` in `0..upperExclusive - 1` from a `RandomSource64` | Fewer than 2 draws expected |
 
 `RandomSource` is `() => number` returning values in `[0, 1)`; `RandomSource64` is `() => bigint` returning values in
-`[0, 2^64)`. `Xoroshiro128StarStarState` is the `readonly [bigint, bigint]` initial state.
+`[0, 2^64)`. The two are not interchangeable: `splitmix32` returns a `RandomSource` that feeds `uniformInt`, and
+`xoroshiro128StarStar(...).next` is a `RandomSource64` that feeds `uniformInt64`. Routing a 64-bit draw through a
+`[0, 1)` double would discard bits and cap exact bounds at 2^32.
 
-`Xoroshiro128StarStar` members:
+`splitmix32` coerces its seed to a signed 32-bit integer: fractional values are truncated, and integers that differ by a
+multiple of 2^32 produce the same sequence. `uniformInt` accepts a bound from 1 through 2^32; `uniformInt64` accepts a
+`bigint` bound from 1 through 2^64.
+
+`xoroshiro128StarStar` takes a `Xoroshiro128StarStarState`, a `readonly [bigint, bigint]`. Input words are reduced
+modulo 2^64 and must not both reduce to zero. It matches the xoroshiro128\*\* 1.0 transition and output function, with a
+period of 2^128 - 1; its authors recommend its 128-bit state only for mild parallelism.
 
 | Member       | Description                                              | Complexity            |
 | ------------ | -------------------------------------------------------- | --------------------- |
@@ -107,17 +72,17 @@ The two generators produce different draw types, so each has its own sampler. `s
 | `jump()`     | Advances the state by 2^64 outputs                       | 128 state transitions |
 | `longJump()` | Advances the state by 2^96 outputs                       | 128 state transitions |
 
-Both generators mutate private closure state on every draw, so one instance is not safe to share across concurrent
-consumers that must each replay a sequence. `uniformInt` and `uniformInt64` are pure with respect to their own state —
-they hold none — but they advance the injected source once per consumed draw, including rejected ones.
+`jump()` and `longJump()` make reproducible non-overlapping subsequences available for parallel work.
 
-Neither generator is cryptographically secure, and neither sampler makes its source so.
+Both generators mutate private state on every draw, so one instance is not safe to share across concurrent consumers
+that must each replay a sequence. `uniformInt` and `uniformInt64` hold no state of their own but advance the injected
+source once per consumed draw, including rejected ones.
 
 ## Errors
 
-PRNG validation failures throw `PrngInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying
-`packageName: '@knotkit/prng'`, `_tag: 'InvalidInputError'`, and one of the codes in `PRNG_INVALID_INPUT_ERROR_CODES`.
-`PrngErrorCode` is the package-wide union, which is currently identical because PRNG has no parse errors.
+Validation failures throw `PrngInvalidInputError`, an `InvalidInputError` from
+[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carrying `packageName: '@knotkit/prng'` and a code
+from `PRNG_INVALID_INPUT_ERROR_CODES`; `PRNG_ERROR_CODES` and `PrngErrorCode` are the package-wide aggregates.
 
 ```ts
 import { PrngInvalidInputError, splitmix32, uniformInt } from '@knotkit/prng'
@@ -142,48 +107,28 @@ after earlier valid draws. `splitmix32` coerces its numeric seed and does not th
 
 ## Performance
 
-Run the PRNG benchmarks with:
-
-```bash
-bun --bun run --filter @knotkit/prng bench
-```
-
-No measured figures are vendored in this repository for this package, so none are quoted here. Run the command on the
-hardware and runtime you deploy to and read the numbers there.
-
-The suite times two workloads per generator against fixed iteration counts, because a single draw completes in tens of
-nanoseconds and time-based sampling would retain unbounded timing arrays: creating 10,000 generators and drawing each
-one's first value, and drawing 100,000 values from a single existing generator. The SplitMix32 draw group carries an
-unseeded `Math.random` bench beside it as the reference a caller would otherwise reach for; the xoroshiro128\*\* suite
-runs a quarter of the samples, because a `bigint` draw costs materially more than a `number` draw.
-
-What the source supports without measurement: every `splitmix32` draw is a fixed sequence of one addition, two
-`Math.imul` calls, and three shifts and xors, with no allocation and no branch — constant time and constant space. Every
-`xoroshiro128StarStar` draw is a fixed sequence of `bigint` rotations, shifts, xors, and three multiplications, also
-constant time, but `bigint` arithmetic allocates where 32-bit `number` arithmetic does not. `jump()` and `longJump()`
-each run exactly 128 state transitions in constant space. `uniformInt` and `uniformInt64` reject only the incomplete
-high end of their draw range, which is always smaller than `upperExclusive`, so fewer than half of all draws are
-rejected and the expected draw count per call stays below two.
+The benchmark suite times generator construction plus first draw and bulk draws from one generator, for both generators,
+with an unseeded `Math.random` reference beside SplitMix32. No measured figures are vendored; run
+`bun --bun run --filter @knotkit/prng bench` on the hardware and runtime you deploy to.
 
 ## How it works
 
 SplitMix32 advances a 32-bit state by `0x9e3779b9`, which is `floor(2^32 / phi)`. That increment is odd, hence coprime
 to 2^32, so the Weyl sequence it generates visits every 32-bit state once before repeating. The state is then run
 through a mixer built from xor-shifts and multiplications by the odd constants `0x21f0aaad` and `0x735a2d97`, found by
-the hash-prospector search for low avalanche bias. Every step of the mixer is invertible over 32-bit values, so it
-diffuses neighbouring states across the output bits without shortening the period. `Math.imul` and the bitwise operators
-keep the arithmetic in 32 bits; the final unsigned conversion divided by 2^32 lands in `[0, 1)`.
+the hash-prospector search for low avalanche bias. `Math.imul` and the bitwise operators keep the arithmetic in 32 bits;
+the final unsigned conversion divided by 2^32 lands in `[0, 1)`.
 
 xoroshiro128\*\* keeps two 64-bit words. Each `next()` computes its output from the first word alone — the `**`
 scrambler, `rotl(state0 * 5, 7) * 9` — and then applies the linear transition with the reference parameters `a = 24`,
-`b = 16`, `c = 37`. Output and transition are therefore independent: the scrambler never feeds back into the state. The
-jump functions apply a fixed polynomial over that linear transition, accumulating the state words at each set bit across
-128 transitions, which lands exactly 2^64 (or 2^96) outputs ahead without generating them.
+`b = 16`, `c = 37`. The jump functions apply a fixed polynomial over that linear transition, accumulating the state
+words at each set bit across 128 transitions, which lands exactly 2^64 (or 2^96) outputs ahead without generating them.
 
 Both samplers convert a raw draw into a bounded integer by rejection. `uniformInt` floors `random() * 2^32` into an
 unsigned 32-bit draw and accepts it only below `floor(2^32 / bound) * bound`, the largest multiple of the bound that
 fits; the remainder of an accepted draw is then exactly uniform. `uniformInt64` does the same over 2^64 with `bigint`
-arithmetic and no floating-point step in between, which is why bounds above 2^32 stay exact.
+arithmetic and no floating-point step in between, which is why bounds above 2^32 stay exact. The rejected region is
+always smaller than the bound, so the expected draw count per call stays below two.
 
 ## References
 

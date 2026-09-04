@@ -17,7 +17,7 @@ documentation for it [in the changesets repository](https://github.com/changeset
 - Bootstrap the unpublished `0.1.0` packages once from a clean `main` checkout: run `npm login`, run
   `bun --bun run release`, verify every package with `npm view <package> version`, then run `npm logout`.
 - Make the repository public and configure a trusted publisher for every package using `jkomyno/knotkit` and
-  `.github/workflows/release.yaml.
+  `.github/workflows/release.yaml`.
 - The **Release** workflow stays disabled until those bootstrap steps are complete. Remove only its disabled job guard
   to enable it.
 - Once enabled, pushing changesets to `main` opens or updates a version PR with version bumps and changelogs.

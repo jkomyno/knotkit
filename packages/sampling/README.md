@@ -4,10 +4,12 @@
 [![bundle size](https://img.shields.io/bundlejs/size/@knotkit/sampling?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fsampling)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fsampling&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fsampling)
 
-`@knotkit/sampling` provides deterministic collection sampling over an injected `@knotkit/prng` random source. It covers
-uniform subsets and pairs, constrained pairs, immutable shuffling, weighted choice, weighted sampling without
-replacement from weights or log-weights, and a stateful reservoir sampler for streams whose length is not known in
+`@knotkit/sampling` draws random subsets, pairs, shuffles, and weighted picks from a seeded `@knotkit/prng` source, so
+the same seed replays the same result. It also ships a reservoir sampler for streams whose length is not known in
 advance.
+
+Use it wherever a simulation, test generator, or heuristic search needs reproducible randomness: Floyd subset sampling,
+Fisher-Yates shuffling, Efraimidis-Spirakis weighted sampling, and Vitter's Algorithm R all sit behind one small API.
 
 ## Install
 
@@ -19,37 +21,25 @@ bun add @knotkit/sampling @knotkit/prng
 
 ```ts
 import { splitmix32 } from '@knotkit/prng'
-import {
-  reservoirSampler,
-  sampleConstrainedPair,
-  sampleIndices,
-  shuffled,
-  weightedChoice,
-  weightedSample,
-  weightedSampleFromLogWeights,
-} from '@knotkit/sampling'
+import { sampleIndices, shuffled, weightedChoice } from '@knotkit/sampling'
 
 const random = splitmix32(42)
 
 sampleIndices(random, 10, 3) // three distinct indices in ascending order
-sampleConstrainedPair(random, {
-  lowerBound: 0,
-  upperExclusive: 10,
-  minimumGap: 2,
-  maximumGap: 4,
-})
-shuffled(random, ['a', 'b', 'c']) // a new array
+shuffled(random, ['a', 'b', 'c']) // a new array; the input is untouched
 weightedChoice(random, [1, 2, 0]) // index 0 or 1; never 2
-weightedSample(random, [1, 2, 3], 2) // distinct eligible indices in ascending order
-weightedSampleFromLogWeights(random, [-800, -801, -802], 2) // the same, from log-weights
+```
 
-const sampler = reservoirSampler<number>(random, 3)
+Keep a bounded uniform sample of a stream with `reservoirSampler`:
+
+```ts
+import { splitmix32 } from '@knotkit/prng'
+import { reservoirSampler } from '@knotkit/sampling'
+
+const sampler = reservoirSampler<number>(splitmix32(42), 3)
 sampler.addAll([1, 2, 3, 4, 5])
 sampler.snapshot() // three of the five values, each retained with probability 3/5
 ```
-
-`samplePair(random, lowerBound, upperExclusive)` is the unconstrained pair helper. It returns two distinct values in
-ascending order.
 
 ## API
 
@@ -69,13 +59,16 @@ source, and none mutates an input array or options object.
 
 Here `n` is the input length and `k` is the requested sample size, or, for `reservoirSampler`, its capacity.
 
-`ConstrainedPairOptions` carries `lowerBound`, `upperExclusive`, `minimumGap`, and `maximumGap`, all inclusive of the
-gap interval's endpoints. Index results are always returned in ascending source order rather than in the order they were
-drawn, so a result is canonical and comparable across runs.
+Pair helpers return two distinct values in ascending order. `ConstrainedPairOptions` carries `lowerBound`,
+`upperExclusive`, `minimumGap`, and `maximumGap`, all inclusive of the gap interval's endpoints. Index results are
+always returned in ascending source order rather than in the order they were drawn.
 
-`ReservoirSampler<T>` is the one stateful value in the package. Its type parameter is invariant — the sampler both
-consumes and produces `T` — and its callable members are declared as `readonly` arrow properties so they stay strictly
-contravariant.
+Zero weights and `-Infinity` log-weights mark ineligible entries that can never be returned. Both weighted-sample
+functions consume exactly one draw per eligible entry, in source order, and
+`weightedSampleFromLogWeights(random, weights.map(Math.log), k)` returns exactly what
+`weightedSample(random, weights, k)` returns for the same finite weights and source state.
+
+`ReservoirSampler<T>` is the one stateful value in the package:
 
 | Member           | Description                                                             | Complexity     |
 | ---------------- | ----------------------------------------------------------------------- | -------------- |
@@ -90,14 +83,14 @@ contravariant.
 never draws. `snapshot()` consumes no draw, leaves the sampler unchanged, and hands back an array the caller may mutate
 freely; the retained values themselves are held by reference and never cloned. Slot order is deterministic under replay
 but is neither stream order nor a uniformly random order — pass the snapshot through `shuffled` when a random order
-matters.
+matters. When `add` throws, the failing value was not observed, so `seenCount()` and `snapshot()` are left as they were.
 
 ## Errors
 
-Invalid sampling inputs throw `SamplingInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying
-`packageName: '@knotkit/sampling'`, `_tag: 'InvalidInputError'`, and one of the codes in
-`SAMPLING_INVALID_INPUT_ERROR_CODES`. `SamplingErrorCode` is the package-wide union, which is currently identical
-because sampling has no parse errors.
+Invalid inputs throw `SamplingInvalidInputError`, an `InvalidInputError` from
+[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carrying `packageName: '@knotkit/sampling'` and a
+code from `SAMPLING_INVALID_INPUT_ERROR_CODES`; `SAMPLING_ERROR_CODES` and `SamplingErrorCode` are the package-wide
+aggregates.
 
 ```ts
 import { splitmix32 } from '@knotkit/prng'
@@ -112,40 +105,28 @@ try {
 }
 ```
 
-- `INVALID_POPULATION_SIZE` for a population outside `0..2^32` or a non-safe integer.
-- `INVALID_SAMPLE_SIZE` for a non-safe, negative, oversized, or out-of-domain sample size.
-- `INVALID_RANGE` for unsupported pair bounds or more than 2^32 valid constrained pairs.
-- `INVALID_GAP` for a gap interval that cannot fit the requested range.
-- `INVALID_WEIGHT` for a negative or non-finite weight.
-- `INVALID_LOG_WEIGHT` for a log-weight that is `NaN` or `+Infinity`. `-Infinity` is valid and marks an ineligible
-  entry.
-- `ZERO_TOTAL_WEIGHT` when weighted choice has no positive candidate.
-- `INSUFFICIENT_POSITIVE_WEIGHT` when a weighted sample requests more indices than there are positive weights, or, from
-  log-weights, more than there are finite entries. A finite log-weight is a positive weight.
-- `INVALID_CAPACITY` for a reservoir capacity that is not a safe integer in `0..2^32 - 1`. It is checked before the
-  source is ever called.
-- `STREAM_LIMIT_EXCEEDED` when a reservoir sampler has already observed 2^32 values. The slot draw for the `n`-th value
-  asks `uniformInt` for a bound of `n`, so the stream ceiling is the same 2^32 that `sampleIndices` accepts as a
-  population. The sampler stays consistent and its snapshot stays valid.
+| Class                       | Code                           | Thrown when                                                                                                     |
+| --------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `SamplingInvalidInputError` | `INVALID_POPULATION_SIZE`      | A population outside `0..2^32` or a non-safe integer                                                            |
+| `SamplingInvalidInputError` | `INVALID_SAMPLE_SIZE`          | A non-safe, negative, oversized, or out-of-domain sample size                                                   |
+| `SamplingInvalidInputError` | `INVALID_RANGE`                | Unsupported pair bounds, or more than 2^32 valid constrained pairs                                              |
+| `SamplingInvalidInputError` | `INVALID_GAP`                  | A gap interval that cannot fit the requested range                                                              |
+| `SamplingInvalidInputError` | `INVALID_WEIGHT`               | A negative or non-finite weight                                                                                 |
+| `SamplingInvalidInputError` | `INVALID_LOG_WEIGHT`           | A log-weight that is `NaN` or `+Infinity`; `-Infinity` is valid and marks an ineligible entry                   |
+| `SamplingInvalidInputError` | `ZERO_TOTAL_WEIGHT`            | Weighted choice has no positive candidate                                                                       |
+| `SamplingInvalidInputError` | `INSUFFICIENT_POSITIVE_WEIGHT` | A weighted sample requests more indices than there are positive weights, or finite log-weights                  |
+| `SamplingInvalidInputError` | `INVALID_CAPACITY`             | A reservoir capacity that is not a safe integer in `0..2^32 - 1`; checked before the source is called           |
+| `SamplingInvalidInputError` | `STREAM_LIMIT_EXCEEDED`        | A reservoir sampler has already observed 2^32 values; the sampler stays consistent and its snapshot stays valid |
 
-Every consumed random value is validated by `@knotkit/prng`. A source value outside `[0, 1)` surfaces that package's
-`PrngInvalidInputError` with code `INVALID_SOURCE_VALUE`; it is not relabeled.
+A source value outside `[0, 1)` surfaces `@knotkit/prng`'s `PrngInvalidInputError` with code `INVALID_SOURCE_VALUE`; it
+is not relabeled.
 
 ## Performance
 
-Run the sampling benchmarks with:
-
-```bash
-bun --bun run --filter @knotkit/sampling bench
-```
-
-These figures are historical. Re-run the command on the target hardware before using them for a runtime decision. Inputs
-are deterministic: payloads and weights are built with a seeded `splitmix32` outside the timed bodies, and every timed
-body draws from a seeded source. Each number is the fastest measured sample, in milliseconds. Speed varies by machine.
-
-There is no third-party competitor here; the baselines are the alternatives a caller would otherwise write by hand. The
-shuffle baseline is `map` to a random key, `toSorted`, `map` back. The subset baseline is a full shuffle followed by
-`slice(0, k)`.
+These figures are historical; re-run `bun --bun run --filter @knotkit/sampling bench` on the target hardware before
+using them for a runtime decision. Each number is the fastest measured sample, in milliseconds. The baselines are the
+alternatives a caller would otherwise write by hand: sort-by-random-key for the shuffle, and shuffle-then-`slice` for
+the subset.
 
 | Workload, N = 100,000                       | This package | Hand-rolled baseline |
 | ------------------------------------------- | ------------ | -------------------- |
@@ -158,60 +139,34 @@ shuffle baseline is `map` to a random key, `toSorted`, `map` back. The subset ba
 
 Fisher-Yates beats sort-by-random-key by roughly 7x at this size, and Floyd's subset algorithm beats shuffle-and-take by
 roughly 25x because it never touches the whole population. `weightedSampleFromLogWeights` is slightly faster than
-`weightedSample` on the same distribution: it skips one `Math.log` per eligible entry, which is the only difference
-between the two key computations. Reservoir cost is dominated by the per-value draw rather than by capacity, so capacity
-16 and capacity 1,024 land within a percent of each other over a 100,000-value stream; at 1,000 values the small
-capacity is slower per value, because it fills early and then draws for every remaining value. `samplePair` and
-`sampleConstrainedPair` are both O(1) per draw and stay within about 20% of each other over 10,000 draws, the
-constrained form paying for its rank binary search.
+`weightedSample` because it skips one `Math.log` per eligible entry. Reservoir cost is dominated by the per-value draw
+rather than by capacity.
 
 ## How it works
 
 ### Distributions
 
-`sampleIndices` uses Floyd's algorithm to choose a uniform subset without allocating the whole population. Sorting only
-canonicalizes the result; it does not alter which subset was chosen. `samplePair` offsets a size-two subset into the
-requested range.
-
-`sampleConstrainedPair` assigns one flat rank to every valid ascending pair, grouped by increasing gap and then by
-increasing first index. It samples that rank once and maps it back with a binary search. No invalid pair is clipped onto
-a boundary, so the maximum permitted gap receives no extra probability.
-
-`shuffled` applies Fisher-Yates to a copy. Given independent uniform source draws, every permutation is equally likely.
+`sampleIndices` uses Floyd's algorithm to choose a uniform subset without allocating the whole population; sorting only
+canonicalizes the result. `samplePair` offsets a size-two subset into the requested range. `sampleConstrainedPair`
+assigns one flat rank to every valid ascending pair, grouped by increasing gap and then by increasing first index,
+samples that rank once, and maps it back with a binary search, so the maximum permitted gap receives no extra
+probability. `shuffled` applies Fisher-Yates to a copy.
 
 `weightedChoice` maps one validated 32-bit draw across cumulative intervals proportional to the supplied weights,
-scaling by the largest weight so the cumulative sum stays finite without changing the distribution. `weightedSample`
-uses Efraimidis-Spirakis logarithmic keys and retains the largest keys in a bounded min priority queue. Zero weights are
-ineligible. Comparator ties prefer the lower source index, and results are sorted by source index rather than
-priority-queue extraction order.
+scaling by the largest weight so the cumulative sum stays finite. `weightedSample` uses Efraimidis-Spirakis logarithmic
+keys and retains the largest keys in a bounded min priority queue; ties prefer the lower source index.
+`weightedSampleFromLogWeights` takes the same keys from log-weights directly, skipping the round trip through
+`Math.exp`, so a log-weight of `-800` stays eligible and separable even though `Math.exp(-800)` is zero.
 
-`weightedSampleFromLogWeights` takes the same keys from log-weights directly, so
-`weightedSampleFromLogWeights(random, weights.map(Math.log), k)` returns exactly what
-`weightedSample(random, weights, k)` returns for the same finite weights and source state. `-Infinity` marks an
-ineligible entry, mirroring a zero weight: it is skipped before its draw and can never be returned. Skipping the round
-trip through `Math.exp` keeps an entry eligible and separable however small its weight is, so a log-weight of `-800` is
-a valid input even though `Math.exp(-800)` is zero. Both functions consume exactly one draw per eligible entry, in
-source order.
-
-`reservoirSampler` keeps a bounded uniform sample of a stream whose length is not known in advance. Vitter's Algorithm R
-fills the reservoir with the first `capacity` values, then gives the `n`-th value after that a `capacity / n` chance of
-replacing a uniformly drawn slot. After `n >= capacity` observed values, every one of them is retained with probability
-`capacity / n`, and the sampler never holds more than `capacity` of them.
+`reservoirSampler` implements Vitter's Algorithm R: it fills the reservoir with the first `capacity` values, then gives
+the `n`-th value after that a `capacity / n` chance of replacing a uniformly drawn slot.
 
 ### Mutation and reproducibility
 
-No function mutates an input array or options object. `shuffled` returns a fresh array; the subset and weighted APIs
-also return fresh arrays. The injected random source remains caller-owned and advances once per consumed draw, including
-any rejection draws performed by `uniformInt`.
-
-`reservoirSampler` is the one mutable value in the package: it holds its slots and its observed count in closure scope.
-`snapshot()` copies, so it consumes no draw, leaves the sampler unchanged, and hands back an array the caller may mutate
-freely; the retained values themselves are held by reference and never cloned. When `add` throws, the failing value was
-not observed, so `seenCount()` and `snapshot()` are left as they were.
-
-Pass the same seeded source state and inputs to replay a result. Different calls sharing one stateful source consume the
-sequence in call order. Replaying the same values against the same source state reproduces every reservoir replacement
-and every snapshot.
+Every function returns a fresh array and leaves its inputs unchanged. The injected random source remains caller-owned
+and advances once per consumed draw, including any rejection draws performed by `uniformInt`. Pass the same seeded
+source state and inputs to replay a result; different calls sharing one stateful source consume the sequence in call
+order.
 
 ## References
 

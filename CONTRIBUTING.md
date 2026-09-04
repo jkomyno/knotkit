@@ -26,9 +26,8 @@ Model the manifest and configuration on an existing package such as `packages/pr
 - carry its own copy of the root LICENSE, listed in `files`, so the npm tarball includes it.
 - write a README with the sibling packages' sections, in this order: title, one-paragraph pitch, Install, Use, Choose an
   implementation (only when the package ships more than one layout behind one contract), API, Save and restore (only
-  when the package serializes), Errors, Performance, How it works, Deferred work (only when something is knowingly left
-  undone), References, License. Use those headings verbatim — not `Failures` for `Errors`, not `Benchmarks` or
-  `Complexity` for `Performance`.
+  when the package serializes), Errors, Performance, How it works, References, License. Use those headings verbatim —
+  not `Failures` for `Errors`, not `Benchmarks` or `Complexity` for `Performance`.
 - export a frozen `*_KINDS` array and a frozen `*_LAYOUTS` record beside every discriminated union it ships, so callers
   and sweeps can enumerate and construct every layout without naming one.
 - carry a `knotkit.capability.json` beside its manifest, listed in `files`, following
@@ -114,10 +113,9 @@ bun --bun run check:packed
 ```
 
 `check:capabilities`, which verifies each package's capability record against its emitted exports and regenerates the
-routing artifacts, joins this set with unit U3 of the
-[agent interface layer plan](./docs/plans/2026-08-31-1520-feat-agent-interface-layer-plan.md). Until it lands, the
-capability records and `docs/CHOOSING.md` are hand-maintained and must be updated in the same change as the exports they
-describe. The `@knotkit/wire` rows in `README.md`, `docs/CHOOSING.md`, and `skills/knotkit-select/references/routing.md`
-are covered by this routing-only interim exception. New packages still carry a capability record. Existing packages do
-not yet carry capability records; when those records land, every serializing package's `serialization` block must list
-both `binary` and `json` plus the unsuffixed canonical pair and the `Json`-suffixed projection pair.
+routing artifacts, is planned but has not landed. Until it lands, the capability records and `docs/CHOOSING.md` are
+hand-maintained and must be updated in the same change as the exports they describe. The `@knotkit/wire` rows in
+`README.md`, `docs/CHOOSING.md`, and `skills/knotkit-select/references/routing.md` are covered by this routing-only
+interim exception. New packages still carry a capability record. Existing packages do not yet carry capability records;
+when those records land, every serializing package's `serialization` block must list both `binary` and `json` plus the
+unsuffixed canonical pair and the `Json`-suffixed projection pair.

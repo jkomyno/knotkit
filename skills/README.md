@@ -11,6 +11,5 @@ repository's internal conventions, which third parties should not inherit.
 | ------------------------------------ | ----------------------------------------------------------- |
 | [`knotkit-select`](./knotkit-select) | Which Knotkit module, factory, and layout fit this problem? |
 
-Planned, per
-[`docs/plans/2026-08-31-1520-feat-agent-interface-layer-plan.md`](../docs/plans/2026-08-31-1520-feat-agent-interface-layer-plan.md):
-`knotkit-reproduce` for seeded, replayable results, and `knotkit-integrate` for wiring Knotkit into a foreign codebase.
+Planned: `knotkit-reproduce` for seeded, replayable results, and `knotkit-integrate` for wiring Knotkit into a foreign
+codebase.

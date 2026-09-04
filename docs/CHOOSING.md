@@ -1,7 +1,7 @@
 # Choosing a Knotkit module
 
-Start here when you know the problem and not the structure. Every row routes to one package; every package README then
-discriminates between its layouts under `Choose an implementation`.
+Start here when you know the problem and not the structure. Every row routes to one package. A package that ships more
+than one layout discriminates between them in its README under `Choose an implementation`.
 
 This file is the tier-0 answer described in [`docs/design/agent-interface.md`](./design/agent-interface.md). It routes
 and does not explain. If a row does not fit, the closest row's package README will name where to go instead.
