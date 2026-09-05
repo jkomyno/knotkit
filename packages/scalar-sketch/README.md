@@ -275,29 +275,30 @@ These timings cover the 14 core sketch workloads in `__tests__/bench/`, excludin
 Bloom uses string inputs. HyperLogLog, Count-Min, and MinHash use unsigned 32-bit integers. Update workloads batch 32
 inputs, as do Bloom queries and Count-Min estimates. The other rows time one operation.
 
-Measured on an Apple M4 Pro, macOS arm64, Node.js 24.20.0 (V8 13.6.233.17-node.53). Each value is the median of the
+Measured on an Apple M4 Pro, macOS arm64, Node.js 26.8.1 (V8 14.6.202.34-node.28). Each value is the median of the
 final-repeat p50 latencies from three fresh processes, with three repeats per process. Times are milliseconds per
 workload invocation. These are standalone measurements, not comparisons with other libraries.
 
 | Sketch      | Workload                              |   p50 ms |
 | ----------- | ------------------------------------- | -------: |
-| Bloom       | Update                                | 0.061146 |
-| Bloom       | Membership query                      | 0.062270 |
-| HyperLogLog | Update                                | 0.010959 |
-| HyperLogLog | Repeated estimate                     | 0.000042 |
-| HyperLogLog | Merge                                 | 0.000791 |
-| HyperLogLog | Reduce precision 10 to 9              | 0.001208 |
-| Count-Min   | Update weight 1                       | 0.059333 |
-| Count-Min   | Estimate                              | 0.057167 |
-| Count-Min   | Merge                                 | 0.004125 |
-| Count-Min   | Reduce width 512 to 256, depth 5 to 4 | 0.003625 |
-| MinHash     | Update                                | 1.332541 |
-| MinHash     | Similarity                            | 0.000333 |
+| Bloom       | Update                                | 0.060958 |
+| Bloom       | Membership query                      | 0.060834 |
+| HyperLogLog | Update                                | 0.009417 |
+| HyperLogLog | Repeated estimate                     | 0.000041 |
+| HyperLogLog | Merge                                 | 0.000666 |
+| HyperLogLog | Reduce precision 10 to 9              | 0.001042 |
+| Count-Min   | Update weight 1                       | 0.049792 |
+| Count-Min   | Estimate                              | 0.054167 |
+| Count-Min   | Merge                                 | 0.004166 |
+| Count-Min   | Reduce width 512 to 256, depth 5 to 4 | 0.003104 |
+| MinHash     | Update                                | 1.262291 |
+| MinHash     | Similarity                            | 0.000292 |
 | MinHash     | Merge                                 | 0.000292 |
-| MinHash     | Reduce 128 to 64 coordinates          | 0.000458 |
+| MinHash     | Reduce 128 to 64 coordinates          | 0.000417 |
 
 The repeated HyperLogLog estimate reads unchanged state and reuses its cached result. The first estimate after an update
-or merge must scan the registers. The roughly 42 ns cached timing is sensitive to timer resolution.
+or merge that changes a register must scan the registers. The roughly 41 ns cached timing is sensitive to timer
+resolution.
 
 Run the existing Vitest suite from `packages/scalar-sketch`:
 
@@ -326,10 +327,10 @@ values. Reduction ORs adjacent blocks together, sound because a set bit is never
 HyperLogLog keeps one byte per register, `2 ** precision` of them; the digest's top `precision` bits index a register
 that holds the maximum leading-zero rank of the remaining bits. Estimation applies Otmar Ertl's improved raw estimator
 over the register multiplicity histogram, with no bias-correction tables or range-dependent branches, and returns
-exactly zero for an untouched sketch. Repeated estimates reuse a private cached result. Successful updates and merges
-invalidate it. The cache is not serialized and does not change the registers or reported state-buffer size. Reduction to
-a lower precision is exact because the discarded index bits are a known prefix of the rank's leading zeros. Count-Min
-stores a row-major `Uint32Array` of `width * depth` counters, with `depth` the smallest row count satisfying
+exactly zero for an untouched sketch. Repeated estimates reuse a private cached result. Updates and merges that change a
+register invalidate it. The cache is not serialized and does not change the registers or reported state-buffer size.
+Reduction to a lower precision is exact because the discarded index bits are a known prefix of the rank's leading zeros.
+Count-Min stores a row-major `Uint32Array` of `width * depth` counters, with `depth` the smallest row count satisfying
 `1 - exp(-depth) >= confidence` (capped at 32) and `width` the next power of two at or above `ceil(e / epsilon)`; each
 row hashes with its own seeded XXH64 instance. Width reduction sums congruent columns and depth reduction keeps a row
 prefix, sound because row seeds are derived in a prefix-stable order.

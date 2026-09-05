@@ -4,6 +4,7 @@
   "env": {
     "browser": true,
     "bun": true,
+    "node": true,
     "vitest": true,
   },
   "globals": {

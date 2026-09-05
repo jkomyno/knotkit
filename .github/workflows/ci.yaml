@@ -81,6 +81,69 @@ jobs:
       - name: 'Test Bun and Bun.WebView runtimes'
         run: bun --bun run --filter @knotkit/scalar-sketch test:runtime
 
+  tests:
+    name: 'Tests: ${{ matrix.name }}'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 'Bun'
+          - name: 'Node.js 22.12 (engines floor)'
+            node: '22.12.0'
+          - name: 'Node.js 26 (mise default)'
+
+    steps:
+      - name: Prepare git
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          fetch-depth: 0
+
+      - name: '🧰 Setup (mise)'
+        uses: ./.github/actions/setup-mise
+
+      - name: '🧳 Run tests (Bun)'
+        if: matrix.name == 'Bun'
+        run: bun --bun run test
+
+      - name: '🧳 Run tests (Node.js floor)'
+        if: matrix.node == '22.12.0'
+        run: mise exec node@22.12.0 -- bun run test:node
+
+      - name: '🧳 Run tests (Node.js default)'
+        if: matrix.name == 'Node.js 26 (mise default)'
+        run: bun run test:node
+
+  benchmarks:
+    name: 'Benchmarks: Node.js 26 (mise default)'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Prepare git
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          fetch-depth: 0
+
+      - name: '🧰 Setup (mise)'
+        uses: ./.github/actions/setup-mise
+
+      # Runs exactly the suites behind the two README performance tables.
+      # The remaining bench suites (indexed priority queues, serialization) are
+      # Bun-only today and carry no published claims.
+      - name: '⏱️ Heap benchmarks (Node.js only)'
+        working-directory: packages/heap
+        run: node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/heap.bench.ts
+
+      - name: '⏱️ Scalar-sketch benchmarks (Node.js only)'
+        working-directory: packages/scalar-sketch
+        run:
+          node ../../node_modules/vitest/vitest.mjs bench --run count-min-sketch.bench.ts
+          split-block-bloom-filter.bench.ts hyperloglog.bench.ts minhash.bench.ts
+
   build:
     runs-on: ${{ matrix.os }}
 
@@ -115,9 +178,6 @@ jobs:
 
       - name: '🚨 Lint code'
         run: bun --bun run lint:ci
-
-      - name: '🧳 Run tests'
-        run: bun --bun run test
 
       - name: '📦 pkg.pr.new (preview release)'
         if: github.event_name == 'pull_request' && hashFiles('packages/*/package.json') != ''

@@ -21,6 +21,7 @@
     "lint": "bun run format && oxlint . --fix --fix-dangerously",
     "lint:fix": "bun run lint",
     "test": "bun run --workspaces --parallel --bun test",
+    "test:node": "bun run --workspaces --parallel test",
     "test:unit": "bun run --workspaces --parallel --bun --if-present test:unit",
     "test:integration": "bun run --workspaces --parallel --bun --if-present test:integration",
     "bench": "bun run --workspaces --parallel --bun --if-present bench",

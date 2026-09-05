@@ -227,25 +227,25 @@ used for serialization; these cannot be inferred from the artifact.
 These timings cover the 13 plain-heap workloads in `__tests__/bench/heap.bench.ts`, using seeded `splitmix32` inputs.
 They do not cover indexed priority queues.
 
-Measured on an Apple M4 Pro, macOS arm64, Node.js 24.20.0 (V8 13.6.233.17-node.53). Each value is the median of the
+Measured on an Apple M4 Pro, macOS arm64, Node.js 26.8.1 (V8 14.6.202.34-node.28). Each value is the median of the
 final-repeat p50 latencies from three fresh processes, with three repeats per process. Times are milliseconds per
 workload invocation. These are standalone measurements, not comparisons with other libraries.
 
 | Workload                     | Layout    |      N |   p50 ms |
 | ---------------------------- | --------- | -----: | -------: |
-| Construct (Floyd)            | Binary    |  1,000 | 0.002917 |
-| Construct (Floyd)            | K-ary (4) |  1,000 | 0.003167 |
-| Push N                       | Binary    |  1,000 | 0.039125 |
-| Push N                       | K-ary (4) |  1,000 | 0.038437 |
-| Construct-and-drain          | Binary    |  1,000 | 0.036063 |
-| Construct-and-drain          | K-ary (4) |  1,000 | 0.042208 |
-| Construct (Floyd)            | Binary    | 10,000 | 0.025625 |
-| Construct (Floyd)            | K-ary (4) | 10,000 | 0.024500 |
-| Push N                       | Binary    | 10,000 | 0.392417 |
-| Push N                       | K-ary (4) | 10,000 | 0.373646 |
-| Construct-and-drain          | Binary    | 10,000 | 0.632584 |
-| Construct-and-drain          | K-ary (4) | 10,000 | 0.784938 |
-| Single-instance drain/refill | Binary    | 10,000 | 0.848188 |
+| Construct (Floyd)            | Binary    |  1,000 | 0.002625 |
+| Construct (Floyd)            | K-ary (4) |  1,000 | 0.002750 |
+| Push N                       | Binary    |  1,000 | 0.034375 |
+| Push N                       | K-ary (4) |  1,000 | 0.036063 |
+| Construct-and-drain          | Binary    |  1,000 | 0.039146 |
+| Construct-and-drain          | K-ary (4) |  1,000 | 0.044541 |
+| Construct (Floyd)            | Binary    | 10,000 | 0.024980 |
+| Construct (Floyd)            | K-ary (4) | 10,000 | 0.023542 |
+| Push N                       | Binary    | 10,000 | 0.358958 |
+| Push N                       | K-ary (4) | 10,000 | 0.340501 |
+| Construct-and-drain          | Binary    | 10,000 | 0.652209 |
+| Construct-and-drain          | K-ary (4) | 10,000 | 0.742479 |
+| Single-instance drain/refill | Binary    | 10,000 | 0.808979 |
 
 Run the existing Vitest suite from `packages/heap`:
 
