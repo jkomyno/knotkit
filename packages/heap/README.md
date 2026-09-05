@@ -174,12 +174,13 @@ misusing a live structure and `HeapParseError` for a rejected payload. Each carr
 category `_tag`, and a `code`; `HeapErrorCode` combines both category unions.
 
 ```ts
-import { HeapInvalidInputError, minBinaryHeap, numberOrder } from '@knotkit/heap'
+import { isInvalidInputError } from '@knotkit/errors'
+import { minBinaryHeap, numberOrder } from '@knotkit/heap'
 
 try {
   minBinaryHeap(numberOrder).pop()
 } catch (error) {
-  if (error instanceof HeapInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/heap') {
     error.code // 'EMPTY'
   }
 }
@@ -202,23 +203,60 @@ try {
 | `HeapParseError`        | `DUPLICATE_VALUE`                                   | A payload carries one priority-queue value twice          |
 | `HeapParseError`        | `HEAP_INVARIANT_VIOLATION`                          | A parent-child pair fails the invariant walk              |
 
+Binary persistence also reports the following codes. `HEAP_INVALID_INPUT_ERROR_CODES` and `HEAP_PARSE_ERROR_CODES` are
+the closed category lists; `HEAP_ERROR_CODES` combines them.
+
+| Class                   | Code                                                                                        | Thrown when                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `HeapInvalidInputError` | `INVALID_CODEC_RESULT` / `NON_INJECTIVE_CODEC`                                              | A codec fails, returns invalid bytes, or maps distinct values to the same bytes  |
+| `HeapInvalidInputError` | `SERIALIZATION_LIMIT_EXCEEDED`                                                              | The structure exceeds a representable binary count or size                       |
+| `HeapParseError`        | `INVALID_MAGIC` / `UNSUPPORTED_ENVELOPE_VERSION` / `UNSUPPORTED_PAYLOAD_VERSION`            | The artifact belongs to another format or uses an unsupported binary version     |
+| `HeapParseError`        | `INVALID_SECTION_GEOMETRY` / `NONZERO_PADDING` / `MISALIGNED_SECTION` / `TRUNCATED_PAYLOAD` | Section bounds, alignment, padding, or byte length are invalid                   |
+| `HeapParseError`        | `INVALID_PACKAGE_HEADER`                                                                    | Kind, arity, counts, producer version, or reserved header bytes are invalid      |
+| `HeapParseError`        | `INVALID_CODEC_RESULT`                                                                      | A codec rejects a serialized element or its encoded length                       |
+| `HeapParseError`        | `DECODE_BUDGET_EXCEEDED`                                                                    | Decoding would exceed the configured byte or element limits                      |
+| `HeapParseError`        | `UNSTABLE_BUFFER`                                                                           | The input is backed by a shared or resizable buffer                              |
+| `HeapParseError`        | `WRONG_FORMAT`                                                                              | A JSON projection reaches the binary decoder, or binary reaches the JSON decoder |
+| `HeapParseError`        | `INTEGRITY_MISMATCH`                                                                        | The optional CRC-32 check fails                                                  |
+
+Binary decoders stage at most `HEAP_MAX_DECODE_ELEMENTS` nodes or entries. Supply the same codecs and semantic order
+used for serialization; these cannot be inferred from the artifact.
+
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/heap bench` on the target hardware before using
-them for a runtime decision. Milliseconds per operation set at N = 10,000 with seeded `splitmix32` data. The reference
-is [`heap-js`](https://www.npmjs.com/package/heap-js) v2.7.1, which has no k-ary heap and no indexed decrease-key, so
-its update row uses `remove` + `push`; the sort baseline is `[...data].toSorted((a, b) => a - b)` plus an index walk.
+These timings cover the 13 plain-heap workloads in `__tests__/bench/heap.bench.ts`, using seeded `splitmix32` inputs.
+They do not cover indexed priority queues.
 
-| Workload, N = 10,000                           | `@knotkit/heap` | heap-js reference | Sort baseline |
-| ---------------------------------------------- | --------------- | ----------------- | ------------- |
-| Construct (Floyd), binary                      | 0.039           | 0.131             | 1.533         |
-| Construct-and-drain, binary                    | 0.931           | 0.717             | 1.499         |
-| PQ construct-and-drain, binary                 | 2.005           | 1.134             | —             |
-| PQ updateKey sweep (build + N updates), binary | 1.670           | 3,521.80          | —             |
+Measured on an Apple M4 Pro, macOS arm64, Node.js 24.20.0 (V8 13.6.233.17-node.53). Each value is the median of the
+final-repeat p50 latencies from three fresh processes, with three repeats per process. Times are milliseconds per
+workload invocation. These are standalone measurements, not comparisons with other libraries.
 
-`heap-js` wins the construct-and-drain rows; this package wins construction and beats sort by a wide margin. The
-updateKey sweep is the indexed result: `heap-js` pays an O(n) `remove` scan per update while this package performs O(log
-n) updates against its value-to-index map.
+| Workload                     | Layout    |      N |   p50 ms |
+| ---------------------------- | --------- | -----: | -------: |
+| Construct (Floyd)            | Binary    |  1,000 | 0.002917 |
+| Construct (Floyd)            | K-ary (4) |  1,000 | 0.003167 |
+| Push N                       | Binary    |  1,000 | 0.039125 |
+| Push N                       | K-ary (4) |  1,000 | 0.038437 |
+| Construct-and-drain          | Binary    |  1,000 | 0.036063 |
+| Construct-and-drain          | K-ary (4) |  1,000 | 0.042208 |
+| Construct (Floyd)            | Binary    | 10,000 | 0.025625 |
+| Construct (Floyd)            | K-ary (4) | 10,000 | 0.024500 |
+| Push N                       | Binary    | 10,000 | 0.392417 |
+| Push N                       | K-ary (4) | 10,000 | 0.373646 |
+| Construct-and-drain          | Binary    | 10,000 | 0.632584 |
+| Construct-and-drain          | K-ary (4) | 10,000 | 0.784938 |
+| Single-instance drain/refill | Binary    | 10,000 | 0.848188 |
+
+Run the existing Vitest suite from `packages/heap`:
+
+```bash
+node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/heap.bench.ts \
+  --repeats 3 --no-file-parallelism --reporter=json --outputFile=heap-bench.json
+```
+
+Invoke Node directly for V8 measurements. Wrapping the command in `bun --bun run` can launch Bun benchmark workers. For
+Bun, run `bun --bun run --filter @knotkit/heap bench`. Re-measure on your deployment hardware and keep generated reports
+local.
 
 ## How it works
 
@@ -228,6 +266,9 @@ Every structure stores its nodes in one flat array. For a binary layout the chil
 because shallow subtrees outnumber deep ones. Both sift directions use the hole technique: the moving value is held
 aside, each level costs one array write, and one final write settles it. Each factory derives its direction once and
 calls the comparator directly inside sift kernels specialized per shape, so no hot-path comparison pays a wrapper call.
+Plain heap `pop` promotes the better child down to a leaf, then inserts the former last value upward. That value
+typically belongs near the bottom, so this saves comparisons during draining. Construction retains its early-exit sift.
+The factory selects the root kernel and push implementation once, and native array `pop` truncates storage.
 
 Priority queues store `{ key, value }` entries in the same array layout, compared by key, plus a `Set<V>` for membership
 and a lazily-created `Map<V, number>` from value to live index. Bulk construction and deserialization check values with

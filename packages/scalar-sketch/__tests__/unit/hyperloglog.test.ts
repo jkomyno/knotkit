@@ -93,6 +93,37 @@ describe('HyperLogLog', () => {
     }
   })
 
+  it('refreshes repeated estimates after updates and merges without changing the source', () => {
+    const left = uint32HyperLogLog({ precision: 8, seed: 7n })
+    const right = uint32HyperLogLog({ precision: 8, seed: 7n })
+    const model = hyperLogLogModel(8)
+    const hash = xxh64(7n)
+    const digest = new Uint32Array(2)
+
+    expect(left.estimate()).toBe(0)
+    expect(left.estimate()).toBe(0)
+    for (let value = 0; value < 128; value += 1) {
+      left.update(value)
+      hash.uint32Into(value, digest)
+      modelHyperLogLogDigest(model, digest[0], digest[1])
+      expect(left.estimate()).toBe(modelHyperLogLogEstimate(model))
+      expect(left.estimate()).toBe(modelHyperLogLogEstimate(model))
+    }
+    const beforeMerge = left.estimate()
+    for (let value = 128; value < 1024; value += 1) {
+      right.update(value)
+      hash.uint32Into(value, digest)
+      modelHyperLogLogDigest(model, digest[0], digest[1])
+    }
+    const sourceEstimate = right.estimate()
+    left.merge(right)
+    expect(left.estimate()).toBe(modelHyperLogLogEstimate(model))
+    expect(left.estimate()).toBeGreaterThan(beforeMerge)
+    expect(right.estimate()).toBe(sourceEstimate)
+    left.merge(left)
+    expect(left.estimate()).toBe(modelHyperLogLogEstimate(model))
+  })
+
   it('lets every public hash domain error surface unchanged and atomically', () => {
     const cases = [
       [stringHyperLogLog({ precision: 4 }), 7],

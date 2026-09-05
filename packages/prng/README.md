@@ -87,12 +87,13 @@ Validation failures throw `PrngInvalidInputError`, an `InvalidInputError` from
 from `PRNG_INVALID_INPUT_ERROR_CODES`; `PRNG_ERROR_CODES` and `PrngErrorCode` are the package-wide aggregates.
 
 ```ts
-import { PrngInvalidInputError, splitmix32, uniformInt } from '@knotkit/prng'
+import { isInvalidInputError } from '@knotkit/errors'
+import { splitmix32, uniformInt } from '@knotkit/prng'
 
 try {
   uniformInt(splitmix32(42), 0)
 } catch (error) {
-  if (error instanceof PrngInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/prng') {
     error.code // 'INVALID_BOUND'
   }
 }

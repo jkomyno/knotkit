@@ -91,9 +91,10 @@ only `'version-chain'` exists today.
 
 ## Save and restore
 
-The unsuffixed pair is canonical binary: `serializeSnapshotSet` returns a `Uint8Array` and `deserializeSnapshotSet`
-validates and restores it, each O(k + m) in the number of registered values `k` and effective mutations `m`. The `Json`
-pair — `serializeSnapshotSetJson` and `deserializeSnapshotSetJson` — produces and accepts the inspectable plain-object
+The unsuffixed pair uses binary: `serializeSnapshotSet` returns a `Uint8Array` and `deserializeSnapshotSet` validates
+and restores it. Structural work is O(k + m + s) in registered values `k`, effective mutations `m`, and minted snapshots
+`s`, plus the cost of encoding or decoding the values and processing their bytes. The `Json` pair —
+`serializeSnapshotSetJson` and `deserializeSnapshotSetJson` — produces and accepts the inspectable plain-object
 projection, typed as `SerializedSnapshotSet<T>`. Both capture every registered value, including currently absent ones,
 each value's toggle history, and every minted snapshot id, so a round trip preserves `kind`, `size`, `values()` order,
 and every `hasAt`/`valuesAt` answer for every id minted before serialization.
@@ -144,14 +145,15 @@ because collapsing history would renumber versions and invalidate ids a caller h
 `SnapshotSetErrorCode` combine the two.
 
 ```ts
-import { SnapshotSetInvalidInputError, snapshotSet } from '@knotkit/snapshot-set'
+import { isInvalidInputError } from '@knotkit/errors'
+import { snapshotSet } from '@knotkit/snapshot-set'
 
 const set = snapshotSet(['a'])
 
 try {
   set.hasAt(999, 'a')
 } catch (error) {
-  if (error instanceof SnapshotSetInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/snapshot-set') {
     error.code // 'SNAPSHOT_ID_NOT_MINTED'
   }
 }

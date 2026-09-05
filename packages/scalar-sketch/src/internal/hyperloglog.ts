@@ -76,6 +76,9 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
   })
   const data: HyperLogLogData = initialData ?? { registers: new Uint8Array(registerCount) }
   const digest = new Uint32Array(2)
+  // Repeated reads of unchanged state reuse the exact estimator result.
+  // This derived value is private and never enters serialized state.
+  let cachedEstimate: number | undefined
 
   const sketch: InternalHyperLogLog<Value, Kind> = {
     kind: 'hyperloglog',
@@ -90,10 +93,12 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
     update(value): void {
       hash.hashInto(value, digest)
       updateDigest(data.registers, precision, digest[0], digest[1])
+      cachedEstimate = undefined
     },
 
     estimate(): number {
-      return estimateCardinality(data.registers, precision)
+      cachedEstimate ??= estimateCardinality(data.registers, precision)
+      return cachedEstimate
     },
 
     merge(other): void {
@@ -104,6 +109,7 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
         return
       }
 
+      cachedEstimate = undefined
       for (let index = 0; index < registerCount; index += 1) {
         data.registers[index] = Math.max(data.registers[index], otherState.data.registers[index])
       }

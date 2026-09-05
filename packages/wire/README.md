@@ -124,12 +124,19 @@ Invalid API arguments throw `WireInvalidInputError`, an `InvalidInputError` from
 `WIRE_INVALID_INPUT_ERROR_CODES` list:
 
 ```ts
-import { WireInvalidInputError } from '@knotkit/wire'
+import { isInvalidInputError } from '@knotkit/errors'
+import { encodeInjectiveElements, type ElementCodec } from '@knotkit/wire'
+
+// Deliberately broken: every value encodes to the same byte.
+const codec: ElementCodec<number> = {
+  encode: () => new Uint8Array([0]),
+  decode: () => 0,
+}
 
 try {
-  encodeInjectiveElements(values, codec)
+  encodeInjectiveElements([1, 2], codec)
 } catch (error) {
-  if (error instanceof WireInvalidInputError && error.code === 'NON_INJECTIVE_CODEC') {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/wire' && error.code === 'NON_INJECTIVE_CODEC') {
     // two distinct values shared an encoding
   }
 }
