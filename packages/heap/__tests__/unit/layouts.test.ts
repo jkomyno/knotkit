@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
 import {
@@ -127,9 +128,7 @@ describe('binary layout enrollment', () => {
     const source = create([5, 1, 3])
     const bytes = serializeHeap(source, uint32Codec)
     const restored = deserializeHeap(bytes, numberOrder, { codec: uint32Codec })
-    const fixture = new Uint8Array(
-      await Bun.file(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)).arrayBuffer(),
-    )
+    const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
     expect(restored.kind).toBe(kind)
     expect(serializeHeapJson(restored)).toEqual(serializeHeapJson(source))
@@ -149,9 +148,7 @@ describe('binary layout enrollment', () => {
         keyCodec: uint32Codec,
         valueCodec: stringCodec,
       })
-      const fixture = new Uint8Array(
-        await Bun.file(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)).arrayBuffer(),
-      )
+      const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
       expect(restored.kind).toBe(kind)
       expect(serializePriorityQueueJson(restored)).toEqual(serializePriorityQueueJson(source))

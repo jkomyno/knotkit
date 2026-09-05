@@ -1,16 +1,15 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { type Graph, parseGraph } from 'src'
 
-const fixturesDirectory = Bun.fileURLToPath(new URL('../../fixtures/', import.meta.url))
-const textDecoder = new TextDecoder()
+const fixturesDirectory = fileURLToPath(new URL('../../fixtures/', import.meta.url))
 
 function readFixture(path: string): string {
-  const result = Bun.spawnSync({ cmd: ['cat', path], stdout: 'pipe', stderr: 'pipe' })
-  if (result.exitCode !== 0) throw new Error(textDecoder.decode(result.stderr))
-  return textDecoder.decode(result.stdout)
+  return readFileSync(path, 'utf8')
 }
 
 function fixtureNames(pattern: RegExp): string[] {
-  return Array.from(new Bun.Glob('*').scanSync({ cwd: fixturesDirectory })).filter((name) => pattern.test(name))
+  return readdirSync(fixturesDirectory).filter((name) => pattern.test(name))
 }
 
 /**

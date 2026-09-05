@@ -1,3 +1,5 @@
+import { readdir } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { admitEvaluationRecord, expectedHashCost, expectedTimedBoundary } from '../../evaluation/admission'
 import { EVALUATION_CASES } from '../../evaluation/cases'
@@ -61,15 +63,15 @@ describe('publication evaluation contract', () => {
   })
 
   it('includes the timed workspace dependency closure in the source digest inventory', async () => {
-    const repositoryRoot = Bun.fileURLToPath(new URL('../../../..', import.meta.url))
+    const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url)).replace(/\/+$/, '')
     const inventory = new Set((await sourceConfigFiles()).map((file) => file.slice(repositoryRoot.length + 1)))
 
     for (const packageName of ['hash', 'errors']) {
       const packageRoot = `${repositoryRoot}/packages/${packageName}`
       expect(inventory).toContain(`packages/${packageName}/package.json`)
       const sourceFiles: string[] = []
-      for await (const name of new Bun.Glob('**/*.ts').scan({ cwd: `${packageRoot}/src` })) {
-        sourceFiles.push(`packages/${packageName}/src/${name}`)
+      for (const name of await readdir(`${packageRoot}/src`, { recursive: true })) {
+        if (name.endsWith('.ts')) sourceFiles.push(`packages/${packageName}/src/${name}`)
       }
       for (const sourceFile of sourceFiles) expect(inventory).toContain(sourceFile)
     }

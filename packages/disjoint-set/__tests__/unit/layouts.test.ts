@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { serializeEnvelope, stringCodec } from '@knotkit/wire'
 import {
@@ -83,9 +84,7 @@ describe('binary layout enrollment', () => {
     })
 
     for (const { kind, bytes, restoredKind, observation, expected } of results) {
-      const fixture = new Uint8Array(
-        await Bun.file(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)).arrayBuffer(),
-      )
+      const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
       expect(restoredKind).toBe(kind)
       expect(observation).toEqual(expected)
       expect(bytes).toEqual(fixture)
