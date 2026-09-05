@@ -27,7 +27,8 @@ export interface HyperLogLogMetadata {
   readonly seed: bigint
   /**
    * Estimate the number of distinct updates. O(registerCount) after an update
-   * or merge, O(1) for repeated reads; does not change the sketch's registers.
+   * or merge that changes a register, O(1) for repeated or no-op reads; does
+   * not change the sketch's registers.
    *
    * Uses Otmar Ertl's improved raw estimator without empirical lookup tables. The
    * estimator is monotone, returns exactly zero for an empty sketch, and remains

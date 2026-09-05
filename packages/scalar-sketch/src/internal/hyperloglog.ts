@@ -92,8 +92,7 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
 
     update(value): void {
       hash.hashInto(value, digest)
-      updateDigest(data.registers, precision, digest[0], digest[1])
-      cachedEstimate = undefined
+      if (updateDigest(data.registers, precision, digest[0], digest[1])) cachedEstimate = undefined
     },
 
     estimate(): number {
@@ -109,10 +108,17 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
         return
       }
 
-      cachedEstimate = undefined
+      let changed = false
       for (let index = 0; index < registerCount; index += 1) {
-        data.registers[index] = Math.max(data.registers[index], otherState.data.registers[index])
+        const otherRank = otherState.data.registers[index]
+        if (otherRank > data.registers[index]) {
+          data.registers[index] = otherRank
+          changed = true
+        }
       }
+      // `estimate()` is a pure function of the registers, so the cached value
+      // stays exact whenever no register moved; the loop above cannot throw.
+      if (changed) cachedEstimate = undefined
     },
 
     reduce(targetPrecision): InternalHyperLogLog<Value, Kind> {
@@ -127,12 +133,22 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
   return Object.freeze(sketch)
 }
 
-function updateDigest(registers: Uint8Array, precision: number, low: number, high: number): void {
+/**
+ * Fold one digest into the register file and report whether any register
+ * moved, so a no-op update leaves the cached estimate valid. `estimate()` is
+ * a pure function of the registers alone, so an unchanged register file
+ * always yields the identical estimate.
+ */
+function updateDigest(registers: Uint8Array, precision: number, low: number, high: number): boolean {
   const index = high >>> (32 - precision)
   const remainingHigh = high & (0xffff_ffff >>> precision)
   const rank = remainingHigh === 0 ? 33 - precision + Math.clz32(low) : Math.clz32(remainingHigh) - precision + 1
 
-  registers[index] = Math.max(registers[index], rank)
+  if (rank > registers[index]) {
+    registers[index] = rank
+    return true
+  }
+  return false
 }
 
 function reduceRegisters(source: Uint8Array, sourcePrecision: number, targetPrecision: number): Uint8Array {

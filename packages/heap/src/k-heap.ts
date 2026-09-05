@@ -24,10 +24,10 @@
  */
 
 import { HeapInvalidInputError } from './errors'
-import { type InternalState, assembleHeap, readInternalState } from './binary-heap'
+import { type InternalState, assembleHeap, directionOf, readInternalState } from './binary-heap'
 import type { BinaryHeap } from './binary-heap'
 import type { Order } from './order'
-import { type Direction, assertArity, buildKHeap as floydBuildKHeap } from './internal/heap-kernel'
+import { assertArity, buildKHeap as floydBuildKHeap } from './internal/heap-kernel'
 
 /**
  * A mutable k-ary heap: like a binary heap, but every node holds up to `k`
@@ -129,16 +129,6 @@ export type Heap<A> = BinaryHeap<A> | KHeap<A>
  */
 export function getInternalState<A>(heap: KHeap<A>): InternalState<A> {
   return readInternalState<A>(heap)
-}
-
-/**
- * Derive the direction once per heap: min kinds fire when the parent is
- * greater, max kinds when it is smaller. Passed straight into the
- * `order`-direct kernels so every sift comparison calls `order` once,
- * instead of calling a `shouldSwap` closure that itself calls `order`.
- */
-function directionOf(kind: KHeapKind): Direction {
-  return kind === 'k-min' ? 1 : -1
 }
 
 /**

@@ -17,10 +17,12 @@
  * (see ./internal/heap-kernel.ts for the full rationale).
  *
  * `push` appends at the end and sifts the new leaf up; `pop` saves the root,
- * moves the last element to the root, and sifts it down. Both sifts use the
- * hole technique (see ./internal/heap-kernel.ts): the settled value is held
- * aside while each displaced element moves with a single write, and one final
- * write places the held value.
+ * moves the last element to the root, and settles it by bottom-up root
+ * descent — a hole drops to a leaf, then the saved root inserts upward (see
+ * ./internal/heap-kernel.ts). Both paths use the hole technique (see
+ * ./internal/heap-kernel.ts): the settled value is held aside while each
+ * displaced element moves with a single write, and one final write places
+ * the held value.
  */
 
 import { HeapInvalidInputError } from './errors'
@@ -199,9 +201,13 @@ export function getInternalState<A>(heap: BinaryHeap<A>): InternalState<A> {
  * greater, max kinds when it is smaller. Passed straight into the
  * `order`-direct kernels so every sift comparison calls `order` once,
  * instead of calling a `shouldSwap` closure that itself calls `order`.
+ *
+ * Shared by both plain layouts: binary and k-ary kinds encode direction in
+ * their `-min`/`-max` suffix, so this is the single kind→direction rule.
+ * Factory-time only; never called inside a sift loop.
  */
-function directionOf(kind: BinaryHeapKind): Direction {
-  return kind === 'binary-min' ? 1 : -1
+export function directionOf(kind: BinaryHeapKind | KHeapKind): Direction {
+  return kind === 'binary-min' || kind === 'k-min' ? 1 : -1
 }
 
 /**
@@ -237,7 +243,7 @@ export function assembleHeap<A>(
 ): Heap<A> {
   const { nodes } = state
   const arity = 'arity' in layout ? layout.arity : undefined
-  const direction: Direction = layout.kind === 'binary-min' || layout.kind === 'k-min' ? 1 : -1
+  const direction: Direction = directionOf(layout.kind)
   // Select once per heap. The k-ary kernel uses the fourth argument for
   // arity; the binary kernel ignores it.
   const settleRoot = arity === undefined ? settleBinaryRoot<A> : settleKRoot<A>
