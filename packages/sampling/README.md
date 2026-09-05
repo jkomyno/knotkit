@@ -96,12 +96,13 @@ aggregates.
 
 ```ts
 import { splitmix32 } from '@knotkit/prng'
-import { SamplingInvalidInputError, weightedChoice } from '@knotkit/sampling'
+import { isInvalidInputError } from '@knotkit/errors'
+import { weightedChoice } from '@knotkit/sampling'
 
 try {
   weightedChoice(splitmix32(42), [0, 0])
 } catch (error) {
-  if (error instanceof SamplingInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/sampling') {
     error.code // 'ZERO_TOTAL_WEIGHT'
   }
 }

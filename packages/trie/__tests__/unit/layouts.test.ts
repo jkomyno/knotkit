@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { serializeEnvelope, uint32Codec } from '@knotkit/wire'
 import {
@@ -51,9 +52,7 @@ describe('binary layout enrollment', () => {
       ])
       const bytes = serializeSegmentedTrie(source, uint32Codec)
       const restored = deserializeSegmentedTrie(bytes, { codec: uint32Codec })
-      const fixture = new Uint8Array(
-        await Bun.file(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)).arrayBuffer(),
-      )
+      const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
       expect(restored.kind).toBe(kind)
       expect([...restored.entries()]).toEqual([...source.entries()])

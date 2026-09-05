@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
 import {
   SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES,
@@ -276,9 +277,7 @@ describe('binary round trip', () => {
     set.createSnapshot()
     set.delete('beta')
     set.createSnapshot()
-    const fixture = new Uint8Array(
-      await Bun.file(new URL('../fixtures/golden/version-chain.bin', import.meta.url)).arrayBuffer(),
-    )
+    const fixture = new Uint8Array(await readFile(new URL('../fixtures/golden/version-chain.bin', import.meta.url)))
 
     expect(serializeSnapshotSet(set, stringCodec)).toEqual(fixture)
   })

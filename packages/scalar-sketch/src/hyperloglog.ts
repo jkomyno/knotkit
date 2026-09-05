@@ -26,7 +26,9 @@ export interface HyperLogLogMetadata {
   /** XXH64 seed that participates in merge compatibility. */
   readonly seed: bigint
   /**
-   * Estimate the number of distinct updates. O(registerCount); does not mutate the sketch.
+   * Estimate the number of distinct updates. O(registerCount) after an update
+   * or merge that changes a register, O(1) for repeated or no-op reads; does
+   * not change the sketch's registers.
    *
    * Uses Otmar Ertl's improved raw estimator without empirical lookup tables. The
    * estimator is monotone, returns exactly zero for an empty sketch, and remains

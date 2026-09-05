@@ -146,24 +146,24 @@ identity and seed, seed schedule where applicable, and effective parameters.
 `n` is the input length for `string` and `bytes` and O(1) for the numeric domains; `d` is `depth`, `k` is
 `signatureSize`.
 
-| Family      | Operation                          | Description                                               | Complexity       |
-| ----------- | ---------------------------------- | --------------------------------------------------------- | ---------------- |
-| Bloom       | `update(value)`                    | Sets eight bits in one block; mutates                     | O(n)             |
-| Bloom       | `mightContain(value)`              | `false` is definite, `true` is probable                   | O(n)             |
-| Bloom       | `merge(other)`                     | Word-wise OR of a compatible filter; mutates the receiver | O(blockCount)    |
-| Bloom       | `reduce(targetBlockCount)`         | New filter, adjacent blocks folded by OR                  | O(blockCount)    |
-| HyperLogLog | `update(value)`                    | Raises one register to a leading-zero rank; mutates       | O(n)             |
-| HyperLogLog | `estimate()`                       | Distinct-count estimate; does not mutate                  | O(registerCount) |
-| HyperLogLog | `merge(other)`                     | Register-wise maximum; mutates the receiver               | O(registerCount) |
-| HyperLogLog | `reduce(targetPrecision)`          | New sketch at a lower precision, reconstructed exactly    | O(registerCount) |
-| Count-Min   | `update(value, weight?)`           | Adds `weight` (default 1) to one counter per row; mutates | O(d · n)         |
-| Count-Min   | `estimate(value)`                  | Minimum selected counter; never underestimates            | O(d · n)         |
-| Count-Min   | `merge(other)`                     | Counter-wise addition; mutates the receiver               | O(width · d)     |
-| Count-Min   | `reduce(targetWidth, targetDepth)` | New sketch, congruent columns summed, row prefix kept     | O(width · d)     |
-| MinHash     | `update(value)`                    | Lowers each coordinate minimum; idempotent; mutates       | O(k · n)         |
-| MinHash     | `similarity(other)`                | Fraction of equal coordinates, the Jaccard estimate       | O(k)             |
-| MinHash     | `merge(other)`                     | Coordinate-wise minimum, summarizing the union; mutates   | O(k)             |
-| MinHash     | `reduce(targetSignatureSize)`      | New signature holding an ordered coordinate prefix        | O(k)             |
+| Family      | Operation                          | Description                                               | Complexity                                              |
+| ----------- | ---------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| Bloom       | `update(value)`                    | Sets eight bits in one block; mutates                     | O(n)                                                    |
+| Bloom       | `mightContain(value)`              | `false` is definite, `true` is probable                   | O(n)                                                    |
+| Bloom       | `merge(other)`                     | Word-wise OR of a compatible filter; mutates the receiver | O(blockCount)                                           |
+| Bloom       | `reduce(targetBlockCount)`         | New filter, adjacent blocks folded by OR                  | O(blockCount)                                           |
+| HyperLogLog | `update(value)`                    | Raises one register to a leading-zero rank; mutates       | O(n)                                                    |
+| HyperLogLog | `estimate()`                       | Distinct-count estimate; preserves registers              | O(registerCount) after a write; O(1) for repeated reads |
+| HyperLogLog | `merge(other)`                     | Register-wise maximum; mutates the receiver               | O(registerCount)                                        |
+| HyperLogLog | `reduce(targetPrecision)`          | New sketch at a lower precision, reconstructed exactly    | O(registerCount)                                        |
+| Count-Min   | `update(value, weight?)`           | Adds `weight` (default 1) to one counter per row; mutates | O(d · n)                                                |
+| Count-Min   | `estimate(value)`                  | Minimum selected counter; never underestimates            | O(d · n)                                                |
+| Count-Min   | `merge(other)`                     | Counter-wise addition; mutates the receiver               | O(width · d)                                            |
+| Count-Min   | `reduce(targetWidth, targetDepth)` | New sketch, congruent columns summed, row prefix kept     | O(width · d)                                            |
+| MinHash     | `update(value)`                    | Lowers each coordinate minimum; idempotent; mutates       | O(k · n)                                                |
+| MinHash     | `similarity(other)`                | Fraction of equal coordinates, the Jaccard estimate       | O(k)                                                    |
+| MinHash     | `merge(other)`                     | Coordinate-wise minimum, summarizing the union; mutates   | O(k)                                                    |
+| MinHash     | `reduce(targetSignatureSize)`      | New signature holding an ordered coordinate prefix        | O(k)                                                    |
 
 Reduction targets are constrained per family: a power of two no larger than `blockCount`; a precision from 4 through the
 current one; a width that divides the current width with a depth no larger than the current depth; a supported power of
@@ -235,12 +235,13 @@ live ones because compatibility never relies on `instanceof`.
 `deserializeScalarSketch` surfaces `HashParseError` for an invalid persisted hash identity.
 
 ```ts
-import { ScalarSketchInvalidInputError, stringMinHash } from '@knotkit/scalar-sketch'
+import { isInvalidInputError } from '@knotkit/errors'
+import { stringMinHash } from '@knotkit/scalar-sketch'
 
 try {
   stringMinHash({ signatureSize: 100 })
 } catch (error) {
-  if (error instanceof ScalarSketchInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/scalar-sketch') {
     error.code // 'INVALID_SIGNATURE_SIZE' — 100 is not a power of two
   }
 }
@@ -270,14 +271,46 @@ try {
 
 ## Performance
 
-This package ships no historical figures; produce them on the hardware and runtime you deploy to with
-`bun --bun run --filter @knotkit/scalar-sketch bench`. The bench times update, query, merge, and reduce for each family
-over deterministic inputs, plus JSON serialization round trips.
+These timings cover the 14 core sketch workloads in `__tests__/bench/`, excluding the separate serialization suite.
+Bloom uses string inputs. HyperLogLog, Count-Min, and MinHash use unsigned 32-bit integers. Update workloads batch 32
+inputs, as do Bloom queries and Count-Min estimates. The other rows time one operation.
 
-Two cost shapes matter when reading any of those numbers. Bloom and HyperLogLog updates hash once and touch one cache
-line, so they are effectively constant per value. Count-Min hashes `depth` times per update and per query, and MinHash
-hashes `signatureSize` times per update — a 128-coordinate signature pays 128 XXH64 passes over every value it ingests,
-which makes `signatureSize` the dominant cost of a MinHash workload rather than a pure accuracy dial.
+Measured on an Apple M4 Pro, macOS arm64, Node.js 26.8.1 (V8 14.6.202.34-node.28). Each value is the median of the
+final-repeat p50 latencies from three fresh processes, with three repeats per process. Times are milliseconds per
+workload invocation. These are standalone measurements, not comparisons with other libraries.
+
+| Sketch      | Workload                              |   p50 ms |
+| ----------- | ------------------------------------- | -------: |
+| Bloom       | Update                                | 0.060958 |
+| Bloom       | Membership query                      | 0.060834 |
+| HyperLogLog | Update                                | 0.009417 |
+| HyperLogLog | Repeated estimate                     | 0.000041 |
+| HyperLogLog | Merge                                 | 0.000666 |
+| HyperLogLog | Reduce precision 10 to 9              | 0.001042 |
+| Count-Min   | Update weight 1                       | 0.049792 |
+| Count-Min   | Estimate                              | 0.054167 |
+| Count-Min   | Merge                                 | 0.004166 |
+| Count-Min   | Reduce width 512 to 256, depth 5 to 4 | 0.003104 |
+| MinHash     | Update                                | 1.262291 |
+| MinHash     | Similarity                            | 0.000292 |
+| MinHash     | Merge                                 | 0.000292 |
+| MinHash     | Reduce 128 to 64 coordinates          | 0.000417 |
+
+The repeated HyperLogLog estimate reads unchanged state and reuses its cached result. The first estimate after an update
+or merge that changes a register must scan the registers. The roughly 41 ns cached timing is sensitive to timer
+resolution.
+
+Run the existing Vitest suite from `packages/scalar-sketch`:
+
+```bash
+node ../../node_modules/vitest/vitest.mjs bench --run count-min-sketch.bench.ts \
+  split-block-bloom-filter.bench.ts hyperloglog.bench.ts minhash.bench.ts \
+  --repeats 3 --no-file-parallelism --reporter=json --outputFile=scalar-sketch-bench.json
+```
+
+Invoke Node directly for V8 measurements. Wrapping the command in `bun --bun run` can launch Bun benchmark workers. For
+Bun, run `bun --bun run --filter @knotkit/scalar-sketch bench`. Re-measure on your deployment hardware and keep
+generated reports local.
 
 ## How it works
 
@@ -294,11 +327,13 @@ values. Reduction ORs adjacent blocks together, sound because a set bit is never
 HyperLogLog keeps one byte per register, `2 ** precision` of them; the digest's top `precision` bits index a register
 that holds the maximum leading-zero rank of the remaining bits. Estimation applies Otmar Ertl's improved raw estimator
 over the register multiplicity histogram, with no bias-correction tables or range-dependent branches, and returns
-exactly zero for an untouched sketch. Reduction to a lower precision is exact because the discarded index bits are a
-known prefix of the rank's leading zeros. Count-Min stores a row-major `Uint32Array` of `width * depth` counters, with
-`depth` the smallest row count satisfying `1 - exp(-depth) >= confidence` (capped at 32) and `width` the next power of
-two at or above `ceil(e / epsilon)`; each row hashes with its own seeded XXH64 instance. Width reduction sums congruent
-columns and depth reduction keeps a row prefix, sound because row seeds are derived in a prefix-stable order.
+exactly zero for an untouched sketch. Repeated estimates reuse a private cached result. Updates and merges that change a
+register invalidate it. The cache is not serialized and does not change the registers or reported state-buffer size.
+Reduction to a lower precision is exact because the discarded index bits are a known prefix of the rank's leading zeros.
+Count-Min stores a row-major `Uint32Array` of `width * depth` counters, with `depth` the smallest row count satisfying
+`1 - exp(-depth) >= confidence` (capped at 32) and `width` the next power of two at or above `ceil(e / epsilon)`; each
+row hashes with its own seeded XXH64 instance. Width reduction sums congruent columns and depth reduction keeps a row
+prefix, sound because row seeds are derived in a prefix-stable order.
 
 MinHash is the k-permutation construction, not bottom-k: `signatureSize` seeded XXH64 instances each keep a 64-bit
 minimum over the set. Coordinate seeds derive from the base seed by SplitMix64 in order, so the first `k` seeds of a

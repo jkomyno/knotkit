@@ -154,12 +154,13 @@ deserializer rejecting malformed state, both from [`@knotkit/errors`](https://ww
 with `packageName: '@knotkit/trie'` and a `code` from `TRIE_INVALID_INPUT_ERROR_CODES` or `TRIE_PARSE_ERROR_CODES`.
 
 ```ts
-import { TrieInvalidInputError, segmentedTrie } from '@knotkit/trie'
+import { isInvalidInputError } from '@knotkit/errors'
+import { segmentedTrie } from '@knotkit/trie'
 
 try {
   segmentedTrie().set(42, 1)
 } catch (error) {
-  if (error instanceof TrieInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/trie') {
     error.code // 'INVALID_KEY'
   }
 }

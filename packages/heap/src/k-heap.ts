@@ -24,10 +24,10 @@
  */
 
 import { HeapInvalidInputError } from './errors'
-import { type InternalState, assembleHeap, readInternalState } from './binary-heap'
+import { type InternalState, assembleHeap, directionOf, readInternalState } from './binary-heap'
 import type { BinaryHeap } from './binary-heap'
 import type { Order } from './order'
-import { type Direction, assertArity, buildKHeap as floydBuildKHeap, siftDownK, siftUpK } from './internal/heap-kernel'
+import { assertArity, buildKHeap as floydBuildKHeap } from './internal/heap-kernel'
 
 /**
  * A mutable k-ary heap: like a binary heap, but every node holds up to `k`
@@ -132,30 +132,14 @@ export function getInternalState<A>(heap: KHeap<A>): InternalState<A> {
 }
 
 /**
- * Derive the direction once per heap: min kinds fire when the parent is
- * greater, max kinds when it is smaller. Passed straight into the
- * `order`-direct kernels so every sift comparison calls `order` once,
- * instead of calling a `shouldSwap` closure that itself calls `order`.
- */
-function directionOf(kind: KHeapKind): Direction {
-  return kind === 'k-min' ? 1 : -1
-}
-
-/**
  * Build the `KHeap<A>` object around `nodes`, its order, and its state.
  * The nodes are assumed to already satisfy the heap invariant: this
  * function never heapifies. Shared by the public factories (which
  * Floyd-build first) and {@link restoreKHeap} (which validates instead).
- * Delegates to the shared assembler with the k-ary kernels bound.
+ * Delegates to the shared assembler with the k-ary layout and caller's order.
  */
 function assembleKHeap<A>(kind: KHeapKind, k: number, order: Order<A>, state: InternalState<A>): KHeap<A> {
-  const direction = directionOf(kind)
-  const sift = {
-    siftUp: (nodes: A[], index: number) => siftUpK(nodes, order, direction, k, index),
-    siftDown: (nodes: A[], index: number) => siftDownK(nodes, order, direction, k, index),
-  }
-
-  return assembleHeap({ kind, arity: k }, sift, state)
+  return assembleHeap({ kind, arity: k }, order, state)
 }
 
 /**

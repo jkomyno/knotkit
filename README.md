@@ -38,29 +38,26 @@ full API with complexities, save and restore, error codes, performance evidence,
 
 ## Modules
 
-- [`@knotkit/disjoint-set`](./packages/disjoint-set) tracks which elements belong to the same set, with dense-index,
-  object, and struct-of-arrays layouts.
-- [`@knotkit/errors`](./packages/errors) provides the base error classes every Knotkit package throws from,
-  discriminated by package, category, and cause.
-- [`@knotkit/evolution`](./packages/evolution) runs deterministic population evolution with index-based parent selection
-  and immutable permutation operators, over caller-supplied randomness.
-- [`@knotkit/hash`](./packages/hash) computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
-  Node.js, and Bun.
-- [`@knotkit/heap`](./packages/heap) provides binary and k-ary min/max heaps plus indexed priority queues, ordered by
-  caller-supplied comparators.
-- [`@knotkit/prng`](./packages/prng) generates seeded pseudorandom numbers and unbiased integers for reproducible
-  simulations and tests, with a sampler matched to each generator's draw width.
-- [`@knotkit/sampling`](./packages/sampling) draws unbiased subsets, pairs, shuffles, and weighted samples over injected
-  randomness, including weighted sampling without replacement from weights or log-weights and reservoir sampling over
-  streams of unknown length.
-- [`@knotkit/scalar-sketch`](./packages/scalar-sketch) provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
-  and MinHash sketches over four scalar domains, with canonical persistence and cross-runtime evidence.
-- [`@knotkit/snapshot-set`](./packages/snapshot-set) keeps every snapshot readable for the lifetime of the set, at O(1)
-  mutation and snapshot cost, because `createSnapshot()` copies nothing.
-- [`@knotkit/trie`](./packages/trie) resolves delimiter-separated token keys by longest prefix in a single walk, through
-  uncompressed and path-compressed layouts behind one contract.
-- [`@knotkit/wire`](./packages/wire) encodes bounded binary envelopes and element codecs for Knotkit structures, shared
-  by every structure package's canonical binary format.
+- [`@knotkit/disjoint-set`](./packages/disjoint-set): Tracks which elements belong to the same set, with dense-index,
+  object, and struct-of-arrays layouts
+- [`@knotkit/errors`](./packages/errors): Provides the base error classes every Knotkit package throws from,
+  discriminated by package, category, and cause
+- [`@knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent
+  selection and immutable permutation operators
+- [`@knotkit/hash`](./packages/hash): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
+  Node.js, and Bun
+- [`@knotkit/heap`](./packages/heap): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by
+  caller-supplied comparators
+- [`@knotkit/prng`](./packages/prng): Generates seeded pseudorandom numbers and unbiased integers for reproducible
+  simulations and tests
+- [`@knotkit/sampling`](./packages/sampling): Draws unbiased subsets, pairs, shuffles, and weighted samples over
+  injected randomness
+- [`@knotkit/scalar-sketch`](./packages/scalar-sketch): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
+  and MinHash sketches over four scalar domains
+- [`@knotkit/snapshot-set`](./packages/snapshot-set): Keeps every snapshot readable for the lifetime of the set, at O(1)
+  mutation and snapshot cost
+- [`@knotkit/trie`](./packages/trie): Resolves delimiter-separated token keys by longest prefix in a single walk
+- [`@knotkit/wire`](./packages/wire): Encodes bounded binary envelopes and element codecs for Knotkit structures
 
 ## Choosing a module
 
@@ -91,7 +88,7 @@ shipped structures inside a real workload rather than a micro-benchmark.
 
 ## Development
 
-The repository uses Bun workspaces, Turborepo, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise. Install
+The repository uses Bun workspaces, Vitest, tsdown, oxfmt, oxlint, Changesets, and mise. Install
 [mise](https://mise.jdx.dev/getting-started.html), then provision the pinned toolchain and dependencies:
 
 ```bash

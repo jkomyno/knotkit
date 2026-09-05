@@ -160,12 +160,13 @@ order, and connectivity, but not which member is the representative or the inter
 `code` from `DISJOINT_SET_INVALID_INPUT_ERROR_CODES` or `DISJOINT_SET_PARSE_ERROR_CODES`.
 
 ```ts
-import { DisjointSetInvalidInputError, objectDisjointSet } from '@knotkit/disjoint-set'
+import { objectDisjointSet } from '@knotkit/disjoint-set'
+import { isInvalidInputError } from '@knotkit/errors'
 
 try {
   objectDisjointSet(['a']).find('missing')
 } catch (error) {
-  if (error instanceof DisjointSetInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/disjoint-set') {
     error.code // 'ELEMENT_NOT_FOUND'
   }
 }

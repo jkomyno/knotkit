@@ -151,6 +151,63 @@ export function buildBinaryHeap<A>(nodes: A[], order: (self: A, that: A) => numb
   }
 }
 
+/**
+ * Settle a replacement root by descending to a leaf, then inserting upward.
+ * The last leaf used by pop normally belongs near the bottom, so this avoids
+ * comparing it at every descending level. Construction keeps its early-exit sift.
+ */
+export function settleBinaryRoot<A>(nodes: A[], order: (self: A, that: A) => number, direction: Direction): void {
+  const length = nodes.length
+  const value = nodes[0]
+  let current = 0
+  let left = 1
+
+  // Move the hole downward, leaving an ordered path of promoted children.
+  while (left < length) {
+    const right = left + 1
+    const best = right < length && order(nodes[left], nodes[right]) * direction > 0 ? right : left
+    nodes[current] = nodes[best]
+    current = best
+    left = 2 * current + 1
+  }
+
+  // Insert the saved root along that path, stopping at its ordered parent.
+  while (current > 0) {
+    const parent = (current - 1) >>> 1
+    if (order(nodes[parent], value) * direction <= 0) break
+    nodes[current] = nodes[parent]
+    current = parent
+  }
+  nodes[current] = value
+}
+
+/** K-ary replacement-root insertion; see settleBinaryRoot for the workload distinction. */
+export function settleKRoot<A>(nodes: A[], order: (self: A, that: A) => number, direction: Direction, k: number): void {
+  const length = nodes.length
+  const value = nodes[0]
+  let current = 0
+  let first = 1
+
+  while (first < length) {
+    const limit = Math.min(first + k, length)
+    let best = first
+    for (let child = first + 1; child < limit; child += 1) {
+      if (order(nodes[best], nodes[child]) * direction > 0) best = child
+    }
+    nodes[current] = nodes[best]
+    current = best
+    first = k * current + 1
+  }
+
+  while (current > 0) {
+    const parent = Math.floor((current - 1) / k)
+    if (order(nodes[parent], value) * direction <= 0) break
+    nodes[current] = nodes[parent]
+    current = parent
+  }
+  nodes[current] = value
+}
+
 /** Sift the node at `index` up in a k-ary layout. O(log_k n) comparisons. */
 export function siftUpK<A>(
   nodes: A[],

@@ -10,6 +10,8 @@ mirror it; every convention below is already implemented somewhere in the tree.
 - `bun --bun run typecheck`: typecheck every package.
 - `bun --bun run lint:ci`: check formatting and lint rules without changing files. `lint` formats and applies fixes.
 - `bun --bun run test`: run all package tests. `test:unit` and `test:integration` run one project each.
+- `bun run test:node`: run the test suite with the ambient Node.js runtime instead of Bun (CI runs it on the Node.js
+  versions pinned in `.mise.toml`).
 - `bun --bun run bench`: run package benchmarks.
 - `bun --bun run check:exports`: validate each public package's packed exports.
 - `bun --bun run check:packed`: pack and install all public packages together, then verify their ESM runtime under Bun

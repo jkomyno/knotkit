@@ -136,12 +136,13 @@ code from `EVOLUTION_INVALID_INPUT_ERROR_CODES`; `EVOLUTION_ERROR_CODES` and `Ev
 aggregates.
 
 ```ts
-import { EvolutionInvalidInputError, swapMutation } from '@knotkit/evolution'
+import { isInvalidInputError } from '@knotkit/errors'
+import { swapMutation } from '@knotkit/evolution'
 
 try {
   swapMutation([1, 2, 3], 0, 9)
 } catch (error) {
-  if (error instanceof EvolutionInvalidInputError) {
+  if (isInvalidInputError(error) && error.packageName === '@knotkit/evolution') {
     error.code // 'INVALID_INDEX'
   }
 }

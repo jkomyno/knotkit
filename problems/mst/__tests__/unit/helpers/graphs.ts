@@ -1,11 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { type Graph, type MstResult, NO_PARENT, parseGraph } from 'src'
 
-const textDecoder = new TextDecoder()
-
 function readFixture(path: string): string {
-  const result = Bun.spawnSync({ cmd: ['cat', path], stdout: 'pipe', stderr: 'pipe' })
-  if (result.exitCode !== 0) throw new Error(textDecoder.decode(result.stderr))
-  return textDecoder.decode(result.stdout)
+  return readFileSync(path, 'utf8')
 }
 
 /** One undirected edge as 1-based endpoints and a signed weight, matching the upstream text format. */
@@ -18,7 +16,7 @@ export function graphOf(vertexCount: number, edges: readonly EdgeTriple[]): Grap
 
 /** Load one vendored fixture as a {@link Graph}. */
 export function fixtureGraph(name: string): Graph {
-  return parseGraph(readFixture(Bun.fileURLToPath(new URL(`../../../fixtures/${name}`, import.meta.url))))
+  return parseGraph(readFixture(fileURLToPath(new URL(`../../../fixtures/${name}`, import.meta.url))))
 }
 
 /**

@@ -1,3 +1,5 @@
+import { readdir, readFile as readTextFile, writeFile as writeTextFile } from 'node:fs/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { EVALUATION_CASES } from './cases.ts'
 import type { EvaluationClaim, EvaluationRawRecord } from './protocol.ts'
 import {
@@ -9,14 +11,16 @@ import {
   stableJson,
 } from './protocol.ts'
 
-const REPOSITORY_ROOT = Bun.fileURLToPath(new URL('../../..', import.meta.url))
+// Bun.fileURLToPath strips a directory URL's trailing slash; Node's fileURLToPath
+// keeps it. Normalize to the slash-less directory form on both runtimes.
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../..', import.meta.url)).replace(/\/+$/, '')
 const OUTPUT_ROOT = `${REPOSITORY_ROOT}/${EVALUATION_OUTPUT_RELATIVE}`
 const RAW_ROOT = `${OUTPUT_ROOT}/raw`
 
 function resolve(root: string, ...segments: string[]): string {
-  let url = Bun.pathToFileURL(`${root}/`)
+  let url = pathToFileURL(`${root}/`)
   for (const segment of segments) url = new URL(segment, url)
-  return Bun.fileURLToPath(url)
+  return fileURLToPath(url)
 }
 
 function relative(root: string, file: string): string {
@@ -24,16 +28,18 @@ function relative(root: string, file: string): string {
 }
 
 async function readFile(path: string): Promise<string> {
-  return Bun.file(path).text()
+  return readTextFile(path, 'utf8')
 }
 
 async function writeFile(path: string, value: string): Promise<void> {
-  await Bun.write(path, value)
+  await writeTextFile(path, value)
 }
 
 async function jsonFileNames(path: string): Promise<string[]> {
   const names: string[] = []
-  for await (const name of new Bun.Glob('*.json').scan({ cwd: path })) names.push(name)
+  for (const name of await readdir(path)) {
+    if (name.endsWith('.json')) names.push(name)
+  }
   return names
 }
 
@@ -293,7 +299,9 @@ async function treeDigest(files: readonly string[]): Promise<string> {
 
 async function recursiveTypeScriptFiles(root: string): Promise<string[]> {
   const files: string[] = []
-  for await (const name of new Bun.Glob('**/*.ts').scan({ cwd: root })) files.push(resolve(root, name))
+  for (const name of await readdir(root, { recursive: true })) {
+    if (name.endsWith('.ts')) files.push(resolve(root, name))
+  }
   return files
 }
 
@@ -315,9 +323,10 @@ async function workspacePackages(): Promise<ReadonlyMap<string, WorkspacePackage
   const packagesRoot = resolve(REPOSITORY_ROOT, 'packages')
   const packages = new Map<string, WorkspacePackage>()
 
-  for await (const manifestPath of new Bun.Glob('*/package.json').scan({ cwd: packagesRoot })) {
-    const root = resolve(packagesRoot, manifestPath.slice(0, -'/package.json'.length))
-    const manifestSource = await readFile(resolve(packagesRoot, manifestPath))
+  for (const entry of await readdir(packagesRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const root = resolve(packagesRoot, entry.name)
+    const manifestSource = await readFile(resolve(root, 'package.json'))
     const manifest = JSON.parse(manifestSource) as WorkspacePackageManifest
     if (typeof manifest.name === 'string') packages.set(manifest.name, { root, manifest })
   }
@@ -548,7 +557,7 @@ export function assertRawEvaluationFileInventory(
 }
 
 async function main(): Promise<void> {
-  if (Bun.argv.includes('--verify')) await verifyEvaluationReport()
+  if (process.argv.includes('--verify')) await verifyEvaluationReport()
   else await writeEvaluationReport()
 }
 

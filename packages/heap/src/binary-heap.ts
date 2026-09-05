@@ -17,19 +17,24 @@
  * (see ./internal/heap-kernel.ts for the full rationale).
  *
  * `push` appends at the end and sifts the new leaf up; `pop` saves the root,
- * moves the last element to the root, and sifts it down. Both sifts use the
- * hole technique (see ./internal/heap-kernel.ts): the settled value is held
- * aside while each displaced element moves with a single write, and one final
- * write places the held value.
+ * moves the last element to the root, and settles it by bottom-up root
+ * descent — a hole drops to a leaf, then the saved root inserts upward (see
+ * ./internal/heap-kernel.ts). Both paths use the hole technique (see
+ * ./internal/heap-kernel.ts): the settled value is held aside while each
+ * displaced element moves with a single write, and one final write places
+ * the held value.
  */
 
 import { HeapInvalidInputError } from './errors'
 import type { Order } from './order'
+import type { Heap, KHeap, KHeapKind } from './k-heap'
 import {
   type Direction,
   buildBinaryHeap as floydBuildBinary,
-  siftDownBinary,
+  settleBinaryRoot,
+  settleKRoot,
   siftUpBinary,
+  siftUpK,
 } from './internal/heap-kernel'
 
 /**
@@ -196,9 +201,13 @@ export function getInternalState<A>(heap: BinaryHeap<A>): InternalState<A> {
  * greater, max kinds when it is smaller. Passed straight into the
  * `order`-direct kernels so every sift comparison calls `order` once,
  * instead of calling a `shouldSwap` closure that itself calls `order`.
+ *
+ * Shared by both plain layouts: binary and k-ary kinds encode direction in
+ * their `-min`/`-max` suffix, so this is the single kind→direction rule.
+ * Factory-time only; never called inside a sift loop.
  */
-function directionOf(kind: BinaryHeapKind): Direction {
-  return kind === 'binary-min' ? 1 : -1
+export function directionOf(kind: BinaryHeapKind | KHeapKind): Direction {
+  return kind === 'binary-min' || kind === 'k-min' ? 1 : -1
 }
 
 /**
@@ -210,37 +219,35 @@ function directionOf(kind: BinaryHeapKind): Direction {
  * validates instead).
  */
 function assembleBinaryHeap<A>(kind: BinaryHeapKind, order: Order<A>, state: InternalState<A>): BinaryHeap<A> {
-  const direction = directionOf(kind)
-  const siftUp = (nodes: A[], index: number) => siftUpBinary(nodes, order, direction, index)
-  const siftDown = (nodes: A[], index: number) => siftDownBinary(nodes, order, direction, index)
-
-  return assembleHeap({ kind }, { siftUp, siftDown }, state)
+  return assembleHeap({ kind }, order, state)
 }
 
 /**
- * Build the public heap methods around a layout discriminant and already-bound
- * sift operations. K-ary callers include `arity` in `layout`; binary callers
- * pass only `kind`.
+ * Build public heap methods with direct kernel calls. K-ary callers include
+ * `arity` in `layout`; binary callers pass only `kind`.
  */
-interface HeapSurface<A> {
-  readonly size: number
-  readonly peek: () => A
-  readonly pop: () => A
-  readonly push: (value: A) => void
-}
-
-interface SiftOperations<A> {
-  readonly siftUp: (nodes: A[], index: number) => void
-  readonly siftDown: (nodes: A[], index: number) => void
-}
-
-export function assembleHeap<A, Layout extends { readonly kind: string }>(
-  layout: Layout,
-  sift: SiftOperations<A>,
+export function assembleHeap<A>(
+  layout: { readonly kind: BinaryHeapKind },
+  order: Order<A>,
   state: InternalState<A>,
-): Layout & HeapSurface<A> {
+): BinaryHeap<A>
+export function assembleHeap<A>(
+  layout: { readonly kind: KHeapKind; readonly arity: number },
+  order: Order<A>,
+  state: InternalState<A>,
+): KHeap<A>
+export function assembleHeap<A>(
+  layout: { readonly kind: BinaryHeapKind } | { readonly kind: KHeapKind; readonly arity: number },
+  order: Order<A>,
+  state: InternalState<A>,
+): Heap<A> {
   const { nodes } = state
-  const { siftUp, siftDown } = sift
+  const arity = 'arity' in layout ? layout.arity : undefined
+  const direction: Direction = directionOf(layout.kind)
+  // Select once per heap. The k-ary kernel uses the fourth argument for
+  // arity; the binary kernel ignores it.
+  const settleRoot = arity === undefined ? settleBinaryRoot<A> : settleKRoot<A>
+  const branching = arity ?? 2
 
   function peek(): A {
     if (nodes.length === 0) {
@@ -257,42 +264,56 @@ export function assembleHeap<A, Layout extends { readonly kind: string }>(
 
     const root = nodes[0]
 
-    // A single-element heap is its own root: the array empties and nothing
-    // needs sifting. For larger heaps the last element is read and the array
-    // truncated, rather than `pop()`-ed, because the last element can
-    // legitimately *be* `undefined` (element types may include it), so the
-    // move-and-sift decision is guarded on size, never on the popped value.
+    // Read before popping so A may include undefined without using the
+    // popped value as an emptiness sentinel. Native pop truncates the array;
+    // the size guard decides whether the last element needs sifting.
     if (nodes.length > 1) {
       const last = nodes[nodes.length - 1]
-      nodes.length -= 1
+      nodes.pop()
       nodes[0] = last
-      siftDown(nodes, 0)
+      settleRoot(nodes, order, direction, branching)
     } else {
-      nodes.length = 0
+      nodes.pop()
     }
 
     return root
   }
 
-  function push(value: A): void {
-    nodes.push(value)
-    siftUp(nodes, nodes.length - 1)
-  }
+  // Keep layout dispatch out of repeated pushes, without another wrapper call.
+  const push =
+    arity === undefined
+      ? (value: A): void => {
+          nodes.push(value)
+          siftUpBinary(nodes, order, direction, nodes.length - 1)
+        }
+      : (value: A): void => {
+          nodes.push(value)
+          siftUpK(nodes, order, direction, arity, nodes.length - 1)
+        }
 
-  const heap = Object.assign(
-    {
-      ...layout,
-
-      get size(): number {
-        return nodes.length
-      },
-    },
-    {
-      peek,
-      pop,
-      push,
-    },
-  )
+  // Explicit literal shapes let repeated factory calls share a layout while
+  // preserving each variant's fields and their enumeration order.
+  const heap: Heap<A> =
+    'arity' in layout
+      ? {
+          kind: layout.kind,
+          arity: layout.arity,
+          get size(): number {
+            return nodes.length
+          },
+          peek,
+          pop,
+          push,
+        }
+      : {
+          kind: layout.kind,
+          get size(): number {
+            return nodes.length
+          },
+          peek,
+          pop,
+          push,
+        }
 
   attachState(heap, state)
 

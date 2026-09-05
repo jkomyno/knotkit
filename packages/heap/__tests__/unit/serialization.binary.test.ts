@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
 import {
   BINARY_HEAP_LAYOUTS,
@@ -351,9 +352,7 @@ describe('binary heap serialization', () => {
   ]
 
   it.each(goldenCases)('matches the $kind golden fixture', async ({ kind, bytes }) => {
-    const fixture = new Uint8Array(
-      await Bun.file(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)).arrayBuffer(),
-    )
+    const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
     expect(bytes()).toEqual(fixture)
   })

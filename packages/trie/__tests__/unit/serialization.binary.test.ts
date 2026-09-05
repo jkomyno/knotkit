@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { serializeEnvelope, encodeStringTable, uint32Codec } from '@knotkit/wire'
 import {
   SEGMENTED_TRIE_KINDS,
@@ -264,9 +265,7 @@ describe('binary segmented-trie serialization', () => {
       { segments: ['alpha', 'shared'], value: 1 },
       { segments: ['alpha', 'other'], value: 2 },
     ])
-    const fixture = new Uint8Array(
-      await Bun.file(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)).arrayBuffer(),
-    )
+    const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
     expect(serializeSegmentedTrie(source, uint32Codec)).toEqual(fixture)
   })
