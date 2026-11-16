@@ -119,7 +119,8 @@ the reasoning behind them: the invariants every package keeps
 ([`agent-interface.md`](./docs/design/agent-interface.md)), the capability-record schema
 ([`capability-records.md`](./docs/design/capability-records.md)), and the closed naming vocabulary
 ([`vocabulary.md`](./docs/design/vocabulary.md)). [`docs/deferred-work.md`](./docs/deferred-work.md) lists what each
-package has knowingly left undone and what evidence would justify doing it.
+package has knowingly left undone and what evidence would justify doing it; [`FUTURE.md`](./FUTURE.md) lists the
+structures the tree has not started, with the caller need each would answer.
 
 ## License
 
