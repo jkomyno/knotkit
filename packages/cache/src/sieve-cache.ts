@@ -24,7 +24,7 @@ function sievePolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
 
       // The entry being set is passed over as if visited: its write is a use.
       // An expired entry is taken where the hand finds it, visited or not.
-      while (victim === protect || (store.hitsAt(victim) === VISITED && now < store.expiresAtOf(victim))) {
+      while (victim === protect || (store.hitsAt(victim) === VISITED && !store.isExpired(victim, now))) {
         if (victim !== protect) store.setHits(victim, 0)
         victim = step(victim)
       }

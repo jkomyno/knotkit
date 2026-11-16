@@ -47,21 +47,15 @@ const SLOT_MAIN = SLOT_LIVE + 1
  * package entrypoint.
  */
 export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): CachePolicy {
-  // Every queue pushes at its head and leaves from its tail.
   const small = store.createList()
   const main = store.createList()
   const ghost = store.createList()
   const smallTarget = capacity * SMALL_SHARE
   let smallWeight = 0
-  let mainWeight = 0
 
   // An empty queue weighs exactly nothing, whatever rounding the sum picked up.
   function addSmallWeight(delta: number): void {
     smallWeight = small.size === 0 ? 0 : smallWeight + delta
-  }
-
-  function addMainWeight(delta: number): void {
-    mainWeight = main.size === 0 ? 0 : mainWeight + delta
   }
 
   /** Free the oldest ghosts until there are no more of them than entries in `main`. */
@@ -76,7 +70,6 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
   function pushMain(slot: number): void {
     store.setState(slot, SLOT_MAIN)
     main.pushHead(slot)
-    addMainWeight(store.weightAt(slot))
   }
 
   function removeSmall(slot: number): void {
@@ -86,7 +79,6 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
 
   function removeMain(slot: number): void {
     main.remove(slot)
-    addMainWeight(-store.weightAt(slot))
     trimGhosts()
   }
 
@@ -103,7 +95,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
     for (let slot = smallCandidate(protect); slot !== 0; slot = smallCandidate(protect)) {
       removeSmall(slot)
 
-      if (store.hitsAt(slot) <= PROMOTION_HITS || isExpired(slot, now)) return slot
+      if (store.hitsAt(slot) <= PROMOTION_HITS || store.isExpired(slot, now)) return slot
 
       store.setHits(slot, 0)
       pushMain(slot)
@@ -118,7 +110,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       const slot = main.tail
       const hits = store.hitsAt(slot)
 
-      if (slot !== protect && (hits === 0 || isExpired(slot, now))) {
+      if (slot !== protect && (hits === 0 || store.isExpired(slot, now))) {
         removeMain(slot)
         return slot
       }
@@ -128,8 +120,6 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       if (slot !== protect) store.setHits(slot, hits - 1)
     }
   }
-
-  const isExpired = (slot: number, now: number): boolean => now >= store.expiresAtOf(slot)
 
   function recordUse(slot: number): void {
     store.setHits(slot, Math.min(store.hitsAt(slot) + 1, MAX_HITS))
@@ -150,16 +140,11 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
     hit: recordUse,
     replace: (slot: number, previousWeight: number) => {
       recordUse(slot)
-      const delta = store.weightAt(slot) - previousWeight
-
-      if (store.stateAt(slot) === SLOT_SMALL) addSmallWeight(delta)
-      else addMainWeight(delta)
+      if (store.stateAt(slot) === SLOT_SMALL) addSmallWeight(store.weightAt(slot) - previousWeight)
     },
     evict: (protect: number, now: number) => {
       const protectInMain = protect !== 0 && store.stateAt(protect) === SLOT_MAIN ? 1 : 0
 
-      // The kernel calls this only while a live slot other than `protect`
-      // exists, so one of the two queues always yields a victim.
       if (smallWeight >= smallTarget || main.size === protectInMain) {
         const victim = evictSmall(protect, now)
 
@@ -169,8 +154,6 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       return evictMain(protect, now)
     },
     bury: (slot: number) => {
-      // Only an entry leaving `small` leaves a ghost, and only while `main`
-      // has room in the ghost budget for one.
       if (store.stateAt(slot) !== SLOT_SMALL || main.size === 0) return false
 
       store.bury(slot)
@@ -187,7 +170,6 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       main.clear()
       ghost.clear()
       smallWeight = 0
-      mainWeight = 0
     },
   })
 }

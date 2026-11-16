@@ -1,6 +1,6 @@
 import type { Cache, CacheEntry, CacheKind, CacheOptions } from '../cache'
 import { assertClockReading, assertEntryWeight, assertValue, resolveCacheOptions } from './validation'
-import { createSlotStore, SLOT_GHOST, SLOT_LIVE, type SlotStore } from './slot-store'
+import { createSlotStore, NEVER_EXPIRES, SLOT_GHOST, SLOT_LIVE, type SlotStore } from './slot-store'
 
 /**
  * The part of a cache that differs between eviction policies.
@@ -30,7 +30,7 @@ import { createSlotStore, SLOT_GHOST, SLOT_LIVE, type SlotStore } from './slot-s
  *   it then. It may reorder, promote, or demote other slots on the way, and it
  *   may free ghost slots it keeps (through `SlotStore.free`, after unlinking
  *   them). `now` is the clock reading of the `set` (0 without expiry): a
- *   candidate that has expired by then (`now >= SlotStore.expiresAtOf(slot)`)
+ *   candidate that has expired by then (`SlotStore.isExpired(slot, now)`)
  *   must be returned as soon as the policy reaches it, without promoting,
  *   reinserting, or clearing anything for it, so an expired entry never
  *   outlasts a live one on the strength of uses it banked while alive. The
@@ -86,11 +86,6 @@ export function createCache<K, V>(
     return expiry === undefined ? 0 : assertClockReading(expiry.clock())
   }
 
-  function isExpired(slot: number, at: number): boolean {
-    // Without expiry every slot stores Infinity, so this is never true.
-    return at >= store.expiresAtOf(slot)
-  }
-
   function releaseWeight(slot: number): void {
     size -= 1
     // Summing and subtracting fractional weights drifts; an empty cache weighs
@@ -105,13 +100,11 @@ export function createCache<K, V>(
     store.free(slot)
   }
 
-  /** The live slot holding the key, 0 when absent, dropping it first when it has expired. */
-  function liveSlotOf(key: K, at: number): number {
-    const slot = store.slotOf(key)
-
+  /** The slot if it is live, 0 otherwise, dropping it first when it has expired. */
+  function liveSlot(slot: number, at: number): number {
     if (slot === 0 || store.stateAt(slot) < SLOT_LIVE) return 0
 
-    if (isExpired(slot, at)) {
+    if (store.isExpired(slot, at)) {
       drop(slot)
       return 0
     }
@@ -119,13 +112,16 @@ export function createCache<K, V>(
     return slot
   }
 
+  /** The live slot holding the key, 0 when absent, dropping it first when it has expired. */
+  const liveSlotOf = (key: K, at: number): number => liveSlot(store.slotOf(key), at)
+
   function* walk<T>(project: (slot: number) => T): Generator<T, undefined, undefined> {
     // A slot allocated after this point carries a later epoch, which is how a
     // reused slot is told apart from the entry it held when the walk began.
     const startEpoch = store.epoch
 
     for (let slot = 1; slot < store.extent; slot += 1) {
-      if (store.stateAt(slot) >= SLOT_LIVE && store.epochAt(slot) <= startEpoch && !isExpired(slot, now())) {
+      if (store.stateAt(slot) >= SLOT_LIVE && store.epochAt(slot) <= startEpoch && !store.isExpired(slot, now())) {
         yield project(slot)
       }
     }
@@ -159,19 +155,22 @@ export function createCache<K, V>(
       assertValue(value)
       const weight = weigh === undefined ? 1 : assertEntryWeight(weigh(key, value), capacity)
       const at = now()
-      const expiresAt = expiry === undefined ? Number.POSITIVE_INFINITY : at + expiry.timeToLive
+      const expiresAt = expiry === undefined ? NEVER_EXPIRES : at + expiry.timeToLive
 
-      const protect = liveSlotOf(key, at)
+      const found = store.slotOf(key)
+      const protect = liveSlot(found, at)
       const previousWeight = protect === 0 ? 0 : store.weightAt(protect)
       const othersLive = protect === 0 ? 0 : 1
       let evicted: CacheEntry<K, V>[] | undefined
+      let evictedAny = false
 
       // Evict before attaching, so a policy never picks the entry being
       // written. The size guard ends the loop when only the protected entry is
       // left, whatever rounding the weight sum has picked up.
       while (size > othersLive && totalWeight - previousWeight + weight > capacity) {
+        evictedAny = true
         const victim = policy.evict(protect, at)
-        const expired = isExpired(victim, at)
+        const expired = store.isExpired(victim, at)
         releaseWeight(victim)
 
         if (expired) {
@@ -192,8 +191,8 @@ export function createCache<K, V>(
         totalWeight += weight - previousWeight
         policy.replace(protect, previousWeight)
       } else {
-        // Looked up after eviction, which may have freed this key's ghost.
-        const ghost = store.slotOf(key)
+        // Eviction may have freed this key's ghost, so look it up again only then.
+        const ghost = evictedAny ? store.slotOf(key) : found
 
         if (ghost !== 0 && store.stateAt(ghost) === SLOT_GHOST) {
           store.revive(ghost, value, weight, expiresAt, SLOT_LIVE)
@@ -213,7 +212,7 @@ export function createCache<K, V>(
 
       if (slot === 0 || store.stateAt(slot) < SLOT_LIVE) return false
 
-      const expired = isExpired(slot, now())
+      const expired = store.isExpired(slot, now())
       drop(slot)
       return !expired
     },
@@ -230,7 +229,7 @@ export function createCache<K, V>(
       let removed = 0
 
       for (let slot = 1; slot < store.extent; slot += 1) {
-        if (store.stateAt(slot) >= SLOT_LIVE && isExpired(slot, at)) {
+        if (store.stateAt(slot) >= SLOT_LIVE && store.isExpired(slot, at)) {
           drop(slot)
           removed += 1
         }

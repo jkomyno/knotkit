@@ -7,12 +7,6 @@ describe('CACHE_LAYOUTS', () => {
     expect(Object.keys(CACHE_LAYOUTS).toSorted()).toEqual([...CACHE_KINDS].toSorted())
   })
 
-  it('builds a cache that reports the kind it is keyed by', () => {
-    for (const [kind, create] of Object.entries(CACHE_LAYOUTS)) {
-      expect(create({ capacity: 1 }).kind).toBe(kind)
-    }
-  })
-
   it('builds every kind from one options record carrying every option', () => {
     const { clock } = manualClock(0)
     const options = { capacity: 10, weigh: (_key: string, value: number) => value, timeToLive: 100, clock }

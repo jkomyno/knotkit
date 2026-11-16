@@ -3,9 +3,9 @@ import { type CachePolicy, createCache } from './internal/kernel'
 import type { SlotStore } from './internal/slot-store'
 
 function leastRecentlyUsedPolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
-  // Head is the most recently used entry; the tail is the next victim.
   const order = store.createList()
   const touch = (slot: number): void => {
+    if (order.head === slot) return
     order.remove(slot)
     order.pushHead(slot)
   }
@@ -14,7 +14,6 @@ function leastRecentlyUsedPolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
     attach: (slot: number) => order.pushHead(slot),
     hit: touch,
     replace: touch,
-    // The tail is the only candidate, so an expired tail needs no special case.
     evict: (protect: number) => {
       const victim = order.tail === protect ? order.previous(protect) : order.tail
       order.remove(victim)

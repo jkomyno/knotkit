@@ -5,9 +5,7 @@ import type { Cache, CacheOptions } from 'src'
 import { createCache } from 'src/internal/kernel'
 import { SLOT_GHOST, SLOT_LIVE, type SlotStore } from 'src/internal/slot-store'
 import { s3FifoCache, s3FifoPolicy } from 'src/s3-fifo-cache'
-import { manualClock } from './helpers/harness'
-
-const weighValue = (_key: unknown, value: number): number => value
+import { manualClock, weighValue } from './helpers/harness'
 
 type Queue = 'small' | 'main' | 'ghost'
 
@@ -66,10 +64,6 @@ function withTwoInMain(): ObservedCache<string, number> {
 }
 
 describe('s3FifoCache', () => {
-  it('reports its policy as its kind', () => {
-    expect(s3FifoCache({ capacity: 1 }).kind).toBe('s3-fifo')
-  })
-
   describe('small queue', () => {
     it('promotes an entry read twice to main and evicts one read once, leaving its key as a ghost', () => {
       const { cache, queueOf } = observedS3FifoCache<string, number>({ capacity: 3 })

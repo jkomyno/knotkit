@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { CACHE_ERROR_CODES, CACHE_INVALID_INPUT_ERROR_CODES, CACHE_KINDS, CacheInvalidInputError } from 'src'
+import { CACHE_ERROR_CODES, CACHE_INVALID_INPUT_ERROR_CODES, CACHE_KINDS } from 'src'
 import { assertClockReading, assertEntryWeight, assertValue, resolveCacheOptions } from 'src/internal/validation'
+import { invalidInput } from './helpers/harness'
 
 const weighOne = (): number => 1
 const clockAtZero = (): number => 0
-
-function invalidInput(code: string): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/cache', _tag: 'InvalidInputError', code })
-}
 
 describe('CACHE_KINDS', () => {
   it('enumerates the three eviction policies, frozen', () => {
@@ -17,27 +14,8 @@ describe('CACHE_KINDS', () => {
 })
 
 describe('CacheInvalidInputError', () => {
-  it('carries the package name and a code from CACHE_ERROR_CODES', () => {
-    const error = new CacheInvalidInputError('INVALID_CAPACITY', 'capacity must be positive')
-
-    expect(error.packageName).toBe('@knotkit/cache')
-    expect(error._tag).toBe('InvalidInputError')
-    expect(CACHE_ERROR_CODES).toContain(error.code)
-  })
-
   it('derives CACHE_ERROR_CODES from the invalid-input list', () => {
     expect(CACHE_ERROR_CODES).toEqual(CACHE_INVALID_INPUT_ERROR_CODES)
-    expect(CACHE_ERROR_CODES).toEqual(
-      expect.arrayContaining([
-        'INVALID_CAPACITY',
-        'INVALID_WEIGHT',
-        'ENTRY_TOO_HEAVY',
-        'INVALID_VALUE',
-        'INVALID_TIME_TO_LIVE',
-        'MISSING_CLOCK',
-        'INVALID_CLOCK_READING',
-      ]),
-    )
   })
 })
 

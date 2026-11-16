@@ -37,8 +37,22 @@ export const SLOT_GHOST = 1
  */
 export const SLOT_LIVE = 2
 
+/** The expiry time of an entry that never expires. */
+export const NEVER_EXPIRES: number = Number.POSITIVE_INFINITY
+
 /** Number of slots, including the nil sentinel, allocated before the first growth. */
 const INITIAL_SLOTS = 16
+
+/** A zeroed typed column of `slots` entries, starting with a copy of `from` when given. */
+function sizedColumn<A extends Int32Array | Uint8Array | Float64Array>(
+  Column: new (length: number) => A,
+  slots: number,
+  from: A | undefined,
+): A {
+  const column = new Column(slots)
+  if (from !== undefined) column.set(from)
+  return column
+}
 
 /**
  * A doubly linked list threaded through the store's link columns. A slot sits
@@ -47,6 +61,8 @@ const INITIAL_SLOTS = 16
 export interface SlotList {
   /** Number of slots in the list. O(1). */
   readonly size: number
+  /** The slot at the head, or 0 when the list is empty. O(1). */
+  readonly head: number
   /** The slot at the tail, or 0 when the list is empty. O(1). */
   readonly tail: number
   /** The slot one step toward the head, or 0 past the head. O(1). */
@@ -99,7 +115,8 @@ export interface SlotStore<K, V> {
   readonly setHits: (slot: number, hits: number) => void
   readonly weightAt: (slot: number) => number
   readonly setWeight: (slot: number, weight: number) => void
-  readonly expiresAtOf: (slot: number) => number
+  /** Whether the slot's entry has expired by the clock reading `now`. O(1). */
+  readonly isExpired: (slot: number, now: number) => boolean
   readonly setExpiresAt: (slot: number, expiresAt: number) => void
   readonly epochAt: (slot: number) => number
   /** Create an empty list over this store's link columns. */
@@ -109,60 +126,42 @@ export interface SlotStore<K, V> {
 /** Create an empty {@link SlotStore}. */
 export function createSlotStore<K, V>(): SlotStore<K, V> {
   const slotByKey = new Map<K, number>()
-  // A free slot holds `undefined` here, so it releases what it held and the
-  // arrays stay packed rather than gaining holes.
   let keys: (K | undefined)[] = []
   let values: (V | undefined)[] = []
-  let next = new Int32Array(INITIAL_SLOTS)
-  let prev = new Int32Array(INITIAL_SLOTS)
-  let state = new Uint8Array(INITIAL_SLOTS)
-  let hits = new Uint8Array(INITIAL_SLOTS)
-  let weight = new Float64Array(INITIAL_SLOTS)
-  let expiresAt = new Float64Array(INITIAL_SLOTS)
-  let epochs = new Float64Array(INITIAL_SLOTS)
+  let next: Int32Array
+  let prev: Int32Array
+  let state: Uint8Array
+  let hits: Uint8Array
+  let weight: Float64Array
+  let expiresAt: Float64Array
+  let epochs: Float64Array
   // Slot 0 is the nil sentinel, so the first real slot is 1.
   let extent = 1
   let freeHead = 0
   let epoch = 0
 
+  /** Replace every typed column with one of `slots` entries, keeping the current contents when `keep` is set. */
+  function sizeColumns(slots: number, keep: boolean): void {
+    next = sizedColumn(Int32Array, slots, keep ? next : undefined)
+    prev = sizedColumn(Int32Array, slots, keep ? prev : undefined)
+    state = sizedColumn(Uint8Array, slots, keep ? state : undefined)
+    hits = sizedColumn(Uint8Array, slots, keep ? hits : undefined)
+    weight = sizedColumn(Float64Array, slots, keep ? weight : undefined)
+    expiresAt = sizedColumn(Float64Array, slots, keep ? expiresAt : undefined)
+    epochs = sizedColumn(Float64Array, slots, keep ? epochs : undefined)
+  }
+
   function reset(): void {
     slotByKey.clear()
     keys = [undefined]
     values = [undefined]
-    next = new Int32Array(INITIAL_SLOTS)
-    prev = new Int32Array(INITIAL_SLOTS)
-    state = new Uint8Array(INITIAL_SLOTS)
-    hits = new Uint8Array(INITIAL_SLOTS)
-    weight = new Float64Array(INITIAL_SLOTS)
-    expiresAt = new Float64Array(INITIAL_SLOTS)
-    epochs = new Float64Array(INITIAL_SLOTS)
+    sizeColumns(INITIAL_SLOTS, false)
     extent = 1
     freeHead = 0
   }
 
   function grow(): void {
-    const slots = next.length * 2
-    const grownNext = new Int32Array(slots)
-    grownNext.set(next)
-    next = grownNext
-    const grownPrev = new Int32Array(slots)
-    grownPrev.set(prev)
-    prev = grownPrev
-    const grownState = new Uint8Array(slots)
-    grownState.set(state)
-    state = grownState
-    const grownHits = new Uint8Array(slots)
-    grownHits.set(hits)
-    hits = grownHits
-    const grownWeight = new Float64Array(slots)
-    grownWeight.set(weight)
-    weight = grownWeight
-    const grownExpiresAt = new Float64Array(slots)
-    grownExpiresAt.set(expiresAt)
-    expiresAt = grownExpiresAt
-    const grownEpochs = new Float64Array(slots)
-    grownEpochs.set(epochs)
-    epochs = grownEpochs
+    sizeColumns(next.length * 2, true)
   }
 
   // Leaves the links alone: a revived ghost is still linked wherever its
@@ -244,7 +243,7 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
     setWeight: (slot, slotWeight) => {
       weight[slot] = slotWeight
     },
-    expiresAtOf: (slot) => expiresAt[slot],
+    isExpired: (slot, now) => now >= expiresAt[slot],
     setExpiresAt: (slot, slotExpiresAt) => {
       expiresAt[slot] = slotExpiresAt
     },
@@ -257,6 +256,9 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
       return {
         get size() {
           return size
+        },
+        get head() {
+          return head
         },
         get tail() {
           return tail

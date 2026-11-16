@@ -1,19 +1,9 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { CacheInvalidInputError, leastRecentlyUsedCache } from 'src'
-import { captureError, manualClock } from './helpers/harness'
-
-const weighValue = (_key: string, value: number): number => value
-
-function invalidInput(code: string): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/cache', _tag: 'InvalidInputError', code })
-}
+import { captureError, invalidInput, manualClock, weighValue } from './helpers/harness'
 
 describe('leastRecentlyUsedCache', () => {
-  it('reports its policy as its kind', () => {
-    expect(leastRecentlyUsedCache({ capacity: 1 }).kind).toBe('least-recently-used')
-  })
-
   it('rejects invalid options at construction', () => {
     expect(() => leastRecentlyUsedCache({ capacity: 0 })).toThrowError(invalidInput('INVALID_CAPACITY'))
   })

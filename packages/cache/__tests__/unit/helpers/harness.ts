@@ -1,4 +1,5 @@
 import { type LayoutRows, layoutRows } from '@knotkit/testing'
+import { expect } from 'vitest'
 import { CACHE_KINDS, CACHE_LAYOUTS, type CacheFactory, type CacheKind, type Clock } from 'src'
 
 /**
@@ -25,6 +26,14 @@ export function manualClock(start = 0): ManualClock {
     },
   }
 }
+
+/** Matches a {@link CacheInvalidInputError} carrying `code`. */
+export function invalidInput(code: string): unknown {
+  return expect.objectContaining({ packageName: '@knotkit/cache', _tag: 'InvalidInputError', code })
+}
+
+/** A `weigh` option that weighs each entry by its numeric value. */
+export const weighValue = (_key: unknown, value: number): number => value
 
 /**
  * `captureError` captures a thrown error so the assertions that follow run

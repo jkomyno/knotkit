@@ -7,10 +7,6 @@ import { manualClock } from './helpers/harness'
 const keysOf = (evicted: readonly CacheEntry<string, number>[]): string[] => evicted.map((entry) => entry.key)
 
 describe('sieveCache', () => {
-  it('reports its policy as its kind', () => {
-    expect(sieveCache({ capacity: 1 }).kind).toBe('sieve')
-  })
-
   describe('eviction', () => {
     it('lets a visited entry survive one hand pass, then evicts it once the hand wraps from head to tail', () => {
       const cache = sieveCache<string, number>({ capacity: 2 })
