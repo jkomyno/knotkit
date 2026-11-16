@@ -76,6 +76,33 @@ export function assertEntryWeight(weight: number, capacity: number): number {
   return weight
 }
 
+/**
+ * Validate the key a custom eviction policy chose to evict, before anything
+ * is removed. `slot` is the live slot holding that key, or 0 when the cache
+ * does not hold it; `protect` is the live slot of the key being set, or 0.
+ */
+export function assertVictimSlot(slot: number, protect: number): number {
+  if (slot === 0) {
+    throw new CacheInvalidInputError('INVALID_VICTIM', 'chooseVictim must return a key the cache holds')
+  }
+
+  if (slot === protect) {
+    throw new CacheInvalidInputError('INVALID_VICTIM', 'chooseVictim must not return the key being set')
+  }
+
+  return slot
+}
+
+/** Reject a call into a cache made while one of its own policy callbacks runs. */
+export function assertOutsidePolicyCallback(insideCallback: boolean): void {
+  if (insideCallback) {
+    throw new CacheInvalidInputError(
+      'REENTRANT_POLICY',
+      'an eviction policy callback cannot read or write the cache that called it',
+    )
+  }
+}
+
 /** Validate one reading of the injected clock. */
 export function assertClockReading(reading: number): number {
   if (!Number.isFinite(reading)) {

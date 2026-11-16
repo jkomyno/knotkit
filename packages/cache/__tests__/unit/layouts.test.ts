@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS } from 'src'
+import { CACHE_KINDS, CACHE_LAYOUTS, CUSTOM_CACHE_KINDS, CUSTOM_CACHE_LAYOUTS } from 'src'
 import { manualClock } from './helpers/harness'
+import { leastRecentlyUsedPolicy } from './helpers/policies'
 
 describe('CACHE_LAYOUTS', () => {
   it('holds one factory per kind', () => {
@@ -22,5 +23,32 @@ describe('CACHE_LAYOUTS', () => {
 
   it('rejects mutation, so a caller cannot swap a policy for every other caller', () => {
     expect(Object.isFrozen(CACHE_LAYOUTS)).toBe(true)
+  })
+})
+
+describe('CUSTOM_CACHE_LAYOUTS', () => {
+  it('holds one factory per kind', () => {
+    expect(Object.keys(CUSTOM_CACHE_LAYOUTS).toSorted()).toEqual([...CUSTOM_CACHE_KINDS].toSorted())
+  })
+
+  it('builds every kind from the shared options plus a policy', () => {
+    const { clock } = manualClock(0)
+    const options = { capacity: 10, weigh: (_key: string, value: number) => value, timeToLive: 100, clock }
+
+    for (const kind of CUSTOM_CACHE_KINDS) {
+      const cache = CUSTOM_CACHE_LAYOUTS[kind]<string, number>({ ...options, policy: leastRecentlyUsedPolicy })
+      cache.set('a', 4)
+
+      expect(cache.kind).toBe(kind)
+      expect(cache.totalWeight).toBe(4)
+    }
+  })
+
+  it('shares no kind with CACHE_KINDS, so a sweep of either table never builds the other', () => {
+    expect(CUSTOM_CACHE_KINDS.filter((kind) => (CACHE_KINDS as readonly string[]).includes(kind))).toEqual([])
+  })
+
+  it('rejects mutation, so a caller cannot swap a policy for every other caller', () => {
+    expect(Object.isFrozen(CUSTOM_CACHE_LAYOUTS)).toBe(true)
   })
 })

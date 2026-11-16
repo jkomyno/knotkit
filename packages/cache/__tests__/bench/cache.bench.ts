@@ -1,6 +1,7 @@
 import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS } from 'src'
+import { CACHE_KINDS, CACHE_LAYOUTS, customCache } from 'src'
+import { leastRecentlyUsedPolicy } from '../unit/helpers/policies'
 import { type ReadThroughTarget, replay, scanTrace, type Trace, zipfTrace } from '../unit/helpers/traces'
 
 /**
@@ -78,6 +79,12 @@ for (const { label, trace } of WORKLOADS) {
           sink[0] = replay(CACHE_LAYOUTS[kind]<number, number>({ capacity: CAPACITY }), trace)
         }),
       ),
+      // The same least-recently-used order, supplied as a custom policy over a
+      // `Map`: the row measures what the adapter and a caller-object policy cost
+      // against the built-in that keeps its order in typed arrays.
+      bench('custom (least-recently-used policy)', () => {
+        sink[0] = replay(customCache<number, number>({ capacity: CAPACITY, policy: leastRecentlyUsedPolicy }), trace)
+      }),
       bench('naive Map least-recently-used', () => {
         sink[0] = replay(naiveMapLeastRecentlyUsed(CAPACITY), trace)
       }),

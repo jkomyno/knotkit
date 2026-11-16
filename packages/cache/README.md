@@ -8,7 +8,7 @@
 evicts entries under a policy you choose by the shape of your traffic. Three policies share one `Cache<K, V>` contract:
 least-recently-used, SIEVE, and S3-FIFO (Simple, Scalable caching with three Static FIFO queues). Every policy accepts
 the same options, including optional per-cache expiry against a clock you inject, so changing policy means changing one
-factory name.
+factory name. When none of the three fits, `customCache` runs an eviction order you write over the same contract.
 
 ## Install
 
@@ -67,6 +67,7 @@ Pick the policy by the traffic the cache will see. Every claim below resolves to
 | Recently read keys are the ones read next, and eviction must follow strict recency order                     | `leastRecentlyUsedCache` |
 | A minority of keys takes most reads, and the repeatedly read keys leave more than one slot free for a scan   | `sieveCache`             |
 | One-pass scans or keys requested once are common, and the repeatedly read keys fit in 90 percent of capacity | `s3FifoCache`            |
+| Eviction must follow a fact none of the three reads, such as recompute cost or a priority you assign         | `customCache`            |
 
 Hits on the pinned traces, where more is better. Zipf traffic is 100,000 requests over 10,000 keys into a cache of 500
 entries, seed `0x5eed`. The one-hit trace sends 30 percent of 20,000 requests to 50 hot keys and every other request to
@@ -94,8 +95,9 @@ What the table supports:
 - `least-recently-used` loses the hot set in both scans, and keeps 19 of 50 hot keys on the one-hit trace, because every
   new key pushes out the oldest key regardless of how often that key was read.
 
-`CACHE_KINDS` lists every `kind` this package ships, and `CACHE_LAYOUTS` maps each kind to its factory, so a sweep
-covers a policy added later without an edit:
+`CACHE_KINDS` lists every built-in `kind`, and `CACHE_LAYOUTS` maps each kind to its factory, so a sweep covers a policy
+added later without an edit. `customCache` reports `kind: 'custom'` and sits in its own pair, `CUSTOM_CACHE_KINDS` and
+`CUSTOM_CACHE_LAYOUTS`, because it also needs a `policy` and so cannot be built from the shared options alone:
 
 ```ts
 import { CACHE_LAYOUTS } from '@knotkit/cache'
@@ -119,7 +121,7 @@ for (const [kind, create] of Object.entries(CACHE_LAYOUTS)) {
 
 | Member                              | Description                                                                                                 | Complexity                       |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `kind`                              | `'least-recently-used'`, `'sieve'`, or `'s3-fifo'`                                                          | O(1)                             |
+| `kind`                              | `'least-recently-used'`, `'sieve'`, `'s3-fifo'`, or `'custom'`                                              | O(1)                             |
 | `size`                              | Entries held, including expired entries nothing has touched yet                                             | O(1)                             |
 | `totalWeight`                       | Summed weight of the entries held. Equals `size` without `weigh`                                            | O(1)                             |
 | `get(key)`                          | The value, counted as a use, or `undefined` when absent or expired                                          | O(1) average                     |
@@ -136,6 +138,81 @@ counts as a use. An entry walk does not visit entries written after it started. 
 and it evicts before it stores, so it never evicts the key it is writing. All members mutate in place except the
 iterators and the reads `peek` and `has`; `get` mutates the policy's bookkeeping. Do not share one instance across
 threads.
+
+### Bring your own policy
+
+`customCache<K, V>(options)` takes the options above plus `policy`, a function from the validated `capacity` to a
+`CacheEvictionPolicy<K>`. It is called once per cache. The cache keeps owning entries, weights, expiry, validation, and
+iteration; the policy sees keys only and decides the order they leave in. This one evicts the key read fewest times,
+ties going to the oldest:
+
+```ts
+import { type CacheEvictionPolicy, customCache } from '@knotkit/cache'
+
+function leastFrequentlyUsed<K>(): CacheEvictionPolicy<K> {
+  // A Map iterates in insertion order, and updating a count keeps a key's place, so ties go to the oldest key.
+  const reads = new Map<K, number>()
+
+  return {
+    added: (key) => void reads.set(key, 0),
+    used: (key) => void reads.set(key, (reads.get(key) ?? 0) + 1),
+    deleted: (key) => void reads.delete(key),
+    chooseVictim: ({ protectedKey, isExpired }) => {
+      let victim: K | undefined
+      let fewest = Number.POSITIVE_INFINITY
+
+      for (const [key, count] of reads) {
+        if (key === protectedKey) continue
+        if (isExpired(key)) return key
+        if (count < fewest) [victim, fewest] = [key, count]
+      }
+
+      return victim!
+    },
+    clear: () => reads.clear(),
+  }
+}
+
+const cache = customCache<string, number>({ capacity: 2, policy: leastFrequentlyUsed })
+cache.set('a', 1)
+cache.set('b', 2)
+cache.get('a')
+cache.get('a')
+cache.get('b')
+cache.set('c', 3) // [{ key: 'b', value: 2 }]
+```
+
+| Callback                | Called when                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `added(key)`            | `set` stored a key the cache did not hold                                                             |
+| `used(key)`             | `get` found the key, or `set` replaced its value. A replacement counts as a use                       |
+| `deleted(key)`          | The key left for any reason but `clear`: `delete`, eviction, or an expired entry being dropped        |
+| `chooseVictim(context)` | `set` needs room. Return a resident key other than `context.protectedKey`; `deleted` follows for it   |
+| `clear()`, optional     | `clear` ran. No `deleted` is reported per key, so a policy that keeps per-key state must implement it |
+
+`context.protectedKey` is the key being set when the cache already holds it, and `undefined` otherwise.
+`context.isExpired(key)` says whether a resident key has expired by the clock reading of that `set`; an expired victim
+is dropped without being reported, so returning one first spares a live entry. `peek` and `has` never report a use; like
+every read, they report `deleted` when they drop an entry they find expired. A custom cache keeps no ghosts of evicted
+keys.
+
+The cache enforces two rules on the policy:
+
+- **Validated victims.** The answer of `chooseVictim` is checked before anything is removed for it. A key the cache does
+  not hold, or the key being set, throws `INVALID_VICTIM`, and the first eviction of a `set` leaves the cache unchanged.
+- **No reentrancy.** While any callback runs, calling the same cache's `get`, `peek`, `has`, `set`, `delete`,
+  `deleteExpired`, `clear`, `keys`, `values`, or `entries`, or stepping one of their walks, throws `REENTRANT_POLICY`.
+  Reading `size` and `totalWeight` is allowed.
+
+An error a callback throws propagates out of the member that called it, and the cache stays usable. What it leaves
+behind depends on the callback:
+
+- `chooseVictim` throwing leaves the cache unchanged when it happens on the first eviction of a `set`. When one heavy
+  write evicts several entries, the evictions already made stand and were reported to `deleted`; the new value is not
+  stored. Either way, an expired entry of the key being set may already have been dropped, which no read could tell.
+- `deleted` throwing leaves that key in the cache.
+- `added` and `used` run after the write or read they report, so the value is already stored and counted.
+- `clear` throwing leaves every entry in place.
 
 ## Errors
 
@@ -158,15 +235,17 @@ try {
 }
 ```
 
-| Class                    | Code                    | Raised when                                                                             |
-| ------------------------ | ----------------------- | --------------------------------------------------------------------------------------- |
-| `CacheInvalidInputError` | `INVALID_CAPACITY`      | `capacity` is not a positive safe integer, or with `weigh` not a positive finite number |
-| `CacheInvalidInputError` | `INVALID_WEIGHT`        | `weigh` returns anything but a positive finite number                                   |
-| `CacheInvalidInputError` | `ENTRY_TOO_HEAVY`       | One entry's weight is larger than `capacity`; nothing is removed                        |
-| `CacheInvalidInputError` | `INVALID_VALUE`         | `set` is given `undefined`                                                              |
-| `CacheInvalidInputError` | `INVALID_TIME_TO_LIVE`  | `timeToLive` is not a positive finite number                                            |
-| `CacheInvalidInputError` | `MISSING_CLOCK`         | `timeToLive` is given without `clock`                                                   |
-| `CacheInvalidInputError` | `INVALID_CLOCK_READING` | `clock` returns a non-finite number                                                     |
+| Class                    | Code                    | Raised when                                                                                  |
+| ------------------------ | ----------------------- | -------------------------------------------------------------------------------------------- |
+| `CacheInvalidInputError` | `INVALID_CAPACITY`      | `capacity` is not a positive safe integer, or with `weigh` not a positive finite number      |
+| `CacheInvalidInputError` | `INVALID_WEIGHT`        | `weigh` returns anything but a positive finite number                                        |
+| `CacheInvalidInputError` | `ENTRY_TOO_HEAVY`       | One entry's weight is larger than `capacity`; nothing is removed                             |
+| `CacheInvalidInputError` | `INVALID_VALUE`         | `set` is given `undefined`                                                                   |
+| `CacheInvalidInputError` | `INVALID_TIME_TO_LIVE`  | `timeToLive` is not a positive finite number                                                 |
+| `CacheInvalidInputError` | `MISSING_CLOCK`         | `timeToLive` is given without `clock`                                                        |
+| `CacheInvalidInputError` | `INVALID_CLOCK_READING` | `clock` returns a non-finite number                                                          |
+| `CacheInvalidInputError` | `INVALID_VICTIM`        | A custom policy's `chooseVictim` returns a key the cache does not hold, or the key being set |
+| `CacheInvalidInputError` | `REENTRANT_POLICY`      | A custom policy's callback calls back into its own cache                                     |
 
 ## Performance
 
@@ -185,11 +264,26 @@ Measured on an Apple M1 Pro, macOS 14.4.1, arm64, Bun 1.4.0 running Vitest.
 The table reports throughput and makes no speed claim: no policy beats the naive `Map` on the Zipf trace, and the
 policies earn their cost in hit ratio at bounded size, which the hit counts above measure.
 
+A custom policy is slower than the built-ins, by design. Every member goes through one more call and a flag check, every
+callback runs inside a `try`/`finally`, each eviction looks its victim up once more to validate it, and the policy keeps
+its order in caller objects rather than in the slot store's typed arrays. The bench replays the same traces through
+`customCache` with a `Map`-based least-recently-used policy, the one in `__tests__/unit/helpers/policies.ts`. Measured
+in one run on the hardware above, in milliseconds per replay:
+
+| Trace                                                    | `least-recently-used` | `custom`, least-recently-used policy |
+| -------------------------------------------------------- | --------------------: | -----------------------------------: |
+| Zipf, 50,000 requests over 10,000 keys                   |                  4.56 |                                10.49 |
+| Scan, 900 hot keys read 3 times, then 20,000 unique keys |                  3.21 |                                12.07 |
+
+Here the custom policy costs 2.3 times the built-in on Zipf and 3.8 times on the scan, where nearly every request
+evicts. A policy whose `chooseVictim` scans its keys, like the least-frequently-used example above, adds O(n) per
+eviction on top.
+
 ## How it works
 
-All three policies run over one slot store: a `Map` from key to slot, plain arrays for keys and values, typed-array
-columns for list links, state, use counts, weight, and expiry, and a free list that reuses slots. A shared kernel
-implements reads, `set`, `delete`, iteration, expiry, and weights once; each policy supplies only how a new entry
+All three built-in policies run over one slot store: a `Map` from key to slot, plain arrays for keys and values,
+typed-array columns for list links, state, use counts, weight, and expiry, and a free list that reuses slots. A shared
+kernel implements reads, `set`, `delete`, iteration, expiry, and weights once; each policy supplies only how a new entry
 attaches, what a hit does, and which entry leaves.
 
 - **Least-recently-used** keeps one list in recency order. A use moves the entry to the front and eviction takes the
@@ -201,6 +295,11 @@ attaches, what a hit does, and which entry leaves.
   main queue, and a ghost queue of keys recently evicted from the probationary queue. An entry read more than once in
   the probationary queue moves to the main queue; any other leaves, and a key set again while its ghost is held enters
   the main queue directly. Use counts saturate at 3. These constants are fixed, so `kind: 's3-fifo'` means one thing.
+
+A custom policy runs over the same kernel through an adapter that turns the kernel's slot-level hooks into the key-level
+callbacks above. It translates a slot to its key before every callback and a returned key back to its slot, validating
+it, so the policy never sees a slot index or the store. The adapter holds the one flag that rejects reentrant calls,
+which is why the built-in policies never check it.
 
 `set` evicts before it stores, until the new entry fits, and never evicts the key it is writing. An expired entry the
 policy reaches is dropped first and is not reported as an eviction.

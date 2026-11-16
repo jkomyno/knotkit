@@ -9,6 +9,8 @@ export const CACHE_INVALID_INPUT_ERROR_CODES = [
   'INVALID_TIME_TO_LIVE',
   'MISSING_CLOCK',
   'INVALID_CLOCK_READING',
+  'INVALID_VICTIM',
+  'REENTRANT_POLICY',
 ] as const
 
 /** Every machine-readable error code emitted by `@knotkit/cache`. */
@@ -21,8 +23,10 @@ export type CacheInvalidInputErrorCode = (typeof CACHE_INVALID_INPUT_ERROR_CODES
 export type CacheErrorCode = CacheInvalidInputErrorCode
 
 /**
- * Thrown when a cache is constructed with options that cannot bound it, or
- * when a write or clock reading violates the cache's contract.
+ * Thrown when a cache is constructed with options that cannot bound it, when
+ * a write or clock reading violates the cache's contract, or when a custom
+ * eviction policy names a victim the cache cannot evict or calls back into
+ * its own cache.
  */
 export class CacheInvalidInputError extends InvalidInputError<CacheInvalidInputErrorCode> {
   readonly packageName = '@knotkit/cache' as const

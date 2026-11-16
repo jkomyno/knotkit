@@ -131,9 +131,12 @@ index (`tournamentSelection`, `rankSelection`) and recombines with immutable per
 | recently read keys are read next, and eviction must follow strict recency order            | `leastRecentlyUsedCache` |
 | a minority of keys takes most reads, and a scan leaves more than one slot free of hot keys | `sieveCache`             |
 | one-pass scans or keys requested once are common, and hot keys fit in 90% of capacity      | `s3FifoCache`            |
+| eviction must follow a fact none of the three reads, such as recompute cost or a priority  | `customCache`            |
 
 Every policy takes the same options: `capacity`, an optional `weigh` that makes capacity a total weight, and an optional
-`timeToLive` with an injected `clock`. Switching policy changes the factory name and nothing else.
+`timeToLive` with an injected `clock`. Switching policy changes the factory name and nothing else. When no built-in
+policy provides the order you need, `customCache` takes the same options plus a `policy` you write; it runs slower than
+the built-ins.
 
 ## Choosing a persistence format
 

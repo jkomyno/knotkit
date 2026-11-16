@@ -1,4 +1,4 @@
-import type { Cache, CacheEntry, CacheKind, CacheOptions } from '../cache'
+import type { Cache, CacheEntry, CacheKind, CacheOptions, CustomCacheKind } from '../cache'
 import { assertClockReading, assertEntryWeight, assertValue, resolveCacheOptions } from './validation'
 import { createSlotStore, NEVER_EXPIRES, SLOT_GHOST, SLOT_LIVE, type SlotStore } from './slot-store'
 
@@ -71,9 +71,9 @@ const NOTHING_EVICTED: readonly never[] = Object.freeze([])
  * `INVALID_TIME_TO_LIVE` when the options cannot bound a cache.
  */
 export function createCache<K, V>(
-  kind: CacheKind,
+  kind: CacheKind | CustomCacheKind,
   options: CacheOptions<K, V>,
-  createPolicy: CachePolicyFactory,
+  createPolicy: (store: SlotStore<K, V>, capacity: number) => CachePolicy,
 ): Cache<K, V> {
   const { capacity, weigh, expiry } = resolveCacheOptions(options)
   const store = createSlotStore<K, V>()
@@ -198,15 +198,17 @@ export function createCache<K, V>(
         // Eviction may have freed this key's ghost, so look it up again only then.
         const ghost = evictedAny ? store.slotOf(key) : found
 
+        // Count the entry before attaching it, so the kernel stays consistent
+        // when a custom policy's attach throws after the slot is filled.
+        size += 1
+        totalWeight += weight
+
         if (ghost !== 0 && store.stateAt(ghost) === SLOT_GHOST) {
           store.revive(ghost, value, weight, expiresAt, SLOT_LIVE)
           policy.attach(ghost, true)
         } else {
           policy.attach(store.allocate(key, value, weight, expiresAt, SLOT_LIVE), false)
         }
-
-        size += 1
-        totalWeight += weight
       }
 
       return evicted ?? NOTHING_EVICTED

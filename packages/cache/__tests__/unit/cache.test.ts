@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { CACHE_ERROR_CODES, CACHE_INVALID_INPUT_ERROR_CODES, CACHE_KINDS } from 'src'
-import { assertClockReading, assertEntryWeight, assertValue, resolveCacheOptions } from 'src/internal/validation'
+import {
+  assertClockReading,
+  assertEntryWeight,
+  assertOutsidePolicyCallback,
+  assertValue,
+  assertVictimSlot,
+  resolveCacheOptions,
+} from 'src/internal/validation'
 import { factories, invalidInput } from './helpers/harness'
 
 const weighOne = (): number => 1
@@ -84,6 +91,31 @@ describe('assertClockReading', () => {
 
   it('accepts a negative finite reading, since only differences between readings matter', () => {
     expect(assertClockReading(-5)).toBe(-5)
+  })
+})
+
+describe('assertVictimSlot', () => {
+  it('rejects a key the cache does not hold', () => {
+    expect(() => assertVictimSlot(0, 3)).toThrowError(invalidInput('INVALID_VICTIM'))
+  })
+
+  it('rejects the slot of the key being set', () => {
+    expect(() => assertVictimSlot(3, 3)).toThrowError(invalidInput('INVALID_VICTIM'))
+  })
+
+  it('accepts any other live slot, with or without a protected one', () => {
+    expect(assertVictimSlot(2, 3)).toBe(2)
+    expect(assertVictimSlot(2, 0)).toBe(2)
+  })
+})
+
+describe('assertOutsidePolicyCallback', () => {
+  it('rejects a call made while a policy callback runs', () => {
+    expect(() => assertOutsidePolicyCallback(true)).toThrowError(invalidInput('REENTRANT_POLICY'))
+  })
+
+  it('accepts a call made outside every callback', () => {
+    expect(() => assertOutsidePolicyCallback(false)).not.toThrow()
   })
 })
 

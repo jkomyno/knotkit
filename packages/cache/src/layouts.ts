@@ -1,4 +1,5 @@
-import type { CacheFactory, CacheKind } from './cache'
+import type { CacheFactory, CacheKind, CustomCacheFactory, CustomCacheKind } from './cache'
+import { customCache } from './custom-cache'
 import { leastRecentlyUsedCache } from './least-recently-used-cache'
 import { s3FifoCache } from './s3-fifo-cache'
 import { sieveCache } from './sieve-cache'
@@ -16,4 +17,14 @@ export const CACHE_LAYOUTS: Readonly<Record<CacheKind, CacheFactory>> = Object.f
   'least-recently-used': leastRecentlyUsedCache,
   sieve: sieveCache,
   's3-fifo': s3FifoCache,
+})
+
+/**
+ * Every cache built from a caller-supplied eviction policy, keyed by `kind`.
+ *
+ * Kept apart from {@link CACHE_LAYOUTS} because its factories also take a
+ * `policy`, so one table would need a signature that fits neither call site.
+ */
+export const CUSTOM_CACHE_LAYOUTS: Readonly<Record<CustomCacheKind, CustomCacheFactory>> = Object.freeze({
+  custom: customCache,
 })

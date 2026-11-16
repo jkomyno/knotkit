@@ -120,19 +120,35 @@ what it evicts next.
 A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with
 `delete`, `clear`, and `deleteExpired`. The words below are the ones a cache needs that no earlier package did.
 
-| Name          | Means                                                                              | Never spelled                                  |
-| ------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `Clock`       | an injected `() => number` reading the current time in milliseconds                | `now`, `timeSource`, `timer`, `TimeProvider`   |
-| `timeToLive`  | how long after its `set` an entry stays readable, in the clock's milliseconds      | `ttl`, `maxAge`, `expiresIn`, `lifetime`       |
-| `weigh`       | an injected `(key, value) => number` giving one entry's positive share of capacity | `sizeOf`, `weigher`, `cost`, `sizeCalculation` |
-| `totalWeight` | the summed weight of the entries the cache holds                                   | `weight`, `usedCapacity`, `calculatedSize`     |
-| evict         | remove an entry to make room under capacity, chosen by the policy                  | `drop`, `purge`, `spill`                       |
-| expire        | stop returning an entry because its age by the clock has reached `timeToLive`      | `stale`, `timeout`                             |
+| Name           | Means                                                                              | Never spelled                                  |
+| -------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `Clock`        | an injected `() => number` reading the current time in milliseconds                | `now`, `timeSource`, `timer`, `TimeProvider`   |
+| `timeToLive`   | how long after its `set` an entry stays readable, in the clock's milliseconds      | `ttl`, `maxAge`, `expiresIn`, `lifetime`       |
+| `weigh`        | an injected `(key, value) => number` giving one entry's positive share of capacity | `sizeOf`, `weigher`, `cost`, `sizeCalculation` |
+| `totalWeight`  | the summed weight of the entries the cache holds                                   | `weight`, `usedCapacity`, `calculatedSize`     |
+| evict          | remove an entry to make room under capacity, chosen by the policy                  | `drop`, `purge`, `spill`                       |
+| expire         | stop returning an entry because its age by the clock has reached `timeToLive`      | `stale`, `timeout`                             |
+| `custom`       | the `kind` of a cache whose eviction order a caller-supplied policy decides        | `user`, `pluggable`, `external`, `byo`         |
+| `policy`       | the option carrying a factory from capacity to a `CacheEvictionPolicy`             | `evictionPolicy`, `strategy`, `evictor`        |
+| `added`        | policy callback: a key the cache did not hold became resident                      | `inserted`, `onInsert`, `admitted`             |
+| `used`         | policy callback: `get` found a resident key, or `set` replaced it                  | `touched`, `accessed`, `hit`, `onAccess`       |
+| `deleted`      | policy callback: a resident key left, by `delete`, expiry, or eviction             | `removed`, `evicted`, `onRemove`               |
+| `chooseVictim` | policy callback returning the resident key to evict next                           | `evict`, `selectVictim`, `pickVictim`, `next`  |
+| victim         | the entry an eviction removes                                                      | `target`, `loser`                              |
 
 `Clock` is time's counterpart to `RandomSource` in `@knotkit/prng`: a package that reads time takes one as a parameter
 and never calls `Date.now()` or `performance.now()` itself. It is defined beside the package that first needs it and
 moves to a shared package only when a second one does. The unit is milliseconds on whatever scale the caller's clock
 uses; only differences between readings matter, so a monotonic clock and a wall clock both work.
+
+A caller-supplied eviction policy is told about keys with past-tense callbacks named for the event the cache reports,
+not for a verb the policy performs, so they read as notifications rather than commands. They reuse the membership verbs
+of the table above in the past tense: `added` and `deleted`, never `inserted` and `removed`, which that table bans.
+`deleted` covers every way a key leaves except `clear`, because the policy's bookkeeping changes the same way for each.
+`chooseVictim` is the one callback that answers, and it asks rather than commands: the cache validates the key and does
+the eviction. The policy itself is a `CacheEvictionPolicy`, built by a `CacheEvictionPolicyFactory`, and `customCache`
+reports `kind: 'custom'` from the separate `CUSTOM_CACHE_KINDS` and `CUSTOM_CACHE_LAYOUTS` pair, because its factory
+takes an option the built-in ones do not.
 
 Eviction and expiry are different events and the names keep them apart. `set` reports what it evicted; an expired entry
 is not reported as evicted, because the caller could not have read it anyway.
@@ -147,6 +163,10 @@ is not reported as evicted, because the caller could not have read it anyway.
   `*_ERROR_CODES` from it, in that direction, even with one category.
 - Codes are `SCREAMING_SNAKE_CASE` and name the violated rule, not the symptom: `INVALID_ARITY`, `UNKNOWN_KIND`,
   `TRUNCATED_PAYLOAD`. A code an agent cannot map to a fix is a bad code.
+- A caller-supplied callback that breaks its contract is still caller input, so it raises `InvalidInputError`. Cache
+  settles two such codes: `INVALID_VICTIM` for an eviction answer the cache cannot carry out, and `REENTRANT_POLICY` for
+  a callback calling back into the structure that invoked it. A later package with callbacks reuses the `REENTRANT_`
+  prefix for the same rule.
 - The shared binary parse-code spellings are `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`,
   `UNSUPPORTED_PAYLOAD_VERSION`, `INVALID_SECTION_GEOMETRY`, `NONZERO_PADDING`, `MISALIGNED_SECTION`,
   `TRUNCATED_PAYLOAD`, `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`, and
@@ -197,13 +217,13 @@ Five of the rules above are enforced mechanically by `oxlint-plugins/knotkit-voc
 calls while proving it. `src/internal/` is exempt from the accessor rule, because a module the entrypoint cannot reach
 is not surface.
 
-| Rule                  | What it rejects                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates |
-| `banned-member`       | a member named for a verb the table settles on one spelling for                         |
-| `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                 |
-| `package-error-name`  | an error class without `packageName`, with the wrong package, or without its prefix     |
-| `error-code-spelling` | a code in an `*_ERROR_CODES` list that is not `SCREAMING_SNAKE_CASE`                    |
+| Rule                  | What it rejects                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates      |
+| `banned-member`       | a member named for a banned verb spelling, including the past-tense `inserted` and `removed` |
+| `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                      |
+| `package-error-name`  | an error class without `packageName`, with the wrong package, or without its prefix          |
+| `error-code-spelling` | a code in an `*_ERROR_CODES` list that is not `SCREAMING_SNAKE_CASE`                         |
 
 `bun --bun run check:vocabulary` lints a fixture per rule and fails if one stops reporting, so a rule cannot rot into a
 comment. Prose still covers what a regex cannot: whether a name is _right_, not merely well-formed.

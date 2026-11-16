@@ -64,10 +64,16 @@ export interface CacheOptions<in K, in V> {
  * parameters would compare bivariantly and let `Cache<string, Dog>` widen
  * into `Cache<string, Animal>`, defeating the invariance `in out` exists to
  * enforce.
+ *
+ * A cache built by `customCache` adds two rules, because its policy is
+ * caller code: every member except `kind`, `size`, and `totalWeight` throws
+ * `CacheInvalidInputError` with code `REENTRANT_POLICY` when called from
+ * inside one of that cache's own policy callbacks, and an error a policy
+ * callback throws propagates out of the member that called it.
  */
 export interface Cache<in out K, in out V> {
-  /** The eviction policy this cache follows. */
-  readonly kind: CacheKind
+  /** The eviction policy this cache follows: a built-in one, or `'custom'` for a caller-supplied one. */
+  readonly kind: CacheKind | CustomCacheKind
   /** Number of entries held, including expired entries nothing has touched yet. O(1). */
   readonly size: number
   /**
@@ -112,7 +118,9 @@ export interface Cache<in out K, in out V> {
    * is `undefined`, `INVALID_WEIGHT` when `weigh` returns anything but a
    * positive finite number, `ENTRY_TOO_HEAVY` when the entry alone outweighs
    * capacity, or `INVALID_CLOCK_READING` when the injected clock returns a
-   * non-finite number. The cache is unchanged after any of these.
+   * non-finite number. The cache is unchanged after any of these. A
+   * `customCache` also throws `INVALID_VICTIM` when its policy's
+   * `chooseVictim` names a key the cache does not hold or the key being set.
    */
   readonly set: (key: K, value: V) => readonly CacheEntry<K, V>[]
   /**
@@ -167,10 +175,103 @@ export interface Cache<in out K, in out V> {
  */
 export const CACHE_KINDS = ['least-recently-used', 'sieve', 's3-fifo'] as const
 
-/** Eviction policies provided by this package. */
+/**
+ * Eviction policies provided by this package, the ones `CACHE_LAYOUTS`
+ * builds. A cache built from a caller-supplied policy reports a
+ * {@link CustomCacheKind} instead.
+ */
 export type CacheKind = (typeof CACHE_KINDS)[number]
 
 /** Factory signature shared by every eviction policy. */
 export interface CacheFactory {
   <K, V>(options: CacheOptions<K, V>): Cache<K, V>
+}
+
+/**
+ * Every `kind` a cache built from a caller-supplied eviction policy reports.
+ *
+ * Kept apart from {@link CACHE_KINDS} because its factory takes a `policy`
+ * the built-in factories do not, so a sweep over `CACHE_LAYOUTS` can build
+ * every entry from one options record.
+ */
+export const CUSTOM_CACHE_KINDS = ['custom'] as const
+
+/** The `kind` of a cache whose eviction policy the caller supplies. */
+export type CustomCacheKind = (typeof CUSTOM_CACHE_KINDS)[number]
+
+/** What {@link CacheEvictionPolicy.chooseVictim} may consult while it chooses. */
+export interface CacheVictimContext<in out K> {
+  /**
+   * The key being set when the cache already holds it, which must not be
+   * chosen; `undefined` when the key being set is new. A key that is itself
+   * `undefined` is indistinguishable here, so a policy over such keys must
+   * not rely on this field to tell the two apart.
+   */
+  readonly protectedKey: K | undefined
+  /**
+   * Return `true` when the cache holds the key and its entry has expired by
+   * the clock reading of the `set` that asked; `false` otherwise, and always
+   * without `timeToLive`. An expired victim is dropped without being
+   * reported, so returning one first spares a live entry.
+   */
+  readonly isExpired: (key: K) => boolean
+}
+
+/**
+ * A caller-supplied eviction policy: the order in which a `customCache`
+ * gives up its keys.
+ *
+ * The cache owns every entry, weight, expiry, and validation; the policy sees
+ * keys only and owns only the order it will evict them in. The cache tells it
+ * when a key becomes resident, is used, or leaves, and asks it for a victim
+ * when a `set` needs room. `peek` and `has` never report a use; like every
+ * read, they report `deleted` when they drop an entry they find expired.
+ *
+ * Every callback runs synchronously inside a cache member, and none may call
+ * back into that cache: such a call throws `CacheInvalidInputError` with
+ * code `REENTRANT_POLICY`. Reading `size` and `totalWeight` is allowed.
+ * An error a callback throws propagates out of the cache member that called
+ * it; `customCache` documents what each one leaves behind.
+ */
+export interface CacheEvictionPolicy<in out K> {
+  /** A key the cache did not hold became resident, through `set`. */
+  readonly added: (key: K) => void
+  /** A resident key was read with `get`, or replaced with `set`: a replacement counts as a use. */
+  readonly used: (key: K) => void
+  /**
+   * A resident key left the cache: deleted, dropped after it expired, or
+   * evicted. Not called for `clear`.
+   */
+  readonly deleted: (key: K) => void
+  /**
+   * Return the resident key to evict next. Called only while the cache holds
+   * at least one key other than {@link CacheVictimContext.protectedKey}, and
+   * before anything is removed for it. Returning a key the cache does not
+   * hold, or the protected key, throws `INVALID_VICTIM` from `set` and leaves
+   * that eviction undone. `deleted` follows for the returned key.
+   */
+  readonly chooseVictim: (context: CacheVictimContext<K>) => K
+  /**
+   * Forget every key, because the cache was cleared. A policy that keeps any
+   * per-key state must provide it: `clear` reports no `deleted` per key.
+   */
+  readonly clear?: () => void
+}
+
+/**
+ * Build one cache's {@link CacheEvictionPolicy}. Called once per cache, at
+ * construction and after the options are validated, with the validated
+ * `capacity`: in entries without `weigh`, in weight with it.
+ */
+export type CacheEvictionPolicyFactory<K> = (capacity: number) => CacheEvictionPolicy<K>
+
+/** {@link CacheOptions}, plus the eviction policy a `customCache` follows. */
+export interface CustomCacheOptions<in out K, in V> extends CacheOptions<K, V> {
+  /** Build the cache's eviction policy. */
+  readonly policy: CacheEvictionPolicyFactory<K>
+}
+
+/** Factory signature of every cache built from a caller-supplied eviction policy. */
+export interface CustomCacheFactory {
+  <K, V>(options: CustomCacheOptions<K, V>): Cache<K, V>
 }
