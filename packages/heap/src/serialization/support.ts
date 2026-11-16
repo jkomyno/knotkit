@@ -1,4 +1,5 @@
-import { type BinaryHeapKind, readInternalState } from '../binary-heap'
+import type { BinaryHeapKind } from '../binary-heap'
+import { readInternalState } from '../internal/state'
 import { HeapInvalidInputError } from '../errors'
 import type { Heap, KHeapKind } from '../k-heap'
 import type { BinaryPriorityQueueKind, KPriorityQueueKind, PQEntry, PriorityQueue } from '../priority-queue'

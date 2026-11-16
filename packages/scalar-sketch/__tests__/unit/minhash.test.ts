@@ -316,6 +316,29 @@ describe('MinHash', () => {
     expect(accessorCalls).toBe(0)
   })
 
+  it('rejects a family tag stored behind an accessor without invoking it', () => {
+    const receiver = stringMinHash({ signatureSize: 16 })
+    const state = readInternalState(receiver, 'minhash')
+    let accessorCalls = 0
+    const accessorBackedState = { identity: state.identity, data: state.data }
+    Object.defineProperty(accessorBackedState, 'family', {
+      get(): string {
+        accessorCalls += 1
+        return 'minhash'
+      },
+    })
+    const structure = {}
+    Object.defineProperty(structure, Symbol.for('@knotkit/scalar-sketch/internal-state@1'), {
+      value: accessorBackedState,
+      enumerable: false,
+    })
+
+    expect(() => readInternalState(structure, 'minhash')).toThrow(
+      expect.objectContaining({ packageName: '@knotkit/scalar-sketch', code: 'WRONG_FAMILY' }),
+    )
+    expect(accessorCalls).toBe(0)
+  })
+
   it('keeps the complete base hash and schedule identity in compatibility metadata', () => {
     const sketch = uint32MinHash({ signatureSize: 64, seed: 19n })
     const state = readInternalState(sketch, 'minhash')

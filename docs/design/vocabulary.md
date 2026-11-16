@@ -134,6 +134,19 @@ fixed prefix and section directory that identifies and bounds an artifact; packa
 for `encode`/`decode`, which stay element-codec operations, nor for `serialize`/`deserialize`, which stay
 whole-structure operations.
 
+A **state bridge** is how a factory hands its closure state to the package's own serializer without widening the public
+interface. `@knotkit/wire` owns the mechanism: `stateBridge(key)` returns a package-scoped object whose two members are
+`attach` and `stateOf`. `stateOf` is the only spelling for a bridge read — never `getState`, `readState`, or
+`internalState` — and it reads an own data property only, so an inherited key or an accessor is not state and is never
+invoked. A `Proxy` can still observe the descriptor read itself; the bridge narrows what an ordinary object can do, not
+what a hostile proxy can intercept. A bridge key reads `@knotkit/<package>/<name>@<version>`; the version suffix lets a
+release move its state shape without reading state attached by an older copy loaded beside it.
+
+`mapWireSerializationError` names the translation of wire's caller-contract codes into a package's own invalid-input
+codes, and the record it takes is a `WireSerializationCodeMap`. That record is what keeps the two closed lists in step:
+adding a code to `WireInvalidInputErrorCode`, or removing one from a package's `*_INVALID_INPUT_ERROR_CODES`, fails to
+typecheck at every package that has not said what the failure means.
+
 `WIRE_FAILURE_REASONS` holds the kebab-case reasons; `WIRE_FAILURE_CODES` is their `SCREAMING_SNAKE_CASE` projection,
 which is the spelling each consumer package owns in its own closed code list. `wireFailureFactories` builds a consumer's
 `WireFailureFactories` record from that projection, so a package proves its coverage at the type level rather than by

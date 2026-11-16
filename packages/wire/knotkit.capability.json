@@ -7,7 +7,8 @@
     "encode a package-identified binary artifact with validated section geometry",
     "encode generic values with an injected byte codec",
     "prove an element codec injective over a run before emitting an artifact",
-    "share bounded little-endian wire primitives across data-structure packages"
+    "share bounded little-endian wire primitives across data-structure packages",
+    "hand closure state to a package serializer without widening its public interface"
   ],
   "notFor": [
     {
@@ -93,6 +94,25 @@
       },
       "mutates": false,
       "throws": []
+    },
+    {
+      "name": "stateBridge",
+      "returns": "StateBridge<State>",
+      "summary": "Package-scoped bridge a factory attaches its closure state through, readable by the package's serializer only.",
+      "complexity": {
+        "attach": "O(1)",
+        "stateOf": "O(1)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_ARGUMENT"]
+    },
+    {
+      "name": "mapWireSerializationError",
+      "returns": "T",
+      "summary": "Translate wire caller-contract failures into a package's own closed invalid-input codes.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
     }
   ],
   "kinds": [],
@@ -100,6 +120,11 @@
     {
       "what": "generic value encoding",
       "as": "ElementCodec<T>",
+      "from": "@knotkit/wire"
+    },
+    {
+      "what": "the package's own error codes a wire failure translates to",
+      "as": "WireSerializationCodeMap<Code>",
       "from": "@knotkit/wire"
     }
   ],

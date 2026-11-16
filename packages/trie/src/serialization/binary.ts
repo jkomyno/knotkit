@@ -1,8 +1,7 @@
 import {
   type ElementCodec,
   type IntegerWidth,
-  type WireInvalidInputErrorCode,
-  WireInvalidInputError,
+  type WireSerializationCodeMap,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
@@ -13,6 +12,7 @@ import {
   encodeStringTable,
   integerWidthMaximum,
   isElementCodec,
+  mapWireSerializationError,
   readUnsigned,
   requireSection,
   wireFailureFactories,
@@ -532,32 +532,30 @@ function chooseTableWidth(maximum: number): TableWidth {
   return width
 }
 
-function mapSerializationError<T>(write: () => T): T {
-  try {
-    return write()
-  } catch (error) {
-    if (error instanceof WireInvalidInputError) {
-      throw new TrieInvalidInputError(trieSerializationCode(error.code), error.message)
-    }
-    throw error
-  }
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. `INVALID_STRING` maps to
+ * `INVALID_SEGMENT` rather than to the limit code the siblings use: a segment
+ * that cannot be encoded is a malformed key, not an oversized artifact.
+ *
+ * Declaring the translation as a record rather than a switch is what makes it
+ * exhaustive under the type checker: removing a code from
+ * `TRIE_INVALID_INPUT_ERROR_CODES` fails here.
+ */
+const serializationCodes: WireSerializationCodeMap<TrieInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'INVALID_SEGMENT',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
 }
 
-function trieSerializationCode(code: WireInvalidInputErrorCode): TrieInvalidInputErrorCode {
-  switch (code) {
-    case 'INVALID_CODEC_RESULT': {
-      return 'INVALID_CODEC_RESULT'
-    }
-    case 'NON_INJECTIVE_CODEC': {
-      return 'NON_INJECTIVE_CODEC'
-    }
-    case 'INVALID_STRING': {
-      return 'INVALID_SEGMENT'
-    }
-    case 'INVALID_ARGUMENT': {
-      return 'SERIALIZATION_LIMIT_EXCEEDED'
-    }
-  }
+function mapSerializationError<T>(write: () => T): T {
+  return mapWireSerializationError(
+    serializationCodes,
+    (code, detail) => new TrieInvalidInputError(code, detail),
+    'segmented-trie artifact',
+    write,
+  )
 }
 
 function requireSerializeCodec<V>(codec: ElementCodec<V> | undefined): asserts codec is ElementCodec<V> {
