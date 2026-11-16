@@ -1,0 +1,816 @@
+#!/usr/bin/env bun
+/**
+ * Build and verify the capability index.
+ *
+ * Tier 1 of the disclosure ladder (`docs/design/agent-interface.md`) is one
+ * machine-readable record per publishable package, and `docs/capabilities/index.json`
+ * is their concatenation. This script is the only producer of that file, and the
+ * only consumer that proves a record still describes the package beside it.
+ *
+ * `build` writes the index. `check` fails when any of the following is true:
+ *
+ * - a record is missing, or a record exists for a package that does not;
+ * - a record carries an unknown or missing field;
+ * - the package, version, one-liner, or layer disagree with the package itself;
+ * - a factory, kind, error class, error code, or serialization pair is described
+ *   but not exported, or is exported but not described;
+ * - a `chooseWhen` is advice rather than a predicate, or a `notFor` entry does
+ *   not route;
+ * - the record is not listed in the package's `files`, or its bench path is gone;
+ * - `docs/capabilities/index.json` is stale;
+ * - `docs/CHOOSING.md` or the selection skill does not mention every package.
+ *
+ * Usage:
+ *   bun scripts/capabilities.mjs build [--package=<name>]
+ *   bun scripts/capabilities.mjs check [--package=<name>]
+ */
+
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+
+const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/+$/, '')
+const packagesRoot = `${repositoryRoot}/packages`
+const indexPath = `${repositoryRoot}/docs/capabilities/index.json`
+const choosingPath = `${repositoryRoot}/docs/CHOOSING.md`
+const skillRoutingPath = `${repositoryRoot}/skills/knotkit-select/references/routing.md`
+
+const SCHEMA_VERSION = 1
+
+/** The layer tower in `docs/design/agent-interface.md`, kept in one place so an unplaced package fails. */
+const EXPECTED_LAYER = {
+  '@knotkit/errors': 'substrate',
+  '@knotkit/prng': 'substrate',
+  '@knotkit/hash': 'substrate',
+  '@knotkit/wire': 'substrate',
+  '@knotkit/heap': 'structure',
+  '@knotkit/disjoint-set': 'structure',
+  '@knotkit/trie': 'structure',
+  '@knotkit/snapshot-set': 'structure',
+  '@knotkit/scalar-sketch': 'structure',
+  '@knotkit/sampling': 'policy',
+  '@knotkit/evolution': 'policy',
+}
+
+const LAYERS = ['vocabulary', 'substrate', 'structure', 'policy']
+
+/**
+ * Words the schema bans in `chooseWhen`, because advice is not checkable by the
+ * agent holding the caller's numbers.
+ */
+const ADVICE_WORDS = ['prefer', 'consider', 'usually', 'generally', 'probably', 'might be better']
+
+/** A `notFor.use` that does not route anywhere, so the record would answer "no". */
+const DEAD_ENDS = ['nothing', 'none', 'n/a', 'na', 'not applicable', 'no']
+
+const RECORD_KEYS = [
+  'package',
+  'layer',
+  'oneLiner',
+  'entrypoint',
+  'solves',
+  'notFor',
+  'factories',
+  'kinds',
+  'injects',
+  'serialization',
+  'errors',
+  'evidence',
+  'since',
+]
+const FACTORY_KEYS = ['name', 'returns', 'kind', 'summary', 'complexity', 'mutates', 'throws']
+const FACTORY_REQUIRED = ['name', 'returns', 'summary', 'mutates', 'throws']
+const KIND_KEYS = ['value', 'factory', 'chooseWhen', 'cost']
+const NOT_FOR_KEYS = ['need', 'use']
+const INJECT_KEYS = ['what', 'as', 'from']
+const SERIALIZATION_KEYS = ['formats', 'functions', 'wireVersion', 'stability']
+const ERRORS_KEYS = ['classes', 'codes']
+const EVIDENCE_KEYS = ['bench', 'evaluations']
+
+const args = process.argv.slice(2)
+const command = args.find((argument) => !argument.startsWith('-'))
+const packageFilter = args.find((argument) => argument.startsWith('--package='))?.slice('--package='.length)
+
+if (command !== 'build' && command !== 'check') {
+  console.error('usage: bun scripts/capabilities.mjs <build|check> [--package=<name>]')
+  process.exit(2)
+}
+
+const problems = []
+
+function problem(message) {
+  problems.push(message)
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function difference(actual, expected) {
+  return actual.filter((item) => !expected.includes(item))
+}
+
+async function readJson(path) {
+  return Bun.file(path).json()
+}
+
+async function listPackages() {
+  const directories = []
+  for await (const manifestPath of new Bun.Glob('*/package.json').scan({ cwd: packagesRoot })) {
+    directories.push(manifestPath.slice(0, -'/package.json'.length))
+  }
+
+  const packages = []
+  for (const directory of directories.toSorted()) {
+    const path = `${packagesRoot}/${directory}`
+    const manifest = await readJson(`${path}/package.json`)
+    packages.push({ directory, manifest, path })
+  }
+
+  return packages
+}
+
+/** The runtime surface a record is checked against: the built entrypoint, not the sources. */
+async function loadSurface(workspace) {
+  const entry = workspace.manifest.exports?.['.']
+  const buildPath = entry?.import ?? entry?.default
+  if (typeof buildPath !== 'string') {
+    throw new Error(`${workspace.manifest.name} has no built ESM entrypoint in its export map`)
+  }
+
+  const module = await import(Bun.pathToFileURL(`${workspace.path}/${buildPath}`).href)
+  return module
+}
+
+/**
+ * A class has a non-writable `prototype`; an arrow-function guard named
+ * `isParseError` does not. Ending in `Error` is not enough to be a class.
+ */
+function isClassFunction(value) {
+  if (typeof value !== 'function') return false
+
+  const descriptor = Object.getOwnPropertyDescriptor(value, 'prototype')
+  return descriptor !== undefined && descriptor.writable === false
+}
+
+/**
+ * Exported functions the record does not have to enumerate: guards, codecs,
+ * serialization pairs, wire field primitives, injected comparators, and error
+ * classes are described by the fields that exist for them, not as factories.
+ */
+const NOT_A_FACTORY = [
+  /^is[A-Z]/,
+  /^assert[A-Z]/,
+  /^fail[A-Z]/,
+  /^serialize/,
+  /^deserialize/,
+  /^encode/,
+  /^decode/,
+  /^read[A-Z]/,
+  /^write[A-Z]/,
+  /Codec$/,
+  /Order$/,
+  /Error$/,
+  /^wireFailureFactories$/,
+]
+
+function isFactoryShaped(name) {
+  return !NOT_A_FACTORY.some((pattern) => pattern.test(name))
+}
+
+function semverParts(value) {
+  return String(value)
+    .split('.')
+    .map((part) => Number.parseInt(part, 10) || 0)
+}
+
+/** A MAJOR.MINOR.PATCH comparison good enough to keep `since` from running ahead of the manifest. */
+function isVersionAtMost(candidate, limit) {
+  const [candidateMajor, candidateMinor, candidatePatch] = semverParts(candidate)
+  const [limitMajor, limitMinor, limitPatch] = semverParts(limit)
+
+  if (candidateMajor !== limitMajor) return candidateMajor < limitMajor
+  if (candidateMinor !== limitMinor) return candidateMinor < limitMinor
+  return candidatePatch <= limitPatch
+}
+
+function exportedNames(surface) {
+  return Object.keys(surface).filter((name) => surface[name] !== undefined)
+}
+
+function assertKeys(record, expected, label) {
+  for (const key of Object.keys(record)) {
+    if (!expected.includes(key)) problem(`${label}: unknown field "${key}"`)
+  }
+}
+
+function requireKeys(record, required, label) {
+  for (const key of required) {
+    if (!(key in record)) problem(`${label}: missing field "${key}"`)
+  }
+}
+
+function requireString(value, label) {
+  if (typeof value !== 'string' || value.trim().length === 0) problem(`${label}: expected a non-empty string`)
+}
+
+function requireStringArray(value, label, { min = 0 } = {}) {
+  if (!Array.isArray(value)) {
+    problem(`${label}: expected an array`)
+    return
+  }
+
+  if (value.length < min) problem(`${label}: expected at least ${min} entries, found ${value.length}`)
+
+  for (const [index, item] of value.entries()) {
+    requireString(item, `${label}[${index}]`)
+  }
+}
+
+/** Validate structure, and report whether the record is usable enough to check against a package. */
+function validateRecordShape(record, label) {
+  const before = problems.length
+  assertKeys(record, RECORD_KEYS, label)
+  requireKeys(record, RECORD_KEYS, label)
+
+  requireString(record.package, `${label}.package`)
+  requireString(record.oneLiner, `${label}.oneLiner`)
+  requireString(record.entrypoint, `${label}.entrypoint`)
+  requireString(record.since, `${label}.since`)
+
+  if (!LAYERS.includes(record.layer)) problem(`${label}.layer: expected one of ${LAYERS.join(', ')}`)
+
+  requireStringArray(record.solves, `${label}.solves`, { min: 3 })
+  if (Array.isArray(record.solves) && record.solves.length > 6) {
+    problem(`${label}.solves: ${record.solves.length} entries; more than six means the package is doing two jobs`)
+  }
+
+  if (!Array.isArray(record.notFor) || record.notFor.length === 0) {
+    problem(`${label}.notFor: a record with no near miss is claiming its boundary is obvious`)
+  } else {
+    for (const [index, entry] of record.notFor.entries()) {
+      const entryLabel = `${label}.notFor[${index}]`
+      if (!isPlainObject(entry)) {
+        problem(`${entryLabel}: expected an object`)
+        continue
+      }
+      assertKeys(entry, NOT_FOR_KEYS, entryLabel)
+      requireKeys(entry, NOT_FOR_KEYS, entryLabel)
+      requireString(entry.need, `${entryLabel}.need`)
+      requireString(entry.use, `${entryLabel}.use`)
+      if (typeof entry.use === 'string' && DEAD_ENDS.includes(entry.use.trim().toLowerCase())) {
+        problem(`${entryLabel}.use: "${entry.use}" is not a destination`)
+      }
+    }
+  }
+
+  if (!Array.isArray(record.factories)) {
+    problem(`${label}.factories: expected an array`)
+  } else {
+    for (const [index, factory] of record.factories.entries()) {
+      const factoryLabel = `${label}.factories[${index}]`
+      if (!isPlainObject(factory)) {
+        problem(`${factoryLabel}: expected an object`)
+        continue
+      }
+      assertKeys(factory, FACTORY_KEYS, factoryLabel)
+      requireKeys(factory, FACTORY_REQUIRED, factoryLabel)
+      requireString(factory.name, `${factoryLabel}.name`)
+      requireString(factory.returns, `${factoryLabel}.returns`)
+      requireString(factory.summary, `${factoryLabel}.summary`)
+      if (typeof factory.mutates !== 'boolean') problem(`${factoryLabel}.mutates: expected a boolean`)
+      requireStringArray(factory.throws, `${factoryLabel}.throws`)
+      if (factory.complexity !== null && !isPlainObject(factory.complexity)) {
+        problem(`${factoryLabel}.complexity: expected an object or null`)
+      }
+    }
+  }
+
+  if (!Array.isArray(record.kinds)) {
+    problem(`${label}.kinds: expected an array`)
+  } else {
+    for (const [index, kind] of record.kinds.entries()) {
+      const kindLabel = `${label}.kinds[${index}]`
+      if (!isPlainObject(kind)) {
+        problem(`${kindLabel}: expected an object`)
+        continue
+      }
+      assertKeys(kind, KIND_KEYS, kindLabel)
+      requireKeys(kind, KIND_KEYS, kindLabel)
+      requireString(kind.value, `${kindLabel}.value`)
+      requireString(kind.factory, `${kindLabel}.factory`)
+      requireString(kind.chooseWhen, `${kindLabel}.chooseWhen`)
+      requireString(kind.cost, `${kindLabel}.cost`)
+      const chooseWhen = String(kind.chooseWhen).toLowerCase()
+      for (const word of ADVICE_WORDS) {
+        if (chooseWhen.includes(word)) {
+          problem(`${kindLabel}.chooseWhen: "${word}" is advice, not a predicate over facts the caller has`)
+        }
+      }
+    }
+  }
+
+  if (!Array.isArray(record.injects)) {
+    problem(`${label}.injects: expected an array`)
+  } else {
+    for (const [index, inject] of record.injects.entries()) {
+      const injectLabel = `${label}.injects[${index}]`
+      if (!isPlainObject(inject)) {
+        problem(`${injectLabel}: expected an object`)
+        continue
+      }
+      assertKeys(inject, INJECT_KEYS, injectLabel)
+      requireKeys(inject, INJECT_KEYS, injectLabel)
+      requireString(inject.what, `${injectLabel}.what`)
+      requireString(inject.as, `${injectLabel}.as`)
+      requireString(inject.from, `${injectLabel}.from`)
+    }
+  }
+
+  if (!isPlainObject(record.errors)) {
+    problem(`${label}.errors: expected an object`)
+  } else {
+    assertKeys(record.errors, ERRORS_KEYS, `${label}.errors`)
+    requireKeys(record.errors, ERRORS_KEYS, `${label}.errors`)
+    requireStringArray(record.errors.classes, `${label}.errors.classes`)
+    requireStringArray(record.errors.codes, `${label}.errors.codes`)
+  }
+
+  if (!isPlainObject(record.evidence)) {
+    problem(`${label}.evidence: expected an object`)
+  } else {
+    assertKeys(record.evidence, EVIDENCE_KEYS, `${label}.evidence`)
+    requireKeys(record.evidence, EVIDENCE_KEYS, `${label}.evidence`)
+    if (record.evidence.evaluations !== null && !isPlainObject(record.evidence.evaluations)) {
+      problem(`${label}.evidence.evaluations: expected an object or null`)
+    }
+  }
+
+  if (record.serialization !== null) {
+    if (!isPlainObject(record.serialization)) {
+      problem(`${label}.serialization: expected an object or null`)
+    } else {
+      assertKeys(record.serialization, SERIALIZATION_KEYS, `${label}.serialization`)
+      requireKeys(record.serialization, SERIALIZATION_KEYS, `${label}.serialization`)
+      requireStringArray(record.serialization.formats, `${label}.serialization.formats`)
+      requireStringArray(record.serialization.functions, `${label}.serialization.functions`)
+      requireString(record.serialization.stability, `${label}.serialization.stability`)
+      const { wireVersion } = record.serialization
+      if (wireVersion !== null && !Number.isSafeInteger(wireVersion)) {
+        problem(`${label}.serialization.wireVersion: expected a safe integer or null`)
+      }
+    }
+  }
+
+  return problems.length === before
+}
+
+/**
+ * Every runtime name a record claims must exist, and every name the package
+ * ships that the schema obliges the record to describe must be described.
+ */
+function validateRecordAgainstSurface(record, surface, label) {
+  const names = exportedNames(surface)
+  const functions = names.filter((name) => typeof surface[name] === 'function')
+
+  const describedFactories = new Set()
+  for (const factory of record.factories ?? []) {
+    const isPrefix = factory.name.endsWith('*')
+    const matches = isPrefix
+      ? functions.filter((name) => name.startsWith(factory.name.slice(0, -1)))
+      : functions.filter((name) => name === factory.name)
+
+    if (matches.length === 0) {
+      problem(`${label}.factories: "${factory.name}" is not an exported function`)
+    }
+
+    for (const match of matches) describedFactories.add(match)
+  }
+
+  // A kind an agent can name but not construct from is half an answer, so every
+  // described kind must name a factory the package actually exports.
+  for (const kind of record.kinds ?? []) {
+    const factory = String(kind.factory ?? '')
+    const matches = factory.endsWith('*')
+      ? functions.some((name) => name.startsWith(factory.slice(0, -1)))
+      : functions.includes(factory)
+    if (!matches) problem(`${label}.kinds: "${kind.value}" names ${factory}, which is not an exported factory`)
+  }
+
+  // Every exported function a caller could call as a constructor is either
+  // described, or one of the shapes whose own field describes it (a guard, a
+  // codec, a serialization pair, a wire primitive, an order, an error class).
+  // The exemption list is the check's only judgment; anything else that ships
+  // unmentioned is a record an agent cannot construct from.
+  for (const name of functions) {
+    if (isFactoryShaped(name) && !describedFactories.has(name)) {
+      problem(`${label}.factories: exports ${name}, which the record does not describe`)
+    }
+  }
+
+  const kindArrays = names.filter((name) => name.endsWith('_KINDS') && Array.isArray(surface[name]))
+  const layoutTables = names.filter((name) => name.endsWith('_LAYOUTS') && isPlainObject(surface[name]))
+  const shippedKinds = new Set(kindArrays.flatMap((name) => surface[name]))
+  const describedKinds = new Set((record.kinds ?? []).map((kind) => kind.value))
+
+  for (const kind of describedKinds) {
+    if (!shippedKinds.has(kind)) problem(`${label}.kinds: "${kind}" is not in any exported *_KINDS array`)
+  }
+  for (const kind of shippedKinds) {
+    if (!describedKinds.has(kind)) problem(`${label}.kinds: ${kindArrays.join(', ')} ships "${kind}" undescribed`)
+  }
+
+  // Every factory named by a layouts table must be described by name, and the
+  // record's kind -> factory pairing must agree with the table: a record that
+  // says `k-min` is constructed by `maxKHeap` would otherwise pass.
+  const factoryByKind = new Map((record.kinds ?? []).map((kind) => [kind.value, kind.factory]))
+  for (const table of layoutTables) {
+    for (const [kind, value] of Object.entries(surface[table])) {
+      const name = value?.name
+      if (typeof name === 'string' && functions.includes(name) && !describedFactories.has(name)) {
+        problem(`${label}.factories: ${table} constructs ${name}, which the record does not describe`)
+      }
+      if (factoryByKind.has(kind) && name !== undefined && factoryByKind.get(kind) !== name) {
+        problem(`${label}.kinds: kind "${kind}" names ${factoryByKind.get(kind)}, but ${table} pairs it with ${name}`)
+      }
+    }
+  }
+
+  const shippedErrorClasses = names.filter((name) => name.endsWith('Error') && isClassFunction(surface[name]))
+  const describedClasses = new Set(record.errors?.classes ?? [])
+  for (const name of describedClasses) {
+    if (!shippedErrorClasses.includes(name)) problem(`${label}.errors.classes: "${name}" is not an exported class`)
+  }
+  for (const name of shippedErrorClasses) {
+    if (!describedClasses.has(name)) problem(`${label}.errors.classes: exports ${name} undescribed`)
+  }
+
+  const shippedCodes = new Set(
+    names
+      .filter((name) => name.endsWith('_ERROR_CODES') && Array.isArray(surface[name]))
+      .flatMap((name) => surface[name]),
+  )
+  const describedCodes = new Set(record.errors?.codes ?? [])
+  for (const code of describedCodes) {
+    if (!shippedCodes.has(code)) problem(`${label}.errors.codes: "${code}" is not in any exported *_ERROR_CODES list`)
+  }
+  for (const code of shippedCodes) {
+    if (!describedCodes.has(code)) problem(`${label}.errors.codes: "${code}" ships undescribed`)
+  }
+
+  const shippedSerialization = functions.filter((name) => /^(serialize|deserialize)/.test(name)).toSorted()
+  if (record.serialization === null) {
+    if (shippedSerialization.length > 0) {
+      problem(`${label}.serialization: exports ${shippedSerialization.join(', ')} but the record declares no format`)
+    }
+  } else {
+    const describedFunctions = [...(record.serialization?.functions ?? [])].toSorted()
+    const missing = difference(shippedSerialization, describedFunctions)
+    const extra = difference(describedFunctions, shippedSerialization)
+    for (const name of missing) problem(`${label}.serialization.functions: exports ${name} undescribed`)
+    for (const name of extra) problem(`${label}.serialization.functions: describes ${name}, which is not exported`)
+  }
+
+  if (record.serialization !== null) {
+    for (const format of record.serialization?.formats ?? []) {
+      if (!['binary', 'json'].includes(format)) problem(`${label}.serialization.formats: "${format}" is not a format`)
+    }
+  }
+}
+
+async function validateRecordAgainstPackage(record, workspace, label) {
+  const { manifest, directory } = workspace
+
+  if (record.package !== manifest.name) problem(`${label}.package: expected "${manifest.name}"`)
+  if (record.oneLiner !== manifest.description) {
+    problem(`${label}.oneLiner: must copy the manifest description verbatim`)
+  }
+  if (record.entrypoint !== manifest.name) problem(`${label}.entrypoint: expected "${manifest.name}"`)
+  if (typeof record.since === 'string' && !isVersionAtMost(record.since, manifest.version)) {
+    problem(`${label}.since: ${record.since} is newer than the package version ${manifest.version}`)
+  }
+
+  const expectedLayer = EXPECTED_LAYER[manifest.name]
+  if (expectedLayer === undefined) {
+    problem(`${label}.layer: ${manifest.name} is not placed on the tower in scripts/capabilities.mjs`)
+  } else if (record.layer !== expectedLayer) {
+    problem(`${label}.layer: expected "${expectedLayer}" from the tower in agent-interface.md`)
+  }
+
+  if (!Array.isArray(manifest.files) || !manifest.files.includes('knotkit.capability.json')) {
+    problem(`${manifest.name}/package.json: "knotkit.capability.json" must be listed in "files"`)
+  }
+
+  const bench = record.evidence?.bench
+  if (typeof bench === 'string') {
+    if (!bench.startsWith(`packages/${directory}/`)) {
+      problem(`${label}.evidence.bench: must point inside packages/${directory}`)
+    }
+    const benchPath = `${repositoryRoot}/${bench}`
+    let exists = false
+    try {
+      exists = statSync(benchPath).isDirectory()
+    } catch {
+      exists = false
+    }
+    if (!exists) problem(`${label}.evidence.bench: ${bench} is not a directory`)
+  } else {
+    problem(`${label}.evidence.bench: expected a repository-relative path`)
+  }
+}
+
+/**
+ * The index is the aggregate, so it is the one place a current version appears:
+ * the record carries `since` (when the package first shipped) and the manifest
+ * carries the version, so a release bump cannot leave a record stale.
+ */
+function renderIndex(records, versions) {
+  const packages = records
+    .toSorted((left, right) => left.package.localeCompare(right.package))
+    .map((record) => ({ ...record, version: versions.get(record.package) }))
+  return `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, packages }, null, 2)}\n`
+}
+
+/**
+ * The index ships formatted, and the repository's formatter is the only thing
+ * that decides what formatted means, so both the writer and the staleness check
+ * go through it rather than guessing at its layout decisions.
+ */
+function formatIndexText(text) {
+  const scratchDirectory = mkdtempSync(`${tmpdir()}/knotkit-capabilities-`)
+  const scratch = `${scratchDirectory}/index.json`
+
+  try {
+    writeFileSync(scratch, text)
+    const formatter = Bun.spawnSync({
+      cmd: [`${repositoryRoot}/node_modules/.bin/oxfmt`, scratch],
+      cwd: repositoryRoot,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    })
+    if (formatter.exitCode !== 0) throw new Error('oxfmt failed on the capability index')
+
+    return readFileSync(scratch, 'utf8')
+  } finally {
+    rmSync(scratchDirectory, { recursive: true, force: true })
+  }
+}
+
+async function buildIndex(records, versions) {
+  await Bun.write(indexPath, formatIndexText(renderIndex(records, versions)))
+}
+
+/**
+ * The router files carry judgment the record cannot express (which package, not
+ * which of its exports), so they stay hand-written and are checked for coverage
+ * instead. A package an agent cannot route to from tier 0 is an unshipped package.
+ */
+async function checkRoutingCoverage(records) {
+  const choosing = await Bun.file(choosingPath).text()
+  const skill = await Bun.file(skillRoutingPath).text()
+
+  for (const record of records) {
+    if (!choosing.includes(record.entrypoint)) {
+      problem(`docs/CHOOSING.md: does not mention ${record.entrypoint}`)
+    }
+    if (!skill.includes(record.entrypoint)) {
+      problem(`skills/knotkit-select/references/routing.md: does not mention ${record.entrypoint}`)
+    }
+
+    for (const { use } of record.notFor) {
+      if (use.startsWith('@knotkit/')) {
+        const routed = records.find((candidate) => candidate.entrypoint === use)
+        if (routed === undefined) problem(`${record.package}.notFor: routes to unknown package ${use}`)
+      }
+    }
+  }
+}
+
+/**
+ * Prove the checks reject what they claim to reject.
+ *
+ * A checker nobody checks is a comment. Each case below breaks one rule in a
+ * synthetic record and asserts that the rule reports; a case that stops
+ * producing its problem fails this run, so a validator that silently stops
+ * matching cannot keep CI green.
+ */
+/**
+ * A synthetic package surface whose factory the record omits, and whose layouts
+ * table pairs a kind with a different factory than the record claims.
+ */
+function exampleFactory() {
+  return 1
+}
+
+function aFactory() {
+  return 1
+}
+
+function bFactory() {
+  return 2
+}
+
+function undescribedSurface() {
+  return { exampleFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: exampleFactory } }
+}
+
+function mispairedSurface() {
+  return { aFactory, bFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: aFactory } }
+}
+
+function selfTest() {
+  const empty = {
+    package: '@knotkit/example',
+    layer: 'structure',
+    oneLiner: 'Example',
+    entrypoint: '@knotkit/example',
+    solves: ['a', 'b', 'c'],
+    notFor: [{ need: 'something', use: 'a library' }],
+    factories: [],
+    kinds: [],
+    injects: [],
+    serialization: null,
+    errors: { classes: [], codes: [] },
+    evidence: { bench: 'packages/example/__tests__/bench', evaluations: null },
+    since: '0.1.0',
+  }
+
+  const cases = [
+    {
+      name: 'unknown field',
+      record: { ...empty, version: '0.1.0' },
+      expected: 'unknown field "version"',
+    },
+    {
+      name: 'advice instead of a predicate',
+      record: {
+        ...empty,
+        kinds: [{ value: 'only', factory: 'example', chooseWhen: 'prefer it', cost: 'O(1)' }],
+      },
+      expected: '"prefer" is advice',
+    },
+    {
+      name: 'notFor that routes nowhere',
+      record: { ...empty, notFor: [{ need: 'something', use: 'nothing' }] },
+      expected: 'is not a destination',
+    },
+    {
+      name: 'too few solves',
+      record: { ...empty, solves: ['a'] },
+      expected: 'expected at least 3 entries',
+    },
+    {
+      name: 'undescribed factory',
+      record: empty,
+      expected: 'exports exampleFactory, which the record does not describe',
+      surface: undescribedSurface(),
+    },
+    {
+      name: 'kind paired with the wrong factory',
+      record: {
+        ...empty,
+        factories: [
+          { name: 'aFactory', returns: 'A', summary: 'a', mutates: false, throws: [], complexity: null },
+          { name: 'bFactory', returns: 'B', summary: 'b', mutates: false, throws: [], complexity: null },
+        ],
+        kinds: [{ value: 'only', factory: 'bFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
+      },
+      expected: 'EXAMPLE_LAYOUTS pairs it with aFactory',
+      surface: mispairedSurface(),
+    },
+    {
+      name: 'undescribed error class',
+      record: { ...empty, errors: { classes: [], codes: [] } },
+      expected: 'exports ExampleInvalidInputError undescribed',
+      surface: { ExampleInvalidInputError: class {} },
+    },
+  ]
+
+  for (const testCase of cases) {
+    const before = problems.length
+
+    validateRecordShape(testCase.record, testCase.name)
+
+    if (testCase.surface !== undefined && problems.length === before) {
+      validateRecordAgainstSurface(testCase.record, testCase.surface, testCase.name)
+    }
+
+    const reported = problems.splice(before)
+    const found = reported.some((message) => message.includes(testCase.expected))
+
+    if (!found) {
+      console.error(`self-test "${testCase.name}" reported no problem containing "${testCase.expected}"`)
+      return false
+    }
+  }
+
+  return true
+}
+
+/** Current manifest versions, for the index only. */
+function versionsOf(workspaces) {
+  return new Map(workspaces.map((workspace) => [workspace.manifest.name, workspace.manifest.version]))
+}
+
+async function main() {
+  const workspaces = await listPackages()
+  const filtered = packageFilter
+    ? workspaces.filter(
+        (workspace) => workspace.directory === packageFilter || workspace.manifest.name === packageFilter,
+      )
+    : workspaces
+
+  if (filtered.length === 0) throw new Error(`no package matches ${packageFilter}`)
+
+  const records = []
+  const seen = new Set()
+
+  for (const workspace of filtered) {
+    const { directory, manifest } = workspace
+    const label = `${directory}/knotkit.capability.json`
+
+    if (manifest.private === true) {
+      problem(`${label}: ${manifest.name} is private and must not carry a published record`)
+      continue
+    }
+
+    const recordPath = `${workspace.path}/knotkit.capability.json`
+    if (!(await Bun.file(recordPath).exists())) {
+      problem(`${label}: missing; every publishable package carries one`)
+      continue
+    }
+
+    if (seen.has(manifest.name)) problem(`${label}: duplicate record for ${manifest.name}`)
+    seen.add(manifest.name)
+
+    const record = await readJson(recordPath)
+    const usable = validateRecordShape(record, label)
+    await validateRecordAgainstPackage(record, workspace, label)
+
+    if (!usable) continue
+
+    const surface = await loadSurface(workspace)
+    validateRecordAgainstSurface(record, surface, label)
+
+    records.push(record)
+  }
+
+  if (packageFilter === undefined) {
+    for (const workspace of workspaces) {
+      if (workspace.manifest.private !== true && !seen.has(workspace.manifest.name)) {
+        problem(`packages/${workspace.directory}: publishable package without a record`)
+      }
+    }
+  }
+
+  if (problems.length > 0) {
+    console.error(`Capability records failed ${problems.length} check(s):\n`)
+    for (const message of problems) console.error(`  - ${message}`)
+    process.exit(1)
+  }
+
+  if (command === 'build') {
+    if (packageFilter !== undefined) {
+      console.log(`Validated ${records.length} record(s); index unchanged (partial run)`)
+      return
+    }
+
+    const allRecords = []
+    for (const workspace of workspaces) {
+      if (workspace.manifest.private === true) continue
+      allRecords.push(await readJson(`${workspace.path}/knotkit.capability.json`))
+    }
+    await buildIndex(allRecords, versionsOf(workspaces))
+    console.log(`Wrote docs/capabilities/index.json with ${allRecords.length} records`)
+    return
+  }
+
+  if (packageFilter === undefined) {
+    await checkRoutingCoverage(records)
+
+    const expected = formatIndexText(renderIndex(records, versionsOf(workspaces)))
+    const exists = await Bun.file(indexPath).exists()
+    if (!exists) {
+      problem('docs/capabilities/index.json: missing; run bun scripts/capabilities.mjs build')
+    } else {
+      const actual = await Bun.file(indexPath).text()
+      if (actual !== expected) {
+        problem('docs/capabilities/index.json: stale; run bun scripts/capabilities.mjs build')
+      }
+    }
+
+    if (!selfTest()) {
+      console.error('Capability checks failed their own self-test, so a passing run would prove nothing.')
+      process.exit(1)
+    }
+
+    if (problems.length > 0) {
+      console.error(`Capability records failed ${problems.length} check(s):\n`)
+      for (const message of problems) console.error(`  - ${message}`)
+      process.exit(1)
+    }
+  }
+
+  console.log(`Capability records verified for ${records.length} package(s)`)
+}
+
+await main()

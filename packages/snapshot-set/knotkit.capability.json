@@ -1,0 +1,130 @@
+{
+  "package": "@knotkit/snapshot-set",
+  "layer": "structure",
+  "oneLiner": "Keeps every snapshot readable for the lifetime of the set, at O(1) mutation and snapshot cost",
+  "entrypoint": "@knotkit/snapshot-set",
+  "solves": [
+    "read a set as it was at an earlier point, while it keeps changing",
+    "answer whether a value was present at a given moment, for an audit trail or a change log",
+    "serve MVCC reads: older readers keep their view while a writer mutates",
+    "keep an undo stack over membership, or time-travel debug a collection, without cloning it per step",
+    "report when each value joined and left a live set, as of any snapshot taken earlier"
+  ],
+  "notFor": [
+    {
+      "need": "a plain set with no history",
+      "use": "Set"
+    },
+    {
+      "need": "keep every version of a keyed value, not just membership",
+      "use": "a persistent data-structure library such as immutable.js, or structuredClone per version"
+    },
+    {
+      "need": "record which elements belong to the same group, and merge groups",
+      "use": "@knotkit/disjoint-set"
+    },
+    {
+      "need": "reclaim the memory a snapshot holds once nobody reads it",
+      "use": "drop the id and rebuild the set from your own change log, because a snapshot lives for the set's lifetime"
+    },
+    {
+      "need": "serialize identically-behaving sets to identical bytes",
+      "use": "your own canonical projection, because a snapshot-set artifact records the mutation path it took"
+    }
+  ],
+  "factories": [
+    {
+      "name": "snapshotSet",
+      "returns": "SnapshotSet<T>",
+      "kind": "version-chain",
+      "summary": "Mutable set whose snapshots are O(1) ids over a per-value toggle-version history, so a minted id never changes its answer.",
+      "complexity": {
+        "size": "O(1)",
+        "has": "O(1) average",
+        "add": "O(1) amortized",
+        "delete": "O(1) average",
+        "values": "O(1) per step, O(n) total",
+        "createSnapshot": "O(1)",
+        "hasAt": "O(log h)",
+        "valuesAt": "O(r log h)"
+      },
+      "mutates": true,
+      "throws": []
+    }
+  ],
+  "kinds": [
+    {
+      "value": "version-chain",
+      "factory": "snapshotSet",
+      "chooseWhen": "the caller mints snapshots and later mutations must not change any answer derived from an id already minted, and mutation plus snapshot cost must stay O(1) rather than cloning the set per snapshot",
+      "cost": "one immutable version entry per effective toggle and one Set insert per minted id; `hasAt` binary-searches that value's toggles, and `valuesAt` pays O(r log h) over every value registered by the snapshot, not just the ones it returns"
+    }
+  ],
+  "injects": [
+    {
+      "what": "value encoding for a binary artifact, which no artifact carries back",
+      "as": "ElementCodec<T>",
+      "from": "@knotkit/wire"
+    },
+    {
+      "what": "value validation for a JSON artifact, whose projection carries no value types",
+      "as": "(value: unknown) => value is T",
+      "from": "the caller"
+    }
+  ],
+  "serialization": {
+    "formats": ["binary", "json"],
+    "functions": [
+      "serializeSnapshotSet",
+      "deserializeSnapshotSet",
+      "serializeSnapshotSetJson",
+      "deserializeSnapshotSetJson"
+    ],
+    "wireVersion": 1,
+    "stability": "schema-versioned"
+  },
+  "errors": {
+    "classes": ["SnapshotSetInvalidInputError", "SnapshotSetParseError"],
+    "codes": [
+      "FOREIGN_SNAPSHOT_SET",
+      "SNAPSHOT_ID_NOT_MINTED",
+      "MISSING_ELEMENT_CODEC",
+      "INVALID_CODEC_RESULT",
+      "NON_INJECTIVE_CODEC",
+      "SERIALIZATION_LIMIT_EXCEEDED",
+      "INVALID_SHAPE",
+      "UNSUPPORTED_SCHEMA_VERSION",
+      "UNKNOWN_KIND",
+      "MISSING_VALUES",
+      "MISSING_HISTORY",
+      "VALUES_HISTORY_LENGTH_MISMATCH",
+      "INVALID_SNAPSHOTS",
+      "INVALID_VERSION",
+      "INVALID_HISTORY_ENTRY",
+      "EMPTY_HISTORY_ENTRY",
+      "HISTORY_NOT_STRICTLY_INCREASING",
+      "HISTORY_EXCEEDS_VERSION",
+      "HISTORY_ORDER_VIOLATION",
+      "SNAPSHOT_EXCEEDS_VERSION",
+      "DUPLICATE_VALUE",
+      "INVALID_VALUE",
+      "INVALID_MAGIC",
+      "UNSUPPORTED_ENVELOPE_VERSION",
+      "UNSUPPORTED_PAYLOAD_VERSION",
+      "INVALID_SECTION_GEOMETRY",
+      "NONZERO_PADDING",
+      "MISALIGNED_SECTION",
+      "TRUNCATED_PAYLOAD",
+      "DECODE_BUDGET_EXCEEDED",
+      "UNSTABLE_BUFFER",
+      "WRONG_FORMAT",
+      "INTEGRITY_MISMATCH",
+      "INVALID_PACKAGE_HEADER"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/snapshot-set/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

@@ -1,0 +1,176 @@
+{
+  "package": "@knotkit/disjoint-set",
+  "layer": "structure",
+  "oneLiner": "Tracks which elements belong to the same set, with dense-index, object, and struct-of-arrays layouts",
+  "entrypoint": "@knotkit/disjoint-set",
+  "solves": [
+    "tell whether two items are already connected, while connections keep arriving one at a time",
+    "merge two groups of items into one, pair by pair, and count how many groups remain",
+    "run Kruskal's minimum spanning tree, or detect a cycle in an undirected graph",
+    "group a large collection of items into its connected components",
+    "drive percolation, image segmentation, or any equivalence relation that only ever grows by merging"
+  ],
+  "notFor": [
+    {
+      "need": "look up a value by key, or check whether a single value is present",
+      "use": "Set, Map"
+    },
+    {
+      "need": "sort edges by weight before merging them one by one",
+      "use": "Array.prototype.sort with a comparator"
+    },
+    {
+      "need": "read membership as it was at an earlier moment while the set keeps changing",
+      "use": "@knotkit/snapshot-set"
+    },
+    {
+      "need": "split a group apart, or undo a merge",
+      "use": "rebuild the structure from the unions you kept, because a merge is never undone"
+    },
+    {
+      "need": "walk a graph's adjacency, or find the shortest path",
+      "use": "a graph library such as graphology, or your own Map of adjacency lists"
+    }
+  ],
+  "factories": [
+    {
+      "name": "indexedDisjointSet",
+      "returns": "IndexedDisjointSet",
+      "kind": "indexed",
+      "summary": "Dense integer disjoint set over `0..size - 1`: parent and rank in typed arrays, no element-to-index registry; `append` mints the next index.",
+      "complexity": {
+        "size": "O(1)",
+        "setCount": "O(1)",
+        "has": "O(1)",
+        "unite": "O(alpha(n)) amortized",
+        "areConnected": "O(alpha(n)) amortized",
+        "find": "O(alpha(n)) amortized",
+        "elements": "O(1) per step, O(n) total",
+        "sets": "O(n * alpha(n))",
+        "append": "O(1) amortized"
+      },
+      "mutates": true,
+      "throws": ["SIZE_OUT_OF_RANGE"]
+    },
+    {
+      "name": "objectDisjointSet",
+      "returns": "GrowableDisjointSet<T>",
+      "kind": "object",
+      "summary": "Growable disjoint set over any values, keeping one `{ parent, rank }` object per element and a registry from value to dense index.",
+      "complexity": {
+        "size": "O(1)",
+        "setCount": "O(1)",
+        "has": "O(1) average",
+        "unite": "O(alpha(n)) amortized",
+        "areConnected": "O(alpha(n)) amortized",
+        "find": "O(alpha(n)) amortized",
+        "elements": "O(1) per step, O(n) total",
+        "sets": "O(n * alpha(n))",
+        "add": "O(1) amortized"
+      },
+      "mutates": true,
+      "throws": ["ELEMENT_ALREADY_REGISTERED"]
+    },
+    {
+      "name": "structOfArraysDisjointSet",
+      "returns": "GrowableDisjointSet<T>",
+      "kind": "struct-of-arrays",
+      "summary": "Growable disjoint set over any values, keeping parent and rank in typed arrays behind the same value-to-index registry.",
+      "complexity": {
+        "size": "O(1)",
+        "setCount": "O(1)",
+        "has": "O(1) average",
+        "unite": "O(alpha(n)) amortized",
+        "areConnected": "O(alpha(n)) amortized",
+        "find": "O(alpha(n)) amortized",
+        "elements": "O(1) per step, O(n) total",
+        "sets": "O(n * alpha(n))",
+        "add": "O(1) amortized"
+      },
+      "mutates": true,
+      "throws": ["ELEMENT_ALREADY_REGISTERED"]
+    }
+  ],
+  "kinds": [
+    {
+      "value": "indexed",
+      "factory": "indexedDisjointSet",
+      "chooseWhen": "every element is a dense integer in `0..size - 1`, or `append` can mint the next one, so no value-to-index registry is needed; at 100,000 elements each measured workload runs 4.2x to 138x faster than the generic layouts",
+      "cost": "5 bytes of typed-array storage per initial element and no per-element Map entry; `append` grows geometrically and can reserve up to twice the current size"
+    },
+    {
+      "value": "object",
+      "factory": "objectDisjointSet",
+      "chooseWhen": "identifiers are arbitrary, sparse, or non-numeric, and a node object per element is worth inspecting while debugging; the object and struct-of-arrays layouts stay within the same order of magnitude at 100,000 elements",
+      "cost": "5 bytes of node storage plus one Map entry per element, and one heap object allocation per element"
+    },
+    {
+      "value": "struct-of-arrays",
+      "factory": "structOfArraysDisjointSet",
+      "chooseWhen": "identifiers are arbitrary, sparse, or non-numeric, n is at or above 100,000, and no per-element node object is ever read",
+      "cost": "5 bytes of node storage plus one Map entry and one array slot per element, with typed-array growth on insert"
+    }
+  ],
+  "injects": [
+    {
+      "what": "element encoding for a binary artifact of a generic layout, which no artifact carries back",
+      "as": "ElementCodec<T>",
+      "from": "@knotkit/wire"
+    },
+    {
+      "what": "element validation for a JSON artifact, whose projections carry no element types",
+      "as": "(value: unknown) => value is T",
+      "from": "the caller"
+    }
+  ],
+  "serialization": {
+    "formats": ["binary", "json"],
+    "functions": [
+      "serializeDisjointSet",
+      "deserializeDisjointSet",
+      "serializeDisjointSetJson",
+      "deserializeDisjointSetJson"
+    ],
+    "wireVersion": 1,
+    "stability": "schema-versioned"
+  },
+  "errors": {
+    "classes": ["DisjointSetInvalidInputError", "DisjointSetParseError"],
+    "codes": [
+      "ELEMENT_NOT_FOUND",
+      "ELEMENT_ALREADY_REGISTERED",
+      "SIZE_OUT_OF_RANGE",
+      "MAX_SIZE_EXCEEDED",
+      "MISSING_ELEMENT_CODEC",
+      "INVALID_CODEC_RESULT",
+      "NON_INJECTIVE_CODEC",
+      "SERIALIZATION_LIMIT_EXCEEDED",
+      "INVALID_SHAPE",
+      "UNSUPPORTED_SCHEMA_VERSION",
+      "UNKNOWN_KIND",
+      "MISSING_ELEMENTS",
+      "INVALID_LABELS",
+      "INVALID_INDEXED_ELEMENT",
+      "INVALID_ELEMENT",
+      "ELEMENTS_LABELS_LENGTH_MISMATCH",
+      "INVALID_MAGIC",
+      "UNSUPPORTED_ENVELOPE_VERSION",
+      "UNSUPPORTED_PAYLOAD_VERSION",
+      "INVALID_SECTION_GEOMETRY",
+      "NONZERO_PADDING",
+      "MISALIGNED_SECTION",
+      "TRUNCATED_PAYLOAD",
+      "DECODE_BUDGET_EXCEEDED",
+      "UNSTABLE_BUFFER",
+      "WRONG_FORMAT",
+      "INTEGRITY_MISMATCH",
+      "INVALID_PACKAGE_HEADER",
+      "DUPLICATE_ELEMENT"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/disjoint-set/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

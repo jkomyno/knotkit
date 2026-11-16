@@ -1,0 +1,150 @@
+{
+  "package": "@knotkit/trie",
+  "layer": "structure",
+  "oneLiner": "Resolves delimiter-separated token keys by longest prefix in a single walk",
+  "entrypoint": "@knotkit/trie",
+  "solves": [
+    "find the longest known key that prefixes a query, such as a tool slug or a route segment",
+    "resolve a dotted path, package name, or header name against a catalog built once",
+    "fall back from a specific entry to a broader one, including an empty default key",
+    "look up a known set of token sequences by prefix without slicing and re-joining candidates"
+  ],
+  "notFor": [
+    {
+      "need": "look up a value by an exact key only, never by a prefix",
+      "use": "Map"
+    },
+    {
+      "need": "decide the delimiter, or normalize case and Unicode before matching",
+      "use": "String.prototype.split and String.prototype.toLowerCase before building or querying keys"
+    },
+    {
+      "need": "match a string against wildcards, character classes, or a range",
+      "use": "RegExp"
+    },
+    {
+      "need": "iterate stored keys in sorted order",
+      "use": "Array.prototype.sort over Map.keys()"
+    },
+    {
+      "need": "find keys sharing a suffix, or containing a substring",
+      "use": "a scan over Map.keys() with String.prototype.includes, or a suffix automaton"
+    }
+  ],
+  "factories": [
+    {
+      "name": "segmentedTrie",
+      "returns": "SegmentedTrie<V>",
+      "kind": "uncompressed",
+      "summary": "Segment trie with one node per segment, each node holding a `Map` of children in insertion order.",
+      "complexity": {
+        "size": "O(1)",
+        "has": "O(m) expected",
+        "get": "O(m) expected",
+        "set": "O(m) expected",
+        "delete": "O(m) expected",
+        "longestPrefix": "O(m) expected",
+        "keys": "O(k) total",
+        "entries": "O(k) total"
+      },
+      "mutates": true,
+      "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+    },
+    {
+      "name": "segmentedTrieCompressed",
+      "returns": "SegmentedTrie<V>",
+      "kind": "compressed",
+      "summary": "Radix-compressed segment trie: one node per branch point or key end, with the skipped segments carried as an edge label.",
+      "complexity": {
+        "size": "O(1)",
+        "has": "O(m) expected",
+        "get": "O(m) expected",
+        "set": "O(m) expected",
+        "delete": "O(m) expected",
+        "longestPrefix": "O(m) expected",
+        "keys": "O(k) total",
+        "entries": "O(k) total"
+      },
+      "mutates": true,
+      "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+    }
+  ],
+  "kinds": [
+    {
+      "value": "uncompressed",
+      "factory": "segmentedTrie",
+      "chooseWhen": "keys average four segments or fewer and most segments are keys themselves, so compression removes under 12% of nodes and only adds edge splits",
+      "cost": "one Map lookup per segment; 126,343 nodes against 111,987 for the compressed layout on 100,000 underscore slugs of 1-4 segments"
+    },
+    {
+      "value": "compressed",
+      "factory": "segmentedTrieCompressed",
+      "chooseWhen": "keys average more than four segments and most of them do not branch, where node count falls around 7x and deep misses resolve in 9.78-13.19 ms against 13.19-16.71 ms uncompressed at 100,000 slash paths",
+      "cost": "one Map lookup per edge plus a segment-by-segment comparison of the skipped label, and an edge split on any insert that lands inside an edge"
+    }
+  ],
+  "injects": [
+    {
+      "what": "value encoding for a binary artifact, which no artifact carries back",
+      "as": "ElementCodec<V>",
+      "from": "@knotkit/wire"
+    },
+    {
+      "what": "value validation for a JSON artifact, whose projection carries no value types",
+      "as": "(value: unknown) => value is V",
+      "from": "the caller"
+    },
+    {
+      "what": "key segmentation, including the delimiter and any case or Unicode normalization, which the trie never performs",
+      "as": "(query: string) => readonly string[]",
+      "from": "the caller"
+    }
+  ],
+  "serialization": {
+    "formats": ["binary", "json"],
+    "functions": [
+      "serializeSegmentedTrie",
+      "deserializeSegmentedTrie",
+      "serializeSegmentedTrieJson",
+      "deserializeSegmentedTrieJson"
+    ],
+    "wireVersion": 1,
+    "stability": "schema-versioned"
+  },
+  "errors": {
+    "classes": ["TrieInvalidInputError", "TrieParseError"],
+    "codes": [
+      "INVALID_KEY",
+      "INVALID_SEGMENT",
+      "FOREIGN_STRUCTURE",
+      "MISSING_ELEMENT_CODEC",
+      "INVALID_CODEC_RESULT",
+      "NON_INJECTIVE_CODEC",
+      "SERIALIZATION_LIMIT_EXCEEDED",
+      "INVALID_SHAPE",
+      "UNSUPPORTED_SCHEMA_VERSION",
+      "UNKNOWN_KIND",
+      "MISSING_ENTRIES",
+      "INVALID_ENTRY",
+      "INVALID_VALUE",
+      "DUPLICATE_KEY",
+      "INVALID_MAGIC",
+      "UNSUPPORTED_ENVELOPE_VERSION",
+      "UNSUPPORTED_PAYLOAD_VERSION",
+      "INVALID_SECTION_GEOMETRY",
+      "NONZERO_PADDING",
+      "MISALIGNED_SECTION",
+      "TRUNCATED_PAYLOAD",
+      "DECODE_BUDGET_EXCEEDED",
+      "UNSTABLE_BUFFER",
+      "WRONG_FORMAT",
+      "INTEGRITY_MISMATCH",
+      "INVALID_PACKAGE_HEADER"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/trie/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

@@ -1,0 +1,294 @@
+{
+  "package": "@knotkit/heap",
+  "layer": "structure",
+  "oneLiner": "Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators",
+  "entrypoint": "@knotkit/heap",
+  "solves": [
+    "repeatedly take the smallest or largest item from a changing collection",
+    "run Dijkstra, Prim, or A* with decrease-key on a keyed queue",
+    "keep a running top-k over a stream, evicting the worst entry as it arrives",
+    "schedule tasks by priority and re-prioritize work that is already queued",
+    "drain a set in sorted order without sorting all of it first"
+  ],
+  "notFor": [
+    {
+      "need": "sort a fixed array once",
+      "use": "Array.prototype.sort with a comparator"
+    },
+    {
+      "need": "an exact set or map, with no ordering",
+      "use": "Set, Map"
+    },
+    {
+      "need": "remove an arbitrary resident entry, or cancel a queued task",
+      "use": "a Map plus a heap of stale entries re-checked on pop; delete is not implemented"
+    },
+    {
+      "need": "track which elements are connected, and merge groups",
+      "use": "@knotkit/disjoint-set"
+    },
+    {
+      "need": "count distinct values or estimate frequencies in bounded memory",
+      "use": "@knotkit/scalar-sketch"
+    }
+  ],
+  "factories": [
+    {
+      "name": "minBinaryHeap",
+      "returns": "BinaryHeap<A>",
+      "kind": "binary-min",
+      "summary": "Binary min heap over any order; O(n) Floyd build from an iterable.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(log n)",
+        "push": "O(log n)",
+        "size": "O(1)"
+      },
+      "mutates": true,
+      "throws": []
+    },
+    {
+      "name": "maxBinaryHeap",
+      "returns": "BinaryHeap<A>",
+      "kind": "binary-max",
+      "summary": "Binary max heap over any order; O(n) Floyd build from an iterable.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(log n)",
+        "push": "O(log n)",
+        "size": "O(1)"
+      },
+      "mutates": true,
+      "throws": []
+    },
+    {
+      "name": "minKHeap",
+      "returns": "KHeap<A>",
+      "kind": "k-min",
+      "summary": "k-ary min heap; `k` is the arity and is taken first.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(k log_k n)",
+        "push": "O(log_k n)",
+        "size": "O(1)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_ARITY"]
+    },
+    {
+      "name": "maxKHeap",
+      "returns": "KHeap<A>",
+      "kind": "k-max",
+      "summary": "k-ary max heap; `k` is the arity and is taken first.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(k log_k n)",
+        "push": "O(log_k n)",
+        "size": "O(1)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_ARITY"]
+    },
+    {
+      "name": "minPriorityQueue",
+      "returns": "BinaryPriorityQueue<K, V>",
+      "kind": "binary-priority-queue-min",
+      "summary": "Indexed binary min queue: unique values, O(1) key lookup, in-place decrease-key.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(log n)",
+        "push": "O(log n)",
+        "updateKey": "O(log n)",
+        "keyOf": "O(1) average"
+      },
+      "mutates": true,
+      "throws": []
+    },
+    {
+      "name": "maxPriorityQueue",
+      "returns": "BinaryPriorityQueue<K, V>",
+      "kind": "binary-priority-queue-max",
+      "summary": "Indexed binary max queue: unique values, O(1) key lookup, in-place decrease-key.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(log n)",
+        "push": "O(log n)",
+        "updateKey": "O(log n)",
+        "keyOf": "O(1) average"
+      },
+      "mutates": true,
+      "throws": []
+    },
+    {
+      "name": "minKPriorityQueue",
+      "returns": "KPriorityQueue<K, V>",
+      "kind": "k-priority-queue-min",
+      "summary": "Indexed k-ary min queue; `k` is the arity and is taken first.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(k log_k n)",
+        "push": "O(log_k n)",
+        "updateKey": "O(k log_k n)",
+        "keyOf": "O(1) average"
+      },
+      "mutates": true,
+      "throws": ["INVALID_ARITY"]
+    },
+    {
+      "name": "maxKPriorityQueue",
+      "returns": "KPriorityQueue<K, V>",
+      "kind": "k-priority-queue-max",
+      "summary": "Indexed k-ary max queue; `k` is the arity and is taken first.",
+      "complexity": {
+        "peek": "O(1)",
+        "pop": "O(k log_k n)",
+        "push": "O(log_k n)",
+        "updateKey": "O(k log_k n)",
+        "keyOf": "O(1) average"
+      },
+      "mutates": true,
+      "throws": ["INVALID_ARITY"]
+    },
+    {
+      "name": "makeOrder",
+      "returns": "Order<A>",
+      "summary": "Build an order from a `(a, b) => number` comparator, short-circuiting on referential equality.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "reverseOrder",
+      "returns": "Order<A>",
+      "summary": "Flip an order's direction, turning a min-comparator into a max-comparator.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "mapInputOrder",
+      "returns": "Order<B>",
+      "summary": "Derive an order on `B` by projecting each value to an `A` first.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    }
+  ],
+  "kinds": [
+    {
+      "value": "binary-min",
+      "factory": "minBinaryHeap",
+      "chooseWhen": "the caller only pushes and pops values rather than re-keying residents, and the pop count is at least the push count",
+      "cost": "2 comparisons per sift-down level, ceil(log2 n) levels"
+    },
+    {
+      "value": "binary-max",
+      "factory": "maxBinaryHeap",
+      "chooseWhen": "the caller needs the largest value first and only pushes and pops values",
+      "cost": "2 comparisons per sift-down level, ceil(log2 n) levels"
+    },
+    {
+      "value": "k-min",
+      "factory": "minKHeap",
+      "chooseWhen": "pushes outnumber pops and n is at or above 10,000, where fewer sift-up levels repay the k comparisons per level",
+      "cost": "k comparisons per sift level, log_k n levels"
+    },
+    {
+      "value": "k-max",
+      "factory": "maxKHeap",
+      "chooseWhen": "pushes outnumber pops, n is at or above 10,000, and the caller needs the largest value first",
+      "cost": "k comparisons per sift level, log_k n levels"
+    },
+    {
+      "value": "binary-priority-queue-min",
+      "factory": "minPriorityQueue",
+      "chooseWhen": "resident values must be re-keyed in place, as in Dijkstra or Prim, and pop count is at least the decrease-key count",
+      "cost": "2 comparisons per sift level plus one Map lookup per key read"
+    },
+    {
+      "value": "binary-priority-queue-max",
+      "factory": "maxPriorityQueue",
+      "chooseWhen": "resident values must be re-keyed in place and the caller needs the largest key first",
+      "cost": "2 comparisons per sift level plus one Map lookup per key read"
+    },
+    {
+      "value": "k-priority-queue-min",
+      "factory": "minKPriorityQueue",
+      "chooseWhen": "decrease-key calls outnumber pops and n is at or above 10,000",
+      "cost": "k comparisons per sift level, log_k n levels, plus one Map lookup per key read"
+    },
+    {
+      "value": "k-priority-queue-max",
+      "factory": "maxKPriorityQueue",
+      "chooseWhen": "decrease-key calls outnumber pops, n is at or above 10,000, and the caller needs the largest key first",
+      "cost": "k comparisons per sift level, log_k n levels, plus one Map lookup per key read"
+    }
+  ],
+  "injects": [
+    {
+      "what": "ordering",
+      "as": "Order<A>",
+      "from": "@knotkit/heap"
+    },
+    {
+      "what": "ordering on restore, which no artifact carries",
+      "as": "Order<A>",
+      "from": "@knotkit/heap"
+    }
+  ],
+  "serialization": {
+    "formats": ["binary", "json"],
+    "functions": [
+      "serializeHeap",
+      "deserializeHeap",
+      "serializeHeapJson",
+      "deserializeHeapJson",
+      "serializePriorityQueue",
+      "deserializePriorityQueue",
+      "serializePriorityQueueJson",
+      "deserializePriorityQueueJson"
+    ],
+    "wireVersion": 1,
+    "stability": "schema-versioned"
+  },
+  "errors": {
+    "classes": ["HeapInvalidInputError", "HeapParseError"],
+    "codes": [
+      "EMPTY",
+      "INVALID_ARITY",
+      "DUPLICATE_VALUE",
+      "VALUE_NOT_FOUND",
+      "FOREIGN_STRUCTURE",
+      "MISSING_ELEMENT_CODEC",
+      "INVALID_CODEC_RESULT",
+      "NON_INJECTIVE_CODEC",
+      "SERIALIZATION_LIMIT_EXCEEDED",
+      "INVALID_SHAPE",
+      "UNSUPPORTED_SCHEMA_VERSION",
+      "UNKNOWN_KIND",
+      "MISSING_NODES",
+      "MISSING_ENTRIES",
+      "HEAP_INVARIANT_VIOLATION",
+      "INVALID_ELEMENT",
+      "INVALID_KEY",
+      "INVALID_VALUE",
+      "INVALID_MAGIC",
+      "UNSUPPORTED_ENVELOPE_VERSION",
+      "UNSUPPORTED_PAYLOAD_VERSION",
+      "INVALID_SECTION_GEOMETRY",
+      "NONZERO_PADDING",
+      "MISALIGNED_SECTION",
+      "TRUNCATED_PAYLOAD",
+      "DECODE_BUDGET_EXCEEDED",
+      "UNSTABLE_BUFFER",
+      "WRONG_FORMAT",
+      "INTEGRITY_MISMATCH",
+      "INVALID_PACKAGE_HEADER"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/heap/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

@@ -1,8 +1,10 @@
 # Routing reference
 
 This file mirrors the router and layout predicates from Knotkit's `docs/CHOOSING.md` so the skill works without access
-to the Knotkit repository. When `capabilities:build` lands it is generated from `docs/capabilities/index.json` rather
-than copied; until then, `docs/CHOOSING.md` is the source of truth and any disagreement here is a bug in this file.
+to the Knotkit repository. It is hand-written because a routing row carries a judgment the records cannot hold, and
+`check:capabilities` keeps it honest: every package's entrypoint must appear here, and every route must resolve. When a
+row disagrees with a package's `knotkit.capability.json`, the record is right and the row is a bug. The records
+themselves travel inside each published tarball, and `docs/capabilities/index.json` aggregates them.
 
 ## Router
 

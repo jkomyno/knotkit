@@ -170,6 +170,9 @@ jobs:
       - name: '🏗️ Build'
         run: bun --bun run build
 
+      - name: '🧭 Check capability records'
+        run: bun --bun run check:capabilities
+
       - name: '🔍 Check exports'
         run: bun --bun run check:exports
 

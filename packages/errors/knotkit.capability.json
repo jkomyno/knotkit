@@ -1,0 +1,53 @@
+{
+  "package": "@knotkit/errors",
+  "layer": "substrate",
+  "oneLiner": "Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause",
+  "entrypoint": "@knotkit/errors",
+  "solves": [
+    "catch a failure from any Knotkit package without importing each package's own error classes",
+    "read which package failed, which category, and the exact code from a caught error",
+    "recognize a Knotkit error that crossed a realm or came from a duplicate copy of a package, where instanceof reports a false negative",
+    "format an unknown thrown value into a message without a hostile toString replacing the caller's error",
+    "fail a decode on the first invalid element using the throwing package's own error class and code"
+  ],
+  "notFor": [
+    {
+      "need": "throw or catch errors in an application that depends on no Knotkit package",
+      "use": "the platform Error class or a project-local subclass with its own codes"
+    },
+    {
+      "need": "throw a concrete error from your own Knotkit package",
+      "use": "extend InvalidInputError or ParseError with a package-scoped subclass and a closed code list"
+    },
+    {
+      "need": "carry an error's package name, category, and code across a process or JSON boundary",
+      "use": "an explicit error envelope marshalled by the caller, because no class here serializes"
+    },
+    {
+      "need": "validate caller input or decode a payload for a structure that is not a Knotkit package",
+      "use": "a schema validator such as Zod, or a project-local error class"
+    }
+  ],
+  "factories": [
+    {
+      "name": "safeString",
+      "returns": "string",
+      "summary": "Format an unknown value for a message without letting a hostile toString or Symbol.toPrimitive replace the caller's error.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    }
+  ],
+  "kinds": [],
+  "injects": [],
+  "serialization": null,
+  "errors": {
+    "classes": ["InvalidInputError", "KnotkitError", "ParseError"],
+    "codes": []
+  },
+  "evidence": {
+    "bench": "packages/errors/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

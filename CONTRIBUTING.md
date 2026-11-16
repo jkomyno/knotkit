@@ -16,6 +16,9 @@ mirror it; every convention below is already implemented somewhere in the tree.
 - `bun --bun run check:exports`: validate each public package's packed exports.
 - `bun --bun run check:packed`: pack and install all public packages together, then verify their ESM runtime under Bun
   and Node.js and their type resolution.
+- `bun --bun run capabilities:build`: regenerate `docs/capabilities/index.json` from every package's capability record.
+- `bun --bun run check:capabilities`: verify every record against its package's built entrypoint, and fail when the
+  index is stale. Runs inside `verify` and in CI, after `build`.
 - `bun --bun run changeset`: record a consumer-visible package change.
 
 ## Repository layout
@@ -50,7 +53,9 @@ Model the manifest and configuration on an existing package such as `packages/pr
 - carry a `knotkit.capability.json` beside its manifest, listed in `files`, following
   [`docs/design/capability-records.md`](./docs/design/capability-records.md). `solves` is written in the caller's
   vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the caller has.
-- appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md) through the generated router table, not through a hand-written row.
+- appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md) and in
+  [`skills/knotkit-select/references/routing.md`](./skills/knotkit-select/references/routing.md); `check:capabilities`
+  fails when either file does not mention the package's entrypoint.
 - include a changeset for consumer-visible changes once the package is published on npm, and not before. See
   [`RELEASING.md`](./RELEASING.md).
 

@@ -98,8 +98,9 @@ precisely, and it never leaves the agent to guess.
 | 3    | emitted `.d.ts` and doc comments          | agent writing the call      | medium |
 | 4    | `src/` and `__tests__/`                   | agent changing or verifying | large  |
 
-Tier 1 is the tier this tree is currently missing, and it is the one that makes the others cheap: a single machine-read
-record per package that a skill in a foreign repository can consume without cloning knotkit. Its schema is
+Tier 1 is the rung that makes the others cheap: a single machine-read record per package that a skill in a foreign
+repository can consume without cloning knotkit. Every publishable package now carries one, the index is generated from
+them, and `check:capabilities` fails when a record and its package disagree. The schema and the drift rules are
 [`capability-records.md`](./capability-records.md).
 
 ## What "agent-accretive" obliges

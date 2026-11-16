@@ -109,6 +109,11 @@ function verifyPackedFiles(packageName, files) {
     true,
     `${packageName} is missing its ESM declaration entrypoint`,
   )
+  equal(
+    files.includes('package/knotkit.capability.json'),
+    true,
+    `${packageName} is missing its capability record, so a consumer cannot route to it from node_modules`,
+  )
   const hasNonEsmBuildOutput = files.some(
     (file) =>
       file.startsWith('package/build/') &&

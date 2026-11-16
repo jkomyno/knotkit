@@ -1,0 +1,136 @@
+{
+  "package": "@knotkit/sampling",
+  "layer": "policy",
+  "oneLiner": "Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness",
+  "entrypoint": "@knotkit/sampling",
+  "solves": [
+    "pick k distinct items from a population or an index range without shuffling the whole population",
+    "shuffle a copy of a list reproducibly, so a rerun from the same seed yields the same order",
+    "pick one item in proportion to its weight, or k items in proportion to their weights without replacement",
+    "keep a bounded uniform sample of a stream whose length is not known in advance",
+    "pick two distinct items, optionally at least a minimum number of positions apart",
+    "replay a simulation or a generated test fixture exactly from a recorded seed"
+  ],
+  "notFor": [
+    {
+      "need": "a seeded random source of your own, or the sequence the draws come from",
+      "use": "@knotkit/prng"
+    },
+    {
+      "need": "randomness an attacker must not be able to predict",
+      "use": "crypto.getRandomValues"
+    },
+    {
+      "need": "sample with replacement",
+      "use": "one `weightedChoice` call per item over a shared source"
+    },
+    {
+      "need": "keep the drawn items ordered, or evict the weakest of them as more arrive",
+      "use": "@knotkit/heap"
+    },
+    {
+      "need": "estimate how many distinct values a stream held, or how often one occurred",
+      "use": "@knotkit/scalar-sketch"
+    }
+  ],
+  "factories": [
+    {
+      "name": "sampleIndices",
+      "returns": "readonly number[]",
+      "summary": "Floyd's uniform subset returned in ascending source order; O(k) expected plus O(k log k) to sort, with no population-sized allocation.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_POPULATION_SIZE", "INVALID_SAMPLE_SIZE"]
+    },
+    {
+      "name": "samplePair",
+      "returns": "readonly [number, number]",
+      "summary": "Two distinct indices in ascending order, drawn as a two-item subset offset into the requested range; O(1) time and space.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_RANGE"]
+    },
+    {
+      "name": "sampleConstrainedPair",
+      "returns": "readonly [number, number]",
+      "summary": "Two ascending indices whose gap lies inside the requested inclusive interval, each valid pair equally likely; one draw plus a binary search over the pair rank.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_RANGE", "INVALID_GAP"]
+    },
+    {
+      "name": "shuffled",
+      "returns": "readonly T[]",
+      "summary": "Fisher-Yates permutation of a copy; O(n) time and O(n) space, and the input array is left untouched.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "weightedChoice",
+      "returns": "number",
+      "summary": "One index placed across cumulative intervals proportional to the weights, scaled by the largest weight so the sum stays finite; O(n) time and O(1) space.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_WEIGHT", "ZERO_TOTAL_WEIGHT"]
+    },
+    {
+      "name": "weightedSample",
+      "returns": "readonly number[]",
+      "summary": "k indices without replacement by Efraimidis-Spirakis logarithmic keys in a bounded min queue, one draw per eligible entry, ties to the lower index; O(n log k) time and O(k) space.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
+    },
+    {
+      "name": "weightedSampleFromLogWeights",
+      "returns": "readonly number[]",
+      "summary": "The same k indices without replacement taken from log-weights directly, skipping `Math.exp`, so a log-weight of `-800` stays eligible and `-Infinity` marks an entry as unreachable; O(n log k) time and O(k) space.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_LOG_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
+    },
+    {
+      "name": "reservoirSampler",
+      "returns": "ReservoirSampler<T>",
+      "summary": "Vitter's Algorithm R over a stream: fills the first `capacity` values, then retains the n-th with probability `capacity / n`. `add` throws `STREAM_LIMIT_EXCEEDED` once 2^32 values have been observed.",
+      "complexity": {
+        "add": "O(1) amortized",
+        "addAll": "O(1) per value",
+        "seenCount": "O(1)",
+        "snapshot": "O(capacity)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_CAPACITY"]
+    }
+  ],
+  "kinds": [],
+  "injects": [
+    {
+      "what": "randomness, consumed once per draw and never created or owned; the same source state replays the same sample",
+      "as": "RandomSource",
+      "from": "@knotkit/prng"
+    }
+  ],
+  "serialization": null,
+  "errors": {
+    "classes": ["SamplingInvalidInputError"],
+    "codes": [
+      "INVALID_POPULATION_SIZE",
+      "INVALID_SAMPLE_SIZE",
+      "INVALID_RANGE",
+      "INVALID_GAP",
+      "INVALID_WEIGHT",
+      "INVALID_LOG_WEIGHT",
+      "ZERO_TOTAL_WEIGHT",
+      "INSUFFICIENT_POSITIVE_WEIGHT",
+      "INVALID_CAPACITY",
+      "STREAM_LIMIT_EXCEEDED"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/sampling/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

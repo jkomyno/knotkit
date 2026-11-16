@@ -1,0 +1,173 @@
+{
+  "package": "@knotkit/evolution",
+  "layer": "policy",
+  "oneLiner": "Runs deterministic population evolution with index-based parent selection and immutable permutation operators",
+  "entrypoint": "@knotkit/evolution",
+  "solves": [
+    "find a good route or schedule where improving one position at a time gets stuck",
+    "keep the best candidate seen across generations while a whole population changes",
+    "select parents in proportion to rank, then recombine two orderings into one child ordering",
+    "run an optimizer deterministically from a seed so a recorded run replays exactly",
+    "decide when to stop from a stagnation count instead of a fixed generation budget",
+    "mutate or cross a permutation without touching the array the caller handed in"
+  ],
+  "notFor": [
+    {
+      "need": "a seeded random source, or control over the draw sequence",
+      "use": "@knotkit/prng"
+    },
+    {
+      "need": "draw a sample, a pair, or a weighted selection outside a population",
+      "use": "@knotkit/sampling"
+    },
+    {
+      "need": "a stopping rule, a checkpoint schedule, or a per-generation trace",
+      "use": "caller code around bounded `run` calls; the engine retains only the current generation"
+    },
+    {
+      "need": "optimize real-valued parameters where a gradient exists",
+      "use": "a derivative-based optimizer, since the shipped operators act on permutations"
+    },
+    {
+      "need": "order the population by score",
+      "use": "Array.prototype.sort over `snapshot().population`"
+    }
+  ],
+  "factories": [
+    {
+      "name": "evolution",
+      "returns": "Evolution<T>",
+      "summary": "Generation-at-a-time engine: construction evaluates the initial population once, each `step` calls the caller's policy and evaluates its output once, and no intermediate generation is retained.",
+      "complexity": {
+        "snapshot": "O(1)",
+        "step": "O(n) plus evaluator and policy work",
+        "run": "O(generations) steps"
+      },
+      "mutates": true,
+      "throws": ["EMPTY_POPULATION", "INVALID_OBJECTIVE", "INVALID_SCORE"]
+    },
+    {
+      "name": "tournamentSelection",
+      "returns": "readonly number[]",
+      "summary": "`selectionSize` winners, each from a tournament of distinct indices sampled by Floyd's algorithm; the same winner may repeat across tournaments and ties keep the first sampled index. O(k(n + t log t)) with tournament size t.",
+      "complexity": null,
+      "mutates": false,
+      "throws": [
+        "EMPTY_POPULATION",
+        "INVALID_SCORE",
+        "INVALID_SELECTION_SIZE",
+        "INVALID_TOURNAMENT_SIZE",
+        "INVALID_OBJECTIVE"
+      ]
+    },
+    {
+      "name": "exponentialRankWeights",
+      "returns": "readonly number[]",
+      "summary": "`Math.exp(-rank)` per score after one ranking pass from best to worst, equal scores sharing a competition rank; O(n log n).",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_OBJECTIVE"]
+    },
+    {
+      "name": "exponentialRankLogWeights",
+      "returns": "readonly number[]",
+      "summary": "`-rank` from that same ranking pass, finite for every entry so it feeds `weightedSampleFromLogWeights` without an exponentiation that underflows; O(n log n).",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_OBJECTIVE"]
+    },
+    {
+      "name": "rankSelection",
+      "returns": "readonly number[]",
+      "summary": "`exponentialRankWeights` consumed once per output through `weightedChoice`, selecting with replacement; O(n log n + k n).",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_SELECTION_SIZE", "INVALID_OBJECTIVE"]
+    },
+    {
+      "name": "orderCrossover",
+      "returns": "readonly T[]",
+      "summary": "One child that keeps the inclusive cut segment of the first parent and fills the remaining positions in the second parent's cyclic order; O(n) expected, allocating a `Set` and a donor cycle.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_PERMUTATION", "DUPLICATE_ELEMENT", "UNEQUAL_PARENT_DOMAIN", "INVALID_CUT"]
+    },
+    {
+      "name": "swapMutation",
+      "returns": "readonly T[]",
+      "summary": "Swap two positions in a copy; either index order is accepted and equal indices are a valid no-op. O(n).",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+    },
+    {
+      "name": "inversionMutation",
+      "returns": "readonly T[]",
+      "summary": "Reverse the inclusive segment between two positions in a copy; either index order is accepted. O(n).",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+    },
+    {
+      "name": "rotateLeftMutation",
+      "returns": "readonly T[]",
+      "summary": "Rotate the inclusive segment one position left in a copy; requires `first <= second`. O(n).",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+    },
+    {
+      "name": "rotateRightMutation",
+      "returns": "readonly T[]",
+      "summary": "Rotate the inclusive segment one position right in a copy; requires `first <= second`. O(n).",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+    }
+  ],
+  "kinds": [],
+  "injects": [
+    {
+      "what": "randomness, drawn only by the caller's policy through the context and never allocated by the engine",
+      "as": "RandomSource",
+      "from": "@knotkit/prng"
+    },
+    {
+      "what": "fitness, which decides every score and therefore every selection outcome",
+      "as": "(candidate: T) => number",
+      "from": "the caller"
+    },
+    {
+      "what": "the next-generation policy, which owns selection, crossover, and mutation",
+      "as": "(context: EvolutionContext<T>) => readonly T[]",
+      "from": "the caller"
+    },
+    {
+      "what": "objective direction, which decides what a score better than another means",
+      "as": "Objective",
+      "from": "@knotkit/evolution"
+    }
+  ],
+  "serialization": null,
+  "errors": {
+    "classes": ["EvolutionInvalidInputError"],
+    "codes": [
+      "EMPTY_POPULATION",
+      "INVALID_GENERATION_COUNT",
+      "INVALID_SCORE",
+      "INVALID_SELECTION_SIZE",
+      "INVALID_TOURNAMENT_SIZE",
+      "INVALID_OBJECTIVE",
+      "INVALID_PERMUTATION",
+      "INVALID_INDEX",
+      "INVALID_CUT",
+      "DUPLICATE_ELEMENT",
+      "UNEQUAL_PARENT_DOMAIN"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/evolution/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

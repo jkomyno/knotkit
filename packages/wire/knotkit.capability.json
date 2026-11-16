@@ -1,6 +1,5 @@
 {
   "package": "@knotkit/wire",
-  "version": "0.1.0",
   "layer": "substrate",
   "oneLiner": "Encodes bounded binary envelopes and element codecs for Knotkit structures",
   "entrypoint": "@knotkit/wire",
@@ -24,7 +23,78 @@
       "use": "CompressionStream"
     }
   ],
-  "factories": [],
+  "factories": [
+    {
+      "name": "serializeEnvelope",
+      "returns": "Uint8Array",
+      "summary": "Frame package bytes into an aligned, sectioned envelope with an optional CRC-32 integrity section.",
+      "complexity": {
+        "serializeEnvelope": "O(bytes)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_ARGUMENT"]
+    },
+    {
+      "name": "deserializeEnvelope",
+      "returns": "WireEnvelope",
+      "summary": "Validate envelope geometry and hand the owning package its sections.",
+      "complexity": {
+        "deserializeEnvelope": "O(bytes)"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "crc32",
+      "returns": "number",
+      "summary": "Checksum the bytes an integrity section covers.",
+      "complexity": {
+        "crc32": "O(bytes)"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "chooseIntegerWidth",
+      "returns": "IntegerWidth",
+      "summary": "Pick the smallest declared little-endian width that holds a maximum, so an artifact spends no bytes on headroom.",
+      "complexity": {
+        "chooseIntegerWidth": "O(1)"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "integerWidthMaximum",
+      "returns": "number",
+      "summary": "The largest value a declared integer width can hold.",
+      "complexity": {
+        "integerWidthMaximum": "O(1)"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "requireSection",
+      "returns": "WireSection",
+      "summary": "Return the only section carrying a tag, or fail with the package's geometry error.",
+      "complexity": {
+        "requireSection": "O(sections)"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "rejectSection",
+      "returns": "void",
+      "summary": "Fail when an artifact carries a section tag the package's layout forbids.",
+      "complexity": {
+        "rejectSection": "O(sections)"
+      },
+      "mutates": false,
+      "throws": []
+    }
+  ],
   "kinds": [],
   "injects": [
     {
