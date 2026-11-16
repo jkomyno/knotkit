@@ -190,7 +190,9 @@ export function createCache<K, V>(
         store.setValue(protect, value)
         store.setWeight(protect, weight)
         store.setExpiresAt(protect, expiresAt)
-        totalWeight += weight - previousWeight
+        // Subtract before adding: computing the difference first can round a
+        // small new weight away entirely when the old one is far larger.
+        totalWeight = totalWeight - previousWeight + weight
         policy.replace(protect, previousWeight)
       } else {
         // Eviction may have freed this key's ghost, so look it up again only then.

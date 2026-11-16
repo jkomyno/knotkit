@@ -102,3 +102,13 @@ describe.each(factories)('%s iteration', (_kind, create) => {
     expect([...entries]).toEqual([{ key: 'a', value: 1 }])
   })
 })
+
+describe.each(factories)('%s weighted replacement', (_kind, create) => {
+  it('keeps the new weight when it is many orders of magnitude below the one it replaces', () => {
+    const cache = create<string, number>({ capacity: 1e20, weigh: (_key, value) => value })
+    cache.set('a', 1e20)
+    cache.set('a', 1)
+
+    expect(cache.totalWeight).toBe(1)
+  })
+})

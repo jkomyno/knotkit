@@ -136,8 +136,9 @@ export interface Cache<in out K, in out V> {
   readonly deleteExpired: () => number
   /**
    * Iterate over the key of every unexpired entry, once each, in an order the
-   * policy defines and this contract does not promise. Entries written after
-   * this call returns are not visited, even before the first step.
+   * policy defines and this contract does not promise. Keys added after this
+   * call returns are not visited, even before the first step; a key replaced
+   * during the walk yields its current value, as a `Map` iterator does.
    *
    * @throws {CacheInvalidInputError} With code `INVALID_CLOCK_READING` from a
    * step of the walk when the injected clock returns a non-finite number.

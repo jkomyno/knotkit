@@ -140,7 +140,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
     hit: recordUse,
     replace: (slot: number, previousWeight: number) => {
       recordUse(slot)
-      if (store.stateAt(slot) === SLOT_SMALL) addSmallWeight(store.weightAt(slot) - previousWeight)
+      if (store.stateAt(slot) === SLOT_SMALL) smallWeight = smallWeight - previousWeight + store.weightAt(slot)
     },
     evict: (protect: number, now: number) => {
       const protectInMain = protect !== 0 && store.stateAt(protect) === SLOT_MAIN ? 1 : 0
