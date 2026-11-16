@@ -137,12 +137,23 @@ export interface Cache<in out K, in out V> {
   /**
    * Iterate over the key of every unexpired entry, once each, in an order the
    * policy defines and this contract does not promise. Entries written after
-   * the walk starts are not visited.
+   * this call returns are not visited, even before the first step.
+   *
+   * @throws {CacheInvalidInputError} With code `INVALID_CLOCK_READING` from a
+   * step of the walk when the injected clock returns a non-finite number.
    */
   readonly keys: () => IterableIterator<K>
-  /** Iterate over every unexpired value, in the order {@link keys} uses. */
+  /**
+   * Iterate over every unexpired value, in the order {@link keys} uses.
+   *
+   * @throws {CacheInvalidInputError} With code `INVALID_CLOCK_READING`, as {@link keys} does.
+   */
   readonly values: () => IterableIterator<V>
-  /** Iterate over every unexpired entry, in the order {@link keys} uses. */
+  /**
+   * Iterate over every unexpired entry, in the order {@link keys} uses.
+   *
+   * @throws {CacheInvalidInputError} With code `INVALID_CLOCK_READING`, as {@link keys} does.
+   */
   readonly entries: () => IterableIterator<CacheEntry<K, V>>
 }
 

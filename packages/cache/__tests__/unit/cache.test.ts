@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CACHE_ERROR_CODES, CACHE_INVALID_INPUT_ERROR_CODES, CACHE_KINDS } from 'src'
 import { assertClockReading, assertEntryWeight, assertValue, resolveCacheOptions } from 'src/internal/validation'
-import { invalidInput } from './helpers/harness'
+import { factories, invalidInput } from './helpers/harness'
 
 const weighOne = (): number => 1
 const clockAtZero = (): number => 0
@@ -85,5 +85,21 @@ describe('assertClockReading', () => {
 
   it('accepts a negative finite reading, since only differences between readings matter', () => {
     expect(assertClockReading(-5)).toBe(-5)
+  })
+})
+
+describe.each(factories)('%s iteration', (_kind, create) => {
+  it('fixes its cutoff when keys(), values(), or entries() is called, not on the first step', () => {
+    const cache = create<string, number>({ capacity: 4 })
+    cache.set('a', 1)
+
+    const keys = cache.keys()
+    const values = cache.values()
+    const entries = cache.entries()
+    cache.set('b', 2)
+
+    expect([...keys]).toEqual(['a'])
+    expect([...values]).toEqual([1])
+    expect([...entries]).toEqual([{ key: 'a', value: 1 }])
   })
 })

@@ -115,11 +115,13 @@ export function createCache<K, V>(
   /** The live slot holding the key, 0 when absent, dropping it first when it has expired. */
   const liveSlotOf = (key: K, at: number): number => liveSlot(store.slotOf(key), at)
 
-  function* walk<T>(project: (slot: number) => T): Generator<T, undefined, undefined> {
-    // A slot allocated after this point carries a later epoch, which is how a
-    // reused slot is told apart from the entry it held when the walk began.
-    const startEpoch = store.epoch
+  // The epoch is read here, outside the generator, so the cutoff is the call to
+  // keys(), values(), or entries() rather than the first step. A slot allocated
+  // after that carries a later epoch, which is how a reused slot is told apart
+  // from the entry it held when the walk began.
+  const walk = <T>(project: (slot: number) => T): Generator<T, undefined, undefined> => walkFrom(store.epoch, project)
 
+  function* walkFrom<T>(startEpoch: number, project: (slot: number) => T): Generator<T, undefined, undefined> {
     for (let slot = 1; slot < store.extent; slot += 1) {
       if (store.stateAt(slot) >= SLOT_LIVE && store.epochAt(slot) <= startEpoch && !store.isExpired(slot, now())) {
         yield project(slot)
