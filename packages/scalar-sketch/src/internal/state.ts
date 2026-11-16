@@ -49,6 +49,15 @@ export function readInternalState<Kind extends SketchKind, Data = unknown>(
     )
   }
 
+  // A bridge returns whatever was attached, and a forged own property can
+  // attach a primitive. That is a foreign value, not a foreign family.
+  if (typeof state !== 'object') {
+    throw new ScalarSketchInvalidInputError(
+      'FOREIGN_STRUCTURE',
+      'The value carries state that is not a scalar-sketch state object',
+    )
+  }
+
   // The family tag is read through its own descriptor, never as a property
   // access: an accessor-backed `family` is not a tag, and invoking it would run
   // caller-supplied code from a value this package is already treating as

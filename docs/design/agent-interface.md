@@ -39,9 +39,9 @@ Dependencies point strictly downward. A layer names the layers below it and neve
 
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
-L3  policy       sampling, evolution
+L3  policy       sampling, evolution, cas
 L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch
-L1  substrate    errors, prng, hash, wire
+L1  substrate    errors, prng, hash, wire, testing
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```
 
@@ -50,11 +50,13 @@ L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
   `serialize*`, and `*_ERROR_CODES` correctly in a package it has never opened.
 - **L1 substrate** owns the four things every other package would otherwise reinvent incompatibly: a failure vocabulary,
   a source of randomness, a source of identity, and a binary wire vocabulary. Nothing at L1 depends on anything else in
-  the tree except `@knotkit/errors`.
+  the tree except `@knotkit/errors`. `testing` sits here too: it ships no capability of its own, and it depends on
+  `@knotkit/errors` for the shape a captured failure is asserted against.
 - **L2 structure** holds state. Each package is one contract with one or more `kind`-discriminated layouts, a
   serialization pair, and a closed error-code list.
 - **L3 policy** holds no state that outlives a call, or holds it explicitly (`reservoirSampler`, `evolution`), and
-  consumes L1 randomness through injected parameters rather than owning it.
+  consumes L1 randomness through injected parameters rather than owning it. `cas` is the storage-side member: it owns no
+  bytes itself, and injects both the hash that names an artifact and the backend that keeps it.
 - **L4 evidence** is where the interchangeability claimed at L2 and L3 is proven. `problems/*` exists so that a layout
   swap is a table entry rather than an edit, and so the benchmark measures the layouts against a workload nobody tuned
   them for.
