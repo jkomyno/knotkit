@@ -1,0 +1,99 @@
+{
+  "package": "@knotkit/hash",
+  "layer": "substrate",
+  "oneLiner": "Computes deterministic non-cryptographic XXH64 hashes, identical across browsers, Node.js, and Bun",
+  "entrypoint": "@knotkit/hash",
+  "solves": [
+    "fingerprint bytes, text, or an unsigned integer the same way in every browser, Node.js, and Bun runtime",
+    "shard keys across buckets or deduplicate records by a cheap fingerprint",
+    "hash table keys without allocating or retaining a copy of the input",
+    "reproduce earlier digests in a later process from a persisted algorithm version and seed",
+    "hash a large payload chunk by chunk without holding it all in memory"
+  ],
+  "notFor": [
+    {
+      "need": "hash a password, sign a message, or authenticate data with a secret",
+      "use": "crypto.subtle from Web Crypto"
+    },
+    {
+      "need": "resist collisions from an adversary who chooses the input",
+      "use": "SHA-256 through crypto.subtle in Web Crypto"
+    },
+    {
+      "need": "count distinct values, or estimate their frequencies, in bounded memory",
+      "use": "@knotkit/scalar-sketch"
+    },
+    {
+      "need": "checksum a large artifact at maximum throughput",
+      "use": "the xxhash-wasm package, which runs the same algorithm in WebAssembly"
+    },
+    {
+      "need": "persist a whole data structure and re-read it later",
+      "use": "the structure package's serialize function"
+    }
+  ],
+  "factories": [
+    {
+      "name": "xxh64",
+      "returns": "ScalarHash<'xxh64', bigint, bigint>",
+      "summary": "Frozen one-shot XXH64 value over bytes, text, `uint32`, and `uint64`, plus `create()` for an independent incremental byte state; the seed defaults to `0n`.",
+      "complexity": {
+        "kind": "O(1)",
+        "version": "O(1)",
+        "seed": "O(1)",
+        "bytes": "O(n)",
+        "string": "O(n)",
+        "uint32": "O(1)",
+        "uint64": "O(1)",
+        "bytesInto": "O(n)",
+        "stringInto": "O(n)",
+        "uint32Into": "O(1)",
+        "uint64Into": "O(1)",
+        "create": "O(1)",
+        "toBytes": "O(1)",
+        "toHex": "O(1)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_SEED"]
+    },
+    {
+      "name": "hashFromIdentity",
+      "returns": "ScalarHash<'xxh64', bigint, bigint>",
+      "summary": "Restore the current implementation matching a validated hash identity, so a persisted version and seed reproduce the same digests.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    }
+  ],
+  "kinds": [],
+  "injects": [],
+  "serialization": {
+    "formats": ["json"],
+    "functions": ["serializeHashIdentity", "deserializeHashIdentity"],
+    "wireVersion": null,
+    "stability": "version-pinned; deserializeHashIdentity rejects any identity whose version is not the current HASH_PACKAGE_VERSION"
+  },
+  "errors": {
+    "classes": ["HashInvalidInputError", "HashParseError"],
+    "codes": [
+      "INVALID_BYTES",
+      "INVALID_STRING",
+      "INVALID_UINT32",
+      "INVALID_UINT64",
+      "INVALID_SEED",
+      "INVALID_CHUNK",
+      "INVALID_OUTPUT",
+      "INVALID_DIGEST",
+      "INPUT_TOO_LONG",
+      "STATE_FINALIZED",
+      "INVALID_SHAPE",
+      "UNKNOWN_KIND",
+      "UNSUPPORTED_VERSION"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/hash/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

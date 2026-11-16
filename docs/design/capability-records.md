@@ -8,10 +8,8 @@ Records exist because tier 0 of the disclosure ladder ([`agent-interface.md`](./
 inform, and tier 2 — a package README — costs thousands of tokens to answer a question that has a fifty-token answer.
 The record is the missing rung: machine-read, drift-checked, and small enough that a skill can inline the whole index.
 
-> **Rollout status:** The record schema is the destination contract, but `capabilities:build` and `check:capabilities`
-> have not landed yet. New packages must carry a record now; existing packages remain temporarily exempt. Until
-> generation lands, maintain the routing files together under the interim workflow in
-> [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
+> **Rollout status:** Landed. Every publishable package carries a record, `capabilities:build` writes the index, and
+> `check:capabilities` runs in CI and inside `verify`. There is no exempt package and no interim workflow.
 
 ## Placement and lifecycle
 
@@ -23,14 +21,25 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 - The drift check is not a lint of the JSON. It resolves the package's built entrypoint and asserts that every name in
   `factories[].name`, `kinds[].value`, and `errors.codes` exists in the emitted surface, and that every exported factory
   and error code appears in the record. A record cannot describe an export the package does not have, and a package
-  cannot ship an export the record does not mention.
+  cannot ship an export the record does not mention. Three closures make that mechanical rather than aspirational:
+  - every value in every exported `*_KINDS` array is a `kinds[].value`, and the two sets are equal;
+  - every `kinds[].factory` is an exported function, or a `prefix*` naming the exported functions that share it;
+  - every factory a `*_LAYOUTS` table constructs, and every export whose name carries the vocabulary's qualifier prefix,
+    is a `factories[].name`.
+- The record is checked in; the index is not hand-edited. `check:capabilities` compares the committed index byte for
+  byte against a fresh render, so a record edited without a rebuild fails rather than shipping a stale tier-1 answer.
+- The record deliberately carries no current version. `since` records when the package first shipped and never moves,
+  and the index — the one artifact generated in the same run as the manifests — injects `version` from the manifest. A
+  record that repeated the version would go stale on the first `changeset version`, which is why `version-packages`
+  regenerates the index after a bump.
+- `check:capabilities` proves its own checks with a self-test before reporting success: seven synthetic records break
+  one rule each, and a validator that stops reporting fails the run. A checker nobody checks is a comment.
 
 ## Schema
 
 ```jsonc
 {
   "package": "@knotkit/heap",
-  "version": "0.1.0",
   "layer": "structure", // vocabulary | substrate | structure | policy
   "oneLiner": "…", // verbatim copy of the manifest description
   "entrypoint": "@knotkit/heap",
@@ -64,7 +73,7 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   "kinds": [
     {
       "value": "binary-priority-queue-min",
-      "factory": "minPriorityQueue",
+      "factory": "minPriorityQueue", // an export, or "prefix*" for a two-axis family
       "chooseWhen": "pop dominates the operation mix, or the queue is small enough that cache locality does not decide",
       "cost": "2 comparisons per sift-down level, log2(n) levels",
     },
@@ -99,19 +108,30 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
     "evaluations": null, // reserved for a published evaluation record; null until one exists
   },
 
-  "since": "0.1.0",
+  "since": "0.1.0", // the version this package first shipped; never bumped by a release
 }
 ```
 
 ### Field rules
 
+- **Every exported function a caller can call as a constructor is described**, unless its own field describes it: a
+  guard (`is*`, `assert*`, `fail*`), a serialization pair, an element codec (`*Codec`, `encode*`, `decode*`), a wire
+  field primitive (`read*`, `write*`), an injected comparator (`*Order`), or an error class. The exemption list lives in
+  the script as the check's only judgment; a factory outside it that ships unmentioned fails.
+- **A `kinds[].value` and the `*_LAYOUTS` table must agree on the factory.** The check compares the record's pairing
+  with the table's, so a record claiming `k-min` is constructed by `maxKHeap` fails even though both names are real.
 - **`solves` is written in the caller's vocabulary.** "Count distinct visitors without storing them" belongs there;
   "HyperLogLog" does not. The library's own nouns are already searchable through `keywords`; `solves` exists to catch
   the agent that does not yet know the noun. Three to six entries; more means the package is doing two jobs.
 - **`notFor` is mandatory and must route.** A record that lists no near misses is claiming its boundary is obvious,
   which it never is. Every entry names where the caller should go instead, including outside knotkit.
 - **`chooseWhen` is a predicate over facts the caller has.** Sizes, operation mixes, key types, memory ceilings,
-  serialization needs. Never "prefer", "consider", or "usually".
+  serialization needs. Never "prefer", "consider", or "usually" — the check rejects those words, because a suggestion
+  cannot be evaluated by the agent holding the caller's numbers.
+- **A two-axis package names a factory by prefix.** `@knotkit/scalar-sketch` ships four sketch families across four
+  scalar domains, so one layout table cannot fit its sixteen factories (see [`vocabulary.md`](./vocabulary.md)). Its
+  family kinds name one representative export and its scalar-domain kinds name a prefix such as `"uint64*"`; the check
+  expands the prefix against the emitted surface, so the entry is still a claim about real exports and not a comment.
 - **`complexity` keys are the interface's own member names.** An agent matching a record against a `.d.ts` should not
   have to translate.
 - **`throws` lists codes, not classes.** The class is derivable from the category; the code is the branch an agent
@@ -125,14 +145,26 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 
 ## Relationship to other artifacts
 
-| Artifact                          | Source of truth for            | Derived from the record?                |
-| --------------------------------- | ------------------------------ | --------------------------------------- |
-| manifest `description`            | the one-liner                  | no — the record copies it               |
-| README `Choose an implementation` | the prose case for each layout | no — the record compresses it           |
-| `docs/CHOOSING.md` router         | the routing table              | yes after the generator lands           |
-| skills' package inventory         | what a foreign agent sees      | yes after the generator lands           |
-| `*_KINDS`, `*_LAYOUTS`            | the closed variant set         | no — the record is checked against them |
+| Artifact                          | Source of truth for            | Derived from the record?                   |
+| --------------------------------- | ------------------------------ | ------------------------------------------ |
+| manifest `description`            | the one-liner                  | no — the record copies it                  |
+| README `Choose an implementation` | the prose case for each layout | no — the record compresses it              |
+| `docs/capabilities/index.json`    | the tier-1 aggregate           | yes — generated, and checked for staleness |
+| `docs/CHOOSING.md` router         | the routing table              | no — checked for coverage                  |
+| skills' package inventory         | what a foreign agent sees      | no — checked for coverage                  |
+| `*_KINDS`, `*_LAYOUTS`            | the closed variant set         | no — the record is checked against them    |
 
-The direction matters: **code is upstream of the record, and the record is upstream of every routing document.** During
-the interim rollout, the same change must keep the hand-maintained copies equal. After generation lands, no routing
-document is hand-maintained, so no routing document can go quietly stale.
+The direction matters: **code is upstream of the record, and the record is upstream of every routing document.** The
+index is the part that is generated, because it is pure concatenation: a stale byte in it is a bug and the check treats
+it as one.
+
+The two router files stay hand-written on purpose. A router row carries a judgment the record cannot hold — which of a
+package's exports answers this need — and a record's `solves` entries carry a completeness the router cannot hold, since
+enumerating them all would turn one screen of routing into a package-by-package catalogue. What the check enforces
+instead is coverage in both directions: every record's entrypoint appears in both files, and every `notFor` route that
+names a `@knotkit/*` package resolves to a record. A package an agent cannot route to from tier 0, or a route to a
+package that does not exist, fails CI.
+
+The remaining gap is honest and named: a hand-written router can still route _poorly_, and no check catches that. The
+mitigation is that each record's `solves` array is the routing intent in the caller's words, so a wrong row is a diff
+against a machine-readable claim rather than against prose.

@@ -67,6 +67,44 @@ report a false negative. Prefer them over comparing `_tag` by hand.
 guard and otherwise narrows the whole readonly array. `safeString` returns `"[unstringifiable]"` when an unknown value's
 coercion throws, so validation keeps control of the error class and code exposed to callers.
 
+## Performance
+
+These timings bound the cost the base classes add to a caller's failure path, and the cost of the guards that replace
+`instanceof`. They are standalone measurements, not comparisons with other error libraries.
+
+Measured on an Apple M1 Pro, macOS 14.4.1, arm64, Node.js 26.13.1. Each value is the median of the final-repeat p50
+latencies from three repeats in one process, running `__tests__/bench/errors.bench.ts`. Times are milliseconds per
+workload invocation; the batch size is in the workload name, so divide by it for a per-error figure.
+
+| Workload                                 | Task                             |  Batch |   p50 ms |
+| ---------------------------------------- | -------------------------------- | -----: | -------: |
+| Construction                             | `new Error`                      |  1,000 | 0.001137 |
+| Construction                             | `new InvalidInputError` subclass |  1,000 | 0.001540 |
+| Construction                             | `new ParseError` subclass        |  1,000 | 0.001519 |
+| Classification                           | `instanceof` subclass            | 20,000 | 0.000149 |
+| Classification                           | `isInvalidInputError`            | 20,000 | 0.002038 |
+| Classification                           | `isKnotkitError`                 | 20,000 | 0.002329 |
+| Formatting a plain value                 | `String(value)`                  | 20,000 | 0.000389 |
+| Formatting a plain value                 | `safeString(value)`              | 20,000 | 0.000876 |
+| Formatting a value whose toString throws | `safeString(value)`              | 20,000 | 0.038466 |
+
+Two readings matter when choosing a guard. The structural guard costs roughly fifteen times an `instanceof` check on
+errors from this realm, which is the price of answering correctly for an error that crossed a realm or came from a
+duplicate copy of a package; use `instanceof` when both sides are known to be this copy, and the guard at every boundary
+the caller does not control. `safeString` costs about twice `String` on a well-behaved value and never throws into the
+caller, but a `toString` that does throw costs about forty times more than the plain path, because the throw itself is
+what is being paid for.
+
+Run it from `packages/errors`:
+
+```bash
+node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/errors.bench.ts \
+  --repeats 3 --no-file-parallelism --reporter=json --outputFile=errors-bench.json
+```
+
+Invoke Node directly for V8 measurements; wrapping the command in `bun --bun run` can launch Bun benchmark workers.
+Re-measure on your deployment hardware and keep generated reports local.
+
 ## License
 
 `@knotkit/errors` is available under the [MIT License](./LICENSE).

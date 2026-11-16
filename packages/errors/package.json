@@ -26,6 +26,7 @@
   },
   "license": "MIT",
   "files": [
+    "knotkit.capability.json",
     "build",
     "src",
     "LICENSE",
@@ -58,6 +59,8 @@
     "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
     "typecheck:test": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:unit": "vitest run --project unit"
+    "test:unit": "vitest run --project unit",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench"
   }
 }

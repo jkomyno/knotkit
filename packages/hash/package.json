@@ -29,6 +29,7 @@
   },
   "license": "MIT",
   "files": [
+    "knotkit.capability.json",
     "build",
     "src",
     "LICENSE",

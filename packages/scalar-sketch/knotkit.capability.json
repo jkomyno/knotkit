@@ -1,0 +1,374 @@
+{
+  "package": "@knotkit/scalar-sketch",
+  "layer": "structure",
+  "oneLiner": "Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains",
+  "entrypoint": "@knotkit/scalar-sketch",
+  "solves": [
+    "count distinct visitors without storing every visitor",
+    "check whether an id or URL was already processed, with a small false-positive rate and no false negatives",
+    "find the heavy hitters of a stream without keeping a counter per key",
+    "estimate how much two large sets overlap without holding both of them",
+    "answer those questions per partition and merge the answers afterwards",
+    "keep the answer in a fixed-size summary that is serialized now and queried later"
+  ],
+  "notFor": [
+    {
+      "need": "an exact set, where a false positive is unacceptable",
+      "use": "Set, Map"
+    },
+    {
+      "need": "the exact count of a value, or a count that never exaggerates",
+      "use": "Map<K, number>"
+    },
+    {
+      "need": "read back the values that were observed",
+      "use": "@knotkit/snapshot-set"
+    },
+    {
+      "need": "keep a bounded random sample of the stream instead of a summary of it",
+      "use": "@knotkit/sampling"
+    }
+  ],
+  "factories": [
+    {
+      "name": "stringSplitBlockBloomFilter",
+      "returns": "StringSplitBlockBloomFilter",
+      "kind": "split-block-bloom-filter",
+      "summary": "String membership with no false negatives. `expectedEntries` is required; the block count rounds up to a power of two.",
+      "complexity": {
+        "update": "O(length)",
+        "mightContain": "O(length)",
+        "merge": "O(blockCount)",
+        "reduce": "O(blockCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "bytesSplitBlockBloomFilter",
+      "returns": "BytesSplitBlockBloomFilter",
+      "kind": "split-block-bloom-filter",
+      "summary": "Membership over `Uint8Array` values, hashing the raw bytes.",
+      "complexity": {
+        "update": "O(length)",
+        "mightContain": "O(length)",
+        "merge": "O(blockCount)",
+        "reduce": "O(blockCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint32SplitBlockBloomFilter",
+      "returns": "Uint32SplitBlockBloomFilter",
+      "kind": "split-block-bloom-filter",
+      "summary": "Membership over integers in `0..2^32 - 1`, hashed without an encoding step.",
+      "complexity": {
+        "update": "O(1)",
+        "mightContain": "O(1)",
+        "merge": "O(blockCount)",
+        "reduce": "O(blockCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint64SplitBlockBloomFilter",
+      "returns": "Uint64SplitBlockBloomFilter",
+      "kind": "split-block-bloom-filter",
+      "summary": "Membership over `bigint` values in `0n..2^64 - 1n`.",
+      "complexity": {
+        "update": "O(1)",
+        "mightContain": "O(1)",
+        "merge": "O(blockCount)",
+        "reduce": "O(blockCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "stringHyperLogLog",
+      "returns": "StringHyperLogLog",
+      "kind": "hyperloglog",
+      "summary": "Distinct-count estimate over strings, by Ertl's improved raw estimator over one-byte registers.",
+      "complexity": {
+        "update": "O(length)",
+        "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+        "merge": "O(registerCount)",
+        "reduce": "O(registerCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "bytesHyperLogLog",
+      "returns": "BytesHyperLogLog",
+      "kind": "hyperloglog",
+      "summary": "Distinct-count estimate over `Uint8Array` values; `precision` defaults to 14 and may be reduced exactly.",
+      "complexity": {
+        "update": "O(length)",
+        "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+        "merge": "O(registerCount)",
+        "reduce": "O(registerCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint32HyperLogLog",
+      "returns": "Uint32HyperLogLog",
+      "kind": "hyperloglog",
+      "summary": "Distinct-count estimate over integers in `0..2^32 - 1`.",
+      "complexity": {
+        "update": "O(1)",
+        "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+        "merge": "O(registerCount)",
+        "reduce": "O(registerCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint64HyperLogLog",
+      "returns": "Uint64HyperLogLog",
+      "kind": "hyperloglog",
+      "summary": "Distinct-count estimate over `bigint` values in `0n..2^64 - 1n`.",
+      "complexity": {
+        "update": "O(1)",
+        "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+        "merge": "O(registerCount)",
+        "reduce": "O(registerCount)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "stringCountMinSketch",
+      "returns": "StringCountMinSketch",
+      "kind": "count-min-sketch",
+      "summary": "Per-value frequency over strings; the minimum counter across rows never underestimates an accepted stream.",
+      "complexity": {
+        "update": "O(depth * length)",
+        "estimate": "O(depth * length)",
+        "merge": "O(width * depth)",
+        "reduce": "O(width * depth)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "bytesCountMinSketch",
+      "returns": "BytesCountMinSketch",
+      "kind": "count-min-sketch",
+      "summary": "Per-value frequency over `Uint8Array` values; weights are unsigned 32-bit integers and zero is a no-op.",
+      "complexity": {
+        "update": "O(depth * length)",
+        "estimate": "O(depth * length)",
+        "merge": "O(width * depth)",
+        "reduce": "O(width * depth)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint32CountMinSketch",
+      "returns": "Uint32CountMinSketch",
+      "kind": "count-min-sketch",
+      "summary": "Per-value frequency over integers in `0..2^32 - 1`.",
+      "complexity": {
+        "update": "O(depth)",
+        "estimate": "O(depth)",
+        "merge": "O(width * depth)",
+        "reduce": "O(width * depth)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint64CountMinSketch",
+      "returns": "Uint64CountMinSketch",
+      "kind": "count-min-sketch",
+      "summary": "Per-value frequency over `bigint` values in `0n..2^64 - 1n`.",
+      "complexity": {
+        "update": "O(depth)",
+        "estimate": "O(depth)",
+        "merge": "O(width * depth)",
+        "reduce": "O(width * depth)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "stringMinHash",
+      "returns": "StringMinHash",
+      "kind": "minhash",
+      "summary": "Jaccard-estimate signature over strings: `signatureSize` ordered coordinate minima, prefix-stable under `reduce`.",
+      "complexity": {
+        "update": "O(signatureSize * length)",
+        "similarity": "O(signatureSize)",
+        "merge": "O(signatureSize)",
+        "reduce": "O(signatureSize)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "bytesMinHash",
+      "returns": "BytesMinHash",
+      "kind": "minhash",
+      "summary": "Jaccard-estimate signature over `Uint8Array` values; `signatureSize` defaults to 128.",
+      "complexity": {
+        "update": "O(signatureSize * length)",
+        "similarity": "O(signatureSize)",
+        "merge": "O(signatureSize)",
+        "reduce": "O(signatureSize)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint32MinHash",
+      "returns": "Uint32MinHash",
+      "kind": "minhash",
+      "summary": "Jaccard-estimate signature over integers in `0..2^32 - 1`.",
+      "complexity": {
+        "update": "O(signatureSize)",
+        "similarity": "O(signatureSize)",
+        "merge": "O(signatureSize)",
+        "reduce": "O(signatureSize)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+    },
+    {
+      "name": "uint64MinHash",
+      "returns": "Uint64MinHash",
+      "kind": "minhash",
+      "summary": "Jaccard-estimate signature over `bigint` values in `0n..2^64 - 1n`.",
+      "complexity": {
+        "update": "O(signatureSize)",
+        "similarity": "O(signatureSize)",
+        "merge": "O(signatureSize)",
+        "reduce": "O(signatureSize)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+    }
+  ],
+  "kinds": [
+    {
+      "value": "split-block-bloom-filter",
+      "factory": "stringSplitBlockBloomFilter",
+      "chooseWhen": "the question is membership, a rare false positive is acceptable, and `expectedEntries` is known before the first update; the `string`, `bytes`, `uint32`, and `uint64` factories are this one layout over four value domains",
+      "cost": "`blockCount` 256-bit blocks, a power of two, 16 KiB at `expectedEntries` 10,000 and a 0.01 target rate; one block touched per update"
+    },
+    {
+      "value": "hyperloglog",
+      "factory": "stringHyperLogLog",
+      "chooseWhen": "the question is how many distinct values there are, the reported `relativeStandardError` of `1.04 / sqrt(registerCount)` is acceptable, and the values themselves need not be retained; the four domain factories differ only in how a value is hashed",
+      "cost": "one byte per register over `2 ** precision` registers, 16 KiB at the default precision 14 for a 0.8% relative standard error"
+    },
+    {
+      "value": "count-min-sketch",
+      "factory": "stringCountMinSketch",
+      "chooseWhen": "the question is how often each value occurred, an overestimate is acceptable, and the reported `epsilon` and `confidence` bounds fit the caller's tolerance; the four domain factories differ only in how a value is hashed",
+      "cost": "`width * depth` 32-bit counters, 4096 columns and 5 rows at the default `epsilon` 0.001 and `confidence` 0.99, 80 KiB"
+    },
+    {
+      "value": "minhash",
+      "factory": "stringMinHash",
+      "chooseWhen": "the question is how much two sets overlap, as an estimated Jaccard index, one signature per set fits where the sets do not, and `maximumStandardError` of `1 / (2 * sqrt(signatureSize))` is acceptable",
+      "cost": "`signatureSize` 64-bit coordinate minima, 1 KiB at the default 128 coordinates, and one digest per coordinate per value"
+    },
+    {
+      "value": "string",
+      "factory": "string*",
+      "chooseWhen": "values are JavaScript strings and the caller accepts O(length) hashing per operation, which every string-domain sketch pays on `update` and on the query that takes a value",
+      "cost": "one XXH64 digest over the UTF-8 bytes, so time and cache pressure scale with string length rather than with state size"
+    },
+    {
+      "value": "bytes",
+      "factory": "bytes*",
+      "chooseWhen": "values are `Uint8Array` byte sequences, such as digests or serialized records, and hashing those exact bytes is what the caller wants",
+      "cost": "one XXH64 digest over the raw bytes, O(length) per operation"
+    },
+    {
+      "value": "uint32",
+      "factory": "uint32*",
+      "chooseWhen": "values are integers in `0..2^32 - 1`, so every operation hashes in O(1) with no encoding step",
+      "cost": "one XXH64 digest of four bytes per operation, independent of state size"
+    },
+    {
+      "value": "uint64",
+      "factory": "uint64*",
+      "chooseWhen": "values are `bigint`s in `0n..2^64 - 1n`, so every operation hashes in O(1) and the full 64-bit domain survives",
+      "cost": "one XXH64 digest of eight bytes per operation, independent of state size"
+    }
+  ],
+  "injects": [
+    {
+      "what": "hash identity, the seeded XXH64 instance that produces every digest and decides whether two sketches may merge",
+      "as": "bigint seed selecting an XXH64 identity",
+      "from": "@knotkit/hash"
+    },
+    {
+      "what": "seed, defaulting to `0n` and folded into merge compatibility; an invalid seed surfaces `HashInvalidInputError` from `@knotkit/hash`",
+      "as": "bigint",
+      "from": "@knotkit/hash"
+    }
+  ],
+  "serialization": {
+    "formats": ["binary", "json"],
+    "functions": [
+      "serializeScalarSketch",
+      "deserializeScalarSketch",
+      "serializeScalarSketchJson",
+      "deserializeScalarSketchJson"
+    ],
+    "wireVersion": 1,
+    "stability": "schema-versioned"
+  },
+  "errors": {
+    "classes": ["ScalarSketchInvalidInputError", "ScalarSketchParseError"],
+    "codes": [
+      "INVALID_PROBABILITY",
+      "INVALID_DIMENSION",
+      "INVALID_PRECISION",
+      "INVALID_SIGNATURE_SIZE",
+      "STATE_TOO_LARGE",
+      "FOREIGN_STRUCTURE",
+      "WRONG_FAMILY",
+      "INCOMPATIBLE_SKETCH",
+      "INVALID_REDUCTION",
+      "INVALID_WEIGHT",
+      "CAPACITY_EXCEEDED",
+      "COUNTER_OVERFLOW",
+      "INVALID_SHAPE",
+      "INVALID_ENVELOPE",
+      "INVALID_MAGIC",
+      "UNSUPPORTED_ENVELOPE_VERSION",
+      "UNSUPPORTED_PAYLOAD_VERSION",
+      "INVALID_SECTION_GEOMETRY",
+      "NONZERO_PADDING",
+      "MISALIGNED_SECTION",
+      "TRUNCATED_PAYLOAD",
+      "INVALID_CODEC_RESULT",
+      "DECODE_BUDGET_EXCEEDED",
+      "UNSTABLE_BUFFER",
+      "WRONG_FORMAT",
+      "INTEGRITY_MISMATCH",
+      "INVALID_PACKAGE_HEADER",
+      "UNKNOWN_KIND",
+      "UNKNOWN_SCALAR_KIND",
+      "UNSUPPORTED_WIRE_VERSION",
+      "UNSUPPORTED_PRODUCER_VERSION",
+      "UNSUPPORTED_SCHEDULE",
+      "INVALID_STATE"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/scalar-sketch/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

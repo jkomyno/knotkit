@@ -1,0 +1,1806 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "package": "@knotkit/disjoint-set",
+      "layer": "structure",
+      "oneLiner": "Tracks which elements belong to the same set, with dense-index, object, and struct-of-arrays layouts",
+      "entrypoint": "@knotkit/disjoint-set",
+      "solves": [
+        "tell whether two items are already connected, while connections keep arriving one at a time",
+        "merge two groups of items into one, pair by pair, and count how many groups remain",
+        "run Kruskal's minimum spanning tree, or detect a cycle in an undirected graph",
+        "group a large collection of items into its connected components",
+        "drive percolation, image segmentation, or any equivalence relation that only ever grows by merging"
+      ],
+      "notFor": [
+        {
+          "need": "look up a value by key, or check whether a single value is present",
+          "use": "Set, Map"
+        },
+        {
+          "need": "sort edges by weight before merging them one by one",
+          "use": "Array.prototype.sort with a comparator"
+        },
+        {
+          "need": "read membership as it was at an earlier moment while the set keeps changing",
+          "use": "@knotkit/snapshot-set"
+        },
+        {
+          "need": "split a group apart, or undo a merge",
+          "use": "rebuild the structure from the unions you kept, because a merge is never undone"
+        },
+        {
+          "need": "walk a graph's adjacency, or find the shortest path",
+          "use": "a graph library such as graphology, or your own Map of adjacency lists"
+        }
+      ],
+      "factories": [
+        {
+          "name": "indexedDisjointSet",
+          "returns": "IndexedDisjointSet",
+          "kind": "indexed",
+          "summary": "Dense integer disjoint set over `0..size - 1`: parent and rank in typed arrays, no element-to-index registry; `append` mints the next index.",
+          "complexity": {
+            "size": "O(1)",
+            "setCount": "O(1)",
+            "has": "O(1)",
+            "unite": "O(alpha(n)) amortized",
+            "areConnected": "O(alpha(n)) amortized",
+            "find": "O(alpha(n)) amortized",
+            "elements": "O(1) per step, O(n) total",
+            "sets": "O(n * alpha(n))",
+            "append": "O(1) amortized"
+          },
+          "mutates": true,
+          "throws": ["SIZE_OUT_OF_RANGE"]
+        },
+        {
+          "name": "objectDisjointSet",
+          "returns": "GrowableDisjointSet<T>",
+          "kind": "object",
+          "summary": "Growable disjoint set over any values, keeping one `{ parent, rank }` object per element and a registry from value to dense index.",
+          "complexity": {
+            "size": "O(1)",
+            "setCount": "O(1)",
+            "has": "O(1) average",
+            "unite": "O(alpha(n)) amortized",
+            "areConnected": "O(alpha(n)) amortized",
+            "find": "O(alpha(n)) amortized",
+            "elements": "O(1) per step, O(n) total",
+            "sets": "O(n * alpha(n))",
+            "add": "O(1) amortized"
+          },
+          "mutates": true,
+          "throws": ["ELEMENT_ALREADY_REGISTERED"]
+        },
+        {
+          "name": "structOfArraysDisjointSet",
+          "returns": "GrowableDisjointSet<T>",
+          "kind": "struct-of-arrays",
+          "summary": "Growable disjoint set over any values, keeping parent and rank in typed arrays behind the same value-to-index registry.",
+          "complexity": {
+            "size": "O(1)",
+            "setCount": "O(1)",
+            "has": "O(1) average",
+            "unite": "O(alpha(n)) amortized",
+            "areConnected": "O(alpha(n)) amortized",
+            "find": "O(alpha(n)) amortized",
+            "elements": "O(1) per step, O(n) total",
+            "sets": "O(n * alpha(n))",
+            "add": "O(1) amortized"
+          },
+          "mutates": true,
+          "throws": ["ELEMENT_ALREADY_REGISTERED"]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "indexed",
+          "factory": "indexedDisjointSet",
+          "chooseWhen": "every element is a dense integer in `0..size - 1`, or `append` can mint the next one, so no value-to-index registry is needed; at 100,000 elements each measured workload runs 4.2x to 138x faster than the generic layouts",
+          "cost": "5 bytes of typed-array storage per initial element and no per-element Map entry; `append` grows geometrically and can reserve up to twice the current size"
+        },
+        {
+          "value": "object",
+          "factory": "objectDisjointSet",
+          "chooseWhen": "identifiers are arbitrary, sparse, or non-numeric, and a node object per element is worth inspecting while debugging; the object and struct-of-arrays layouts stay within the same order of magnitude at 100,000 elements",
+          "cost": "5 bytes of node storage plus one Map entry per element, and one heap object allocation per element"
+        },
+        {
+          "value": "struct-of-arrays",
+          "factory": "structOfArraysDisjointSet",
+          "chooseWhen": "identifiers are arbitrary, sparse, or non-numeric, n is at or above 100,000, and no per-element node object is ever read",
+          "cost": "5 bytes of node storage plus one Map entry and one array slot per element, with typed-array growth on insert"
+        }
+      ],
+      "injects": [
+        {
+          "what": "element encoding for a binary artifact of a generic layout, which no artifact carries back",
+          "as": "ElementCodec<T>",
+          "from": "@knotkit/wire"
+        },
+        {
+          "what": "element validation for a JSON artifact, whose projections carry no element types",
+          "as": "(value: unknown) => value is T",
+          "from": "the caller"
+        }
+      ],
+      "serialization": {
+        "formats": ["binary", "json"],
+        "functions": [
+          "serializeDisjointSet",
+          "deserializeDisjointSet",
+          "serializeDisjointSetJson",
+          "deserializeDisjointSetJson"
+        ],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["DisjointSetInvalidInputError", "DisjointSetParseError"],
+        "codes": [
+          "ELEMENT_NOT_FOUND",
+          "ELEMENT_ALREADY_REGISTERED",
+          "SIZE_OUT_OF_RANGE",
+          "MAX_SIZE_EXCEEDED",
+          "MISSING_ELEMENT_CODEC",
+          "INVALID_CODEC_RESULT",
+          "NON_INJECTIVE_CODEC",
+          "SERIALIZATION_LIMIT_EXCEEDED",
+          "INVALID_SHAPE",
+          "UNSUPPORTED_SCHEMA_VERSION",
+          "UNKNOWN_KIND",
+          "MISSING_ELEMENTS",
+          "INVALID_LABELS",
+          "INVALID_INDEXED_ELEMENT",
+          "INVALID_ELEMENT",
+          "ELEMENTS_LABELS_LENGTH_MISMATCH",
+          "INVALID_MAGIC",
+          "UNSUPPORTED_ENVELOPE_VERSION",
+          "UNSUPPORTED_PAYLOAD_VERSION",
+          "INVALID_SECTION_GEOMETRY",
+          "NONZERO_PADDING",
+          "MISALIGNED_SECTION",
+          "TRUNCATED_PAYLOAD",
+          "DECODE_BUDGET_EXCEEDED",
+          "UNSTABLE_BUFFER",
+          "WRONG_FORMAT",
+          "INTEGRITY_MISMATCH",
+          "INVALID_PACKAGE_HEADER",
+          "DUPLICATE_ELEMENT"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/disjoint-set/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/errors",
+      "layer": "substrate",
+      "oneLiner": "Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause",
+      "entrypoint": "@knotkit/errors",
+      "solves": [
+        "catch a failure from any Knotkit package without importing each package's own error classes",
+        "read which package failed, which category, and the exact code from a caught error",
+        "recognize a Knotkit error that crossed a realm or came from a duplicate copy of a package, where instanceof reports a false negative",
+        "format an unknown thrown value into a message without a hostile toString replacing the caller's error",
+        "fail a decode on the first invalid element using the throwing package's own error class and code"
+      ],
+      "notFor": [
+        {
+          "need": "throw or catch errors in an application that depends on no Knotkit package",
+          "use": "the platform Error class or a project-local subclass with its own codes"
+        },
+        {
+          "need": "throw a concrete error from your own Knotkit package",
+          "use": "extend InvalidInputError or ParseError with a package-scoped subclass and a closed code list"
+        },
+        {
+          "need": "carry an error's package name, category, and code across a process or JSON boundary",
+          "use": "an explicit error envelope marshalled by the caller, because no class here serializes"
+        },
+        {
+          "need": "validate caller input or decode a payload for a structure that is not a Knotkit package",
+          "use": "a schema validator such as Zod, or a project-local error class"
+        }
+      ],
+      "factories": [
+        {
+          "name": "safeString",
+          "returns": "string",
+          "summary": "Format an unknown value for a message without letting a hostile toString or Symbol.toPrimitive replace the caller's error.",
+          "complexity": null,
+          "mutates": false,
+          "throws": []
+        }
+      ],
+      "kinds": [],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["InvalidInputError", "KnotkitError", "ParseError"],
+        "codes": []
+      },
+      "evidence": {
+        "bench": "packages/errors/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/evolution",
+      "layer": "policy",
+      "oneLiner": "Runs deterministic population evolution with index-based parent selection and immutable permutation operators",
+      "entrypoint": "@knotkit/evolution",
+      "solves": [
+        "find a good route or schedule where improving one position at a time gets stuck",
+        "keep the best candidate seen across generations while a whole population changes",
+        "select parents in proportion to rank, then recombine two orderings into one child ordering",
+        "run an optimizer deterministically from a seed so a recorded run replays exactly",
+        "decide when to stop from a stagnation count instead of a fixed generation budget",
+        "mutate or cross a permutation without touching the array the caller handed in"
+      ],
+      "notFor": [
+        {
+          "need": "a seeded random source, or control over the draw sequence",
+          "use": "@knotkit/prng"
+        },
+        {
+          "need": "draw a sample, a pair, or a weighted selection outside a population",
+          "use": "@knotkit/sampling"
+        },
+        {
+          "need": "a stopping rule, a checkpoint schedule, or a per-generation trace",
+          "use": "caller code around bounded `run` calls; the engine retains only the current generation"
+        },
+        {
+          "need": "optimize real-valued parameters where a gradient exists",
+          "use": "a derivative-based optimizer, since the shipped operators act on permutations"
+        },
+        {
+          "need": "order the population by score",
+          "use": "Array.prototype.sort over `snapshot().population`"
+        }
+      ],
+      "factories": [
+        {
+          "name": "evolution",
+          "returns": "Evolution<T>",
+          "summary": "Generation-at-a-time engine: construction evaluates the initial population once, each `step` calls the caller's policy and evaluates its output once, and no intermediate generation is retained.",
+          "complexity": {
+            "snapshot": "O(1)",
+            "step": "O(n) plus evaluator and policy work",
+            "run": "O(generations) steps"
+          },
+          "mutates": true,
+          "throws": ["EMPTY_POPULATION", "INVALID_OBJECTIVE", "INVALID_SCORE"]
+        },
+        {
+          "name": "tournamentSelection",
+          "returns": "readonly number[]",
+          "summary": "`selectionSize` winners, each from a tournament of distinct indices sampled by Floyd's algorithm; the same winner may repeat across tournaments and ties keep the first sampled index. O(k(n + t log t)) with tournament size t.",
+          "complexity": null,
+          "mutates": false,
+          "throws": [
+            "EMPTY_POPULATION",
+            "INVALID_SCORE",
+            "INVALID_SELECTION_SIZE",
+            "INVALID_TOURNAMENT_SIZE",
+            "INVALID_OBJECTIVE"
+          ]
+        },
+        {
+          "name": "exponentialRankWeights",
+          "returns": "readonly number[]",
+          "summary": "`Math.exp(-rank)` per score after one ranking pass from best to worst, equal scores sharing a competition rank; O(n log n).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_OBJECTIVE"]
+        },
+        {
+          "name": "exponentialRankLogWeights",
+          "returns": "readonly number[]",
+          "summary": "`-rank` from that same ranking pass, finite for every entry so it feeds `weightedSampleFromLogWeights` without an exponentiation that underflows; O(n log n).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_OBJECTIVE"]
+        },
+        {
+          "name": "rankSelection",
+          "returns": "readonly number[]",
+          "summary": "`exponentialRankWeights` consumed once per output through `weightedChoice`, selecting with replacement; O(n log n + k n).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_SELECTION_SIZE", "INVALID_OBJECTIVE"]
+        },
+        {
+          "name": "orderCrossover",
+          "returns": "readonly T[]",
+          "summary": "One child that keeps the inclusive cut segment of the first parent and fills the remaining positions in the second parent's cyclic order; O(n) expected, allocating a `Set` and a donor cycle.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_PERMUTATION", "DUPLICATE_ELEMENT", "UNEQUAL_PARENT_DOMAIN", "INVALID_CUT"]
+        },
+        {
+          "name": "swapMutation",
+          "returns": "readonly T[]",
+          "summary": "Swap two positions in a copy; either index order is accepted and equal indices are a valid no-op. O(n).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+        },
+        {
+          "name": "inversionMutation",
+          "returns": "readonly T[]",
+          "summary": "Reverse the inclusive segment between two positions in a copy; either index order is accepted. O(n).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+        },
+        {
+          "name": "rotateLeftMutation",
+          "returns": "readonly T[]",
+          "summary": "Rotate the inclusive segment one position left in a copy; requires `first <= second`. O(n).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+        },
+        {
+          "name": "rotateRightMutation",
+          "returns": "readonly T[]",
+          "summary": "Rotate the inclusive segment one position right in a copy; requires `first <= second`. O(n).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
+        }
+      ],
+      "kinds": [],
+      "injects": [
+        {
+          "what": "randomness, drawn only by the caller's policy through the context and never allocated by the engine",
+          "as": "RandomSource",
+          "from": "@knotkit/prng"
+        },
+        {
+          "what": "fitness, which decides every score and therefore every selection outcome",
+          "as": "(candidate: T) => number",
+          "from": "the caller"
+        },
+        {
+          "what": "the next-generation policy, which owns selection, crossover, and mutation",
+          "as": "(context: EvolutionContext<T>) => readonly T[]",
+          "from": "the caller"
+        },
+        {
+          "what": "objective direction, which decides what a score better than another means",
+          "as": "Objective",
+          "from": "@knotkit/evolution"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["EvolutionInvalidInputError"],
+        "codes": [
+          "EMPTY_POPULATION",
+          "INVALID_GENERATION_COUNT",
+          "INVALID_SCORE",
+          "INVALID_SELECTION_SIZE",
+          "INVALID_TOURNAMENT_SIZE",
+          "INVALID_OBJECTIVE",
+          "INVALID_PERMUTATION",
+          "INVALID_INDEX",
+          "INVALID_CUT",
+          "DUPLICATE_ELEMENT",
+          "UNEQUAL_PARENT_DOMAIN"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/evolution/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/hash",
+      "layer": "substrate",
+      "oneLiner": "Computes deterministic non-cryptographic XXH64 hashes, identical across browsers, Node.js, and Bun",
+      "entrypoint": "@knotkit/hash",
+      "solves": [
+        "fingerprint bytes, text, or an unsigned integer the same way in every browser, Node.js, and Bun runtime",
+        "shard keys across buckets or deduplicate records by a cheap fingerprint",
+        "hash table keys without allocating or retaining a copy of the input",
+        "reproduce earlier digests in a later process from a persisted algorithm version and seed",
+        "hash a large payload chunk by chunk without holding it all in memory"
+      ],
+      "notFor": [
+        {
+          "need": "hash a password, sign a message, or authenticate data with a secret",
+          "use": "crypto.subtle from Web Crypto"
+        },
+        {
+          "need": "resist collisions from an adversary who chooses the input",
+          "use": "SHA-256 through crypto.subtle in Web Crypto"
+        },
+        {
+          "need": "count distinct values, or estimate their frequencies, in bounded memory",
+          "use": "@knotkit/scalar-sketch"
+        },
+        {
+          "need": "checksum a large artifact at maximum throughput",
+          "use": "the xxhash-wasm package, which runs the same algorithm in WebAssembly"
+        },
+        {
+          "need": "persist a whole data structure and re-read it later",
+          "use": "the structure package's serialize function"
+        }
+      ],
+      "factories": [
+        {
+          "name": "xxh64",
+          "returns": "ScalarHash<'xxh64', bigint, bigint>",
+          "summary": "Frozen one-shot XXH64 value over bytes, text, `uint32`, and `uint64`, plus `create()` for an independent incremental byte state; the seed defaults to `0n`.",
+          "complexity": {
+            "kind": "O(1)",
+            "version": "O(1)",
+            "seed": "O(1)",
+            "bytes": "O(n)",
+            "string": "O(n)",
+            "uint32": "O(1)",
+            "uint64": "O(1)",
+            "bytesInto": "O(n)",
+            "stringInto": "O(n)",
+            "uint32Into": "O(1)",
+            "uint64Into": "O(1)",
+            "create": "O(1)",
+            "toBytes": "O(1)",
+            "toHex": "O(1)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_SEED"]
+        },
+        {
+          "name": "hashFromIdentity",
+          "returns": "ScalarHash<'xxh64', bigint, bigint>",
+          "summary": "Restore the current implementation matching a validated hash identity, so a persisted version and seed reproduce the same digests.",
+          "complexity": null,
+          "mutates": false,
+          "throws": []
+        }
+      ],
+      "kinds": [],
+      "injects": [],
+      "serialization": {
+        "formats": ["json"],
+        "functions": ["serializeHashIdentity", "deserializeHashIdentity"],
+        "wireVersion": null,
+        "stability": "version-pinned; deserializeHashIdentity rejects any identity whose version is not the current HASH_PACKAGE_VERSION"
+      },
+      "errors": {
+        "classes": ["HashInvalidInputError", "HashParseError"],
+        "codes": [
+          "INVALID_BYTES",
+          "INVALID_STRING",
+          "INVALID_UINT32",
+          "INVALID_UINT64",
+          "INVALID_SEED",
+          "INVALID_CHUNK",
+          "INVALID_OUTPUT",
+          "INVALID_DIGEST",
+          "INPUT_TOO_LONG",
+          "STATE_FINALIZED",
+          "INVALID_SHAPE",
+          "UNKNOWN_KIND",
+          "UNSUPPORTED_VERSION"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/hash/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/heap",
+      "layer": "structure",
+      "oneLiner": "Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators",
+      "entrypoint": "@knotkit/heap",
+      "solves": [
+        "repeatedly take the smallest or largest item from a changing collection",
+        "run Dijkstra, Prim, or A* with decrease-key on a keyed queue",
+        "keep a running top-k over a stream, evicting the worst entry as it arrives",
+        "schedule tasks by priority and re-prioritize work that is already queued",
+        "drain a set in sorted order without sorting all of it first"
+      ],
+      "notFor": [
+        {
+          "need": "sort a fixed array once",
+          "use": "Array.prototype.sort with a comparator"
+        },
+        {
+          "need": "an exact set or map, with no ordering",
+          "use": "Set, Map"
+        },
+        {
+          "need": "remove an arbitrary resident entry, or cancel a queued task",
+          "use": "a Map plus a heap of stale entries re-checked on pop; delete is not implemented"
+        },
+        {
+          "need": "track which elements are connected, and merge groups",
+          "use": "@knotkit/disjoint-set"
+        },
+        {
+          "need": "count distinct values or estimate frequencies in bounded memory",
+          "use": "@knotkit/scalar-sketch"
+        }
+      ],
+      "factories": [
+        {
+          "name": "minBinaryHeap",
+          "returns": "BinaryHeap<A>",
+          "kind": "binary-min",
+          "summary": "Binary min heap over any order; O(n) Floyd build from an iterable.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(log n)",
+            "push": "O(log n)",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": []
+        },
+        {
+          "name": "maxBinaryHeap",
+          "returns": "BinaryHeap<A>",
+          "kind": "binary-max",
+          "summary": "Binary max heap over any order; O(n) Floyd build from an iterable.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(log n)",
+            "push": "O(log n)",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": []
+        },
+        {
+          "name": "minKHeap",
+          "returns": "KHeap<A>",
+          "kind": "k-min",
+          "summary": "k-ary min heap; `k` is the arity and is taken first.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(k log_k n)",
+            "push": "O(log_k n)",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_ARITY"]
+        },
+        {
+          "name": "maxKHeap",
+          "returns": "KHeap<A>",
+          "kind": "k-max",
+          "summary": "k-ary max heap; `k` is the arity and is taken first.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(k log_k n)",
+            "push": "O(log_k n)",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_ARITY"]
+        },
+        {
+          "name": "minPriorityQueue",
+          "returns": "BinaryPriorityQueue<K, V>",
+          "kind": "binary-priority-queue-min",
+          "summary": "Indexed binary min queue: unique values, O(1) key lookup, in-place decrease-key.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(log n)",
+            "push": "O(log n)",
+            "updateKey": "O(log n)",
+            "keyOf": "O(1) average"
+          },
+          "mutates": true,
+          "throws": []
+        },
+        {
+          "name": "maxPriorityQueue",
+          "returns": "BinaryPriorityQueue<K, V>",
+          "kind": "binary-priority-queue-max",
+          "summary": "Indexed binary max queue: unique values, O(1) key lookup, in-place decrease-key.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(log n)",
+            "push": "O(log n)",
+            "updateKey": "O(log n)",
+            "keyOf": "O(1) average"
+          },
+          "mutates": true,
+          "throws": []
+        },
+        {
+          "name": "minKPriorityQueue",
+          "returns": "KPriorityQueue<K, V>",
+          "kind": "k-priority-queue-min",
+          "summary": "Indexed k-ary min queue; `k` is the arity and is taken first.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(k log_k n)",
+            "push": "O(log_k n)",
+            "updateKey": "O(k log_k n)",
+            "keyOf": "O(1) average"
+          },
+          "mutates": true,
+          "throws": ["INVALID_ARITY"]
+        },
+        {
+          "name": "maxKPriorityQueue",
+          "returns": "KPriorityQueue<K, V>",
+          "kind": "k-priority-queue-max",
+          "summary": "Indexed k-ary max queue; `k` is the arity and is taken first.",
+          "complexity": {
+            "peek": "O(1)",
+            "pop": "O(k log_k n)",
+            "push": "O(log_k n)",
+            "updateKey": "O(k log_k n)",
+            "keyOf": "O(1) average"
+          },
+          "mutates": true,
+          "throws": ["INVALID_ARITY"]
+        },
+        {
+          "name": "makeOrder",
+          "returns": "Order<A>",
+          "summary": "Build an order from a `(a, b) => number` comparator, short-circuiting on referential equality.",
+          "complexity": null,
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "reverseOrder",
+          "returns": "Order<A>",
+          "summary": "Flip an order's direction, turning a min-comparator into a max-comparator.",
+          "complexity": null,
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "mapInputOrder",
+          "returns": "Order<B>",
+          "summary": "Derive an order on `B` by projecting each value to an `A` first.",
+          "complexity": null,
+          "mutates": false,
+          "throws": []
+        }
+      ],
+      "kinds": [
+        {
+          "value": "binary-min",
+          "factory": "minBinaryHeap",
+          "chooseWhen": "the caller only pushes and pops values rather than re-keying residents, and the pop count is at least the push count",
+          "cost": "2 comparisons per sift-down level, ceil(log2 n) levels"
+        },
+        {
+          "value": "binary-max",
+          "factory": "maxBinaryHeap",
+          "chooseWhen": "the caller needs the largest value first and only pushes and pops values",
+          "cost": "2 comparisons per sift-down level, ceil(log2 n) levels"
+        },
+        {
+          "value": "k-min",
+          "factory": "minKHeap",
+          "chooseWhen": "pushes outnumber pops and n is at or above 10,000, where fewer sift-up levels repay the k comparisons per level",
+          "cost": "k comparisons per sift level, log_k n levels"
+        },
+        {
+          "value": "k-max",
+          "factory": "maxKHeap",
+          "chooseWhen": "pushes outnumber pops, n is at or above 10,000, and the caller needs the largest value first",
+          "cost": "k comparisons per sift level, log_k n levels"
+        },
+        {
+          "value": "binary-priority-queue-min",
+          "factory": "minPriorityQueue",
+          "chooseWhen": "resident values must be re-keyed in place, as in Dijkstra or Prim, and pop count is at least the decrease-key count",
+          "cost": "2 comparisons per sift level plus one Map lookup per key read"
+        },
+        {
+          "value": "binary-priority-queue-max",
+          "factory": "maxPriorityQueue",
+          "chooseWhen": "resident values must be re-keyed in place and the caller needs the largest key first",
+          "cost": "2 comparisons per sift level plus one Map lookup per key read"
+        },
+        {
+          "value": "k-priority-queue-min",
+          "factory": "minKPriorityQueue",
+          "chooseWhen": "decrease-key calls outnumber pops and n is at or above 10,000",
+          "cost": "k comparisons per sift level, log_k n levels, plus one Map lookup per key read"
+        },
+        {
+          "value": "k-priority-queue-max",
+          "factory": "maxKPriorityQueue",
+          "chooseWhen": "decrease-key calls outnumber pops, n is at or above 10,000, and the caller needs the largest key first",
+          "cost": "k comparisons per sift level, log_k n levels, plus one Map lookup per key read"
+        }
+      ],
+      "injects": [
+        {
+          "what": "ordering",
+          "as": "Order<A>",
+          "from": "@knotkit/heap"
+        },
+        {
+          "what": "ordering on restore, which no artifact carries",
+          "as": "Order<A>",
+          "from": "@knotkit/heap"
+        }
+      ],
+      "serialization": {
+        "formats": ["binary", "json"],
+        "functions": [
+          "serializeHeap",
+          "deserializeHeap",
+          "serializeHeapJson",
+          "deserializeHeapJson",
+          "serializePriorityQueue",
+          "deserializePriorityQueue",
+          "serializePriorityQueueJson",
+          "deserializePriorityQueueJson"
+        ],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["HeapInvalidInputError", "HeapParseError"],
+        "codes": [
+          "EMPTY",
+          "INVALID_ARITY",
+          "DUPLICATE_VALUE",
+          "VALUE_NOT_FOUND",
+          "FOREIGN_STRUCTURE",
+          "MISSING_ELEMENT_CODEC",
+          "INVALID_CODEC_RESULT",
+          "NON_INJECTIVE_CODEC",
+          "SERIALIZATION_LIMIT_EXCEEDED",
+          "INVALID_SHAPE",
+          "UNSUPPORTED_SCHEMA_VERSION",
+          "UNKNOWN_KIND",
+          "MISSING_NODES",
+          "MISSING_ENTRIES",
+          "HEAP_INVARIANT_VIOLATION",
+          "INVALID_ELEMENT",
+          "INVALID_KEY",
+          "INVALID_VALUE",
+          "INVALID_MAGIC",
+          "UNSUPPORTED_ENVELOPE_VERSION",
+          "UNSUPPORTED_PAYLOAD_VERSION",
+          "INVALID_SECTION_GEOMETRY",
+          "NONZERO_PADDING",
+          "MISALIGNED_SECTION",
+          "TRUNCATED_PAYLOAD",
+          "DECODE_BUDGET_EXCEEDED",
+          "UNSTABLE_BUFFER",
+          "WRONG_FORMAT",
+          "INTEGRITY_MISMATCH",
+          "INVALID_PACKAGE_HEADER"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/heap/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/prng",
+      "layer": "substrate",
+      "oneLiner": "Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests",
+      "entrypoint": "@knotkit/prng",
+      "solves": [
+        "replay the same random sequence from a seed in tests, simulations, or procedural generation",
+        "roll an unbiased integer in 1..n without modulo bias",
+        "draw unsigned 64-bit values larger than 2^53 without losing precision or capping the bound",
+        "give parallel workers non-overlapping subsequences of one sequence",
+        "produce the same random values in a browser, in Node.js, and in Bun"
+      ],
+      "notFor": [
+        {
+          "need": "generate tokens, passwords, keys, or nonces an attacker cannot predict",
+          "use": "crypto.getRandomValues from Web Crypto"
+        },
+        {
+          "need": "one throwaway random number with no reproducibility requirement",
+          "use": "the platform Math.random function"
+        },
+        {
+          "need": "shuffle an array or pick a weighted choice",
+          "use": "a Fisher-Yates shuffle or weighted pick built on uniformInt"
+        },
+        {
+          "need": "derive a fingerprint or a shard key from bytes or text",
+          "use": "@knotkit/hash"
+        }
+      ],
+      "factories": [
+        {
+          "name": "splitmix32",
+          "returns": "RandomSource",
+          "summary": "Seeded 32-bit generator; the seed is coerced to a signed 32-bit integer and each call yields a value in `[0, 1)`.",
+          "complexity": {
+            "draw": "O(1)"
+          },
+          "mutates": true,
+          "throws": []
+        },
+        {
+          "name": "xoroshiro128StarStar",
+          "returns": "Xoroshiro128StarStar",
+          "summary": "Seeded 128-bit-state generator over unsigned 64-bit `bigint` draws, matching xoroshiro128** 1.0; input words are reduced modulo 2^64 and must not both reduce to zero.",
+          "complexity": {
+            "kind": "O(1)",
+            "next": "O(1)",
+            "jump": "128 state transitions",
+            "longJump": "128 state transitions"
+          },
+          "mutates": true,
+          "throws": ["INVALID_STATE"]
+        },
+        {
+          "name": "uniformInt",
+          "returns": "number",
+          "summary": "Unbiased integer in `0..upperExclusive - 1` from an injected `RandomSource`; holds no state but advances the source once per consumed draw, rejected draws included.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]
+        },
+        {
+          "name": "uniformInt64",
+          "returns": "bigint",
+          "summary": "Unbiased `bigint` in `0..upperExclusive - 1` from an injected `RandomSource64`, with no floating-point step, so bounds above 2^32 stay exact.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]
+        }
+      ],
+      "kinds": [],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["PrngInvalidInputError"],
+        "codes": ["INVALID_BOUND", "INVALID_SOURCE_VALUE", "INVALID_STATE"]
+      },
+      "evidence": {
+        "bench": "packages/prng/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/sampling",
+      "layer": "policy",
+      "oneLiner": "Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness",
+      "entrypoint": "@knotkit/sampling",
+      "solves": [
+        "pick k distinct items from a population or an index range without shuffling the whole population",
+        "shuffle a copy of a list reproducibly, so a rerun from the same seed yields the same order",
+        "pick one item in proportion to its weight, or k items in proportion to their weights without replacement",
+        "keep a bounded uniform sample of a stream whose length is not known in advance",
+        "pick two distinct items, optionally at least a minimum number of positions apart",
+        "replay a simulation or a generated test fixture exactly from a recorded seed"
+      ],
+      "notFor": [
+        {
+          "need": "a seeded random source of your own, or the sequence the draws come from",
+          "use": "@knotkit/prng"
+        },
+        {
+          "need": "randomness an attacker must not be able to predict",
+          "use": "crypto.getRandomValues"
+        },
+        {
+          "need": "sample with replacement",
+          "use": "one `weightedChoice` call per item over a shared source"
+        },
+        {
+          "need": "keep the drawn items ordered, or evict the weakest of them as more arrive",
+          "use": "@knotkit/heap"
+        },
+        {
+          "need": "estimate how many distinct values a stream held, or how often one occurred",
+          "use": "@knotkit/scalar-sketch"
+        }
+      ],
+      "factories": [
+        {
+          "name": "sampleIndices",
+          "returns": "readonly number[]",
+          "summary": "Floyd's uniform subset returned in ascending source order; O(k) expected plus O(k log k) to sort, with no population-sized allocation.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_POPULATION_SIZE", "INVALID_SAMPLE_SIZE"]
+        },
+        {
+          "name": "samplePair",
+          "returns": "readonly [number, number]",
+          "summary": "Two distinct indices in ascending order, drawn as a two-item subset offset into the requested range; O(1) time and space.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_RANGE"]
+        },
+        {
+          "name": "sampleConstrainedPair",
+          "returns": "readonly [number, number]",
+          "summary": "Two ascending indices whose gap lies inside the requested inclusive interval, each valid pair equally likely; one draw plus a binary search over the pair rank.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_RANGE", "INVALID_GAP"]
+        },
+        {
+          "name": "shuffled",
+          "returns": "readonly T[]",
+          "summary": "Fisher-Yates permutation of a copy; O(n) time and O(n) space, and the input array is left untouched.",
+          "complexity": null,
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "weightedChoice",
+          "returns": "number",
+          "summary": "One index placed across cumulative intervals proportional to the weights, scaled by the largest weight so the sum stays finite; O(n) time and O(1) space.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_WEIGHT", "ZERO_TOTAL_WEIGHT"]
+        },
+        {
+          "name": "weightedSample",
+          "returns": "readonly number[]",
+          "summary": "k indices without replacement by Efraimidis-Spirakis logarithmic keys in a bounded min queue, one draw per eligible entry, ties to the lower index; O(n log k) time and O(k) space.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
+        },
+        {
+          "name": "weightedSampleFromLogWeights",
+          "returns": "readonly number[]",
+          "summary": "The same k indices without replacement taken from log-weights directly, skipping `Math.exp`, so a log-weight of `-800` stays eligible and `-Infinity` marks an entry as unreachable; O(n log k) time and O(k) space.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_LOG_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
+        },
+        {
+          "name": "reservoirSampler",
+          "returns": "ReservoirSampler<T>",
+          "summary": "Vitter's Algorithm R over a stream: fills the first `capacity` values, then retains the n-th with probability `capacity / n`. `add` throws `STREAM_LIMIT_EXCEEDED` once 2^32 values have been observed.",
+          "complexity": {
+            "add": "O(1) amortized",
+            "addAll": "O(1) per value",
+            "seenCount": "O(1)",
+            "snapshot": "O(capacity)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_CAPACITY"]
+        }
+      ],
+      "kinds": [],
+      "injects": [
+        {
+          "what": "randomness, consumed once per draw and never created or owned; the same source state replays the same sample",
+          "as": "RandomSource",
+          "from": "@knotkit/prng"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["SamplingInvalidInputError"],
+        "codes": [
+          "INVALID_POPULATION_SIZE",
+          "INVALID_SAMPLE_SIZE",
+          "INVALID_RANGE",
+          "INVALID_GAP",
+          "INVALID_WEIGHT",
+          "INVALID_LOG_WEIGHT",
+          "ZERO_TOTAL_WEIGHT",
+          "INSUFFICIENT_POSITIVE_WEIGHT",
+          "INVALID_CAPACITY",
+          "STREAM_LIMIT_EXCEEDED"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/sampling/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/scalar-sketch",
+      "layer": "structure",
+      "oneLiner": "Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains",
+      "entrypoint": "@knotkit/scalar-sketch",
+      "solves": [
+        "count distinct visitors without storing every visitor",
+        "check whether an id or URL was already processed, with a small false-positive rate and no false negatives",
+        "find the heavy hitters of a stream without keeping a counter per key",
+        "estimate how much two large sets overlap without holding both of them",
+        "answer those questions per partition and merge the answers afterwards",
+        "keep the answer in a fixed-size summary that is serialized now and queried later"
+      ],
+      "notFor": [
+        {
+          "need": "an exact set, where a false positive is unacceptable",
+          "use": "Set, Map"
+        },
+        {
+          "need": "the exact count of a value, or a count that never exaggerates",
+          "use": "Map<K, number>"
+        },
+        {
+          "need": "read back the values that were observed",
+          "use": "@knotkit/snapshot-set"
+        },
+        {
+          "need": "keep a bounded random sample of the stream instead of a summary of it",
+          "use": "@knotkit/sampling"
+        }
+      ],
+      "factories": [
+        {
+          "name": "stringSplitBlockBloomFilter",
+          "returns": "StringSplitBlockBloomFilter",
+          "kind": "split-block-bloom-filter",
+          "summary": "String membership with no false negatives. `expectedEntries` is required; the block count rounds up to a power of two.",
+          "complexity": {
+            "update": "O(length)",
+            "mightContain": "O(length)",
+            "merge": "O(blockCount)",
+            "reduce": "O(blockCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "bytesSplitBlockBloomFilter",
+          "returns": "BytesSplitBlockBloomFilter",
+          "kind": "split-block-bloom-filter",
+          "summary": "Membership over `Uint8Array` values, hashing the raw bytes.",
+          "complexity": {
+            "update": "O(length)",
+            "mightContain": "O(length)",
+            "merge": "O(blockCount)",
+            "reduce": "O(blockCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint32SplitBlockBloomFilter",
+          "returns": "Uint32SplitBlockBloomFilter",
+          "kind": "split-block-bloom-filter",
+          "summary": "Membership over integers in `0..2^32 - 1`, hashed without an encoding step.",
+          "complexity": {
+            "update": "O(1)",
+            "mightContain": "O(1)",
+            "merge": "O(blockCount)",
+            "reduce": "O(blockCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint64SplitBlockBloomFilter",
+          "returns": "Uint64SplitBlockBloomFilter",
+          "kind": "split-block-bloom-filter",
+          "summary": "Membership over `bigint` values in `0n..2^64 - 1n`.",
+          "complexity": {
+            "update": "O(1)",
+            "mightContain": "O(1)",
+            "merge": "O(blockCount)",
+            "reduce": "O(blockCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "stringHyperLogLog",
+          "returns": "StringHyperLogLog",
+          "kind": "hyperloglog",
+          "summary": "Distinct-count estimate over strings, by Ertl's improved raw estimator over one-byte registers.",
+          "complexity": {
+            "update": "O(length)",
+            "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+            "merge": "O(registerCount)",
+            "reduce": "O(registerCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "bytesHyperLogLog",
+          "returns": "BytesHyperLogLog",
+          "kind": "hyperloglog",
+          "summary": "Distinct-count estimate over `Uint8Array` values; `precision` defaults to 14 and may be reduced exactly.",
+          "complexity": {
+            "update": "O(length)",
+            "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+            "merge": "O(registerCount)",
+            "reduce": "O(registerCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint32HyperLogLog",
+          "returns": "Uint32HyperLogLog",
+          "kind": "hyperloglog",
+          "summary": "Distinct-count estimate over integers in `0..2^32 - 1`.",
+          "complexity": {
+            "update": "O(1)",
+            "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+            "merge": "O(registerCount)",
+            "reduce": "O(registerCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint64HyperLogLog",
+          "returns": "Uint64HyperLogLog",
+          "kind": "hyperloglog",
+          "summary": "Distinct-count estimate over `bigint` values in `0n..2^64 - 1n`.",
+          "complexity": {
+            "update": "O(1)",
+            "estimate": "O(registerCount) after a write, O(1) for repeated reads",
+            "merge": "O(registerCount)",
+            "reduce": "O(registerCount)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "stringCountMinSketch",
+          "returns": "StringCountMinSketch",
+          "kind": "count-min-sketch",
+          "summary": "Per-value frequency over strings; the minimum counter across rows never underestimates an accepted stream.",
+          "complexity": {
+            "update": "O(depth * length)",
+            "estimate": "O(depth * length)",
+            "merge": "O(width * depth)",
+            "reduce": "O(width * depth)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "bytesCountMinSketch",
+          "returns": "BytesCountMinSketch",
+          "kind": "count-min-sketch",
+          "summary": "Per-value frequency over `Uint8Array` values; weights are unsigned 32-bit integers and zero is a no-op.",
+          "complexity": {
+            "update": "O(depth * length)",
+            "estimate": "O(depth * length)",
+            "merge": "O(width * depth)",
+            "reduce": "O(width * depth)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint32CountMinSketch",
+          "returns": "Uint32CountMinSketch",
+          "kind": "count-min-sketch",
+          "summary": "Per-value frequency over integers in `0..2^32 - 1`.",
+          "complexity": {
+            "update": "O(depth)",
+            "estimate": "O(depth)",
+            "merge": "O(width * depth)",
+            "reduce": "O(width * depth)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint64CountMinSketch",
+          "returns": "Uint64CountMinSketch",
+          "kind": "count-min-sketch",
+          "summary": "Per-value frequency over `bigint` values in `0n..2^64 - 1n`.",
+          "complexity": {
+            "update": "O(depth)",
+            "estimate": "O(depth)",
+            "merge": "O(width * depth)",
+            "reduce": "O(width * depth)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "stringMinHash",
+          "returns": "StringMinHash",
+          "kind": "minhash",
+          "summary": "Jaccard-estimate signature over strings: `signatureSize` ordered coordinate minima, prefix-stable under `reduce`.",
+          "complexity": {
+            "update": "O(signatureSize * length)",
+            "similarity": "O(signatureSize)",
+            "merge": "O(signatureSize)",
+            "reduce": "O(signatureSize)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "bytesMinHash",
+          "returns": "BytesMinHash",
+          "kind": "minhash",
+          "summary": "Jaccard-estimate signature over `Uint8Array` values; `signatureSize` defaults to 128.",
+          "complexity": {
+            "update": "O(signatureSize * length)",
+            "similarity": "O(signatureSize)",
+            "merge": "O(signatureSize)",
+            "reduce": "O(signatureSize)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint32MinHash",
+          "returns": "Uint32MinHash",
+          "kind": "minhash",
+          "summary": "Jaccard-estimate signature over integers in `0..2^32 - 1`.",
+          "complexity": {
+            "update": "O(signatureSize)",
+            "similarity": "O(signatureSize)",
+            "merge": "O(signatureSize)",
+            "reduce": "O(signatureSize)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+        },
+        {
+          "name": "uint64MinHash",
+          "returns": "Uint64MinHash",
+          "kind": "minhash",
+          "summary": "Jaccard-estimate signature over `bigint` values in `0n..2^64 - 1n`.",
+          "complexity": {
+            "update": "O(signatureSize)",
+            "similarity": "O(signatureSize)",
+            "merge": "O(signatureSize)",
+            "reduce": "O(signatureSize)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "split-block-bloom-filter",
+          "factory": "stringSplitBlockBloomFilter",
+          "chooseWhen": "the question is membership, a rare false positive is acceptable, and `expectedEntries` is known before the first update; the `string`, `bytes`, `uint32`, and `uint64` factories are this one layout over four value domains",
+          "cost": "`blockCount` 256-bit blocks, a power of two, 16 KiB at `expectedEntries` 10,000 and a 0.01 target rate; one block touched per update"
+        },
+        {
+          "value": "hyperloglog",
+          "factory": "stringHyperLogLog",
+          "chooseWhen": "the question is how many distinct values there are, the reported `relativeStandardError` of `1.04 / sqrt(registerCount)` is acceptable, and the values themselves need not be retained; the four domain factories differ only in how a value is hashed",
+          "cost": "one byte per register over `2 ** precision` registers, 16 KiB at the default precision 14 for a 0.8% relative standard error"
+        },
+        {
+          "value": "count-min-sketch",
+          "factory": "stringCountMinSketch",
+          "chooseWhen": "the question is how often each value occurred, an overestimate is acceptable, and the reported `epsilon` and `confidence` bounds fit the caller's tolerance; the four domain factories differ only in how a value is hashed",
+          "cost": "`width * depth` 32-bit counters, 4096 columns and 5 rows at the default `epsilon` 0.001 and `confidence` 0.99, 80 KiB"
+        },
+        {
+          "value": "minhash",
+          "factory": "stringMinHash",
+          "chooseWhen": "the question is how much two sets overlap, as an estimated Jaccard index, one signature per set fits where the sets do not, and `maximumStandardError` of `1 / (2 * sqrt(signatureSize))` is acceptable",
+          "cost": "`signatureSize` 64-bit coordinate minima, 1 KiB at the default 128 coordinates, and one digest per coordinate per value"
+        },
+        {
+          "value": "string",
+          "factory": "string*",
+          "chooseWhen": "values are JavaScript strings and the caller accepts O(length) hashing per operation, which every string-domain sketch pays on `update` and on the query that takes a value",
+          "cost": "one XXH64 digest over the UTF-8 bytes, so time and cache pressure scale with string length rather than with state size"
+        },
+        {
+          "value": "bytes",
+          "factory": "bytes*",
+          "chooseWhen": "values are `Uint8Array` byte sequences, such as digests or serialized records, and hashing those exact bytes is what the caller wants",
+          "cost": "one XXH64 digest over the raw bytes, O(length) per operation"
+        },
+        {
+          "value": "uint32",
+          "factory": "uint32*",
+          "chooseWhen": "values are integers in `0..2^32 - 1`, so every operation hashes in O(1) with no encoding step",
+          "cost": "one XXH64 digest of four bytes per operation, independent of state size"
+        },
+        {
+          "value": "uint64",
+          "factory": "uint64*",
+          "chooseWhen": "values are `bigint`s in `0n..2^64 - 1n`, so every operation hashes in O(1) and the full 64-bit domain survives",
+          "cost": "one XXH64 digest of eight bytes per operation, independent of state size"
+        }
+      ],
+      "injects": [
+        {
+          "what": "hash identity, the seeded XXH64 instance that produces every digest and decides whether two sketches may merge",
+          "as": "bigint seed selecting an XXH64 identity",
+          "from": "@knotkit/hash"
+        },
+        {
+          "what": "seed, defaulting to `0n` and folded into merge compatibility; an invalid seed surfaces `HashInvalidInputError` from `@knotkit/hash`",
+          "as": "bigint",
+          "from": "@knotkit/hash"
+        }
+      ],
+      "serialization": {
+        "formats": ["binary", "json"],
+        "functions": [
+          "serializeScalarSketch",
+          "deserializeScalarSketch",
+          "serializeScalarSketchJson",
+          "deserializeScalarSketchJson"
+        ],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["ScalarSketchInvalidInputError", "ScalarSketchParseError"],
+        "codes": [
+          "INVALID_PROBABILITY",
+          "INVALID_DIMENSION",
+          "INVALID_PRECISION",
+          "INVALID_SIGNATURE_SIZE",
+          "STATE_TOO_LARGE",
+          "FOREIGN_STRUCTURE",
+          "WRONG_FAMILY",
+          "INCOMPATIBLE_SKETCH",
+          "INVALID_REDUCTION",
+          "INVALID_WEIGHT",
+          "CAPACITY_EXCEEDED",
+          "COUNTER_OVERFLOW",
+          "INVALID_SHAPE",
+          "INVALID_ENVELOPE",
+          "INVALID_MAGIC",
+          "UNSUPPORTED_ENVELOPE_VERSION",
+          "UNSUPPORTED_PAYLOAD_VERSION",
+          "INVALID_SECTION_GEOMETRY",
+          "NONZERO_PADDING",
+          "MISALIGNED_SECTION",
+          "TRUNCATED_PAYLOAD",
+          "INVALID_CODEC_RESULT",
+          "DECODE_BUDGET_EXCEEDED",
+          "UNSTABLE_BUFFER",
+          "WRONG_FORMAT",
+          "INTEGRITY_MISMATCH",
+          "INVALID_PACKAGE_HEADER",
+          "UNKNOWN_KIND",
+          "UNKNOWN_SCALAR_KIND",
+          "UNSUPPORTED_WIRE_VERSION",
+          "UNSUPPORTED_PRODUCER_VERSION",
+          "UNSUPPORTED_SCHEDULE",
+          "INVALID_STATE"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/scalar-sketch/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/snapshot-set",
+      "layer": "structure",
+      "oneLiner": "Keeps every snapshot readable for the lifetime of the set, at O(1) mutation and snapshot cost",
+      "entrypoint": "@knotkit/snapshot-set",
+      "solves": [
+        "read a set as it was at an earlier point, while it keeps changing",
+        "answer whether a value was present at a given moment, for an audit trail or a change log",
+        "serve MVCC reads: older readers keep their view while a writer mutates",
+        "keep an undo stack over membership, or time-travel debug a collection, without cloning it per step",
+        "report when each value joined and left a live set, as of any snapshot taken earlier"
+      ],
+      "notFor": [
+        {
+          "need": "a plain set with no history",
+          "use": "Set"
+        },
+        {
+          "need": "keep every version of a keyed value, not just membership",
+          "use": "a persistent data-structure library such as immutable.js, or structuredClone per version"
+        },
+        {
+          "need": "record which elements belong to the same group, and merge groups",
+          "use": "@knotkit/disjoint-set"
+        },
+        {
+          "need": "reclaim the memory a snapshot holds once nobody reads it",
+          "use": "drop the id and rebuild the set from your own change log, because a snapshot lives for the set's lifetime"
+        },
+        {
+          "need": "serialize identically-behaving sets to identical bytes",
+          "use": "your own canonical projection, because a snapshot-set artifact records the mutation path it took"
+        }
+      ],
+      "factories": [
+        {
+          "name": "snapshotSet",
+          "returns": "SnapshotSet<T>",
+          "kind": "version-chain",
+          "summary": "Mutable set whose snapshots are O(1) ids over a per-value toggle-version history, so a minted id never changes its answer.",
+          "complexity": {
+            "size": "O(1)",
+            "has": "O(1) average",
+            "add": "O(1) amortized",
+            "delete": "O(1) average",
+            "values": "O(1) per step, O(n) total",
+            "createSnapshot": "O(1)",
+            "hasAt": "O(log h)",
+            "valuesAt": "O(r log h)"
+          },
+          "mutates": true,
+          "throws": []
+        }
+      ],
+      "kinds": [
+        {
+          "value": "version-chain",
+          "factory": "snapshotSet",
+          "chooseWhen": "the caller mints snapshots and later mutations must not change any answer derived from an id already minted, and mutation plus snapshot cost must stay O(1) rather than cloning the set per snapshot",
+          "cost": "one immutable version entry per effective toggle and one Set insert per minted id; `hasAt` binary-searches that value's toggles, and `valuesAt` pays O(r log h) over every value registered by the snapshot, not just the ones it returns"
+        }
+      ],
+      "injects": [
+        {
+          "what": "value encoding for a binary artifact, which no artifact carries back",
+          "as": "ElementCodec<T>",
+          "from": "@knotkit/wire"
+        },
+        {
+          "what": "value validation for a JSON artifact, whose projection carries no value types",
+          "as": "(value: unknown) => value is T",
+          "from": "the caller"
+        }
+      ],
+      "serialization": {
+        "formats": ["binary", "json"],
+        "functions": [
+          "serializeSnapshotSet",
+          "deserializeSnapshotSet",
+          "serializeSnapshotSetJson",
+          "deserializeSnapshotSetJson"
+        ],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["SnapshotSetInvalidInputError", "SnapshotSetParseError"],
+        "codes": [
+          "FOREIGN_SNAPSHOT_SET",
+          "SNAPSHOT_ID_NOT_MINTED",
+          "MISSING_ELEMENT_CODEC",
+          "INVALID_CODEC_RESULT",
+          "NON_INJECTIVE_CODEC",
+          "SERIALIZATION_LIMIT_EXCEEDED",
+          "INVALID_SHAPE",
+          "UNSUPPORTED_SCHEMA_VERSION",
+          "UNKNOWN_KIND",
+          "MISSING_VALUES",
+          "MISSING_HISTORY",
+          "VALUES_HISTORY_LENGTH_MISMATCH",
+          "INVALID_SNAPSHOTS",
+          "INVALID_VERSION",
+          "INVALID_HISTORY_ENTRY",
+          "EMPTY_HISTORY_ENTRY",
+          "HISTORY_NOT_STRICTLY_INCREASING",
+          "HISTORY_EXCEEDS_VERSION",
+          "HISTORY_ORDER_VIOLATION",
+          "SNAPSHOT_EXCEEDS_VERSION",
+          "DUPLICATE_VALUE",
+          "INVALID_VALUE",
+          "INVALID_MAGIC",
+          "UNSUPPORTED_ENVELOPE_VERSION",
+          "UNSUPPORTED_PAYLOAD_VERSION",
+          "INVALID_SECTION_GEOMETRY",
+          "NONZERO_PADDING",
+          "MISALIGNED_SECTION",
+          "TRUNCATED_PAYLOAD",
+          "DECODE_BUDGET_EXCEEDED",
+          "UNSTABLE_BUFFER",
+          "WRONG_FORMAT",
+          "INTEGRITY_MISMATCH",
+          "INVALID_PACKAGE_HEADER"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/snapshot-set/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/trie",
+      "layer": "structure",
+      "oneLiner": "Resolves delimiter-separated token keys by longest prefix in a single walk",
+      "entrypoint": "@knotkit/trie",
+      "solves": [
+        "find the longest known key that prefixes a query, such as a tool slug or a route segment",
+        "resolve a dotted path, package name, or header name against a catalog built once",
+        "fall back from a specific entry to a broader one, including an empty default key",
+        "look up a known set of token sequences by prefix without slicing and re-joining candidates"
+      ],
+      "notFor": [
+        {
+          "need": "look up a value by an exact key only, never by a prefix",
+          "use": "Map"
+        },
+        {
+          "need": "decide the delimiter, or normalize case and Unicode before matching",
+          "use": "String.prototype.split and String.prototype.toLowerCase before building or querying keys"
+        },
+        {
+          "need": "match a string against wildcards, character classes, or a range",
+          "use": "RegExp"
+        },
+        {
+          "need": "iterate stored keys in sorted order",
+          "use": "Array.prototype.sort over Map.keys()"
+        },
+        {
+          "need": "find keys sharing a suffix, or containing a substring",
+          "use": "a scan over Map.keys() with String.prototype.includes, or a suffix automaton"
+        }
+      ],
+      "factories": [
+        {
+          "name": "segmentedTrie",
+          "returns": "SegmentedTrie<V>",
+          "kind": "uncompressed",
+          "summary": "Segment trie with one node per segment, each node holding a `Map` of children in insertion order.",
+          "complexity": {
+            "size": "O(1)",
+            "has": "O(m) expected",
+            "get": "O(m) expected",
+            "set": "O(m) expected",
+            "delete": "O(m) expected",
+            "longestPrefix": "O(m) expected",
+            "keys": "O(k) total",
+            "entries": "O(k) total"
+          },
+          "mutates": true,
+          "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+        },
+        {
+          "name": "segmentedTrieCompressed",
+          "returns": "SegmentedTrie<V>",
+          "kind": "compressed",
+          "summary": "Radix-compressed segment trie: one node per branch point or key end, with the skipped segments carried as an edge label.",
+          "complexity": {
+            "size": "O(1)",
+            "has": "O(m) expected",
+            "get": "O(m) expected",
+            "set": "O(m) expected",
+            "delete": "O(m) expected",
+            "longestPrefix": "O(m) expected",
+            "keys": "O(k) total",
+            "entries": "O(k) total"
+          },
+          "mutates": true,
+          "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "uncompressed",
+          "factory": "segmentedTrie",
+          "chooseWhen": "keys average four segments or fewer and most segments are keys themselves, so compression removes under 12% of nodes and only adds edge splits",
+          "cost": "one Map lookup per segment; 126,343 nodes against 111,987 for the compressed layout on 100,000 underscore slugs of 1-4 segments"
+        },
+        {
+          "value": "compressed",
+          "factory": "segmentedTrieCompressed",
+          "chooseWhen": "keys average more than four segments and most of them do not branch, where node count falls around 7x and deep misses resolve in 9.78-13.19 ms against 13.19-16.71 ms uncompressed at 100,000 slash paths",
+          "cost": "one Map lookup per edge plus a segment-by-segment comparison of the skipped label, and an edge split on any insert that lands inside an edge"
+        }
+      ],
+      "injects": [
+        {
+          "what": "value encoding for a binary artifact, which no artifact carries back",
+          "as": "ElementCodec<V>",
+          "from": "@knotkit/wire"
+        },
+        {
+          "what": "value validation for a JSON artifact, whose projection carries no value types",
+          "as": "(value: unknown) => value is V",
+          "from": "the caller"
+        },
+        {
+          "what": "key segmentation, including the delimiter and any case or Unicode normalization, which the trie never performs",
+          "as": "(query: string) => readonly string[]",
+          "from": "the caller"
+        }
+      ],
+      "serialization": {
+        "formats": ["binary", "json"],
+        "functions": [
+          "serializeSegmentedTrie",
+          "deserializeSegmentedTrie",
+          "serializeSegmentedTrieJson",
+          "deserializeSegmentedTrieJson"
+        ],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["TrieInvalidInputError", "TrieParseError"],
+        "codes": [
+          "INVALID_KEY",
+          "INVALID_SEGMENT",
+          "FOREIGN_STRUCTURE",
+          "MISSING_ELEMENT_CODEC",
+          "INVALID_CODEC_RESULT",
+          "NON_INJECTIVE_CODEC",
+          "SERIALIZATION_LIMIT_EXCEEDED",
+          "INVALID_SHAPE",
+          "UNSUPPORTED_SCHEMA_VERSION",
+          "UNKNOWN_KIND",
+          "MISSING_ENTRIES",
+          "INVALID_ENTRY",
+          "INVALID_VALUE",
+          "DUPLICATE_KEY",
+          "INVALID_MAGIC",
+          "UNSUPPORTED_ENVELOPE_VERSION",
+          "UNSUPPORTED_PAYLOAD_VERSION",
+          "INVALID_SECTION_GEOMETRY",
+          "NONZERO_PADDING",
+          "MISALIGNED_SECTION",
+          "TRUNCATED_PAYLOAD",
+          "DECODE_BUDGET_EXCEEDED",
+          "UNSTABLE_BUFFER",
+          "WRONG_FORMAT",
+          "INTEGRITY_MISMATCH",
+          "INVALID_PACKAGE_HEADER"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/trie/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/wire",
+      "layer": "substrate",
+      "oneLiner": "Encodes bounded binary envelopes and element codecs for Knotkit structures",
+      "entrypoint": "@knotkit/wire",
+      "solves": [
+        "encode a package-identified binary artifact with validated section geometry",
+        "encode generic values with an injected byte codec",
+        "prove an element codec injective over a run before emitting an artifact",
+        "share bounded little-endian wire primitives across data-structure packages"
+      ],
+      "notFor": [
+        {
+          "need": "persist a Knotkit data structure directly",
+          "use": "the structure package's serialize function"
+        },
+        {
+          "need": "produce a human-readable persistence artifact",
+          "use": "the structure package's Json serializer"
+        },
+        {
+          "need": "compress a binary artifact",
+          "use": "CompressionStream"
+        }
+      ],
+      "factories": [
+        {
+          "name": "serializeEnvelope",
+          "returns": "Uint8Array",
+          "summary": "Frame package bytes into an aligned, sectioned envelope with an optional CRC-32 integrity section.",
+          "complexity": {
+            "serializeEnvelope": "O(bytes)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_ARGUMENT"]
+        },
+        {
+          "name": "deserializeEnvelope",
+          "returns": "WireEnvelope",
+          "summary": "Validate envelope geometry and hand the owning package its sections.",
+          "complexity": {
+            "deserializeEnvelope": "O(bytes)"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "crc32",
+          "returns": "number",
+          "summary": "Checksum the bytes an integrity section covers.",
+          "complexity": {
+            "crc32": "O(bytes)"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "chooseIntegerWidth",
+          "returns": "IntegerWidth",
+          "summary": "Pick the smallest declared little-endian width that holds a maximum, so an artifact spends no bytes on headroom.",
+          "complexity": {
+            "chooseIntegerWidth": "O(1)"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "integerWidthMaximum",
+          "returns": "number",
+          "summary": "The largest value a declared integer width can hold.",
+          "complexity": {
+            "integerWidthMaximum": "O(1)"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "requireSection",
+          "returns": "WireSection",
+          "summary": "Return the only section carrying a tag, or fail with the package's geometry error.",
+          "complexity": {
+            "requireSection": "O(sections)"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "rejectSection",
+          "returns": "void",
+          "summary": "Fail when an artifact carries a section tag the package's layout forbids.",
+          "complexity": {
+            "rejectSection": "O(sections)"
+          },
+          "mutates": false,
+          "throws": []
+        }
+      ],
+      "kinds": [],
+      "injects": [
+        {
+          "what": "generic value encoding",
+          "as": "ElementCodec<T>",
+          "from": "@knotkit/wire"
+        }
+      ],
+      "serialization": {
+        "formats": ["binary"],
+        "functions": ["serializeEnvelope", "deserializeEnvelope"],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["WireInvalidInputError"],
+        "codes": ["INVALID_ARGUMENT", "INVALID_STRING", "INVALID_CODEC_RESULT", "NON_INJECTIVE_CODEC"]
+      },
+      "evidence": {
+        "bench": "packages/wire/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    }
+  ]
+}

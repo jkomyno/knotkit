@@ -1,0 +1,84 @@
+{
+  "package": "@knotkit/prng",
+  "layer": "substrate",
+  "oneLiner": "Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests",
+  "entrypoint": "@knotkit/prng",
+  "solves": [
+    "replay the same random sequence from a seed in tests, simulations, or procedural generation",
+    "roll an unbiased integer in 1..n without modulo bias",
+    "draw unsigned 64-bit values larger than 2^53 without losing precision or capping the bound",
+    "give parallel workers non-overlapping subsequences of one sequence",
+    "produce the same random values in a browser, in Node.js, and in Bun"
+  ],
+  "notFor": [
+    {
+      "need": "generate tokens, passwords, keys, or nonces an attacker cannot predict",
+      "use": "crypto.getRandomValues from Web Crypto"
+    },
+    {
+      "need": "one throwaway random number with no reproducibility requirement",
+      "use": "the platform Math.random function"
+    },
+    {
+      "need": "shuffle an array or pick a weighted choice",
+      "use": "a Fisher-Yates shuffle or weighted pick built on uniformInt"
+    },
+    {
+      "need": "derive a fingerprint or a shard key from bytes or text",
+      "use": "@knotkit/hash"
+    }
+  ],
+  "factories": [
+    {
+      "name": "splitmix32",
+      "returns": "RandomSource",
+      "summary": "Seeded 32-bit generator; the seed is coerced to a signed 32-bit integer and each call yields a value in `[0, 1)`.",
+      "complexity": {
+        "draw": "O(1)"
+      },
+      "mutates": true,
+      "throws": []
+    },
+    {
+      "name": "xoroshiro128StarStar",
+      "returns": "Xoroshiro128StarStar",
+      "summary": "Seeded 128-bit-state generator over unsigned 64-bit `bigint` draws, matching xoroshiro128** 1.0; input words are reduced modulo 2^64 and must not both reduce to zero.",
+      "complexity": {
+        "kind": "O(1)",
+        "next": "O(1)",
+        "jump": "128 state transitions",
+        "longJump": "128 state transitions"
+      },
+      "mutates": true,
+      "throws": ["INVALID_STATE"]
+    },
+    {
+      "name": "uniformInt",
+      "returns": "number",
+      "summary": "Unbiased integer in `0..upperExclusive - 1` from an injected `RandomSource`; holds no state but advances the source once per consumed draw, rejected draws included.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]
+    },
+    {
+      "name": "uniformInt64",
+      "returns": "bigint",
+      "summary": "Unbiased `bigint` in `0..upperExclusive - 1` from an injected `RandomSource64`, with no floating-point step, so bounds above 2^32 stay exact.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]
+    }
+  ],
+  "kinds": [],
+  "injects": [],
+  "serialization": null,
+  "errors": {
+    "classes": ["PrngInvalidInputError"],
+    "codes": ["INVALID_BOUND", "INVALID_SOURCE_VALUE", "INVALID_STATE"]
+  },
+  "evidence": {
+    "bench": "packages/prng/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}
