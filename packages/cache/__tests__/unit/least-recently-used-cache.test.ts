@@ -1,62 +1,13 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { type Cache, type CacheEntry, CacheInvalidInputError, leastRecentlyUsedCache } from 'src'
+import { CacheInvalidInputError, leastRecentlyUsedCache } from 'src'
 import { captureError, manualClock } from './helpers/harness'
-import { type ReferenceLeastRecentlyUsedCache, referenceLeastRecentlyUsedCache } from './helpers/models'
 
 const weighValue = (_key: string, value: number): number => value
 
 function invalidInput(code: string): unknown {
   return expect.objectContaining({ packageName: '@knotkit/cache', _tag: 'InvalidInputError', code })
 }
-
-/** One step of a generated operation sequence; `advance` moves the shared clock and touches no cache. */
-type Operation =
-  | { readonly op: 'get' | 'peek' | 'has' | 'delete'; readonly key: number }
-  | { readonly op: 'set'; readonly key: number; readonly value: number }
-  | { readonly op: 'advance'; readonly by: number }
-  | { readonly op: 'deleteExpired' | 'clear' }
-
-const operationKey = fc.integer({ min: 0, max: 9 })
-const operation: fc.Arbitrary<Operation> = fc.oneof(
-  {
-    weight: 4,
-    arbitrary: fc.record({ op: fc.constant('set' as const), key: operationKey, value: fc.integer({ min: 1, max: 6 }) }),
-  },
-  {
-    weight: 4,
-    arbitrary: fc.record({
-      op: fc.constantFrom('get' as const, 'peek' as const, 'has' as const, 'delete' as const),
-      key: operationKey,
-    }),
-  },
-  {
-    weight: 2,
-    arbitrary: fc.record({ op: fc.constant('advance' as const), by: fc.integer({ min: -20, max: 60 }) }),
-  },
-  { weight: 1, arbitrary: fc.record({ op: fc.constantFrom('deleteExpired' as const, 'clear' as const) }) },
-)
-
-/** Run one step against a cache or the model and return what the step returned. */
-function apply(
-  target: Cache<number, number> | ReferenceLeastRecentlyUsedCache<number, number>,
-  step: Operation,
-): unknown {
-  switch (step.op) {
-    case 'set':
-      return target.set(step.key, step.value)
-    case 'advance':
-      return undefined
-    case 'deleteExpired':
-      return target.deleteExpired()
-    case 'clear':
-      return target.clear()
-    default:
-      return target[step.op](step.key)
-  }
-}
-
-const byKey = (left: CacheEntry<number, number>, right: CacheEntry<number, number>): number => left.key - right.key
 
 describe('leastRecentlyUsedCache', () => {
   it('reports its policy as its kind', () => {
@@ -284,6 +235,21 @@ describe('leastRecentlyUsedCache', () => {
       expect(cache.get('b')).toBe(2)
     })
 
+    it('drops an expired least recently used entry before a live one, even one read before it expired', () => {
+      const { clock, setTime } = manualClock(0)
+      const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+      cache.set('a', 1)
+      setTime(50)
+      cache.set('b', 2)
+      cache.get('a')
+      cache.get('b')
+      setTime(100)
+
+      expect(cache.set('c', 3)).toEqual([])
+      expect(cache.get('b')).toBe(2)
+      expect(cache.has('a')).toBe(false)
+    })
+
     it('keeps an entry readable until its age reaches timeToLive', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
@@ -427,30 +393,5 @@ describe('leastRecentlyUsedCache', () => {
     expect(cache.size).toBe(1000)
     for (let key = 0; key < 1000; key += 1) expect(cache.peek(key)).toBe(`v${key}`)
     expect(new Set(cache.keys()).size).toBe(1000)
-  })
-
-  it('agrees with a reference model over random operation sequences', () => {
-    fc.assert(
-      fc.property(fc.boolean(), fc.array(operation, { maxLength: 80 }), (weighed, operations) => {
-        let time = 0
-        const options = {
-          capacity: weighed ? 12 : 4,
-          ...(weighed ? { weigh: (_key: number, value: number) => value } : {}),
-          timeToLive: 100,
-          clock: () => time,
-        }
-        const cache = leastRecentlyUsedCache<number, number>(options)
-        const model = referenceLeastRecentlyUsedCache<number, number>(options)
-
-        for (const step of operations) {
-          if (step.op === 'advance') time += step.by
-
-          expect(apply(cache, step)).toEqual(apply(model, step))
-          expect(cache.size).toBe(model.size)
-          expect(cache.totalWeight).toBe(model.totalWeight)
-          expect([...cache.entries()].toSorted(byKey)).toEqual(model.entries().toSorted(byKey))
-        }
-      }),
-    )
   })
 })

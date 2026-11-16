@@ -18,8 +18,9 @@ import type { CacheEntry, CacheOptions } from 'src'
  * oldest first.
  *
  * Expiry follows the cache's observable rules: a read that meets an expired
- * entry drops it; an expired eviction victim is dropped without being reported
- * and leaves no ghost. It assumes valid input and does not validate.
+ * entry drops it; an eviction that reaches an expired entry takes it, neither
+ * promoting it from `small` nor rotating it in `main`; an expired victim is
+ * dropped without being reported and leaves no ghost. It assumes valid input and does not validate.
  */
 export interface ReferenceS3FifoCache<K, V> {
   readonly size: number
@@ -101,7 +102,7 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
   }
 
   /** Promote from `small` until an entry leaves it; undefined when `small` runs out. */
-  const evictSmall = (protect: K): K | undefined => {
+  const evictSmall = (protect: K, at: number): K | undefined => {
     for (;;) {
       const key = small.find((candidate) => !sameValueZero(candidate, protect))
 
@@ -110,7 +111,7 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       removeKey(small, key)
       const entry = byKey.get(key)!
 
-      if (entry.hits <= 1) return key
+      if (entry.hits <= 1 || isExpired(entry, at)) return key
 
       entry.hits = 0
       entry.queue = 'main'
@@ -118,12 +119,12 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     }
   }
 
-  const evictMain = (protect: K): K => {
+  const evictMain = (protect: K, at: number): K => {
     for (;;) {
       const key = main.shift()!
       const entry = byKey.get(key)!
 
-      if (!sameValueZero(key, protect) && entry.hits === 0) {
+      if (!sameValueZero(key, protect) && (entry.hits === 0 || isExpired(entry, at))) {
         trimGhosts()
         return key
       }
@@ -133,16 +134,16 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     }
   }
 
-  const evict = (protect: K): K => {
+  const evict = (protect: K, at: number): K => {
     const mainHasOther = main.some((key) => !sameValueZero(key, protect))
 
     if (weightOf(small) >= capacity * 0.1 || !mainHasOther) {
-      const victim = evictSmall(protect)
+      const victim = evictSmall(protect, at)
 
       if (victim !== undefined) return victim
     }
 
-    return evictMain(protect)
+    return evictMain(protect, at)
   }
 
   return {
@@ -170,7 +171,7 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       let total = weightOf(small) + weightOf(main)
 
       while (byKey.size > (previous === undefined ? 0 : 1) && total - (previous?.weight ?? 0) + weight > capacity) {
-        const victimKey = evict(key)
+        const victimKey = evict(key, at)
         const victim = byKey.get(victimKey)!
         byKey.delete(victimKey)
         total -= victim.weight

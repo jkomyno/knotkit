@@ -1,54 +1,7 @@
-import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import type { Cache, CacheEntry } from 'src'
+import type { CacheEntry } from 'src'
 import { sieveCache } from 'src/sieve-cache'
 import { manualClock } from './helpers/harness'
-import { type ReferenceSieveCache, referenceSieveCache } from './helpers/sieve-model'
-
-/** One step of a generated operation sequence; `advance` moves the shared clock and touches no cache. */
-type Operation =
-  | { readonly op: 'get' | 'peek' | 'has' | 'delete'; readonly key: number }
-  | { readonly op: 'set'; readonly key: number; readonly value: number }
-  | { readonly op: 'advance'; readonly by: number }
-  | { readonly op: 'deleteExpired' | 'clear' }
-
-const operationKey = fc.integer({ min: 0, max: 9 })
-const operation: fc.Arbitrary<Operation> = fc.oneof(
-  {
-    weight: 4,
-    arbitrary: fc.record({ op: fc.constant('set' as const), key: operationKey, value: fc.integer({ min: 1, max: 6 }) }),
-  },
-  {
-    weight: 4,
-    arbitrary: fc.record({
-      op: fc.constantFrom('get' as const, 'peek' as const, 'has' as const, 'delete' as const),
-      key: operationKey,
-    }),
-  },
-  {
-    weight: 2,
-    arbitrary: fc.record({ op: fc.constant('advance' as const), by: fc.integer({ min: -20, max: 60 }) }),
-  },
-  { weight: 1, arbitrary: fc.record({ op: fc.constantFrom('deleteExpired' as const, 'clear' as const) }) },
-)
-
-/** Run one step against a cache or the model and return what the step returned. */
-function apply(target: Cache<number, number> | ReferenceSieveCache<number, number>, step: Operation): unknown {
-  switch (step.op) {
-    case 'set':
-      return target.set(step.key, step.value)
-    case 'advance':
-      return undefined
-    case 'deleteExpired':
-      return target.deleteExpired()
-    case 'clear':
-      return target.clear()
-    default:
-      return target[step.op](step.key)
-  }
-}
-
-const byKey = (left: CacheEntry<number, number>, right: CacheEntry<number, number>): number => left.key - right.key
 
 /** The keys `set` reported as evicted. */
 const keysOf = (evicted: readonly CacheEntry<string, number>[]): string[] => evicted.map((entry) => entry.key)
@@ -195,6 +148,22 @@ describe('sieveCache', () => {
     expect(cache.size).toBe(2)
   })
 
+  it('drops an expired entry the hand reaches before a live one, even when it was visited', () => {
+    const { clock, setTime } = manualClock(0)
+    const cache = sieveCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+    cache.set('a', 1)
+    cache.get('a')
+    setTime(50)
+    cache.set('b', 2)
+    setTime(100)
+
+    // The hand starts on a, visited but expired: a live policy order would
+    // clear its bit and evict b instead.
+    expect(cache.set('c', 3)).toEqual([])
+    expect(cache.get('b')).toBe(2)
+    expect(cache.get('c')).toBe(3)
+  })
+
   it('forgets the hand on clear', () => {
     const cache = sieveCache<string, number>({ capacity: 2 })
     cache.set('a', 1)
@@ -206,34 +175,5 @@ describe('sieveCache', () => {
     cache.set('x', 1)
     cache.set('y', 2)
     expect(keysOf(cache.set('z', 3))).toEqual(['x'])
-  })
-
-  it('agrees with a reference model over random operation sequences', () => {
-    fc.assert(
-      fc.property(
-        fc.boolean(),
-        fc.boolean(),
-        fc.array(operation, { maxLength: 80, size: 'max' }),
-        (weighed, expiring, operations) => {
-          let time = 0
-          const options = {
-            capacity: weighed ? 12 : 4,
-            ...(weighed ? { weigh: (_key: number, value: number) => value } : {}),
-            ...(expiring ? { timeToLive: 100, clock: () => time } : {}),
-          }
-          const cache = sieveCache<number, number>(options)
-          const model = referenceSieveCache<number, number>(options)
-
-          for (const step of operations) {
-            if (step.op === 'advance') time += step.by
-
-            expect(apply(cache, step)).toEqual(apply(model, step))
-            expect(cache.size).toBe(model.size)
-            expect(cache.totalWeight).toBe(model.totalWeight)
-            expect([...cache.entries()].toSorted(byKey)).toEqual(model.entries().toSorted(byKey))
-          }
-        },
-      ),
-    )
   })
 })

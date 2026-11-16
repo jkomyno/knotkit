@@ -47,12 +47,8 @@ const INITIAL_SLOTS = 16
 export interface SlotList {
   /** Number of slots in the list. O(1). */
   readonly size: number
-  /** The slot at the head, or 0 when the list is empty. O(1). */
-  readonly head: number
   /** The slot at the tail, or 0 when the list is empty. O(1). */
   readonly tail: number
-  /** The slot one step toward the tail, or 0 past the tail. O(1). */
-  readonly next: (slot: number) => number
   /** The slot one step toward the head, or 0 past the head. O(1). */
   readonly previous: (slot: number) => number
   /** Link a slot that is in no list at the head. O(1). */
@@ -262,13 +258,9 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
         get size() {
           return size
         },
-        get head() {
-          return head
-        },
         get tail() {
           return tail
         },
-        next: (slot) => next[slot],
         previous: (slot) => prev[slot],
         pushHead: (slot) => {
           prev[slot] = 0

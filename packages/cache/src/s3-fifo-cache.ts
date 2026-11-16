@@ -23,6 +23,9 @@
  *   ghost memory follows resident entries however small they are.
  * - The entry being set is never chosen: `small` passes over it in place,
  *   and `main` moves it to its head without spending a banked use.
+ * - An expired entry leaves as soon as an eviction reaches it, whatever uses
+ *   it banked: it is neither promoted from `small` nor reinserted in `main`,
+ *   and it leaves no ghost.
  */
 import type { Cache, CacheOptions } from './cache'
 import { type CachePolicy, createCache } from './internal/kernel'
@@ -94,13 +97,13 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
 
   /**
    * Promote the oldest entries of `small` that earned it until one does not,
-   * and return that one; 0 when `small` runs out first.
+   * or has expired, and return that one; 0 when `small` runs out first.
    */
-  function evictSmall(protect: number): number {
+  function evictSmall(protect: number, now: number): number {
     for (let slot = smallCandidate(protect); slot !== 0; slot = smallCandidate(protect)) {
       removeSmall(slot)
 
-      if (store.hitsAt(slot) <= PROMOTION_HITS) return slot
+      if (store.hitsAt(slot) <= PROMOTION_HITS || isExpired(slot, now)) return slot
 
       store.setHits(slot, 0)
       pushMain(slot)
@@ -109,13 +112,13 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
     return 0
   }
 
-  /** Give each oldest entry of `main` its banked passes and return the first without one. */
-  function evictMain(protect: number): number {
+  /** Give each oldest entry of `main` its banked passes and return the first without one, or the first expired. */
+  function evictMain(protect: number, now: number): number {
     for (;;) {
       const slot = main.tail
       const hits = store.hitsAt(slot)
 
-      if (slot !== protect && hits === 0) {
+      if (slot !== protect && (hits === 0 || isExpired(slot, now))) {
         removeMain(slot)
         return slot
       }
@@ -125,6 +128,8 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       if (slot !== protect) store.setHits(slot, hits - 1)
     }
   }
+
+  const isExpired = (slot: number, now: number): boolean => now >= store.expiresAtOf(slot)
 
   function recordUse(slot: number): void {
     store.setHits(slot, Math.min(store.hitsAt(slot) + 1, MAX_HITS))
@@ -150,18 +155,18 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       if (store.stateAt(slot) === SLOT_SMALL) addSmallWeight(delta)
       else addMainWeight(delta)
     },
-    evict: (protect: number) => {
+    evict: (protect: number, now: number) => {
       const protectInMain = protect !== 0 && store.stateAt(protect) === SLOT_MAIN ? 1 : 0
 
       // The kernel calls this only while a live slot other than `protect`
       // exists, so one of the two queues always yields a victim.
       if (smallWeight >= smallTarget || main.size === protectInMain) {
-        const victim = evictSmall(protect)
+        const victim = evictSmall(protect, now)
 
         if (victim !== 0) return victim
       }
 
-      return evictMain(protect)
+      return evictMain(protect, now)
     },
     bury: (slot: number) => {
       // Only an entry leaving `small` leaves a ghost, and only while `main`

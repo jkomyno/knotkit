@@ -23,13 +23,18 @@ import { createSlotStore, SLOT_GHOST, SLOT_LIVE, type SlotStore } from './slot-s
  *   already live. The slot already carries the new value and weight;
  *   `previousWeight` lets a policy that sums weights per queue correct its sum.
  *   A replacement counts as a use.
- * - `evict(protect)` chooses the next slot to remove to make room, unlinks it
- *   from the policy's queues, and returns it. It must never return
+ * - `evict(protect, now)` chooses the next slot to remove to make room,
+ *   unlinks it from the policy's queues, and returns it. It must never return
  *   `protect` (the live slot of the key being set, or 0) and must return a
  *   live slot whenever one other than `protect` exists; the kernel only calls
  *   it then. It may reorder, promote, or demote other slots on the way, and it
  *   may free ghost slots it keeps (through `SlotStore.free`, after unlinking
- *   them). The kernel decides afterwards whether the victim had expired.
+ *   them). `now` is the clock reading of the `set` (0 without expiry): a
+ *   candidate that has expired by then (`now >= SlotStore.expiresAtOf(slot)`)
+ *   must be returned as soon as the policy reaches it, without promoting,
+ *   reinserting, or clearing anything for it, so an expired entry never
+ *   outlasts a live one on the strength of uses it banked while alive. The
+ *   kernel drops an expired victim without reporting it.
  * - `bury(slot)`, optional, runs after an unexpired victim has been reported
  *   and its weight released. Returning `true` means the policy kept the slot
  *   as a ghost: it called `SlotStore.bury` and linked the slot into its own
@@ -44,7 +49,7 @@ export interface CachePolicy {
   readonly attach: (slot: number, wasGhost: boolean) => void
   readonly hit: (slot: number) => void
   readonly replace: (slot: number, previousWeight: number) => void
-  readonly evict: (protect: number) => number
+  readonly evict: (protect: number, now: number) => number
   readonly bury?: (slot: number) => boolean
   readonly detach: (slot: number) => void
   readonly clear: () => void
@@ -165,7 +170,7 @@ export function createCache<K, V>(
       // written. The size guard ends the loop when only the protected entry is
       // left, whatever rounding the weight sum has picked up.
       while (size > othersLive && totalWeight - previousWeight + weight > capacity) {
-        const victim = policy.evict(protect)
+        const victim = policy.evict(protect, at)
         const expired = isExpired(victim, at)
         releaseWeight(victim)
 

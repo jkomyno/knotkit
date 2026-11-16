@@ -19,11 +19,12 @@ function sievePolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
     attach: (slot: number) => order.pushHead(slot),
     hit: visit,
     replace: visit,
-    evict: (protect: number) => {
+    evict: (protect: number, now: number) => {
       let victim = hand === 0 ? order.tail : hand
 
       // The entry being set is passed over as if visited: its write is a use.
-      while (victim === protect || store.hitsAt(victim) === VISITED) {
+      // An expired entry is taken where the hand finds it, visited or not.
+      while (victim === protect || (store.hitsAt(victim) === VISITED && now < store.expiresAtOf(victim))) {
         if (victim !== protect) store.setHits(victim, 0)
         victim = step(victim)
       }
@@ -53,8 +54,11 @@ function sievePolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
  * pass, and new entries never move older ones.
  *
  * Choose it as the default for skewed traffic, where a minority of keys takes
- * most reads, without long one-pass scans: a scan of keys never read again
- * outlasts one hand pass and then pushes out every entry not read during it.
+ * most reads. During a one-pass scan of keys never read again, the hand
+ * clears each read entry once and then chases the scanned keys toward the
+ * head, evicting them rather than the read entries behind it; but when read
+ * entries fill all but one slot, the hand walks off the head, wraps to the
+ * tail, and the scan pushes out every entry not read during it.
  * `get` and a `set` of a key already held count as uses; `peek` and `has`
  * do not.
  *

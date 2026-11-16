@@ -12,7 +12,8 @@ import type { CacheEntry, CacheOptions } from 'src'
  * reaches and leaves the hand on the key just before it.
  *
  * Beyond the paper, it mirrors the cache's observable contract: weights,
- * expiry (an expired entry is dropped when a read meets it, and an expired
+ * expiry (an expired entry is dropped when a read meets it, the hand takes an
+ * expired entry as soon as it reaches it, visited or not, and an expired
  * victim is dropped without being reported), the key being set is never
  * chosen as a victim, a replacement counts as a use, and removing the key
  * under the hand moves the hand to the key before it. It assumes valid input
@@ -73,11 +74,14 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
     return entry
   }
 
-  /** The paper's eviction loop, skipping the key being set as if it were visited. */
-  const evict = (protect: ModelEntry<K, V> | undefined): ModelEntry<K, V> => {
+  /**
+   * The paper's eviction loop, skipping the key being set as if it were
+   * visited, and taking an expired entry where the hand finds it.
+   */
+  const evict = (protect: ModelEntry<K, V> | undefined, at: number): ModelEntry<K, V> => {
     let candidate = hand ?? queue.at(-1)!
 
-    while (candidate === protect || candidate.visited) {
+    while (candidate === protect || (candidate.visited && !isExpired(candidate, at))) {
       candidate.visited = candidate === protect && candidate.visited
       candidate = before(candidate) ?? queue.at(-1)!
     }
@@ -112,7 +116,7 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
       const evicted: CacheEntry<K, V>[] = []
 
       while (totalWeight() - previousWeight + weight > capacity) {
-        const victim = evict(previous)
+        const victim = evict(previous, at)
 
         if (!isExpired(victim, at)) evicted.push({ key: victim.key, value: victim.value })
       }
