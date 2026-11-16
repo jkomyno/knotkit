@@ -7,9 +7,8 @@ const weighOne = (): number => 1
 const clockAtZero = (): number => 0
 
 describe('CACHE_KINDS', () => {
-  it('enumerates the three eviction policies, frozen', () => {
+  it('enumerates the three eviction policies', () => {
     expect(CACHE_KINDS).toEqual(['least-recently-used', 'sieve', 's3-fifo'])
-    expect(Object.isFrozen(CACHE_KINDS)).toBe(true)
   })
 })
 

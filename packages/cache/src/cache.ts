@@ -164,11 +164,7 @@ export interface Cache<in out K, in out V> {
  * restating them, and so {@link CacheKind} is derived from the list rather
  * than duplicating it.
  */
-export const CACHE_KINDS: readonly ['least-recently-used', 'sieve', 's3-fifo'] = Object.freeze([
-  'least-recently-used',
-  'sieve',
-  's3-fifo',
-] as const)
+export const CACHE_KINDS = ['least-recently-used', 'sieve', 's3-fifo'] as const
 
 /** Eviction policies provided by this package. */
 export type CacheKind = (typeof CACHE_KINDS)[number]
