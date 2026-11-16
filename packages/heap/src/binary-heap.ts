@@ -26,6 +26,7 @@
  */
 
 import { HeapInvalidInputError } from './errors'
+import { type InternalState, attachState, readInternalState } from './internal/state'
 import type { Order } from './order'
 import type { Heap, KHeap, KHeapKind } from './k-heap'
 import {
@@ -119,73 +120,6 @@ export function isBinaryHeapKind(value: unknown): value is BinaryHeapKind {
 export type BinaryHeapFactory = <A>(order: Order<A>, items?: Iterable<A>) => BinaryHeap<A>
 
 /**
- * The state a {@link BinaryHeap} closure holds, gathered into one shape so
- * `serializeHeap`/`deserializeHeap` (`./serialization.ts`) can read and
- * rebuild it without the public `BinaryHeap<A>` interface exposing any of it.
- * The node array *is* the whole state for a plain heap.
- */
-export interface InternalState<A> {
-  /** The node array in internal heap order. Mutated in place by the heap's methods. */
-  readonly nodes: A[]
-}
-
-/**
- * Key under which {@link assembleBinaryHeap} attaches a {@link BinaryHeap}'s
- * {@link InternalState} directly to the returned object, read back by
- * {@link getInternalState}.
- *
- * This is the mechanism chosen so serialization can reach state that has no
- * place in the public interface, without widening that interface or
- * resorting to `instanceof`-style dispatch. Only `./serialization.ts` is
- * expected to call the two functions below; nothing here is re-exported
- * from `src/index.ts`.
- *
- * `Symbol.for` (the global symbol registry), not a plain module-scoped
- * `Symbol()` or a module-scoped `WeakMap`, because either of those is keyed
- * to *this specific loaded copy* of the module: two copies of
- * `@knotkit/heap` loaded into the same realm (a hoisting mismatch, a
- * bundler duplicating the package) would each mint a distinct plain symbol
- * or `WeakMap`, so a heap built by one copy would fail `getInternalState`
- * under the other. `Symbol.for` resolves to the same symbol value across
- * every module copy in the same realm, matching this repo's own convention
- * of dispatching on a serializable discriminant rather than on identity
- * that "does not survive serialization, realms, or duplicate bundle
- * copies."
- *
- * Reading or writing state through this key is unsupported and unversioned:
- * only `deserializeHeap()` validates untrusted input, so mutating state
- * reached this way can silently break an invariant the heap's methods
- * assume.
- */
-const INTERNAL_STATE_KEY = Symbol.for('@knotkit/heap/internal-state@1')
-
-interface WithInternalState<A> {
-  [INTERNAL_STATE_KEY]?: InternalState<A>
-}
-
-/**
- * Read whatever {@link InternalState} a structure carries under the
- * package-wide bridge key. Shared by the per-layout `getInternalState`
- * wrappers (`./binary-heap.ts`, `./k-heap.ts`); only `./serialization.ts`
- * and tests call those wrappers.
- *
- * @throws {HeapInvalidInputError} With code `FOREIGN_STRUCTURE` when
- * `structure` was not produced by this package's own factories.
- */
-export function readInternalState<A>(structure: object): InternalState<A> {
-  const state = (structure as WithInternalState<A>)[INTERNAL_STATE_KEY]
-
-  if (state === undefined) {
-    throw new HeapInvalidInputError(
-      'FOREIGN_STRUCTURE',
-      'No internal state registered for this structure: it was not produced by the @knotkit/heap factories',
-    )
-  }
-
-  return state
-}
-
-/**
  * Read the {@link InternalState} backing a {@link BinaryHeap}. Internal to
  * this package; only `./serialization.ts` calls it.
  *
@@ -212,8 +146,8 @@ export function directionOf(kind: BinaryHeapKind | KHeapKind): Direction {
 
 /**
  * Build the `BinaryHeap<A>` object and its methods around `nodes`, its
- * order, and its state, attaching the state under
- * {@link INTERNAL_STATE_KEY}. The nodes are assumed to already satisfy the
+ * order, and its state, attaching the state through the package bridge
+ * (`./internal/state.ts`). The nodes are assumed to already satisfy the
  * heap invariant: this function never heapifies. Shared by the public
  * factories (which Floyd-build first) and {@link restoreBinaryHeap} (which
  * validates instead).
@@ -318,16 +252,6 @@ export function assembleHeap<A>(
   attachState(heap, state)
 
   return heap
-}
-
-function attachState<A>(heap: object, state: InternalState<A>): void {
-  // Non-enumerable: excluded from `Object.keys`, `for...in`, `JSON.stringify`,
-  // and object-spread/`Object.assign` copies of `heap`, so it does not leak
-  // into the public surface those operations observe.
-  Object.defineProperty(heap, INTERNAL_STATE_KEY, {
-    value: state,
-    enumerable: false,
-  })
 }
 
 /**

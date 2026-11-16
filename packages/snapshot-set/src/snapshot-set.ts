@@ -31,6 +31,7 @@
  */
 
 import { SnapshotSetInvalidInputError } from './errors'
+import { attachState, stateOf } from './internal/state'
 import { type ValueRegistry, createValueRegistry } from './internal/value-registry'
 
 /**
@@ -237,38 +238,6 @@ export interface InternalState<T> {
 }
 
 /**
- * Key under which {@link buildSnapshotSet} attaches a {@link SnapshotSet}'s
- * {@link InternalState} directly to the returned object, read back by
- * {@link getInternalState}.
- *
- * This is the mechanism chosen so `serializeSnapshotSet`/`deserializeSnapshotSet` can reach
- * state that has no place in the public interface, without widening that
- * interface or resorting to `instanceof`-style dispatch. Only
- * `./serialization.ts` is expected to call the two functions below; nothing
- * here is re-exported from `src/index.ts`.
- *
- * `Symbol.for` (the global symbol registry), not a plain module-scoped
- * `Symbol()` or a module-scoped `WeakMap`, because either of those is keyed
- * to *this specific loaded copy* of the module: two copies of `@knotkit/snapshot-set`
- * loaded into the same realm (a hoisting mismatch, a bundler duplicating the
- * package) would each mint a distinct plain symbol or `WeakMap`, so a
- * `SnapshotSet` built by one copy would fail `getInternalState` under the
- * other. `Symbol.for` resolves to the same symbol value across every module
- * copy in the same realm, matching this repo's own convention of dispatching
- * on a serializable discriminant rather than on identity that "does not
- * survive serialization, realms, or duplicate bundle copies."
- *
- * Reading or writing state through this key is unsupported and unversioned:
- * only `deserializeSnapshotSet()` validates untrusted input, so mutating state reached
- * this way can silently break an invariant `SnapshotSet`'s methods assume.
- */
-const INTERNAL_STATE_KEY = Symbol.for('@knotkit/snapshot-set/internal-state@1')
-
-interface WithInternalState<T> {
-  [INTERNAL_STATE_KEY]?: InternalState<T>
-}
-
-/**
  * Read the {@link InternalState} backing a {@link SnapshotSet}. Internal to
  * this package; only `./serialization.ts` calls it.
  *
@@ -277,7 +246,7 @@ interface WithInternalState<T> {
  * {@link snapshotSet} or {@link restoreSnapshotSet}.
  */
 export function getInternalState<T>(set: SnapshotSet<T>): InternalState<T> {
-  const state = (set as WithInternalState<T>)[INTERNAL_STATE_KEY]
+  const state = stateOf(set)
 
   if (state === undefined) {
     throw new SnapshotSetInvalidInputError(
@@ -286,12 +255,13 @@ export function getInternalState<T>(set: SnapshotSet<T>): InternalState<T> {
     )
   }
 
-  return state
+  return state as InternalState<T>
 }
 
 /**
  * Build the `SnapshotSet<T>` object and its methods around a given
- * {@link InternalState}, attaching it under {@link INTERNAL_STATE_KEY}.
+ * {@link InternalState}, attaching it through the package bridge
+ * (`./internal/state.ts`).
  * Shared by {@link snapshotSet} (fresh state, then replay an initial
  * iterable) and {@link restoreSnapshotSet} (state rebuilt directly from a
  * validated serialized payload, no replay).
@@ -414,13 +384,9 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
     valuesAt,
   }
 
-  // Non-enumerable: excluded from `Object.keys`, `for...in`, `JSON.stringify`,
-  // and object-spread/`Object.assign` copies of `set`, so it does not leak
-  // into the public surface those operations observe.
-  Object.defineProperty(set, INTERNAL_STATE_KEY, {
-    value: state,
-    enumerable: false,
-  })
+  // Non-enumerable, so it does not leak into the public surface that
+  // `Object.keys`, `JSON.stringify`, and spread copies observe.
+  attachState(set, state)
 
   return set
 }

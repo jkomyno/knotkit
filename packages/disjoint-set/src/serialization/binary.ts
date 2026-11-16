@@ -1,8 +1,7 @@
 import {
   type ElementCodec,
   type IntegerWidth,
-  type WireInvalidInputErrorCode,
-  WireInvalidInputError,
+  type WireSerializationCodeMap,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
@@ -10,6 +9,7 @@ import {
   encodeInjectiveElements,
   serializeEnvelope,
   isElementCodec,
+  mapWireSerializationError,
   readIntegerRun,
   rejectSection,
   requireSection,
@@ -18,8 +18,7 @@ import {
   writeSemver,
 } from '@knotkit/wire'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
-import type { DisjointSetInvalidInputErrorCode } from '../errors'
-import { DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
+import { type DisjointSetInvalidInputErrorCode, DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
 import type { IndexedDisjointSet } from '../indexed-disjoint-set'
 import { indexedDisjointSet } from '../indexed-disjoint-set'
 import { GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
@@ -303,28 +302,27 @@ function validateUniqueElements<T>(elements: readonly T[]): void {
   }
 }
 
-function mapSerializationError(write: () => Uint8Array): Uint8Array {
-  try {
-    return write()
-  } catch (error) {
-    if (error instanceof WireInvalidInputError) {
-      throw new DisjointSetInvalidInputError(serializationErrorCode(error.code), error.message)
-    }
-    throw error
-  }
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. Declaring the translation as a
+ * record rather than a switch is what makes it exhaustive under the type
+ * checker: removing a code from `DISJOINT_SET_INVALID_INPUT_ERROR_CODES` fails
+ * here.
+ */
+const serializationCodes: WireSerializationCodeMap<DisjointSetInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
 }
 
-function serializationErrorCode(code: WireInvalidInputErrorCode): DisjointSetInvalidInputErrorCode {
-  switch (code) {
-    case 'INVALID_CODEC_RESULT':
-      return 'INVALID_CODEC_RESULT'
-    case 'NON_INJECTIVE_CODEC':
-      return 'NON_INJECTIVE_CODEC'
-    case 'INVALID_STRING':
-      return 'SERIALIZATION_LIMIT_EXCEEDED'
-    case 'INVALID_ARGUMENT':
-      return 'SERIALIZATION_LIMIT_EXCEEDED'
-  }
+function mapSerializationError<T>(write: () => T): T {
+  return mapWireSerializationError(
+    serializationCodes,
+    (code, detail) => new DisjointSetInvalidInputError(code, detail),
+    'disjoint-set artifact',
+    write,
+  )
 }
 
 function kindTag(kind: DisjointSetKind): number {

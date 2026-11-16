@@ -59,6 +59,8 @@ wire-package error.
 | `requireSection`                                          | Return one required tag or map missing/duplicate tags to package failure |
 | `rejectSection`                                           | Fail when an artifact carries a tag its layout forbids                   |
 | `wireFailureFactories`, `WIRE_FAILURE_CODES`, `failWire`  | Build and invoke one package parse-error factory per failure reason      |
+| `stateBridge`, `StateBridge<State>`                       | Hand a factory's closure state to the package's own serializer           |
+| `mapWireSerializationError`, `WireSerializationCodeMap`   | Translate wire caller-contract failures into a package's own codes       |
 | `writeSemver`, `readSemver`                               | Write and read a producer version as three unsigned 16-bit fields        |
 | `readUint32ViewOrCopy`                                    | View aligned unsigned state, or copy it when compatibility requires      |
 | `crc32`                                                   | Compute the checksum used by the optional integrity section              |
@@ -68,6 +70,55 @@ under the structure's equality relation: distinct stored values must not encode 
 round-trip contract does not hold. `encodeInjectiveElements` checks this while encoding: two positions may share an
 encoding only when the caller's `equals` reports them equal, and without `equals` every position must encode to distinct
 bytes.
+
+### State bridges
+
+A structure package sometimes has to hand private closure state to its own serializer without exposing that state on the
+public interface. `stateBridge(key)` returns the package-scoped bridge for that job:
+
+```ts
+import { stateBridge } from '@knotkit/wire'
+
+const bridge = stateBridge<{ nodes: readonly number[] }>('@knotkit/example/internal-state@1')
+
+const structure: object = {}
+bridge.attach(structure, { nodes: [1, 2, 3] })
+bridge.stateOf(structure) // { nodes: [1, 2, 3] }
+Object.keys(structure) // []
+```
+
+The key must read `@knotkit/<package>/<name>@<version>`. The global symbol registry, rather than a module-scoped symbol,
+is what lets a structure built by one copy of a package be read by another copy in the same realm. `stateOf` reads an
+own data property only: an inherited key and an accessor are both reported as absent, and the accessor is never invoked,
+so a hostile object cannot run code through the bridge. Nothing about the attached state is part of any wire format.
+
+### Serialization error translation
+
+Wire rejects a caller contract for four reasons — `INVALID_ARGUMENT`, `INVALID_STRING`, `INVALID_CODEC_RESULT`, and
+`NON_INJECTIVE_CODEC` — and a structure package must restate each one in its own closed invalid-input list.
+`mapWireSerializationError` runs one write and performs that translation, so a caller catching the package's
+`InvalidInputError` never sees a bare `WireInvalidInputError` escape:
+
+```ts
+import { mapWireSerializationError, type WireSerializationCodeMap } from '@knotkit/wire'
+
+const codes: WireSerializationCodeMap<'SERIALIZATION_LIMIT_EXCEEDED' | 'INVALID_CODEC_RESULT'> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'SERIALIZATION_LIMIT_EXCEEDED',
+}
+
+mapWireSerializationError(
+  codes,
+  (code, detail) => new ExampleInvalidInputError(code, detail),
+  'example artifact',
+  () => encodeSomething(),
+)
+```
+
+The record is required to be total, which is the point: adding a code to `WireInvalidInputErrorCode`, or removing one
+from the package's closed list, fails to typecheck at every package that has not said what the failure means.
 
 ### Integer runs
 

@@ -32,7 +32,8 @@
 
 import { safeString } from '@knotkit/errors'
 import { HeapInvalidInputError } from './errors'
-import { type InternalState, readInternalState } from './binary-heap'
+import type { InternalState } from './internal/state'
+import { attachState, readInternalState } from './internal/state'
 import type { Order } from './order'
 import {
   type Direction,
@@ -441,14 +442,6 @@ function createPqMethods<K, V>(
   }
 }
 
-/** Attach `state` under the package-wide internal-state bridge key, non-enumerable (see `./binary-heap.ts`). */
-function attachInternalState<K, V>(queue: object, state: InternalState<PQEntry<K, V>>): void {
-  Object.defineProperty(queue, Symbol.for('@knotkit/heap/internal-state@1'), {
-    value: state,
-    enumerable: false,
-  })
-}
-
 /**
  * Read the entry array backing a {@link PriorityQueue}. Internal to this
  * package; `./serialization.ts` and the priority-queue tests call it. The
@@ -488,7 +481,7 @@ function buildBinaryPriorityQueue<K, V>(
     },
   }
 
-  attachInternalState(queue, state)
+  attachState(queue, state)
 
   return queue
 }
@@ -519,7 +512,7 @@ function buildKPriorityQueue<K, V>(
     },
   }
 
-  attachInternalState(queue, state)
+  attachState(queue, state)
 
   return queue
 }

@@ -76,7 +76,7 @@ export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeS
     })
   } catch (error) {
     if (error instanceof WireInvalidInputError) {
-      throw new ScalarSketchInvalidInputError('STATE_TOO_LARGE', error.message)
+      throw new ScalarSketchInvalidInputError('STATE_TOO_LARGE', `Binary scalar-sketch artifact: ${error.message}`)
     }
     throw error
   }

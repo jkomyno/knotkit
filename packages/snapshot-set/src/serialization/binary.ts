@@ -1,8 +1,7 @@
 import {
   type ElementCodec,
   type IntegerWidth,
-  type WireInvalidInputErrorCode,
-  WireInvalidInputError,
+  type WireSerializationCodeMap,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
@@ -10,13 +9,14 @@ import {
   encodeInjectiveElements,
   serializeEnvelope,
   isElementCodec,
+  mapWireSerializationError,
   readIntegerRun,
   requireSection,
   wireFailureFactories,
   writeIntegerRun,
   writeSemver,
 } from '@knotkit/wire'
-import { SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
+import { type SnapshotSetInvalidInputErrorCode, SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { SNAPSHOT_SET_PACKAGE_VERSION } from '../version'
 import { captureSnapshotSet, restoreValidatedSnapshotSetState } from './support'
@@ -422,28 +422,27 @@ function assertSerializeCounts(valueCount: number, historyCount: number, snapsho
  * @throws {SnapshotSetInvalidInputError} With `INVALID_CODEC_RESULT`,
  * `NON_INJECTIVE_CODEC`, or `SERIALIZATION_LIMIT_EXCEEDED`.
  */
-function mapSerializationError(write: () => Uint8Array): Uint8Array {
-  try {
-    return write()
-  } catch (error) {
-    if (!(error instanceof WireInvalidInputError)) throw error
-    throw serializationError(error.code, error.message)
-  }
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. Declaring the translation as a
+ * record rather than a switch is what makes it exhaustive under the type
+ * checker: removing a code from `SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES` fails
+ * here.
+ */
+const serializationCodes: WireSerializationCodeMap<SnapshotSetInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
 }
 
-function serializationError(code: WireInvalidInputErrorCode, detail: string): SnapshotSetInvalidInputError {
-  switch (code) {
-    case 'INVALID_CODEC_RESULT': {
-      return new SnapshotSetInvalidInputError('INVALID_CODEC_RESULT', detail)
-    }
-    case 'NON_INJECTIVE_CODEC': {
-      return new SnapshotSetInvalidInputError('NON_INJECTIVE_CODEC', detail)
-    }
-    case 'INVALID_STRING':
-    case 'INVALID_ARGUMENT': {
-      return new SnapshotSetInvalidInputError('SERIALIZATION_LIMIT_EXCEEDED', detail)
-    }
-  }
+function mapSerializationError<T>(write: () => T): T {
+  return mapWireSerializationError(
+    serializationCodes,
+    (code, detail) => new SnapshotSetInvalidInputError(code, detail),
+    'snapshot-set artifact',
+    write,
+  )
 }
 
 function requireSerializeCodec<T>(codec: ElementCodec<T> | undefined): asserts codec is ElementCodec<T> {

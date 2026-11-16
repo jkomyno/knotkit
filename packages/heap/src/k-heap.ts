@@ -24,7 +24,8 @@
  */
 
 import { HeapInvalidInputError } from './errors'
-import { type InternalState, assembleHeap, directionOf, readInternalState } from './binary-heap'
+import { assembleHeap, directionOf } from './binary-heap'
+import { type InternalState, readInternalState } from './internal/state'
 import type { BinaryHeap } from './binary-heap'
 import type { Order } from './order'
 import { assertArity, buildKHeap as floydBuildKHeap } from './internal/heap-kernel'

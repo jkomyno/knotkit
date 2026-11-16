@@ -4,6 +4,10 @@ export type { WireFailureCode, WireFailureReason } from './failure-reasons'
 export { WIRE_FAILURE_CODES, WIRE_FAILURE_REASONS } from './failure-reasons'
 export type { WireEnvelope, WireEnvelopeDecodeOptions, WireEnvelopeInput, WireSection } from './envelope'
 export { crc32, deserializeEnvelope, serializeEnvelope } from './envelope'
+export type { WireSerializationCodeMap } from './serialization-errors'
+export { mapWireSerializationError } from './serialization-errors'
+export type { StateBridge } from './state-bridge'
+export { stateBridge } from './state-bridge'
 export type { WireFailureFactories } from './guards'
 export {
   assertDecodeBudget,

@@ -1,14 +1,14 @@
 import {
   type ElementCodec,
   type InjectiveElementOptions,
-  type WireInvalidInputErrorCode,
-  WireInvalidInputError,
+  type WireSerializationCodeMap,
   assertDecodeBudget,
   decodeElements,
   deserializeEnvelope,
   encodeInjectiveElements,
   serializeEnvelope,
   isElementCodec,
+  mapWireSerializationError,
   rejectSection,
   requireSection,
   wireFailureFactories,
@@ -396,27 +396,26 @@ function encodeRun<A>(
   return mapSerializationError(description, () => encodeInjectiveElements(values, codec, options))
 }
 
-function mapSerializationError<T>(description: string, write: () => T): T {
-  try {
-    return write()
-  } catch (error) {
-    if (error instanceof WireInvalidInputError) {
-      throw new HeapInvalidInputError(serializationErrorCode(error.code), `Binary ${description}: ${error.message}`)
-    }
-    throw error
-  }
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. Declaring the translation as a
+ * record rather than a switch is what makes it exhaustive under the type
+ * checker: removing a code from `HEAP_INVALID_INPUT_ERROR_CODES` fails here.
+ */
+const serializationCodes: WireSerializationCodeMap<HeapInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
 }
 
-function serializationErrorCode(code: WireInvalidInputErrorCode): HeapInvalidInputErrorCode {
-  switch (code) {
-    case 'INVALID_CODEC_RESULT':
-      return 'INVALID_CODEC_RESULT'
-    case 'NON_INJECTIVE_CODEC':
-      return 'NON_INJECTIVE_CODEC'
-    case 'INVALID_STRING':
-    case 'INVALID_ARGUMENT':
-      return 'SERIALIZATION_LIMIT_EXCEEDED'
-  }
+function mapSerializationError<T>(description: string, write: () => T): T {
+  return mapWireSerializationError(
+    serializationCodes,
+    (code, detail) => new HeapInvalidInputError(code, detail),
+    description,
+    write,
+  )
 }
 
 function validateUniqueValues<V>(values: readonly V[]): void {
