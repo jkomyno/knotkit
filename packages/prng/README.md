@@ -69,7 +69,7 @@ period of 2^128 - 1; its authors recommend its 128-bit state only for mild paral
 
 | Member       | Description                                              | Complexity            |
 | ------------ | -------------------------------------------------------- | --------------------- |
-| `kind`       | Implementation discriminant, `'xoroshiro128**'`          | O(1)                  |
+| `kind`       | Implementation discriminant, `'xoroshiro128-star-star'`  | O(1)                  |
 | `next()`     | Advances the state once, returns an unsigned 64-bit draw | O(1)                  |
 | `jump()`     | Advances the state by 2^64 outputs                       | 128 state transitions |
 | `longJump()` | Advances the state by 2^96 outputs                       | 128 state transitions |

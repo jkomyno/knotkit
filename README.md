@@ -105,9 +105,11 @@ Run the complete local verification suite with:
 
 ```bash
 bun --bun run lint:ci
+bun --bun run check:vocabulary
 bun --bun run typecheck
 bun --bun run test
 bun --bun run build
+bun --bun run check:capabilities
 bun --bun run check:exports
 bun --bun run check:packed
 ```

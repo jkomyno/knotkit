@@ -53,7 +53,9 @@ and why breaking one is more expensive than it looks.
   `docs/capabilities/index.json` with `capabilities:build` in the same change that edits a record; a stale tier-0 answer
   converts a cheap read into a wrong one. `check:capabilities` verifies both directions and runs in CI.
 - Settle a name the tree has not used in `docs/design/vocabulary.md`, in the same change that introduces it. A name
-  settled locally and generalized later is already in someone's tarball by the time the second package needs it.
+  settled locally and generalized later is already in someone's tarball by the time the second package needs it. The
+  mechanically checkable half of that document is enforced by `oxlint-plugins/knotkit-vocabulary.mjs`; when a rule in
+  the document becomes checkable, add it there and to the fixture set rather than leaving it to review.
 - Declare every callable member of an exported interface as a `readonly` arrow property
   (`readonly push: (value: A) => void`), never method syntax. Method-syntax parameters compare bivariantly, which lets
   an implementation widen unsoundly through a union of layouts; arrow properties stay strictly contravariant under

@@ -42,7 +42,7 @@ const projection: DigestProjection<number> = {
     }
     out[0] = output
   },
-  toBytes(output): Uint8Array {
+  encode(output): Uint8Array {
     if (typeof output !== 'number' || !Number.isInteger(output) || output < 0 || output > 0xffff_ffff) {
       throw new HashInvalidInputError('INVALID_DIGEST', 'Digest must be an unsigned 32-bit integer')
     }
@@ -121,7 +121,7 @@ describe('createScalarHash', () => {
     expect(() => hash.bytesInto(Uint8Array.of(1), new Uint32Array())).toThrow(
       expect.objectContaining({ code: 'INVALID_OUTPUT' }),
     )
-    expect(() => hash.toBytes(-1)).toThrow(expect.objectContaining({ code: 'INVALID_DIGEST' }))
+    expect(() => hash.encode(-1)).toThrow(expect.objectContaining({ code: 'INVALID_DIGEST' }))
 
     const state = strictHash.create()
     expect(() => state.update(new Uint8Array(9))).toThrow(expect.objectContaining({ code: 'INPUT_TOO_LONG' }))

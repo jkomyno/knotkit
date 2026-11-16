@@ -30,8 +30,8 @@ const hash = xxh64()
 const digest = hash.string('hello')
 
 digest // 0x26c7_827d_889f_6da3n
-hash.toHex(digest) // '26c7827d889f6da3'
-hash.toBytes(digest) // Uint8Array [0x26, 0xc7, 0x82, 0x7d, 0x88, 0x9f, 0x6d, 0xa3]
+hash.encodeHex(digest) // '26c7827d889f6da3'
+hash.encode(digest) // Uint8Array [0x26, 0xc7, 0x82, 0x7d, 0x88, 0x9f, 0x6d, 0xa3]
 ```
 
 Pass an unsigned 64-bit `bigint` to select a seed (the default is `0n`), or call `create()` for an independent mutable
@@ -68,7 +68,7 @@ the package can currently dispatch.
 | `bytesInto`, `stringInto`               | Hash into the first two words of caller-owned output | O(n) |
 | `uint32Into`, `uint64Into`              | Hash one scalar into caller-owned output             | O(1) |
 | `create()`                              | Create an independent incremental byte state         | O(1) |
-| `toBytes(digest)`, `toHex(digest)`      | Project an unsigned 64-bit digest                    | O(1) |
+| `encode(digest)`, `encodeHex(digest)`   | Project an unsigned 64-bit digest                    | O(1) |
 | `HashState.update(chunk)`               | Consume one byte chunk                               | O(n) |
 | `HashState.digest()`, `digestInto(out)` | Finalize the accumulated input                       | O(1) |
 
@@ -88,9 +88,9 @@ Each input method fixes the byte interpretation it hashes:
 Unpaired UTF-16 surrogates in a string become the UTF-8 encoding of U+FFFD, matching `TextEncoder`. Numeric inputs are
 fixed-width, so `uint32(1)` hashes four bytes while `uint64(1n)` hashes eight and normally produces a different digest.
 
-Digests are unsigned 64-bit `bigint` values. `toBytes` returns the conventional eight-byte big-endian representation and
-`toHex` the same bytes as 16 lowercase hexadecimal digits. The `Into` methods and `digestInto(words)` write the low and
-high 32-bit words at indices 0 and 1 of a `Uint32Array` with at least two words; extra words are left unchanged.
+Digests are unsigned 64-bit `bigint` values. `encode` returns the conventional eight-byte big-endian representation and
+`encodeHex` the same bytes as 16 lowercase hexadecimal digits. The `Into` methods and `digestInto(words)` write the low
+and high 32-bit words at indices 0 and 1 of a `Uint32Array` with at least two words; extra words are left unchanged.
 `digest()` or `digestInto()` finalizes a state exactly once, and a later `update`, `digest`, or `digestInto` throws
 `STATE_FINALIZED`. Input validation happens before any state transition, so a rejected chunk, oversized cumulative
 input, or invalid output leaves a valid incremental state unchanged.
@@ -127,18 +127,18 @@ changing that mapping.
 Live API failures throw `HashInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying
 `packageName: '@knotkit/hash'`, `_tag: 'InvalidInputError'`, and one of the codes in `HASH_INVALID_INPUT_ERROR_CODES`:
 
-| Code              | Thrown when                                                             |
-| ----------------- | ----------------------------------------------------------------------- |
-| `INVALID_BYTES`   | A one-shot byte input is not a `Uint8Array`                             |
-| `INVALID_STRING`  | A text input is not a string                                            |
-| `INVALID_UINT32`  | A numeric scalar is not an unsigned 32-bit integer                      |
-| `INVALID_UINT64`  | A bigint scalar is outside the unsigned 64-bit domain                   |
-| `INVALID_SEED`    | An XXH64 seed is outside the unsigned 64-bit domain                     |
-| `INVALID_CHUNK`   | An incremental chunk is not a `Uint8Array`                              |
-| `INVALID_OUTPUT`  | Caller-owned output is not a `Uint32Array` with at least two words      |
-| `INVALID_DIGEST`  | A value passed to `toBytes` or `toHex` is not an unsigned 64-bit digest |
-| `INPUT_TOO_LONG`  | Cumulative input would exceed `Number.MAX_SAFE_INTEGER` bytes           |
-| `STATE_FINALIZED` | An incremental state is used after `digest` or `digestInto`             |
+| Code              | Thrown when                                                                |
+| ----------------- | -------------------------------------------------------------------------- |
+| `INVALID_BYTES`   | A one-shot byte input is not a `Uint8Array`                                |
+| `INVALID_STRING`  | A text input is not a string                                               |
+| `INVALID_UINT32`  | A numeric scalar is not an unsigned 32-bit integer                         |
+| `INVALID_UINT64`  | A bigint scalar is outside the unsigned 64-bit domain                      |
+| `INVALID_SEED`    | An XXH64 seed is outside the unsigned 64-bit domain                        |
+| `INVALID_CHUNK`   | An incremental chunk is not a `Uint8Array`                                 |
+| `INVALID_OUTPUT`  | Caller-owned output is not a `Uint32Array` with at least two words         |
+| `INVALID_DIGEST`  | A value passed to `encode` or `encodeHex` is not an unsigned 64-bit digest |
+| `INPUT_TOO_LONG`  | Cumulative input would exceed `Number.MAX_SAFE_INTEGER` bytes              |
+| `STATE_FINALIZED` | An incremental state is used after `digest` or `digestInto`                |
 
 Identity decoding failures throw `HashParseError`, a `ParseError` with `_tag: 'ParseError'` and a code from
 `HASH_PARSE_ERROR_CODES`: `INVALID_SHAPE`, `UNKNOWN_KIND`, `UNSUPPORTED_VERSION`, or `INVALID_SEED`. `HashErrorCode` and

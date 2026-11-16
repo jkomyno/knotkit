@@ -50,8 +50,8 @@
         "uint32Into": "O(1)",
         "uint64Into": "O(1)",
         "create": "O(1)",
-        "toBytes": "O(1)",
-        "toHex": "O(1)"
+        "encode": "O(1)",
+        "encodeHex": "O(1)"
       },
       "mutates": false,
       "throws": ["INVALID_SEED"]

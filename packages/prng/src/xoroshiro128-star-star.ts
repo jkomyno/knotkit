@@ -24,7 +24,7 @@ export type Xoroshiro128StarStarState = readonly [state0: bigint, state1: bigint
 /** A stateful xoroshiro128** generator and its fixed-distance jump operations. */
 export interface Xoroshiro128StarStar {
   /** Serializable identifier for this generator implementation. */
-  readonly kind: 'xoroshiro128**'
+  readonly kind: 'xoroshiro128-star-star'
 
   /** Advance the state once and return an unsigned 64-bit value. */
   next(): bigint
@@ -126,7 +126,7 @@ export function xoroshiro128StarStar(initialState: Xoroshiro128StarStarState): X
   }
 
   return {
-    kind: 'xoroshiro128**',
+    kind: 'xoroshiro128-star-star',
     next,
     jump(): void {
       applyJump(JUMP)
