@@ -1,6 +1,7 @@
 import type { Cache, CacheEntry, CacheKind, CacheOptions, CustomCacheKind } from '../cache'
 import { assertClockReading, assertEntryWeight, assertValue, resolveCacheOptions } from './validation'
-import { createSlotStore, NEVER_EXPIRES, SLOT_GHOST, SLOT_LIVE, type SlotStore } from './slot-store'
+import { createSlotStore, SLOT_GHOST, SLOT_LIVE, type SlotStore } from './slot-store'
+import { createWeightSum } from './weight-sum'
 
 /**
  * The part of a cache that differs between eviction policies.
@@ -76,10 +77,10 @@ export function createCache<K, V>(
   createPolicy: (store: SlotStore<K, V>, capacity: number) => CachePolicy,
 ): Cache<K, V> {
   const { capacity, weigh, expiry } = resolveCacheOptions(options)
-  const store = createSlotStore<K, V>()
+  const store = createSlotStore<K, V>(expiry?.timeToLive)
   const policy = createPolicy(store, capacity)
   let size = 0
-  let totalWeight = 0
+  const totalWeight = createWeightSum()
 
   /** The current clock reading, or 0 when entries never expire. */
   function now(): number {
@@ -88,9 +89,7 @@ export function createCache<K, V>(
 
   function releaseWeight(slot: number): void {
     size -= 1
-    // Summing and subtracting fractional weights drifts; an empty cache weighs
-    // exactly nothing.
-    totalWeight = size === 0 ? 0 : totalWeight - store.weightAt(slot)
+    totalWeight.add(-store.weightAt(slot))
   }
 
   /** Remove a live slot outside of eviction: a delete or an expired read. */
@@ -137,7 +136,7 @@ export function createCache<K, V>(
       return size
     },
     get totalWeight() {
-      return totalWeight
+      return totalWeight.value
     },
     get: (key) => {
       const slot = liveSlotOf(key, now())
@@ -157,7 +156,6 @@ export function createCache<K, V>(
       assertValue(value)
       const weight = weigh === undefined ? 1 : assertEntryWeight(weigh(key, value), capacity)
       const at = now()
-      const expiresAt = expiry === undefined ? NEVER_EXPIRES : at + expiry.timeToLive
 
       const found = store.slotOf(key)
       const protect = liveSlot(found, at)
@@ -167,9 +165,9 @@ export function createCache<K, V>(
       let evictedAny = false
 
       // Evict before attaching, so a policy never picks the entry being
-      // written. The size guard ends the loop when only the protected entry is
-      // left, whatever rounding the weight sum has picked up.
-      while (size > othersLive && totalWeight - previousWeight + weight > capacity) {
+      // written. Compare before adding so even a proposed sum above the largest
+      // finite number cannot overflow the accounting.
+      while (size > othersLive && totalWeight.compare(capacity, previousWeight, weight) > 0) {
         evictedAny = true
         const victim = policy.evict(protect, at)
         const expired = store.isExpired(victim, at)
@@ -189,10 +187,9 @@ export function createCache<K, V>(
       if (protect !== 0) {
         store.setValue(protect, value)
         store.setWeight(protect, weight)
-        store.setExpiresAt(protect, expiresAt)
-        // Subtract before adding: computing the difference first can round a
-        // small new weight away entirely when the old one is far larger.
-        totalWeight = totalWeight - previousWeight + weight
+        store.setWrittenAt(protect, at)
+        totalWeight.add(-previousWeight)
+        totalWeight.add(weight)
         policy.replace(protect, previousWeight)
       } else {
         // Eviction may have freed this key's ghost, so look it up again only then.
@@ -201,13 +198,13 @@ export function createCache<K, V>(
         // Count the entry before attaching it, so the kernel stays consistent
         // when a custom policy's attach throws after the slot is filled.
         size += 1
-        totalWeight += weight
+        totalWeight.add(weight)
 
         if (ghost !== 0 && store.stateAt(ghost) === SLOT_GHOST) {
-          store.revive(ghost, value, weight, expiresAt, SLOT_LIVE)
+          store.revive(ghost, value, weight, at, SLOT_LIVE)
           policy.attach(ghost, true)
         } else {
-          policy.attach(store.allocate(key, value, weight, expiresAt, SLOT_LIVE), false)
+          policy.attach(store.allocate(key, value, weight, at, SLOT_LIVE), false)
         }
       }
 
@@ -226,7 +223,7 @@ export function createCache<K, V>(
       policy.clear()
       store.clear()
       size = 0
-      totalWeight = 0
+      totalWeight.clear()
     },
     deleteExpired: () => {
       if (expiry === undefined) return 0

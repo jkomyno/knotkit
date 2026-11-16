@@ -30,6 +30,7 @@
 import type { Cache, CacheOptions } from './cache'
 import { type CachePolicy, createCache } from './internal/kernel'
 import { SLOT_LIVE, type SlotStore } from './internal/slot-store'
+import { createWeightSum } from './internal/weight-sum'
 
 /** Share of capacity the probationary queue holds before it starts evicting. */
 const SMALL_SHARE = 0.1
@@ -51,12 +52,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
   const main = store.createList()
   const ghost = store.createList()
   const smallTarget = capacity * SMALL_SHARE
-  let smallWeight = 0
-
-  // An empty queue weighs exactly nothing, whatever rounding the sum picked up.
-  function addSmallWeight(delta: number): void {
-    smallWeight = small.size === 0 ? 0 : smallWeight + delta
-  }
+  const smallWeight = createWeightSum()
 
   /** Free the oldest ghosts until there are no more of them than entries in `main`. */
   function trimGhosts(): void {
@@ -74,7 +70,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
 
   function removeSmall(slot: number): void {
     small.remove(slot)
-    addSmallWeight(-store.weightAt(slot))
+    smallWeight.add(-store.weightAt(slot))
   }
 
   function removeMain(slot: number): void {
@@ -135,17 +131,20 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
 
       store.setState(slot, SLOT_SMALL)
       small.pushHead(slot)
-      addSmallWeight(store.weightAt(slot))
+      smallWeight.add(store.weightAt(slot))
     },
     hit: recordUse,
     replace: (slot: number, previousWeight: number) => {
       recordUse(slot)
-      if (store.stateAt(slot) === SLOT_SMALL) smallWeight = smallWeight - previousWeight + store.weightAt(slot)
+      if (store.stateAt(slot) === SLOT_SMALL) {
+        smallWeight.add(-previousWeight)
+        smallWeight.add(store.weightAt(slot))
+      }
     },
     evict: (protect: number, now: number) => {
       const protectInMain = protect !== 0 && store.stateAt(protect) === SLOT_MAIN ? 1 : 0
 
-      if (smallWeight >= smallTarget || main.size === protectInMain) {
+      if (smallWeight.compare(smallTarget) >= 0 || main.size === protectInMain) {
         const victim = evictSmall(protect, now)
 
         if (victim !== 0) return victim
@@ -169,7 +168,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       small.clear()
       main.clear()
       ghost.clear()
-      smallWeight = 0
+      smallWeight.clear()
     },
   })
 }

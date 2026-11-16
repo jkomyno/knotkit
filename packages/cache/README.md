@@ -139,6 +139,11 @@ and it evicts before it stores, so it never evicts the key it is writing. All me
 iterators and the reads `peek` and `has`; `get` mutates the policy's bookkeeping. Do not share one instance across
 threads.
 
+Weighted capacity is checked against the exact sum of the binary floating-point numbers `weigh` returns, without a
+rounding tolerance. `totalWeight` reports that sum rounded to the nearest representable number; removing or replacing a
+large entry still preserves the contributions of small entries. Decimal fractions can exceed a decimal-looking bound:
+weights `0.1` and `0.2` do not fit together at capacity `0.3`. Use integer units when a decimal budget must be exact.
+
 ### Bring your own policy
 
 `customCache<K, V>(options)` takes the options above plus `policy`, a function from the validated `capacity` to a
@@ -305,7 +310,14 @@ which is why the built-in policies never check it.
 policy reaches is dropped first and is not reported as an eviction.
 
 Expiry is lazy: nothing runs on a timer. An expired entry is dropped when something touches it, when a policy needs its
-room, or when `deleteExpired()` runs, so `size` and `totalWeight` still count expired entries nothing has touched.
+room, or when `deleteExpired()` runs, so `size` and `totalWeight` still count expired entries nothing has touched. The
+store keeps the latest `set` reading and compares elapsed time with `timeToLive`, avoiding a rounded absolute deadline
+that could expire an entry before time advances.
+
+Weight sums stay in number arithmetic while every contribution and the sum are safe integers. Fractional or larger
+weights use exact integer multiples of the smallest positive number internally, including S3-FIFO's probationary queue,
+so summation order cannot change a capacity decision. This adds bookkeeping cost to weighted workloads; the throughput
+measurements above use entry counts.
 
 Under `weigh`, S3-FIFO measures the probationary share in weight, and its ghost queue holds as many keys as the main
 queue holds entries rather than a share of `capacity`. That deviates from the unit-size paper so that ghost memory

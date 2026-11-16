@@ -26,7 +26,8 @@ export interface CacheOptions<in K, in V> {
   /**
    * The bound the cache keeps itself within. Without {@link weigh}, it counts
    * entries and must be a positive safe integer. With {@link weigh}, it bounds
-   * the total weight and may be any positive finite number.
+   * the exact sum of the supplied binary floating-point weights and may be
+   * any positive finite number. There is no rounding tolerance at the bound.
    */
   readonly capacity: number
   /**
@@ -78,8 +79,9 @@ export interface Cache<in out K, in out V> {
   readonly size: number
   /**
    * Summed weight of the entries held, including expired entries nothing has
-   * touched yet. Equals {@link size} when the cache was built without
-   * `weigh`. O(1).
+   * touched yet, rounded to the nearest representable number. Capacity is
+   * enforced against the exact sum before rounding. Equals {@link size} when
+   * the cache was built without `weigh`. O(1).
    */
   readonly totalWeight: number
   /**
@@ -173,7 +175,11 @@ export interface Cache<in out K, in out V> {
  * restating them, and so {@link CacheKind} is derived from the list rather
  * than duplicating it.
  */
-export const CACHE_KINDS = ['least-recently-used', 'sieve', 's3-fifo'] as const
+export const CACHE_KINDS: readonly ['least-recently-used', 'sieve', 's3-fifo'] = Object.freeze([
+  'least-recently-used',
+  'sieve',
+  's3-fifo',
+])
 
 /**
  * Eviction policies provided by this package, the ones `CACHE_LAYOUTS`
@@ -194,7 +200,7 @@ export interface CacheFactory {
  * the built-in factories do not, so a sweep over `CACHE_LAYOUTS` can build
  * every entry from one options record.
  */
-export const CUSTOM_CACHE_KINDS = ['custom'] as const
+export const CUSTOM_CACHE_KINDS: readonly ['custom'] = Object.freeze(['custom'])
 
 /** The `kind` of a cache whose eviction policy the caller supplies. */
 export type CustomCacheKind = (typeof CUSTOM_CACHE_KINDS)[number]

@@ -13,7 +13,7 @@
  *   state     [      0     2     2     0 ]   Uint8Array: free, ghost, or a live state
  *   hits      [      0     0     0     0 ]   Uint8Array, the policy's use counter or bit
  *   weight    [      0     1     1     0 ]   Float64Array
- *   expiresAt [      0   inf   inf     0 ]   Float64Array, clock reading at which the entry expires
+ *   writtenAt [      0     0     0     0 ]   Float64Array, clock reading of the latest set
  *   epoch     [      0     1     2     3 ]   Float64Array, the write that allocated the slot
  *
  *   a list (head 2, tail 1):   b  <->  a        free list: 3
@@ -36,9 +36,6 @@ export const SLOT_GHOST = 1
  * slot with a state at or above this value to record which queue holds it.
  */
 export const SLOT_LIVE = 2
-
-/** The expiry time of an entry that never expires. */
-export const NEVER_EXPIRES: number = Number.POSITIVE_INFINITY
 
 /** Number of slots, including the nil sentinel, allocated before the first growth. */
 const INITIAL_SLOTS = 16
@@ -94,12 +91,12 @@ export interface SlotStore<K, V> {
    * map the key to it. The slot's links are unset and its hits are 0. O(1)
    * amortized.
    */
-  readonly allocate: (key: K, value: V, weight: number, expiresAt: number, state: number) => number
+  readonly allocate: (key: K, value: V, weight: number, writtenAt: number, state: number) => number
   /**
    * Turn a ghost back into an entry in place, as if it were newly allocated,
    * except that its links are kept for the policy to unlink. O(1).
    */
-  readonly revive: (slot: number, value: V, weight: number, expiresAt: number, state: number) => void
+  readonly revive: (slot: number, value: V, weight: number, writtenAt: number, state: number) => void
   /** Keep only the slot's key, mark it a ghost, and release its value. O(1). */
   readonly bury: (slot: number) => void
   /** Unmap the slot's key, release its key and value, and put it on the free list. O(1) average. */
@@ -117,14 +114,14 @@ export interface SlotStore<K, V> {
   readonly setWeight: (slot: number, weight: number) => void
   /** Whether the slot's entry has expired by the clock reading `now`. O(1). */
   readonly isExpired: (slot: number, now: number) => boolean
-  readonly setExpiresAt: (slot: number, expiresAt: number) => void
+  readonly setWrittenAt: (slot: number, writtenAt: number) => void
   readonly epochAt: (slot: number) => number
   /** Create an empty list over this store's link columns. */
   readonly createList: () => SlotList
 }
 
 /** Create an empty {@link SlotStore}. */
-export function createSlotStore<K, V>(): SlotStore<K, V> {
+export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
   const slotByKey = new Map<K, number>()
   let keys: (K | undefined)[] = []
   let values: (V | undefined)[] = []
@@ -133,7 +130,7 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
   let state: Uint8Array
   let hits: Uint8Array
   let weight: Float64Array
-  let expiresAt: Float64Array
+  let writtenAt: Float64Array
   let epochs: Float64Array
   // Slot 0 is the nil sentinel, so the first real slot is 1.
   let extent = 1
@@ -147,7 +144,7 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
     state = sizedColumn(Uint8Array, slots, keep ? state : undefined)
     hits = sizedColumn(Uint8Array, slots, keep ? hits : undefined)
     weight = sizedColumn(Float64Array, slots, keep ? weight : undefined)
-    expiresAt = sizedColumn(Float64Array, slots, keep ? expiresAt : undefined)
+    writtenAt = sizedColumn(Float64Array, slots, keep ? writtenAt : undefined)
     epochs = sizedColumn(Float64Array, slots, keep ? epochs : undefined)
   }
 
@@ -166,12 +163,12 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
 
   // Leaves the links alone: a revived ghost is still linked wherever its
   // policy put it, and the policy unlinks it.
-  function fill(slot: number, value: V, slotWeight: number, slotExpiresAt: number, slotState: number): void {
+  function fill(slot: number, value: V, slotWeight: number, slotWrittenAt: number, slotState: number): void {
     values[slot] = value
     state[slot] = slotState
     hits[slot] = 0
     weight[slot] = slotWeight
-    expiresAt[slot] = slotExpiresAt
+    writtenAt[slot] = slotWrittenAt
     epoch += 1
     epochs[slot] = epoch
   }
@@ -202,12 +199,12 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
       return epoch
     },
     slotOf: (key) => slotByKey.get(key) ?? 0,
-    allocate: (key, value, slotWeight, slotExpiresAt, slotState) => {
+    allocate: (key, value, slotWeight, slotWrittenAt, slotState) => {
       const slot = takeSlot()
       keys[slot] = key
       next[slot] = 0
       prev[slot] = 0
-      fill(slot, value, slotWeight, slotExpiresAt, slotState)
+      fill(slot, value, slotWeight, slotWrittenAt, slotState)
       slotByKey.set(key, slot)
       return slot
     },
@@ -243,9 +240,9 @@ export function createSlotStore<K, V>(): SlotStore<K, V> {
     setWeight: (slot, slotWeight) => {
       weight[slot] = slotWeight
     },
-    isExpired: (slot, now) => now >= expiresAt[slot],
-    setExpiresAt: (slot, slotExpiresAt) => {
-      expiresAt[slot] = slotExpiresAt
+    isExpired: (slot, now) => timeToLive !== undefined && now - writtenAt[slot] >= timeToLive,
+    setWrittenAt: (slot, slotWrittenAt) => {
+      writtenAt[slot] = slotWrittenAt
     },
     epochAt: (slot) => epochs[slot],
     createList: () => {

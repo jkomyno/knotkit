@@ -23,6 +23,7 @@ describe('CACHE_LAYOUTS', () => {
 
   it('rejects mutation, so a caller cannot swap a policy for every other caller', () => {
     expect(Object.isFrozen(CACHE_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(CACHE_KINDS)).toBe(true)
   })
 })
 
@@ -50,5 +51,6 @@ describe('CUSTOM_CACHE_LAYOUTS', () => {
 
   it('rejects mutation, so a caller cannot swap a policy for every other caller', () => {
     expect(Object.isFrozen(CUSTOM_CACHE_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(CUSTOM_CACHE_KINDS)).toBe(true)
   })
 })
