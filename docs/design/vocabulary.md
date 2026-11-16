@@ -72,17 +72,6 @@ the search space for every future agent.
 Where a domain has a settled verb of its own, that verb wins over the generic one. The table records those settlements
 rather than flattening them.
 
-### Test-harness plane
-
-A helper that exists to prove a package rather than to ship in one follows the same rules as the package it proves: the
-factory is the noun in `camelCase`, so `layoutRows` and `benchmarkSink`, never `createBenchmarkSink`. `create*` is
-reserved for an operation that mints a new identity, as `createSnapshot` does, and a harness helper mints nothing.
-
-`layoutRows` derives a sweep from a package's own tables, `captureError` captures a probe's failure so the assertions
-after it stay unconditional, `throughJson` sends a projection through the text round trip a caller would, and
-`scriptedRandomSource` drives a sampler from declared draws. Those four verbs are settled here because a fourth
-reimplementation of any of them is how the tree grows a second spelling for something it already named.
-
 ### Discriminant plane
 
 - `kind` values are lowercase kebab-case and spelled out. No abbreviations. A single-word literature spelling that is
@@ -140,18 +129,21 @@ reimplementation of any of them is how the tree grows a second spelling for some
 fixed prefix and section directory that identifies and bounds an artifact; package payloads follow it. `encode` and
 `decode` are element-codec operations only. `serialize` and `deserialize` remain whole-structure operations.
 
+A digest is an element, so `@knotkit/hash` spells its projection to bytes `encode` and its projection to lowercase
+hexadecimal `encodeHex`: the unsuffixed verb is the canonical byte form, and the suffix names the alternate format. A
+hash is not a store, so `toBytes` — the spelling the verb table bans — never appears beside it.
+
 `read*` and `write*` name a fixed-width field primitive that moves bytes within an already-bounded region:
 `writeIntegerRun`, `readIntegerRun`, `writeUnsigned`, `readUnsigned`, `writeSemver`, `readSemver`. They are not synonyms
 for `encode`/`decode`, which stay element-codec operations, nor for `serialize`/`deserialize`, which stay
 whole-structure operations.
 
 A **state bridge** is how a factory hands its closure state to the package's own serializer without widening the public
-interface. `@knotkit/wire` owns the mechanism: `stateBridge(key)` returns a package-scoped object whose two members are
+interface. `@knotkit/wire` owns the mechanism: `createStateBridge` returns a package-scoped object whose two members are
 `attach` and `stateOf`. `stateOf` is the only spelling for a bridge read — never `getState`, `readState`, or
 `internalState` — and it reads an own data property only, so an inherited key or an accessor is not state and is never
-invoked. A `Proxy` can still observe the descriptor read itself; the bridge narrows what an ordinary object can do, not
-what a hostile proxy can intercept. A bridge key reads `@knotkit/<package>/<name>@<version>`; the version suffix lets a
-release move its state shape without reading state attached by an older copy loaded beside it.
+invoked. A bridge key reads `@knotkit/<package>/<name>@<version>`; the version suffix lets a release move its state
+shape without reading state attached by an older copy loaded beside it.
 
 `mapWireSerializationError` names the translation of wire's caller-contract codes into a package's own invalid-input
 codes, and the record it takes is a `WireSerializationCodeMap`. That record is what keeps the two closed lists in step:
@@ -166,6 +158,24 @@ restating twelve keys.
 Wire's own caller-contract codes are `INVALID_ARGUMENT`, `INVALID_STRING` (an unpaired surrogate has no strict UTF-8
 encoding), `INVALID_CODEC_RESULT`, and `NON_INJECTIVE_CODEC` (a codec emitting no bytes, or identical bytes for two
 values the caller treats as distinct).
+
+## Enforcement
+
+Five of the rules above are enforced mechanically by `oxlint-plugins/knotkit-vocabulary.mjs`, which is wired into
+`.oxlintrc.jsonc` for `**/src/**` only — the vocabulary governs what a package ships, not what a test or a benchmark
+calls while proving it. `src/internal/` is exempt from the accessor rule, because a module the entrypoint cannot reach
+is not surface.
+
+| Rule                  | What it rejects                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates |
+| `banned-member`       | a member named for a verb the table settles on one spelling for                         |
+| `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                 |
+| `package-error-name`  | an error class without `packageName`, with the wrong package, or without its prefix     |
+| `error-code-spelling` | a code in an `*_ERROR_CODES` list that is not `SCREAMING_SNAKE_CASE`                    |
+
+`bun --bun run check:vocabulary` lints a fixture per rule and fails if one stops reporting, so a rule cannot rot into a
+comment. Prose still covers what a regex cannot: whether a name is _right_, not merely well-formed.
 
 ## Settling a new word
 

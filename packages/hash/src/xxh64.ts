@@ -27,7 +27,7 @@ const projection: DigestProjection<bigint> = {
     out[0] = Number(output & 0xffff_ffffn)
     out[1] = Number((output >> 32n) & 0xffff_ffffn)
   },
-  toBytes(output): Uint8Array {
+  encode(output): Uint8Array {
     if (typeof output !== 'bigint' || output < 0n || output > (1n << 64n) - 1n) {
       throw new HashInvalidInputError('INVALID_DIGEST', 'XXH64 digests must be unsigned 64-bit bigints')
     }

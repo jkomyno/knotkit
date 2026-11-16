@@ -52,8 +52,8 @@ describe('xxh64', () => {
   it('uses the reference big-endian output projection', () => {
     const hash = xxh64()
     const digest = hash.bytes(new Uint8Array())
-    expect(hash.toBytes(digest)).toEqual(Uint8Array.of(0xef, 0x46, 0xdb, 0x37, 0x51, 0xd8, 0xe9, 0x99))
-    expect(hash.toHex(digest)).toBe('ef46db3751d8e999')
+    expect(hash.encode(digest)).toEqual(Uint8Array.of(0xef, 0x46, 0xdb, 0x37, 0x51, 0xd8, 0xe9, 0x99))
+    expect(hash.encodeHex(digest)).toBe('ef46db3751d8e999')
   })
 
   it('validates its persisted seed', () => {

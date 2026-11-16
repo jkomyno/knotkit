@@ -39,8 +39,8 @@ export interface ScalarHash<Kind extends string, Output, Seed extends number | b
   uint32Into(input: number, out: Uint32Array): void
   uint64Into(input: bigint, out: Uint32Array): void
   create(): HashState<Output>
-  toBytes(output: Output): Uint8Array
-  toHex(output: Output): string
+  encode(output: Output): Uint8Array
+  encodeHex(output: Output): string
 }
 
 export interface ScalarKernel<State> {
@@ -57,7 +57,7 @@ export interface DigestProjection<Output> {
   readonly wordCount: number
   fromWords(words: Uint32Array): Output
   writeWords(output: unknown, out: Uint32Array): void
-  toBytes(output: unknown): Uint8Array
+  encode(output: unknown): Uint8Array
 }
 
 export interface ScalarHashDefinition<Kind extends string, Output, Seed extends number | bigint, State> {
@@ -201,11 +201,11 @@ export function createScalarHash<Kind extends string, Output, Seed extends numbe
       hashInto((state) => updatePrefix(state, scalarBuffer, 8), out)
     },
     create,
-    toBytes(output: Output): Uint8Array {
-      return projection.toBytes(output)
+    encode(output: Output): Uint8Array {
+      return projection.encode(output)
     },
-    toHex(output: Output): string {
-      return Array.from(projection.toBytes(output), (byte) => byte.toString(16).padStart(2, '0')).join('')
+    encodeHex(output: Output): string {
+      return Array.from(projection.encode(output), (byte) => byte.toString(16).padStart(2, '0')).join('')
     },
   })
 }

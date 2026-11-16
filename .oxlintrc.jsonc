@@ -10,12 +10,36 @@
   "globals": {
     "Bun": "readonly",
   },
-  "ignorePatterns": ["**/node_modules", "**/build", "**/dist", "**/.turbo", "public"],
+  // `oxlint-plugins/__fixtures__` holds deliberate violations that prove each
+  // rule fires; `bun run check:vocabulary` lints them against their own config.
+  "ignorePatterns": ["**/node_modules", "**/build", "**/dist", "**/.turbo", "public", "oxlint-plugins/__fixtures__"],
+  "jsPlugins": ["./oxlint-plugins/knotkit-vocabulary.mjs"],
   "overrides": [
     {
       "files": ["**/__tests__/bench/**/*.bench.ts"],
       "rules": {
         "vitest/expect-expect": "off",
+      },
+    },
+    {
+      // The vocabulary rules govern what a package ships, not what a test or a
+      // benchmark calls while proving it. `docs/design/vocabulary.md` is the
+      // rule each of these restates.
+      "files": ["**/src/**/*.ts"],
+      "rules": {
+        "knotkit/kind-spelling": "error",
+        "knotkit/banned-member": "error",
+        "knotkit/no-bare-error": "error",
+        "knotkit/package-error-name": "error",
+        "knotkit/error-code-spelling": "error",
+      },
+    },
+    {
+      // `src/internal/` is unreachable from the entrypoint, so a helper there
+      // may use a word the public surface may not.
+      "files": ["**/src/internal/**/*.ts"],
+      "rules": {
+        "knotkit/banned-member": "off",
       },
     },
   ],
