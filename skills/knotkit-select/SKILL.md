@@ -19,7 +19,8 @@ call you can write for one you can write for all of them.
    on `instanceof`.
 3. **A failure is a code.** Throws are `KnotkitError` subclasses with `packageName`, `_tag`, and a `code` from a closed
    exported list.
-4. **Nondeterminism is injected.** Randomness, hashing, and ordering are parameters. Nothing seeds itself.
+4. **Nondeterminism is injected.** Randomness, hashing, ordering, and time are parameters. Nothing seeds itself or reads
+   the system clock.
 5. **A claim has an address.** Performance statements resolve to a named benchmark case.
 
 ## Workflow

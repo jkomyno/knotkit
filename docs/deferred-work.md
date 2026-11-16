@@ -14,6 +14,22 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.
 - **Subpath exports.** Only with bundle-size evidence that `sideEffects: false` tree-shaking is insufficient.
 
+## `@knotkit/cache`
+
+- **Asynchronous lookup** (`getOrCompute`, shared in-flight lookups, failure-dependent expiry). It is asynchronous and
+  belongs one layer above a synchronous `Cache`. Trigger: a caller that wraps `Cache` in a `Map<K, Promise<V>>` to
+  deduplicate lookups.
+- **TinyLFU or LFU admission.** Would reuse `@knotkit/scalar-sketch` Count-Min. Trigger: a workload where `s3-fifo`
+  measurably misses more than a frequency-admitted policy.
+- **Per-entry expiry.** Source-compatible later as an optional third `set` argument. Trigger: a caller whose entries
+  need different lifetimes in one cache.
+- **Serialization.** Trigger: a caller that must warm a cache across processes.
+- **Time-to-idle expiry.** It makes every read a write and collapses what `peek` promises. Trigger: a caller that cannot
+  express session lifetime with `timeToLive`.
+- **`resize`.** It moves every policy's queue targets mid-trace. Trigger: a caller that must shrink memory at runtime.
+- **FIFO as a `kind`.** `sieve` dominates it on the pinned traces. Trigger: a measured trace where plain FIFO beats
+  `sieve`.
+
 ## `@knotkit/snapshot-set`
 
 - **A persistent-trie (HAMT) layout as a second `kind`.** Trigger: a workload with many snapshots and heavy `valuesAt`

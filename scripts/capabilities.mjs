@@ -44,6 +44,7 @@ const EXPECTED_LAYER = {
   '@knotkit/wire': 'substrate',
   '@knotkit/testing': 'substrate',
   '@knotkit/cas': 'policy',
+  '@knotkit/cache': 'structure',
   '@knotkit/heap': 'structure',
   '@knotkit/disjoint-set': 'structure',
   '@knotkit/trie': 'structure',

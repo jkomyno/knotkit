@@ -41,6 +41,9 @@ const BANNED_MEMBERS = [
   'unpack',
   'decreaseKey',
   'increaseKey',
+  // Past-tense policy callbacks reuse the membership verbs: `added` and `deleted`.
+  'inserted',
+  'removed',
 ]
 
 // Data-record keys such as `length` and `count` are deliberately not policed: a

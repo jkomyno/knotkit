@@ -23,9 +23,9 @@ predict the shape of a package it has never opened, and every new package is obl
    without `instanceof`.
 3. **A failure is a code.** Every throw is a package-scoped `KnotkitError` subclass carrying a code from that package's
    closed, exported list. An agent can branch on failure exhaustively, and a type error tells it when the list grew.
-4. **Nondeterminism is injected.** Randomness, hashing, ordering, and iteration order enter through parameters —
-   `@knotkit/prng`, `@knotkit/hash`, `Order` — never through ambient state. Any result an agent reports can be replayed
-   from its seed by a reader who has only the seed.
+4. **Nondeterminism is injected.** Randomness, hashing, ordering, time, and iteration order enter through parameters —
+   `@knotkit/prng`, `@knotkit/hash`, `Order`, `Clock` — never through ambient state. Any result an agent reports can be
+   replayed from its seed by a reader who has only the seed.
 5. **A claim has an address.** Every performance or accuracy statement resolves to a named benchmark case under
    `packages/<name>/__tests__/bench` or `problems/<name>/__tests__/bench`. An agent never has to decide whether to trust
    prose.
@@ -40,7 +40,7 @@ Dependencies point strictly downward. A layer names the layers below it and neve
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution, cas
-L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch
+L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache
 L1  substrate    errors, prng, hash, wire, testing
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```

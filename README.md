@@ -38,6 +38,8 @@ full API with complexities, save and restore, error codes, performance evidence,
 
 ## Modules
 
+- [`@knotkit/cache`](./packages/cache): Bounds an in-memory key-value store by entry count or total weight, with
+  least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry
 - [`@knotkit/cas`](./packages/cas): Addresses wire-envelope artifacts by content hash and stores them through an
   injected backend
 - [`@knotkit/disjoint-set`](./packages/disjoint-set): Tracks which elements belong to the same set, with dense-index,
