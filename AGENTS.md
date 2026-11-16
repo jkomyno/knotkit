@@ -34,10 +34,9 @@ and why breaking one is more expensive than it looks.
 - Give interchangeable implementations of one contract a serializable discriminant, such as `kind`. Dispatch on that
   discriminant rather than on `instanceof`, which does not survive serialization, realms, or duplicate bundle copies.
 - Write every `kind` value in lowercase kebab-case, spelled out. No abbreviations: `struct-of-arrays`, not `soa`;
-  `binary-priority-queue-min`, not `pq-binary-min`. A single-word literature spelling that is conventionally
-  unhyphenated keeps its spelling (`hyperloglog`, `minhash`). Name the axis that actually discriminates the
-  implementations — for two trie layouts that are both segmented, that axis is `uncompressed` against `compressed`, not
-  `segment`.
+  `binary-priority-queue-min`, not `pq-binary-min`. A literature name keeps its published spelling, lowercased
+  (`hyperloglog`, `minhash`, `sieve`, `s3-fifo`). Name the axis that actually discriminates the implementations — for
+  two trie layouts that are both segmented, that axis is `uncompressed` against `compressed`, not `segment`.
 - Export the closed enumeration beside every discriminated union: a frozen `*_KINDS` array of the `kind` values and a
   frozen `*_LAYOUTS` record mapping each kind to its factory. A kind an agent can name but not construct from is half an
   answer; the table is what lets a caller sweep every layout without naming one, which is how property tests,

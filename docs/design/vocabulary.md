@@ -58,8 +58,10 @@ the search space for every future agent.
 | Verb                                               | Means                                      | Never spelled                                           |
 | -------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
 | `add` / `delete` / `has`                           | set membership                             | `insert`, `remove`, `contains`                          |
-| `set` / `get`-free accessor                        | keyed store write, read                    | `put`, `getValue`                                       |
-| `push` / `pop` / `peek`                            | heap and queue                             | `enqueue`, `dequeue`, `top`                             |
+| `set` / `get`                                      | keyed store write, keyed read              | `put`, `getValue`, `lookup`, `fetch`                    |
+| `push` / `pop` / `peek`                            | heap, queue, and cache                     | `enqueue`, `dequeue`, `top`                             |
+| `clear`                                            | remove every entry at once                 | `reset`, `empty`, `flush`, `purge`                      |
+| `deleteExpired`                                    | remove every expired entry now             | `prune`, `purgeExpired`, `evictExpired`, `cleanup`      |
 | `update`                                           | fold a value into a sketch                 | `observe`, `record`, `offer`                            |
 | `merge`                                            | combine two compatible instances           | `union` (reserved for disjoint-set), `combine`          |
 | `union` / `find`                                   | disjoint-set                               | `join`, `root`                                          |
@@ -72,10 +74,17 @@ the search space for every future agent.
 Where a domain has a settled verb of its own, that verb wins over the generic one. The table records those settlements
 rather than flattening them.
 
+`get` is a verb, not a prefix: `get(key)` is the read of a keyed store (`@knotkit/cas` reads by address, a cache reads
+by key), and an accessor still never carries `get` in front of its noun. On a cache, `get` counts as a use for the
+eviction policy, while `peek` and `has` read without counting as one, so a caller can inspect a cache without changing
+what it evicts next.
+
 ### Discriminant plane
 
-- `kind` values are lowercase kebab-case and spelled out. No abbreviations. A single-word literature spelling that is
-  conventionally unhyphenated keeps it: `hyperloglog`, `minhash`.
+- `kind` values are lowercase kebab-case and spelled out. No abbreviations. A literature name keeps its published
+  spelling, lowercased: `hyperloglog` and `minhash` stay unhyphenated, `sieve` is a plain word, and `s3-fifo` keeps the
+  hyphen it was published with. The export spells such a name with acronym casing, as `s3FifoCache` beside `xxh64` and
+  `uint64CountMinSketch`, and the README spells it out once.
 - The value names the axis that actually discriminates the implementations. For two trie layouts that are both
   segmented, the axis is `uncompressed` against `compressed`, not `segment`.
 - Every discriminated union ships two exported runtime values beside its type:
@@ -105,6 +114,28 @@ rather than flattening them.
 - A package with layout tables carries `__tests__/unit/layouts.test.ts`, asserting that the table's keys equal the
   `*_KINDS` array, that each factory produces the kind it is keyed by, and that the table is frozen. That test is what
   keeps the enumeration from becoming a claim nobody checks.
+
+## Cache and time vocabulary
+
+A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with
+`delete`, `clear`, and `deleteExpired`. The words below are the ones a cache needs that no earlier package did.
+
+| Name          | Means                                                                              | Never spelled                                  |
+| ------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `Clock`       | an injected `() => number` reading the current time in milliseconds                | `now`, `timeSource`, `timer`, `TimeProvider`   |
+| `timeToLive`  | how long after its `set` an entry stays readable, in the clock's milliseconds      | `ttl`, `maxAge`, `expiresIn`, `lifetime`       |
+| `weigh`       | an injected `(key, value) => number` giving one entry's positive share of capacity | `sizeOf`, `weigher`, `cost`, `sizeCalculation` |
+| `totalWeight` | the summed weight of the entries the cache holds                                   | `weight`, `usedCapacity`, `calculatedSize`     |
+| evict         | remove an entry to make room under capacity, chosen by the policy                  | `drop`, `purge`, `spill`                       |
+| expire        | stop returning an entry because its age by the clock has reached `timeToLive`      | `stale`, `timeout`                             |
+
+`Clock` is time's counterpart to `RandomSource` in `@knotkit/prng`: a package that reads time takes one as a parameter
+and never calls `Date.now()` or `performance.now()` itself. It is defined beside the package that first needs it and
+moves to a shared package only when a second one does. The unit is milliseconds on whatever scale the caller's clock
+uses; only differences between readings matter, so a monotonic clock and a wall clock both work.
+
+Eviction and expiry are different events and the names keep them apart. `set` reports what it evicted; an expired entry
+is not reported as evicted, because the caller could not have read it anyway.
 
 ## Error vocabulary
 
