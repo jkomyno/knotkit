@@ -38,6 +38,8 @@ full API with complexities, save and restore, error codes, performance evidence,
 
 ## Modules
 
+- [`@knotkit/cas`](./packages/cas): Addresses wire-envelope artifacts by content hash and stores them through an
+  injected backend
 - [`@knotkit/disjoint-set`](./packages/disjoint-set): Tracks which elements belong to the same set, with dense-index,
   object, and struct-of-arrays layouts
 - [`@knotkit/errors`](./packages/errors): Provides the base error classes every Knotkit package throws from,

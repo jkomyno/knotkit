@@ -3,6 +3,9 @@
   "files": [],
   "references": [
     {
+      "path": "packages/cas"
+    },
+    {
       "path": "packages/disjoint-set"
     },
     {

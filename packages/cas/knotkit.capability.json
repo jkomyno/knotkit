@@ -1,0 +1,92 @@
+{
+  "package": "@knotkit/cas",
+  "layer": "policy",
+  "oneLiner": "Addresses wire-envelope artifacts by content hash and stores them through an injected backend",
+  "entrypoint": "@knotkit/cas",
+  "solves": [
+    "store the same artifact once no matter how many callers write it",
+    "prove that the bytes a store returned are the content a key names",
+    "share artifacts between processes that do not share a filesystem",
+    "keep serialized structures in an object store, a browser cache, or a Map behind one interface"
+  ],
+  "notFor": [
+    {
+      "need": "persist a structure to local disk in one process",
+      "use": "the structure package's serialize function and the platform file API"
+    },
+    {
+      "need": "an artifact that must be readable without the hash that produced its key",
+      "use": "a caller-chosen storage key plus serializeEnvelope from @knotkit/wire"
+    },
+    {
+      "need": "cryptographic collision resistance or signed artifacts",
+      "use": "crypto.subtle with SHA-256, or signature verification over the envelope bytes"
+    },
+    {
+      "need": "a cache with eviction, expiry, or least-recently-used ordering",
+      "use": "a cache store in front of this one; content addressing has no eviction policy"
+    },
+    {
+      "need": "mutable blobs whose key stays stable as content changes",
+      "use": "a plain key-value backend; a content address changes with the content"
+    }
+  ],
+  "factories": [
+    {
+      "name": "contentAddressedStore",
+      "returns": "ContentAddressedStore",
+      "summary": "Bind a backend, a deterministic content hash, and one family magic into a deduplicating, verifying store.",
+      "complexity": {
+        "addressOf": "O(n)",
+        "add": "O(n)",
+        "has": "O(1) expected",
+        "get": "O(n)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_ARTIFACT"]
+    }
+  ],
+  "kinds": [],
+  "injects": [
+    {
+      "what": "content hash from framed bytes to address",
+      "as": "(bytes: Uint8Array) => string",
+      "from": "@knotkit/hash or crypto.subtle"
+    },
+    {
+      "what": "durable storage",
+      "as": "ArtifactBackend",
+      "from": "the caller's backend"
+    }
+  ],
+  "serialization": null,
+  "errors": {
+    "classes": ["CasInvalidInputError", "CasParseError"],
+    "codes": [
+      "INVALID_ADDRESS",
+      "INVALID_HASH",
+      "INVALID_ARTIFACT",
+      "HASH_FAILURE",
+      "BACKEND_FAILURE",
+      "INVALID_MAGIC",
+      "UNSUPPORTED_ENVELOPE_VERSION",
+      "UNSUPPORTED_PAYLOAD_VERSION",
+      "INVALID_SECTION_GEOMETRY",
+      "NONZERO_PADDING",
+      "MISALIGNED_SECTION",
+      "TRUNCATED_PAYLOAD",
+      "INVALID_CODEC_RESULT",
+      "DECODE_BUDGET_EXCEEDED",
+      "UNSTABLE_BUFFER",
+      "WRONG_FORMAT",
+      "INTEGRITY_MISMATCH",
+      "ADDRESS_MISMATCH",
+      "ADDRESS_COLLISION"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/cas/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

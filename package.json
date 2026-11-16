@@ -27,7 +27,7 @@
     "bench": "bun run --workspaces --parallel --bun --if-present bench",
     "bench:watch": "bun run --workspaces --parallel --bun --if-present bench:watch",
     "changeset": "changeset",
-    "version-packages": "changeset version && bun install",
+    "version-packages": "changeset version && bun install && bun run capabilities:build",
     "release:status": "changeset status",
     "check:packed": "bun scripts/verify-packed-packages.mjs",
     "capabilities:build": "bun scripts/capabilities.mjs build",

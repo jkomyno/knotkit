@@ -28,6 +28,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](../packages/errors)               | `KnotkitError`                       |
 | sweep every layout of a structure in one suite                                | [`@knotkit/testing`](../packages/testing)             | `layoutRows`                         |
 | encode a bounded binary envelope inside a structure package                   | [`@knotkit/wire`](../packages/wire)                   | `serializeEnvelope`                  |
+| store serialized artifacts once and prove what a key returns                  | [`@knotkit/cas`](../packages/cas)                     | `contentAddressedStore`              |
 
 ### Not here
 

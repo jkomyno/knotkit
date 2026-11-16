@@ -43,6 +43,7 @@ const EXPECTED_LAYER = {
   '@knotkit/hash': 'substrate',
   '@knotkit/wire': 'substrate',
   '@knotkit/testing': 'substrate',
+  '@knotkit/cas': 'policy',
   '@knotkit/heap': 'structure',
   '@knotkit/disjoint-set': 'structure',
   '@knotkit/trie': 'structure',
@@ -280,7 +281,7 @@ function validateRecordShape(record, label) {
       requireString(factory.summary, `${factoryLabel}.summary`)
       if (typeof factory.mutates !== 'boolean') problem(`${factoryLabel}.mutates: expected a boolean`)
       requireStringArray(factory.throws, `${factoryLabel}.throws`)
-      if (factory.complexity !== null && !isPlainObject(factory.complexity)) {
+      if ('complexity' in factory && factory.complexity !== null && !isPlainObject(factory.complexity)) {
         problem(`${factoryLabel}.complexity: expected an object or null`)
       }
     }
@@ -430,8 +431,14 @@ function validateRecordAgainstSurface(record, surface, label) {
       if (typeof name === 'string' && functions.includes(name) && !describedFactories.has(name)) {
         problem(`${label}.factories: ${table} constructs ${name}, which the record does not describe`)
       }
-      if (factoryByKind.has(kind) && name !== undefined && factoryByKind.get(kind) !== name) {
-        problem(`${label}.kinds: kind "${kind}" names ${factoryByKind.get(kind)}, but ${table} pairs it with ${name}`)
+
+      const described = factoryByKind.get(kind)
+
+      // Compare by identity, not by `.name`: a bundler may suffix a local
+      // function name. A `prefix*` entry names a family rather than one export,
+      // so it has nothing to compare against here.
+      if (described !== undefined && !described.endsWith('*') && surface[described] !== value) {
+        problem(`${label}.kinds: kind "${kind}" names ${described}, but ${table} pairs it with ${String(name)}`)
       }
     }
   }
@@ -586,18 +593,7 @@ async function checkRoutingCoverage(records) {
   }
 }
 
-/**
- * Prove the checks reject what they claim to reject.
- *
- * A checker nobody checks is a comment. Each case below breaks one rule in a
- * synthetic record and asserts that the rule reports; a case that stops
- * producing its problem fails this run, so a validator that silently stops
- * matching cannot keep CI green.
- */
-/**
- * A synthetic package surface whose factory the record omits, and whose layouts
- * table pairs a kind with a different factory than the record claims.
- */
+/** A synthetic factory, so a fixture surface has one export the record omits. */
 function exampleFactory() {
   return 1
 }
@@ -618,6 +614,14 @@ function mispairedSurface() {
   return { aFactory, bFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: aFactory } }
 }
 
+/**
+ * Prove the checks reject what they claim to reject.
+ *
+ * A checker nobody checks is a comment. Each case below breaks one rule in a
+ * synthetic record and asserts that the rule reports; a case that stops
+ * producing its problem fails this run, so a validator that silently stops
+ * matching cannot keep CI green.
+ */
 function selfTest() {
   const empty = {
     package: '@knotkit/example',
@@ -684,6 +688,51 @@ function selfTest() {
       expected: 'exports ExampleInvalidInputError undescribed',
       surface: { ExampleInvalidInputError: class {} },
     },
+    {
+      name: 'missing required field',
+      record: { ...empty, layer: undefined },
+      expected: 'expected one of vocabulary, substrate, structure, policy',
+    },
+    {
+      name: 'kind missing from the exported enumeration',
+      record: {
+        ...empty,
+        factories: [{ name: 'aFactory', returns: 'A', summary: 'a', mutates: false, throws: [], complexity: null }],
+        kinds: [{ value: 'absent', factory: 'aFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
+      },
+      expected: '"absent" is not in any exported *_KINDS array',
+      surface: { aFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: aFactory } },
+    },
+    {
+      name: 'kind naming a factory that does not exist',
+      record: {
+        ...empty,
+        factories: [{ name: 'aFactory', returns: 'A', summary: 'a', mutates: false, throws: [], complexity: null }],
+        kinds: [{ value: 'only', factory: 'ghostFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
+      },
+      expected: 'names ghostFactory, which is not an exported factory',
+      surface: { aFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: aFactory } },
+    },
+    {
+      name: 'error code absent from the closed list',
+      record: { ...empty, errors: { classes: [], codes: ['GHOST_CODE'] } },
+      expected: '"GHOST_CODE" is not in any exported *_ERROR_CODES list',
+      surface: { EXAMPLE_ERROR_CODES: ['REAL_CODE'] },
+    },
+    {
+      name: 'serialization function the package does not export',
+      record: {
+        ...empty,
+        serialization: {
+          formats: ['binary'],
+          functions: ['serializeGhost'],
+          wireVersion: 1,
+          stability: 'schema-versioned',
+        },
+      },
+      expected: 'describes serializeGhost, which is not exported',
+      surface: {},
+    },
   ]
 
   for (const testCase of cases) {
@@ -743,11 +792,24 @@ async function main() {
     if (seen.has(manifest.name)) problem(`${label}: duplicate record for ${manifest.name}`)
     seen.add(manifest.name)
 
-    const record = await readJson(recordPath)
+    let record
+    try {
+      record = await readJson(recordPath)
+    } catch (error) {
+      problem(`${label}: not valid JSON (${error instanceof Error ? error.message : 'parse failure'})`)
+      continue
+    }
+
+    if (!isPlainObject(record)) {
+      problem(`${label}: expected a JSON object`)
+      continue
+    }
+
     const usable = validateRecordShape(record, label)
-    await validateRecordAgainstPackage(record, workspace, label)
 
     if (!usable) continue
+
+    await validateRecordAgainstPackage(record, workspace, label)
 
     const surface = await loadSurface(workspace)
     validateRecordAgainstSurface(record, surface, label)

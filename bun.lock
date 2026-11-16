@@ -21,6 +21,19 @@
         "vitest": "catalog:",
       },
     },
+    "packages/cas": {
+      "name": "@knotkit/cas",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/wire": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/hash": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "packages/disjoint-set": {
       "name": "@knotkit/disjoint-set",
       "version": "0.1.0",
@@ -297,6 +310,8 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@jsdevtools/ez-spawn": ["@jsdevtools/ez-spawn@3.0.4", "", { "dependencies": { "call-me-maybe": "1.0.2", "cross-spawn": "7.0.6", "string-argv": "0.3.2", "type-detect": "4.1.0" } }, "sha512-f5DRIOZf7wxogefH03RjMPMdBF7ADTWUMoOs9kaJo06EfwF+aFhMZMDZxHg/Xe12hptN9xoZjGso2fdjapBRIA=="],
+
+    "@knotkit/cas": ["@knotkit/cas@workspace:packages/cas"],
 
     "@knotkit/disjoint-set": ["@knotkit/disjoint-set@workspace:packages/disjoint-set"],
 
