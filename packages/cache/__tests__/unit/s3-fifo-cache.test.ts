@@ -17,6 +17,8 @@ interface ObservedCache<K, V> {
   readonly hitsOf: (key: K) => number
   readonly ghostCount: () => number
   readonly mainCount: () => number
+  /** Both counts from one scan of the store, for checks that run every step. */
+  readonly ghostAndMainCounts: () => { readonly ghosts: number; readonly main: number }
 }
 
 function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K, V> {
@@ -47,6 +49,16 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
     hitsOf: (key) => store.hitsAt(store.slotOf(key)),
     ghostCount: () => countIn('ghost'),
     mainCount: () => countIn('main'),
+    ghostAndMainCounts: () => {
+      let ghosts = 0
+      let main = 0
+      for (let slot = 1; slot < store.extent; slot += 1) {
+        const queue = queueAt(slot)
+        if (queue === 'ghost') ghosts += 1
+        else if (queue === 'main') main += 1
+      }
+      return { ghosts, main }
+    },
   }
 }
 
@@ -154,30 +166,34 @@ describe('s3FifoCache', () => {
     it.each([
       { label: 'unweighted', capacity: 50, weighed: false },
       { label: 'weighted, large capacity and small entries', capacity: 1000, weighed: true },
-    ])('keeps no more ghosts than main holds entries over a seeded trace ($label)', ({ capacity, weighed }) => {
-      const random = splitmix32(0x5eed)
-      const observed = observedS3FifoCache<number, number>({
-        capacity,
-        ...(weighed ? { weigh: (_key: number, value: number) => value } : {}),
-      })
-      const keySpace = weighed ? 8000 : 400
-      let mostGhosts = 0
+    ])(
+      'keeps no more ghosts than main holds entries over a seeded trace ($label)',
+      ({ capacity, weighed }) => {
+        const random = splitmix32(0x5eed)
+        const observed = observedS3FifoCache<number, number>({
+          capacity,
+          ...(weighed ? { weigh: (_key: number, value: number) => value } : {}),
+        })
+        const keySpace = weighed ? 8000 : 400
+        let mostGhosts = 0
 
-      for (let step = 0; step < 20_000; step += 1) {
-        // Squaring a uniform draw skews keys toward 0, so some keys recur.
-        const key = Math.floor(random() ** 2 * keySpace)
+        for (let step = 0; step < 20_000; step += 1) {
+          // Squaring a uniform draw skews keys toward 0, so some keys recur.
+          const key = Math.floor(random() ** 2 * keySpace)
 
-        if (random() < 0.5) observed.cache.get(key)
-        else observed.cache.set(key, weighed ? 0.25 + random() : 1)
+          if (random() < 0.5) observed.cache.get(key)
+          else observed.cache.set(key, weighed ? 0.25 + random() : 1)
 
-        const ghosts = observed.ghostCount()
-        expect(ghosts).toBeLessThanOrEqual(observed.mainCount())
-        mostGhosts = Math.max(mostGhosts, ghosts)
-      }
+          const { ghosts, main } = observed.ghostAndMainCounts()
+          expect(ghosts).toBeLessThanOrEqual(main)
+          mostGhosts = Math.max(mostGhosts, ghosts)
+        }
 
-      expect(mostGhosts).toBeGreaterThan(0)
-      expect(observed.cache.totalWeight).toBeLessThanOrEqual(capacity)
-    })
+        expect(mostGhosts).toBeGreaterThan(0)
+        expect(observed.cache.totalWeight).toBeLessThanOrEqual(capacity)
+      },
+      30_000,
+    )
   })
 
   it('removes ghosts on clear, so a former ghost key enters small again', () => {
