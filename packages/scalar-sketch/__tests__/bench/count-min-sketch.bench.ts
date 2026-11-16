@@ -1,3 +1,4 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { describe, test } from 'vitest'
 import { uint32CountMinSketch } from 'src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
@@ -10,7 +11,7 @@ const updateSketch = uint32CountMinSketch(options)
 const querySketch = uint32CountMinSketch(options)
 const mergeReceiver = uint32CountMinSketch(options)
 const mergeSource = uint32CountMinSketch(options)
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 
 for (let index = 0; index < values.length; index += 1) {
   const value = values[index]
@@ -40,7 +41,7 @@ describe(`uint32 Count-Min (${VALUES_PER_SAMPLE.toLocaleString()} operations per
           updateSketch.update(values[(updateOffset + index) & 0xff])
         }
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
-        benchmarkSink[0] = updateSketch.totalWeight
+        sink[0] = updateSketch.totalWeight
       }),
       bench('estimate', () => {
         let sum = 0
@@ -48,14 +49,14 @@ describe(`uint32 Count-Min (${VALUES_PER_SAMPLE.toLocaleString()} operations per
           sum += querySketch.estimate(values[(estimateOffset + index) & 0xff])
         }
         estimateOffset = (estimateOffset + VALUES_PER_SAMPLE) & 0xff
-        benchmarkSink[0] = sum
+        sink[0] = sum
       }),
       bench('merge', () => {
         mergeReceiver.merge(mergeSource)
-        benchmarkSink[0] = mergeReceiver.totalWeight
+        sink[0] = mergeReceiver.totalWeight
       }),
       bench('reduce width 512 to 256 and depth 5 to 4', () => {
-        benchmarkSink[0] = querySketch.reduce(256, 4).stateByteLength
+        sink[0] = querySketch.reduce(256, 4).stateByteLength
       }),
       benchOptions,
     )

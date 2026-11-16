@@ -1,4 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
+import { benchmarkSink } from '@knotkit/testing'
 import { uint32Codec } from '@knotkit/wire'
 import { assert, test } from 'vitest'
 import {
@@ -13,7 +14,7 @@ import {
   serializeDisjointSetJson,
 } from 'src'
 
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 const utf8 = new TextEncoder()
 const INPUT_COUNT = 4
 
@@ -120,7 +121,7 @@ for (const size of [1_000, 10_000]) {
       await bench(`serialize JSON (kind = ${layout.kind}, N = ${size})`, () => {
         const json = JSON.stringify(serialize(inputs[inputIndex]))
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = json.length
+        sink[0] = json.length
       }).run(options)
     })
 
@@ -129,7 +130,7 @@ for (const size of [1_000, 10_000]) {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeDisjointSetJson(parsed)
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = restored.size + restored.setCount
+        sink[0] = restored.size + restored.setCount
       }).run(options)
     })
 
@@ -137,7 +138,7 @@ for (const size of [1_000, 10_000]) {
       await bench(`serialize binary (kind = ${layout.kind}, N = ${size})`, () => {
         const bytes = serializeBinary(binaryStructures[inputIndex])
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = bytes.byteLength
+        sink[0] = bytes.byteLength
       }).run(options)
     })
 
@@ -145,7 +146,7 @@ for (const size of [1_000, 10_000]) {
       await bench(`deserialize binary (kind = ${layout.kind}, N = ${size})`, () => {
         const restored = deserializeBinary(layout, binaryInputs[inputIndex])
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = restored.size + restored.setCount
+        sink[0] = restored.size + restored.setCount
       }).run(options)
     })
 
@@ -153,7 +154,7 @@ for (const size of [1_000, 10_000]) {
       bench,
     }) => {
       await bench(`size binary / JSON (kind = ${layout.kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, () => {
-        benchmarkSink[0] = maximumSizeRatio
+        sink[0] = maximumSizeRatio
       }).run(SIZE_OPTIONS)
     })
   }

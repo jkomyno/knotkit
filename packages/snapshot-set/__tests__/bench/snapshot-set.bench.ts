@@ -1,3 +1,4 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import { snapshotSet } from 'src'
 
@@ -5,7 +6,7 @@ import { snapshotSet } from 'src'
  * Scratch slot that every timed body writes a checksum into, so the optimiser
  * cannot drop work whose result is otherwise unobserved.
  */
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 
 /**
  * Fixed sample counts keep Tinybench's retained timing arrays bounded. Every
@@ -138,10 +139,10 @@ for (const { size, options } of CONFIGS) {
   test(`construct (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('snapshotSet', () => {
-        benchmarkSink[0] = snapshotSet(elements).size
+        sink[0] = snapshotSet(elements).size
       }),
       bench('naive Set/Map', () => {
-        benchmarkSink[0] = naiveSnapshotSet(elements).size
+        sink[0] = naiveSnapshotSet(elements).size
       }),
       options,
     )
@@ -161,7 +162,7 @@ for (const { size, options } of CONFIGS) {
           structure.add(index)
         }
 
-        benchmarkSink[0] = structure.size
+        sink[0] = structure.size
       }),
       bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
@@ -171,7 +172,7 @@ for (const { size, options } of CONFIGS) {
           structure.add(index)
         }
 
-        benchmarkSink[0] = structure.size
+        sink[0] = structure.size
       }),
       options,
     )
@@ -207,7 +208,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = lastSnapshot
+        sink[0] = lastSnapshot
       }),
       bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
@@ -230,7 +231,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = lastSnapshot
+        sink[0] = lastSnapshot
       }),
       options,
     )
@@ -270,7 +271,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = present
+        sink[0] = present
       }),
       bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
@@ -291,7 +292,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = present
+        sink[0] = present
       }),
       options,
     )
@@ -324,7 +325,7 @@ for (const { size, options } of CONFIGS) {
           checksum += value
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       bench('naive Set/Map', () => {
         const structure = naiveSnapshotSet(elements)
@@ -343,7 +344,7 @@ for (const { size, options } of CONFIGS) {
           checksum += value
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       options,
     )

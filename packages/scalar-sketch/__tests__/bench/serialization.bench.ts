@@ -1,4 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
+import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import {
   type ScalarSketch,
@@ -11,7 +12,7 @@ import {
   uint32SplitBlockBloomFilter,
 } from 'src'
 
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 const INPUT_COUNT = 4
 
 const SMALL_OPTIONS = {
@@ -77,7 +78,7 @@ for (const kind of SKETCH_KINDS) {
       await bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializeScalarSketchJson(inputs[inputIndex]))
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = json.length
+        sink[0] = json.length
       }).run(options)
     })
 
@@ -86,7 +87,7 @@ for (const kind of SKETCH_KINDS) {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeScalarSketchJson(parsed)
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-        benchmarkSink[0] = restored.stateByteLength
+        sink[0] = restored.stateByteLength
       }).run(deserializeOptions)
     })
   }

@@ -9,12 +9,6 @@ This file is scoped to packages that exist. A structure the tree has not started
 
 ## `@knotkit/heap`
 
-- **`delete(value)` on the indexed priority queues**, so a scheduler can cancel a resident entry instead of only
-  re-keying it. Trigger: the first consumer that must remove without popping; today it builds a `Map` of stale entries
-  and re-checks on pop, which the capability record routes it to.
-- **Iteration over a heap in extraction order**, so `for (const value of heap)` works and a caller does not need a
-  `while (heap.size > 0) heap.pop()` loop. Trigger: the first caller that asks; `drain()` below is the destructive
-  version of the same design question.
 - **`replaceRoot`/`pushPop` fused operations** for top-k workloads. Trigger: a consumer that needs them.
 - **`drain()` convenience iterator.** Destructive-iteration semantics need their own design pass.
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.

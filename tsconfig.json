@@ -30,16 +30,19 @@
       "path": "packages/snapshot-set"
     },
     {
+      "path": "packages/testing"
+    },
+    {
       "path": "packages/trie"
     },
     {
       "path": "packages/wire"
     },
     {
-      "path": "problems/mst"
+      "path": "problems/min-cut"
     },
     {
-      "path": "problems/min-cut"
+      "path": "problems/mst"
     },
     {
       "path": "problems/tsp"

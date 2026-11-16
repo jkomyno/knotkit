@@ -72,6 +72,17 @@ the search space for every future agent.
 Where a domain has a settled verb of its own, that verb wins over the generic one. The table records those settlements
 rather than flattening them.
 
+### Test-harness plane
+
+A helper that exists to prove a package rather than to ship in one follows the same rules as the package it proves: the
+factory is the noun in `camelCase`, so `layoutRows` and `benchmarkSink`, never `createBenchmarkSink`. `create*` is
+reserved for an operation that mints a new identity, as `createSnapshot` does, and a harness helper mints nothing.
+
+`layoutRows` derives a sweep from a package's own tables, `captureError` captures a probe's failure so the assertions
+after it stay unconditional, `throughJson` sends a projection through the text round trip a caller would, and
+`scriptedRandomSource` drives a sampler from declared draws. Those four verbs are settled here because a fourth
+reimplementation of any of them is how the tree grows a second spelling for something it already named.
+
 ### Discriminant plane
 
 - `kind` values are lowercase kebab-case and spelled out. No abbreviations. A single-word literature spelling that is

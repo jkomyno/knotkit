@@ -1,3 +1,4 @@
+import { layoutRows } from '@knotkit/testing'
 import {
   GROWABLE_DISJOINT_SET_KINDS,
   GROWABLE_DISJOINT_SET_LAYOUTS,
@@ -15,26 +16,11 @@ import {
  * structure reports.
  */
 export const factories: readonly (readonly [kind: GrowableDisjointSetKind, create: GrowableDisjointSetFactory])[] =
-  GROWABLE_DISJOINT_SET_KINDS.map((kind) => [kind, GROWABLE_DISJOINT_SET_LAYOUTS[kind]] as const)
-
-/** Send a serialized disjoint set through JSON, the way a caller persisting one would. */
-export const throughJson = <Serialized>(serialized: Serialized): Serialized =>
-  // JSON.parse is untyped by construction. The shape is checked by the assertions that follow.
-  JSON.parse(JSON.stringify(serialized)) as Serialized
+  layoutRows(GROWABLE_DISJOINT_SET_KINDS, GROWABLE_DISJOINT_SET_LAYOUTS)
 
 /**
- * Run `fn` and return the error it throws, so assertions on the error's shape
- * run unconditionally rather than inside a `try`/`catch` (which `expect`
- * cannot see into, and which vitest's `no-conditional-expect` rule flags).
- *
- * @throws {Error} When `fn` does not throw.
+ * `throughJson` sends a serialized disjoint set through JSON the way a caller
+ * persisting one would; `captureError` captures a thrown error so the
+ * assertions that follow run unconditionally. Both live in `@knotkit/testing`.
  */
-export function captureError(fn: () => void): unknown {
-  try {
-    fn()
-  } catch (error) {
-    return error
-  }
-
-  throw new Error('Expected function to throw')
-}
+export { captureError, throughJson } from '@knotkit/testing'

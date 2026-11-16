@@ -2,7 +2,7 @@ import { splitmix32 } from '@knotkit/prng'
 import { describe, test } from 'vitest'
 import { evolution, inversionMutation, rankSelection, tournamentSelection } from 'src'
 import type { EvolutionContext } from 'src'
-import { BENCH_OPTIONS, benchmarkSink, displacement, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
+import { BENCH_OPTIONS, sink, displacement, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
 
 type Candidate = readonly number[]
 
@@ -79,10 +79,10 @@ for (const { size, options } of POPULATIONS) {
     test('tournament and rank policies', async ({ bench }) => {
       await bench.compare(
         bench('tournament policy (t = 3)', () => {
-          benchmarkSink[0] = tournamentEngine.step().best.score
+          sink[0] = tournamentEngine.step().best.score
         }),
         bench('rank policy', () => {
-          benchmarkSink[0] = rankEngine.step().best.score
+          sink[0] = rankEngine.step().best.score
         }),
         options,
       )
@@ -110,7 +110,7 @@ for (const { size, options } of POPULATIONS) {
             ),
         })
 
-        benchmarkSink[0] = engine.run(10).best.score
+        sink[0] = engine.run(10).best.score
       }).run(options)
     })
   })

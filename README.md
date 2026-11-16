@@ -56,6 +56,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   and MinHash sketches over four scalar domains
 - [`@knotkit/snapshot-set`](./packages/snapshot-set): Keeps every snapshot readable for the lifetime of the set, at O(1)
   mutation and snapshot cost
+- [`@knotkit/testing`](./packages/testing): Provides the layout sweeps, model oracles, and scripted sources that keep
+  Knotkit's Vitest and fast-check suites uniform
 - [`@knotkit/trie`](./packages/trie): Resolves delimiter-separated token keys by longest prefix in a single walk
 - [`@knotkit/wire`](./packages/wire): Encodes bounded binary envelopes and element codecs for Knotkit structures
 

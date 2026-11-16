@@ -28,18 +28,13 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
     is a `factories[].name`.
 - The record is checked in; the index is not hand-edited. `check:capabilities` compares the committed index byte for
   byte against a fresh render, so a record edited without a rebuild fails rather than shipping a stale tier-1 answer.
-- The record deliberately carries no current version. `since` records when the package first shipped and never moves,
-  and the index — the one artifact generated in the same run as the manifests — injects `version` from the manifest. A
-  record that repeated the version would go stale on the first `changeset version`, which is why `version-packages`
-  regenerates the index after a bump.
-- `check:capabilities` proves its own checks with a self-test before reporting success: seven synthetic records break
-  one rule each, and a validator that stops reporting fails the run. A checker nobody checks is a comment.
 
 ## Schema
 
 ```jsonc
 {
   "package": "@knotkit/heap",
+  "version": "0.1.0",
   "layer": "structure", // vocabulary | substrate | structure | policy
   "oneLiner": "…", // verbatim copy of the manifest description
   "entrypoint": "@knotkit/heap",
@@ -108,18 +103,12 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
     "evaluations": null, // reserved for a published evaluation record; null until one exists
   },
 
-  "since": "0.1.0", // the version this package first shipped; never bumped by a release
+  "since": "0.1.0",
 }
 ```
 
 ### Field rules
 
-- **Every exported function a caller can call as a constructor is described**, unless its own field describes it: a
-  guard (`is*`, `assert*`, `fail*`), a serialization pair, an element codec (`*Codec`, `encode*`, `decode*`), a wire
-  field primitive (`read*`, `write*`), an injected comparator (`*Order`), or an error class. The exemption list lives in
-  the script as the check's only judgment; a factory outside it that ships unmentioned fails.
-- **A `kinds[].value` and the `*_LAYOUTS` table must agree on the factory.** The check compares the record's pairing
-  with the table's, so a record claiming `k-min` is constructed by `maxKHeap` fails even though both names are real.
 - **`solves` is written in the caller's vocabulary.** "Count distinct visitors without storing them" belongs there;
   "HyperLogLog" does not. The library's own nouns are already searchable through `keywords`; `solves` exists to catch
   the agent that does not yet know the noun. Three to six entries; more means the package is doing two jobs.

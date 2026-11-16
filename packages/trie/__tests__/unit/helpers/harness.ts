@@ -1,10 +1,10 @@
+import { layoutRows } from '@knotkit/testing'
 import {
   SEGMENTED_TRIE_KINDS,
   SEGMENTED_TRIE_LAYOUTS,
   type SegmentedTrieEntry,
   type SegmentedTrieFactory,
   type SegmentedTrieKind,
-  type SerializedSegmentedTrie,
 } from 'src'
 
 /**
@@ -16,8 +16,10 @@ import {
  * Labelled by `kind`, so a failing suite names the same value the failing trie
  * reports.
  */
-export const factories: readonly (readonly [kind: SegmentedTrieKind, create: SegmentedTrieFactory])[] =
-  SEGMENTED_TRIE_KINDS.map((kind) => [kind, SEGMENTED_TRIE_LAYOUTS[kind]] as const)
+export const factories: readonly (readonly [kind: SegmentedTrieKind, create: SegmentedTrieFactory])[] = layoutRows(
+  SEGMENTED_TRIE_KINDS,
+  SEGMENTED_TRIE_LAYOUTS,
+)
 
 /** The entry shape tests build inputs from, with the key split on the delimiter under test. */
 export const entry = <V>(key: string, value: V): SegmentedTrieEntry<V> => ({
@@ -25,24 +27,9 @@ export const entry = <V>(key: string, value: V): SegmentedTrieEntry<V> => ({
   value,
 })
 
-/** Send a serialized segmented trie through JSON, the way a caller persisting one would. */
-export const throughJson = <T>(serialized: SerializedSegmentedTrie<T>): SerializedSegmentedTrie<T> =>
-  // JSON.parse is untyped by construction. The shape is checked by the assertions that follow.
-  JSON.parse(JSON.stringify(serialized)) as SerializedSegmentedTrie<T>
-
 /**
- * Run `fn` and return the error it throws, so assertions on the error's shape
- * run unconditionally rather than inside a `try`/`catch` (which `expect`
- * cannot see into, and which vitest's `no-conditional-expect` rule flags).
- *
- * @throws {Error} When `fn` does not throw.
+ * `throughJson` sends a serialized segmented trie through JSON the way a caller
+ * persisting one would; `captureError` captures a thrown error so the
+ * assertions that follow run unconditionally. Both live in `@knotkit/testing`.
  */
-export function captureError(fn: () => void): unknown {
-  try {
-    fn()
-  } catch (error) {
-    return error
-  }
-
-  throw new Error('Expected function to throw')
-}
+export { captureError, throughJson } from '@knotkit/testing'

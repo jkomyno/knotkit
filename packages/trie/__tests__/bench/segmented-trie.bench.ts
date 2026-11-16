@@ -1,3 +1,4 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import { type SegmentedTrieEntry, segmentedTrie, segmentedTrieCompressed } from 'src'
 
@@ -5,7 +6,7 @@ import { type SegmentedTrieEntry, segmentedTrie, segmentedTrieCompressed } from 
  * Scratch slot that every timed body writes a checksum into, so the optimiser
  * cannot drop work whose result is otherwise unobserved.
  */
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 
 /**
  * Fixed sample counts keep Tinybench's retained timing arrays bounded. The
@@ -290,16 +291,16 @@ for (const { size, construct, lookup } of CONFIGS) {
   test(`construct (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('segmentedTrie', () => {
-        benchmarkSink[0] = segmentedTrie(trieEntriesOf(slugs, '_')).size
+        sink[0] = segmentedTrie(trieEntriesOf(slugs, '_')).size
       }),
       bench('segmentedTrieCompressed', () => {
-        benchmarkSink[0] = segmentedTrieCompressed(trieEntriesOf(slugs, '_')).size
+        sink[0] = segmentedTrieCompressed(trieEntriesOf(slugs, '_')).size
       }),
       bench('Set<string>', () => {
-        benchmarkSink[0] = new Set(slugs).size
+        sink[0] = new Set(slugs).size
       }),
       bench('Map<string, number>', () => {
-        benchmarkSink[0] = new Map(slugs.map((slug, index) => [slug, index] as const)).size
+        sink[0] = new Map(slugs.map((slug, index) => [slug, index] as const)).size
       }),
       construct,
     )
@@ -324,7 +325,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = resolved
+        sink[0] = resolved
       }),
       bench('segmentedTrieCompressed, hits', () => {
         let resolved = 0
@@ -335,7 +336,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = resolved
+        sink[0] = resolved
       }),
       bench('naive Set slice-and-rejoin, hits', () => {
         let resolved = 0
@@ -346,7 +347,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = resolved
+        sink[0] = resolved
       }),
       bench('segmentedTrie, misses', () => {
         let resolved = 0
@@ -357,7 +358,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = resolved
+        sink[0] = resolved
       }),
       bench('segmentedTrieCompressed, misses', () => {
         let resolved = 0
@@ -368,7 +369,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = resolved
+        sink[0] = resolved
       }),
       bench('naive Set slice-and-rejoin, misses', () => {
         let resolved = 0
@@ -379,7 +380,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = resolved
+        sink[0] = resolved
       }),
       lookup,
     )
@@ -407,7 +408,7 @@ for (const { size, construct, lookup } of CONFIGS) {
             }
           }
 
-          benchmarkSink[0] = resolved
+          sink[0] = resolved
         }),
         bench('segmentedTrieCompressed, hits', () => {
           let resolved = 0
@@ -418,7 +419,7 @@ for (const { size, construct, lookup } of CONFIGS) {
             }
           }
 
-          benchmarkSink[0] = resolved
+          sink[0] = resolved
         }),
         bench('naive Set slice-and-rejoin, hits', () => {
           let resolved = 0
@@ -429,7 +430,7 @@ for (const { size, construct, lookup } of CONFIGS) {
             }
           }
 
-          benchmarkSink[0] = resolved
+          sink[0] = resolved
         }),
         bench('segmentedTrie, misses', () => {
           let resolved = 0
@@ -440,7 +441,7 @@ for (const { size, construct, lookup } of CONFIGS) {
             }
           }
 
-          benchmarkSink[0] = resolved
+          sink[0] = resolved
         }),
         bench('segmentedTrieCompressed, misses', () => {
           let resolved = 0
@@ -451,7 +452,7 @@ for (const { size, construct, lookup } of CONFIGS) {
             }
           }
 
-          benchmarkSink[0] = resolved
+          sink[0] = resolved
         }),
         bench('naive Set slice-and-rejoin, misses', () => {
           let resolved = 0
@@ -462,7 +463,7 @@ for (const { size, construct, lookup } of CONFIGS) {
             }
           }
 
-          benchmarkSink[0] = resolved
+          sink[0] = resolved
         }),
         lookup,
       )
@@ -491,7 +492,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       bench('segmentedTrieCompressed', () => {
         let checksum = 0
@@ -504,7 +505,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       bench('Map<string, number>', () => {
         let checksum = 0
@@ -517,7 +518,7 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       lookup,
     )

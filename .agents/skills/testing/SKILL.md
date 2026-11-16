@@ -28,6 +28,8 @@ Name tests so an agent can find them by grepping an export: the file mirrors the
 and a benchmark test reads `name (axis = value, axis = value)`. A regression test names the defect it fixed.
 
 Sweep a package's layouts by iterating its `*_LAYOUTS` table rather than listing factories, so a new layout is covered
-the moment it is added.
+the moment it is added. `@knotkit/testing` exports that sweep (`layoutRows`), the captured-error probe (`captureError`),
+the JSON round trip (`throughJson`), a draw-counting random source (`scriptedRandomSource`), and the benchmark sink: use
+them instead of copying a fourth version into the package under test.
 
 Use seeded randomness and report the seed on failure. Treat benchmarks as performance evidence, not correctness tests.

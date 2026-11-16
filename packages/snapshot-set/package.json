@@ -72,6 +72,7 @@
   },
   "devDependencies": {
     "@knotkit/prng": "workspace:*",
+    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:"
   }
 }

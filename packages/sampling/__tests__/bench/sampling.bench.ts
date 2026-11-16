@@ -10,7 +10,7 @@ import {
   weightedSample,
   weightedSampleFromLogWeights,
 } from 'src'
-import { BENCH_OPTIONS, benchmarkSink, POPULATIONS, SEED, values, weights } from './bench-support'
+import { BENCH_OPTIONS, sink, POPULATIONS, SEED, values, weights } from './bench-support'
 
 /**
  * The "sort by a random key" shuffle every codebase reaches for first. It is
@@ -37,10 +37,10 @@ for (const { size, options } of POPULATIONS) {
     test('Fisher-Yates and sort-by-random-key', async ({ bench }) => {
       await bench.compare(
         bench('shuffled (Fisher-Yates)', () => {
-          benchmarkSink[0] = shuffled(random, payload).length
+          sink[0] = shuffled(random, payload).length
         }),
         bench('sort-by-random-key baseline', () => {
-          benchmarkSink[0] = sortByRandomKey(random, payload).length
+          sink[0] = sortByRandomKey(random, payload).length
         }),
         options,
       )
@@ -53,10 +53,10 @@ for (const { size, options } of POPULATIONS) {
     test('Floyd and shuffle-and-take', async ({ bench }) => {
       await bench.compare(
         bench('sampleIndices (Floyd)', () => {
-          benchmarkSink[0] = sampleIndices(random, size, sampleSize).length
+          sink[0] = sampleIndices(random, size, sampleSize).length
         }),
         bench('shuffle-and-take baseline', () => {
-          benchmarkSink[0] = shuffled(random, payload).slice(0, sampleSize).length
+          sink[0] = shuffled(random, payload).slice(0, sampleSize).length
         }),
         options,
       )
@@ -68,7 +68,7 @@ for (const { size, options } of POPULATIONS) {
 
     test('weightedChoice', async ({ bench }) => {
       await bench('weightedChoice', () => {
-        benchmarkSink[0] = weightedChoice(random, positiveWeights)
+        sink[0] = weightedChoice(random, positiveWeights)
       }).run(options)
     })
   })
@@ -79,10 +79,10 @@ for (const { size, options } of POPULATIONS) {
     test('linear weights and log-weights', async ({ bench }) => {
       await bench.compare(
         bench('weightedSample (weights)', () => {
-          benchmarkSink[0] = weightedSample(random, positiveWeights, sampleSize).length
+          sink[0] = weightedSample(random, positiveWeights, sampleSize).length
         }),
         bench('weightedSampleFromLogWeights (log-weights)', () => {
-          benchmarkSink[0] = weightedSampleFromLogWeights(random, logWeights, sampleSize).length
+          sink[0] = weightedSampleFromLogWeights(random, logWeights, sampleSize).length
         }),
         options,
       )
@@ -96,7 +96,7 @@ for (const { size, options } of POPULATIONS) {
           const random = splitmix32(SEED)
           const sampler = reservoirSampler<number>(random, capacity)
           sampler.addAll(payload)
-          benchmarkSink[0] = sampler.snapshot().length
+          sink[0] = sampler.snapshot().length
         }),
       )
 
@@ -128,7 +128,7 @@ for (const { size, options } of POPULATIONS) {
             checksum += right - left
           }
 
-          benchmarkSink[0] = checksum
+          sink[0] = checksum
         }),
         bench('sampleConstrainedPair (gap 2..64)', () => {
           const random = splitmix32(SEED)
@@ -139,7 +139,7 @@ for (const { size, options } of POPULATIONS) {
             checksum += right - left
           }
 
-          benchmarkSink[0] = checksum
+          sink[0] = checksum
         }),
         BENCH_OPTIONS,
       )

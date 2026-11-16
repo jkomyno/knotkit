@@ -1,0 +1,179 @@
+# `@knotkit/testing`
+
+[![npm version](https://img.shields.io/npm/v/@knotkit/testing?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/testing)
+[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/testing?style=flat-square&color=blue)](https://bundlejs.com/?q=%40knotkit%2Ftesting)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D%40knotkit%2Ftesting&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=%40knotkit%2Ftesting)
+
+`@knotkit/testing` provides the handful of helpers that every property suite in this tree reimplemented: a layout sweep
+derived from a package's own `*_KINDS` and `*_LAYOUTS` tables, a captured-error probe that keeps assertions
+unconditional, a JSON round trip that names its own failure, a scripted random source that counts its draws, and the
+optimiser barrier a benchmark body writes into.
+
+Use it in a repository that consumes `@knotkit/*`, or in your own package that follows the same contract. It imports
+neither Vitest nor fast-check: the helpers return values, and the runner is yours.
+
+## Install
+
+```bash
+npm install --save-dev @knotkit/testing
+```
+
+`@knotkit/testing` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun. It depends on
+[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) and on nothing else.
+
+## Use
+
+A layout sweep is the highest-leverage line in a Knotkit-style test suite. Derive it from the tables the package already
+exports, and every layout is enrolled in every suite at once:
+
+```ts
+import { layoutRows } from '@knotkit/testing'
+import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, type SegmentedTrieFactory } from '@knotkit/trie'
+import { describe, it } from 'vitest'
+
+const L = layoutRows(SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS)
+
+describe.each(L)('%s', (kind, create: SegmentedTrieFactory<number>) => {
+  it('resolves the longest stored prefix', () => {
+    // one body, run once per layout, named by the `kind` it reports
+  })
+})
+```
+
+The rest of this section is the suite shape the helpers exist for. Vitest 5 and `fast-check` are the versions this tree
+tests with; nothing here depends on either.
+
+```ts
+import { scriptedRandomSource } from '@knotkit/testing'
+import { weightedChoice } from '@knotkit/sampling'
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+
+describe('weightedChoice', () => {
+  it('draws proportionally to weight', () => {
+    const scripted = scriptedRandomSource([0x8000_0000])
+
+    expect(weightedChoice(scripted.source, ['a', 'b'], [1, 1])).toBe('b')
+    expect(scripted.drawsConsumed()).toBe(1)
+  })
+
+  it('always returns a resident item', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 1, max: 1_000 }), { minLength: 1 }), (weights) => {
+        const scripted = scriptedRandomSource([0])
+        const index = weightedChoice(
+          scripted.source,
+          weights.map((_, at) => at),
+          weights,
+        )
+
+        return index >= 0 && index < weights.length
+      }),
+      { numRuns: 100 },
+    )
+  })
+})
+```
+
+## API
+
+| Export                        | Purpose                                                       |
+| ----------------------------- | ------------------------------------------------------------- |
+| `layoutRows(kinds, layouts)`  | Derive `[kind, factory]` rows from a package's own tables     |
+| `captureError(probe)`         | Run a probe and return what it threw                          |
+| `throughJson(projection)`     | Round-trip a projection through `JSON.stringify`/`JSON.parse` |
+| `scriptedRandomSource(draws)` | Drive a sampler from an exact list of unsigned 32-bit draws   |
+| `benchmarkSink()`             | Allocate the one-element slot a timed body writes into        |
+
+`layoutRows` returns a frozen array in the order the `*_KINDS` array declares, paired with the factory the `*_LAYOUTS`
+table keys to each value. The type system requires the two arguments to agree; from untyped JavaScript a table missing
+an entry produces an `undefined` factory, which this helper does not validate — a harness that throws would trade a
+clear failure in the sweep for a failure in the harness.
+
+`captureError` discards the probe's return value. It exists because an assertion on a thrown error's shape cannot run
+inside the `catch` that caught it: a test runner sees that as a conditional assertion and its lint rules reject it.
+Capture first, assert after.
+
+`throughJson` types its result as the caller's projection type rather than widening to `unknown`; the assertions that
+follow are the check. It reports the coercions a text round trip really performs — `-0` becomes `0`, `undefined` object
+fields vanish, `undefined` array slots become `null`, and a `Uint8Array` becomes an object with numeric keys.
+
+`scriptedRandomSource` yields `draw / 2^32` per draw, the fraction shape `@knotkit/prng` produces and
+`@knotkit/sampling` consumes, and counts every call. Past the end of the script it yields `0` rather than failing, so an
+implementation that over-consumes keeps running and the `drawsConsumed()` assertion reports the overrun.
+
+## Errors
+
+One class from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `TestingInvalidInputError` for a
+harness call that cannot be measured. Each instance carries `packageName: '@knotkit/testing'`,
+`_tag: 'InvalidInputError'`, and a `code` from `TESTING_ERROR_CODES`.
+
+| Code         | Thrown when                                                                         |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `NOT_THROWN` | `captureError` was given a probe that returned instead of throwing                  |
+| `NOT_JSON`   | `throughJson` was given a value `JSON.stringify` rejects, such as a circular object |
+
+Both are harness mistakes, so they fail as such instead of surfacing a platform `TypeError` that reads like a defect in
+the code under test. `layoutRows`, `scriptedRandomSource`, and `benchmarkSink` never throw.
+
+## Performance
+
+The helpers are test scaffolding, so their cost matters only against the number of assertions a suite runs. These
+timings compare each helper with the inline code it replaces.
+
+Measured on an Apple M4 Pro, macOS 14.4, arm64, Node.js 26.13.1. Each value is the median of the final-repeat p50
+latencies from three repeats in one process, running `__tests__/bench/testing.bench.ts`. Times are milliseconds per
+workload invocation; the batch size is in the workload name.
+
+| Workload        | Task                                   |   Batch |   p50 ms |
+| --------------- | -------------------------------------- | ------: | -------: |
+| JSON round trip | `throughJson`                          |  20,000 | 0.016426 |
+| JSON round trip | inline `JSON.parse(JSON.stringify(…))` |  20,000 | 0.015201 |
+| Error capture   | `captureError`                         | 100,000 | 0.023883 |
+| Error capture   | inline `try`/`catch`                   | 100,000 | 0.007598 |
+| Scripted draw   | `scriptedRandomSource().source()`      | 100,000 | 0.000347 |
+| Scripted draw   | raw closure over one array             | 100,000 | 0.000103 |
+
+Two readings follow. `throughJson` costs about 8% more than the inline expression, which is the price of a named
+`NOT_JSON` failure instead of a platform `TypeError`; at a handful of round trips per test that is nanoseconds.
+`captureError` costs about three times an inline `try`/`catch` — 24 ms against 8 ms per 100,000 captures, or roughly 240
+ns each — because each call allocates the probe closure. That is a per-assertion cost, not a per-draw one, and the
+helper is not meant for hot loops.
+
+Run it from `packages/testing`:
+
+```bash
+node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/testing.bench.ts \
+  --repeats 3 --no-file-parallelism --reporter=json --outputFile=testing-bench.json
+```
+
+Invoke Node directly for V8 measurements; wrapping the command in `bun --bun run` can launch Bun benchmark workers.
+Re-measure on your deployment hardware and keep generated reports local.
+
+## How it works
+
+Every helper is a factory returning plain values, so a suite can pass them around, serialize them into a fixture, or
+assert on them without a runner's globals.
+
+`layoutRows` maps over the `*_KINDS` array and indexes the `*_LAYOUTS` record, then freezes the result. It does not
+inspect the factories, dispatch on `kind`, or call anything: the pairing is the whole contract, and the type parameter
+carries it.
+
+`captureError` wraps the probe in `try`/`catch` and returns the caught value untouched, including a thrown non-`Error`.
+`throughJson` wraps the two platform calls and converts their single failure mode into `NOT_JSON`.
+`scriptedRandomSource` holds the draw list and an index in its closure and returns two arrow properties over that state,
+so reading `drawsConsumed()` cannot perturb the script. `benchmarkSink` allocates one `Float64Array` per call, which is
+enough for the store to be observable while staying out of the measured body's allocations.
+
+## References
+
+- The verification plane in [`docs/design/vocabulary.md`](../../docs/design/vocabulary.md) names the test grammar these
+  helpers support: `describe` takes the export verbatim, `it` states the behavior, and a layout sweep is what keeps a
+  closed enumeration honest.
+- [Vitest 5](https://vitest.dev/) provides `describe.each`, the `bench` fixture, and the `--repeats` reporting these
+  benchmarks use.
+- [`fast-check`](https://fast-check.dev/) provides the properties the sweeps run.
+
+## License
+
+`@knotkit/testing` is available under the [MIT License](./LICENSE).

@@ -1,0 +1,94 @@
+{
+  "package": "@knotkit/testing",
+  "layer": "substrate",
+  "oneLiner": "Provides the layout sweeps, model oracles, and scripted sources that keep Knotkit's Vitest and fast-check suites uniform",
+  "entrypoint": "@knotkit/testing",
+  "solves": [
+    "sweep every layout a package ships without listing them in the test",
+    "assert on a thrown error's package, category, and code without a conditional expect",
+    "prove a serialized projection survives a JSON round trip",
+    "drive a sampler from an exact list of draws and assert how many it consumed",
+    "keep a benchmark body's work observable to the optimizer"
+  ],
+  "notFor": [
+    {
+      "need": "an assertion library or a test runner",
+      "use": "vitest 5, or the runner the repository already uses"
+    },
+    {
+      "need": "randomized input generation",
+      "use": "fast-check"
+    },
+    {
+      "need": "a seeded generator for production code",
+      "use": "@knotkit/prng"
+    },
+    {
+      "need": "module mocks or a fake clock",
+      "use": "vitest vi"
+    },
+    {
+      "need": "shared fixtures or golden files",
+      "use": "a fixture directory loaded by the test, as problems/* do"
+    }
+  ],
+  "factories": [
+    {
+      "name": "layoutRows",
+      "returns": "LayoutRows<Kind, Factory>",
+      "summary": "Derive a frozen [kind, factory] sweep from a package's own *_KINDS array and *_LAYOUTS table.",
+      "complexity": {
+        "layoutRows": "O(kinds)"
+      },
+      "mutates": false,
+      "throws": []
+    },
+    {
+      "name": "captureError",
+      "returns": "unknown",
+      "summary": "Run a probe and return whatever it threw, so assertions on an error's shape run unconditionally.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["NOT_THROWN"]
+    },
+    {
+      "name": "throughJson",
+      "returns": "Projection",
+      "summary": "Round-trip a projection through JSON.stringify and JSON.parse.",
+      "complexity": null,
+      "mutates": false,
+      "throws": ["NOT_JSON"]
+    },
+    {
+      "name": "scriptedRandomSource",
+      "returns": "ScriptedRandomSource",
+      "summary": "Hand out unsigned 32-bit draws as fractions, in order, and count them.",
+      "complexity": {
+        "source": "O(1)",
+        "drawsConsumed": "O(1)"
+      },
+      "mutates": true,
+      "throws": []
+    },
+    {
+      "name": "benchmarkSink",
+      "returns": "Float64Array",
+      "summary": "Allocate the one-element slot a timed body writes its checksum into.",
+      "complexity": null,
+      "mutates": false,
+      "throws": []
+    }
+  ],
+  "kinds": [],
+  "injects": [],
+  "serialization": null,
+  "errors": {
+    "classes": ["TestingInvalidInputError"],
+    "codes": ["NOT_THROWN", "NOT_JSON"]
+  },
+  "evidence": {
+    "bench": "packages/testing/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

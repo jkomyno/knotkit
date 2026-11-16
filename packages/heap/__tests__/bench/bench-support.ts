@@ -1,8 +1,10 @@
+import { benchmarkSink } from '@knotkit/testing'
+
 /**
  * Scratch slot that every timed body writes a checksum into, so the optimiser
  * cannot drop work whose result is otherwise unobserved.
  */
-export const benchmarkSink: Float64Array = new Float64Array(1)
+export const sink: Float64Array = benchmarkSink()
 
 /** Sample counts scaled to the workload: whole-structure operations per body. */
 export const BENCH_OPTIONS = {
