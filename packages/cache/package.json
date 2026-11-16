@@ -3,7 +3,7 @@
   "type": "module",
   "name": "@knotkit/cache",
   "version": "0.1.0",
-  "description": "Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, and S3-FIFO eviction and optional expiry",
+  "description": "Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry",
   "keywords": [
     "cache",
     "lru",

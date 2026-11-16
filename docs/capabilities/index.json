@@ -4,7 +4,7 @@
     {
       "package": "@knotkit/cache",
       "layer": "structure",
-      "oneLiner": "Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, and S3-FIFO eviction and optional expiry",
+      "oneLiner": "Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry",
       "entrypoint": "@knotkit/cache",
       "solves": [
         "keep the results of repeated lookups in memory without letting them grow past a fixed size",
