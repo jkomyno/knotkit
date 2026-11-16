@@ -26,6 +26,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | hash values identically across runtimes, without cryptographic guarantees     | [`@knotkit/hash`](../packages/hash)                   | `xxh64`                              |
 | search a large combinatorial space when exact optimization is out of reach    | [`@knotkit/evolution`](../packages/evolution)         | `evolution`                          |
 | branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](../packages/errors)               | `KnotkitError`                       |
+| sweep every layout of a structure in one suite                                | [`@knotkit/testing`](../packages/testing)             | `layoutRows`                         |
 | encode a bounded binary envelope inside a structure package                   | [`@knotkit/wire`](../packages/wire)                   | `serializeEnvelope`                  |
 
 ### Not here

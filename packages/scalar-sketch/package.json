@@ -88,6 +88,7 @@
     "@knotkit/heap": "workspace:*",
     "@knotkit/prng": "workspace:*",
     "@knotkit/snapshot-set": "workspace:*",
+    "@knotkit/testing": "workspace:*",
     "@knotkit/trie": "workspace:*",
     "@types/bun": "catalog:",
     "bloom-filters": "3.0.4",

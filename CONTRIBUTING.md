@@ -103,6 +103,10 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
   plus one test per package that the concrete class is exported.
 - Property-test with `fast-check` under Vitest; use seeded randomness so failures replay.
 - Compare randomized or injected variants against an independent oracle that shares no machinery with them.
+- Sweep layouts with `layoutRows` from `@knotkit/testing` instead of mapping a `*_KINDS` array by hand, and take
+  `captureError`, `throughJson`, `scriptedRandomSource`, and `benchmarkSink` from the same package rather than adding a
+  package-local copy. It is a `devDependency`; `@knotkit/errors` is the one package that keeps its own sink, because a
+  dev dependency on the harness that depends on it would close a cycle.
 - Read `.agents/skills/testing/SKILL.md` before adding or changing tests.
 
 ## Documentation

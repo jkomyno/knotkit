@@ -72,7 +72,7 @@ coercion throws, so validation keeps control of the error class and code exposed
 These timings bound the cost the base classes add to a caller's failure path, and the cost of the guards that replace
 `instanceof`. They are standalone measurements, not comparisons with other error libraries.
 
-Measured on an Apple M1 Pro, macOS 14.4.1, arm64, Node.js 26.13.1. Each value is the median of the final-repeat p50
+Measured on an Apple M4 Pro, macOS 14.4, arm64, Node.js 26.13.1. Each value is the median of the final-repeat p50
 latencies from three repeats in one process, running `__tests__/bench/errors.bench.ts`. Times are milliseconds per
 workload invocation; the batch size is in the workload name, so divide by it for a per-error figure.
 

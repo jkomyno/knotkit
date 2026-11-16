@@ -73,6 +73,7 @@
   },
   "devDependencies": {
     "@knotkit/prng": "workspace:*",
+    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:",
     "heap-js": "^2.7.1"
   }

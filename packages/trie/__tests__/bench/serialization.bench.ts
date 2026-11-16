@@ -1,4 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
+import { benchmarkSink } from '@knotkit/testing'
 import { uint32Codec } from '@knotkit/wire'
 import { assert, test } from 'vitest'
 import {
@@ -12,7 +13,7 @@ import {
   serializeSegmentedTrieJson,
 } from 'src'
 
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 const utf8 = new TextEncoder()
 const INPUT_COUNT = 4
 
@@ -77,12 +78,12 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
         bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
           const json = JSON.stringify(serializeSegmentedTrieJson(inputs[inputIndex]))
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-          benchmarkSink[0] = json.length
+          sink[0] = json.length
         }),
         bench(`serialize binary (kind = ${kind}, N = ${size})`, () => {
           const bytes = serializeSegmentedTrie(inputs[inputIndex], uint32Codec)
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-          benchmarkSink[0] = bytes.byteLength
+          sink[0] = bytes.byteLength
         }),
         options,
       )
@@ -94,12 +95,12 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
           const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
           const restored = deserializeSegmentedTrieJson(parsed)
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-          benchmarkSink[0] = restored.size
+          sink[0] = restored.size
         }),
         bench(`deserialize binary (kind = ${kind}, N = ${size})`, () => {
           const restored = deserializeSegmentedTrie(binaryInputs[inputIndex], { codec: uint32Codec })
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
-          benchmarkSink[0] = restored.size
+          sink[0] = restored.size
         }),
         deserializeOptions,
       )
@@ -109,7 +110,7 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
       bench,
     }) => {
       await bench(`size binary / JSON (kind = ${kind}, N = ${size}, max ratio = ${maximumSizeRatio.toFixed(6)})`, () => {
-        benchmarkSink[0] = maximumSizeRatio
+        sink[0] = maximumSizeRatio
       }).run(SIZE_OPTIONS)
     })
   }

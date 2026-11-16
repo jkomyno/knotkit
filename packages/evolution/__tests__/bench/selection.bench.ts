@@ -1,7 +1,7 @@
 import { splitmix32 } from '@knotkit/prng'
 import { describe, test } from 'vitest'
 import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from 'src'
-import { BENCH_OPTIONS, benchmarkSink, LARGE_BENCH_OPTIONS, scores, SEED } from './bench-support'
+import { BENCH_OPTIONS, sink, LARGE_BENCH_OPTIONS, scores, SEED } from './bench-support'
 
 const POPULATIONS = [
   { size: 256, options: BENCH_OPTIONS },
@@ -18,14 +18,14 @@ for (const { size, options } of POPULATIONS) {
     test('tournament and rank policies', async ({ bench }) => {
       const tournaments = [2, 8].map((tournamentSize) =>
         bench(`tournamentSelection (t = ${tournamentSize})`, () => {
-          benchmarkSink[0] = tournamentSelection(random, population, size, tournamentSize, 'minimize').length
+          sink[0] = tournamentSelection(random, population, size, tournamentSize, 'minimize').length
         }),
       )
 
       await bench.compare(
         ...tournaments,
         bench('rankSelection', () => {
-          benchmarkSink[0] = rankSelection(random, population, size, 'minimize').length
+          sink[0] = rankSelection(random, population, size, 'minimize').length
         }),
         options,
       )
@@ -36,10 +36,10 @@ for (const { size, options } of POPULATIONS) {
     test('linear-space and log-space weights', async ({ bench }) => {
       await bench.compare(
         bench('exponentialRankWeights', () => {
-          benchmarkSink[0] = exponentialRankWeights(population, 'minimize').length
+          sink[0] = exponentialRankWeights(population, 'minimize').length
         }),
         bench('exponentialRankLogWeights', () => {
-          benchmarkSink[0] = exponentialRankLogWeights(population, 'minimize').length
+          sink[0] = exponentialRankLogWeights(population, 'minimize').length
         }),
         options,
       )

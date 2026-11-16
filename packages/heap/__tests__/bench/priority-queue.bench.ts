@@ -1,7 +1,7 @@
 import { Heap } from 'heap-js'
 import { test } from 'vitest'
 import { minKPriorityQueue, minPriorityQueue, numberOrder } from 'src'
-import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, benchmarkSink } from './bench-support'
+import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, sink } from './bench-support'
 import { randomArray } from './random-array'
 
 /** `{key, value}` entry compared by key, mirroring the closure PQ's overlay-free layout. */
@@ -40,7 +40,7 @@ for (const N of [1_000, 10_000]) {
         while (pq.size > 0) {
           checksum += pq.pop()
         }
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       bench('closure k=4 PQ', () => {
         const pq = minKPriorityQueue(4, numberOrder, entries)
@@ -48,7 +48,7 @@ for (const N of [1_000, 10_000]) {
         while (pq.size > 0) {
           checksum += pq.pop()
         }
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       bench('heap-js reference', () => {
         const heapEntries: Entry[] = entries.map(([key, value]) => ({ key, value }))
@@ -58,7 +58,7 @@ for (const N of [1_000, 10_000]) {
         while (!pq.isEmpty()) {
           checksum += (pq.pop() as Entry).value
         }
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       options,
     )
@@ -73,14 +73,14 @@ for (const N of [1_000, 10_000]) {
           for (const [key, value] of updates) {
             pq.updateKey(key, value)
           }
-          benchmarkSink[0] = pq.size
+          sink[0] = pq.size
         }),
         bench('closure k=4 PQ', () => {
           const pq = minKPriorityQueue(4, numberOrder, entries)
           for (const [key, value] of updates) {
             pq.updateKey(key, value)
           }
-          benchmarkSink[0] = pq.size
+          sink[0] = pq.size
         }),
         /**
          * heap-js has no indexed decrease-key, so the honest baseline for a
@@ -110,7 +110,7 @@ for (const N of [1_000, 10_000]) {
             byValue.set(value, newEntry)
             pq.push(newEntry)
           }
-          benchmarkSink[0] = pq.length
+          sink[0] = pq.length
         }),
         options,
       )

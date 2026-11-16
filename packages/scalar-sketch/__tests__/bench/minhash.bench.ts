@@ -1,3 +1,4 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { describe, test } from 'vitest'
 import { uint32MinHash } from 'src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
@@ -11,7 +12,7 @@ const similarityLeft = uint32MinHash(options)
 const similarityRight = uint32MinHash(options)
 const mergeReceiver = uint32MinHash(options)
 const mergeSource = uint32MinHash(options)
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 
 for (const value of values) {
   if ((value & 1) === 0) {
@@ -40,17 +41,17 @@ describe(`uint32 MinHash (${VALUES_PER_SAMPLE.toLocaleString()} updates per samp
           updateSketch.update(values[(updateOffset + index) & 0xff])
         }
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
-        benchmarkSink[0] = updateOffset + updateSketch.signatureSize
+        sink[0] = updateOffset + updateSketch.signatureSize
       }),
       bench('similarity', () => {
-        benchmarkSink[0] = similarityLeft.similarity(similarityRight)
+        sink[0] = similarityLeft.similarity(similarityRight)
       }),
       bench('merge', () => {
         mergeReceiver.merge(mergeSource)
-        benchmarkSink[0] = mergeReceiver.signatureSize
+        sink[0] = mergeReceiver.signatureSize
       }),
       bench('reduce 128 to 64 coordinates', () => {
-        benchmarkSink[0] = similarityLeft.reduce(64).stateByteLength
+        sink[0] = similarityLeft.reduce(64).stateByteLength
       }),
       benchOptions,
     )

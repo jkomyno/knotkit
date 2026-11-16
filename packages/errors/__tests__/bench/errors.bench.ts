@@ -2,6 +2,13 @@ import { describe, test } from 'vitest'
 import { InvalidInputError, ParseError, isInvalidInputError, isKnotkitError, safeString } from 'src'
 
 /**
+ * Local rather than `@knotkit/testing`'s sink on purpose: this package is the
+ * substrate that test harness depends on, so taking a devDependency on it would
+ * close a cycle between the two.
+ */
+const benchmarkSink: Float64Array = new Float64Array(1)
+
+/**
  * A stand-in for the package-scoped subclasses every Knotkit package declares.
  * The bench measures the base classes' dispatch cost, so the subclass only has
  * to fix `packageName` and the code union, exactly as a real one does.
@@ -30,7 +37,6 @@ class BenchParseError extends ParseError<'BENCH_CODE'> {
 const CONSTRUCTION_BATCH_SIZE = 1_000
 const CLASSIFICATION_BATCH_SIZE = 20_000
 const FORMAT_BATCH_SIZE = 20_000
-const benchmarkSink = new Float64Array(1)
 
 /** Batches are timed per call, so iteration counts stay small and samples bounded. */
 const benchOptions = {

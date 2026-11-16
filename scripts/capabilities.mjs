@@ -42,6 +42,7 @@ const EXPECTED_LAYER = {
   '@knotkit/prng': 'substrate',
   '@knotkit/hash': 'substrate',
   '@knotkit/wire': 'substrate',
+  '@knotkit/testing': 'substrate',
   '@knotkit/heap': 'structure',
   '@knotkit/disjoint-set': 'structure',
   '@knotkit/trie': 'structure',

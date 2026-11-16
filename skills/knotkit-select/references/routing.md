@@ -26,6 +26,7 @@ themselves travel inside each published tarball, and `docs/capabilities/index.js
 | hash values identically across runtimes, without cryptographic guarantees     | [`@knotkit/hash`](https://github.com/jkomyno/knotkit/tree/main/packages/hash)                   | `xxh64`                              |
 | search a large combinatorial space when exact optimization is out of reach    | [`@knotkit/evolution`](https://github.com/jkomyno/knotkit/tree/main/packages/evolution)         | `evolution`                          |
 | branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](https://github.com/jkomyno/knotkit/tree/main/packages/errors)               | `KnotkitError`                       |
+| sweep every layout of a structure in one suite                                | [`@knotkit/testing`](https://github.com/jkomyno/knotkit/tree/main/packages/testing)             | `layoutRows`                         |
 | encode a bounded binary envelope inside a structure package                   | [`@knotkit/wire`](https://github.com/jkomyno/knotkit/tree/main/packages/wire)                   | `serializeEnvelope`                  |
 
 ### Not here

@@ -1,6 +1,6 @@
 import { describe, test } from 'vitest'
 import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from 'src'
-import { BENCH_OPTIONS, benchmarkSink, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
+import { BENCH_OPTIONS, sink, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
 
 const LENGTHS = [
   { length: 128, options: BENCH_OPTIONS },
@@ -20,19 +20,19 @@ for (const { length, options } of LENGTHS) {
       await bench.compare(
         bench('orderCrossover', () => {
           const [left, right] = orderCrossover(parent, otherParent, cut)
-          benchmarkSink[0] = left.length + right.length
+          sink[0] = left.length + right.length
         }),
         bench('swapMutation', () => {
-          benchmarkSink[0] = swapMutation(parent, first, second).length
+          sink[0] = swapMutation(parent, first, second).length
         }),
         bench('inversionMutation', () => {
-          benchmarkSink[0] = inversionMutation(parent, first, second).length
+          sink[0] = inversionMutation(parent, first, second).length
         }),
         bench('rotateLeftMutation', () => {
-          benchmarkSink[0] = rotateLeftMutation(parent, first, second).length
+          sink[0] = rotateLeftMutation(parent, first, second).length
         }),
         bench('rotateRightMutation', () => {
-          benchmarkSink[0] = rotateRightMutation(parent, first, second).length
+          sink[0] = rotateRightMutation(parent, first, second).length
         }),
         options,
       )

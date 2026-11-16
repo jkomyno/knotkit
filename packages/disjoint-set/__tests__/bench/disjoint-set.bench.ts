@@ -1,3 +1,4 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import { objectDisjointSet, structOfArraysDisjointSet, indexedDisjointSet } from 'src'
 
@@ -5,7 +6,7 @@ import { objectDisjointSet, structOfArraysDisjointSet, indexedDisjointSet } from
  * Scratch slot that every timed body writes a checksum into, so the optimiser
  * cannot drop work whose result is otherwise unobserved.
  */
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 
 /**
  * Fixed sample counts keep Tinybench's retained timing arrays bounded. Every
@@ -146,19 +147,19 @@ for (const { size, options } of CONFIGS) {
   test(`construct (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('objectDisjointSet', () => {
-        benchmarkSink[0] = objectDisjointSet(elements).size
+        sink[0] = objectDisjointSet(elements).size
       }),
 
       bench('structOfArraysDisjointSet', () => {
-        benchmarkSink[0] = structOfArraysDisjointSet(elements).size
+        sink[0] = structOfArraysDisjointSet(elements).size
       }),
 
       bench('indexedDisjointSet', () => {
-        benchmarkSink[0] = indexedDisjointSet(size).size
+        sink[0] = indexedDisjointSet(size).size
       }),
 
       bench('naive Map<T, Set<T>>', () => {
-        benchmarkSink[0] = naiveDisjointSet(elements).size
+        sink[0] = naiveDisjointSet(elements).size
       }),
       options,
     )
@@ -182,7 +183,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
 
       bench('structOfArraysDisjointSet', () => {
@@ -195,7 +196,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
 
       bench('indexedDisjointSet', () => {
@@ -208,7 +209,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
 
       bench('naive Map<T, Set<T>>', () => {
@@ -221,7 +222,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
       options,
     )
@@ -242,7 +243,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
 
       bench('structOfArraysDisjointSet', () => {
@@ -255,7 +256,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
 
       bench('indexedDisjointSet', () => {
@@ -268,7 +269,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
 
       bench('naive Map<T, Set<T>>', () => {
@@ -281,7 +282,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = merged
+        sink[0] = merged
       }),
       options,
     )
@@ -310,7 +311,7 @@ for (const { size, options } of CONFIGS) {
           checksum += structure.find(index)
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
 
       bench('structOfArraysDisjointSet', () => {
@@ -328,7 +329,7 @@ for (const { size, options } of CONFIGS) {
           checksum += structure.find(index)
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
 
       bench('indexedDisjointSet', () => {
@@ -346,7 +347,7 @@ for (const { size, options } of CONFIGS) {
           checksum += structure.find(index)
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
 
       bench('naive Map<T, Set<T>>', () => {
@@ -364,7 +365,7 @@ for (const { size, options } of CONFIGS) {
           checksum += structure.find(index)
         }
 
-        benchmarkSink[0] = checksum
+        sink[0] = checksum
       }),
       options,
     )
@@ -392,7 +393,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = connected
+        sink[0] = connected
       }),
 
       bench('structOfArraysDisjointSet', () => {
@@ -412,7 +413,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = connected
+        sink[0] = connected
       }),
 
       bench('indexedDisjointSet', () => {
@@ -432,7 +433,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = connected
+        sink[0] = connected
       }),
 
       bench('naive Map<T, Set<T>>', () => {
@@ -452,7 +453,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = connected
+        sink[0] = connected
       }),
       options,
     )
@@ -472,7 +473,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.sets().size
+        sink[0] = structure.sets().size
       }),
 
       bench('structOfArraysDisjointSet', () => {
@@ -484,7 +485,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.sets().size
+        sink[0] = structure.sets().size
       }),
 
       bench('indexedDisjointSet', () => {
@@ -496,7 +497,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.sets().size
+        sink[0] = structure.sets().size
       }),
 
       bench('naive Map<T, Set<T>>', () => {
@@ -508,7 +509,7 @@ for (const { size, options } of CONFIGS) {
           }
         }
 
-        benchmarkSink[0] = structure.sets().size
+        sink[0] = structure.sets().size
       }),
       options,
     )

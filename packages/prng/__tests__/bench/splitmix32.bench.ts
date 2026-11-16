@@ -1,10 +1,11 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { describe, test } from 'vitest'
 import { splitmix32 } from 'src'
 
 const SEED = 42
 const CREATION_BATCH_SIZE = 10_000
 const DRAW_BATCH_SIZE = 100_000
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 
 // Fixed sample counts keep Tinybench's retained timing arrays bounded for
 // operations that complete in tens of nanoseconds.
@@ -38,7 +39,7 @@ function drawBatch(random: () => number, count: number): number {
 describe('splitmix32', () => {
   test(`create ${CREATION_BATCH_SIZE.toLocaleString()} generators and draw their first values`, async ({ bench }) => {
     await bench('splitmix32', () => {
-      benchmarkSink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
+      sink[0] = createAndDrawGenerators(CREATION_BATCH_SIZE)
     }).run(benchOptions)
   })
 
@@ -47,10 +48,10 @@ describe('splitmix32', () => {
 
     await bench.compare(
       bench('splitmix32', () => {
-        benchmarkSink[0] = drawBatch(random, DRAW_BATCH_SIZE)
+        sink[0] = drawBatch(random, DRAW_BATCH_SIZE)
       }),
       bench('Math.random (unseeded)', () => {
-        benchmarkSink[0] = drawBatch(Math.random, DRAW_BATCH_SIZE)
+        sink[0] = drawBatch(Math.random, DRAW_BATCH_SIZE)
       }),
       benchOptions,
     )

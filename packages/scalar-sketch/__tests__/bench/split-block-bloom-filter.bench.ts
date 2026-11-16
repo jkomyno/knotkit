@@ -1,3 +1,4 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { describe, test } from 'vitest'
 import { stringSplitBlockBloomFilter } from 'src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
@@ -8,7 +9,7 @@ const values = createScalarStream('string', publicationCase.inputSize) as string
 const options = { expectedEntries: publicationCase.inputSize, targetFalsePositiveProbability: 0.01, seed: 7n } as const
 const updateFilter = stringSplitBlockBloomFilter(options)
 const queryFilter = stringSplitBlockBloomFilter(options)
-const benchmarkSink = new Uint32Array(1)
+const sink = benchmarkSink()
 
 for (const value of values) {
   queryFilter.update(value)
@@ -32,7 +33,7 @@ describe(`string split-block Bloom (${VALUES_PER_SAMPLE.toLocaleString()} operat
           updateFilter.update(values[(updateOffset + index) & 0xff])
         }
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
-        benchmarkSink[0] = Number(updateFilter.updateCount & 0xffff_ffffn)
+        sink[0] = Number(updateFilter.updateCount & 0xffff_ffffn)
       }),
       bench('membership query', () => {
         let positives = 0
@@ -40,7 +41,7 @@ describe(`string split-block Bloom (${VALUES_PER_SAMPLE.toLocaleString()} operat
           positives += queryFilter.mightContain(values[(queryOffset + index) & 0xff]) ? 1 : 0
         }
         queryOffset = (queryOffset + VALUES_PER_SAMPLE) & 0xff
-        benchmarkSink[0] = positives
+        sink[0] = positives
       }),
       benchOptions,
     )

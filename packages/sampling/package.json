@@ -71,6 +71,7 @@
     "bench:watch": "vitest bench"
   },
   "devDependencies": {
+    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:"
   }
 }

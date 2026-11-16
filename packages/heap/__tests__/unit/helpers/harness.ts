@@ -1,3 +1,4 @@
+import { captureError, throughJson } from '@knotkit/testing'
 import {
   HeapInvalidInputError,
   type Heap,
@@ -65,30 +66,11 @@ export const pqFactories: readonly PqFactoryRow[] = [
 ]
 
 /**
- * Send a serialized payload through JSON, the way a caller persisting one
- * would. Generic over the payload type, so the serialization suites can use
- * it against whichever payload shape they hold.
+ * Re-exported from `@knotkit/testing`: `captureError` captures first so the
+ * assertions after it stay unconditional, and `throughJson` sends a payload
+ * through the text round trip a caller persisting one would.
  */
-export const throughJson = <T>(serialized: T): T =>
-  // JSON.parse is untyped by construction. The shape is checked by the assertions that follow.
-  JSON.parse(JSON.stringify(serialized)) as T
-
-/**
- * Run `fn` and return the error it throws, so assertions on the error's shape
- * run unconditionally rather than inside a `try`/`catch` (which `expect`
- * cannot see into, and which vitest's `no-conditional-expect` rule flags).
- *
- * @throws {Error} When `fn` does not throw.
- */
-export function captureError(fn: () => void): unknown {
-  try {
-    fn()
-  } catch (error) {
-    return error
-  }
-
-  throw new Error('Expected function to throw')
-}
+export { captureError, throughJson }
 
 /** Assert `fn` throws a `HeapInvalidInputError` carrying exactly `code`. */
 export function expectInvalidInput(fn: () => void, code: string): void {

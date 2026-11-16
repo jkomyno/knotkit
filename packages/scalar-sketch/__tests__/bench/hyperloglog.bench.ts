@@ -1,3 +1,4 @@
+import { benchmarkSink } from '@knotkit/testing'
 import { describe, test } from 'vitest'
 import { uint32HyperLogLog } from 'src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
@@ -10,7 +11,7 @@ const updateSketch = uint32HyperLogLog(options)
 const querySketch = uint32HyperLogLog(options)
 const mergeReceiver = uint32HyperLogLog(options)
 const mergeSource = uint32HyperLogLog(options)
-const benchmarkSink = new Float64Array(1)
+const sink = benchmarkSink()
 
 for (const value of values) {
   querySketch.update(value)
@@ -38,17 +39,17 @@ describe(`uint32 HyperLogLog (${VALUES_PER_SAMPLE.toLocaleString()} updates per 
           updateSketch.update(values[(updateOffset + index) & 0xff])
         }
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
-        benchmarkSink[0] = updateOffset + updateSketch.precision
+        sink[0] = updateOffset + updateSketch.precision
       }),
       bench('estimate', () => {
-        benchmarkSink[0] = querySketch.estimate()
+        sink[0] = querySketch.estimate()
       }),
       bench('merge', () => {
         mergeReceiver.merge(mergeSource)
-        benchmarkSink[0] = mergeReceiver.precision
+        sink[0] = mergeReceiver.precision
       }),
       bench('reduce precision 10 to 9', () => {
-        benchmarkSink[0] = querySketch.reduce(9).precision
+        sink[0] = querySketch.reduce(9).precision
       }),
       benchOptions,
     )
