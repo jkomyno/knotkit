@@ -1,0 +1,177 @@
+{
+  "package": "@knotkit/cache",
+  "layer": "structure",
+  "oneLiner": "Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, and S3-FIFO eviction and optional expiry",
+  "entrypoint": "@knotkit/cache",
+  "solves": [
+    "keep the results of repeated lookups in memory without letting them grow past a fixed size",
+    "bound a store by total byte size or cost instead of by number of entries",
+    "let stored results expire after a fixed time while the clock stays under test control",
+    "find out which entries were pushed out to make room, so they can be flushed or logged",
+    "switch the eviction policy for a given traffic shape without changing any call site"
+  ],
+  "notFor": [
+    {
+      "need": "deduplicate concurrent asynchronous lookups, or compute a missing value on demand",
+      "use": "a Map<K, Promise<V>> next to a Cache, because the cache is synchronous and stores no promises for you"
+    },
+    {
+      "need": "a map that must never drop an entry",
+      "use": "Map"
+    },
+    {
+      "need": "store artifacts by the hash of their content and prove what a key returns",
+      "use": "@knotkit/cas"
+    },
+    {
+      "need": "give different entries different lifetimes inside one cache",
+      "use": "one cache per lifetime, each built with its own timeToLive"
+    },
+    {
+      "need": "count how often keys occur in a stream without keeping the keys",
+      "use": "@knotkit/scalar-sketch"
+    }
+  ],
+  "factories": [
+    {
+      "name": "leastRecentlyUsedCache",
+      "returns": "Cache<K, V>",
+      "kind": "least-recently-used",
+      "summary": "Bounded cache that evicts the entry used least recently; a use moves the entry to the front of a recency list.",
+      "complexity": {
+        "size": "O(1)",
+        "totalWeight": "O(1)",
+        "get": "O(1) average",
+        "peek": "O(1) average",
+        "has": "O(1) average",
+        "set": "O(1) amortized per entry evicted",
+        "delete": "O(1) average",
+        "clear": "O(n)",
+        "deleteExpired": "O(n)",
+        "keys": "O(1) per step, O(n) total",
+        "values": "O(1) per step, O(n) total",
+        "entries": "O(1) per step, O(n) total"
+      },
+      "mutates": true,
+      "throws": [
+        "INVALID_CAPACITY",
+        "INVALID_WEIGHT",
+        "ENTRY_TOO_HEAVY",
+        "INVALID_VALUE",
+        "INVALID_TIME_TO_LIVE",
+        "MISSING_CLOCK",
+        "INVALID_CLOCK_READING"
+      ]
+    },
+    {
+      "name": "sieveCache",
+      "returns": "Cache<K, V>",
+      "kind": "sieve",
+      "summary": "Bounded cache that evicts with SIEVE: a hand clears visited bits from the oldest entry toward the newest and evicts the first unvisited entry.",
+      "complexity": {
+        "size": "O(1)",
+        "totalWeight": "O(1)",
+        "get": "O(1) average",
+        "peek": "O(1) average",
+        "has": "O(1) average",
+        "set": "O(1) amortized per entry evicted",
+        "delete": "O(1) average",
+        "clear": "O(n)",
+        "deleteExpired": "O(n)",
+        "keys": "O(1) per step, O(n) total",
+        "values": "O(1) per step, O(n) total",
+        "entries": "O(1) per step, O(n) total"
+      },
+      "mutates": true,
+      "throws": [
+        "INVALID_CAPACITY",
+        "INVALID_WEIGHT",
+        "ENTRY_TOO_HEAVY",
+        "INVALID_VALUE",
+        "INVALID_TIME_TO_LIVE",
+        "MISSING_CLOCK",
+        "INVALID_CLOCK_READING"
+      ]
+    },
+    {
+      "name": "s3FifoCache",
+      "returns": "Cache<K, V>",
+      "kind": "s3-fifo",
+      "summary": "Bounded cache that evicts with S3-FIFO: a probationary queue, a main queue, and a ghost queue of recently evicted keys.",
+      "complexity": {
+        "size": "O(1)",
+        "totalWeight": "O(1)",
+        "get": "O(1) average",
+        "peek": "O(1) average",
+        "has": "O(1) average",
+        "set": "O(1) amortized per entry evicted",
+        "delete": "O(1) average",
+        "clear": "O(n)",
+        "deleteExpired": "O(n)",
+        "keys": "O(1) per step, O(n) total",
+        "values": "O(1) per step, O(n) total",
+        "entries": "O(1) per step, O(n) total"
+      },
+      "mutates": true,
+      "throws": [
+        "INVALID_CAPACITY",
+        "INVALID_WEIGHT",
+        "ENTRY_TOO_HEAVY",
+        "INVALID_VALUE",
+        "INVALID_TIME_TO_LIVE",
+        "MISSING_CLOCK",
+        "INVALID_CLOCK_READING"
+      ]
+    }
+  ],
+  "kinds": [
+    {
+      "value": "least-recently-used",
+      "factory": "leastRecentlyUsedCache",
+      "chooseWhen": "a key read just now is the key most likely read next, eviction must follow strict recency order, and no run of never-repeated keys is longer than capacity; on the pinned one-hit trace it keeps 19 of 50 hot keys where sieve and s3-fifo keep all 50",
+      "cost": "one recency-list move on every get and replace; the fewest hits of the three policies on every pinned trace"
+    },
+    {
+      "value": "sieve",
+      "factory": "sieveCache",
+      "chooseWhen": "a minority of keys takes most reads, and the keys that are read repeatedly leave more than one slot of capacity free when a scan of never-repeated keys arrives; on a pinned scan of 90 hot keys in capacity 100 it keeps all 90",
+      "cost": "one visited bit per entry and no list move on get; loses its whole hot set to a scan when that set fills all but one slot"
+    },
+    {
+      "value": "s3-fifo",
+      "factory": "s3FifoCache",
+      "chooseWhen": "one-pass scans or keys requested once are common, and the repeatedly read keys fit in the main queue, which is 90 percent of capacity; on a pinned scan of 9 hot keys in capacity 10 it keeps all 9 where the other two keep none",
+      "cost": "three queues and a ghost key for each evicted entry, retaining up to as many evicted keys as there are entries in the main queue; the slowest policy in the bench, and 152 fewer hits than sieve on the pinned Zipf 1.0 trace"
+    }
+  ],
+  "injects": [
+    {
+      "what": "time source for expiry; nothing in the cache reads the time on its own",
+      "as": "Clock",
+      "from": "@knotkit/cache"
+    },
+    {
+      "what": "entry weight for a total-weight capacity bound",
+      "as": "(key: K, value: V) => number",
+      "from": "the caller"
+    }
+  ],
+  "serialization": null,
+  "errors": {
+    "classes": ["CacheInvalidInputError"],
+    "codes": [
+      "INVALID_CAPACITY",
+      "INVALID_WEIGHT",
+      "ENTRY_TOO_HEAVY",
+      "INVALID_VALUE",
+      "INVALID_TIME_TO_LIVE",
+      "MISSING_CLOCK",
+      "INVALID_CLOCK_READING"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/cache/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

@@ -8,27 +8,28 @@ themselves travel inside each published tarball, and `docs/capabilities/index.js
 
 ## Router
 
-| You need to…                                                                  | Use                                                                                             | Entry point                          |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------ |
-| repeatedly take the smallest or largest item from a changing collection       | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`     |
-| run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                 | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minPriorityQueue`                   |
-| track which elements are connected, and merge groups                          | [`@knotkit/disjoint-set`](https://github.com/jkomyno/knotkit/tree/main/packages/disjoint-set)   | `indexedDisjointSet`                 |
-| resolve a delimiter-separated key by its longest matching prefix              | [`@knotkit/trie`](https://github.com/jkomyno/knotkit/tree/main/packages/trie)                   | `segmentedTrie`                      |
-| read a set as it was at an earlier point, while it keeps changing             | [`@knotkit/snapshot-set`](https://github.com/jkomyno/knotkit/tree/main/packages/snapshot-set)   | `snapshotSet`                        |
-| test membership over a huge set in bounded memory, tolerating false positives | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*SplitBlockBloomFilter`             |
-| count distinct values in bounded memory                                       | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*HyperLogLog`                       |
-| estimate how often values occur in a stream, in bounded memory                | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*CountMinSketch`                    |
-| estimate how similar two large sets are                                       | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*MinHash`                           |
-| draw random items, pairs, subsets, or shuffles without bias                   | [`@knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)           | `shuffled`, `sampleIndices`          |
-| draw by weight, with or without replacement                                   | [`@knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)           | `weightedChoice`, `weightedSample`   |
-| keep a uniform sample of a stream whose length you do not know                | [`@knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)           | `reservoirSampler`                   |
-| reproduce a random result exactly, in a browser, Node.js, and Bun             | [`@knotkit/prng`](https://github.com/jkomyno/knotkit/tree/main/packages/prng)                   | `splitmix32`, `xoroshiro128StarStar` |
-| hash values identically across runtimes, without cryptographic guarantees     | [`@knotkit/hash`](https://github.com/jkomyno/knotkit/tree/main/packages/hash)                   | `xxh64`                              |
-| search a large combinatorial space when exact optimization is out of reach    | [`@knotkit/evolution`](https://github.com/jkomyno/knotkit/tree/main/packages/evolution)         | `evolution`                          |
-| branch on a Knotkit failure structurally                                      | [`@knotkit/errors`](https://github.com/jkomyno/knotkit/tree/main/packages/errors)               | `KnotkitError`                       |
-| sweep every layout of a structure in one suite                                | [`@knotkit/testing`](https://github.com/jkomyno/knotkit/tree/main/packages/testing)             | `layoutRows`                         |
-| encode a bounded binary envelope inside a structure package                   | [`@knotkit/wire`](https://github.com/jkomyno/knotkit/tree/main/packages/wire)                   | `serializeEnvelope`                  |
-| store serialized artifacts once and prove what a key returns                  | [`@knotkit/cas`](https://github.com/jkomyno/knotkit/tree/main/packages/cas)                     | `contentAddressedStore`              |
+| You need to…                                                                               | Use                                                                                             | Entry point                                           |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| repeatedly take the smallest or largest item from a changing collection                    | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                      |
+| run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                              | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minPriorityQueue`                                    |
+| track which elements are connected, and merge groups                                       | [`@knotkit/disjoint-set`](https://github.com/jkomyno/knotkit/tree/main/packages/disjoint-set)   | `indexedDisjointSet`                                  |
+| resolve a delimiter-separated key by its longest matching prefix                           | [`@knotkit/trie`](https://github.com/jkomyno/knotkit/tree/main/packages/trie)                   | `segmentedTrie`                                       |
+| read a set as it was at an earlier point, while it keeps changing                          | [`@knotkit/snapshot-set`](https://github.com/jkomyno/knotkit/tree/main/packages/snapshot-set)   | `snapshotSet`                                         |
+| test membership over a huge set in bounded memory, tolerating false positives              | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*SplitBlockBloomFilter`                              |
+| count distinct values in bounded memory                                                    | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*HyperLogLog`                                        |
+| estimate how often values occur in a stream, in bounded memory                             | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*CountMinSketch`                                     |
+| estimate how similar two large sets are                                                    | [`@knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch) | `*MinHash`                                            |
+| draw random items, pairs, subsets, or shuffles without bias                                | [`@knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)           | `shuffled`, `sampleIndices`                           |
+| draw by weight, with or without replacement                                                | [`@knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)           | `weightedChoice`, `weightedSample`                    |
+| keep a uniform sample of a stream whose length you do not know                             | [`@knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)           | `reservoirSampler`                                    |
+| reproduce a random result exactly, in a browser, Node.js, and Bun                          | [`@knotkit/prng`](https://github.com/jkomyno/knotkit/tree/main/packages/prng)                   | `splitmix32`, `xoroshiro128StarStar`                  |
+| hash values identically across runtimes, without cryptographic guarantees                  | [`@knotkit/hash`](https://github.com/jkomyno/knotkit/tree/main/packages/hash)                   | `xxh64`                                               |
+| search a large combinatorial space when exact optimization is out of reach                 | [`@knotkit/evolution`](https://github.com/jkomyno/knotkit/tree/main/packages/evolution)         | `evolution`                                           |
+| branch on a Knotkit failure structurally                                                   | [`@knotkit/errors`](https://github.com/jkomyno/knotkit/tree/main/packages/errors)               | `KnotkitError`                                        |
+| sweep every layout of a structure in one suite                                             | [`@knotkit/testing`](https://github.com/jkomyno/knotkit/tree/main/packages/testing)             | `layoutRows`                                          |
+| encode a bounded binary envelope inside a structure package                                | [`@knotkit/wire`](https://github.com/jkomyno/knotkit/tree/main/packages/wire)                   | `serializeEnvelope`                                   |
+| store serialized artifacts once and prove what a key returns                               | [`@knotkit/cas`](https://github.com/jkomyno/knotkit/tree/main/packages/cas)                     | `contentAddressedStore`                               |
+| bound an in-memory store by entry count or total weight, evicting what traffic stops using | [`@knotkit/cache`](https://github.com/jkomyno/knotkit/tree/main/packages/cache)                 | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache` |
 
 ### Not here
 
@@ -122,6 +123,17 @@ Reach for `evolution` only when the space is too large to enumerate and no exact
 index (`tournamentSelection`, `rankSelection`) and recombines with immutable permutation operators (`orderCrossover`,
 `swapMutation`, `inversionMutation`, `rotateLeftMutation`, `rotateRightMutation`) over randomness you inject. See
 [`problems/tsp`](https://github.com/jkomyno/knotkit/tree/main/problems/tsp) for a complete, benchmarked use.
+
+### Bounded caching — `@knotkit/cache`
+
+| Situation                                                                                  | Choose                   |
+| ------------------------------------------------------------------------------------------ | ------------------------ |
+| recently read keys are read next, and eviction must follow strict recency order            | `leastRecentlyUsedCache` |
+| a minority of keys takes most reads, and a scan leaves more than one slot free of hot keys | `sieveCache`             |
+| one-pass scans or keys requested once are common, and hot keys fit in 90% of capacity      | `s3FifoCache`            |
+
+Every policy takes the same options: `capacity`, an optional `weigh` that makes capacity a total weight, and an optional
+`timeToLive` with an injected `clock`. Switching policy changes the factory name and nothing else.
 
 ## Choosing a persistence format
 

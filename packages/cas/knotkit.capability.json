@@ -24,7 +24,7 @@
     },
     {
       "need": "a cache with eviction, expiry, or least-recently-used ordering",
-      "use": "a cache store in front of this one; content addressing has no eviction policy"
+      "use": "@knotkit/cache"
     },
     {
       "need": "mutable blobs whose key stays stable as content changes",
