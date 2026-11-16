@@ -117,7 +117,8 @@ re-teach the API, and `Performance` cites evidence rather than restating it.
   discriminants, and test grammar. A new package that needs a name the tree has not used yet settles it in
   `vocabulary.md` in the same change, rather than locally and later.
 - Record work a package knowingly leaves undone in [`docs/deferred-work.md`](./docs/deferred-work.md), with the trigger
-  that would justify doing it, rather than in a README or a code comment.
+  that would justify doing it, rather than in a README or a code comment. Record a structure the tree has not started in
+  [`FUTURE.md`](./FUTURE.md), with the caller need it would answer; the two files never hold the same entry.
 - Name tests so an agent can find them by grepping an export: `describe` takes the exported name verbatim, `it` states
   the behavior in the third person, and a benchmark test reads `name (axis = value, axis = value)`.
 
