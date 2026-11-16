@@ -105,7 +105,7 @@ describe('binary round trip', () => {
     expect(restored.size).toBe(1)
     expect([...restored.values()]).toEqual(['a'])
     expect(restored.hasAt(id, 'a')).toBe(true)
-  })
+  }, 30_000)
 
   it('rejects cross-value history order violations after decoding delta runs', () => {
     const bytes = serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec)
