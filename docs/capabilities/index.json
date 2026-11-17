@@ -656,7 +656,7 @@
         },
         {
           "need": "walk a graph's adjacency, or find the shortest path",
-          "use": "a graph library such as graphology, or your own Map of adjacency lists"
+          "use": "@knotkit/graph"
         }
       ],
       "factories": [
@@ -1025,6 +1025,283 @@
       },
       "evidence": {
         "bench": "packages/evolution/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/graph",
+      "layer": "structure",
+      "oneLiner": "Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix",
+      "entrypoint": "@knotkit/graph",
+      "solves": [
+        "find the cheapest or fewest-hops route between two points, or from several starting points to everything",
+        "order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible",
+        "count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in",
+        "decide whether one item can reach another, and list the steps of the path between them",
+        "ask who depends on an item and what it depends on, with in-degree and out-degree",
+        "store a graph from an edge list as compact typed arrays, and persist it as bytes"
+      ],
+      "notFor": [
+        {
+          "need": "merge groups and ask whether two items are connected, without keeping the edges",
+          "use": "@knotkit/disjoint-set"
+        },
+        {
+          "need": "a visited flag per vertex you already index by number",
+          "use": "a pre-sized Uint8Array"
+        },
+        {
+          "need": "a graph keyed by strings with attributes on every node and edge, or a format such as GraphML",
+          "use": "graphology"
+        },
+        {
+          "need": "maximum flow, matching, minimum spanning trees, or strongly connected components",
+          "use": "Effect's Graph module, until a caller moves one of them here"
+        },
+        {
+          "need": "an ordered frontier of your own, such as A* with a heuristic",
+          "use": "@knotkit/heap"
+        }
+      ],
+      "factories": [
+        {
+          "name": "compressedSparseRowGraph",
+          "returns": "Graph",
+          "kind": "compressed-sparse-row",
+          "summary": "Immutable graph packed as an Int32Array of row offsets and one flat Int32Array of neighbors, plus a flat Float64Array of weights when weighted; a directed graph builds its transposed rows on the first predecessor query.",
+          "complexity": {
+            "build": "O(n + m)",
+            "hasEdge": "O(log d)",
+            "outDegree": "O(1)",
+            "inDegree": "O(1) after a lazy O(n + m) transpose when directed",
+            "forEachNeighbor": "O(d)",
+            "forEachPredecessor": "O(d) after the same transpose when directed",
+            "neighbors": "O(d)",
+            "edges": "O(n + m)"
+          },
+          "mutates": false,
+          "throws": [
+            "INVALID_VERTEX_COUNT",
+            "INVALID_VERTEX",
+            "INVALID_EDGE",
+            "INVALID_WEIGHT",
+            "MISSING_WEIGHT",
+            "UNEXPECTED_WEIGHT",
+            "INVALID_FLAG",
+            "SELF_LOOP",
+            "PARALLEL_EDGE",
+            "MAX_CAPACITY_EXCEEDED"
+          ]
+        },
+        {
+          "name": "adjacencyListGraph",
+          "returns": "MutableGraph",
+          "kind": "adjacency-list",
+          "summary": "Mutable graph with one sorted, growable Int32Array row per vertex, allocated on its first edge, and a reverse row per vertex when directed; the only layout with addVertex, addEdge, and deleteEdge.",
+          "complexity": {
+            "build": "O(n + m)",
+            "hasEdge": "O(log d)",
+            "outDegree": "O(1)",
+            "inDegree": "O(1)",
+            "forEachNeighbor": "O(d)",
+            "forEachPredecessor": "O(d)",
+            "neighbors": "O(d)",
+            "edges": "O(n + m)",
+            "addVertex": "O(1) amortized",
+            "addEdge": "O(log d + d)",
+            "deleteEdge": "O(log d + d)"
+          },
+          "mutates": true,
+          "throws": [
+            "INVALID_VERTEX_COUNT",
+            "INVALID_VERTEX",
+            "INVALID_EDGE",
+            "INVALID_WEIGHT",
+            "MISSING_WEIGHT",
+            "UNEXPECTED_WEIGHT",
+            "INVALID_FLAG",
+            "SELF_LOOP",
+            "PARALLEL_EDGE",
+            "MAX_CAPACITY_EXCEEDED",
+            "MODIFIED_DURING_ITERATION"
+          ]
+        },
+        {
+          "name": "adjacencyMatrixGraph",
+          "returns": "Graph",
+          "kind": "adjacency-matrix",
+          "summary": "Immutable dense graph with one bit per vertex pair when unweighted or one Float64Array cell per pair when weighted, checked against GRAPH_MAX_MATRIX_BYTES before allocation; it cannot hold parallel edges.",
+          "complexity": {
+            "build": "O(n² / 32 + m), O(n²) weighted",
+            "hasEdge": "O(1)",
+            "outDegree": "O(1)",
+            "inDegree": "O(1)",
+            "forEachNeighbor": "O(n / 32 + d), O(n) weighted",
+            "forEachPredecessor": "O(n) when directed",
+            "neighbors": "O(n / 32 + d), O(n) weighted",
+            "edges": "O(n² / 32 + m)"
+          },
+          "mutates": false,
+          "throws": [
+            "INVALID_VERTEX_COUNT",
+            "INVALID_VERTEX",
+            "INVALID_EDGE",
+            "INVALID_WEIGHT",
+            "MISSING_WEIGHT",
+            "UNEXPECTED_WEIGHT",
+            "INVALID_FLAG",
+            "SELF_LOOP",
+            "PARALLEL_EDGE",
+            "MAX_CAPACITY_EXCEEDED",
+            "PARALLEL_EDGES_UNSUPPORTED"
+          ]
+        },
+        {
+          "name": "breadthFirstSearch",
+          "returns": "BreadthFirstSearchResult",
+          "summary": "Fewest-hops distance, parent, and visit order from one or more sources over any Adjacency, optionally stopping at a target; O(n + m) on a stored graph.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_VERTEX", "INVALID_VERTEX_COUNT", "INVALID_FLAG", "MODIFIED_DURING_ITERATION"]
+        },
+        {
+          "name": "dijkstra",
+          "returns": "DijkstraResult",
+          "summary": "Least total cost and parent from one or more sources over any Adjacency, with an optional per-edge cost override, ordered by @knotkit/heap's indexed priority queue; O((n + m) log n), non-negative costs only.",
+          "complexity": null,
+          "mutates": false,
+          "throws": [
+            "NEGATIVE_WEIGHT",
+            "INVALID_WEIGHT",
+            "INVALID_VERTEX",
+            "INVALID_VERTEX_COUNT",
+            "INVALID_FLAG",
+            "MODIFIED_DURING_ITERATION"
+          ]
+        },
+        {
+          "name": "topologicalOrder",
+          "returns": "TopologicalOrderResult",
+          "summary": "Kahn's algorithm over a directed Adjacency, returning an order or one directed cycle as a result rather than a throw; O(n + m).",
+          "complexity": null,
+          "mutates": false,
+          "throws": [
+            "DIRECTED_GRAPH_REQUIRED",
+            "INVALID_VERTEX",
+            "INVALID_VERTEX_COUNT",
+            "INVALID_FLAG",
+            "MODIFIED_DURING_ITERATION"
+          ]
+        },
+        {
+          "name": "connectedComponents",
+          "returns": "ConnectedComponentsResult",
+          "summary": "Component count and a label per vertex for an undirected Adjacency, labels numbered by each component's smallest vertex; O(n + m).",
+          "complexity": null,
+          "mutates": false,
+          "throws": [
+            "UNDIRECTED_GRAPH_REQUIRED",
+            "INVALID_VERTEX",
+            "INVALID_VERTEX_COUNT",
+            "INVALID_FLAG",
+            "MODIFIED_DURING_ITERATION"
+          ]
+        },
+        {
+          "name": "floydWarshall",
+          "returns": "FloydWarshallResult",
+          "summary": "Every pairwise shortest distance as a row-major n × n Float64Array, or a vertex on a negative cycle; O(n³) time and 8n² bytes.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["MAX_CAPACITY_EXCEEDED"]
+        },
+        {
+          "name": "path",
+          "returns": "Int32Array | undefined",
+          "summary": "The vertices from a source to a target, read back from a breadthFirstSearch or dijkstra result; O(path length).",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_VERTEX"]
+        },
+        {
+          "name": "gridAdjacency",
+          "returns": "GridAdjacency",
+          "summary": "An Adjacency over a rows × columns board with 4 or 8 moves per cell, closed cells, and refused moves, computed on demand rather than stored.",
+          "complexity": null,
+          "mutates": false,
+          "throws": ["INVALID_GRID", "INVALID_VERTEX"]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "compressed-sparse-row",
+          "factory": "compressedSparseRowGraph",
+          "chooseWhen": "the edge set is known when you build the graph, whatever its density",
+          "cost": "4(n + 1) + 4m' bytes, plus 8m' weighted, where m' is the stored arcs (about 2m undirected); breadth-first search measured within 1.2 to 1.5 times of a hand-written CSR loop and 3.3 to 5.3 times faster than adjacency-list at 100,000 vertices of degree 10"
+        },
+        {
+          "value": "adjacency-list",
+          "factory": "adjacencyListGraph",
+          "chooseWhen": "edges or vertices arrive after the graph is built",
+          "cost": "one typed array per non-empty row, about 300 bytes per vertex undirected and 550 directed at degree 10 on V8, and 16 or 32 bytes per isolated vertex; addEdge is O(log d + d), and searches measured 3.3 to 5.3 times slower than compressed-sparse-row at degree 10"
+        },
+        {
+          "value": "adjacency-matrix",
+          "factory": "adjacencyMatrixGraph",
+          "chooseWhen": "at least 5% of vertex pairs are edges and n² / 8 bytes (8n² weighted) fit in 256 MiB, or you run floydWarshall",
+          "cost": "n² / 8 bytes unweighted and 8n² weighted whatever the edge count; hasEdge measured 2.1 to 3.0 times faster than the other layouts at 25% density, and searches 5 to 12 times slower because every walk scans the absent pairs"
+        }
+      ],
+      "injects": [],
+      "serialization": {
+        "formats": ["binary"],
+        "functions": ["serializeGraph", "deserializeGraph"],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["GraphInvalidInputError", "GraphParseError"],
+        "codes": [
+          "INVALID_VERTEX_COUNT",
+          "INVALID_VERTEX",
+          "INVALID_EDGE",
+          "INVALID_WEIGHT",
+          "MISSING_WEIGHT",
+          "UNEXPECTED_WEIGHT",
+          "INVALID_FLAG",
+          "SELF_LOOP",
+          "PARALLEL_EDGE",
+          "PARALLEL_EDGES_UNSUPPORTED",
+          "NEGATIVE_WEIGHT",
+          "DIRECTED_GRAPH_REQUIRED",
+          "UNDIRECTED_GRAPH_REQUIRED",
+          "INVALID_GRID",
+          "MAX_CAPACITY_EXCEEDED",
+          "MODIFIED_DURING_ITERATION",
+          "FOREIGN_GRAPH",
+          "SERIALIZATION_LIMIT_EXCEEDED",
+          "INVALID_PACKAGE_HEADER",
+          "UNKNOWN_KIND",
+          "INVALID_EDGE_SEQUENCE",
+          "INVALID_GRAPH_FLAGS",
+          "INVALID_MAGIC",
+          "UNSUPPORTED_ENVELOPE_VERSION",
+          "UNSUPPORTED_PAYLOAD_VERSION",
+          "INVALID_SECTION_GEOMETRY",
+          "NONZERO_PADDING",
+          "MISALIGNED_SECTION",
+          "TRUNCATED_PAYLOAD",
+          "INVALID_CODEC_RESULT",
+          "DECODE_BUDGET_EXCEEDED",
+          "UNSTABLE_BUFFER",
+          "WRONG_FORMAT",
+          "INTEGRITY_MISMATCH"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/graph/__tests__/bench",
         "evaluations": null
       },
       "since": "0.1.0",

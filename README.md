@@ -52,6 +52,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   discriminated by package, category, and cause
 - [`@knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent
   selection and immutable permutation operators
+- [`@knotkit/graph`](./packages/graph): Provides breadth-first search, Dijkstra, topological order, and connected
+  components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
 - [`@knotkit/hash`](./packages/hash): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
   Node.js, and Bun
 - [`@knotkit/heap`](./packages/heap): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by
