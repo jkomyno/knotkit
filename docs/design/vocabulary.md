@@ -317,6 +317,25 @@ the two problems that ship them start differently: `problems/metric-tsp` draws t
 farthest pair and is deterministic. The seeded start is part of the caller's contract, so read the package rather than
 the name.
 
+### Word ladder vocabulary
+
+`problems/word-ladder` is the first place in the tree where a graph's vertices are words, so it settles the words that
+come with that. They stay inside that problem: nothing here ships, and a published package that needs one of them should
+move the row rather than invent a second spelling.
+
+| Name          | Means                                                                                                     | Never spelled                       |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `dictionary`  | a list of same-length words indexed by vertex id, with `size`, `wordLength`, `has`, and `indexOf`         | `lexicon`, `vocabulary`, `wordList` |
+| `wordLength`  | how many letters every word in a dictionary has                                                           | `length`, `size`, `width`           |
+| `ladder`      | a `path` rendered as words, both ends included                                                            | `chain`, `route`, `trail`           |
+| `unreachable` | how many words a search never reached, the source excluded                                                | `missed`, `unseen`, `orphaned`      |
+| `wildcard`    | the index every representation of a word graph needs: each word filed under the keys that mask one letter | `bucket`, `mask-index`, `hashed` \| |
+
+A `ladder` is the problem's own word, from Lewis Carroll's doublets by way of Knuth's `ladders.w`, and it names words
+rather than vertices. The graph word for the vertices stays `path`. The `kind` of an implicit word graph is `implicit`,
+and the stored kinds are the three `@knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader
+can already guess three of.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
