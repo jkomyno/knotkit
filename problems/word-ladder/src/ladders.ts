@@ -1,0 +1,171 @@
+import { type Adjacency, breadthFirstSearch, connectedComponents, path } from '@knotkit/graph'
+import type { WordDictionary } from './dictionary'
+import { requireWord } from './internal/validation'
+
+/**
+ * The three questions this problem measures, each answered over any
+ * representation of the same word graph.
+ *
+ * A ladder is a sequence of words where consecutive words differ in exactly one
+ * letter, so its length is one more than the number of hops a breadth-first
+ * search reports. Each function takes the dictionary it should name words with,
+ * because the representation only knows vertex ids.
+ */
+
+/** The two words a shortest ladder runs between. */
+export interface LadderQuery {
+  /** The word the ladder starts at. */
+  readonly from: string
+  /** The word the ladder ends at. */
+  readonly to: string
+}
+
+/**
+ * A word's reach, as a count of words per distance.
+ *
+ * `counts` is indexed by hops, so `counts[0]` is `1` (the word itself) and
+ * `counts.length` is `maxDistance + 1`. `maxDistance` is `0` for a word whose
+ * neighbors are all beyond the dictionary's other components, and every word
+ * the search never reached is counted in `unreachable` instead.
+ */
+export interface LadderDistribution {
+  /** How many words sit at each distance from the source, indexed by distance. */
+  readonly counts: Int32Array
+  /** How many words have no ladder from the source, the source itself excluded. */
+  readonly unreachable: number
+  /** The largest distance with a nonzero count: the source's eccentricity. */
+  readonly maxDistance: number
+}
+
+/**
+ * One shortest ladder from `query.from` to `query.to`, both ends included, or
+ * `undefined` when no ladder joins them.
+ *
+ * A breadth-first search from `from` stopped at `to`, so the ladder is a
+ * fewest-hops one. Among equally short ladders the search picks by ascending
+ * vertex id, which is why every representation returns the same ladder rather
+ * than merely one of the same length. Asking for a word to itself returns a
+ * one-word ladder.
+ *
+ * `O(n + m)` on a stored representation, and `O(n + m · wordLength)` on an
+ * implicit one.
+ *
+ * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when either
+ * word is not in `dictionary`.
+ *
+ * @example
+ * ```ts
+ * shortestLadder(dictionary, graph, { from: 'chaos', to: 'order' }) // 13 words
+ * ```
+ */
+export function shortestLadder(
+  dictionary: WordDictionary,
+  adjacency: Adjacency,
+  query: LadderQuery,
+): readonly string[] | undefined {
+  const from = requireWord(dictionary, query.from, 'shortestLadder')
+  const to = requireWord(dictionary, query.to, 'shortestLadder')
+  const search = breadthFirstSearch(adjacency, { sources: [from], target: to })
+  const vertices = path(search, to)
+
+  if (vertices === undefined) return undefined
+
+  const ladder: string[] = []
+
+  for (let index = 0; index < vertices.length; index += 1) ladder.push(dictionary.words[vertices[index]])
+
+  return ladder
+}
+
+/**
+ * How many words sit at each distance from `source`, from one full
+ * breadth-first search.
+ *
+ * Reads every vertex rather than stopping at a target, so it costs a whole
+ * search on any representation: `O(n + m)` stored, `O(n + m · wordLength)`
+ * implicit.
+ *
+ * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when `source`
+ * is not in `dictionary`.
+ *
+ * @example
+ * ```ts
+ * ladderDistribution(dictionary, graph, 'chaos').maxDistance // 18 on the SGB words
+ * ```
+ */
+export function ladderDistribution(
+  dictionary: WordDictionary,
+  adjacency: Adjacency,
+  source: string,
+): LadderDistribution {
+  const from = requireWord(dictionary, source, 'ladderDistribution')
+  const { distance } = breadthFirstSearch(adjacency, { sources: [from] })
+  let maxDistance = 0
+  let unreachable = 0
+
+  for (let vertex = 0; vertex < distance.length; vertex += 1) {
+    const hops = distance[vertex]
+
+    if (hops < 0) unreachable += 1
+    else if (hops > maxDistance) maxDistance = hops
+  }
+
+  const counts = new Int32Array(maxDistance + 1)
+
+  for (let vertex = 0; vertex < distance.length; vertex += 1) {
+    const hops = distance[vertex]
+
+    if (hops >= 0) counts[hops] += 1
+  }
+
+  return { counts, unreachable, maxDistance }
+}
+
+/**
+ * The sizes of the graph's connected components, largest first.
+ *
+ * Every word in a component can reach every other word in it, so this answers
+ * "how much of the dictionary is one family of words". A size of `1` is a word
+ * with no neighbor at all, which Knuth's own program for this graph prints
+ * separately. `O(n + m)` on a stored representation.
+ *
+ * @throws {GraphInvalidInputError} With code `UNDIRECTED_GRAPH_REQUIRED` when
+ * `adjacency` is directed.
+ *
+ * @example
+ * ```ts
+ * componentSizes(graph)[0] // 4493 on the SGB words
+ * ```
+ */
+export function componentSizes(adjacency: Adjacency): Int32Array {
+  const { component, count } = connectedComponents(adjacency)
+  const sizes = new Int32Array(count)
+
+  for (let vertex = 0; vertex < component.length; vertex += 1) sizes[component[vertex]] += 1
+
+  return sizes.toSorted((left, right) => right - left)
+}
+
+/**
+ * How many edges the graph has, by walking every row.
+ *
+ * This is the question the implicit representation cannot answer from storage,
+ * so it costs a full walk of the graph: `O(n + m)` whichever representation
+ * answers it. On an undirected graph each edge is counted from both ends and
+ * the total is halved; a directed graph's total is already its edge count.
+ *
+ * @example
+ * ```ts
+ * edgeCount(implicitWordGraph(dictionary)) // 14135 on the SGB words
+ * ```
+ */
+export function edgeCount(adjacency: Adjacency): number {
+  let arrivals = 0
+  const count = (): void => {
+    arrivals += 1
+  }
+
+  for (let vertex = 0; vertex < adjacency.vertexCount; vertex += 1) adjacency.forEachNeighbor(vertex, count)
+
+  return adjacency.directed ? arrivals : arrivals / 2
+}
