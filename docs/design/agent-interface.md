@@ -40,7 +40,7 @@ Dependencies point strictly downward. A layer names the layers below it and neve
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution, cas
-L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque
+L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset
 L1  substrate    errors, prng, hash, wire, testing
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```

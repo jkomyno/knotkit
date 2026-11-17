@@ -14,6 +14,21 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.
 - **Subpath exports.** Only with bundle-size evidence that `sideEffects: false` tree-shaking is insufficient.
 
+## `@knotkit/bitset`
+
+- **Run containers in the `roaring` layout.** The published format's third container form compresses long contiguous
+  runs. Trigger: a measured workload whose ids arrive as long runs, where the bitmap a run occupies shows in a profile.
+- **A RoaringFormatSpec-compatible portable format pair.** The payload already writes the spec's no-run layout, so a
+  portable pair is a re-framing. Trigger: a caller that must hand an artifact to another language's Roaring
+  implementation.
+- **A prefix-count index for `dense` `rank`/`at`/`ceiling`.** They scan words today, which is `O(maxId / 32)`. Trigger:
+  a caller that calls `rank` per id over a set spanning more than about 10^7 ids, where the scan shows in a profile.
+- **`floor` and descending iteration.** `at(rank(id) - 1)` answers `floor` at `O(maxId / 32)`. Trigger: a caller that
+  scans downward often enough for that to matter.
+- **`toggle(id)` and symmetric difference.** Trigger: a caller that flips membership rather than adding or deleting.
+- **`retain(predicate)`, `trim()`, and a pre-size hint.** Trigger: a caller that must shrink memory after a burst, or
+  that builds a `dense` set whose doubling copies show in a profile.
+
 ## `@knotkit/cache`
 
 - **Asynchronous lookup** (`getOrCompute`, shared in-flight lookups, failure-dependent expiry). It is asynchronous and

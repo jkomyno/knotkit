@@ -43,7 +43,10 @@ and why breaking one is more expensive than it looks.
   benchmarks, and `problems/*` presets stay complete when a layout is added.
 - Keep the export plane and the discriminant plane in agreement. Every qualifier in an export name appears in the
   corresponding `kind`, and every kind is reachable from an export name a reader could guess. An abbreviation banned in
-  a `kind` is banned in the export that returns it.
+  a `kind` is banned in the export that returns it. A package with more than one kind exports no factory without its
+  kind qualifier: a recommended default is stated in `*_KINDS` order, in the capability record, and in the router, never
+  as an unqualified alias, because an alias is a second name for one kind and it pins the serialized `kind` behind a
+  name that cannot follow a later layout.
 - Give every publishable package a `knotkit.capability.json` beside its manifest, listed in `files`, following the
   schema in `docs/design/capability-records.md`. Write `solves` in the caller's vocabulary, make `notFor` route
   somewhere for every entry, and write each `chooseWhen` as a predicate over facts the caller has — never "prefer",

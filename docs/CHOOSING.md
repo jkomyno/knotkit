@@ -10,6 +10,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 
 | You need to…                                                                               | Use                                                   | Entry point                                           |
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ----------------------------------------------------- |
+| test membership, count, and combine sets of non-negative integer ids, or read one by order | [`@knotkit/bitset`](../packages/bitset)               | `roaringBitset`, `denseBitset`                        |
 | repeatedly take the smallest or largest item from a changing collection                    | [`@knotkit/heap`](../packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                      |
 | run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                              | [`@knotkit/heap`](../packages/heap)                   | `minPriorityQueue`                                    |
 | track which elements are connected, and merge groups                                       | [`@knotkit/disjoint-set`](../packages/disjoint-set)   | `indexedDisjointSet`                                  |
@@ -34,14 +35,15 @@ and does not explain. If a row does not fit, the closest row's package README wi
 
 ### Not here
 
-| You need to…                                     | Use instead                                            |
-| ------------------------------------------------ | ------------------------------------------------------ |
-| sort a fixed array once                          | `Array.prototype.sort` with a comparator               |
-| an exact set or map with no snapshots            | `Set`, `Map`                                           |
-| exact counts you can afford to store             | `Map<K, number>` — reach for a sketch at memory limits |
-| cryptographic hashing, signing, or password work | `crypto.subtle` — `@knotkit/hash` is non-cryptographic |
-| a general graph library                          | nothing here; `problems/*` shows how to build one      |
-| a forward-only queue whose maximum size you know | a pre-sized typed array with head and tail cursors     |
+| You need to…                                          | Use instead                                                                                   |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| sort a fixed array once                               | `Array.prototype.sort` with a comparator                                                      |
+| an exact set or map with no snapshots                 | `Set`, `Map`                                                                                  |
+| a boolean flag per vertex you already index by number | a pre-sized `Uint8Array`; a bitset only pays once you need cardinality, order, or set algebra |
+| exact counts you can afford to store                  | `Map<K, number>` — reach for a sketch at memory limits                                        |
+| cryptographic hashing, signing, or password work      | `crypto.subtle` — `@knotkit/hash` is non-cryptographic                                        |
+| a general graph library                               | nothing here; `problems/*` shows how to build one                                             |
+| a forward-only queue whose maximum size you know      | a pre-sized typed array with head and tail cursors                                            |
 
 ## Discriminating within a package
 
@@ -63,6 +65,17 @@ Every heap and queue takes its `Order` as a parameter. That is invariant 4: the 
 | elements are already the dense range `0 … n - 1`            | `indexedDisjointSet`                                                 |
 | elements are arbitrary values, and the set grows as you go  | `objectDisjointSet`                                                  |
 | elements are arbitrary but the working set is large and hot | `structOfArraysDisjointSet` — parallel typed arrays, better locality |
+
+### Id membership — `@knotkit/bitset`
+
+Pick on two facts you have: whether you can name the largest id, and how much of that range holds an id.
+
+| Situation                                                                                 | Choose          |
+| ----------------------------------------------------------------------------------------- | --------------- |
+| the largest id is unknown, or fewer than one id in 64 of the range you can name holds one | `roaringBitset` |
+| the largest id is known, and per-id `has`/`add` traffic dominates the operation mix       | `denseBitset`   |
+
+A range that a `dense` bitset is asked to span is a range it pays for, so one far id is the case `roaring` exists for.
 
 ### Prefix resolution — `@knotkit/trie`
 

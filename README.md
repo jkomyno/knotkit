@@ -38,6 +38,8 @@ full API with complexities, save and restore, error codes, performance evidence,
 
 ## Modules
 
+- [`@knotkit/bitset`](./packages/bitset): Provides exact membership, cardinality, set algebra, and order statistics over
+  unsigned 32-bit ids, in one flat bitmap or 65,536-id chunks
 - [`@knotkit/cache`](./packages/cache): Bounds an in-memory key-value store by entry count or total weight, with
   least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry
 - [`@knotkit/cas`](./packages/cas): Addresses wire-envelope artifacts by content hash and stores them through an

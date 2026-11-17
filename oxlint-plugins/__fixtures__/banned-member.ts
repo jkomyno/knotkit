@@ -1,4 +1,4 @@
-// Violates `knotkit/banned-member`: six banned spellings of settled verbs.
+// Violates `knotkit/banned-member`: nine banned spellings of settled verbs.
 export interface Example {
   readonly isEmpty: () => boolean
   readonly toArray: () => number[]
@@ -6,4 +6,7 @@ export interface Example {
   readonly removed: (key: string) => void
   readonly shift: () => number
   readonly unshift: (value: number) => void
+  readonly unionWith: (other: unknown) => void
+  readonly select: (index: number) => number
+  readonly toggle: (value: number) => void
 }
