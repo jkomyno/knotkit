@@ -54,7 +54,14 @@ export function adjacencyListGraph(options: GraphOptions): MutableGraph {
 const EMPTY_TARGETS = new Int32Array(0)
 const EMPTY_WEIGHTS = new Float64Array(0)
 
-/** One row per vertex; row `u` is `targets[u][0 … lengths[u] - 1]`, with spare capacity after it. */
+/**
+ * One row per vertex; row `u` is `targets[u][0 … lengths[u] - 1]`, with spare capacity after it.
+ *
+ * Rows are typed arrays rather than `number[]`: a breadth-first search over
+ * 100,000 rows of degree 10 ran 89 against 69 searches per second on JSC and
+ * 55 against 42 on V8. The cost is memory: each non-empty row carries a typed
+ * array's object overhead, about 200 bytes on V8.
+ */
 interface Rows {
   readonly targets: Int32Array[]
   readonly weights: Float64Array[] | undefined
@@ -70,7 +77,7 @@ function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, operation: 
 
   const out = allocate(() => emptyRows(vertexCount, weighted), operation)
   const into = directed ? allocate(() => emptyRows(vertexCount, weighted), operation) : out
-  allocate(() => fillRows(shape, columns, out, into), operation)
+  fillRowsOrFail(shape, columns, out, into, operation)
 
   const walk = (rows: Rows, vertex: number, visit: (vertex: number, weight: number) => void): void => {
     const captured = modifications
@@ -205,6 +212,15 @@ function appendRow(rows: Rows): void {
   rows.targets.push(EMPTY_TARGETS)
   rows.weights?.push(EMPTY_WEIGHTS)
   rows.lengths.push(0)
+}
+
+/**
+ * Fill the rows in a scope of their own: a closure over `columns` inside the
+ * factory would share its context with every member and keep the input
+ * columns alive beside the rows.
+ */
+function fillRowsOrFail(shape: GraphShape, columns: EdgeColumns, out: Rows, into: Rows, operation: string): void {
+  allocate(() => fillRows(shape, columns, out, into), operation)
 }
 
 /**

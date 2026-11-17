@@ -45,8 +45,9 @@ interface PackedRows {
 
 function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, operation: string): Graph {
   const { vertexCount, directed, weighted } = shape
-  const rows = allocate(() => packRows(shape, columns, operation), operation)
+  const rows = packRowsOrFail(shape, columns, operation)
   const { offsets, targets, weights } = rows
+  const edgeCount = columns.count
   let transpose: PackedRows | undefined
 
   const predecessorRows = (): PackedRows => {
@@ -57,7 +58,7 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
   const graph: Graph = {
     kind: 'compressed-sparse-row',
     vertexCount,
-    edgeCount: columns.count,
+    edgeCount,
     directed,
     weighted,
     parallelEdges: shape.parallelEdges,
@@ -89,7 +90,7 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
       assertVertex(vertex, vertexCount, 'neighbors')
       return targets.slice(offsets[vertex], offsets[vertex + 1])
     },
-    edges: () => packedEdges(rows, vertexCount, directed, columns.count),
+    edges: () => packedEdges(rows, vertexCount, directed, edgeCount),
   }
 
   graphState.attach(graph, {
@@ -97,6 +98,7 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
     shape,
     reader: () => {
       const reader: RowReader = {
+        offsets,
         targets,
         weights,
         start: 0,
@@ -120,6 +122,15 @@ function walk(packed: PackedRows, vertex: number, visit: (vertex: number, weight
   for (let index = packed.offsets[vertex], end = packed.offsets[vertex + 1]; index < end; index += 1) {
     visit(rowTargets[index], rowWeights === undefined ? 1 : rowWeights[index])
   }
+}
+
+/**
+ * Pack the rows in a scope of their own: a closure over `columns` inside the
+ * factory would share its context with every member and keep the input
+ * columns alive beside the rows.
+ */
+function packRowsOrFail(shape: GraphShape, columns: EdgeColumns, operation: string): PackedRows {
+  return allocate(() => packRows(shape, columns, operation), operation)
 }
 
 function packRows(shape: GraphShape, columns: EdgeColumns, operation: string): PackedRows {

@@ -56,6 +56,29 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
 
   let head = 0
   let reached = target !== -1 && distance[target] !== -1
+  const { offsets } = reader
+  if (offsets !== undefined) {
+    // Packed rows: the same walk without a cursor call per vertex.
+    const { targets } = reader
+    while (head < tail && !reached) {
+      const vertex = queue[head]
+      head += 1
+      const next = distance[vertex] + 1
+      for (let index = offsets[vertex], end = offsets[vertex + 1]; index < end; index += 1) {
+        const neighbor = targets[index]
+        if (distance[neighbor] !== -1) continue
+        distance[neighbor] = next
+        parent[neighbor] = vertex
+        queue[tail] = neighbor
+        tail += 1
+        if (neighbor === target) {
+          reached = true
+          break
+        }
+      }
+    }
+  }
+
   while (head < tail && !reached) {
     const vertex = queue[head]
     head += 1

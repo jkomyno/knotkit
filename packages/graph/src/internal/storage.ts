@@ -15,6 +15,11 @@ import { assertFlag, assertVertexCount, failVertex, isVertex } from './validatio
  * of a hand-written loop over the raw arrays.
  */
 export interface RowReader {
+  /**
+   * Set when the storage is packed rows: row `u` is then always
+   * `targets[offsets[u] … offsets[u + 1] - 1]`, so a hot loop can skip `load`.
+   */
+  readonly offsets?: Int32Array
   targets: Int32Array
   weights: Float64Array | undefined
   start: number
