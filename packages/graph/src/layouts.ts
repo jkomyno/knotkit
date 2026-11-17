@@ -14,7 +14,7 @@ import type { GraphFactory, GraphKind } from './graph'
  * multigraph skips it.
  */
 export const GRAPH_LAYOUTS: Readonly<Record<GraphKind, GraphFactory>> = Object.freeze({
-  'adjacency-list': adjacencyListGraph,
   'compressed-sparse-row': compressedSparseRowGraph,
+  'adjacency-list': adjacencyListGraph,
   'adjacency-matrix': adjacencyMatrixGraph,
 })

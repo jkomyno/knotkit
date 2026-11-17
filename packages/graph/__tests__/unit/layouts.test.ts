@@ -4,9 +4,9 @@ import { GRAPH_KINDS, GRAPH_LAYOUTS } from 'src'
 import { factories } from './helpers/harness'
 
 describe('GRAPH_LAYOUTS', () => {
-  it('is keyed by exactly the declared kinds, the mutable list first', () => {
+  it('is keyed by exactly the declared kinds, compressed sparse rows first', () => {
     expect(Object.keys(GRAPH_LAYOUTS)).toStrictEqual([...GRAPH_KINDS])
-    expect(GRAPH_KINDS[0]).toBe('adjacency-list')
+    expect(GRAPH_KINDS[0]).toBe('compressed-sparse-row')
   })
 
   it('constructs the kind each row is keyed by', () => {
