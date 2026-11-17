@@ -278,6 +278,19 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/word-ladder": {
+      "name": "@knotkit/problem-word-ladder",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/graph": "workspace:*",
+        "@knotkit/prng": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
   },
   "overrides": {
     "@isaacs/brace-expansion": "^5.0.1",
@@ -402,6 +415,8 @@
     "@knotkit/problem-mst": ["@knotkit/problem-mst@workspace:problems/mst"],
 
     "@knotkit/problem-tsp": ["@knotkit/problem-tsp@workspace:problems/tsp"],
+
+    "@knotkit/problem-word-ladder": ["@knotkit/problem-word-ladder@workspace:problems/word-ladder"],
 
     "@knotkit/sampling": ["@knotkit/sampling@workspace:packages/sampling"],
 
