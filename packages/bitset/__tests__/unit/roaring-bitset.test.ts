@@ -1,5 +1,14 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { BITSET_MAX_ID, roaringBitset } from 'src'
+import { BITSET_MAX_ID, denseBitset, roaringBitset } from 'src'
+import { bitsetState } from '../../src/internal/state'
+
+/** The container forms a roaring bitset holds, read through the package's own state bridge. */
+function containerForms(bitset: ReturnType<typeof roaringBitset>): string[] {
+  const source = bitsetState.stateOf(bitset)?.kernel.source()
+  if (source === undefined) return []
+  return Array.from({ length: source.chunkCount }, (_, index) => source.viewAt(index).form)
+}
 
 describe('roaringBitset', () => {
   it('stores ids on both sides of a chunk boundary', () => {
@@ -24,6 +33,72 @@ describe('roaringBitset', () => {
     expect(bitset.deleteRange(0, 4096)).toBe(4096)
     expect(bitset.size).toBe(1)
     expect([...bitset]).toStrictEqual([4096])
+  })
+
+  it('keeps sparse chunks as arrays when copying a dense bitset', () => {
+    const sparse = denseBitset({ items: Array.from({ length: 200 }, (_, index) => index * 65_536 + 7) })
+    const copy = roaringBitset({ items: sparse })
+    const merged = roaringBitset({ items: [8, 65_543] })
+    merged.addAll(sparse)
+
+    expect(copy.size).toBe(200)
+    expect(new Set(containerForms(copy))).toStrictEqual(new Set(['array']))
+    expect(new Set(containerForms(merged))).toStrictEqual(new Set(['array']))
+    expect(merged.size).toBe(201)
+  })
+
+  it('promotes only when a union can pass the crossover', () => {
+    const bitset = roaringBitset({ items: Array.from({ length: 3000 }, (_, index) => index * 2) })
+    bitset.addAll(denseBitset({ items: Array.from({ length: 3000 }, (_, index) => index * 2 + 1) }))
+
+    expect(bitset.size).toBe(6000)
+    expect(containerForms(bitset)).toStrictEqual(['bitmap'])
+  })
+
+  it('looks ids up through its key table once it is dense enough to build one', () => {
+    const bitset = roaringBitset()
+    bitset.addRange(0, 20 * 65_536)
+    // A key past the table's end widens it; a deleted middle chunk shifts every later key.
+    bitset.add(BITSET_MAX_ID)
+    bitset.deleteRange(5 * 65_536, 6 * 65_536)
+    bitset.add(5 * 65_536 + 3)
+
+    expect(bitset.has(BITSET_MAX_ID)).toBe(true)
+    expect(bitset.has(5 * 65_536)).toBe(false)
+    expect(bitset.has(5 * 65_536 + 3)).toBe(true)
+    expect(bitset.has(19 * 65_536 + 9)).toBe(true)
+    expect(bitset.has(20 * 65_536)).toBe(false)
+    expect(bitset.delete(BITSET_MAX_ID)).toBe(true)
+    expect(bitset.has(BITSET_MAX_ID)).toBe(false)
+    expect(bitset.size).toBe(19 * 65_536 + 1)
+    expect(bitset.countRange(5 * 65_536, 6 * 65_536)).toBe(1)
+  })
+
+  it('agrees with a Set model while its key table is built, widened, and dropped', () => {
+    const idArb = fc.oneof(fc.integer({ min: 0, max: 41 * 65_536 }), fc.integer({ min: 0, max: BITSET_MAX_ID }))
+    const operationArb = fc.tuple(fc.boolean(), idArb)
+
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 0, max: 41 * 65_536 }), { minLength: 40, maxLength: 200 }),
+        fc.array(operationArb, { maxLength: 200 }),
+        (seed, operations) => {
+          const bitset = roaringBitset({ items: seed })
+          const model = new Set(seed)
+
+          for (const [add, id] of operations) {
+            expect(add ? bitset.add(id) : bitset.delete(id)).toBe(add ? !model.has(id) : model.has(id))
+            if (add) model.add(id)
+            else model.delete(id)
+          }
+
+          for (const id of model) expect(bitset.has(id)).toBe(true)
+          for (const [, id] of operations) expect(bitset.has(id)).toBe(model.has(id))
+          expect(bitset.size).toBe(model.size)
+        },
+      ),
+      { numRuns: 30 },
+    )
   })
 
   it('drops a chunk once its last id leaves', () => {

@@ -16,6 +16,24 @@ export interface BitsetOptions {
 }
 
 /**
+ * The ES set-like record a comparison member reads from an operand this package
+ * did not produce: a `Set<number>`, another set-like, or a test double.
+ *
+ * It is the same shape `Set.prototype.isSubsetOf` and its siblings accept, so a
+ * bitset compares against a native `Set` and a native `Set` compares against a
+ * bitset. Every `Bitset` is one, and an operand that is this package's own
+ * `Bitset` takes a container-by-container fast path instead.
+ */
+export interface BitsetOperand {
+  /** Number of values the operand holds. */
+  readonly size: number
+  /** Whether the operand holds `value`. */
+  readonly has: (value: number) => boolean
+  /** The operand's values; entries that are not ids are ignored. */
+  readonly keys: () => Iterator<number>
+}
+
+/**
  * A growable set of unsigned 32-bit ids, and an ES set-like: it exposes `size`,
  * a total `has`, and `keys`, so `Set.prototype.union`, `intersection`,
  * `isSubsetOf`, `isDisjointFrom`, and `new Set(bitset)` accept it directly.
@@ -46,10 +64,14 @@ export interface Bitset {
    *
    * @returns Whether the id was absent.
    * @throws {BitsetInvalidInputError} With code `INVALID_ID` when `id` is not in `0 … BITSET_MAX_ID`.
+   * @throws {BitsetInvalidInputError} With code `MAX_CAPACITY_EXCEEDED` when a `dense` bitset cannot grow its bitmap.
    */
   readonly add: (id: number) => boolean
   /**
    * Remove `id`, as {@link add} costs.
+   *
+   * Unlike `has`, this validates: a value that cannot be an id is a caller bug
+   * here, not a question with the answer `false`.
    *
    * @returns Whether the id was present.
    * @throws {BitsetInvalidInputError} With code `INVALID_ID` when `id` is not in `0 … BITSET_MAX_ID`.
@@ -61,6 +83,7 @@ export interface Bitset {
    * @returns The number of ids whose membership changed.
    * @throws {BitsetInvalidInputError} With code `INVALID_ID` when an argument is
    * not in `0 … 2 ** 32`, or `INVALID_RANGE` when `start > end`.
+   * @throws {BitsetInvalidInputError} With code `MAX_CAPACITY_EXCEEDED` when a `dense` bitset cannot grow its bitmap.
    */
   readonly addRange: (start: number, end: number) => number
   /**
@@ -71,7 +94,20 @@ export interface Bitset {
    * not in `0 … 2 ** 32`, or `INVALID_RANGE` when `start > end`.
    */
   readonly deleteRange: (start: number, end: number) => number
-  /** Remove every id and release the storage that held them. `O(1)`. */
+  /**
+   * Count the stored ids in `[start, end)`, over the same bound domain as
+   * {@link addRange}, so `countRange(0, 2 ** 32)` is `size` and an empty range is
+   * `0`. `O((end - start) / 32)` for `dense`; `O(log c + chunks in span)` for `roaring`.
+   *
+   * @throws {BitsetInvalidInputError} With code `INVALID_ID` when an argument is
+   * not in `0 … 2 ** 32`, or `INVALID_RANGE` when `start > end`.
+   */
+  readonly countRange: (start: number, end: number) => number
+  /**
+   * Remove every id and release the storage that held them. `O(1)`. A `dense`
+   * bitset otherwise keeps its high-water bitmap capacity, so a largest id that
+   * comes and goes does not reallocate.
+   */
   readonly clear: () => void
   /**
    * Add every id of `ids`.
@@ -81,8 +117,12 @@ export interface Bitset {
    * package's own `Bitset` is copied container by container, which makes
    * `set.addAll(set)` a no-op.
    *
+   * A generic operand is sorted and applied a chunk at a time, so input order
+   * does not change the cost: `O(k log k)` to stage plus one merge per touched chunk.
+   *
    * @returns The number of ids whose membership changed.
    * @throws {BitsetInvalidInputError} With code `INVALID_ID` when the operand yields a value outside `0 … BITSET_MAX_ID`.
+   * @throws {BitsetInvalidInputError} With code `MAX_CAPACITY_EXCEEDED` when a `dense` bitset cannot grow its bitmap.
    */
   readonly addAll: (ids: Iterable<number>) => number
   /**
@@ -100,18 +140,40 @@ export interface Bitset {
    * @throws {BitsetInvalidInputError} With code `INVALID_ID` when the operand yields a value outside `0 … BITSET_MAX_ID`.
    */
   readonly retainAll: (ids: Iterable<number>) => number
-  /** Whether both bitsets hold exactly the same ids. Compares cardinality first, then container by container. */
-  readonly equals: (other: Bitset) => boolean
-  /** Whether every id of this bitset is in `other`. */
-  readonly isSubsetOf: (other: Bitset) => boolean
-  /** Whether the two bitsets share no id. Stops at the first shared chunk. */
-  readonly isDisjointFrom: (other: Bitset) => boolean
-  /** The number of ids both bitsets hold, without allocating a third bitset. */
-  readonly intersectionSize: (other: Bitset) => number
+  /**
+   * Whether `other` holds exactly the ids this bitset holds. Compares cardinality
+   * first; another `Bitset` is then compared container by container, and any
+   * other set-like through its `has`.
+   *
+   * @throws {BitsetInvalidInputError} With code `INVALID_OPERAND` when `other` is not a set-like.
+   */
+  readonly equals: (other: BitsetOperand) => boolean
+  /**
+   * Whether every id of this bitset is in `other`.
+   *
+   * @throws {BitsetInvalidInputError} With code `INVALID_OPERAND` when `other` is not a set-like.
+   */
+  readonly isSubsetOf: (other: BitsetOperand) => boolean
+  /**
+   * Whether this bitset and `other` share no id. Stops at the first shared chunk,
+   * or at the first shared id for a generic set-like.
+   *
+   * @throws {BitsetInvalidInputError} With code `INVALID_OPERAND` when `other` is not a set-like.
+   */
+  readonly isDisjointFrom: (other: BitsetOperand) => boolean
+  /**
+   * The number of ids this bitset shares with `other`, without allocating a third
+   * set. A generic set-like is walked from whichever side is smaller.
+   *
+   * @throws {BitsetInvalidInputError} With code `INVALID_OPERAND` when `other` is not a set-like.
+   */
+  readonly intersectionSize: (other: BitsetOperand) => number
   /**
    * Return the id at `position`: the `position`-th smallest for
    * `0 <= position < size`, and the `-position`-th largest for
    * `-size <= position < 0`, so `at(0)` is the smallest id and `at(-1)` the largest.
+   * The walk starts from the nearer end, so both are cheap; the cost grows with
+   * the distance from that end.
    *
    * @throws {BitsetInvalidInputError} With code `INVALID_INDEX` when `position`
    * is not an integer or falls outside `-size … size - 1`.
@@ -134,12 +196,20 @@ export interface Bitset {
    */
   readonly ceiling: (bound: number) => number | undefined
   /**
+   * Return the largest stored id at or below `id`, or `undefined` when none
+   * exists: the mirror of {@link ceiling}. `floor(BITSET_MAX_ID)` is the largest id.
+   *
+   * @throws {BitsetInvalidInputError} With code `INVALID_ID` when `id` is not in `0 … BITSET_MAX_ID`.
+   */
+  readonly floor: (id: number) => number | undefined
+  /**
    * Iterate over every stored id in ascending order, lazily, allocating only the
    * iterator's own result object per step.
    *
    * @throws {BitsetInvalidInputError} With code `MODIFIED_DURING_ITERATION` from
-   * a step taken after the bitset changed since this call returned. An iterator
-   * that has finished stays finished.
+   * any step, including the one that would report the end, taken after the
+   * bitset changed since this call returned. An iterator that has finished
+   * stays finished.
    */
   readonly values: () => IterableIterator<number>
   /** The same function as {@link values}, so a bitset satisfies the ES set-like contract. */

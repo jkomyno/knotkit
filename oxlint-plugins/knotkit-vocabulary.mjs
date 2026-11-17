@@ -47,7 +47,8 @@ const BANNED_MEMBERS = [
   // Past-tense policy callbacks reuse the membership verbs: `added` and `deleted`.
   'inserted',
   'removed',
-  // A bitset spells set algebra with the membership verbs plus `All`, and order statistics with `rank`/`ceiling`.
+  // A bitset spells set algebra with the membership verbs plus `All`, and order statistics with
+  // `rank`/`ceiling`/`floor`/`countRange`. `toggle` is reserved for a future member, so only `flip` is banned.
   'unionWith',
   'setUnion',
   'intersect',
@@ -55,11 +56,12 @@ const BANNED_MEMBERS = [
   'difference',
   'removeAll',
   'insertRange',
-  'toggle',
   'flip',
   'select',
   'nextSetBit',
   'successor',
+  'predecessor',
+  'rangeCardinality',
 ]
 
 // Data-record keys such as `length` and `count` are deliberately not policed: a

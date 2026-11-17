@@ -14,6 +14,7 @@ import { type BitsetInvalidInputErrorCode, BitsetInvalidInputError, BitsetParseE
 import {
   ARRAY_CONTAINER_MAX,
   type ChunkView,
+  CHUNK_SIZE,
   CHUNK_WORDS,
   canonicalChunk,
   nextChunk,
@@ -21,6 +22,7 @@ import {
 } from './internal/chunks'
 import { constructBitset } from './internal/construct'
 import { createDenseStorage } from './internal/dense-storage'
+import type { BitsetKernel } from './internal/kernel'
 import { createRoaringStorage } from './internal/roaring-storage'
 import { bitsetState } from './internal/state'
 import { failForeign } from './internal/validation'
@@ -43,6 +45,16 @@ const CONTAINER_SECTION = 3
 /** A sorted-array container holds two bytes per id; a bitmap holds a fixed {@link CHUNK_WORDS} words. */
 const ARRAY_BYTES_PER_ID = 2
 const BITMAP_BYTES = CHUNK_WORDS * 4
+
+/** Bytes one chunk's cardinality takes in the cardinality section. */
+const CARDINALITY_BYTES = 4
+
+/**
+ * What one chunk of a `dense` span costs in memory once decoded: a full bitmap
+ * plus its cardinality field. Every chunk up to the highest key counts, occupied
+ * or not, because a `dense` bitmap is flat.
+ */
+const DENSE_BYTES_PER_CHUNK = BITMAP_BYTES + CARDINALITY_BYTES
 
 /**
  * The largest `dense` bitmap a decoder will build, and the largest a serializer
@@ -71,7 +83,26 @@ const serializationCodes: WireSerializationCodeMap<BitsetInvalidInputErrorCode> 
   NON_INJECTIVE_CODEC: 'SERIALIZATION_LIMIT_EXCEEDED',
 }
 
-const KIND_TAGS: Readonly<Record<BitsetKind, number>> = Object.freeze({ roaring: 1, dense: 2 })
+/** How each layout is tagged on the wire, built on decode, and budgeted. One row per kind, so a new kind is one entry. */
+interface KindCodec {
+  readonly tag: number
+  readonly create: () => BitsetKernel
+  /** Whether a span of `chunkCount` chunks is over this layout's encode and decode budget. */
+  readonly exceedsBudget: (chunkCount: number) => boolean
+}
+
+const KIND_CODECS: Readonly<Record<BitsetKind, KindCodec>> = Object.freeze({
+  roaring: { tag: 1, create: createRoaringStorage, exceedsBudget: () => false },
+  dense: {
+    tag: 2,
+    create: createDenseStorage,
+    exceedsBudget: (chunkCount: number) => chunkCount * DENSE_BYTES_PER_CHUNK > BITSET_MAX_DECODE_DENSE_BYTES,
+  },
+})
+
+const KIND_BY_TAG: ReadonlyMap<number, BitsetKind> = new Map(
+  (Object.keys(KIND_CODECS) as BitsetKind[]).map((kind) => [KIND_CODECS[kind].tag, kind]),
+)
 
 /**
  * Serialize a bitset into canonical binary bytes that restore the same layout.
@@ -101,7 +132,7 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
     cursor = nextChunk(source, cursor.index + 1)
   }
 
-  if (state.kernel.kind === 'dense' && (highestKey + 1) * (BITMAP_BYTES + 4) > BITSET_MAX_DECODE_DENSE_BYTES) {
+  if (KIND_CODECS[state.kernel.kind].exceedsBudget(highestKey + 1)) {
     throw new BitsetInvalidInputError(
       'SERIALIZATION_LIMIT_EXCEEDED',
       `serializeBitset cannot write a dense bitset spanning ${highestKey + 1} chunks; serialize it as roaring instead`,
@@ -127,7 +158,7 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
 
   return mapSerializationError(() => {
     const header = new Uint8Array(HEADER_BYTES)
-    header[0] = KIND_TAGS[state.kernel.kind]
+    header[0] = KIND_CODECS[state.kernel.kind].tag
     writeSemver(new DataView(header.buffer), 2, BITSET_PACKAGE_VERSION)
     return serializeEnvelope({
       magic: MAGIC,
@@ -204,7 +235,7 @@ export function deserializeBitset(bytes: Uint8Array): Bitset {
       throw new BitsetParseError('INVALID_ID_SEQUENCE', 'Bitset chunk keys must be strictly increasing')
     }
 
-    if (cardinality === 0 || cardinality > 65_536) {
+    if (cardinality === 0 || cardinality > CHUNK_SIZE) {
       throw new BitsetParseError('CARDINALITY_MISMATCH', `Bitset chunk ${key} declares cardinality ${cardinality}`)
     }
 
@@ -219,20 +250,20 @@ export function deserializeBitset(bytes: Uint8Array): Bitset {
     )
   }
 
-  if (kind === 'dense' && (previousKey + 1) * (BITMAP_BYTES + 4) > BITSET_MAX_DECODE_DENSE_BYTES) {
+  if (KIND_CODECS[kind].exceedsBudget(previousKey + 1)) {
     throw new BitsetParseError(
       'DECODE_BUDGET_EXCEEDED',
-      `A dense bitset spanning ${previousKey + 1} chunks exceeds the ${BITSET_MAX_DECODE_DENSE_BYTES}-byte decode budget`,
+      `A ${kind} bitset spanning ${previousKey + 1} chunks exceeds the ${BITSET_MAX_DECODE_DENSE_BYTES}-byte decode budget`,
     )
   }
 
   const views = validateContainers(containers, cardinalityView, chunkCount)
-  const kernel = kind === 'dense' ? createDenseStorage() : createRoaringStorage()
+  const kernel = KIND_CODECS[kind].create()
   for (let index = 0; index < chunkCount; index += 1) {
     kernel.applyChunkUnion(keyView.getUint16(index * 2, true), views[index])
   }
 
-  return constructBitset(kernel)
+  return constructBitset(kernel, 'deserializeBitset')
 }
 
 function mapSerializationError<T>(write: () => T): T {
@@ -250,8 +281,8 @@ function readHeader(header: Uint8Array): BitsetKind {
   }
 
   const tag = header[0]
-  if (tag === KIND_TAGS.roaring) return 'roaring'
-  if (tag === KIND_TAGS.dense) return 'dense'
+  const kind = KIND_BY_TAG.get(tag)
+  if (kind !== undefined) return kind
 
   throw new BitsetParseError('UNKNOWN_KIND', `Bitset artifact declares unknown kind tag ${tag}`)
 }

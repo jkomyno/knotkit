@@ -6,6 +6,7 @@ export const BITSET_INVALID_INPUT_ERROR_CODES = [
   'INVALID_RANGE',
   'INVALID_INDEX',
   'FOREIGN_BITSET',
+  'INVALID_OPERAND',
   'MAX_CAPACITY_EXCEEDED',
   'MODIFIED_DURING_ITERATION',
   'SERIALIZATION_LIMIT_EXCEEDED',
@@ -48,7 +49,8 @@ export const BITSET_ERROR_CODES: readonly BitsetErrorCode[] = [
 /**
  * Thrown when a caller passes a value outside the id domain to a member that
  * validates, a range whose start is past its end, a position a bitset cannot
- * read, or an object the package did not produce.
+ * read, an object the package did not produce where only its own bitset will do,
+ * or a comparison operand that is not a set-like.
  */
 export class BitsetInvalidInputError extends InvalidInputError<BitsetInvalidInputErrorCode> {
   readonly packageName = '@knotkit/bitset' as const

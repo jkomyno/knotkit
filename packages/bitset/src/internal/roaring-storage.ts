@@ -6,8 +6,12 @@ import {
   CHUNK_SIZE,
   CHUNK_WORDS,
   keyStart,
+  forEachViewLow,
+  highestBit,
+  foldChunks,
   idKey,
   idLow,
+  idRunSource,
   popcount32,
   selectBit,
   trailingZeros,
@@ -42,6 +46,12 @@ const DEMOTE_MAX = ARRAY_CONTAINER_MAX >>> 1
 const INITIAL_KEYS = 16
 
 /**
+ * Below this many occupied keys a binary search over the directory is a handful
+ * of steps, so no key table is built; below half of it an existing table is dropped.
+ */
+const SLOTS_MIN_KEYS = 16
+
+/**
  * Chunked containers: one 65,536-id chunk per occupied key, each an array below
  * the Roaring crossover and a bitmap above it.
  *
@@ -61,8 +71,16 @@ export function createRoaringStorage(): BitsetKernel {
   let size = 0
   let version = 0
   let mask = new Uint32Array(0)
+  /** `slots[key]` is the directory index of `key` when `keys` agrees there; stale entries are rejected by that check. */
+  let slots: Uint16Array | undefined
 
   const findIndex = (key: number): number => {
+    if (slots !== undefined) {
+      if (key >= slots.length) return -1
+      const index = slots[key]
+      return index < keyCount && keys[index] === key ? index : -1
+    }
+
     let lo = 0
     let hi = keyCount - 1
     while (lo <= hi) {
@@ -96,31 +114,68 @@ export function createRoaringStorage(): BitsetKernel {
     keys = grown
   }
 
+  /** Point the table at every key from directory index `from` on, after a shift moved them. */
+  const reslot = (from: number): void => {
+    if (slots === undefined) return
+    for (let index = from; index < keyCount; index += 1) slots[keys[index]] = index
+  }
+
+  /**
+   * Build, grow, or drop the direct key table.
+   *
+   * The table holds one 16-bit directory index per key up to the highest occupied
+   * key, so a lookup is one indexed read instead of a binary search with a
+   * mispredicted branch per step. It is built only while it costs no more than
+   * the ids themselves at their most compact (two bytes each): `highest key + 1`
+   * at most `size`. A handful of far ids therefore never pays for the span, and
+   * the factor-of-two gap before dropping keeps a set hovering at the line from
+   * rebuilding on every write.
+   */
+  const tuneSlots = (): void => {
+    const span = keyCount === 0 ? 0 : keys[keyCount - 1] + 1
+    if (slots === undefined) {
+      if (keyCount < SLOTS_MIN_KEYS || span > size) return
+      slots = new Uint16Array(span)
+      reslot(0)
+    } else if (keyCount < SLOTS_MIN_KEYS / 2 || span > 2 * size) {
+      slots = undefined
+    }
+  }
+
+  /** Widen the table so `key` has a slot; called before the key is used for a lookup. */
+  const growSlots = (key: number): void => {
+    if (slots === undefined || key < slots.length) return
+    slots = new Uint16Array(Math.min(MAX_KEY_COUNT, Math.max(key + 1, slots.length * 2)))
+    reslot(0)
+  }
+
   const insertKeyAt = (index: number, key: number, container: Container): void => {
     if (keyCount === keys.length) growKeys()
     keys.copyWithin(index + 1, index, keyCount)
     keys[index] = key
     containers.splice(index, 0, container)
     keyCount += 1
+    if (slots !== undefined && key >= slots.length) growSlots(key)
+    else reslot(index)
   }
 
   const removeKeyAt = (index: number): void => {
     keys.copyWithin(index, index + 1, keyCount)
     containers.splice(index, 1)
     keyCount -= 1
+    reslot(index)
   }
 
-  const ensureKey = (key: number): { readonly index: number; readonly container: Container } => {
+  /** The directory index of `key`, inserting an empty array container when it is absent. */
+  const ensureKey = (key: number): number => {
     const found = findIndex(key)
-    if (found !== -1) return { index: found, container: containers[found] }
+    if (found !== -1) return found
     const index = insertionIndex(key)
-    const container = createArrayContainer()
-    insertKeyAt(index, key, container)
-    return { index, container }
+    insertKeyAt(index, key, createArrayContainer())
+    return index
   }
 
-  const ids = function* ids(): Generator<number, undefined, undefined> {
-    const expected = version
+  const ids = function* ids(expected: number): Generator<number, undefined, undefined> {
     for (let index = 0; index < keyCount; index += 1) {
       const key = keys[index]
       const container = containers[index]
@@ -142,6 +197,7 @@ export function createRoaringStorage(): BitsetKernel {
       }
     }
 
+    if (version !== expected) failModified()
     return undefined
   }
 
@@ -155,6 +211,45 @@ export function createRoaringStorage(): BitsetKernel {
     }
 
     return true
+  }
+
+  /**
+   * Union one chunk's ids into the container at `index`, returning the number
+   * added. An array container stays an array whenever the union can still fit
+   * the crossover, merging both sorted runs in one pass; only a union that may
+   * exceed it promotes. A sparse `dense` chunk therefore lands as a small array,
+   * not as an 8 KB bitmap.
+   */
+  const unionAt = (index: number, view: ChunkView): number => {
+    const container = containers[index]
+    if (container.form === 'array' && container.count + view.cardinality <= ARRAY_CONTAINER_MAX) {
+      const merged = mergeArray(container, view)
+      containers[index] = merged
+      return merged.count - container.count
+    }
+
+    const bitmap = container.form === 'bitmap' ? container : promote(container)
+    containers[index] = bitmap
+    if (view.form === 'array') {
+      let added = 0
+      for (let position = 0; position < view.cardinality; position += 1) {
+        if (bitmapAdd(bitmap, view.lows[position])) added += 1
+      }
+
+      return added
+    }
+
+    let added = 0
+    for (let word = 0; word < view.words.length; word += 1) {
+      const before = bitmap.words[word]
+      const after = before | view.words[word]
+      if (after === before) continue
+      added += popcount32(after & ~before)
+      bitmap.words[word] = after
+    }
+
+    bitmap.count += added
+    return added
   }
 
   const deleteLowAt = (index: number, low: number): boolean => {
@@ -187,16 +282,13 @@ export function createRoaringStorage(): BitsetKernel {
     if (lowEnd <= lowStart) return 0
     const span = lowEnd - lowStart
     if (span <= ARRAY_CONTAINER_MAX) {
-      const { index } = ensureKey(key)
-      let added = 0
-      for (let low = lowStart; low < lowEnd; low += 1) {
-        if (addLowAt(index, low)) added += 1
-      }
-
-      return added
+      const lows = new Uint16Array(span)
+      for (let offset = 0; offset < span; offset += 1) lows[offset] = lowStart + offset
+      return unionAt(ensureKey(key), { form: 'array', lows, cardinality: span })
     }
 
-    const { index, container } = ensureKey(key)
+    const index = ensureKey(key)
+    const container = containers[index]
     const bitmap = container.form === 'bitmap' ? container : promote(container)
     containers[index] = bitmap
     let added = 0
@@ -268,29 +360,41 @@ export function createRoaringStorage(): BitsetKernel {
     viewAt: (index: number) => containerView(containers[index]),
   }
 
-  return Object.freeze({
+  const kernel: BitsetKernel = Object.freeze({
     kind: 'roaring' as const,
     version: () => version,
     size: () => size,
     has: (id: number) => {
-      const index = findIndex(idKey(id))
-      if (index === -1) return false
+      const key = id >>> 16
+      let index: number
+      if (slots !== undefined) {
+        if (key >= slots.length) return false
+        index = slots[key]
+        if (index >= keyCount || keys[index] !== key) return false
+      } else {
+        index = findIndex(key)
+        if (index === -1) return false
+      }
+
       const container = containers[index]
-      const low = idLow(id)
-      return container.form === 'array' ? arrayIndexOf(container, low) !== -1 : bitmapHas(container, low)
+      const low = id & 0xffff
+      if (container.form === 'bitmap') return (container.words[low >>> 5] & (1 << (low & 31))) !== 0
+      return arrayIndexOf(container, low) !== -1
     },
     add: (id: number) => {
-      const { index } = ensureKey(idKey(id))
-      if (!addLowAt(index, idLow(id))) return false
+      // Key and low are split inline: these three members are the per-id hot path.
+      if (!addLowAt(ensureKey(id >>> 16), id & 0xffff)) return false
       size += 1
       version += 1
+      tuneSlots()
       return true
     },
     delete: (id: number) => {
-      const index = findIndex(idKey(id))
-      if (index === -1 || !deleteLowAt(index, idLow(id))) return false
+      const index = findIndex(id >>> 16)
+      if (index === -1 || !deleteLowAt(index, id & 0xffff)) return false
       size -= 1
       version += 1
+      tuneSlots()
       return true
     },
     addRange: (start: number, end: number) => {
@@ -307,6 +411,7 @@ export function createRoaringStorage(): BitsetKernel {
       if (added !== 0) {
         size += added
         version += 1
+        tuneSlots()
       }
 
       return added
@@ -325,9 +430,25 @@ export function createRoaringStorage(): BitsetKernel {
       if (deleted !== 0) {
         size -= deleted
         version += 1
+        tuneSlots()
       }
 
       return deleted
+    },
+    countRange: (start: number, end: number) => {
+      if (start === end) return 0
+      const firstKey = idKey(start)
+      const lastKey = idKey(end - 1)
+      let total = 0
+      for (let index = insertionIndex(firstKey); index < keyCount && keys[index] <= lastKey; index += 1) {
+        const key = keys[index]
+        const container = containers[index]
+        const lowStart = key === firstKey ? idLow(start) : 0
+        const lowLast = key === lastKey ? idLow(end - 1) : CHUNK_SIZE - 1
+        total += containerRank(container, lowLast) - (lowStart === 0 ? 0 : containerRank(container, lowStart - 1))
+      }
+
+      return total
     },
     clear: () => {
       keys = new Uint16Array(INITIAL_KEYS)
@@ -335,20 +456,49 @@ export function createRoaringStorage(): BitsetKernel {
       keyCount = 0
       size = 0
       version += 1
+      slots = undefined
     },
     ids,
     rank: (id: number) => {
       const key = idKey(id)
       const low = idLow(id)
-      let total = 0
-      for (let index = 0; index < keyCount; index += 1) {
-        const chunkKey = keys[index]
-        if (chunkKey > key) break
-        const container = containers[index]
-        total += chunkKey < key ? container.count : containerRank(container, low)
+      const index = insertionIndex(key)
+      const matched = index < keyCount && keys[index] === key
+      // Sum whole containers from whichever end of the directory is nearer.
+      if (index < keyCount / 2) {
+        let total = 0
+        for (let chunk = 0; chunk < index; chunk += 1) total += containers[chunk].count
+        return matched ? total + containerRank(containers[index], low) : total
       }
 
-      return total
+      let above = 0
+      for (let chunk = matched ? index + 1 : index; chunk < keyCount; chunk += 1) above += containers[chunk].count
+      if (matched) above += containers[index].count - containerRank(containers[index], low)
+      return size - above
+    },
+    atFromEnd: (index: number) => {
+      let remaining = index
+      for (let chunk = keyCount - 1; chunk >= 0; chunk -= 1) {
+        const container = containers[chunk]
+        if (remaining < container.count) {
+          return keyStart(keys[chunk]) + containerLowAt(container, container.count - 1 - remaining)
+        }
+
+        remaining -= container.count
+      }
+
+      return -1
+    },
+    floor: (id: number) => {
+      const key = idKey(id)
+      let index = insertionIndex(key)
+      if (index < keyCount && keys[index] === key) {
+        const found = containerFloor(containers[index], idLow(id))
+        if (found !== undefined) return keyStart(key) + found
+      }
+
+      index -= 1
+      return index < 0 ? undefined : keyStart(keys[index]) + containerLast(containers[index])
     },
     at: (index: number) => {
       let remaining = index
@@ -379,37 +529,11 @@ export function createRoaringStorage(): BitsetKernel {
     },
     source: () => source,
     applyChunkUnion: (key: number, view: ChunkView) => {
-      if (view.form === 'array') {
-        const { index } = ensureKey(key)
-        let added = 0
-        for (let position = 0; position < view.cardinality; position += 1) {
-          if (addLowAt(index, view.lows[position])) added += 1
-        }
-
-        if (added !== 0) {
-          size += added
-          version += 1
-        }
-
-        return added
-      }
-
-      const { index, container } = ensureKey(key)
-      const bitmap = container.form === 'bitmap' ? container : promote(container)
-      containers[index] = bitmap
-      let added = 0
-      for (let word = 0; word < view.words.length; word += 1) {
-        const before = bitmap.words[word]
-        const after = before | view.words[word]
-        if (after === before) continue
-        added += popcount32(after & ~before)
-        bitmap.words[word] = after
-      }
-
+      const added = unionAt(ensureKey(key), view)
       if (added !== 0) {
-        bitmap.count += added
         size += added
         version += 1
+        tuneSlots()
       }
 
       return added
@@ -451,6 +575,7 @@ export function createRoaringStorage(): BitsetKernel {
       if (deleted !== 0) {
         size -= deleted
         version += 1
+        tuneSlots()
         if (container.count === 0) removeKeyAt(index)
         else if (container.form === 'bitmap' && container.count <= DEMOTE_MAX) containers[index] = demote(container)
       }
@@ -494,6 +619,7 @@ export function createRoaringStorage(): BitsetKernel {
       if (deleted !== 0) {
         size -= deleted
         version += 1
+        tuneSlots()
         if (container.count === 0) removeKeyAt(index)
         else if (container.form === 'bitmap' && container.count <= DEMOTE_MAX) containers[index] = demote(container)
       }
@@ -511,11 +637,17 @@ export function createRoaringStorage(): BitsetKernel {
       if (deleted !== 0) {
         size -= deleted
         version += 1
+        tuneSlots()
       }
 
       return deleted
     },
+    // Sorting first turns per-id shifts inside an array container into one merge per chunk.
+    addIds: (run: Uint32Array) => foldChunks(idRunSource(run), (key, view) => kernel.applyChunkUnion(key, view)),
+    deleteIds: (run: Uint32Array) => foldChunks(idRunSource(run), (key, view) => kernel.applyChunkDelete(key, view)),
   })
+
+  return kernel
 }
 
 function createArrayContainer(): ArrayContainer {
@@ -564,10 +696,6 @@ function arrayDelete(container: ArrayContainer, low: number): boolean {
   container.lows.copyWithin(at, at + 1, container.count)
   container.count -= 1
   return true
-}
-
-function bitmapHas(container: BitmapContainer, low: number): boolean {
-  return (container.words[low >>> 5] & (1 << (low & 31))) !== 0
 }
 
 function bitmapAdd(container: BitmapContainer, low: number): boolean {
@@ -644,6 +772,91 @@ function containerLowAt(container: Container, rank: number): number {
   }
 
   return -1
+}
+
+/** The largest stored low at or below `low`, or `undefined`. */
+function containerFloor(container: Container, low: number): number | undefined {
+  if (container.form === 'array') {
+    let lo = 0
+    let hi = container.count
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (container.lows[mid] <= low) lo = mid + 1
+      else hi = mid
+    }
+
+    return lo === 0 ? undefined : container.lows[lo - 1]
+  }
+
+  let word = low >>> 5
+  let bits = container.words[word] & (0xffff_ffff >>> (31 - (low & 31)))
+  while (bits === 0) {
+    word -= 1
+    if (word < 0) return undefined
+    bits = container.words[word]
+  }
+
+  return word * 32 + highestBit(bits)
+}
+
+/** The largest stored low of a non-empty container. */
+function containerLast(container: Container): number {
+  if (container.form === 'array') return container.lows[container.count - 1]
+
+  for (let word = CHUNK_WORDS - 1; word >= 0; word -= 1) {
+    const bits = container.words[word]
+    if (bits !== 0) return word * 32 + highestBit(bits)
+  }
+
+  return -1
+}
+
+/**
+ * A new array container holding the union of `container` and `view`, whose
+ * combined cardinality the caller has checked fits {@link ARRAY_CONTAINER_MAX}.
+ */
+function mergeArray(container: ArrayContainer, view: ChunkView): ArrayContainer {
+  let incoming: Uint16Array
+  if (view.form === 'array') {
+    incoming = view.lows
+  } else {
+    incoming = new Uint16Array(view.cardinality)
+    let next = 0
+    forEachViewLow(view, (low) => {
+      incoming[next] = low
+      next += 1
+    })
+  }
+
+  const left = container.lows
+  const leftCount = container.count
+  const rightCount = view.cardinality
+  const lows = new Uint16Array(Math.max(4, leftCount + rightCount))
+  let a = 0
+  let b = 0
+  let write = 0
+  while (a < leftCount && b < rightCount) {
+    const leftLow = left[a]
+    const rightLow = incoming[b]
+    if (leftLow < rightLow) {
+      lows[write] = leftLow
+      a += 1
+    } else if (rightLow < leftLow) {
+      lows[write] = rightLow
+      b += 1
+    } else {
+      lows[write] = leftLow
+      a += 1
+      b += 1
+    }
+
+    write += 1
+  }
+
+  for (; a < leftCount; a += 1, write += 1) lows[write] = left[a]
+  for (; b < rightCount; b += 1, write += 1) lows[write] = incoming[b]
+
+  return { form: 'array', lows, count: write }
 }
 
 function containerCeiling(container: Container, low: number): number | undefined {

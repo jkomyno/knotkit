@@ -1,8 +1,6 @@
 import type { Bitset, BitsetOptions } from './bitset'
 import { createDenseStorage } from './internal/dense-storage'
 import { constructBitset } from './internal/construct'
-import { bitsetState } from './internal/state'
-import { assertId } from './internal/validation'
 
 /**
  * A bitset of unsigned 32-bit ids over one flat bitmap.
@@ -15,6 +13,7 @@ import { assertId } from './internal/validation'
  * @param options - Optional `items`, added as if by `add`.
  *
  * @throws {BitsetInvalidInputError} With code `INVALID_ID` when an item is not in `0 … BITSET_MAX_ID`.
+ * @throws {BitsetInvalidInputError} With code `MAX_CAPACITY_EXCEEDED` when the bitmap the items span cannot be allocated.
  *
  * @example
  * ```ts
@@ -24,16 +23,5 @@ import { assertId } from './internal/validation'
  * ```
  */
 export function denseBitset(options?: BitsetOptions): Bitset {
-  const kernel = createDenseStorage()
-  const bitset = constructBitset(kernel)
-  const items = options?.items
-  if (items !== undefined) {
-    if (bitsetState.stateOf(items) !== undefined) {
-      bitset.addAll(items)
-    } else {
-      for (const item of items) kernel.add(assertId(item, 'denseBitset items'))
-    }
-  }
-
-  return bitset
+  return constructBitset(createDenseStorage(), 'denseBitset', options?.items)
 }

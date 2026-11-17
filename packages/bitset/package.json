@@ -3,7 +3,7 @@
   "type": "module",
   "name": "@knotkit/bitset",
   "version": "0.1.0",
-  "description": "Exact membership, cardinality, set algebra, and order statistics over unsigned 32-bit ids, in one flat bitmap or 65,536-id chunks",
+  "description": "Provides exact membership, cardinality, set algebra, and order statistics over unsigned 32-bit ids, in one flat bitmap or 65,536-id chunks",
   "keywords": [
     "bitset",
     "bitmap",

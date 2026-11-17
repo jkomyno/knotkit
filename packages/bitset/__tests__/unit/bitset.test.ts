@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { BITSET_MAX_BOUND, BITSET_MAX_ID, denseBitset, roaringBitset, type BitsetInvalidInputErrorCode } from 'src'
+import {
+  BITSET_MAX_BOUND,
+  BITSET_MAX_ID,
+  type Bitset,
+  type BitsetInvalidInputErrorCode,
+  denseBitset,
+  roaringBitset,
+} from 'src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe.each(factories)('%s Bitset', (kind, create) => {
@@ -86,10 +93,61 @@ describe.each(factories)('%s Bitset', (kind, create) => {
     expect(copy).not.toBe(source)
   })
 
-  it('refuses an operand this package did not produce', () => {
+  it('compares against a native Set and any other set-like', () => {
+    const bitset = create({ items: [1, 2, 3] })
+    const lookalike = { size: 2, has: (value: number) => value === 2 || value === 7, keys: () => [2, 7].values() }
+
+    expect(bitset.equals(new Set([3, 2, 1]))).toBe(true)
+    expect(bitset.equals(new Set([1, 2, 4]))).toBe(false)
+    expect(bitset.isSubsetOf(new Set([1, 2, 3, 9]))).toBe(true)
+    expect(bitset.isSubsetOf(new Set([1, 2]))).toBe(false)
+    expect(bitset.isDisjointFrom(new Set([9, -1, 'x' as never]))).toBe(true)
+    expect(bitset.intersectionSize(new Set([2, 3, 9, 1.5]))).toBe(2)
+    expect(bitset.intersectionSize(lookalike)).toBe(1)
+    expect(bitset.isDisjointFrom(lookalike)).toBe(false)
+  })
+
+  it('walks the smaller side of a set-like operand', () => {
+    const bitset = create({ items: Array.from({ length: 100 }, (_, index) => index) })
+    const small = new Set([5, 500, 5])
+
+    expect(bitset.intersectionSize(small)).toBe(1)
+    expect(bitset.isDisjointFrom(new Set([500, 600]))).toBe(true)
+  })
+
+  it('refuses a comparison operand that is not a set-like', () => {
     const bitset = create({ items: [1] })
 
-    expect(captureError(() => bitset.equals({ size: 1 } as never))).toStrictEqual(invalidInput('FOREIGN_BITSET'))
+    for (const operand of [{ size: 1 }, null, 3, { size: Number.NaN, has: () => true, keys: () => [].values() }]) {
+      expect(captureError(() => bitset.equals(operand as never))).toStrictEqual(invalidInput('INVALID_OPERAND'))
+    }
+  })
+
+  it('invalidates an iterator mutated before its first step', () => {
+    const bitset = create({ items: [1, 2, 3] })
+    const iterator = bitset.values()
+    bitset.add(9)
+
+    expect(captureError(() => iterator.next())).toStrictEqual(invalidInput('MODIFIED_DURING_ITERATION'))
+  })
+
+  it('invalidates an iterator mutated after its last id, at the step that would end it', () => {
+    for (const mutate of [(b: Bitset) => b.delete(3), (b: Bitset) => b.clear(), (b: Bitset) => b.add(1_000)]) {
+      const bitset = create({ items: [1, 2, 3] })
+      const iterator = bitset.values()
+      expect([iterator.next().value, iterator.next().value, iterator.next().value]).toStrictEqual([1, 2, 3])
+      mutate(bitset)
+
+      expect(captureError(() => iterator.next())).toStrictEqual(invalidInput('MODIFIED_DURING_ITERATION'))
+    }
+  })
+
+  it('invalidates an iterator over an empty bitset', () => {
+    const bitset = create()
+    const iterator = bitset.values()
+    bitset.add(1)
+
+    expect(captureError(() => iterator.next())).toStrictEqual(invalidInput('MODIFIED_DURING_ITERATION'))
   })
 
   it('invalidates an unfinished iterator on any mutation', () => {
@@ -173,6 +231,33 @@ describe.each(factories)('%s Bitset', (kind, create) => {
     expect(bitset.rank(3)).toBe(1)
     expect(bitset.rank(9)).toBe(3)
     expect(bitset.rank(BITSET_MAX_ID)).toBe(3)
+  })
+
+  it('reads the largest id at or below an id', () => {
+    const bitset = create({ items: [2, 5, 9, 70_000] })
+
+    expect(bitset.floor(0)).toBeUndefined()
+    expect(bitset.floor(1)).toBeUndefined()
+    expect(bitset.floor(2)).toBe(2)
+    expect(bitset.floor(8)).toBe(5)
+    expect(bitset.floor(69_999)).toBe(9)
+    expect(bitset.floor(BITSET_MAX_ID)).toBe(70_000)
+    expect(create().floor(BITSET_MAX_ID)).toBeUndefined()
+    expect(captureError(() => bitset.floor(BITSET_MAX_BOUND))).toStrictEqual(invalidInput('INVALID_ID'))
+  })
+
+  it('counts the ids in a half-open range over the bound domain', () => {
+    const far = kind === 'roaring' ? [BITSET_MAX_ID] : []
+    const bitset = create({ items: [0, 2, 5, 9, 65_536, ...far] })
+
+    expect(bitset.countRange(0, 0)).toBe(0)
+    expect(bitset.countRange(0, 1)).toBe(1)
+    expect(bitset.countRange(0, 3)).toBe(2)
+    expect(bitset.countRange(3, 10)).toBe(2)
+    expect(bitset.countRange(10, 65_537)).toBe(1)
+    expect(bitset.countRange(0, BITSET_MAX_BOUND)).toBe(bitset.size)
+    expect(bitset.countRange(BITSET_MAX_ID, BITSET_MAX_BOUND)).toBe(far.length)
+    expect(captureError(() => bitset.countRange(5, 2))).toStrictEqual(invalidInput('INVALID_RANGE'))
   })
 
   it('reads the next id at or above a bound, including past the end', () => {

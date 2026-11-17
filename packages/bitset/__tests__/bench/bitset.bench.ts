@@ -166,3 +166,51 @@ test('density sweep', async ({ bench }) => {
     )
   }
 })
+
+/**
+ * Workloads whose cost the first review found to contradict the stated
+ * complexity: a far largest id that comes and goes on `dense`, `at(-1)` on a
+ * sparse `dense` set, and `retainAll` with a short array operand. Each row
+ * guards the fix that made it cheap.
+ */
+test('stated-cost guards', async ({ bench }) => {
+  const sparse = run(0, 2_000).map((index) => index * 65_536 + 7)
+  const large = ids(2_000_000, 1 << 22)
+  const keep = Array.from(ids(10, 1 << 22))
+  const built = BITSET_KINDS.map((kind) => [kind, BITSET_LAYOUTS[kind]({ items: large })] as const)
+  const sparseSets = BITSET_KINDS.map((kind) => [kind, BITSET_LAYOUTS[kind]({ items: sparse })] as const)
+
+  await bench.compare(
+    ...BITSET_KINDS.map((kind) =>
+      bench(`far largest id added and deleted x 200, kind = ${kind}`, () => {
+        const bitset = BITSET_LAYOUTS[kind]({ items: [1] })
+        let total = 0
+        for (let cycle = 0; cycle < 200; cycle += 1) {
+          bitset.add(1 << 26)
+          total += bitset.at(-1)
+          bitset.delete(1 << 26)
+        }
+
+        sink[0] = total
+      }),
+    ),
+    ...sparseSets.map(([kind, bitset]) =>
+      bench(`at(-1) x 1,000 over 2,000 sparse chunks, kind = ${kind}`, () => {
+        let total = 0
+        for (let index = 0; index < 1_000; index += 1) total += bitset.at(-1)
+        sink[0] = total
+      }),
+    ),
+    ...built.map(([kind, bitset]) =>
+      bench(`intersectionSize against a native Set of 10 ids, kind = ${kind}`, () => {
+        sink[0] = bitset.intersectionSize(new Set(keep))
+      }),
+    ),
+    ...BITSET_KINDS.map((kind) =>
+      bench(`retainAll of a 10-id array over 2,000,000 ids, kind = ${kind}`, () => {
+        sink[0] = BITSET_LAYOUTS[kind]({ items: large }).retainAll(keep)
+      }),
+    ),
+    HEAVY_OPTIONS,
+  )
+})

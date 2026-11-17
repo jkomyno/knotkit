@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { BITSET_MAX_ID, roaringBitset, denseBitset } from 'src'
+import { BITSET_KINDS, BITSET_LAYOUTS, BITSET_MAX_ID, type Bitset, roaringBitset, denseBitset } from 'src'
 import { factories, sortedIds } from './helpers/harness'
 
 /** The universe the generated ids live in: wide enough to cross many chunks, tight enough for `dense`. */
@@ -211,6 +211,117 @@ describe('cross-layout algebra properties', () => {
         },
       ),
       { numRuns: 20 },
+    )
+  })
+})
+
+/**
+ * Operands that build real containers: runs wide enough to pass the 4,096-id
+ * crossover and to cross chunk boundaries, plus scattered ids, over a universe
+ * small enough for a `dense` set and a `Set` model.
+ */
+const WIDE_UNIVERSE = 300_000
+
+const wideIdsArb: fc.Arbitrary<readonly number[]> = fc
+  .tuple(
+    fc.array(
+      fc
+        .tuple(fc.integer({ min: 0, max: WIDE_UNIVERSE }), fc.integer({ min: 0, max: 9_000 }))
+        .map(([start, width]) =>
+          Array.from({ length: Math.min(width, WIDE_UNIVERSE - start) }, (_, offset) => start + offset),
+        ),
+      { maxLength: 3 },
+    ),
+    fc.array(fc.integer({ min: 0, max: WIDE_UNIVERSE }), { maxLength: 30 }),
+  )
+  .map(([runs, scattered]) => [...runs.flat(), ...scattered])
+
+const wideRangeArb: fc.Arbitrary<{ readonly start: number; readonly end: number }> = fc
+  .tuple(fc.integer({ min: 0, max: WIDE_UNIVERSE }), fc.integer({ min: 0, max: 70_000 }))
+  .map(([start, width]) => ({ start, end: Math.min(WIDE_UNIVERSE + 1, start + width) }))
+
+type WideOperation =
+  | { readonly kind: 'addRange' | 'deleteRange'; readonly start: number; readonly end: number }
+  | {
+      readonly kind: 'addAll' | 'deleteAll' | 'retainAll'
+      readonly ids: readonly number[]
+      readonly operand: 'array' | 'roaring' | 'dense'
+    }
+
+const wideOperationArb: fc.Arbitrary<WideOperation> = fc.oneof(
+  wideRangeArb.map(({ start, end }) => ({ kind: 'addRange' as const, start, end })),
+  wideRangeArb.map(({ start, end }) => ({ kind: 'deleteRange' as const, start, end })),
+  fc.record({
+    kind: fc.constantFrom('addAll' as const, 'deleteAll' as const, 'retainAll' as const),
+    ids: wideIdsArb,
+    operand: fc.constantFrom('array' as const, 'roaring' as const, 'dense' as const),
+  }),
+)
+
+function applyWideToModel(model: Set<number>, operation: WideOperation): number {
+  if ('start' in operation) return applyToModel(model, operation)
+  return applyToModel(model, { kind: operation.kind, ids: operation.ids })
+}
+
+function applyWideToBitset(bitset: Bitset, operation: WideOperation): number {
+  if ('start' in operation) {
+    return operation.kind === 'addRange'
+      ? bitset.addRange(operation.start, operation.end)
+      : bitset.deleteRange(operation.start, operation.end)
+  }
+
+  const operand =
+    operation.operand === 'array' ? operation.ids : BITSET_LAYOUTS[operation.operand]({ items: operation.ids })
+  return bitset[operation.kind](operand)
+}
+
+describe.each(factories)('%s container promotion and cross-layout operands', (_, create) => {
+  it('matches a Set model through bitmap containers, wide ranges, and operands of every layout', () => {
+    fc.assert(
+      fc.property(wideIdsArb, fc.array(wideOperationArb, { maxLength: 8 }), (seed, operations) => {
+        const bitset = create({ items: seed })
+        const model = new Set(seed)
+
+        for (const operation of operations) {
+          expect(applyWideToBitset(bitset, operation)).toBe(applyWideToModel(model, operation))
+          expect(bitset.size).toBe(model.size)
+        }
+
+        const expected = sortedIds(model)
+        expect([...bitset]).toStrictEqual(expected)
+        for (const probe of [0, 4_095, 4_096, 65_535, 65_536, 131_071, 131_072, WIDE_UNIVERSE]) {
+          expect(bitset.has(probe)).toBe(model.has(probe))
+          expect(bitset.rank(probe)).toBe(expected.filter((id) => id <= probe).length)
+        }
+
+        const middle = expected.length >>> 1
+
+        const ends = expected.length === 0 ? [] : [bitset.at(0), bitset.at(-1), bitset.at(middle)]
+
+        expect(ends).toStrictEqual(expected.length === 0 ? [] : [expected[0], expected.at(-1), expected[middle]])
+      }),
+      { numRuns: 25 },
+    )
+  })
+
+  it('answers every comparison like Set semantics against each layout and a native Set', () => {
+    fc.assert(
+      fc.property(wideIdsArb, wideIdsArb, (leftIds, rightIds) => {
+        const left = create({ items: leftIds })
+        const leftModel = new Set(leftIds)
+        const rightModel = new Set(rightIds)
+        const shared = [...leftModel].filter((id) => rightModel.has(id)).length
+        const subset = shared === leftModel.size
+        const equal = subset && leftModel.size === rightModel.size
+
+        for (const right of [...BITSET_KINDS.map((kind) => BITSET_LAYOUTS[kind]({ items: rightIds })), rightModel]) {
+          expect(left.intersectionSize(right)).toBe(shared)
+          expect(left.isSubsetOf(right)).toBe(subset)
+          expect(left.isDisjointFrom(right)).toBe(shared === 0)
+          expect(left.equals(right)).toBe(equal)
+        }
+      }),
+      { numRuns: 25 },
     )
   })
 })

@@ -11,7 +11,9 @@ import {
 import { captureError, factories, invalidInput, parseFailure, sortedIds } from './helpers/harness'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x42, 0x53)
-const ARRAY_IDS = 'array ids'
+
+/** Offset of the kind tag: the first byte of the package header, after the 16-byte envelope prefix. */
+const KIND_TAG_OFFSET = 16
 
 /** Craft an artifact from raw parts, so a malformed payload is a value rather than a byte offset. */
 function craft(input: {
@@ -19,10 +21,12 @@ function craft(input: {
   readonly keys: readonly number[]
   readonly cardinalities: readonly number[]
   readonly containers: Uint8Array
+  /** Raw key-section bytes, for a section whose geometry the key list cannot express. */
+  readonly keyBytes?: Uint8Array
 }): Uint8Array {
-  const keyBytes = new Uint8Array(input.keys.length * 2)
+  const keyBytes = input.keyBytes ?? new Uint8Array(input.keys.length * 2)
   const keyView = new DataView(keyBytes.buffer)
-  input.keys.forEach((key, index) => keyView.setUint16(index * 2, key, true))
+  if (input.keyBytes === undefined) input.keys.forEach((key, index) => keyView.setUint16(index * 2, key, true))
 
   const cardinalityBytes = new Uint8Array(input.cardinalities.length * 4)
   const cardinalityView = new DataView(cardinalityBytes.buffer)
@@ -171,6 +175,30 @@ describe('deserializeBitset failures', () => {
     expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('INVALID_SECTION_GEOMETRY'))
   })
 
+  it('rejects a key section that is not whole 16-bit fields', () => {
+    const bytes = craft({
+      kindTag: 1,
+      keys: [],
+      keyBytes: new Uint8Array(3),
+      cardinalities: [1],
+      containers: arrayContainers([4]),
+    })
+
+    expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('INVALID_SECTION_GEOMETRY'))
+  })
+
+  it('rejects key and cardinality tables of different lengths', () => {
+    const bytes = craft({ kindTag: 1, keys: [0, 1], cardinalities: [1], containers: arrayContainers([4]) })
+
+    expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('INVALID_SECTION_GEOMETRY'))
+  })
+
+  it('rejects a cardinality above the ids one chunk holds', () => {
+    const bytes = craft({ kindTag: 1, keys: [0], cardinalities: [65_537], containers: new Uint8Array(8192) })
+
+    expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('CARDINALITY_MISMATCH'))
+  })
+
   it('refuses a dense payload that would span more than the decode budget', () => {
     const bytes = craft({ kindTag: 2, keys: [8192], cardinalities: [1], containers: arrayContainers([0]) })
 
@@ -198,13 +226,38 @@ describe('deserializeBitset failures', () => {
   })
 })
 
-describe('artifact layout', () => {
-  it('writes an array container below the crossover and a bitmap above it', () => {
-    const small = serializeBitset(roaringBitset({ items: [1, 2, 3] }))
-    const large = serializeBitset(roaringBitset({ items: Array.from({ length: 5000 }, (_, index) => index) }))
+describe('serializeBitset limits', () => {
+  it('refuses to write a dense bitset its own decoder would refuse', () => {
+    // The first chunk past the budget: 64 MiB over 8 KB of bitmap plus 4 bytes of cardinality per chunk.
+    const firstOverBudget = Math.floor((64 * 1024 * 1024) / (8192 + 4)) * 65_536
+    const bitset = denseBitset({ items: [firstOverBudget] })
 
-    expect(small.byteLength).toBeLessThan(100)
-    expect(large.byteLength).toBeGreaterThan(8192)
-    expect(ARRAY_IDS.length).toBeGreaterThan(0)
+    expect(captureError(() => serializeBitset(bitset))).toStrictEqual(invalidInput('SERIALIZATION_LIMIT_EXCEEDED'))
+    expect(deserializeBitset(serializeBitset(roaringBitset({ items: bitset })))).toBeDefined()
+  })
+})
+
+describe('artifact layout', () => {
+  it('writes two bytes per id below the crossover and an 8 KB bitmap above it', () => {
+    const empty = serializeBitset(roaringBitset()).byteLength
+    const oneChunk = serializeBitset(roaringBitset({ items: [7] })).byteLength
+    const thousandMore = serializeBitset(roaringBitset({ items: Array.from({ length: 1001 }, (_, index) => index) }))
+    const fiveThousand = serializeBitset(roaringBitset({ items: Array.from({ length: 5000 }, (_, index) => index) }))
+
+    // Sections are padded to an alignment of at most 8 bytes, so sizes are exact up to that slack.
+    expect(Math.abs(thousandMore.byteLength - oneChunk - 2000)).toBeLessThan(8)
+    expect(Math.abs(fiveThousand.byteLength - oneChunk - (8192 - 2))).toBeLessThan(8)
+    expect(oneChunk).toBeGreaterThan(empty)
+  })
+
+  it('writes the same bytes for both layouts apart from the kind tag', () => {
+    const ids = [0, 1, 65_536, ...Array.from({ length: 5000 }, (_, index) => 200_000 + index)]
+    const roaring = serializeBitset(roaringBitset({ items: ids }))
+    const dense = serializeBitset(denseBitset({ items: ids }))
+
+    expect(dense.byteLength).toBe(roaring.byteLength)
+    expect(dense[KIND_TAG_OFFSET]).not.toBe(roaring[KIND_TAG_OFFSET])
+    const differing = dense.reduce((count, byte, index) => count + (byte === roaring[index] ? 0 : 1), 0)
+    expect(differing).toBe(1)
   })
 })

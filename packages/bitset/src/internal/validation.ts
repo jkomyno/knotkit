@@ -82,6 +82,14 @@ export function failForeign(operation: string): never {
   throw new BitsetInvalidInputError('FOREIGN_BITSET', `${operation} requires a Bitset produced by @knotkit/bitset`)
 }
 
+/** Thrown when a comparison is handed something that is neither a bitset nor an ES set-like. */
+export function failOperand(operation: string): never {
+  throw new BitsetInvalidInputError(
+    'INVALID_OPERAND',
+    `${operation} requires a Bitset or a set-like with a numeric size, has, and keys`,
+  )
+}
+
 /** Render a rejected value for a message without stringifying an object graph. */
 function describe(value: unknown): string {
   if (typeof value === 'number' || typeof value === 'boolean' || value === null || value === undefined) {

@@ -453,14 +453,89 @@ export function keyStart(key: number): number {
   return key * CHUNK_SIZE
 }
 
-/** The chunk key an id belongs to. */
+/**
+ * The chunk key an id belongs to.
+ *
+ * `>>>` reads its operand as an unsigned 32-bit integer, which is exactly the id
+ * domain, so a shift replaces a floating-point division on the hottest path.
+ * Callers pass validated ids only.
+ */
 export function idKey(id: number): number {
-  return Math.floor(id / CHUNK_SIZE)
+  return id >>> CHUNK_BITS
 }
 
 /** The low part of an id inside its chunk. */
 export function idLow(id: number): number {
-  return id - idKey(id) * CHUNK_SIZE
+  return id & (CHUNK_SIZE - 1)
+}
+
+/** Index of the most significant set bit; `bits` must be non-zero. */
+export function highestBit(bits: number): number {
+  return 31 - Math.clz32(bits)
+}
+
+/**
+ * A chunk source over a run of ids: sorted and deduplicated in place, then cut
+ * into one array view per chunk key.
+ *
+ * This is how a generic operand reaches the same chunk-wise algebra a `Bitset`
+ * operand does, so `addAll`, `deleteAll`, and `retainAll` over an array cost a
+ * sort plus one merge per touched chunk instead of one container write per id.
+ *
+ * @param ids - Validated ids; reordered by this call.
+ */
+export function idRunSource(ids: Uint32Array): ChunkSource {
+  // Ascending input, the common case for ids read from storage, skips the sort.
+  let ascending = true
+  for (let index = 1; index < ids.length && ascending; index += 1) ascending = ids[index - 1] <= ids[index]
+  if (!ascending) ids.sort()
+  let length = 0
+  for (let index = 0; index < ids.length; index += 1) {
+    if (length === 0 || ids[index] !== ids[length - 1]) {
+      ids[length] = ids[index]
+      length += 1
+    }
+  }
+
+  const lows = new Uint16Array(length)
+  const keys: number[] = []
+  const starts: number[] = []
+  for (let index = 0; index < length; index += 1) {
+    const key = idKey(ids[index])
+    lows[index] = idLow(ids[index])
+    if (keys.length === 0 || keys[keys.length - 1] !== key) {
+      keys.push(key)
+      starts.push(index)
+    }
+  }
+
+  starts.push(length)
+
+  return {
+    chunkCount: keys.length,
+    keyAt: (index: number) => keys[index],
+    viewAt: (index: number): ChunkView => {
+      const start = starts[index]
+      const end = starts[index + 1]
+      return { form: 'array', lows: lows.subarray(start, end), cardinality: end - start }
+    },
+  }
+}
+
+/**
+ * Visit every non-empty chunk of a source in ascending key order, summing what
+ * each visit returns. Every chunk-wise bulk write is this loop over a different
+ * per-chunk operation.
+ */
+export function foldChunks(source: ChunkSource, visit: (key: number, view: ChunkView) => number): number {
+  let total = 0
+  let cursor = nextChunk(source, 0)
+  while (cursor !== undefined) {
+    total += visit(cursor.key, cursor.view)
+    cursor = nextChunk(source, cursor.index + 1)
+  }
+
+  return total
 }
 
 function arrayIntersectsBitmap(array: ArrayChunk, bitmap: BitmapChunk): boolean {

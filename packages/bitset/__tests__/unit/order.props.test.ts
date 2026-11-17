@@ -50,6 +50,37 @@ describe.each(factories)('%s order statistics', (_, create) => {
     )
   })
 
+  it('finds the largest stored id at or below an id, for every id', () => {
+    fc.assert(
+      fc.property(idsArb, fc.array(idArb, { minLength: 1, maxLength: 20 }), (ids, probes) => {
+        const bitset = create({ items: ids })
+        const expected = sortedIds(new Set(ids))
+
+        for (const probe of probes) {
+          expect(bitset.floor(probe)).toStrictEqual(expected.findLast((id) => id <= probe))
+        }
+
+        expect(bitset.floor(BITSET_MAX_ID)).toStrictEqual(expected.at(-1))
+      }),
+      { numRuns: 40 },
+    )
+  })
+
+  it('counts a range as the difference of two ranks', () => {
+    fc.assert(
+      fc.property(idsArb, idArb, idArb, (ids, left, right) => {
+        const bitset = create({ items: ids })
+        const start = Math.min(left, right)
+        const end = Math.max(left, right)
+        const expected = new Set(ids)
+
+        expect(bitset.countRange(start, end)).toBe([...expected].filter((id) => id >= start && id < end).length)
+        expect(bitset.countRange(0, BITSET_MAX_BOUND)).toBe(bitset.size)
+      }),
+      { numRuns: 40 },
+    )
+  })
+
   it('finds the next stored id at or above a bound, for every bound', () => {
     fc.assert(
       fc.property(idsArb, fc.array(idArb, { minLength: 1, maxLength: 20 }), (ids, bounds) => {

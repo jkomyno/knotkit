@@ -21,13 +21,16 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **A RoaringFormatSpec-compatible portable format pair.** The payload already writes the spec's no-run layout, so a
   portable pair is a re-framing. Trigger: a caller that must hand an artifact to another language's Roaring
   implementation.
-- **A prefix-count index for `dense` `rank`/`at`/`ceiling`.** They scan words today, which is `O(maxId / 32)`. Trigger:
-  a caller that calls `rank` per id over a set spanning more than about 10^7 ids, where the scan shows in a profile.
-- **`floor` and descending iteration.** `at(rank(id) - 1)` answers `floor` at `O(maxId / 32)`. Trigger: a caller that
-  scans downward often enough for that to matter.
-- **`toggle(id)` and symmetric difference.** Trigger: a caller that flips membership rather than adding or deleting.
-- **`retain(predicate)`, `trim()`, and a pre-size hint.** Trigger: a caller that must shrink memory after a burst, or
-  that builds a `dense` set whose doubling copies show in a profile.
+- **A prefix-count index for `rank`/`at`.** Both walk from the nearer end of the bitmap or the chunk directory today,
+  which is `O(maxId / 32)` for `dense` and `O(c)` for `roaring` in the worst case. Trigger: a caller that calls `rank`
+  per id over a set spanning more than about 10^7 ids, where the scan shows in a profile.
+- **Descending iteration.** `floor` answers one step down; a full descending walk is `floor(id - 1)` repeated, guarded
+  at `0`. Trigger: a caller that walks downward often enough for repeated `floor` calls to show in a profile.
+- **`toggle(id)` and symmetric difference.** `toggle` is reserved in the vocabulary and unbanned for that reason.
+  Trigger: a caller that flips membership rather than adding or deleting.
+- **`retain(predicate)`, `trim()`, and a pre-size hint.** A `dense` bitset keeps its high-water capacity until `clear`
+  so a largest id that comes and goes never reallocates. Trigger: a caller that must shrink memory after a burst without
+  clearing, or that builds a `dense` set whose doubling copies show in a profile.
 
 ## `@knotkit/cache`
 

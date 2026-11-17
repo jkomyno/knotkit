@@ -1,8 +1,6 @@
 import type { Bitset, BitsetOptions } from './bitset'
 import { createRoaringStorage } from './internal/roaring-storage'
 import { constructBitset } from './internal/construct'
-import { bitsetState } from './internal/state'
-import { assertId } from './internal/validation'
 
 /**
  * A bitset of unsigned 32-bit ids over 65,536-id chunks, each a sorted id array
@@ -25,16 +23,5 @@ import { assertId } from './internal/validation'
  * ```
  */
 export function roaringBitset(options?: BitsetOptions): Bitset {
-  const kernel = createRoaringStorage()
-  const bitset = constructBitset(kernel)
-  const items = options?.items
-  if (items !== undefined) {
-    if (bitsetState.stateOf(items) !== undefined) {
-      bitset.addAll(items)
-    } else {
-      for (const item of items) kernel.add(assertId(item, 'roaringBitset items'))
-    }
-  }
-
-  return bitset
+  return constructBitset(createRoaringStorage(), 'roaringBitset', options?.items)
 }

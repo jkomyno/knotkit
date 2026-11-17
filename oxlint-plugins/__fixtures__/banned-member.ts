@@ -8,5 +8,5 @@ export interface Example {
   readonly unshift: (value: number) => void
   readonly unionWith: (other: unknown) => void
   readonly select: (index: number) => number
-  readonly toggle: (value: number) => void
+  readonly flip: (value: number) => void
 }
