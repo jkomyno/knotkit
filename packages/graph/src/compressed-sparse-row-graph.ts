@@ -51,8 +51,9 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
   let transpose: PackedRows | undefined
 
   const predecessorRows = (): PackedRows => {
-    if (directed) transpose ??= allocate(() => transposeRows(rows, vertexCount), 'forEachPredecessor')
-    return directed ? transpose! : rows
+    if (!directed) return rows
+    transpose ??= allocate(() => transposeRows(rows, vertexCount), 'forEachPredecessor')
+    return transpose
   }
 
   const graph: Graph = {
@@ -94,8 +95,6 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
   }
 
   graphState.attach(graph, {
-    kind: 'compressed-sparse-row',
-    shape,
     reader: () => {
       const reader: RowReader = {
         offsets,

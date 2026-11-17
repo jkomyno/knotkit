@@ -53,6 +53,25 @@ describe('topologicalOrder', () => {
     expect(topologicalOrder(graph)).toStrictEqual({ acyclic: false, cycle: Int32Array.of(2, 3) })
   })
 
+  it('returns only the cycle, not the path that led into it', () => {
+    // 4 <-> 5 holds vertex 0 back, and the walk from 0 runs 0 -> 1 -> 2 before closing 2 <-> 3.
+    const graph = compressedSparseRowGraph({
+      vertexCount: 6,
+      directed: true,
+      weighted: false,
+      edges: [
+        [4, 5],
+        [5, 4],
+        [5, 0],
+        [0, 1],
+        [1, 2],
+        [2, 3],
+        [3, 2],
+      ],
+    })
+    expect(topologicalOrder(graph)).toStrictEqual({ acyclic: false, cycle: Int32Array.of(2, 3) })
+  })
+
   it('orders an empty graph and isolated vertices', () => {
     expect(
       topologicalOrder(compressedSparseRowGraph({ vertexCount: 0, directed: true, weighted: false })),

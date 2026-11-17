@@ -14,11 +14,10 @@ import {
   writeSemver,
 } from '@knotkit/wire'
 
-import { matrixBytes } from './adjacency-matrix-graph'
 import { type GraphInvalidInputErrorCode, GraphInvalidInputError, GraphParseError } from './errors'
 import { GRAPH_MAX_MATRIX_BYTES, type Graph, type GraphKind } from './graph'
 import { graphState } from './internal/storage'
-import { failForeign } from './internal/validation'
+import { failForeign, matrixBytes } from './internal/validation'
 import { GRAPH_LAYOUTS } from './layouts'
 import { GRAPH_PACKAGE_VERSION } from './version'
 
@@ -99,8 +98,7 @@ const serializationCodes: WireSerializationCodeMap<GraphInvalidInputErrorCode> =
  * `SERIALIZATION_LIMIT_EXCEEDED` when it has more than {@link GRAPH_MAX_DECODE_VERTICES} vertices.
  */
 export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): Uint8Array {
-  const state = graphState.stateOf(graph)
-  if (state === undefined) failForeign('serializeGraph')
+  if (graphState.stateOf(graph) === undefined) failForeign('serializeGraph')
 
   const vertexCount = graph.vertexCount
   if (vertexCount > GRAPH_MAX_DECODE_VERTICES) {
@@ -119,12 +117,11 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
     largestDelta = Math.max(largestDelta, deltas[index])
   }
 
-  const { shape } = state
   const flags =
-    (shape.directed ? DIRECTED : 0) |
-    (shape.weighted ? WEIGHTED : 0) |
-    (shape.parallelEdges ? PARALLEL_EDGES : 0) |
-    (shape.selfLoops ? SELF_LOOPS : 0)
+    (graph.directed ? DIRECTED : 0) |
+    (graph.weighted ? WEIGHTED : 0) |
+    (graph.parallelEdges ? PARALLEL_EDGES : 0) |
+    (graph.selfLoops ? SELF_LOOPS : 0)
 
   return mapSerializationError(() => {
     const sourceWidth = chooseIntegerWidth(largestDelta)
@@ -137,7 +134,7 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
     counts[9] = targetWidth
 
     const header = new Uint8Array(HEADER_BYTES)
-    header[0] = KIND_TAGS[state.kind]
+    header[0] = KIND_TAGS[graph.kind]
     header[1] = flags
     writeSemver(new DataView(header.buffer), 2, GRAPH_PACKAGE_VERSION)
 

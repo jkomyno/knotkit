@@ -1,9 +1,8 @@
 import { minPriorityQueue, numberOrder } from '@knotkit/heap'
 
-import { GraphInvalidInputError } from './errors'
 import type { Adjacency } from './graph'
 import { viewOf } from './internal/storage'
-import { assertVertex, describe } from './internal/validation'
+import { assertCost, assertVertex } from './internal/validation'
 
 /** Where a shortest-path search starts, where it may stop, and what an edge costs. */
 export interface DijkstraOptions {
@@ -76,21 +75,7 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
       const neighbor = targets[index]
       if (settled[neighbor] === 1) continue
       const weight = weights === undefined ? 1 : weights[index]
-      const step = cost === undefined ? weight : cost(vertex, neighbor, weight)
-      if (typeof step !== 'number' || Number.isNaN(step)) {
-        throw new GraphInvalidInputError(
-          'INVALID_WEIGHT',
-          `${operation} requires a numeric cost, received ${describe(step)} for edge ${vertex} -> ${neighbor}`,
-        )
-      }
-
-      if (step < 0) {
-        throw new GraphInvalidInputError(
-          'NEGATIVE_WEIGHT',
-          `${operation} requires non-negative costs, received ${step} for edge ${vertex} -> ${neighbor}`,
-        )
-      }
-
+      const step = assertCost(cost === undefined ? weight : cost(vertex, neighbor, weight), vertex, neighbor, operation)
       const candidate = base + step
       if (candidate >= distance[neighbor]) continue
       const queued = distance[neighbor] !== Infinity

@@ -94,6 +94,104 @@ export function assertWeight(value: unknown, operation: string): number {
   return value
 }
 
+/**
+ * Validate one edge against a graph's rules, in the order a sequence of
+ * `addEdge` calls meets them: endpoints, then the weight rule, then
+ * self-loops. Returns the weight to store, `1` on an unweighted graph.
+ */
+export function assertEdge(
+  shape: Pick<GraphShape, 'vertexCount' | 'weighted' | 'selfLoops'>,
+  rawFrom: unknown,
+  rawTo: unknown,
+  hasWeight: boolean,
+  rawWeight: unknown,
+  operation: string,
+): number {
+  const from = assertVertex(rawFrom, shape.vertexCount, operation)
+  const to = assertVertex(rawTo, shape.vertexCount, operation)
+  let weight = 1
+  if (shape.weighted) {
+    if (!hasWeight) failMissingWeight(from, to, operation)
+    weight = assertWeight(rawWeight, operation)
+  } else if (hasWeight) {
+    failUnexpectedWeight(from, to, operation)
+  }
+
+  if (from === to && !shape.selfLoops) failSelfLoop(from, operation)
+  return weight
+}
+
+/** Reject a walk cost that is not a number, `NaN`, or negative. `Infinity` is a legal cost: the edge is never taken. */
+export function assertCost(value: unknown, from: number, to: number, operation: string): number {
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    throw new GraphInvalidInputError(
+      'INVALID_WEIGHT',
+      `${operation} requires a numeric cost, received ${describe(value)} for edge ${from} -> ${to}`,
+    )
+  }
+
+  if (value < 0) {
+    throw new GraphInvalidInputError(
+      'NEGATIVE_WEIGHT',
+      `${operation} requires non-negative costs, received ${value} for edge ${from} -> ${to}`,
+    )
+  }
+
+  return value
+}
+
+/** Thrown when a layout that stores one cell per vertex pair is asked for parallel edges. */
+export function failParallelEdgesUnsupported(operation: string): never {
+  throw new GraphInvalidInputError(
+    'PARALLEL_EDGES_UNSUPPORTED',
+    `${operation} stores one cell per vertex pair and cannot hold parallel edges; use compressedSparseRowGraph or adjacencyListGraph`,
+  )
+}
+
+/** Reject a grid dimension that is not a positive integer. */
+export function assertGridDimension(value: unknown, name: string, operation: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new GraphInvalidInputError(
+      'INVALID_GRID',
+      `${operation} requires ${name} to be a positive integer, received ${describe(value)}`,
+    )
+  }
+
+  return value
+}
+
+/** Reject a grid connectivity other than 4 or 8. */
+export function assertConnectivity(value: unknown, operation: string): 4 | 8 {
+  if (value !== 4 && value !== 8) {
+    throw new GraphInvalidInputError(
+      'INVALID_GRID',
+      `${operation} requires connectivity 4 or 8, received ${describe(value)}`,
+    )
+  }
+
+  return value
+}
+
+/** Reject a grid with more cells than a graph can have vertices. */
+export function assertGridCells(cells: number, operation: string): number {
+  if (cells > GRAPH_MAX_VERTEX_COUNT) {
+    throw new GraphInvalidInputError(
+      'INVALID_GRID',
+      `${operation} holds ${cells} cells, more than GRAPH_MAX_VERTEX_COUNT (${GRAPH_MAX_VERTEX_COUNT})`,
+    )
+  }
+
+  return cells
+}
+
+/** Thrown for a board position off a `rows × columns` grid. */
+export function failCell(row: unknown, column: unknown, rows: number, columns: number): never {
+  throw new GraphInvalidInputError(
+    'INVALID_VERTEX',
+    `cell requires a position on the ${rows} × ${columns} board, received (${describe(row)}, ${describe(column)})`,
+  )
+}
+
 /** Thrown for an edge without a weight on a weighted graph. */
 export function failMissingWeight(from: number, to: number, operation: string): never {
   throw new GraphInvalidInputError(
@@ -154,7 +252,12 @@ export function failForeign(operation: string): never {
   throw new GraphInvalidInputError('FOREIGN_GRAPH', `${operation} requires a Graph produced by @knotkit/graph`)
 }
 
-/** Reject an `n × n` buffer of `bytesPerCell` bytes per cell past {@link GRAPH_MAX_MATRIX_BYTES}. */
+/** The bytes an `n × n` matrix occupies: whole 32-bit words per row unweighted, or 8 bytes per cell weighted. */
+export function matrixBytes(vertexCount: number, weighted: boolean): number {
+  return weighted ? vertexCount * vertexCount * 8 : vertexCount * Math.ceil(vertexCount / 32) * 4
+}
+
+/** Reject an `n × n` buffer of `bytes` bytes past {@link GRAPH_MAX_MATRIX_BYTES}. */
 export function assertMatrixBytes(bytes: number, operation: string): void {
   if (bytes > GRAPH_MAX_MATRIX_BYTES) {
     failCapacity(operation, `${bytes} bytes exceeds GRAPH_MAX_MATRIX_BYTES (${GRAPH_MAX_MATRIX_BYTES})`)

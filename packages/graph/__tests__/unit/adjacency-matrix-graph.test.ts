@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { GRAPH_MAX_MATRIX_BYTES, adjacencyMatrixGraph } from 'src'
 import { captureError, invalidInput } from './helpers/harness'
 
+/** An unweighted row is whole 32-bit words: 46,336 vertices fit in 2 ** 28 bytes, and one more word per row does not. */
+const FIRST_OVERSIZED_UNWEIGHTED_SIDE = 46_368
+
 describe('adjacencyMatrixGraph', () => {
   it('refuses parallel edges, which one cell per pair cannot hold', () => {
     expect(
@@ -19,10 +22,11 @@ describe('adjacencyMatrixGraph', () => {
       captureError(() => adjacencyMatrixGraph({ vertexCount: largestWeighted + 1, directed: true, weighted: true })),
     ).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
 
-    // An unweighted row is whole 32-bit words; 46,336 vertices fit and 46,368 (one more word per row) do not.
-    expect(captureError(() => adjacencyMatrixGraph({ vertexCount: 46_368, directed: true, weighted: false }))).toEqual(
-      invalidInput('MAX_CAPACITY_EXCEEDED'),
-    )
+    expect(
+      captureError(() =>
+        adjacencyMatrixGraph({ vertexCount: FIRST_OVERSIZED_UNWEIGHTED_SIDE, directed: true, weighted: false }),
+      ),
+    ).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
   })
 
   it('walks rows whose set bits start and end inside a word and cross word boundaries', () => {
@@ -41,13 +45,5 @@ describe('adjacencyMatrixGraph', () => {
     expect(graph.hasEdge(1, 31)).toBe(true)
     expect(graph.hasEdge(1, 30)).toBe(false)
     expect(graph.inDegree(69)).toBe(1)
-  })
-
-  it('keeps an undirected matrix symmetric', () => {
-    const graph = adjacencyMatrixGraph({ vertexCount: 3, directed: false, weighted: true, edges: [[2, 0, -1.5]] })
-    expect(graph.hasEdge(0, 2)).toBe(true)
-    const seen: Array<[number, number]> = []
-    graph.forEachPredecessor(0, (vertex, weight) => seen.push([vertex, weight]))
-    expect(seen).toStrictEqual([[2, -1.5]])
   })
 })

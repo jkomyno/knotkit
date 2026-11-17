@@ -31,9 +31,11 @@ describe('breadthFirstSearch', () => {
     const board = gridAdjacency({ rows: 3, columns: 3, open: (cell) => grid[Math.floor(cell / 3)][cell % 3] !== 0 })
     const single = breadthFirstSearch(board, { sources: [board.cell(0, 0), board.cell(0, 0)] })
     expect(Math.max(...single.distance)).toBe(4)
+    expect(new Set(single.visitOrder).size).toBe(single.visitOrder.length)
 
     const twoSources = breadthFirstSearch(board, { sources: [board.cell(0, 0), board.cell(2, 2)] })
-    expect(twoSources.distance[board.cell(1, 1)]).toBe(2)
+    // Cell (2, 1) is three moves from (0, 0) but one from (2, 2).
+    expect(twoSources.distance[board.cell(2, 1)]).toBe(1)
     expect(twoSources.distance[board.cell(2, 0)]).toBe(-1)
   })
 

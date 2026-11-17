@@ -1,16 +1,5 @@
 import type { GraphEdges, GraphOptions } from '../graph'
-import {
-  allocate,
-  assertVertex,
-  assertWeight,
-  failCapacity,
-  failEdge,
-  failMissingWeight,
-  failParallelEdge,
-  failSelfLoop,
-  failUnexpectedWeight,
-  type GraphShape,
-} from './validation'
+import { allocate, assertEdge, failCapacity, failEdge, failParallelEdge, type GraphShape } from './validation'
 
 /**
  * Edges in canonical order: ascending by source, then by target, with parallel
@@ -28,6 +17,12 @@ export interface EdgeColumns {
 }
 
 const INITIAL_CAPACITY = 16
+
+/**
+ * A counting sort is linear but allocates a bucket per vertex, so it runs only
+ * while the vertex count stays within twice the edge count plus this slack.
+ */
+const COUNTING_SORT_SLACK = 1024
 
 /** Columns staged in insertion order, before sorting. */
 interface Staging {
@@ -122,17 +117,9 @@ function push(
   rawWeight: unknown,
   operation: string,
 ): void {
-  let from = assertVertex(rawFrom, shape.vertexCount, operation)
-  let to = assertVertex(rawTo, shape.vertexCount, operation)
-  let weight = 1
-  if (shape.weighted) {
-    if (!hasWeight) failMissingWeight(from, to, operation)
-    weight = assertWeight(rawWeight, operation)
-  } else if (hasWeight) {
-    failUnexpectedWeight(from, to, operation)
-  }
-
-  if (from === to && !shape.selfLoops) failSelfLoop(from, operation)
+  const weight = assertEdge(shape, rawFrom, rawTo, hasWeight, rawWeight, operation)
+  let from = rawFrom as number
+  let to = rawTo as number
   if (!shape.directed && from > to) {
     const swap = from
     from = to
@@ -214,9 +201,8 @@ function sortedOrder(
 
   if (sorted) return undefined
 
-  // A counting sort is linear but allocates a bucket per vertex, so it is used
-  // only while the vertex count stays within a small multiple of the edge count.
-  if (vertexCount > 2 * count + 1024) {
+  const bucketsFit = vertexCount <= 2 * count + COUNTING_SORT_SLACK
+  if (!bucketsFit) {
     return Int32Array.from({ length: count }, (_, index) => index).toSorted(
       (left, right) => sources[left] - sources[right] || targets[left] - targets[right] || left - right,
     )

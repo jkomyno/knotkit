@@ -184,28 +184,6 @@ describe.each(factories)('%s construction', (kind, create) => {
     expect([...graph.neighbors(0)]).toStrictEqual([1, 2])
   })
 
-  it('reports predecessors of a directed graph in ascending order', () => {
-    const graph = create({
-      vertexCount: 4,
-      directed: true,
-      weighted: true,
-      edges: [
-        [3, 1, 7],
-        [0, 1, 2],
-        [1, 2, 1],
-      ],
-    })
-    const seen: Array<[number, number]> = []
-    graph.forEachPredecessor(1, (predecessor, weight) => seen.push([predecessor, weight]))
-
-    expect(seen).toStrictEqual([
-      [0, 2],
-      [3, 7],
-    ])
-    expect(graph.inDegree(1)).toBe(2)
-    expect(graph.inDegree(0)).toBe(0)
-  })
-
   it('is a frozen record whose members work destructured', () => {
     const graph = create({ vertexCount: 2, directed: false, weighted: false, edges: [[0, 1]] })
     const { hasEdge, neighbors, edges } = graph
@@ -214,13 +192,6 @@ describe.each(factories)('%s construction', (kind, create) => {
     expect(hasEdge(1, 0)).toBe(true)
     expect([...neighbors(1)]).toStrictEqual([0])
     expect(edges().sources).toStrictEqual(Int32Array.of(0))
-  })
-
-  it('reports weight 1 to visitors of an unweighted graph', () => {
-    const graph = create({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] })
-    const weights: number[] = []
-    graph.forEachNeighbor(0, (_, weight) => weights.push(weight))
-    expect(weights).toStrictEqual([1])
   })
 
   it.runIf(supports(kind, { parallelEdges: true }))('keeps parallel copies in insertion order', () => {

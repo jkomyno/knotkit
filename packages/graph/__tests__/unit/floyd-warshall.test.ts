@@ -42,9 +42,11 @@ describe('floydWarshall', () => {
       directed: false,
       weighted: true,
       parallelEdges: true,
+      // The cheapest copy is neither the first nor the last.
       edges: [
-        [0, 1, 7],
+        [0, 1, 5],
         [1, 0, 3],
+        [0, 1, 7],
       ],
     })
     expect(floydWarshall(multigraph)).toStrictEqual({ negativeCycle: false, distance: Float64Array.of(0, 3, 3, 0) })

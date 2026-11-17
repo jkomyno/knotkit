@@ -1,6 +1,12 @@
-import { GraphInvalidInputError } from './errors'
-import { type Adjacency, GRAPH_MAX_VERTEX_COUNT } from './graph'
-import { assertVertex, describe } from './internal/validation'
+import type { Adjacency } from './graph'
+import {
+  assertConnectivity,
+  assertGridCells,
+  assertGridDimension,
+  assertVertex,
+  failCell,
+  isVertex,
+} from './internal/validation'
 
 /** The board a {@link gridAdjacency} walks, and which moves it allows. */
 export interface GridAdjacencyOptions {
@@ -32,22 +38,10 @@ export interface GridAdjacency extends Adjacency {
 }
 
 /** Row and column offsets of the moves, in ascending order of the cell they reach. */
-const ORTHOGONAL = [
-  [-1, 0],
-  [0, -1],
-  [0, 1],
-  [1, 0],
-] as const
-const ALL_EIGHT = [
-  [-1, -1],
-  [-1, 0],
-  [-1, 1],
-  [0, -1],
-  [0, 1],
-  [1, -1],
-  [1, 0],
-  [1, 1],
-] as const
+const ORTHOGONAL_ROW_STEPS = Int8Array.of(-1, 0, 0, 1)
+const ORTHOGONAL_COLUMN_STEPS = Int8Array.of(0, -1, 1, 0)
+const ALL_EIGHT_ROW_STEPS = Int8Array.of(-1, -1, -1, 0, 0, 1, 1, 1)
+const ALL_EIGHT_COLUMN_STEPS = Int8Array.of(-1, 0, 1, -1, 1, -1, 0, 1)
 
 /**
  * Treat a board of cells as a graph without storing it: each cell is a vertex,
@@ -71,25 +65,12 @@ const ALL_EIGHT = [
  */
 export function gridAdjacency(options: GridAdjacencyOptions): GridAdjacency {
   const operation = 'gridAdjacency'
-  const rows = assertDimension(options.rows, 'rows', operation)
-  const columns = assertDimension(options.columns, 'columns', operation)
-  const connectivity = options.connectivity ?? 4
-  if (connectivity !== 4 && connectivity !== 8) {
-    throw new GraphInvalidInputError(
-      'INVALID_GRID',
-      `${operation} requires connectivity 4 or 8, received ${describe(connectivity)}`,
-    )
-  }
-
-  const vertexCount = rows * columns
-  if (vertexCount > GRAPH_MAX_VERTEX_COUNT) {
-    throw new GraphInvalidInputError(
-      'INVALID_GRID',
-      `${operation} holds ${vertexCount} cells, more than GRAPH_MAX_VERTEX_COUNT (${GRAPH_MAX_VERTEX_COUNT})`,
-    )
-  }
-
-  const moves = connectivity === 4 ? ORTHOGONAL : ALL_EIGHT
+  const rows = assertGridDimension(options.rows, 'rows', operation)
+  const columns = assertGridDimension(options.columns, 'columns', operation)
+  const connectivity = assertConnectivity(options.connectivity ?? 4, operation)
+  const vertexCount = assertGridCells(rows * columns, operation)
+  const rowSteps = connectivity === 4 ? ORTHOGONAL_ROW_STEPS : ALL_EIGHT_ROW_STEPS
+  const columnSteps = connectivity === 4 ? ORTHOGONAL_COLUMN_STEPS : ALL_EIGHT_COLUMN_STEPS
   const { open, passable } = options
 
   return Object.freeze({
@@ -98,20 +79,7 @@ export function gridAdjacency(options: GridAdjacencyOptions): GridAdjacency {
     rows,
     columns,
     cell: (row: number, column: number): number => {
-      if (
-        !Number.isInteger(row) ||
-        row < 0 ||
-        row >= rows ||
-        !Number.isInteger(column) ||
-        column < 0 ||
-        column >= columns
-      ) {
-        throw new GraphInvalidInputError(
-          'INVALID_VERTEX',
-          `cell requires a position on the ${rows} × ${columns} board, received (${describe(row)}, ${describe(column)})`,
-        )
-      }
-
+      if (!isVertex(row, rows) || !isVertex(column, columns)) failCell(row, column, rows, columns)
       return row * columns + column
     },
     forEachNeighbor: (vertex: number, visit: (neighbor: number, weight: number) => void): void => {
@@ -119,9 +87,9 @@ export function gridAdjacency(options: GridAdjacencyOptions): GridAdjacency {
       if (open !== undefined && !open(vertex)) return
       const row = Math.floor(vertex / columns)
       const column = vertex - row * columns
-      for (const [rowStep, columnStep] of moves) {
-        const nextRow = row + rowStep
-        const nextColumn = column + columnStep
+      for (let move = 0; move < rowSteps.length; move += 1) {
+        const nextRow = row + rowSteps[move]
+        const nextColumn = column + columnSteps[move]
         if (nextRow < 0 || nextRow >= rows || nextColumn < 0 || nextColumn >= columns) continue
         const neighbor = nextRow * columns + nextColumn
         if (open !== undefined && !open(neighbor)) continue
@@ -130,15 +98,4 @@ export function gridAdjacency(options: GridAdjacencyOptions): GridAdjacency {
       }
     },
   })
-}
-
-function assertDimension(value: unknown, name: string, operation: string): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    throw new GraphInvalidInputError(
-      'INVALID_GRID',
-      `${operation} requires ${name} to be a positive integer, received ${describe(value)}`,
-    )
-  }
-
-  return value
 }

@@ -99,5 +99,5 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
     }
   }
 
-  return { distance, parent, visitOrder: queue.slice(0, tail) }
+  return { distance, parent, visitOrder: tail === vertexCount ? queue : queue.slice(0, tail) }
 }

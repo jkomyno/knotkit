@@ -1,8 +1,16 @@
-import { GraphInvalidInputError } from './errors'
 import type { Graph, GraphEdges, GraphOptions } from './graph'
 import { type EdgeColumns, normalizeEdges } from './internal/edge-input'
 import { graphState, type RowReader } from './internal/storage'
-import { allocate, assertMatrixBytes, assertVertex, type GraphShape, isVertex, readShape } from './internal/validation'
+import {
+  allocate,
+  assertMatrixBytes,
+  assertVertex,
+  failParallelEdgesUnsupported,
+  type GraphShape,
+  isVertex,
+  matrixBytes,
+  readShape,
+} from './internal/validation'
 
 /**
  * An immutable graph stored as a dense `n × n` matrix: one bit per vertex pair
@@ -32,20 +40,10 @@ import { allocate, assertMatrixBytes, assertVertex, type GraphShape, isVertex, r
 export function adjacencyMatrixGraph(options: GraphOptions): Graph {
   const operation = 'adjacencyMatrixGraph'
   const shape = readShape(options, operation)
-  if (shape.parallelEdges) {
-    throw new GraphInvalidInputError(
-      'PARALLEL_EDGES_UNSUPPORTED',
-      `${operation} stores one cell per vertex pair and cannot hold parallel edges; use compressedSparseRowGraph or adjacencyListGraph`,
-    )
-  }
+  if (shape.parallelEdges) failParallelEdgesUnsupported(operation)
 
   assertMatrixBytes(matrixBytes(shape.vertexCount, shape.weighted), operation)
   return buildAdjacencyMatrix(shape, normalizeEdges(shape, options.edges, operation), operation)
-}
-
-/** The bytes an `n × n` matrix of this weighting occupies: whole 32-bit words per row, or 8 bytes per cell. */
-export function matrixBytes(vertexCount: number, weighted: boolean): number {
-  return weighted ? vertexCount * vertexCount * 8 : vertexCount * Math.ceil(vertexCount / 32) * 4
 }
 
 /** Row `u` is `bits[u * wordsPerRow … ]` when unweighted, or `cells[u * n … ]` when weighted. */
@@ -133,8 +131,6 @@ function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, operation
   }
 
   graphState.attach(graph, {
-    kind: 'adjacency-matrix',
-    shape,
     reader: () => {
       let maximum = 0
       for (let vertex = 0; vertex < vertexCount; vertex += 1) maximum = Math.max(maximum, outDegrees[vertex])

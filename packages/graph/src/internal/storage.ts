@@ -1,7 +1,6 @@
 import { type StateBridge, stateBridge } from '@knotkit/wire'
 
-import type { Adjacency, GraphKind } from '../graph'
-import type { GraphShape } from './validation'
+import type { Adjacency } from '../graph'
 import { assertFlag, assertVertexCount, failVertex, isVertex } from './validation'
 
 /**
@@ -29,8 +28,6 @@ export interface RowReader {
 
 /** The state a factory attaches to the object it returns, for the package's own readers. */
 export interface GraphState {
-  readonly kind: GraphKind
-  readonly shape: GraphShape
   /** A fresh cursor over the graph's storage. */
   readonly reader: () => RowReader
 }
@@ -59,7 +56,7 @@ export interface AdjacencyView {
 export function viewOf(adjacency: Adjacency, operation: string): AdjacencyView {
   const state = graphState.stateOf(adjacency)
   if (state !== undefined) {
-    return { vertexCount: adjacency.vertexCount, directed: state.shape.directed, reader: state.reader() }
+    return { vertexCount: adjacency.vertexCount, directed: adjacency.directed, reader: state.reader() }
   }
 
   const vertexCount = assertVertexCount(adjacency?.vertexCount, operation)

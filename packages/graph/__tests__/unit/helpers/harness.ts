@@ -50,7 +50,7 @@ export function supports(kind: GraphKind, spec: Pick<GraphSpec, 'parallelEdges'>
 
 /** Build `spec` with `create`. */
 export function build(create: GraphFactory, spec: GraphSpec): Graph {
-  return create({ ...spec, edges: spec.edges })
+  return create(spec)
 }
 
 /** One stored arc in the reference model. */
@@ -87,7 +87,7 @@ export function modelOf(spec: GraphSpec): GraphModel {
   return model
 }
 
-/** Insert after every arc whose vertex is at or below `vertex`, so copies keep insertion order. */
+/** Insert `arc` after every arc whose vertex is at or below its own, so parallel copies keep insertion order. */
 function insertSorted(row: Arc[], arc: Arc): void {
   let position = row.length
   while (position > 0 && row[position - 1][0] > arc[0]) position -= 1

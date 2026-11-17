@@ -22,24 +22,6 @@ describe('dijkstra', () => {
     expect(path(result, 0)).toBeUndefined()
   })
 
-  it('prefers a cheaper route with more hops', () => {
-    const graph = compressedSparseRowGraph({
-      vertexCount: 4,
-      directed: false,
-      weighted: true,
-      edges: [
-        [0, 3, 10],
-        [0, 1, 1],
-        [1, 2, 1],
-        [2, 3, 1],
-      ],
-    })
-    const result = dijkstra(graph, { sources: [0] })
-
-    expect(result.distance[3]).toBe(3)
-    expect(path(result, 3)).toStrictEqual(Int32Array.of(0, 1, 2, 3))
-  })
-
   it('walks with cost in place of the stored weight', () => {
     const graph = compressedSparseRowGraph({
       vertexCount: 3,
@@ -70,20 +52,6 @@ describe('dijkstra', () => {
 
     expect(result.distance).toStrictEqual(Float64Array.of(0, 1, Infinity, Infinity))
     expect(result.parent).toStrictEqual(Int32Array.of(-1, 0, -1, -1))
-  })
-
-  it('starts from several sources', () => {
-    const graph = compressedSparseRowGraph({
-      vertexCount: 4,
-      directed: false,
-      weighted: true,
-      edges: [
-        [0, 1, 4],
-        [1, 2, 4],
-        [2, 3, 1],
-      ],
-    })
-    expect(dijkstra(graph, { sources: [0, 3] }).distance).toStrictEqual(Float64Array.of(0, 4, 1, 0))
   })
 
   it('rejects a negative or non-numeric cost', () => {

@@ -1,5 +1,5 @@
 import type { Graph } from './graph'
-import { allocate, assertMatrixBytes } from './internal/validation'
+import { allocate, assertMatrixBytes, matrixBytes } from './internal/validation'
 
 /**
  * Every pairwise shortest distance, or a vertex on a negative cycle that makes
@@ -39,7 +39,7 @@ export type FloydWarshallResult =
 export function floydWarshall(graph: Graph): FloydWarshallResult {
   const operation = 'floydWarshall'
   const vertexCount = graph.vertexCount
-  assertMatrixBytes(vertexCount * vertexCount * 8, operation)
+  assertMatrixBytes(matrixBytes(vertexCount, true), operation)
   const distance = allocate(() => new Float64Array(vertexCount * vertexCount).fill(Infinity), operation)
   for (let vertex = 0; vertex < vertexCount; vertex += 1) distance[vertex * vertexCount + vertex] = 0
 

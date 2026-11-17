@@ -3,14 +3,11 @@ import { type EdgeColumns, normalizeEdges } from './internal/edge-input'
 import { graphState, lowerBound, type RowReader, upperBound } from './internal/storage'
 import {
   allocate,
+  assertEdge,
   assertVertex,
-  assertWeight,
   failCapacity,
-  failMissingWeight,
   failModified,
   failParallelEdge,
-  failSelfLoop,
-  failUnexpectedWeight,
   type GraphShape,
   isVertex,
   readShape,
@@ -133,17 +130,7 @@ function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, operation: 
     },
     addEdge: (from, to, weight) => {
       const label = 'addEdge'
-      assertVertex(from, vertexCount, label)
-      assertVertex(to, vertexCount, label)
-      let stored = 1
-      if (weighted) {
-        if (weight === undefined) failMissingWeight(from, to, label)
-        stored = assertWeight(weight, label)
-      } else if (weight !== undefined) {
-        failUnexpectedWeight(from, to, label)
-      }
-
-      if (from === to && !selfLoops) failSelfLoop(from, label)
+      const stored = assertEdge({ vertexCount, weighted, selfLoops }, from, to, weight !== undefined, weight, label)
 
       const row = out.targets[from]
       const length = out.lengths[from]
@@ -177,8 +164,6 @@ function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, operation: 
   }
 
   graphState.attach(graph, {
-    kind: 'adjacency-list',
-    shape,
     reader: () => {
       const captured = modifications
       const reader: RowReader = {
