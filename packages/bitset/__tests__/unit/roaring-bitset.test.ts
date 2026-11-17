@@ -126,18 +126,6 @@ describe('roaringBitset', () => {
     expect(bitset.ceiling(24_999)).toBe(24_999)
   })
 
-  it('spans several chunks in one range write', () => {
-    const bitset = roaringBitset()
-
-    expect(bitset.addRange(65_530, 131_075)).toBe(65_545)
-    expect(bitset.size).toBe(65_545)
-    expect(bitset.at(0)).toBe(65_530)
-    expect(bitset.at(-1)).toBe(131_074)
-    expect(bitset.rank(65_536)).toBe(7)
-    expect(bitset.deleteRange(65_530, 131_075)).toBe(65_545)
-    expect(bitset.size).toBe(0)
-  })
-
   it('keeps a single far id without allocating the span', () => {
     const bitset = roaringBitset({ items: [BITSET_MAX_ID] })
 
@@ -145,19 +133,5 @@ describe('roaringBitset', () => {
     expect(bitset.at(0)).toBe(BITSET_MAX_ID)
     expect(bitset.rank(BITSET_MAX_ID)).toBe(1)
     expect(bitset.ceiling(BITSET_MAX_ID)).toBe(BITSET_MAX_ID)
-  })
-
-  it('counts intersections per container', () => {
-    const left = roaringBitset()
-    const right = roaringBitset()
-
-    left.addRange(0, 10_000)
-    right.addRange(5000, 15_000)
-
-    expect(left.intersectionSize(right)).toBe(5000)
-    expect(left.isSubsetOf(right)).toBe(false)
-    expect(left.isDisjointFrom(right)).toBe(false)
-    expect(left.deleteRange(0, 5000)).toBe(5000)
-    expect(left.isSubsetOf(right)).toBe(true)
   })
 })

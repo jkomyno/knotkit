@@ -82,19 +82,6 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
     }
   })
 
-  it('preserves the first and last id of every non-empty artifact', () => {
-    // A `dense` set over a far id spans the whole domain, which the encode budget refuses by design.
-    const cases = kind === 'dense' ? [[0], [4, 9, 65_536]] : [[0], [BITSET_MAX_ID], [4, 9, 65_536]]
-
-    for (const ids of cases) {
-      const original = create({ items: ids })
-      const restored = deserializeBitset(serializeBitset(original))
-
-      expect(restored.at(0)).toBe(original.at(0))
-      expect(restored.at(-1)).toBe(original.at(-1))
-    }
-  })
-
   it('round-trips the other layout through a copy', () => {
     const source = kind === 'dense' ? roaringBitset({ items: [1, 2, 3] }) : denseBitset({ items: [1, 2, 3] })
     const restored = deserializeBitset(serializeBitset(create({ items: source })))

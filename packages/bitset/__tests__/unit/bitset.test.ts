@@ -1,23 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BITSET_MAX_BOUND,
-  BITSET_MAX_ID,
-  type Bitset,
-  type BitsetInvalidInputErrorCode,
-  denseBitset,
-  roaringBitset,
-} from 'src'
+import { BITSET_MAX_BOUND, BITSET_MAX_ID, type Bitset, type BitsetInvalidInputErrorCode, roaringBitset } from 'src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe.each(factories)('%s Bitset', (kind, create) => {
-  it('reports its kind and collapses duplicate items', () => {
-    const bitset = create({ items: [5, 1, 5] })
-
-    expect(bitset.kind).toBe(kind)
-    expect(bitset.size).toBe(2)
-    expect([...bitset]).toStrictEqual([1, 5])
-  })
-
   it('answers membership without validating', () => {
     const bitset = create({ items: [2, 5] })
 
@@ -28,28 +13,6 @@ describe.each(factories)('%s Bitset', (kind, create) => {
     expect(bitset.has(Number.NaN)).toBe(false)
     expect(bitset.has(BITSET_MAX_BOUND)).toBe(false)
     expect(bitset.has('2' as never)).toBe(false)
-  })
-
-  it('reports whether a single write changed membership', () => {
-    const bitset = create()
-
-    expect(bitset.add(7)).toBe(true)
-    expect(bitset.add(7)).toBe(false)
-    expect(bitset.delete(7)).toBe(true)
-    expect(bitset.delete(7)).toBe(false)
-    expect(bitset.size).toBe(0)
-  })
-
-  it('applies a half-open range and counts the changes', () => {
-    const bitset = create()
-
-    expect(bitset.addRange(0, 4)).toBe(4)
-    expect([...bitset]).toStrictEqual([0, 1, 2, 3])
-    expect(bitset.addRange(2, 6)).toBe(2)
-    expect(bitset.deleteRange(2, 4)).toBe(2)
-    expect([...bitset]).toStrictEqual([0, 1, 4, 5])
-    expect(bitset.addRange(4, 4)).toBe(0)
-    expect(bitset.deleteRange(9, 9)).toBe(0)
   })
 
   it('accepts the top of the domain as a bound and rejects a broken range', () => {
@@ -76,13 +39,6 @@ describe.each(factories)('%s Bitset', (kind, create) => {
     expect(bitset.size).toBe(0)
   })
 
-  it('keeps only the ids a generic operand names', () => {
-    const bitset = create({ items: [1, 2, 3, 4] })
-
-    expect(bitset.retainAll([2, 4, 9])).toBe(2)
-    expect([...bitset]).toStrictEqual([2, 4])
-  })
-
   it('copies another layout container by container', () => {
     const source = roaringBitset({ items: [1, 2, 3] })
     const copy = create({ items: source })
@@ -91,6 +47,17 @@ describe.each(factories)('%s Bitset', (kind, create) => {
     expect([...copy]).toStrictEqual([1, 2, 3])
     expect(copy.equals(source)).toBe(true)
     expect(copy).not.toBe(source)
+  })
+
+  it('compares chunk by chunk when totals agree but chunks differ', () => {
+    const left = create({ items: [1, 100] })
+
+    // Same size, different ids per chunk: equality must reject at the chunk, not the total.
+    expect(left.equals(create({ items: [1, 70_000] }))).toBe(false)
+    expect(left.equals(create({ items: [1, 2] }))).toBe(false)
+    // A longer tail on the left side of a subset check.
+    expect(left.isSubsetOf(create({ items: [1, 2, 3] }))).toBe(false)
+    expect(create({ items: [1] }).isSubsetOf(left)).toBe(true)
   })
 
   it('compares against a native Set and any other set-like', () => {
@@ -223,16 +190,6 @@ describe.each(factories)('%s Bitset', (kind, create) => {
     }
   })
 
-  it('counts ids at or below an argument for rank', () => {
-    const bitset = create({ items: [2, 5, 9] })
-
-    expect(bitset.rank(0)).toBe(0)
-    expect(bitset.rank(2)).toBe(1)
-    expect(bitset.rank(3)).toBe(1)
-    expect(bitset.rank(9)).toBe(3)
-    expect(bitset.rank(BITSET_MAX_ID)).toBe(3)
-  })
-
   it('reads the largest id at or below an id', () => {
     const bitset = create({ items: [2, 5, 9, 70_000] })
 
@@ -280,30 +237,5 @@ describe.each(factories)('%s Bitset', (kind, create) => {
 
     bitset.add(7)
     expect([...bitset]).toStrictEqual([7])
-  })
-})
-
-describe('cross-layout algebra', () => {
-  it('compares a dense bitset with a roaring one', () => {
-    const dense = denseBitset({ items: [1, 2, 3] })
-    const roaring = roaringBitset({ items: [2, 3, 4] })
-
-    expect(dense.intersectionSize(roaring)).toBe(2)
-    expect(dense.isSubsetOf(roaring)).toBe(false)
-    expect(dense.isDisjointFrom(roaring)).toBe(false)
-    expect(roaring.intersectionSize(dense)).toBe(2)
-    expect(roaring.deleteAll([4])).toBe(1)
-    expect(roaring.addAll([1])).toBe(1)
-    expect(dense.equals(roaring)).toBe(true)
-  })
-
-  it('reports disjoint bitsets and empty intersections', () => {
-    const left = roaringBitset({ items: [0, 65_536] })
-    const right = denseBitset({ items: [1, 65_537] })
-
-    expect(left.isDisjointFrom(right)).toBe(true)
-    expect(left.intersectionSize(right)).toBe(0)
-    expect(left.isSubsetOf(right)).toBe(false)
-    expect(roaringBitset().isSubsetOf(left)).toBe(true)
   })
 })

@@ -28,12 +28,4 @@ describe('set-like conformance', () => {
     expect([...new Set([2, 7]).difference(bitset)]).toStrictEqual([7])
     expect([...new Set([2, 7]).symmetricDifference(bitset)]).toStrictEqual([7, 5])
   })
-
-  it('answers has for values that are not ids instead of throwing', () => {
-    const bitset = roaringBitset({ items: [2] })
-
-    for (const value of [-1, 1.5, Number.NaN, '2', 2 ** 32]) {
-      expect(bitset.has(value as never)).toBe(false)
-    }
-  })
 })

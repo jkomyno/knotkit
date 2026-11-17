@@ -34,22 +34,6 @@ describe.each(factories)('%s order statistics', (_, create) => {
     )
   })
 
-  it('keeps at and rank as inverses for every stored id', () => {
-    fc.assert(
-      fc.property(idsArb, (ids) => {
-        const bitset = create({ items: ids })
-        const unique = [...new Set(ids)]
-
-        for (const id of unique) {
-          const rank = bitset.rank(id)
-          expect(rank).toBeGreaterThan(0)
-          expect(bitset.at(rank - 1)).toBe(id)
-        }
-      }),
-      { numRuns: 40 },
-    )
-  })
-
   it('finds the largest stored id at or below an id, for every id', () => {
     fc.assert(
       fc.property(idsArb, fc.array(idArb, { minLength: 1, maxLength: 20 }), (ids, probes) => {

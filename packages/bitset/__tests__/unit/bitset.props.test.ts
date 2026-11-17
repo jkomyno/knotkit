@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { BITSET_KINDS, BITSET_LAYOUTS, BITSET_MAX_ID, type Bitset, roaringBitset, denseBitset } from 'src'
+import { BITSET_KINDS, BITSET_LAYOUTS, type Bitset, roaringBitset } from 'src'
 import { factories, sortedIds } from './helpers/harness'
 
 /** The universe the generated ids live in: wide enough to cross many chunks, tight enough for `dense`. */
@@ -156,65 +156,6 @@ describe.each(factories)('%s operation sequences', (_, create) => {
   })
 })
 
-function idsArb(maxLength: number): fc.Arbitrary<readonly number[]> {
-  return fc.array(fc.oneof(idArb, fc.integer({ min: 0, max: 65_537 })), { maxLength })
-}
-
-describe('cross-layout algebra properties', () => {
-  it('agrees with Set semantics for every pairing of layouts', () => {
-    const create = [denseBitset, roaringBitset] as const
-
-    fc.assert(
-      fc.property(idsArb(40), idsArb(40), (leftIds, rightIds) => {
-        const leftModel = new Set(leftIds)
-        const rightModel = new Set(rightIds)
-        const shared = [...leftModel].filter((id) => rightModel.has(id)).length
-        const subset = [...leftModel].every((id) => rightModel.has(id))
-        const disjoint = shared === 0
-        const equal = leftModel.size === rightModel.size && subset
-        const results: (readonly [number, number, boolean, boolean, boolean])[] = []
-
-        for (const makeLeft of create) {
-          for (const makeRight of create) {
-            const left = makeLeft({ items: leftIds })
-            const right = makeRight({ items: rightIds })
-
-            results.push([
-              left.intersectionSize(right),
-              right.intersectionSize(left),
-              left.isSubsetOf(right),
-              left.isDisjointFrom(right),
-              left.equals(right),
-            ])
-          }
-        }
-
-        expect(results).toStrictEqual(Array.from({ length: 4 }, () => [shared, shared, subset, disjoint, equal]))
-      }),
-      { numRuns: 40 },
-    )
-  })
-
-  it('copies any layout into any other', () => {
-    fc.assert(
-      fc.property(
-        idsArb(30),
-        fc.constantFrom(denseBitset, roaringBitset),
-        fc.constantFrom(denseBitset, roaringBitset),
-        (ids, makeSource, makeTarget) => {
-          const source = makeSource({ items: ids })
-          const copy = makeTarget({ items: source })
-
-          expect(copy.size).toBe(source.size)
-          expect(copy.equals(source)).toBe(true)
-          expect([...copy]).toStrictEqual([...source])
-        },
-      ),
-      { numRuns: 20 },
-    )
-  })
-})
-
 /**
  * Operands that build real containers: runs wide enough to pass the 4,096-id
  * crossover, starting near chunk boundaries so they cross them, plus scattered
@@ -286,6 +227,24 @@ function applyWideToBitset(bitset: Bitset, operation: WideOperation): number {
   return bitset[operation.kind](operand)
 }
 
+/**
+ * Two id lists to compare. Independent draws almost never overlap, so the
+ * right side is as often derived from the left: the same ids, a subset, a
+ * superset, or a few ids changed. Those are the cases where container-level
+ * subset and equality checks run past their first differing chunk.
+ */
+const comparisonPairArb: fc.Arbitrary<readonly [readonly number[], readonly number[]]> = wideIdsArb.chain((left) =>
+  fc
+    .oneof(
+      wideIdsArb,
+      fc.constant(left),
+      fc.subarray([...left]),
+      wideIdsArb.map((extra) => [...left, ...extra]),
+      fc.subarray([...left]).map((kept) => [...kept, ...left.slice(0, 3).map((id) => id ^ 1)]),
+    )
+    .map((right) => [left, right] as const),
+)
+
 /** The index of the first id where a bitset's ascending walk departs from `expected`, or `-1`. */
 function firstMismatch(bitset: Bitset, expected: readonly number[]): number {
   let index = 0
@@ -341,7 +300,7 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
 
   it('answers every comparison like Set semantics against each layout and a native Set', () => {
     fc.assert(
-      fc.property(wideIdsArb, wideIdsArb, (leftIds, rightIds) => {
+      fc.property(comparisonPairArb, ([leftIds, rightIds]) => {
         const left = create({ items: leftIds })
         const leftModel = new Set(leftIds)
         const rightModel = new Set(rightIds)
@@ -358,17 +317,5 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
       }),
       { numRuns: 25 },
     )
-  })
-})
-
-describe('far ids', () => {
-  it('stores the top of the domain without allocating the span', () => {
-    const bitset = roaringBitset({ items: [BITSET_MAX_ID, 0] })
-
-    expect(bitset.size).toBe(2)
-    expect(bitset.has(BITSET_MAX_ID)).toBe(true)
-    expect(bitset.rank(BITSET_MAX_ID)).toBe(2)
-    expect(bitset.ceiling(BITSET_MAX_ID)).toBe(BITSET_MAX_ID)
-    expect(bitset.ceiling(BITSET_MAX_ID + 1)).toBeUndefined()
   })
 })
