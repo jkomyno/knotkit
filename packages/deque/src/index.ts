@@ -1,2 +1,7 @@
+export { arrayDeque } from './array-deque'
+export type { Deque, DequeFactory, DequeKind, DequeOptions } from './deque'
+export { DEQUE_KINDS, DEQUE_MAX_CAPACITY } from './deque'
 export type { DequeErrorCode, DequeInvalidInputErrorCode } from './errors'
 export { DEQUE_ERROR_CODES, DEQUE_INVALID_INPUT_ERROR_CODES, DequeInvalidInputError } from './errors'
+export { float64ArrayDeque } from './float64-array-deque'
+export { DEQUE_LAYOUTS } from './layouts'
