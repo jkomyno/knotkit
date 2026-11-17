@@ -134,8 +134,10 @@ test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.leng
   )
 })
 
-// Pushes and pops at both ends in a fixed pattern that keeps about a thousand
-// elements resident: two pushes, then one pop, alternating ends each round.
+// Pushes and pops at both ends in a fixed pattern: pushes alternate between
+// the front and the back, and every third push is followed by one pop,
+// alternating ends. Three pushes per pop leaves about two thirds of the
+// stream resident at the end, so the deque grows throughout.
 test(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench }) => {
   await bench.compare(
     ...DEQUE_KINDS.map((kind) =>

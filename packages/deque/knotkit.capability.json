@@ -5,7 +5,7 @@
   "entrypoint": "@knotkit/deque",
   "solves": [
     "take items out in the order they arrived without Array.prototype.shift turning the loop quadratic",
-    "add and remove items at both ends of a sequence, such as a work-stealing queue or a breadth-first and depth-first hybrid",
+    "add and remove items at both ends of a sequence, such as a breadth-first and depth-first hybrid",
     "keep only the last N values of a stream and learn which value just fell out, for a running sum or moving average",
     "hold a long numeric buffer in eight bytes per value with no per-element allocation",
     "read the k-th item from either end of a queue without removing anything"

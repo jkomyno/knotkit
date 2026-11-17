@@ -100,10 +100,10 @@ for (const kind of DEQUE_KINDS) {
 `arrayDeque<A>(options?)` returns `Deque<A>`, and `float64ArrayDeque(options?)` returns `Deque<number>`. They share one
 options record:
 
-| Option     | Description                                                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `items`    | Elements pushed at the back in iteration order as the deque is built. With `capacity`, only the last `capacity` of them remain                   |
-| `capacity` | The most elements the deque holds; a push onto a full deque evicts the opposite end. A positive safe integer no larger than `DEQUE_MAX_CAPACITY` |
+| Option     | Description                                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`    | Elements pushed at the back in iteration order as the deque is built. With `capacity`, only the last `capacity` of them remain                                  |
+| `capacity` | The most elements the deque holds; a push onto a full deque evicts the opposite end. `Infinity`, or a positive safe integer no larger than `DEQUE_MAX_CAPACITY` |
 
 | Member              | Description                                                                                  | Complexity                |
 | ------------------- | -------------------------------------------------------------------------------------------- | ------------------------- |
@@ -127,7 +127,9 @@ iterator that has finished stays finished.
 
 `DEQUE_MAX_CAPACITY` is `2 ** 30`, the most elements a deque can hold. It is an upper bound, not a promise: a runtime
 may refuse storage that large, as Bun refuses a `Float64Array` of `2 ** 30` elements, and the push that would need it
-then throws `MAX_CAPACITY_EXCEEDED` and leaves the deque unchanged.
+then throws `MAX_CAPACITY_EXCEEDED` and leaves the deque unchanged. `arrayDeque` stops earlier, at `2 ** 25` elements:
+past that V8 no longer backs an array with a flat buffer and filling one takes seconds, and running out of memory while
+filling it cannot be caught, so the layout refuses before it tries. Use `float64ArrayDeque` for a longer numeric queue.
 
 ## Errors
 
@@ -153,7 +155,7 @@ try {
 | Class                    | Code                        | Raised when                                                                                        |
 | ------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------- |
 | `DequeInvalidInputError` | `EMPTY`                     | `popBack`, `popFront`, `peekBack`, or `peekFront` is called on an empty deque                      |
-| `DequeInvalidInputError` | `INVALID_CAPACITY`          | `capacity` is not a positive safe integer no larger than `DEQUE_MAX_CAPACITY`                      |
+| `DequeInvalidInputError` | `INVALID_CAPACITY`          | `capacity` is not `Infinity` or a positive safe integer no larger than `DEQUE_MAX_CAPACITY`        |
 | `DequeInvalidInputError` | `INVALID_VALUE`             | A push or `items` holds `undefined`, or, for `float64ArrayDeque`, anything but a number            |
 | `DequeInvalidInputError` | `INVALID_INDEX`             | `at` is given a non-integer, or an index outside `-size..size-1`                                   |
 | `DequeInvalidInputError` | `MAX_CAPACITY_EXCEEDED`     | A push would grow past `DEQUE_MAX_CAPACITY`, or the runtime refuses the larger storage             |
@@ -195,11 +197,11 @@ front lives at `(head + i) & (length - 1)` and wrapping costs one AND instead of
 past the last element; pushing at the front moves `head` back one slot, wrapping to the end of storage.
 
 ```text
-pushBack a, b, c, d; popFront twice; pushBack e, f, g, h; storage length 8
+pushBack a, b, c, d, e, f; popFront twice; pushBack g, h, i; storage length 8
 
 index:  0    1    2    3    4    5    6    7
-slot:   g    h    .    .    c    d    e    f
-                            ^ head = 4, size = 6
+slot:   i    .    c    d    e    f    g    h
+                  ^ head = 2, size = 7
 ```
 
 When the ring is full, storage doubles and the elements are copied out in order, with the front landing at index 0, so
