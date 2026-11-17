@@ -35,12 +35,14 @@ to read its source to learn what the other packages advertise, and it invalidate
 
 ## The tower
 
-Dependencies point strictly downward. A layer names the layers below it and never the layers above it.
+Dependencies are acyclic. A layer names the layers below it and never the layers above it, and a package may name
+packages in its own layer: `evolution` draws from `sampling` within L3, and `graph` orders its shortest-path frontier
+with `heap` within L2.
 
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution, cas
-L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset
+L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset, graph
 L1  substrate    errors, prng, hash, wire, testing
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```
