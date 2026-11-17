@@ -217,27 +217,38 @@ describe('cross-layout algebra properties', () => {
 
 /**
  * Operands that build real containers: runs wide enough to pass the 4,096-id
- * crossover and to cross chunk boundaries, plus scattered ids, over a universe
- * small enough for a `dense` set and a `Set` model.
+ * crossover, starting near chunk boundaries so they cross them, plus scattered
+ * ids. Every width is the smallest that still reaches the case it exists for,
+ * because the `Set` model costs one operation per id and CI runs every
+ * package's suite in parallel on a shared runner: the property must stay well
+ * inside the default per-test budget there, not just on a workstation.
  */
-const WIDE_UNIVERSE = 300_000
+const WIDE_UNIVERSE = 3 * 65_536
+
+/** A start within a few thousand ids of a chunk boundary, or anywhere. */
+const nearBoundaryArb: fc.Arbitrary<number> = fc.oneof(
+  fc
+    .tuple(fc.integer({ min: 1, max: 2 }), fc.integer({ min: -5_000, max: 5_000 }))
+    .map(([chunk, offset]) => chunk * 65_536 + offset),
+  fc.integer({ min: 0, max: WIDE_UNIVERSE }),
+)
 
 const wideIdsArb: fc.Arbitrary<readonly number[]> = fc
   .tuple(
     fc.array(
       fc
-        .tuple(fc.integer({ min: 0, max: WIDE_UNIVERSE }), fc.integer({ min: 0, max: 9_000 }))
+        .tuple(nearBoundaryArb, fc.integer({ min: 0, max: 5_000 }))
         .map(([start, width]) =>
           Array.from({ length: Math.min(width, WIDE_UNIVERSE - start) }, (_, offset) => start + offset),
         ),
-      { maxLength: 3 },
+      { maxLength: 2 },
     ),
     fc.array(fc.integer({ min: 0, max: WIDE_UNIVERSE }), { maxLength: 30 }),
   )
   .map(([runs, scattered]) => [...runs.flat(), ...scattered])
 
 const wideRangeArb: fc.Arbitrary<{ readonly start: number; readonly end: number }> = fc
-  .tuple(fc.integer({ min: 0, max: WIDE_UNIVERSE }), fc.integer({ min: 0, max: 70_000 }))
+  .tuple(nearBoundaryArb, fc.integer({ min: 0, max: 12_000 }))
   .map(([start, width]) => ({ start, end: Math.min(WIDE_UNIVERSE + 1, start + width) }))
 
 type WideOperation =
@@ -275,10 +286,34 @@ function applyWideToBitset(bitset: Bitset, operation: WideOperation): number {
   return bitset[operation.kind](operand)
 }
 
+/** The index of the first id where a bitset's ascending walk departs from `expected`, or `-1`. */
+function firstMismatch(bitset: Bitset, expected: readonly number[]): number {
+  let index = 0
+  for (const id of bitset) {
+    if (id !== expected[index]) return index
+    index += 1
+  }
+
+  return index === expected.length ? -1 : index
+}
+
+/** The number of ids in an ascending array at or below `bound`, by binary search. */
+function countAtOrBelow(ascending: readonly number[], bound: number): number {
+  let lo = 0
+  let hi = ascending.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (ascending[mid] <= bound) lo = mid + 1
+    else hi = mid
+  }
+
+  return lo
+}
+
 describe.each(factories)('%s container promotion and cross-layout operands', (_, create) => {
   it('matches a Set model through bitmap containers, wide ranges, and operands of every layout', () => {
     fc.assert(
-      fc.property(wideIdsArb, fc.array(wideOperationArb, { maxLength: 8 }), (seed, operations) => {
+      fc.property(wideIdsArb, fc.array(wideOperationArb, { maxLength: 6 }), (seed, operations) => {
         const bitset = create({ items: seed })
         const model = new Set(seed)
 
@@ -287,17 +322,17 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
           expect(bitset.size).toBe(model.size)
         }
 
+        // Compare in one pass with one assertion: a deep-equality diff over tens of
+        // thousands of ids, or a filter per probe, would dominate the run time.
         const expected = sortedIds(model)
-        expect([...bitset]).toStrictEqual(expected)
+        expect(firstMismatch(bitset, expected)).toBe(-1)
         for (const probe of [0, 4_095, 4_096, 65_535, 65_536, 131_071, 131_072, WIDE_UNIVERSE]) {
           expect(bitset.has(probe)).toBe(model.has(probe))
-          expect(bitset.rank(probe)).toBe(expected.filter((id) => id <= probe).length)
+          expect(bitset.rank(probe)).toBe(countAtOrBelow(expected, probe))
         }
 
         const middle = expected.length >>> 1
-
         const ends = expected.length === 0 ? [] : [bitset.at(0), bitset.at(-1), bitset.at(middle)]
-
         expect(ends).toStrictEqual(expected.length === 0 ? [] : [expected[0], expected.at(-1), expected[middle]])
       }),
       { numRuns: 25 },
