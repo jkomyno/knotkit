@@ -122,6 +122,16 @@ describe('metricTspInstance', () => {
       code: 'INVALID_COORDINATE',
     },
     {
+      reason: 'a point pair whose distance overflows',
+      options: {
+        points: [
+          { x: 0, y: 0 },
+          { x: 1e308, y: 1e308 },
+        ],
+      },
+      code: 'INVALID_COORDINATE',
+    },
+    {
       reason: 'an instance one vertex past the distance-table budget',
       options: {
         points: Array.from({ length: METRIC_TSP_MAX_VERTEX_COUNT + 1 }, (_unused, index) => ({ x: index, y: 0 })),
@@ -140,5 +150,17 @@ describe('metricTspInstance', () => {
 
   it('throws its package-specific invalid-input class', () => {
     expect(() => metricTspInstance(squareOptions({ points: [] }))).toThrowError(MetricTspInvalidInputError)
+  })
+
+  it('rejects a distance kind outside DISTANCE_KINDS with INVALID_DISTANCE_KIND', () => {
+    const options = squareOptions({ distanceKind: 'curvature' as never })
+
+    expect(() => metricTspInstance(options)).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/problem-metric-tsp',
+        _tag: 'InvalidInputError',
+        code: 'INVALID_DISTANCE_KIND',
+      }),
+    )
   })
 })

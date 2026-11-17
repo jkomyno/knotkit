@@ -16,14 +16,16 @@ export const METRIC_TSP_PARSE_ERROR_CODES = ['PARSE_ERROR'] as const
  *
  * `INVALID_VERTEX_COUNT` covers an instance without vertices,
  * `INVALID_COORDINATE` a point that is not finite or that produces no finite
- * distance, `MAX_CAPACITY_EXCEEDED` an instance whose dense distance table
- * would pass {@link METRIC_TSP_MAX_DISTANCE_BYTES}, `INVALID_TOUR` a tour that
- * is not a permutation of the instance's vertices, and `TOO_MANY_CITIES`
- * an exact solve past {@link HELD_KARP_MAX_VERTEX_COUNT}.
+ * distance, `INVALID_DISTANCE_KIND` an edge-weight rule that is not in
+ * `DISTANCE_KINDS`, `MAX_CAPACITY_EXCEEDED` an instance whose dense distance
+ * table would pass `METRIC_TSP_MAX_DISTANCE_BYTES`, `INVALID_TOUR` a tour that
+ * is not a permutation of the instance's vertices, and `TOO_MANY_CITIES` an
+ * exact solve past `HELD_KARP_MAX_VERTEX_COUNT`.
  */
 export const METRIC_TSP_INVALID_INPUT_ERROR_CODES = [
   'INVALID_VERTEX_COUNT',
   'INVALID_COORDINATE',
+  'INVALID_DISTANCE_KIND',
   'MAX_CAPACITY_EXCEEDED',
   'INVALID_TOUR',
   'TOO_MANY_CITIES',

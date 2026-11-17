@@ -1,3 +1,4 @@
+import fc from 'fast-check'
 import { parseTsplib } from 'src'
 
 const EUCLIDEAN = `NAME: square
@@ -94,6 +95,10 @@ NODE_COORD_SECTION
       text: 'NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 NaN 0\n',
     },
     {
+      reason: 'an edge-weight type that Object.prototype carries',
+      text: 'NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: toString\nNODE_COORD_SECTION\n1 0 0\n',
+    },
+    {
       reason: 'a section header the decoder does not read',
       text: 'NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 0 0\nDISPLAY_DATA_SECTION\n1 5 5\n',
     },
@@ -111,6 +116,31 @@ NODE_COORD_SECTION
     expect(() =>
       parseTsplib('NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 0\n'),
     ).toThrowError(/Line 5 is not an "id x y" coordinate row/)
+  })
+
+  it('round-trips any dense coordinate set written in any row order', () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(
+          fc.record({ x: fc.integer({ min: -1_000, max: 1_000 }), y: fc.integer({ min: -1_000, max: 1_000 }) }),
+          {
+            minLength: 1,
+            maxLength: 6,
+            selector: (point) => `${point.x},${point.y}`,
+          },
+        ),
+        (points) => {
+          const rows = points.map((point, index) => `${index + 1} ${point.x} ${point.y}`)
+          const rotated = [...rows.slice(1), ...rows.slice(0, 1)]
+          const text = `NAME: generated\nDIMENSION: ${points.length}\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n${rotated.join('\n')}\nEOF\n`
+          const parsed = parseTsplib(text)
+
+          expect(parsed.name).toBe('generated')
+          expect(parsed.distanceKind).toBe('euclidean')
+          expect(parsed.points).toEqual(points)
+        },
+      ),
+    )
   })
 
   it('keeps the upstream name of a vendored instance', () => {

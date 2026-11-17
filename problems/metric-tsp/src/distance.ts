@@ -71,7 +71,7 @@ export function geographicDistance(from: MetricTspPoint, to: MetricTspPoint): nu
   const q2 = Math.cos(latitudeFrom - latitudeTo)
   const q3 = Math.cos(latitudeFrom + latitudeTo)
 
-  const cosine = Math.min(1, 0.5 * ((1 + q1) * q2 - (1 - q1) * q3))
+  const cosine = Math.max(-1, Math.min(1, 0.5 * ((1 + q1) * q2 - (1 - q1) * q3)))
 
   return Math.trunc(EARTH_RADIUS_KILOMETERS * Math.acos(cosine) + 1)
 }

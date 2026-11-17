@@ -1,6 +1,6 @@
 import { DISTANCE_RULES, type DistanceKind, type MetricTspPoint } from './distance'
 import type { DistanceGraphFactory, Graph } from './injection'
-import { assertCoordinatePair, assertDistance, assertVertexCount } from './internal/validation'
+import { assertCoordinatePair, assertDistance, assertDistanceKind, assertVertexCount } from './internal/validation'
 
 /**
  * A complete, undirected, weighted graph whose weights are the instance's
@@ -72,6 +72,7 @@ export function metricTspInstance(options: MetricTspInstanceOptions): MetricTspI
   const vertexCount = points.length
 
   assertVertexCount(vertexCount)
+  assertDistanceKind(distanceKind)
 
   const rule = DISTANCE_RULES[distanceKind]
   const frozenPoints: MetricTspPoint[] = []

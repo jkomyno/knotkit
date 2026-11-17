@@ -1,3 +1,4 @@
+import { DISTANCE_KINDS, type DistanceKind } from '../distance'
 import type { MetricTspInvalidInputErrorCode } from '../errors'
 import { MetricTspInvalidInputError } from '../errors'
 import { HELD_KARP_MAX_VERTEX_COUNT, METRIC_TSP_MAX_DISTANCE_BYTES, METRIC_TSP_MAX_VERTEX_COUNT } from '../limits'
@@ -22,6 +23,23 @@ export function assertVertexCount(vertexCount: number): void {
     throw invalidInput(
       'MAX_CAPACITY_EXCEEDED',
       `An instance of ${vertexCount} vertices needs a distance table past ${METRIC_TSP_MAX_DISTANCE_BYTES} bytes; the largest instance is ${METRIC_TSP_MAX_VERTEX_COUNT} vertices`,
+    )
+  }
+}
+
+/**
+ * Reject an edge-weight rule this package does not implement.
+ *
+ * The options type already names the closed set, so this guards a caller
+ * arriving from JavaScript. Without it, the rule lookup yields `undefined` and
+ * the first distance call throws a bare `TypeError`, which is both the wrong
+ * failure class and forbidden in `src/`.
+ */
+export function assertDistanceKind(distanceKind: DistanceKind): void {
+  if (!(DISTANCE_KINDS as readonly string[]).includes(distanceKind)) {
+    throw invalidInput(
+      'INVALID_DISTANCE_KIND',
+      `Expected a distance kind of ${DISTANCE_KINDS.join(' or ')}, found ${String(distanceKind)}`,
     )
   }
 }

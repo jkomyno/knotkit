@@ -118,7 +118,10 @@ export function parseTsplib(text: string): MetricTspInstanceInput {
   }
 
   const edgeWeightType = header.get('EDGE_WEIGHT_TYPE')
-  const distanceKind = edgeWeightType === undefined ? undefined : EDGE_WEIGHT_KINDS[edgeWeightType]
+  const distanceKind =
+    edgeWeightType !== undefined && Object.hasOwn(EDGE_WEIGHT_KINDS, edgeWeightType)
+      ? EDGE_WEIGHT_KINDS[edgeWeightType]
+      : undefined
 
   if (distanceKind === undefined) {
     throw parseError(
