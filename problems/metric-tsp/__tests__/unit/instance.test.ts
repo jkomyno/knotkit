@@ -1,0 +1,144 @@
+import { GRAPH_KINDS } from '@knotkit/graph'
+import { layoutRows } from '@knotkit/testing'
+import {
+  METRIC_TSP_GRAPH_PRESETS,
+  METRIC_TSP_MAX_VERTEX_COUNT,
+  MetricTspInvalidInputError,
+  type MetricTspInstanceOptions,
+  metricTspInstance,
+} from 'src'
+import { buildInstance, LINE, SQUARE } from '../support/instances'
+
+const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
+
+function squareOptions(overrides: Partial<MetricTspInstanceOptions> = {}): MetricTspInstanceOptions {
+  return {
+    name: 'square',
+    distanceKind: 'euclidean',
+    points: SQUARE,
+    graph: METRIC_TSP_GRAPH_PRESETS['compressed-sparse-row'],
+    ...overrides,
+  }
+}
+
+describe('metricTspInstance', () => {
+  it('builds a symmetric distance table with a zero diagonal', () => {
+    const instance = buildInstance(SQUARE)
+    const distances = instance.distances
+
+    expect(instance.name).toBe('test')
+    expect(instance.vertexCount).toBe(4)
+    expect(distances).toHaveLength(16)
+
+    for (let from = 0; from < 4; from += 1) {
+      expect(distances[from * 4 + from]).toBe(0)
+
+      for (let to = 0; to < 4; to += 1) {
+        expect(distances[from * 4 + to]).toBe(distances[to * 4 + from])
+      }
+    }
+
+    expect(distances[1]).toBe(10)
+    expect(distances[2]).toBe(14)
+    expect(distances[3]).toBe(10)
+  })
+
+  it('keeps the caller points, frozen and in vertex order', () => {
+    const instance = buildInstance(LINE)
+
+    expect(instance.points).toEqual([...LINE])
+    expect(Object.isFrozen(instance.points)).toBe(true)
+    expect(instance.points.every((point) => Object.isFrozen(point))).toBe(true)
+    expect(Object.isFrozen(instance)).toBe(true)
+  })
+
+  it('copies the caller points instead of aliasing them', () => {
+    const points = SQUARE.map((point) => ({ ...point }))
+    const instance = buildInstance(points)
+
+    points[0].x = 999
+
+    expect(instance.points[0]).toEqual({ x: 0, y: 0 })
+    expect(instance.distances[1]).toBe(10)
+  })
+
+  it.each(layouts)('builds the complete graph in the %s layout', (layout, createGraph) => {
+    const instance = metricTspInstance({ ...squareOptions(), graph: createGraph })
+
+    expect(instance.graph.kind).toBe(layout)
+    expect(instance.graph.vertexCount).toBe(4)
+    expect(instance.graph.edgeCount).toBe(6)
+    expect(instance.graph.directed).toBe(false)
+    expect(instance.graph.weighted).toBe(true)
+
+    const { sources, targets, weights } = instance.graph.edges()
+
+    expect(sources).toHaveLength(6)
+
+    for (let edge = 0; edge < sources.length; edge += 1) {
+      const from = sources[edge]
+      const to = targets[edge]
+
+      expect(weights?.[edge]).toBe(instance.distances[from * 4 + to])
+    }
+  })
+
+  it('builds a one-vertex instance with an empty distance table and no edges', () => {
+    const instance = buildInstance([{ x: 3, y: 4 }])
+
+    expect(instance.vertexCount).toBe(1)
+    expect(instance.distances).toEqual(new Float64Array(1))
+    expect(instance.graph.vertexCount).toBe(1)
+    expect(instance.graph.edgeCount).toBe(0)
+  })
+
+  it('computes geographic distances from the same points', () => {
+    const instance = buildInstance(
+      [
+        { x: 16.47, y: 96.1 },
+        { x: 16.47, y: 94.44 },
+      ],
+      'geographic',
+    )
+
+    expect(instance.distanceKind).toBe('geographic')
+    expect(instance.distances[1]).toBe(153)
+  })
+
+  it.each([
+    {
+      reason: 'an instance with no vertices',
+      options: { points: [] },
+      code: 'INVALID_VERTEX_COUNT',
+    },
+    {
+      reason: 'a point with a NaN coordinate',
+      options: { points: [{ x: Number.NaN, y: 0 }] },
+      code: 'INVALID_COORDINATE',
+    },
+    {
+      reason: 'a point with an infinite coordinate',
+      options: { points: [{ x: 0, y: Number.POSITIVE_INFINITY }] },
+      code: 'INVALID_COORDINATE',
+    },
+    {
+      reason: 'an instance one vertex past the distance-table budget',
+      options: {
+        points: Array.from({ length: METRIC_TSP_MAX_VERTEX_COUNT + 1 }, (_unused, index) => ({ x: index, y: 0 })),
+      },
+      code: 'MAX_CAPACITY_EXCEEDED',
+    },
+  ])('rejects $reason with $code', ({ options, code }) => {
+    expect(() => metricTspInstance(squareOptions(options))).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/problem-metric-tsp',
+        _tag: 'InvalidInputError',
+        code,
+      }),
+    )
+  })
+
+  it('throws its package-specific invalid-input class', () => {
+    expect(() => metricTspInstance(squareOptions({ points: [] }))).toThrowError(MetricTspInvalidInputError)
+  })
+})

@@ -1,0 +1,145 @@
+import { GRAPH_KINDS } from '@knotkit/graph'
+import { splitmix32 } from '@knotkit/prng'
+import { layoutRows } from '@knotkit/testing'
+import fc from 'fast-check'
+import { closestInsertion, farthestInsertion, heldKarp, METRIC_TSP_GRAPH_PRESETS, mstWalk, tourLength } from 'src'
+import { buildInstance } from '../support/instances'
+import { bruteForceOptimal, minimumSpanningTreeWeight, walkLength } from '../support/oracles'
+
+const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
+
+/** Integer coordinates in a bounded box, so duplicate points and zero distances occur. */
+const pointsArb = fc.array(
+  fc.record({ x: fc.integer({ min: 0, max: 1_000 }), y: fc.integer({ min: 0, max: 1_000 }) }),
+  {
+    minLength: 1,
+    maxLength: 7,
+  },
+)
+
+/** Every vertex exactly once. */
+function isPermutation(vertexCount: number, tour: readonly number[]): boolean {
+  const seen = new Uint8Array(vertexCount)
+
+  for (const vertex of tour) {
+    if (!Number.isInteger(vertex) || vertex < 0 || vertex >= vertexCount || seen[vertex] === 1) {
+      return false
+    }
+
+    seen[vertex] = 1
+  }
+
+  return tour.length === vertexCount
+}
+
+describe('solver answers', () => {
+  test('Held-Karp equals a brute-force permutation search', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.record({ x: fc.integer({ min: 0, max: 1_000 }), y: fc.integer({ min: 0, max: 1_000 }) }), {
+          minLength: 1,
+          maxLength: 8,
+        }),
+        (points) => {
+          const instance = buildInstance(points)
+
+          expect(heldKarp(instance).length).toBe(bruteForceOptimal(instance).length)
+        },
+      ),
+      { numRuns: 30 },
+    )
+  })
+
+  test('every solver returns a permutation whose length equals an independent sum', () => {
+    fc.assert(
+      fc.property(pointsArb, (points) => {
+        const instance = buildInstance(points)
+        const results = [
+          heldKarp(instance),
+          mstWalk(instance),
+          closestInsertion(instance, { random: splitmix32(points.length) }),
+          farthestInsertion(instance, { random: splitmix32(points.length) }),
+        ]
+
+        for (const result of results) {
+          expect(isPermutation(instance.vertexCount, result.tour)).toBe(true)
+          expect(result.length).toBe(walkLength(instance, result.tour))
+          expect(result.length).toBe(tourLength(instance, result.tour))
+        }
+      }),
+      { numRuns: 40 },
+    )
+  })
+
+  test('the tree, the optimum, and the doubled tree bound the walk', () => {
+    fc.assert(
+      fc.property(pointsArb, (points) => {
+        const instance = buildInstance(points)
+        const tree = mstWalk(instance)
+        const optimal = heldKarp(instance)
+
+        expect(tree.mstWeight).toBe(minimumSpanningTreeWeight(instance))
+        expect(tree.mstWeight).toBeLessThanOrEqual(optimal.length)
+        expect(optimal.length).toBeLessThanOrEqual(tree.length)
+        expect(tree.length).toBeLessThanOrEqual(2 * optimal.length)
+      }),
+      { numRuns: 40 },
+    )
+  })
+
+  test('insertion heuristics never beat the optimum', () => {
+    fc.assert(
+      fc.property(pointsArb, (points) => {
+        const instance = buildInstance(points)
+        const optimal = heldKarp(instance).length
+        const seed = points.length
+
+        expect(closestInsertion(instance, { random: splitmix32(seed) }).length).toBeGreaterThanOrEqual(optimal)
+        expect(farthestInsertion(instance, { random: splitmix32(seed) }).length).toBeGreaterThanOrEqual(optimal)
+      }),
+      { numRuns: 40 },
+    )
+  })
+})
+
+describe('layout agreement', () => {
+  test('every layout answers the same MST walk', () => {
+    fc.assert(
+      fc.property(pointsArb, (points) => {
+        const [reference, ...others] = layouts.map(([layout]) => mstWalk(buildInstance(points, 'euclidean', layout)))
+
+        for (const result of others) {
+          expect(Array.from(result.tour)).toEqual(Array.from(reference.tour))
+          expect(result.length).toBe(reference.length)
+          expect(result.mstWeight).toBe(reference.mstWeight)
+        }
+      }),
+      { numRuns: 25 },
+    )
+  })
+
+  test('every layout leaves the exact tour and both heuristics unchanged', () => {
+    fc.assert(
+      fc.property(pointsArb, (points) => {
+        const [reference, ...others] = layouts.map(([layout]) => {
+          const instance = buildInstance(points, 'euclidean', layout)
+          const seed = points.length
+
+          return [
+            heldKarp(instance),
+            closestInsertion(instance, { random: splitmix32(seed) }),
+            farthestInsertion(instance, { random: splitmix32(seed) }),
+          ]
+        })
+
+        for (const result of others) {
+          for (let index = 0; index < result.length; index += 1) {
+            expect(Array.from(result[index].tour)).toEqual(Array.from(reference[index].tour))
+            expect(result[index].length).toBe(reference[index].length)
+          }
+        }
+      }),
+      { numRuns: 25 },
+    )
+  })
+})

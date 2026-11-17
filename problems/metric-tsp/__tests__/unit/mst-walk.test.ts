@@ -1,0 +1,56 @@
+import { GRAPH_KINDS } from '@knotkit/graph'
+import { layoutRows } from '@knotkit/testing'
+import { METRIC_TSP_GRAPH_PRESETS, mstWalk, tourLength } from 'src'
+import { buildInstance, LINE, SQUARE } from '../support/instances'
+import { minimumSpanningTreeWeight } from '../support/oracles'
+
+const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
+
+describe('mstWalk', () => {
+  it('reports the spanning tree weight beside the walk length', () => {
+    const result = mstWalk(buildInstance(SQUARE))
+
+    expect(result.mstWeight).toBe(30)
+    expect(result.length).toBe(40)
+    expect(result.tour).toEqual([0, 1, 2, 3])
+  })
+
+  it('follows the tree in preorder rather than by nearest neighbor', () => {
+    const instance = buildInstance(LINE)
+    const result = mstWalk(instance)
+
+    expect(result.mstWeight).toBe(100)
+    expect(result.tour).toEqual([0, 1, 2, 3, 4])
+    expect(result.length).toBe(200)
+    expect(result.length).toBe(tourLength(instance, result.tour))
+  })
+
+  it('agrees with a Kruskal oracle on the spanning tree weight', () => {
+    for (const points of [SQUARE, LINE]) {
+      const instance = buildInstance(points)
+
+      expect(mstWalk(instance).mstWeight).toBe(minimumSpanningTreeWeight(instance))
+    }
+  })
+
+  it.each(layouts)('answers the same walk on the %s layout', (layout, _createGraph) => {
+    const instance = buildInstance(LINE, 'euclidean', layout)
+    const result = mstWalk(instance)
+
+    expect(instance.graph.kind).toBe(layout)
+    expect(result.tour).toEqual([0, 1, 2, 3, 4])
+    expect(result.length).toBe(200)
+    expect(result.mstWeight).toBe(100)
+  })
+
+  it('returns the trivial walk for a one-vertex instance', () => {
+    expect(mstWalk(buildInstance([{ x: 4, y: 9 }]))).toEqual({ tour: [0], length: 0, mstWeight: 0 })
+  })
+
+  it('freezes its tour', () => {
+    const result = mstWalk(buildInstance(SQUARE))
+
+    expect(Object.isFrozen(result)).toBe(true)
+    expect(Object.isFrozen(result.tour)).toBe(true)
+  })
+})
