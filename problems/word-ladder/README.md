@@ -27,8 +27,8 @@ five-letter words, and no second package needs one.
 | Words                          |  5,757 | the GraphBase home page and `gb_words.w` in the SGB distribution                                                                               |
 | Undirected edges               | 14,135 | the [NetworkX words example](https://networkx.org/documentation/stable/auto_examples/graph/plot_words.html), citing §1.1 of the GraphBase book |
 | Connected components           |    853 | printed by the same example                                                                                                                    |
-| Words in the largest component |  4,493 | derived here, not published                                                                                                                    |
-| Isolated words                 |    671 | derived here, not published                                                                                                                    |
+| Words in the largest component |  4,493 | derived here                                                                                                                                   |
+| Isolated words                 |    671 | derived here                                                                                                                                   |
 
 The GraphBase sources state the word count and describe the shape qualitatively: `word_components.w` says the words
 graph "has one giant component and lots of isolated vertices". They do not state the component count or the size of that
@@ -39,7 +39,6 @@ representation reports the same numbers.
 ## Usage
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
 import {
   WORD_GRAPH_LAYOUTS,
   componentSizes,
@@ -78,17 +77,22 @@ dictionary and returns a `WordGraph`, which is `@knotkit/graph`'s `Adjacency` pl
 | `implicit`              | a wildcard index built at construction  | none         |
 | `compressed-sparse-row` | one flat `targets` array plus `offsets` | 28,270 ids   |
 | `adjacency-list`        | one growable typed array per vertex     | 28,270 ids   |
-| `adjacency-matrix`      | one bit per vertex pair                 | 4.1 MiB      |
+| `adjacency-matrix`      | one bit per vertex pair                 | 4.1 MB       |
 
 The implicit representation files each word under the `wordLength` keys that mask one of its letters, such as `w_rds`.
 Two words are one letter apart exactly when they share a key, so a row is the merge of five sorted bucket lists. It
 stores no edge, and it still answers every row in ascending vertex id, so a search makes the same choices on all four
 representations and the answers are byte-equal.
 
-The wildcard index costs one id per word per position: 28,785 ids for this dictionary. The edge list it stands in for
-costs two ids per edge, or 28,270 ids. At an average degree of 4.91 against five letters the two are within 2% of each
-other, so on these words the implicit representation buys no memory back. It would win when a row can be generated from
-less state than the edges it stands for, which here would take an average degree above five.
+The wildcard index costs two ids per word per position, one in `rowOf` and one in the bucket rows, or 57,570 ids for
+this dictionary. The edge list it stands in for costs two ids per edge, or 28,270 ids. At an average degree of 4.91
+against five letters the index is 2.0 times the size of the edges it replaces, so on these words the implicit
+representation buys no memory back either. It would only win above an average degree of ten, where two ids per edge
+outweigh two ids per letter.
+
+A vertex outside `0 … size - 1` raises `INVALID_VERTEX` from every representation, but from two classes: the implicit
+one throws this package's `WordLadderInvalidInputError` and the stored layouts throw `@knotkit/graph`'s
+`GraphInvalidInputError`, because each package reports its own failure. Match on the code when sweeping the table.
 
 ## Correctness
 
@@ -100,17 +104,19 @@ bun --bun run --filter @knotkit/problem-word-ladder test:integration
 bun --bun run --filter @knotkit/problem-word-ladder bench
 ```
 
-The unit suite covers parsing and its error codes, the neighbor walk, the preset table, and the three workloads on
+The unit suite covers parsing and its error codes, the neighbor walk, the layout table, and the three workloads on
 hand-written dictionaries. Fast-check generates dictionaries of one to twelve three-letter words and checks four
 properties against the brute-force oracle: the edge count, the component sizes, the shortest ladder between two words,
 and the distance profile from one word. Every property asserts that all four representations agree before it asserts
-anything about the expected answer.
+anything about the expected answer, and the ladder is compared word for word, so a search that returns a different
+equally short ladder fails.
 
 The integration suite pins the fixture inventory, the upstream SHA-256, and the file order the vertex numbering depends
-on. It then checks the published figures above on every representation, the two documented ladders from `chaos` to
-`order` and `nodes` to `graph`, the absence of a ladder between `pound` and `marks`, and agreement across all four
-representations on 24 seeded word pairs from the largest component. The budget is fixed rather than timeout-driven, and
-the complete `test` script runs in about 3 seconds on the benchmark machine.
+on. It then checks the published figures above on every representation, the distance profile from `chaos` against the
+pairwise scan, the ladder from `chaos` to `order` and the one from `nodes` to `graph` word for word against it, the
+absence of a ladder between `pound` and `marks`, and agreement across all four representations on 24 seeded word pairs
+from the largest component. The budget is fixed rather than timeout-driven, and the complete `test` script runs in about
+4 seconds on the benchmark machine.
 
 ## Benchmarks
 
@@ -125,22 +131,23 @@ idle machine.
 These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-word-ladder bench` on the target hardware
 before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better.
 
+A second run of the same suite on the same machine kept every row within a factor of 1.9 and kept the query ordering
+exactly. The build rows are the exception: the three non-matrix rows came within 0.2 ms of each other in this run and
+2.4 ms apart in the other, so treat their order as noise.
+
 ### Build cost
 
 | Representation          | Mean (ms) |
 | ----------------------- | --------: |
-| `implicit`              |  **4.69** |
-| `adjacency-matrix`      |      6.73 |
-| `compressed-sparse-row` |      6.83 |
-| `adjacency-list`        |      7.13 |
+| `compressed-sparse-row` |  **5.36** |
+| `implicit`              |      5.48 |
+| `adjacency-list`        |      5.52 |
+| `adjacency-matrix`      |      7.13 |
 
-Every representation pays the same wildcard index: it is how the edges are found in the first place. The implicit row is
-the index alone. The three stored rows are the index plus the materialised edges plus the layout's own construction,
-which costs about 2 ms more here.
-
-The build rows carry the widest spread of any row in the suite, ±13.5% relative margin of error on the slowest and more
-across repeated runs of the whole suite, because every iteration allocates a fresh index over 5,757 words and hands it
-to the garbage collector. Treat the gaps between the three stored rows as noise.
+Every representation pays the same wildcard index, because that index is how the edges are found. The implicit row is
+the index alone. The three stored rows are the index plus the materialised edges plus the layout's own construction, and
+they land within 0.2 ms of the implicit one, so on this dictionary materialising 14,135 edges is not what the build pays
+for. The matrix is the one build that separates, at 1.6 ms more, because it allocates and fills its 4.1 MB buffer.
 
 ### Query cost
 
@@ -148,19 +155,19 @@ to the garbage collector. Treat the gaps between the three stored rows as noise.
 
 | Representation          | Mean (ms) |
 | ----------------------- | --------: |
-| `compressed-sparse-row` |  **1.07** |
-| `adjacency-list`        |      1.83 |
-| `adjacency-matrix`      |      8.84 |
-| `implicit`              |     12.58 |
+| `compressed-sparse-row` |  **0.87** |
+| `adjacency-list`        |      1.25 |
+| `adjacency-matrix`      |      6.53 |
+| `implicit`              |     11.09 |
 
 `ladderDistribution` from `chaos`, one traversal of the whole component:
 
 | Representation          | Mean (ms) |
 | ----------------------- | --------: |
-| `compressed-sparse-row` |  **0.32** |
-| `adjacency-list`        |      0.38 |
-| `adjacency-matrix`      |      1.29 |
-| `implicit`              |      2.17 |
+| `compressed-sparse-row` |  **0.17** |
+| `adjacency-list`        |      0.24 |
+| `adjacency-matrix`      |      1.10 |
+| `implicit`              |      1.87 |
 
 `componentSizes`, one traversal of the whole graph:
 
@@ -168,21 +175,26 @@ to the garbage collector. Treat the gaps between the three stored rows as noise.
 | ----------------------- | --------: |
 | `compressed-sparse-row` |  **0.20** |
 | `adjacency-list`        |      0.25 |
-| `implicit`              |      2.09 |
-| `adjacency-matrix`      |      2.83 |
+| `adjacency-matrix`      |      1.62 |
+| `implicit`              |      2.01 |
 
 ### When storing the graph pays for itself
 
-Materialising the edges costs about 2 ms on top of the index both forms need. It saves 11.5 ms on the first 16-pair
-ladder sample, 1.85 ms on the first full distance profile, and 1.9 ms on the first component sweep. Storing therefore
-pays for itself inside the first query, on every workload measured here, and the implicit representation is the wrong
-choice on time at this size.
+The build rows came within 2.2 ms of each other, and in the other run the implicit row was not even the cheapest. Call
+the storage premium "at most 2 ms". The queries are where the difference shows: one 16-pair ladder sample saves 10.2 ms
+against the implicit row, one full distance profile 1.7 ms, and one component sweep 1.8 ms.
 
-On memory it is not a win either: the index costs 28,785 ids and the edge list it replaces costs 28,270. What the
-implicit representation does buy is a graph a caller never has to build, which matters when the word list is short
-enough that one search is the whole program, or when the edges cannot be enumerated ahead of the first query.
+So storing pays for itself inside the first query of every workload measured here. Once the graph is built, the implicit
+row is 12.7 times slower on the ladder sample, 11.3 times on the distance profile, and 10.0 times on the component
+sweep. The compressed sparse row is the layout to pick for a workload like this one; the matrix is worth its build only
+when the graph is dense enough that a row scan beats a row walk, which 4.91 neighbors per word does not reach.
 
-Three caveats bound all of the above. It is one machine, one seed, and one word list; the `implicit` rows also pay an
+The implicit representation is not a memory win either: its index costs 57,570 ids and the edge list it replaces costs
+28,270. It would only win above an average degree of ten. What it does buy is a graph a caller never has to build, which
+matters when the word list is short enough that one search is the whole program, or when the edges cannot be enumerated
+ahead of the first query.
+
+Three caveats bound all of the above. It is one machine, one seed, and one word list. The `implicit` rows also pay an
 export getter per neighbor inside Vitest's module runner, which a bundled build would not charge. And the whole suite is
 one measurement of a graph whose largest component is 4,493 vertices, so nothing here generalizes to a much larger
 dictionary without re-measuring.
