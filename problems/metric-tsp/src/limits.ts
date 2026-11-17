@@ -1,20 +1,27 @@
-/**
- * The largest dense `n × n` distance table this package allocates, in bytes:
- * `2 ** 28` (256 MiB).
- *
- * It matches `@knotkit/graph`'s `GRAPH_MAX_MATRIX_BYTES`, because an instance
- * holds the distance table and, in the `adjacency-matrix` layout, a weighted
- * graph of the same shape.
- */
-export const METRIC_TSP_MAX_DISTANCE_BYTES: number = 2 ** 28
+import { GRAPH_MAX_MATRIX_BYTES } from '@knotkit/graph'
 
 /**
- * The largest instance this package accepts: the vertex count whose dense
- * distance table exactly fits {@link METRIC_TSP_MAX_DISTANCE_BYTES}.
+ * The largest dense `n × n` distance table this package allocates, in bytes,
+ * which is also the largest weighted matrix `@knotkit/graph` will build.
  *
- * The bound is the allocation rather than a round number, because the table is
- * what an instance costs and what every solver reads. `Math.floor` rounds down
+ * Read from graph's own export rather than restating the number, so the two
+ * bounds cannot drift: an instance's `adjacency-matrix` view is exactly a
+ * weighted matrix of this size.
+ */
+export const METRIC_TSP_MAX_DISTANCE_BYTES: number = GRAPH_MAX_MATRIX_BYTES
+
+/**
+ * The largest vertex count whose dense distance table fits
+ * {@link METRIC_TSP_MAX_DISTANCE_BYTES}: 5,792, since `Math.floor` rounds down
  * from 5792.6.
+ *
+ * The bound covers the distance table, not the whole instance. Construction
+ * also allocates the complete edge list as three typed-array columns, 16 bytes
+ * per edge, before the injected factory allocates anything of its own: at the
+ * cap that is 256 MiB of table plus 256 MiB of columns, and the
+ * `adjacency-matrix` layout adds its own 256 MiB. A caller sizing a worker or a
+ * browser tab should budget about 512 MiB for the packed-rows and adjacency-list
+ * layouts and about 768 MiB for the matrix at the maximum vertex count.
  */
 export const METRIC_TSP_MAX_VERTEX_COUNT: number = Math.floor(
   Math.sqrt(METRIC_TSP_MAX_DISTANCE_BYTES / Float64Array.BYTES_PER_ELEMENT),
@@ -25,6 +32,7 @@ export const METRIC_TSP_MAX_VERTEX_COUNT: number = Math.floor(
  *
  * The exact solver keeps `2^(n - 1) × (n - 1)` distances in one `Float64Array`.
  * At `n = 18` that is 18 MB, which is the last size that stays a small
- * allocation; at `n = 22` it would be 352 MB and take minutes.
+ * allocation; at `n = 22` it would be 352 MB and the allocation, not the
+ * arithmetic, would dominate a call.
  */
 export const HELD_KARP_MAX_VERTEX_COUNT: number = 18

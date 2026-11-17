@@ -26,6 +26,12 @@ The optimal lengths do not come from that repository: it recorded heuristic resu
 library's published optima for the same instances, computed with the same distance rules, and they live in
 [`__tests__/support/fixtures.ts`](./__tests__/support/fixtures.ts) as the test oracle.
 
+Two things in this package share a name with, and differ from, the port in `problems/tsp`. Its `farthestInsertion`
+starts from the farthest pair and returns a bare tour; this one draws its start from the caller's random source and
+returns the tour with its length, following the upstream assignment. Its TSPLIB decoder requires `TYPE`; this one
+decodes `EUC_2D` and `GEO` from coordinates and ignores `TYPE`. Both divergences are deliberate: this package measures
+the graph walk, and the older problem measures an evolutionary search over a different fixture set.
+
 ## Usage
 
 An instance carries a dense distance table and the same values as a complete `@knotkit/graph` graph. Every solver takes
@@ -65,8 +71,14 @@ farthestInsertion(instance, { random: splitmix32(42) }) // { tour, length }
 | `farthestInsertion` / `closestInsertion` | greedy tour                     | `O(n²)`      | none                      |
 
 Held-Karp keeps `2^(n - 1) × (n - 1)` distances, so it accepts at most `HELD_KARP_MAX_VERTEX_COUNT` (18) vertices and
-throws `TOO_MANY_CITIES` above that. `n = 18` is an 18 MB table and well under a second; `n = 22` would be 352 MB and
-minutes. Instances themselves are capped by their dense table, `METRIC_TSP_MAX_VERTEX_COUNT` (5,792) vertices.
+throws `TOO_MANY_CITIES` above that. `n = 18` is an 18 MB table and well under a second; at `n = 22` the 352 MB
+allocation, not the arithmetic, would dominate a call.
+
+Instances are capped by their dense distance table, `METRIC_TSP_MAX_VERTEX_COUNT` (5,792) vertices. That bound covers
+the table alone. Construction also allocates the complete edge list as three typed-array columns, 16 bytes per edge,
+before the injected factory allocates anything: at the cap that is 256 MiB of table plus 256 MiB of columns, and the
+`adjacency-matrix` layout adds another 256 MiB. Budget about 512 MiB for packed rows or an adjacency list at the maximum
+vertex count, and about 768 MiB for the matrix.
 
 Both insertion heuristics draw their starting vertex from the injected source and then choose deterministically, so one
 seed replays one tour. The upstream assignment recomputed each candidate's distance to the circuit from scratch, which
@@ -118,9 +130,11 @@ at most once, and the whole `test` run takes about 1.5 seconds under Bun and und
 
 ## Benchmarks
 
-The benchmark loads `kroA100` and `pcb442` once per layout before timing, and passes the seed `100` to the insertion
-rows. Layout rows run 200 warmup iterations and 50 measured ones, the algorithm comparison 50 and 50, and the
-exponential rows 3 and 10.
+Every graph and instance is built before its row is timed, and the insertion rows receive the seed `100`. Sampling is
+time-bounded rather than iteration-counted, because one walk at `n = 100` is microseconds and a fixed count collected
+too little to separate the layouts: 300 ms of warmup then 500 ms measured per layout and algorithm row, and 300 ms then
+1,000 ms for the exact rows. The run quoted below reports a relative margin of error between 0.2 and 1.7 percent on
+every row.
 
 These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-metric-tsp bench` on the target hardware
 before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better. The default
@@ -132,40 +146,39 @@ Measured on an Apple M1 Pro, macOS 14.4.1, inside the Vitest bench runner under 
 
 | Layout                  | `n = 100` | `n = 442` |
 | ----------------------- | --------: | --------: |
-| `adjacency-matrix`      | **0.059** |     1.341 |
-| `compressed-sparse-row` |     0.067 | **1.241** |
-| `adjacency-list`        |     0.107 |     1.406 |
+| `adjacency-matrix`      | **0.066** | **1.195** |
+| `compressed-sparse-row` |     0.069 |     1.244 |
+| `adjacency-list`        |     0.080 |     1.430 |
 
-A complete graph is the matrix's home ground, and this is the one workload in the tree where it is competitive. Its
-usual penalty, walking the absent pairs in every row, disappears when every pair is an edge, and a weighted matrix row
-is a contiguous `Float64Array` with no offset indirection. `compressed-sparse-row` stays within 3 to 13 percent of it at
-`n = 100` and swaps places with it at `n = 442`, so the two are a tie at this granularity. The adjacency list is the
-slowest layout in every recorded run: one typed array per row means one object hop per vertex, and although a complete
-row gives that hop `n` neighbors to amortize, it still costs more than a contiguous row. That gap is much smaller than
-`@knotkit/graph`'s own search benchmark shows at 1.3 edges per vertex, where a row is too short to hide the same hop.
+A complete graph is the matrix's home ground, and this is the one workload in the tree where it wins. Its usual penalty,
+walking the absent pairs in every row, disappears when every pair is an edge, and a weighted matrix row is one
+contiguous `Float64Array` with no offset indirection. `compressed-sparse-row` pays two array loads per neighbor instead
+of one and finishes 4 to 5 percent behind. The adjacency list is 20 percent behind: one typed array per row means one
+object hop per vertex, and although a complete row gives that hop `n` neighbors to amortize, it still costs more than a
+contiguous row. All three orderings held across three recorded runs.
 
 ### Tour construction by algorithm (`n = 100`, `kroA100`)
 
 | Algorithm          | Mean (ms) |
 | ------------------ | --------: |
-| farthest insertion | **0.058** |
-| closest insertion  |     0.062 |
-| MST walk           |     0.076 |
+| farthest insertion | **0.059** |
+| closest insertion  |     0.061 |
+| MST walk           |     0.072 |
 
 The walk is the most expensive of the three because it pays an API call per vertex on top of its `O(n²)` row scans,
 while both heuristics read the distance table directly. On the vendored fixtures and the dataset sweep's seeds, farthest
 insertion lands between 1.00 and 1.14 times the known optimum, closest insertion between 1.08 and 1.23, and the MST walk
-between 1.14 and 1.44. Only the walk carries a guarantee, and it costs the most, which is the trade this table prices.
+between 1.13 and 1.44. Only the walk carries a guarantee, and it costs the most, which is the trade this table prices.
 
 ### Exact solve by vertex count
 
 | Instance              | Mean (ms) |
 | --------------------- | --------: |
-| `burma14`, `n = 14`   |      3.02 |
-| `ulysses16`, `n = 16` |     14.62 |
+| `burma14`, `n = 14`   |      3.11 |
+| `ulysses16`, `n = 16` |     14.29 |
 
-Two more vertices cost 4.8 times as much: the table grows from `2^13 × 13` to `2^15 × 15` cells, which is 4.3 times the
-work before the extra inner-loop width.
+Two more vertices cost 4.6 times as much: the state table grows from `2^13 × 13` to `2^15 × 15` cells, which is 4.3
+times the work before the extra vertex widens the inner loop.
 
 ## Layout
 

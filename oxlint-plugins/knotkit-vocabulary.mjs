@@ -15,7 +15,26 @@
  */
 
 /** Discriminant segments the tree has banned in favour of the spelled-out word. */
-const BANNED_KIND_SEGMENTS = ['soa', 'pq', 'hll', 'cms', 'uf', 'ds', 'idx', 'tbl', 'arr', 'csr', 'adj', 'mat', 'coo']
+const BANNED_KIND_SEGMENTS = [
+  'soa',
+  'pq',
+  'hll',
+  'cms',
+  'uf',
+  'ds',
+  'idx',
+  'tbl',
+  'arr',
+  'csr',
+  'adj',
+  'mat',
+  'coo',
+  // TSPLIB edge-weight types: the file format abbreviates, a kind does not.
+  'euc2d',
+  'geo',
+  'att',
+  'ceil2d',
+]
 
 /** Verbs and accessors the vocabulary settles on one spelling for. */
 const BANNED_MEMBERS = [

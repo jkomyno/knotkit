@@ -306,8 +306,16 @@ even where the file format abbreviates it, so the file format's spellings live i
 nowhere else. `distanceKind` rather than `kind` because an instance carries two discriminants: the rule it measured
 with, and the storage layout its `graph` reports.
 
+The table that maps a `distanceKind` to its rule is `DISTANCE_RULES`, not `DISTANCE_LAYOUTS`: a layout is storage, and a
+rule is the measurement. It is the `*_RULES` sibling of `GRAPH_LAYOUTS`, frozen and keyed in `DISTANCE_KINDS` order, and
+the same enrollment rule applies — a kind the array names is a rule the table constructs.
+
 `closestInsertion` and `farthestInsertion` name which candidate wins; the shared machinery is not a third export, so
-neither heuristic is spelled `insertionTsp` or `insertionHeuristic`.
+neither heuristic is spelled `insertionTsp` or `insertionHeuristic`. They say nothing about where the tour starts, and
+the two problems that ship them start differently: `problems/metric-tsp` draws the first vertex from the caller's
+`random` source and then its nearest neighbor, following the upstream assignment, while `problems/tsp` starts from the
+farthest pair and is deterministic. The seeded start is part of the caller's contract, so read the package rather than
+the name.
 
 ## Iteration
 
