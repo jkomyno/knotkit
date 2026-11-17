@@ -17,6 +17,10 @@ import type { WordGraph } from './word-graph'
  * Memory is `O(n · wordLength)` for the index. A row walk costs `O(degree ·
  * wordLength)` comparisons, which is the price of not storing the row.
  *
+ * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
+ * `dictionary` is not one list of same-length words, and `INVALID_VERTEX` from
+ * `forEachNeighbor` for a vertex outside `0 … size - 1`.
+ *
  * @example
  * ```ts
  * const graph = implicitWordGraph(parseWords('cat\ncot\ndog\n'))
@@ -25,8 +29,8 @@ import type { WordGraph } from './word-graph'
  * ```
  */
 export function implicitWordGraph(dictionary: WordDictionary): WordGraph {
-  const { words, size, wordLength } = dictionary
-  const { rows, rowOf } = wildcardBuckets(words)
+  const { size, wordLength } = dictionary
+  const { rows, rowOf } = wildcardBuckets(dictionary)
 
   return Object.freeze({
     kind: 'implicit' as const,

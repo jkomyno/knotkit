@@ -5,13 +5,14 @@ import type { WordGraphFactory } from './injection'
 import type { WordGraph } from './word-graph'
 
 /**
- * The only module in this package that names a concrete knotkit structure.
+ * The only module in this package that names a concrete knotkit layout. The
+ * rest of the package depends on `Adjacency` and the algorithms alone.
  *
  * The three stored representations are `@knotkit/graph`'s own layouts, built
  * from the same edges an implicit row walk generates, so a benchmark row
  * changes the storage and nothing else. The implicit representation itself is
- * written here rather than there, in `./implicit-word-graph`, because a graph
- * nobody stores is this problem's point.
+ * written in `./implicit-word-graph` rather than there, because a graph nobody
+ * stores is this problem's point.
  */
 
 /**
@@ -22,8 +23,8 @@ import type { WordGraph } from './word-graph'
  * each pair once with `source < target` and no self-edge.
  */
 function wordEdges(dictionary: WordDictionary): { sources: Int32Array; targets: Int32Array } {
-  const { words, size, wordLength } = dictionary
-  const { rows, rowOf } = wildcardBuckets(words)
+  const { size, wordLength } = dictionary
+  const { rows, rowOf } = wildcardBuckets(dictionary)
   const sources: number[] = []
   const targets: number[] = []
 
@@ -82,7 +83,7 @@ export const adjacencyListWordGraph: WordGraphFactory = (dictionary: WordDiction
  * dictionary's edges.
  *
  * One bit per vertex pair, so 5,757 words fit: the layout refuses a graph whose
- * matrix would pass 256 MiB, which here is 4.1 MiB.
+ * matrix would pass 256 MiB, which here is 4.1 MB.
  */
 export const adjacencyMatrixWordGraph: WordGraphFactory = (dictionary: WordDictionary): WordGraph =>
   storedWordGraph('adjacency-matrix', dictionary)

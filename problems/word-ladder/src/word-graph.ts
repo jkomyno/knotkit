@@ -27,6 +27,12 @@ export type WordGraphKind = (typeof WORD_GRAPH_KINDS)[number]
  *
  * Every representation answers every row in ascending vertex id, so a search
  * makes the same choices on all four and the answers are byte-equal.
+ *
+ * A vertex outside `0 … vertexCount - 1` raises `INVALID_VERTEX` from every
+ * representation, but from two classes: the implicit one throws this package's
+ * `WordLadderInvalidInputError`, and the stored layouts throw
+ * `@knotkit/graph`'s `GraphInvalidInputError`, because each package reports its
+ * own failure. Match on the `code`, not on the class, when sweeping the table.
  */
 export interface WordGraph extends Adjacency {
   /** The representation answering this graph. */

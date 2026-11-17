@@ -1,6 +1,6 @@
 import { type Adjacency, breadthFirstSearch, connectedComponents, path } from '@knotkit/graph'
 import type { WordDictionary } from './dictionary'
-import { requireWord } from './internal/validation'
+import { requireSameGraph, requireWord } from './internal/validation'
 
 /**
  * The three questions this problem measures, each answered over any
@@ -51,7 +51,8 @@ export interface LadderDistribution {
  * implicit one.
  *
  * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when either
- * word is not in `dictionary`.
+ * word is not in `dictionary`, and `VERTEX_COUNT_MISMATCH` when `adjacency` was
+ * built over a different dictionary.
  *
  * @example
  * ```ts
@@ -63,6 +64,8 @@ export function shortestLadder(
   adjacency: Adjacency,
   query: LadderQuery,
 ): readonly string[] | undefined {
+  requireSameGraph(dictionary, adjacency, 'shortestLadder')
+
   const from = requireWord(dictionary, query.from, 'shortestLadder')
   const to = requireWord(dictionary, query.to, 'shortestLadder')
   const search = breadthFirstSearch(adjacency, { sources: [from], target: to })
@@ -86,7 +89,8 @@ export function shortestLadder(
  * implicit.
  *
  * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when `source`
- * is not in `dictionary`.
+ * is not in `dictionary`, and `VERTEX_COUNT_MISMATCH` when `adjacency` was
+ * built over a different dictionary.
  *
  * @example
  * ```ts
@@ -98,6 +102,8 @@ export function ladderDistribution(
   adjacency: Adjacency,
   source: string,
 ): LadderDistribution {
+  requireSameGraph(dictionary, adjacency, 'ladderDistribution')
+
   const from = requireWord(dictionary, source, 'ladderDistribution')
   const { distance } = breadthFirstSearch(adjacency, { sources: [from] })
   let maxDistance = 0
@@ -150,9 +156,13 @@ export function componentSizes(adjacency: Adjacency): Int32Array {
  * How many edges the graph has, by walking every row.
  *
  * This is the question the implicit representation cannot answer from storage,
- * so it costs a full walk of the graph: `O(n + m)` whichever representation
- * answers it. On an undirected graph each edge is counted from both ends and
- * the total is halved; a directed graph's total is already its edge count.
+ * so it costs a full walk of the graph: `O(n + m)` on a stored representation,
+ * `O(m · wordLength)` on an implicit one. A stored `Graph` reports its own
+ * `edgeCount` without a walk; reach for this when you hold a bare `Adjacency`.
+ *
+ * On an undirected graph each edge arrives from both ends and the total is
+ * halved. A self-loop arrives once, so it is set aside before halving and added
+ * back once. A directed graph's total is already its edge count.
  *
  * @example
  * ```ts
@@ -160,12 +170,18 @@ export function componentSizes(adjacency: Adjacency): Int32Array {
  * ```
  */
 export function edgeCount(adjacency: Adjacency): number {
+  let row = 0
   let arrivals = 0
-  const count = (): void => {
+  let loops = 0
+  const count = (neighbor: number): void => {
     arrivals += 1
+    if (neighbor === row) loops += 1
   }
 
-  for (let vertex = 0; vertex < adjacency.vertexCount; vertex += 1) adjacency.forEachNeighbor(vertex, count)
+  for (let vertex = 0; vertex < adjacency.vertexCount; vertex += 1) {
+    row = vertex
+    adjacency.forEachNeighbor(vertex, count)
+  }
 
-  return adjacency.directed ? arrivals : arrivals / 2
+  return adjacency.directed ? arrivals : (arrivals - loops) / 2 + loops
 }

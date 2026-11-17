@@ -42,6 +42,12 @@ describe('parseWords', () => {
     { name: 'a digit', text: 'cat\nca1', detail: 'not lowercase a to z' },
     { name: 'a hyphen', text: 'cat\nc-t', detail: 'not lowercase a to z' },
     { name: 'a repeated word', text: 'cat\ncot\ncat', detail: 'repeats "cat"' },
+    {
+      name: 'a word of another length after a blank line',
+      text: 'cat\n\ncots',
+      detail: 'Line 3 holds a 4-letter word',
+    },
+    { name: 'a repeated word after blank lines', text: 'cat\n\n\ncat', detail: 'Line 4 repeats "cat"' },
   ])('rejects $name with a parse error', ({ text, detail }) => {
     expect(() => parseWords(text)).toThrowError(
       expect.objectContaining({

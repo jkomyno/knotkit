@@ -61,6 +61,30 @@ describe('implicitWordGraph', () => {
     expect(() => neighborsOf(dictionary, -1)).toThrowError(/requires a vertex in 0 … 7/)
   })
 
+  it('keeps a row intact when its visitor walks another row', () => {
+    const graph = implicitWordGraph(dictionary)
+    const outer: number[] = []
+
+    graph.forEachNeighbor(1, (neighbor) => {
+      outer.push(neighbor)
+      graph.forEachNeighbor(neighbor, () => {})
+    })
+
+    expect(outer).toEqual([0, 2, 4, 5])
+  })
+
+  it('surfaces a record that is not one same-length word list as an invalid dictionary', () => {
+    const mismatched: WordDictionary = { ...dictionary, wordLength: 5 }
+
+    expect(() => implicitWordGraph(mismatched)).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/problem-word-ladder',
+        _tag: 'InvalidInputError',
+        code: 'INVALID_DICTIONARY',
+      }),
+    )
+  })
+
   it('builds an empty graph from a dictionary of one word', () => {
     const lone = implicitWordGraph(parseWords('cat\n'))
     const neighbors: number[] = []

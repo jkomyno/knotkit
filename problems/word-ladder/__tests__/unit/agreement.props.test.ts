@@ -1,37 +1,45 @@
 import fc from 'fast-check'
+import { layoutRows } from '@knotkit/testing'
 import {
+  type LadderDistribution,
   type WordDictionary,
-  type WordGraph,
   WORD_GRAPH_KINDS,
   WORD_GRAPH_LAYOUTS,
+  type WordGraph,
+  type WordGraphKind,
   componentSizes,
   edgeCount,
   ladderDistribution,
   shortestLadder,
 } from 'src'
 import { oneLetterApart, smallDictionaries, wordAt } from '../support/dictionaries'
-import { oracleDistance, oracleDistribution, oracleEdgeCount, oracleFacts } from '../support/oracle'
+import { oracleDistance, oracleDistribution, oracleEdgeCount, oracleFacts, oracleLadder } from '../support/oracle'
 
-/**
- * Every representation, built once per generated dictionary and in
- * `WORD_GRAPH_KINDS` order, so a failure names the representation it came from.
- */
-function answers<T>(dictionary: WordDictionary, compute: (graph: WordGraph) => T): T[] {
-  return WORD_GRAPH_KINDS.map((kind) => compute(WORD_GRAPH_LAYOUTS[kind](dictionary)))
+const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS)
+
+/** Every representation's answer to one question, keyed by the representation, so a failure names it. */
+function answers<T>(dictionary: WordDictionary, compute: (graph: WordGraph) => T): Record<WordGraphKind, T> {
+  const byKind = {} as Record<WordGraphKind, T>
+
+  for (const [kind, factory] of LAYOUTS) byKind[kind] = compute(factory(dictionary))
+
+  return byKind
 }
 
-/** Assert that every answer equals the first one and that the first one is the expected answer. */
-function expectAgreement<T>(all: T[], expected: T): void {
-  expect(all[0]).toEqual(expected)
+/** The answer every one of them has to give, as the same keyed record. */
+function expectedForEvery<T>(expected: T): Record<WordGraphKind, T> {
+  const byKind = {} as Record<WordGraphKind, T>
 
-  for (const answer of all) expect(answer).toEqual(all[0])
+  for (const kind of WORD_GRAPH_KINDS) byKind[kind] = expected
+
+  return byKind
 }
 
 describe('WORD_GRAPH_LAYOUTS', () => {
   it('counts the edges the pairwise scan counts, on every representation', () => {
     fc.assert(
       fc.property(smallDictionaries, (dictionary) => {
-        expectAgreement(answers(dictionary, edgeCount), oracleEdgeCount(dictionary))
+        expect(answers(dictionary, edgeCount)).toEqual(expectedForEvery(oracleEdgeCount(dictionary)))
       }),
     )
   })
@@ -40,37 +48,35 @@ describe('WORD_GRAPH_LAYOUTS', () => {
     fc.assert(
       fc.property(smallDictionaries, (dictionary) => {
         const facts = oracleFacts(dictionary)
-        const everySizes = answers(dictionary, componentSizes)
-        const [sizes] = everySizes
+        const sizes = answers(dictionary, componentSizes)
 
-        expectAgreement(everySizes, sizes)
-        expect(sizes.length).toBe(facts.componentCount)
-        expect(sizes[0] ?? 0).toBe(facts.largestComponent)
-        expect(sizes.filter((size) => size === 1).length).toBe(facts.isolated)
-        expect([...sizes].toSorted((left, right) => right - left)).toEqual([...sizes])
+        expect(sizes).toEqual(expectedForEvery(sizes.implicit))
+        expect(sizes.implicit.length).toBe(facts.componentCount)
+        expect(sizes.implicit[0] ?? 0).toBe(facts.largestComponent)
+        expect(sizes.implicit.filter((size) => size === 1).length).toBe(facts.isolated)
+        expect([...sizes.implicit].toSorted((left, right) => right - left)).toEqual([...sizes.implicit])
       }),
     )
   })
 
-  it('returns the ladder the pairwise scan distances, on every representation', () => {
+  it('returns the ladder the pairwise scan returns, on every representation', () => {
     fc.assert(
       fc.property(smallDictionaries, fc.nat(), fc.nat(), (dictionary, from, to) => {
         const source = wordAt(dictionary, from)
         const target = wordAt(dictionary, to)
-        const expectedDistance = oracleDistance(dictionary, source, target)
+        const expected = oracleLadder(dictionary, source, target)
         const everyLadder = answers(dictionary, (graph) =>
           shortestLadder(dictionary, graph, { from: source, to: target }),
         )
-        const [ladder] = everyLadder
+        const ladder = everyLadder.implicit
 
-        expectAgreement(everyLadder, ladder)
-        expect(ladder === undefined).toBe(expectedDistance < 0)
+        expect(everyLadder).toEqual(expectedForEvery(expected))
 
         if (ladder === undefined) return
 
         expect(ladder[0]).toBe(source)
         expect(ladder.at(-1)).toBe(target)
-        expect(ladder.length - 1).toBe(expectedDistance)
+        expect(ladder.length - 1).toBe(oracleDistance(dictionary, source, target))
 
         for (let index = 1; index < ladder.length; index += 1) {
           expect(oneLetterApart(ladder[index - 1], ladder[index])).toBe(true)
@@ -85,12 +91,17 @@ describe('WORD_GRAPH_LAYOUTS', () => {
         const source = wordAt(dictionary, from)
         const oracle = oracleDistribution(dictionary, source)
         const everyDistribution = answers(dictionary, (graph) => ladderDistribution(dictionary, graph, source))
-        const [distribution] = everyDistribution
+        const profile: LadderDistribution = everyDistribution.implicit
 
-        expectAgreement(everyDistribution, distribution)
-        expect([...distribution.counts]).toEqual([...oracle.counts])
-        expect(distribution.maxDistance).toBe(oracle.maxDistance)
-        expect(distribution.unreachable).toBe(oracle.unreachable)
+        expect(everyDistribution).toEqual(
+          expectedForEvery({
+            counts: oracle.counts,
+            maxDistance: oracle.maxDistance,
+            unreachable: oracle.unreachable,
+          }),
+        )
+        expect(profile.maxDistance).toBe(oracle.maxDistance)
+        expect(profile.unreachable).toBe(oracle.unreachable)
       }),
     )
   })
@@ -100,9 +111,8 @@ describe('WORD_GRAPH_LAYOUTS', () => {
       fc.property(smallDictionaries, (dictionary) => {
         const source = dictionary.words[0]
 
-        expectAgreement(
-          answers(dictionary, (graph) => shortestLadder(dictionary, graph, { from: source, to: source })),
-          [source],
+        expect(answers(dictionary, (graph) => shortestLadder(dictionary, graph, { from: source, to: source }))).toEqual(
+          expectedForEvery([source]),
         )
       }),
     )

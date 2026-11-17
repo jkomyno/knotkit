@@ -10,6 +10,8 @@ import { WordLadderParseError } from './errors'
  *
  * The words are copied from the parsed text and never mutated, and the record
  * is frozen so a caller cannot renumber words behind a graph built over them.
+ * `parseWords` is the one producer here; a record assembled by hand has to hold
+ * the same invariants, and the representations check them.
  */
 export interface WordDictionary {
   /** Every word, indexed by vertex id. */
@@ -30,11 +32,12 @@ const LETTERS_ONLY = /^[a-z]+$/
  * Read one lowercase word per line, the shape of the vendored
  * `sgb-words.txt`, into a dictionary.
  *
- * Blank lines are skipped, including a trailing newline. Everything else is
- * rejected rather than repaired: a mixed-length list, a word with a character
- * outside `a` to `z`, or a repeated word changes the numbering or the answers,
- * and a silently shortened dictionary would make every measured ladder a
- * measurement of the wrong graph.
+ * Blank lines are skipped, including a trailing newline, and a diagnostic names
+ * the line of the source text rather than the ordinal of the words read so far.
+ * Everything else is rejected rather than repaired: a mixed-length list, a word
+ * with a character outside `a` to `z`, or a repeated word changes the numbering
+ * or the answers, and a silently shortened dictionary would make every measured
+ * ladder a measurement of the wrong graph.
  *
  * Runs in `O(total characters)` time and allocates one `Map` of the words.
  *
@@ -50,20 +53,23 @@ const LETTERS_ONLY = /^[a-z]+$/
  * ```
  */
 export function parseWords(text: string): WordDictionary {
-  const words = text.split(/\r?\n/).filter((line) => line.length > 0)
-
-  const first = words[0]
-
-  if (first === undefined) {
-    throw new WordLadderParseError('PARSE_ERROR', 'Expected at least one word, one per line')
-  }
-
-  const wordLength = first.length
+  const lines = text.split(/\r?\n/)
+  const words: string[] = []
+  const lineOf: number[] = []
   const seen = new Map<string, number>()
+  let wordLength = 0
+  let firstLine = 0
 
-  for (let index = 0; index < words.length; index += 1) {
-    const word = words[index]
+  for (let index = 0; index < lines.length; index += 1) {
+    const word = lines[index]
     const line = index + 1
+
+    if (word.length === 0) continue
+
+    if (words.length === 0) {
+      wordLength = word.length
+      firstLine = line
+    }
 
     if (!LETTERS_ONLY.test(word)) {
       throw new WordLadderParseError('PARSE_ERROR', `Line ${line} holds "${word}", which is not lowercase a to z`)
@@ -72,17 +78,26 @@ export function parseWords(text: string): WordDictionary {
     if (word.length !== wordLength) {
       throw new WordLadderParseError(
         'PARSE_ERROR',
-        `Line ${line} holds a ${word.length}-letter word, but line 1 holds a ${wordLength}-letter one`,
+        `Line ${line} holds a ${word.length}-letter word, but line ${firstLine} holds a ${wordLength}-letter one`,
       )
     }
 
     const earlier = seen.get(word)
 
     if (earlier !== undefined) {
-      throw new WordLadderParseError('PARSE_ERROR', `Line ${line} repeats "${word}", first read on line ${earlier + 1}`)
+      throw new WordLadderParseError(
+        'PARSE_ERROR',
+        `Line ${line} repeats "${word}", first read on line ${lineOf[earlier]}`,
+      )
     }
 
-    seen.set(word, index)
+    seen.set(word, words.length)
+    words.push(word)
+    lineOf.push(line)
+  }
+
+  if (words.length === 0) {
+    throw new WordLadderParseError('PARSE_ERROR', 'Expected at least one word, one per line')
   }
 
   const frozen = Object.freeze(words)

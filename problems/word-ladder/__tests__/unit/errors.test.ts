@@ -16,7 +16,12 @@ describe('WORD_LADDER_ERROR_CODES', () => {
 
   it('names the rule each code reports', () => {
     expect([...WORD_LADDER_PARSE_ERROR_CODES]).toEqual(['PARSE_ERROR'])
-    expect([...WORD_LADDER_INVALID_INPUT_ERROR_CODES]).toEqual(['INVALID_VERTEX', 'UNKNOWN_WORD'])
+    expect([...WORD_LADDER_INVALID_INPUT_ERROR_CODES]).toEqual([
+      'INVALID_DICTIONARY',
+      'INVALID_VERTEX',
+      'VERTEX_COUNT_MISMATCH',
+      'UNKNOWN_WORD',
+    ])
   })
 
   it('exports the two throwing classes under the package name', () => {

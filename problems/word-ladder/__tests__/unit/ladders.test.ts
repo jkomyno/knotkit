@@ -21,6 +21,21 @@ describe('shortestLadder', () => {
     expect(shortestLadder(dictionary, graph, { from: 'zzz', to: 'zzz' })).toEqual(['zzz'])
   })
 
+  it('surfaces a graph built over another dictionary as a vertex count mismatch', () => {
+    const other = implicitWordGraph(parseWords('cat\ncot\n'))
+
+    expect(() => shortestLadder(dictionary, other, { from: 'cat', to: 'cot' })).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/problem-word-ladder',
+        _tag: 'InvalidInputError',
+        code: 'VERTEX_COUNT_MISMATCH',
+      }),
+    )
+    expect(() => ladderDistribution(dictionary, other, 'cat')).toThrowError(
+      expect.objectContaining({ code: 'VERTEX_COUNT_MISMATCH' }),
+    )
+  })
+
   it('surfaces an unknown word as an unknown word', () => {
     expect(() => shortestLadder(dictionary, graph, { from: 'cow', to: 'dog' })).toThrowError(
       expect.objectContaining({
@@ -71,7 +86,7 @@ describe('componentSizes', () => {
     expect([...componentSizes(implicitWordGraph(lone))]).toEqual([1])
   })
 
-  it('reports no component for a dictionary with no words, checked against an empty graph', () => {
+  it('reports no component for a graph with no vertices', () => {
     const empty: Adjacency = { vertexCount: 0, directed: false, forEachNeighbor: (): void => {} }
 
     expect([...componentSizes(empty)]).toEqual([])
@@ -92,6 +107,21 @@ describe('componentSizes', () => {
 describe('edgeCount', () => {
   it('counts each undirected edge once', () => {
     expect(edgeCount(graph)).toBe(8)
+  })
+
+  it('counts a self-loop once rather than halving it', () => {
+    const looped = GRAPH_LAYOUTS['adjacency-list']({
+      vertexCount: 2,
+      directed: false,
+      weighted: false,
+      selfLoops: true,
+      edges: [
+        [0, 1],
+        [0, 0],
+      ],
+    })
+
+    expect(edgeCount(looped)).toBe(2)
   })
 
   it('counts a directed graph by its sources', () => {

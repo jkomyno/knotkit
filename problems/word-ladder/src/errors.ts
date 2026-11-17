@@ -6,11 +6,18 @@ export const WORD_LADDER_PARSE_ERROR_CODES = ['PARSE_ERROR'] as const
 /**
  * Codes carried by {@link WordLadderInvalidInputError}.
  *
+ * `INVALID_DICTIONARY` is a record that is not one same-length word list.
  * `INVALID_VERTEX` is a vertex handed to a representation that does not have
- * it. `UNKNOWN_WORD` is a word a workload was asked to start from or reach that
- * the dictionary does not hold.
+ * it. `VERTEX_COUNT_MISMATCH` is a graph built over a different dictionary than
+ * the one a workload was handed. `UNKNOWN_WORD` is a word a workload was asked
+ * to start from or reach that the dictionary does not hold.
  */
-export const WORD_LADDER_INVALID_INPUT_ERROR_CODES = ['INVALID_VERTEX', 'UNKNOWN_WORD'] as const
+export const WORD_LADDER_INVALID_INPUT_ERROR_CODES = [
+  'INVALID_DICTIONARY',
+  'INVALID_VERTEX',
+  'VERTEX_COUNT_MISMATCH',
+  'UNKNOWN_WORD',
+] as const
 
 /** A machine-readable parse code emitted by `@knotkit/problem-word-ladder`. */
 export type WordLadderParseErrorCode = (typeof WORD_LADDER_PARSE_ERROR_CODES)[number]
@@ -35,7 +42,7 @@ export class WordLadderParseError extends ParseError<WordLadderParseErrorCode> {
   readonly packageName = '@knotkit/problem-word-ladder' as const
 }
 
-/** Thrown when a workload or a representation is handed a word or vertex outside the dictionary. */
+/** Thrown when a workload or a representation is handed a word, vertex, dictionary, or graph outside its contract. */
 export class WordLadderInvalidInputError extends InvalidInputError<WordLadderInvalidInputErrorCode> {
   readonly packageName = '@knotkit/problem-word-ladder' as const
 }
