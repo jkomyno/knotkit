@@ -309,12 +309,13 @@ because a ring buffer that grows or rotates under a walk would otherwise skip or
   count outside `0 … GRAPH_MAX_VERTEX_COUNT`; `INVALID_VERTEX` is an endpoint or vertex argument outside the graph
   (never from `hasEdge`, which is total); `INVALID_EDGE` is an edge tuple of the wrong length or edge columns of unequal
   length; `INVALID_WEIGHT` is a weight or cost that is not a finite number; `MISSING_WEIGHT` and `UNEXPECTED_WEIGHT` are
-  an edge that disagrees with the graph's `weighted` flag; `SELF_LOOP` and `PARALLEL_EDGE` are an edge a simple graph
-  cannot hold, and `PARALLEL_EDGES_UNSUPPORTED` is a layout that cannot hold parallel edges at all; `NEGATIVE_WEIGHT` is
-  a negative cost handed to `dijkstra`; `DIRECTED_GRAPH_REQUIRED` and `UNDIRECTED_GRAPH_REQUIRED` are an algorithm
-  handed the other direction; `INVALID_GRID` is a grid with bad dimensions or connectivity; `FOREIGN_GRAPH` follows
-  `FOREIGN_BITSET`. `INVALID_EDGE_SEQUENCE` and `INVALID_GRAPH_FLAGS` are decoded edges out of order, or contradicting
-  the flags the artifact declares.
+  an edge that disagrees with the graph's `weighted` flag; `INVALID_FLAG` is a `directed`, `weighted`, `parallelEdges`,
+  or `selfLoops` option that is not a boolean, so a missing required flag never reads as `false`; `SELF_LOOP` and
+  `PARALLEL_EDGE` are an edge a simple graph cannot hold, and `PARALLEL_EDGES_UNSUPPORTED` is a layout that cannot hold
+  parallel edges at all; `NEGATIVE_WEIGHT` is a negative cost handed to `dijkstra`; `DIRECTED_GRAPH_REQUIRED` and
+  `UNDIRECTED_GRAPH_REQUIRED` are an algorithm handed the other direction; `INVALID_GRID` is a grid with bad dimensions
+  or connectivity; `FOREIGN_GRAPH` follows `FOREIGN_BITSET`. `INVALID_EDGE_SEQUENCE` and `INVALID_GRAPH_FLAGS` are
+  decoded edges out of order, or contradicting the flags the artifact declares.
 - A caller-supplied callback that breaks its contract is still caller input, so it raises `InvalidInputError`. Cache
   settles two such codes: `INVALID_VICTIM` for an eviction answer the cache cannot carry out, and `REENTRANT_POLICY` for
   a callback calling back into the structure that invoked it. A later package with callbacks reuses the `REENTRANT_`
