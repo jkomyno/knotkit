@@ -52,7 +52,21 @@ function observe(value: number): number {
 
 `pushFront` on a full deque evicts from the back instead. A deque without a `capacity` grows without bound and every
 push returns `undefined`. `undefined` is never a storable value, so a push returning `undefined` always means nothing
-was evicted.
+was evicted. The type parameter excludes it too: `arrayDeque<number | undefined>()` does not compile. For a stream where
+a value can be missing, store `null` and map it back on the way out:
+
+```ts
+const readings = arrayDeque<number | null>({ capacity: 5 })
+for (const reading of stream) readings.pushBack(reading ?? null) // reading: number | undefined
+const last = [...readings].map((value) => value ?? undefined)
+```
+
+`popBack`, `popFront`, `peekBack`, and `peekFront` throw `EMPTY` on an empty deque, and `at` throws `INVALID_INDEX` for
+a position that does not exist, where an `Array` would return `undefined`. Check `size` first:
+
+```ts
+const second = recent.size >= 2 ? recent.at(-2) : undefined
+```
 
 Read by position with `at`, from the front with `0..size-1` and from the back with `-size..-1`, and walk front to back
 with `for…of`:
@@ -79,8 +93,7 @@ runtime never boxes a value. It stores `NaN` and `-0` as given and rejects anyth
 
 A forward-only queue whose largest size you know before you start, such as a breadth-first walk over a fixed set of
 vertices, needs no deque: a pre-sized typed array with a head and a tail cursor never wraps or grows, and the benchmark
-below shows it is about four times faster than `float64ArrayDeque`. `problems/mst/src/internal/root-parents.ts` is an
-example.
+below shows it is about four times faster than `float64ArrayDeque`.
 
 `DEQUE_KINDS` lists every `kind`, and `DEQUE_LAYOUTS` maps each kind to its factory, so a sweep covers a layout added
 later without an edit. The table's factories share the signature both layouts fit, which takes and returns numbers; call
@@ -102,24 +115,24 @@ options record:
 
 | Option     | Description                                                                                                                                                     |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`    | Elements pushed at the back in iteration order as the deque is built. With `capacity`, only the last `capacity` of them remain                                  |
+| `items`    | Elements pushed at the back in iteration order as the deque is built. With `capacity`, only the last `capacity` of them remain; the rest are evicted silently   |
 | `capacity` | The most elements the deque holds; a push onto a full deque evicts the opposite end. `Infinity`, or a positive safe integer no larger than `DEQUE_MAX_CAPACITY` |
 
-| Member              | Description                                                                                  | Complexity                |
-| ------------------- | -------------------------------------------------------------------------------------------- | ------------------------- |
-| `kind`              | `'array'` or `'float64-array'`                                                               | O(1)                      |
-| `size`              | Elements held. The deque is empty when this is `0`                                           | O(1)                      |
-| `capacity`          | The bound, or `Infinity` for a deque that grows without bound                                | O(1)                      |
-| `pushBack(value)`   | Add at the back. Returns the element evicted from the front when full, otherwise `undefined` | O(1) amortized            |
-| `pushFront(value)`  | Add at the front. Returns the element evicted from the back when full, otherwise `undefined` | O(1) amortized            |
-| `popBack()`         | Remove and return the back element                                                           | O(1)                      |
-| `popFront()`        | Remove and return the front element                                                          | O(1)                      |
-| `peekBack()`        | Return the back element without removing it                                                  | O(1)                      |
-| `peekFront()`       | Return the front element without removing it                                                 | O(1)                      |
-| `at(index)`         | Return the element at `index` from the front, or from the back when negative                 | O(1)                      |
-| `clear()`           | Remove every element and release the storage that held them; keeps `capacity`                | O(1)                      |
-| `values()`          | Iterate front to back, lazily                                                                | O(1) per step, O(n) total |
-| `[Symbol.iterator]` | The same function as `values`, so `for (const value of deque)` works                         | O(1) per step, O(n) total |
+| Member              | Description                                                                                                           | Complexity                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `kind`              | `'array'` or `'float64-array'`                                                                                        | O(1)                      |
+| `size`              | Elements held. The deque is empty when this is `0`                                                                    | O(1)                      |
+| `capacity`          | The bound, or `Infinity` for a deque that grows without bound                                                         | O(1)                      |
+| `pushBack(value)`   | Add at the back. Returns the element evicted from the front when full, otherwise `undefined`                          | O(1) amortized            |
+| `pushFront(value)`  | Add at the front. Returns the element evicted from the back when full, otherwise `undefined`                          | O(1) amortized            |
+| `popBack()`         | Remove and return the back element (`A`); `EMPTY` when empty                                                          | O(1)                      |
+| `popFront()`        | Remove and return the front element (`A`); `EMPTY` when empty                                                         | O(1)                      |
+| `peekBack()`        | Return the back element without removing it (`A`); `EMPTY` when empty                                                 | O(1)                      |
+| `peekFront()`       | Return the front element without removing it (`A`); `EMPTY` when empty                                                | O(1)                      |
+| `at(index)`         | Return the element (`A`) at `index` from the front, or from the back when negative; `INVALID_INDEX` when out of range | O(1)                      |
+| `clear()`           | Remove every element and release the storage that held them; keeps `capacity`                                         | O(1)                      |
+| `values()`          | Iterate front to back, lazily                                                                                         | O(1) per step, O(n) total |
+| `[Symbol.iterator]` | The same function as `values`, so `for (const value of deque)` works                                                  | O(1) per step, O(n) total |
 
 An iterator throws `MODIFIED_DURING_ITERATION` from the next step taken after any push, pop, eviction, or `clear` since
 it was created, instead of skipping or repeating elements. Reads (`at`, `peek*`, `size`) never invalidate it, and an
@@ -133,20 +146,20 @@ filling it cannot be caught, so the layout refuses before it tries. Use `float64
 
 ## Errors
 
-`DequeInvalidInputError` from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carries
-`packageName: '@knotkit/deque'`, the `_tag` `'InvalidInputError'`, and a `code` from `DEQUE_INVALID_INPUT_ERROR_CODES`.
-`DEQUE_ERROR_CODES` and `DequeErrorCode` are derived from that list. A rejected call leaves the deque unchanged.
+`DequeInvalidInputError` is exported from `@knotkit/deque` and extends `InvalidInputError` from
+[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors). It carries `packageName: '@knotkit/deque'`, the
+`_tag` `'InvalidInputError'`, and a `code` from `DEQUE_INVALID_INPUT_ERROR_CODES`. `DEQUE_ERROR_CODES` and
+`DequeErrorCode` are derived from that list. A rejected call leaves the deque unchanged.
 
 ```ts
-import { arrayDeque } from '@knotkit/deque'
-import { isInvalidInputError } from '@knotkit/errors'
+import { arrayDeque, DequeInvalidInputError } from '@knotkit/deque'
 
 const jobs = arrayDeque<string>()
 
 try {
   jobs.popFront()
 } catch (error) {
-  if (isInvalidInputError(error)) {
+  if (error instanceof DequeInvalidInputError) {
     // error.code === 'EMPTY'
   }
 }

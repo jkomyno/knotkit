@@ -29,7 +29,7 @@
     },
     {
       "need": "a bounded forward-only scan whose maximum size is known, such as a breadth-first walk over n vertices",
-      "use": "a pre-sized Int32Array or Float64Array with head and tail cursors, as problems/mst/src/internal/root-parents.ts does; it never wraps or grows, so a deque only adds cost"
+      "use": "a pre-sized Int32Array or Float64Array with head and tail cursors, indexed by two integers that only move forward; it never wraps or grows, so a deque only adds cost"
     }
   ],
   "factories": [
