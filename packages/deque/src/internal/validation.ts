@@ -37,7 +37,12 @@ export function assertNumber(value: unknown): void {
 /** Resolve `index` to an offset from the front, or throw when it does not name an element. */
 export function resolveIndex(index: number, size: number): number {
   if (!Number.isInteger(index) || index < -size || index >= size) {
-    throw new DequeInvalidInputError('INVALID_INDEX', `index ${index} is not an integer in [${-size}, ${size})`)
+    throw new DequeInvalidInputError(
+      'INVALID_INDEX',
+      size === 0
+        ? `index ${index} names no element: the deque is empty`
+        : `index ${index} must be an integer from ${-size} to ${size - 1}; a negative index counts from the back`,
+    )
   }
 
   return index < 0 ? size + index : index

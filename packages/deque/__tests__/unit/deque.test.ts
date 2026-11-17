@@ -110,6 +110,13 @@ describe.each(factories)('%s', (kind, create) => {
     },
   )
 
+  it('names the valid range, and that negative indexes count from the back, when at is out of range', () => {
+    expect(() => create({ items: [10, 20, 30] }).at(3)).toThrowError(
+      /from -3 to 2; a negative index counts from the back/,
+    )
+    expect(() => create().at(-1)).toThrowError(/the deque is empty/)
+  })
+
   it('keeps order when it grows while the ring is wrapped', () => {
     const deque = create()
     for (let value = 1; value <= 6; value += 1) deque.pushBack(value)

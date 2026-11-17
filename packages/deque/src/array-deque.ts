@@ -33,7 +33,9 @@ export function arrayLayout<A>(): DequeLayout<A, (A | undefined)[]> {
 
 /**
  * Create a {@link Deque} over a plain array ring buffer, for elements of any
- * type except `undefined`.
+ * type except `undefined`. The type parameter excludes `undefined`, so
+ * `arrayDeque<number | undefined>()` fails to compile; store `null`, or a
+ * sentinel of your own, for a missing value.
  *
  * @throws {DequeInvalidInputError} With code `INVALID_CAPACITY` when
  * `options.capacity` is not `Infinity` or a positive safe integer no larger than
@@ -41,6 +43,6 @@ export function arrayLayout<A>(): DequeLayout<A, (A | undefined)[]> {
  * `options.items` holds `undefined`, or `MAX_CAPACITY_EXCEEDED` when
  * `options.items` holds more elements than the layout can store.
  */
-export function arrayDeque<A>(options: DequeOptions<A> = {}): Deque<A> {
+export function arrayDeque<A extends {} | null>(options: DequeOptions<A> = {}): Deque<A> {
   return createDeque(arrayLayout<A>(), options)
 }
