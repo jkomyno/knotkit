@@ -48,7 +48,7 @@ export function resolveIndex(index: number, size: number): number {
 }
 
 /** Throw for a read or removal at an end of an empty deque. */
-export function failEmpty(member: string): never {
+export function failEmpty(member: 'popBack' | 'popFront' | 'peekBack' | 'peekFront'): never {
   throw new DequeInvalidInputError('EMPTY', `Cannot ${member} on an empty deque`)
 }
 
