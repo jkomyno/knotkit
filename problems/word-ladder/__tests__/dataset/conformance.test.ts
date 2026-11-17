@@ -1,5 +1,6 @@
 import { connectedComponents } from '@knotkit/graph'
 import { splitmix32, uniformInt } from '@knotkit/prng'
+import { layoutRows } from '@knotkit/testing'
 import {
   type LadderDistribution,
   type WordDictionary,
@@ -14,7 +15,7 @@ import {
 } from 'src'
 import { oneLetterApart } from '../support/dictionaries'
 import { loadFixtures } from '../support/fixtures'
-import { oracleDistance, oracleFacts } from '../support/oracle'
+import { oracleDistance, oracleDistribution, oracleFacts, oracleLadder } from '../support/oracle'
 
 /** The figures the words graph is documented to have. Edge and component counts cited in the README. */
 const WORD_COUNT = 5_757
@@ -28,14 +29,14 @@ const SEED = 20_261_117
 const SAMPLE_SIZE = 24
 
 const dictionary: WordDictionary = loadFixtures()[0].load()
-const REPRESENTATIONS: ReadonlyArray<readonly [WordGraphKind, WordGraph]> = WORD_GRAPH_KINDS.map(
-  (kind) => [kind, WORD_GRAPH_LAYOUTS[kind](dictionary)] as const,
-)
+const REPRESENTATIONS: ReadonlyArray<readonly [WordGraphKind, WordGraph]> = layoutRows(
+  WORD_GRAPH_KINDS,
+  WORD_GRAPH_LAYOUTS,
+).map(([kind, factory]) => [kind, factory(dictionary)] as const)
 
 /** The words of the component holding `chaos`, which is the largest one. Analysis, not a timed query. */
 const giantComponent: readonly string[] = (() => {
-  const [, graph] = REPRESENTATIONS[0]
-  const { component } = connectedComponents(graph)
+  const { component } = connectedComponents(REPRESENTATIONS[0][1])
   const label = component[dictionary.indexOf('chaos')]
 
   return dictionary.words.filter((_word, vertex) => component[vertex] === label)
@@ -90,17 +91,25 @@ describe('the SGB words graph', () => {
   it.each([
     { from: 'chaos', to: 'order', distance: 12 },
     { from: 'nodes', to: 'graph', distance: 9 },
-  ])('answers the documented ladder from $from to $to in $distance hops', ({ from, to, distance }) => {
-    for (const ladder of everyRepresentation((graph) => shortestLadder(dictionary, graph, { from, to }))) {
-      expect(ladder?.length).toBe(distance + 1)
-      expect(ladder?.[0]).toBe(from)
-      expect(ladder?.at(-1)).toBe(to)
+  ])(
+    'returns the ladder the pairwise scan returns for $from to $to, on every representation',
+    ({ from, to, distance }) => {
+      const expected = oracleLadder(dictionary, from, to)
 
-      for (let index = 1; index < (ladder?.length ?? 0); index += 1) {
-        expect(oneLetterApart(ladder?.[index - 1] ?? '', ladder?.[index] ?? '')).toBe(true)
+      expect(expected?.length).toBe(distance + 1)
+
+      for (const ladder of everyRepresentation((graph) => shortestLadder(dictionary, graph, { from, to }))) {
+        expect(ladder).toEqual(expected)
+        expect(ladder?.length).toBe(distance + 1)
+        expect(ladder?.[0]).toBe(from)
+        expect(ladder?.at(-1)).toBe(to)
+
+        for (let index = 1; index < (ladder?.length ?? 0); index += 1) {
+          expect(oneLetterApart(ladder?.[index - 1] ?? '', ladder?.[index] ?? '')).toBe(true)
+        }
       }
-    }
-  })
+    },
+  )
 
   it('reports no ladder between two words the graph keeps apart', () => {
     for (const ladder of everyRepresentation((graph) =>
@@ -110,19 +119,22 @@ describe('the SGB words graph', () => {
     }
   })
 
-  it('agrees with the brute-force pairwise scan on the ladder from chaos to order', () => {
-    expect(oracleDistance(dictionary, 'chaos', 'order')).toBe(12)
-    expect(oracleDistance(dictionary, 'nodes', 'graph')).toBe(9)
+  it('agrees with the brute-force pairwise scan on where no ladder reaches', () => {
     expect(oracleDistance(dictionary, 'pound', 'marks')).toBe(-1)
+    expect(oracleDistance(dictionary, 'chaos', 'order')).toBe(12)
   })
 
-  it('reaches every word of the largest component from chaos and nothing outside it', () => {
-    const oracleDistanceProfile: LadderDistribution[] = everyRepresentation((graph) =>
+  it('counts the distance profile the pairwise scan counts from chaos, on every representation', () => {
+    const oracle = oracleDistribution(dictionary, 'chaos')
+    const profiles: LadderDistribution[] = everyRepresentation((graph) =>
       ladderDistribution(dictionary, graph, 'chaos'),
     )
-    const [profile] = oracleDistanceProfile
+    const [profile] = profiles
 
-    for (const answer of oracleDistanceProfile) expect(answer).toEqual(profile)
+    for (const answer of profiles) expect(answer).toEqual(profile)
+    expect([...profile.counts]).toEqual([...oracle.counts])
+    expect(profile.maxDistance).toBe(oracle.maxDistance)
+    expect(profile.unreachable).toBe(oracle.unreachable)
     expect([...profile.counts].reduce((total, count) => total + count, 0)).toBe(LARGEST_COMPONENT)
     expect(profile.unreachable).toBe(WORD_COUNT - LARGEST_COMPONENT)
     expect(profile.maxDistance).toBe(18)
