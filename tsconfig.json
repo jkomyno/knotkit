@@ -9,6 +9,9 @@
       "path": "packages/cas"
     },
     {
+      "path": "packages/deque"
+    },
+    {
       "path": "packages/disjoint-set"
     },
     {

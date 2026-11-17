@@ -59,7 +59,7 @@ the search space for every future agent.
 | -------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
 | `add` / `delete` / `has`                           | set membership                             | `insert`, `remove`, `contains`                          |
 | `set` / `get`                                      | keyed store write, keyed read              | `put`, `getValue`, `lookup`, `fetch`                    |
-| `push` / `pop` / `peek`                            | heap, queue, and cache                     | `enqueue`, `dequeue`, `top`                             |
+| `push` / `pop` / `peek`                            | heap, queue, cache, deque (end-qualified)  | `enqueue`, `dequeue`, `top`, `shift`, `unshift`         |
 | `clear`                                            | remove every entry at once                 | `reset`, `empty`, `flush`, `purge`                      |
 | `deleteExpired`                                    | remove every expired entry now             | `prune`, `purgeExpired`, `evictExpired`, `cleanup`      |
 | `update`                                           | fold a value into a sketch                 | `observe`, `record`, `offer`                            |
@@ -153,6 +153,35 @@ takes an option the built-in ones do not.
 Eviction and expiry are different events and the names keep them apart. `set` reports what it evicted; an expired entry
 is not reported as evicted, because the caller could not have read it anyway.
 
+## Deque vocabulary
+
+A deque has two ends, so each of the queue verbs takes the end it acts on as a suffix. There is no unqualified `push` or
+`pop` on a deque: an agent that guesses either one would have to guess the end as well, and would guess differently for
+a stack and a queue.
+
+| Name                     | Means                                                                               | Never spelled                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `pushBack` / `pushFront` | add one element at that end                                                         | `push`, `append`, `prepend`, `unshift`, `appendLeft`, `addLast` |
+| `popBack` / `popFront`   | remove and return the element at that end                                           | `pop`, `shift`, `popLeft`, `pollFirst`, `removeFirst`           |
+| `peekBack` / `peekFront` | return the element at that end without removing it                                  | `front`, `back`, `first`, `last`, `peekFirst`, `peekLast`       |
+| `Front` / `Back`         | the two ends; the front is where iteration starts                                   | `head` / `tail`, `first` / `last`, `left` / `right`             |
+| `at`                     | read by position, from the front for `0..size-1`, from the back for `-size..-1`     | `get`, `nth`, `elementAt`, `item`                               |
+| `capacity`               | the fixed bound a deque keeps itself within, as in cache; `Infinity` when unbounded | `maxLength`, `maxlen`, `limit`, `size`                          |
+
+A deque built with a `capacity` evicts, in the sense the cache vocabulary settles: a push onto a full deque removes the
+element at the opposite end and returns it as its victim. A deque without a capacity never evicts.
+
+## Iteration
+
+A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
+iterator — `values()` for a sequence or a set, `entries()` for a keyed store — so the two never disagree on order or on
+what they yield. It is declared as a `readonly` arrow property like every other member. `@knotkit/deque` is the first
+container to do this; a container that gains an iterator later follows the same rule.
+
+An iterator over a mutable container either defines what it does when the container changes under it, as cache's
+iterators do, or refuses: a deque's iterator throws `MODIFIED_DURING_ITERATION` from its next step after any mutation,
+because a ring buffer that grows or rotates under a walk would otherwise skip or repeat elements without a sign.
+
 ## Error vocabulary
 
 - Constants and classes are prefixed with the **package** name, never with the structure the package ships:
@@ -163,6 +192,10 @@ is not reported as evicted, because the caller could not have read it anyway.
   `*_ERROR_CODES` from it, in that direction, even with one category.
 - Codes are `SCREAMING_SNAKE_CASE` and name the violated rule, not the symptom: `INVALID_ARITY`, `UNKNOWN_KIND`,
   `TRUNCATED_PAYLOAD`. A code an agent cannot map to a fix is a bad code.
+- Deque settles three codes. `INVALID_INDEX` is a position `at` cannot read: not an integer, or outside `-size..size-1`.
+  `MAX_CAPACITY_EXCEEDED` is a push that would grow storage past the package's stated maximum, or that the runtime
+  refuses to allocate. `MODIFIED_DURING_ITERATION` is a step of an iterator after its container changed. Reading an
+  empty container's end reuses heap's `EMPTY`.
 - A caller-supplied callback that breaks its contract is still caller input, so it raises `InvalidInputError`. Cache
   settles two such codes: `INVALID_VICTIM` for an eviction answer the cache cannot carry out, and `REENTRANT_POLICY` for
   a callback calling back into the structure that invoked it. A later package with callbacks reuses the `REENTRANT_`

@@ -30,6 +30,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | encode a bounded binary envelope inside a structure package                                | [`@knotkit/wire`](../packages/wire)                   | `serializeEnvelope`                                   |
 | store serialized artifacts once and prove what a key returns                               | [`@knotkit/cas`](../packages/cas)                     | `contentAddressedStore`                               |
 | bound an in-memory store by entry count or total weight, evicting what traffic stops using | [`@knotkit/cache`](../packages/cache)                 | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache` |
+| keep a queue you add to and take from at both ends, or a sliding window over a stream      | [`@knotkit/deque`](../packages/deque)                 | `arrayDeque`, `float64ArrayDeque`                     |
 
 ### Not here
 
@@ -40,6 +41,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | exact counts you can afford to store             | `Map<K, number>` — reach for a sketch at memory limits |
 | cryptographic hashing, signing, or password work | `crypto.subtle` — `@knotkit/hash` is non-cryptographic |
 | a general graph library                          | nothing here; `problems/*` shows how to build one      |
+| a forward-only queue whose maximum size you know | a pre-sized typed array with head and tail cursors     |
 
 ## Discriminating within a package
 
@@ -137,6 +139,17 @@ Every policy takes the same options: `capacity`, an optional `weigh` that makes 
 `timeToLive` with an injected `clock`. Switching policy changes the factory name and nothing else. When no built-in
 policy provides the order you need, `customCache` takes the same options plus a `policy` you write; it runs slower than
 the built-ins.
+
+### Queues and windows — `@knotkit/deque`
+
+| Situation                                                       | Choose                                |
+| --------------------------------------------------------------- | ------------------------------------- |
+| every element is a number                                       | `float64ArrayDeque`                   |
+| any element is an object, a string, or null                     | `arrayDeque`                          |
+| only the last N elements matter, and you need the one that left | either factory with `{ capacity: N }` |
+
+Both ends use the queue verbs with the end named: `pushBack`/`popFront` for a first-in first-out queue,
+`pushBack`/`popBack` for a stack. A push onto a full bounded deque returns the element it evicted.
 
 ## Choosing a persistence format
 

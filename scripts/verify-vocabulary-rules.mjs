@@ -24,7 +24,7 @@ const EXPECTED = {
   'kind-spelling.ts': { 'kind-spelling': 3 },
   'kind-array.ts': { 'kind-spelling': 1 },
   'indirect-kinds.ts': { 'kind-spelling': 2 },
-  'banned-member.ts': { 'banned-member': 4 },
+  'banned-member.ts': { 'banned-member': 6 },
   'bare-error.ts': { 'no-bare-error': 2 },
   'package-name.ts': { 'package-error-name': 2 },
   'error-code.ts': { 'error-code-spelling': 1 },

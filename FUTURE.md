@@ -22,13 +22,12 @@ The first is **breadth of the shipped contracts**. The candidates below are orde
 and by how cheaply they fit the existing layers. Each is a column in the L2 structure row of the tower, not a new
 concept.
 
-| Need                                                   | Shape it would take                                                                                       | Trigger                                                                                            |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| traverse and query a weighted graph, not just its MST  | `@knotkit/graph` — adjacency layouts behind `kind`, with `problems/mst` and `problems/min-cut` as callers | one external caller needs shortest paths, or a second problem re-implements adjacency              |
-| double-ended queue, ring buffer, fixed-capacity window | `@knotkit/deque` — array and typed-array layouts                                                          | two packages hand-roll index arithmetic over one array                                             |
-| ordered map, ordered set, order statistics             | `@knotkit/ordered-map` — skip list and B-tree layouts behind `kind`                                       | a caller needs "k-th smallest" or a range scan; neither exists in the platform `Map`               |
-| range aggregates over a mutable array                  | `@knotkit/fenwick` and `@knotkit/segment-tree` — one contract, two prefix layouts                         | a benchmarked problem arrives whose naive scan dominates its profile                               |
-| dense bit manipulation, set algebra over ids           | `@knotkit/bitset` — `Uint32Array` and roaring-style layouts                                               | a caller filters membership over more than 10^6 ids, where `Set<number>` exceeds its memory budget |
+| Need                                                  | Shape it would take                                                                                       | Trigger                                                                                            |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| traverse and query a weighted graph, not just its MST | `@knotkit/graph` — adjacency layouts behind `kind`, with `problems/mst` and `problems/min-cut` as callers | one external caller needs shortest paths, or a second problem re-implements adjacency              |
+| ordered map, ordered set, order statistics            | `@knotkit/ordered-map` — skip list and B-tree layouts behind `kind`                                       | a caller needs "k-th smallest" or a range scan; neither exists in the platform `Map`               |
+| range aggregates over a mutable array                 | `@knotkit/fenwick` and `@knotkit/segment-tree` — one contract, two prefix layouts                         | a benchmarked problem arrives whose naive scan dominates its profile                               |
+| dense bit manipulation, set algebra over ids          | `@knotkit/bitset` — `Uint32Array` and roaring-style layouts                                               | a caller filters membership over more than 10^6 ids, where `Set<number>` exceeds its memory budget |
 
 The second is **density inside the packages that do ship**. `@knotkit/heap` has no `delete`, so a scheduler can lower a
 key but cannot cancel an entry, and it exposes no iterator, so the first line a caller writes —
