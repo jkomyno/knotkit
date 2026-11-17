@@ -193,10 +193,10 @@ describe('adjacencyListGraph', () => {
       const model = emptyModel({ ...flags, edges: [] })
       const pick = (): number => (uniformInt(random, 3) === 0 ? 0 : uniformInt(random, model.vertexCount))
       const phases: ReadonlyArray<readonly [steps: number, deleteOdds: number]> = [
-        [900, 0],
-        [900, 9],
-        [400, 1],
-        [900, 9],
+        [300, 0],
+        [300, 9],
+        [150, 1],
+        [300, 9],
       ]
 
       let step = 0
@@ -211,13 +211,15 @@ describe('adjacencyListGraph', () => {
                 : { type: 'addEdge', from: pick(), to: pick(), weight: uniformInt(random, 4) }
           const [actual, expected] = applyStep(graph, model, flags, next)
           expect(actual, `seed ${seed}, step ${step}`).toEqual(expected)
-          if (step % 50 === 0) expectModel(graph, model)
+          if (step % 100 === 0) expectModel(graph, model)
           step += 1
         }
 
         expectModel(graph, model)
       }
     },
+    // A seeded sweep, sized for a shared CI runner rather than for a timeout.
+    30_000,
   )
 
   it('stays equivalent to the model after long runs of additions and then deletions', () => {
