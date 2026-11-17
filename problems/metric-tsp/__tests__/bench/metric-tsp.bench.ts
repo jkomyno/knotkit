@@ -21,6 +21,7 @@ const walkTree = mstWalk
 const exactTour = heldKarp
 const insertClosest = closestInsertion
 const insertFarthest = farthestInsertion
+const seededSource = splitmix32
 
 /** Time-bounded sampling: a fixed iteration count is too few at `n = 100`, where one walk is microseconds. */
 const LAYOUT_OPTIONS = {
@@ -81,10 +82,10 @@ describe('mstWalk, closestInsertion, farthestInsertion (n = 100, instance = kroA
         sink[0] = walkTree(kroA100).length
       }),
       bench('closest insertion', () => {
-        sink[0] = insertClosest(kroA100, { random: splitmix32(SEED) }).length
+        sink[0] = insertClosest(kroA100, { random: seededSource(SEED) }).length
       }),
       bench('farthest insertion', () => {
-        sink[0] = insertFarthest(kroA100, { random: splitmix32(SEED) }).length
+        sink[0] = insertFarthest(kroA100, { random: seededSource(SEED) }).length
       }),
       ALGORITHM_OPTIONS,
     )
