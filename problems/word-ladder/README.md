@@ -131,23 +131,23 @@ idle machine.
 These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-word-ladder bench` on the target hardware
 before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better.
 
-A second run of the same suite on the same machine kept every row within a factor of 1.9 and kept the query ordering
-exactly. The build rows are the exception: the three non-matrix rows came within 0.2 ms of each other in this run and
-2.4 ms apart in the other, so treat their order as noise.
+A second run of the same suite on the same machine reproduced every row within a factor of 1.3, with
+`compressed-sparse-row` fastest on all three workloads in both runs.
 
 ### Build cost
 
 | Representation          | Mean (ms) |
 | ----------------------- | --------: |
-| `compressed-sparse-row` |  **5.36** |
-| `implicit`              |      5.48 |
-| `adjacency-list`        |      5.52 |
-| `adjacency-matrix`      |      7.13 |
+| `implicit`              |  **5.80** |
+| `adjacency-list`        |      6.70 |
+| `compressed-sparse-row` |      6.84 |
+| `adjacency-matrix`      |      6.89 |
 
 Every representation pays the same wildcard index, because that index is how the edges are found. The implicit row is
 the index alone. The three stored rows are the index plus the materialised edges plus the layout's own construction, and
-they land within 0.2 ms of the implicit one, so on this dictionary materialising 14,135 edges is not what the build pays
-for. The matrix is the one build that separates, at 1.6 ms more, because it allocates and fills its 4.1 MB buffer.
+all four land within 1.1 ms of each other, so on this dictionary materialising 14,135 edges does not separate the build
+from run-to-run noise. The matrix is the only build that allocates and fills a 4.1 MB buffer; it sat 0.05 ms above the
+compressed sparse row here and 1.6 ms above it in a later run, which is how much the row order is worth.
 
 ### Query cost
 
@@ -155,39 +155,40 @@ for. The matrix is the one build that separates, at 1.6 ms more, because it allo
 
 | Representation          | Mean (ms) |
 | ----------------------- | --------: |
-| `compressed-sparse-row` |  **0.87** |
-| `adjacency-list`        |      1.25 |
-| `adjacency-matrix`      |      6.53 |
-| `implicit`              |     11.09 |
+| `compressed-sparse-row` |  **1.07** |
+| `adjacency-list`        |      1.62 |
+| `adjacency-matrix`      |      8.04 |
+| `implicit`              |     13.38 |
 
 `ladderDistribution` from `chaos`, one traversal of the whole component:
 
 | Representation          | Mean (ms) |
 | ----------------------- | --------: |
-| `compressed-sparse-row` |  **0.17** |
-| `adjacency-list`        |      0.24 |
-| `adjacency-matrix`      |      1.10 |
-| `implicit`              |      1.87 |
+| `compressed-sparse-row` |  **0.16** |
+| `adjacency-list`        |      0.27 |
+| `adjacency-matrix`      |      1.35 |
+| `implicit`              |      2.09 |
 
 `componentSizes`, one traversal of the whole graph:
 
 | Representation          | Mean (ms) |
 | ----------------------- | --------: |
-| `compressed-sparse-row` |  **0.20** |
-| `adjacency-list`        |      0.25 |
-| `adjacency-matrix`      |      1.62 |
-| `implicit`              |      2.01 |
+| `compressed-sparse-row` |  **0.24** |
+| `adjacency-list`        |      0.28 |
+| `adjacency-matrix`      |      1.82 |
+| `implicit`              |      2.17 |
 
 ### When storing the graph pays for itself
 
-The build rows came within 2.2 ms of each other, and in the other run the implicit row was not even the cheapest. Call
-the storage premium "at most 2 ms". The queries are where the difference shows: one 16-pair ladder sample saves 10.2 ms
-against the implicit row, one full distance profile 1.7 ms, and one component sweep 1.8 ms.
+Materialising the edges costs at most about 2.5 ms, which is the widest the four build rows came apart across the runs
+measured. The queries are where the difference shows: one 16-pair ladder sample saves 12.3 ms against the implicit row,
+one full distance profile 1.9 ms, and one component sweep 1.9 ms.
 
-So storing pays for itself inside the first query of every workload measured here. Once the graph is built, the implicit
-row is 12.7 times slower on the ladder sample, 11.3 times on the distance profile, and 10.0 times on the component
-sweep. The compressed sparse row is the layout to pick for a workload like this one; the matrix is worth its build only
-when the graph is dense enough that a row scan beats a row walk, which 4.91 neighbors per word does not reach.
+So storing pays for itself inside the first ladder sample, and within two traversals on the two workloads that read
+every vertex. Once the graph is built, the implicit row is 12.5 times slower on the ladder sample and 12.7 times on the
+distance profile, and 8.9 times on the component sweep. For a workload shaped like this one the compressed sparse row is
+the layout to pick. The matrix is worth its build only when a row scan beats a row walk, which 4.91 neighbors per word
+does not reach.
 
 The implicit representation is not a memory win either: its index costs 57,570 ids and the edge list it replaces costs
 28,270. It would only win above an average degree of ten. What it does buy is a graph a caller never has to build, which
