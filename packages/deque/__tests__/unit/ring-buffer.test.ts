@@ -4,12 +4,16 @@ import { captureError, invalidInput } from './helpers/harness'
 
 describe('createDeque', () => {
   it('throws MAX_CAPACITY_EXCEEDED when growth would pass the maximum, leaving the deque unchanged', () => {
-    const deque = createDeque(arrayLayout<number>(), {}, 8)
+    const deque = createDeque({ ...arrayLayout<number>(), maxSlots: 8 }, {})
     for (let value = 0; value < 8; value += 1) deque.pushBack(value)
 
     expect(captureError(() => deque.pushBack(8))).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
     expect(captureError(() => deque.pushFront(8))).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
     expect([...deque]).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('caps an array layout at a power of two that V8 still backs with a flat buffer', () => {
+    expect(arrayLayout<number>().maxSlots).toBe(2 ** 25)
   })
 
   it('maps a refused storage allocation to MAX_CAPACITY_EXCEEDED, not RangeError', () => {

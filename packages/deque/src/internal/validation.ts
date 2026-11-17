@@ -1,16 +1,16 @@
 import { DEQUE_MAX_CAPACITY } from '../deque'
 import { DequeInvalidInputError } from '../errors'
 
-/** Validate a capacity option, resolving an omitted one to `Infinity`. */
+/** Validate a capacity option, resolving an omitted one to `Infinity`, which a deque also reports when unbounded. */
 export function resolveCapacity(capacity: number | undefined): number {
-  if (capacity === undefined) {
+  if (capacity === undefined || capacity === Number.POSITIVE_INFINITY) {
     return Number.POSITIVE_INFINITY
   }
 
   if (!Number.isSafeInteger(capacity) || capacity <= 0 || capacity > DEQUE_MAX_CAPACITY) {
     throw new DequeInvalidInputError(
       'INVALID_CAPACITY',
-      `capacity must be a positive safe integer no larger than ${DEQUE_MAX_CAPACITY}`,
+      `capacity must be Infinity or a positive safe integer no larger than ${DEQUE_MAX_CAPACITY}`,
     )
   }
 
@@ -18,24 +18,20 @@ export function resolveCapacity(capacity: number | undefined): number {
 }
 
 /** Reject `undefined`, so a push returning `undefined` always means nothing was evicted. */
-export function assertDefined<A>(value: A): A {
+export function assertDefined(value: unknown): void {
   if (value === undefined) {
     throw new DequeInvalidInputError(
       'INVALID_VALUE',
       'undefined cannot be stored; it is what a push that evicts nothing returns',
     )
   }
-
-  return value
 }
 
 /** Reject anything but a number, which a `Float64Array` would otherwise coerce silently. */
-export function assertNumber(value: number): number {
+export function assertNumber(value: unknown): void {
   if (typeof value !== 'number') {
     throw new DequeInvalidInputError('INVALID_VALUE', `a float64-array deque stores numbers only, not ${typeof value}`)
   }
-
-  return value
 }
 
 /** Resolve `index` to an offset from the front, or throw when it does not name an element. */

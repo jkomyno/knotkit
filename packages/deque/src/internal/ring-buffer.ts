@@ -1,10 +1,11 @@
 /*
  * Ring layout, drawn for a deque holding [a, b, c, d] in storage of length 8
- * after two pops at the front and a wrap at the back:
+ * after pushBack(c), pushBack(d), pushFront(b), pushFront(a). Each pushFront
+ * moves head back one slot, wrapping from index 0 to index 7:
  *
  *   index:  0    1    2    3    4    5    6    7
  *   slot:   c    d    .    .    .    .    a    b
- *                               head ---^
+ *                                        ^ head = 6
  *
  * The element at offset i from the front lives at (head + i) & mask, where
  * mask is storage.length - 1. Storage length is always a power of two, so the
@@ -13,7 +14,6 @@
  */
 
 import type { Deque, DequeKind, DequeOptions } from '../deque'
-import { DEQUE_MAX_CAPACITY } from '../deque'
 import { failEmpty, failMaxCapacity, failModified, resolveCapacity, resolveIndex } from './validation'
 
 /** Indexed storage a ring can wrap over: a plain array or a typed array. */
@@ -23,12 +23,19 @@ export interface RingStorage<A> {
 }
 
 /** What distinguishes one deque layout from another; everything else is shared. */
-export interface DequeLayout<A> {
+export interface DequeLayout<A, S extends RingStorage<A> = RingStorage<A>> {
   readonly kind: DequeKind
+  /** The most slots the layout will allocate, a power of two; growth past it throws `MAX_CAPACITY_EXCEEDED`. */
+  readonly maxSlots: number
   /** Allocate storage of `length` slots, a power of two. */
-  readonly allocate: (length: number) => RingStorage<A>
-  /** Return the value if the layout can store it; throw `INVALID_VALUE` otherwise. */
-  readonly assertValue: (value: A) => A
+  readonly allocate: (length: number) => S
+  /**
+   * Copy the full ring `from` into the start of `to`, front first: the slots
+   * from `head` to the end, then the slots before `head`.
+   */
+  readonly unwrap: (from: S, head: number, to: S) => void
+  /** Throw `INVALID_VALUE` if the layout cannot store the value. */
+  readonly assertValue: (value: A) => void
   /** Whether a vacated slot must be overwritten so the element it held can be collected. */
   readonly releasesSlots: boolean
 }
@@ -43,21 +50,14 @@ function storageLengthFor(n: number): number {
   return length
 }
 
-/**
- * Build a {@link Deque} over `layout`'s storage.
- *
- * `maxCapacity` is the most elements the ring may grow to; it defaults to
- * {@link DEQUE_MAX_CAPACITY} and must be a power of two. Every layout factory
- * passes the default.
- */
-export function createDeque<A>(
-  layout: DequeLayout<A>,
+/** Build a {@link Deque} over `layout`'s storage. */
+export function createDeque<A, S extends RingStorage<A>>(
+  layout: DequeLayout<A, S>,
   options: DequeOptions<A>,
-  maxCapacity: number = DEQUE_MAX_CAPACITY,
 ): Deque<A> {
-  const { kind, allocate, assertValue, releasesSlots } = layout
+  const { kind, maxSlots, allocate, unwrap, assertValue, releasesSlots } = layout
   const capacity = resolveCapacity(options.capacity)
-  const resetLength = Math.min(INITIAL_STORAGE, storageLengthFor(Math.min(capacity, maxCapacity)))
+  const resetLength = Math.min(INITIAL_STORAGE, storageLengthFor(Math.min(capacity, maxSlots)))
 
   let storage = allocate(resetLength)
   let mask = resetLength - 1
@@ -66,21 +66,19 @@ export function createDeque<A>(
   // Bumped by every mutation; an iterator compares it on each step.
   let modifications = 0
 
-  /** Double the storage, unwrapping the ring so the front lands at index 0. */
+  /** Double a full ring's storage, unwrapping it so the front lands at index 0. */
   function grow(): void {
     const length = storage.length * 2
-    if (length > maxCapacity) failMaxCapacity()
+    if (length > maxSlots) failMaxCapacity()
 
-    let next: RingStorage<A>
+    let next: S
     try {
       next = allocate(length)
     } catch {
       return failMaxCapacity()
     }
 
-    for (let offset = 0; offset < size; offset += 1) {
-      next[offset] = storage[(head + offset) & mask]
-    }
+    unwrap(storage, head, next)
 
     storage = next
     mask = length - 1

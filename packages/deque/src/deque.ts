@@ -14,8 +14,9 @@ export interface DequeOptions<A> {
   /**
    * The most elements the deque holds. A push onto a full deque evicts the
    * element at the opposite end and returns it, which makes a bounded deque a
-   * sliding window. Must be a positive safe integer no larger than
-   * {@link DEQUE_MAX_CAPACITY}. Omit it for a deque that grows without bound.
+   * sliding window. Must be `Infinity` or a positive safe integer no larger
+   * than {@link DEQUE_MAX_CAPACITY}. Omit it, or pass `Infinity`, for a deque
+   * that grows without bound; that is the value {@link Deque.capacity} reports.
    */
   readonly capacity?: number
 }
@@ -137,6 +138,7 @@ export interface DequeFactory {
  *
  * It is an upper bound, not a promise: a runtime may refuse to allocate
  * storage this large, as Bun does for a `Float64Array` of `2 ** 30`
- * elements, and a push then throws `MAX_CAPACITY_EXCEEDED`.
+ * elements, and a push then throws `MAX_CAPACITY_EXCEEDED`. `arrayDeque`
+ * stops at `2 ** 25` elements for the same reason.
  */
 export const DEQUE_MAX_CAPACITY: number = 2 ** 30

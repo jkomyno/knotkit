@@ -103,12 +103,35 @@ describe.each(factories)('%s', (kind, create) => {
     expect(captureError(() => deque.at(index))).toEqual(invalidInput('INVALID_INDEX'))
   })
 
-  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, DEQUE_MAX_CAPACITY + 1])(
+  it.each([0, -1, 1.5, Number.NaN, Number.NEGATIVE_INFINITY, DEQUE_MAX_CAPACITY + 1])(
     'throws INVALID_CAPACITY for capacity %s',
     (capacity) => {
       expect(captureError(() => create({ capacity }))).toEqual(invalidInput('INVALID_CAPACITY'))
     },
   )
+
+  it('keeps order when it grows while the ring is wrapped', () => {
+    const deque = create()
+    for (let value = 1; value <= 6; value += 1) deque.pushBack(value)
+    deque.popFront()
+    deque.popFront()
+    deque.pushBack(7)
+    deque.pushBack(8)
+    deque.pushBack(9)
+    deque.pushBack(10)
+    deque.pushFront(2)
+    deque.pushFront(1)
+
+    expect([...deque]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  })
+
+  it('accepts Infinity as the capacity an unbounded deque reports', () => {
+    const unbounded = create({ items: [1, 2, 3] })
+    const copy = create({ capacity: unbounded.capacity, items: unbounded })
+
+    expect(copy.capacity).toBe(Number.POSITIVE_INFINITY)
+    expect([...copy]).toEqual([1, 2, 3])
+  })
 
   it('accepts the maximum capacity without allocating storage for it', () => {
     const deque = create({ capacity: DEQUE_MAX_CAPACITY })
