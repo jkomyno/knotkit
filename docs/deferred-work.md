@@ -30,6 +30,15 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **FIFO as a `kind`.** `sieve` dominates it on the pinned traces. Trigger: a measured trace where plain FIFO beats
   `sieve`.
 
+## `@knotkit/deque`
+
+- **Serialization.** Trigger: a caller that must persist or transfer a queue or window across processes.
+- **`int32-array`, `uint32-array`, and `bigint64-array` layouts.** `float64-array` already holds every integer up to
+  2^53 exactly; a narrower layout only halves memory. Trigger: a caller whose integer buffer exceeds its memory budget
+  as `Float64Array`.
+- **Shrinking after a burst.** Storage grows by doubling and only `clear` returns it to its starting size, as in Rust's
+  `VecDeque` and Java's `ArrayDeque`. Trigger: a caller whose memory stays high after a burst it cannot `clear`.
+
 ## `@knotkit/snapshot-set`
 
 - **A persistent-trie (HAMT) layout as a second `kind`.** Trigger: a workload with many snapshots and heavy `valuesAt`

@@ -42,6 +42,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry
 - [`@knotkit/cas`](./packages/cas): Addresses wire-envelope artifacts by content hash and stores them through an
   injected backend
+- [`@knotkit/deque`](./packages/deque): Queues elements at both ends in O(1) amortized time, over array and Float64Array
+  ring buffers, with an optional fixed capacity that turns the queue into a sliding window
 - [`@knotkit/disjoint-set`](./packages/disjoint-set): Tracks which elements belong to the same set, with dense-index,
   object, and struct-of-arrays layouts
 - [`@knotkit/errors`](./packages/errors): Provides the base error classes every Knotkit package throws from,

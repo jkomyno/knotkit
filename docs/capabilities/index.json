@@ -319,6 +319,134 @@
       "version": "0.1.0"
     },
     {
+      "package": "@knotkit/deque",
+      "layer": "structure",
+      "oneLiner": "Queues elements at both ends in O(1) amortized time, over array and Float64Array ring buffers, with an optional fixed capacity that turns the queue into a sliding window",
+      "entrypoint": "@knotkit/deque",
+      "solves": [
+        "take items out in the order they arrived without Array.prototype.shift turning the loop quadratic",
+        "add and remove items at both ends of a sequence, such as a work-stealing queue or a breadth-first and depth-first hybrid",
+        "keep only the last N values of a stream and learn which value just fell out, for a running sum or moving average",
+        "hold a long numeric buffer in eight bytes per value with no per-element allocation",
+        "read the k-th item from either end of a queue without removing anything"
+      ],
+      "notFor": [
+        {
+          "need": "always take the smallest or largest item rather than the oldest or newest",
+          "use": "@knotkit/heap"
+        },
+        {
+          "need": "evict entries by key, recency of use, or total weight",
+          "use": "@knotkit/cache"
+        },
+        {
+          "need": "insert or remove items in the middle, or overwrite an item by index",
+          "use": "Array with splice, or a linked list"
+        },
+        {
+          "need": "a stack used at one end only",
+          "use": "Array push and pop, which are already O(1)"
+        },
+        {
+          "need": "a bounded forward-only scan whose maximum size is known, such as a breadth-first walk over n vertices",
+          "use": "a pre-sized Int32Array or Float64Array with head and tail cursors, as problems/mst/src/internal/root-parents.ts does; it never wraps or grows, so a deque only adds cost"
+        }
+      ],
+      "factories": [
+        {
+          "name": "arrayDeque",
+          "returns": "Deque<A>",
+          "kind": "array",
+          "summary": "Double-ended queue over a plain array ring buffer for any element type except undefined; an optional capacity evicts from the opposite end and returns the evicted element.",
+          "complexity": {
+            "size": "O(1)",
+            "capacity": "O(1)",
+            "pushBack": "O(1) amortized",
+            "pushFront": "O(1) amortized",
+            "popBack": "O(1)",
+            "popFront": "O(1)",
+            "peekBack": "O(1)",
+            "peekFront": "O(1)",
+            "at": "O(1)",
+            "clear": "O(1)",
+            "values": "O(1) per step, O(n) total",
+            "[Symbol.iterator]": "O(1) per step, O(n) total"
+          },
+          "mutates": true,
+          "throws": [
+            "EMPTY",
+            "INVALID_CAPACITY",
+            "INVALID_VALUE",
+            "INVALID_INDEX",
+            "MAX_CAPACITY_EXCEEDED",
+            "MODIFIED_DURING_ITERATION"
+          ]
+        },
+        {
+          "name": "float64ArrayDeque",
+          "returns": "Deque<number>",
+          "kind": "float64-array",
+          "summary": "Double-ended queue of numbers over a Float64Array ring buffer, eight bytes per slot; an optional capacity evicts from the opposite end and returns the evicted element.",
+          "complexity": {
+            "size": "O(1)",
+            "capacity": "O(1)",
+            "pushBack": "O(1) amortized",
+            "pushFront": "O(1) amortized",
+            "popBack": "O(1)",
+            "popFront": "O(1)",
+            "peekBack": "O(1)",
+            "peekFront": "O(1)",
+            "at": "O(1)",
+            "clear": "O(1)",
+            "values": "O(1) per step, O(n) total",
+            "[Symbol.iterator]": "O(1) per step, O(n) total"
+          },
+          "mutates": true,
+          "throws": [
+            "EMPTY",
+            "INVALID_CAPACITY",
+            "INVALID_VALUE",
+            "INVALID_INDEX",
+            "MAX_CAPACITY_EXCEEDED",
+            "MODIFIED_DURING_ITERATION"
+          ]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "array",
+          "factory": "arrayDeque",
+          "chooseWhen": "any element is not a number, such as an object, a string, or null",
+          "cost": "one boxed slot per element and a slot write on every pop to release it; on the pinned 100,000-element first-in first-out bench it takes 2.6 times as long as float64-array"
+        },
+        {
+          "value": "float64-array",
+          "factory": "float64ArrayDeque",
+          "chooseWhen": "every element is a number, including NaN and -0",
+          "cost": "stores numbers only and rejects anything else with INVALID_VALUE; eight bytes per slot whether or not the value is an integer"
+        }
+      ],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["DequeInvalidInputError"],
+        "codes": [
+          "EMPTY",
+          "INVALID_CAPACITY",
+          "INVALID_VALUE",
+          "INVALID_INDEX",
+          "MAX_CAPACITY_EXCEEDED",
+          "MODIFIED_DURING_ITERATION"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/deque/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
       "package": "@knotkit/disjoint-set",
       "layer": "structure",
       "oneLiner": "Tracks which elements belong to the same set, with dense-index, object, and struct-of-arrays layouts",
