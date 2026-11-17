@@ -1,10 +1,48 @@
+import { GRAPH_KINDS } from '@knotkit/graph'
 import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink, layoutRows } from '@knotkit/testing'
 import { describe, test } from 'vitest'
-import { closestInsertion, farthestInsertion, heldKarp, mstWalk } from 'src'
+import { closestInsertion, farthestInsertion, heldKarp, METRIC_TSP_GRAPH_PRESETS, mstWalk } from 'src'
 import { type Fixture, loadFixtures } from '../support/fixtures'
 
 const fixtures = loadFixtures()
+const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
+
+/** The same seed every run, so the insertion rows measure the same work. */
+const SEED = 100
+const sink = benchmarkSink()
+
+/**
+ * Bind each solver once so a timed loop does not read the module namespace
+ * getter on every sample, which the runner reports and which adds work the
+ * measurement is not about.
+ */
+const walkTree = mstWalk
+const exactTour = heldKarp
+const insertClosest = closestInsertion
+const insertFarthest = farthestInsertion
+
+/** Time-bounded sampling: a fixed iteration count is too few at `n = 100`, where one walk is microseconds. */
+const LAYOUT_OPTIONS = {
+  iterations: 0,
+  time: 500,
+  warmupIterations: 0,
+  warmupTime: 300,
+} as const
+
+const ALGORITHM_OPTIONS = {
+  iterations: 0,
+  time: 500,
+  warmupIterations: 0,
+  warmupTime: 200,
+} as const
+
+const HELD_KARP_OPTIONS = {
+  iterations: 0,
+  time: 1_000,
+  warmupIterations: 0,
+  warmupTime: 300,
+} as const
 
 function fixtureNamed(name: string): Fixture {
   const fixture = fixtures.find((candidate) => candidate.name === name)
@@ -16,40 +54,16 @@ function fixtureNamed(name: string): Fixture {
   return fixture
 }
 
-const SEED = 100
-const sink = benchmarkSink()
-
-/** Fixed counts keep the exponential row bounded and every layout row equally sampled. */
-const LAYOUT_OPTIONS = {
-  iterations: 50,
-  time: 0,
-  warmupIterations: 200,
-  warmupTime: 0,
-} as const
-
-const ALGORITHM_OPTIONS = {
-  iterations: 50,
-  time: 0,
-  warmupIterations: 50,
-  warmupTime: 0,
-} as const
-
-const HELD_KARP_OPTIONS = {
-  iterations: 10,
-  time: 0,
-  warmupIterations: 3,
-  warmupTime: 0,
-} as const
-
 for (const name of ['kroA100', 'pcb442']) {
   const fixture = fixtureNamed(name)
-  const instances = ['compressed-sparse-row', 'adjacency-list', 'adjacency-matrix'] as const
+  /** Every instance is built before timing, so a row measures the walk and never the graph construction. */
+  const instances = layouts.map(([layout]) => ({ layout, instance: fixture.load(layout) }))
 
-  describe(`MST walk by graph layout (n = ${fixture.vertexCount}, instance = ${name})`, () => {
-    test('all layouts', async ({ bench }) => {
-      const rows = instances.map((layout) =>
+  describe(`mstWalk (n = ${fixture.vertexCount}, instance = ${name})`, () => {
+    test('every layout in GRAPH_KINDS', async ({ bench }) => {
+      const rows = instances.map(({ layout, instance }) =>
         bench(`mst walk / ${layout}`, () => {
-          sink[0] = mstWalk(fixture.load(layout)).length
+          sink[0] = walkTree(instance).length
         }),
       )
 
@@ -58,41 +72,36 @@ for (const name of ['kroA100', 'pcb442']) {
   })
 }
 
-const kroA100 = fixtureNamed('kroA100')
+const kroA100 = fixtureNamed('kroA100').load('compressed-sparse-row')
 
-describe('Tour construction by algorithm (n = 100, instance = kroA100)', () => {
-  test('MST walk and both insertion heuristics', async ({ bench }) => {
-    const instance = kroA100.load('compressed-sparse-row')
-
+describe('mstWalk, closestInsertion, farthestInsertion (n = 100, instance = kroA100)', () => {
+  test('tree walk and both insertion heuristics', async ({ bench }) => {
     await bench.compare(
       bench('mst walk', () => {
-        sink[0] = mstWalk(instance).length
+        sink[0] = walkTree(kroA100).length
       }),
       bench('closest insertion', () => {
-        sink[0] = closestInsertion(instance, { random: splitmix32(SEED) }).length
+        sink[0] = insertClosest(kroA100, { random: splitmix32(SEED) }).length
       }),
       bench('farthest insertion', () => {
-        sink[0] = farthestInsertion(instance, { random: splitmix32(SEED) }).length
+        sink[0] = insertFarthest(kroA100, { random: splitmix32(SEED) }).length
       }),
       ALGORITHM_OPTIONS,
     )
   })
 })
 
-const burma14 = fixtureNamed('burma14')
-const ulysses16 = fixtureNamed('ulysses16')
+const burma14 = fixtureNamed('burma14').load('compressed-sparse-row')
+const ulysses16 = fixtureNamed('ulysses16').load('compressed-sparse-row')
 
-describe('Exact solve cost by vertex count (instance = burma14 at n = 14, ulysses16 at n = 16)', () => {
-  test('Held-Karp on both instances', async ({ bench }) => {
-    const small = burma14.load('compressed-sparse-row')
-    const large = ulysses16.load('compressed-sparse-row')
-
+describe('heldKarp (instance = burma14, n = 14; instance = ulysses16, n = 16)', () => {
+  test('exact solve at two vertex counts', async ({ bench }) => {
     await bench.compare(
       bench('held-karp (n = 14)', () => {
-        sink[0] = heldKarp(small).length
+        sink[0] = exactTour(burma14).length
       }),
       bench('held-karp (n = 16)', () => {
-        sink[0] = heldKarp(large).length
+        sink[0] = exactTour(ulysses16).length
       }),
       HELD_KARP_OPTIONS,
     )
