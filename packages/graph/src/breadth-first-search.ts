@@ -64,7 +64,7 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
       const vertex = queue[head]
       head += 1
       const next = distance[vertex] + 1
-      for (let index = offsets[vertex], end = offsets[vertex + 1]; index < end; index += 1) {
+      for (let index: number = offsets[vertex], end: number = offsets[vertex + 1]; index < end; index += 1) {
         const neighbor = targets[index]
         if (distance[neighbor] !== -1) continue
         distance[neighbor] = next
