@@ -43,6 +43,7 @@ const EXPECTED_LAYER = {
   '@knotkit/hash': 'substrate',
   '@knotkit/wire': 'substrate',
   '@knotkit/testing': 'substrate',
+  '@knotkit/bitset': 'structure',
   '@knotkit/cas': 'policy',
   '@knotkit/cache': 'structure',
   '@knotkit/deque': 'structure',

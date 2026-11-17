@@ -14,6 +14,24 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.
 - **Subpath exports.** Only with bundle-size evidence that `sideEffects: false` tree-shaking is insufficient.
 
+## `@knotkit/bitset`
+
+- **Run containers in the `roaring` layout.** The published format's third container form compresses long contiguous
+  runs. Trigger: a measured workload whose ids arrive as long runs, where the bitmap a run occupies shows in a profile.
+- **A RoaringFormatSpec-compatible portable format pair.** The payload already writes the spec's no-run layout, so a
+  portable pair is a re-framing. Trigger: a caller that must hand an artifact to another language's Roaring
+  implementation.
+- **A prefix-count index for `rank`/`at`.** Both walk from the nearer end of the bitmap or the chunk directory today,
+  which is `O(maxId / 32)` for `dense` and `O(c)` for `roaring` in the worst case. Trigger: a caller that calls `rank`
+  per id over a set spanning more than about 10^7 ids, where the scan shows in a profile.
+- **Descending iteration.** `floor` answers one step down; a full descending walk is `floor(id - 1)` repeated, guarded
+  at `0`. Trigger: a caller that walks downward often enough for repeated `floor` calls to show in a profile.
+- **`toggle(id)` and symmetric difference.** `toggle` is reserved in the vocabulary and unbanned for that reason.
+  Trigger: a caller that flips membership rather than adding or deleting.
+- **`retain(predicate)`, `trim()`, and a pre-size hint.** A `dense` bitset keeps its high-water capacity until `clear`
+  so a largest id that comes and goes never reallocates. Trigger: a caller that must shrink memory after a burst without
+  clearing, or that builds a `dense` set whose doubling copies show in a profile.
+
 ## `@knotkit/cache`
 
 - **Asynchronous lookup** (`getOrCompute`, shared in-flight lookups, failure-dependent expiry). It is asynchronous and

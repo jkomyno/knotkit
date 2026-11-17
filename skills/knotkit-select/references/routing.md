@@ -10,6 +10,7 @@ themselves travel inside each published tarball, and `docs/capabilities/index.js
 
 | You need to…                                                                               | Use                                                                                             | Entry point                                           |
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| test membership, count, and combine sets of non-negative integer ids, or read one by order | [`@knotkit/bitset`](https://github.com/jkomyno/knotkit/tree/main/packages/bitset)               | `roaringBitset`, `denseBitset`                        |
 | repeatedly take the smallest or largest item from a changing collection                    | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                      |
 | run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                              | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minPriorityQueue`                                    |
 | track which elements are connected, and merge groups                                       | [`@knotkit/disjoint-set`](https://github.com/jkomyno/knotkit/tree/main/packages/disjoint-set)   | `indexedDisjointSet`                                  |
@@ -63,6 +64,17 @@ Every heap and queue takes its `Order` as a parameter. That is invariant 4: the 
 | elements are already the dense range `0 … n - 1`            | `indexedDisjointSet`                                                 |
 | elements are arbitrary values, and the set grows as you go  | `objectDisjointSet`                                                  |
 | elements are arbitrary but the working set is large and hot | `structOfArraysDisjointSet` — parallel typed arrays, better locality |
+
+### Id membership — `@knotkit/bitset`
+
+Pick on two facts you have: whether you can name the largest id, and how much of that range holds an id.
+
+| Situation                                                                                 | Choose          |
+| ----------------------------------------------------------------------------------------- | --------------- |
+| the largest id is unknown, or fewer than one id in 64 of the range you can name holds one | `roaringBitset` |
+| the largest id is known, and per-id `has`/`add` traffic dominates the operation mix       | `denseBitset`   |
+
+A range that a `dense` bitset is asked to span is a range it pays for, so one far id is the case `roaring` exists for.
 
 ### Prefix resolution — `@knotkit/trie`
 

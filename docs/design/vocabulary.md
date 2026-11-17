@@ -55,21 +55,28 @@ abbreviation was unguessable from the discriminant, and the discriminant was ung
 The tree has one verb per operation. Adding a synonym is the most expensive kind of drift because it silently doubles
 the search space for every future agent.
 
-| Verb                                               | Means                                      | Never spelled                                           |
-| -------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
-| `add` / `delete` / `has`                           | set membership                             | `insert`, `remove`, `contains`                          |
-| `set` / `get`                                      | keyed store write, keyed read              | `put`, `getValue`, `lookup`, `fetch`                    |
-| `push` / `pop` / `peek`                            | heap, queue, cache, deque (end-qualified)  | `enqueue`, `dequeue`, `top`, `shift`, `unshift`         |
-| `clear`                                            | remove every entry at once                 | `reset`, `empty`, `flush`, `purge`                      |
-| `deleteExpired`                                    | remove every expired entry now             | `prune`, `purgeExpired`, `evictExpired`, `cleanup`      |
-| `update`                                           | fold a value into a sketch                 | `observe`, `record`, `offer`                            |
-| `merge`                                            | combine two compatible instances           | `union` (reserved for disjoint-set), `combine`          |
-| `union` / `find`                                   | disjoint-set                               | `join`, `root`                                          |
-| `serialize*` / `deserialize*`                      | wire round trip                            | `parse`, `restore`, `project`, `toJSON`                 |
-| `encode` / `decode`                                | one element to and from bytes              | `toBytes`, `pack`, `unpack`, `marshal`, `read`, `write` |
-| `snapshot()` / `createSnapshot()`                  | read current state / mint a new identity   | `takeSnapshot`, `fork`                                  |
-| `size`                                             | element count, and the only emptiness test | `length`, `count`, `isEmpty`                            |
-| `elements()` / `values()` / `keys()` / `entries()` | lazy iteration                             | `toArray`, `list`, `all`                                |
+| Verb                                               | Means                                          | Never spelled                                                                             |
+| -------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `add` / `delete` / `has`                           | set membership                                 | `insert`, `remove`, `contains`                                                            |
+| `addAll` / `retainAll` / `deleteAll`               | bulk membership over an operand iterable       | `union`, `unionWith`, `setUnion`, `intersect`, `intersectWith`, `difference`, `removeAll` |
+| `addRange` / `deleteRange`                         | bulk membership over a half-open range         | `insertRange`, `setRange`, `fill`, `fillRange`                                            |
+| `rank`                                             | count of stored ids at or below a value        | `countBelow`, `countUpTo`, `rankInclusive`                                                |
+| `ceiling`                                          | smallest stored id at or above a bound         | `next`, `nextSetBit`, `successor`, `lowerBound`                                           |
+| `floor`                                            | largest stored id at or below an id            | `previous`, `prevSetBit`, `predecessor`, `upperBound`                                     |
+| `countRange`                                       | count of stored ids in a half-open range       | `rangeCardinality`, `cardinalityInRange`, `countBetween`                                  |
+| `toggle`                                           | flip one id's membership (reserved, unshipped) | `flip`                                                                                    |
+| `set` / `get`                                      | keyed store write, keyed read                  | `put`, `getValue`, `lookup`, `fetch`                                                      |
+| `push` / `pop` / `peek`                            | heap, queue, cache, deque (end-qualified)      | `enqueue`, `dequeue`, `top`, `shift`, `unshift`                                           |
+| `clear`                                            | remove every entry at once                     | `reset`, `empty`, `flush`, `purge`                                                        |
+| `deleteExpired`                                    | remove every expired entry now                 | `prune`, `purgeExpired`, `evictExpired`, `cleanup`                                        |
+| `update`                                           | fold a value into a sketch                     | `observe`, `record`, `offer`                                                              |
+| `merge`                                            | combine two compatible instances               | `union` (reserved for disjoint-set), `combine`                                            |
+| `union` / `find`                                   | disjoint-set                                   | `join`, `root`                                                                            |
+| `serialize*` / `deserialize*`                      | wire round trip                                | `parse`, `restore`, `project`, `toJSON`                                                   |
+| `encode` / `decode`                                | one element to and from bytes                  | `toBytes`, `pack`, `unpack`, `marshal`, `read`, `write`                                   |
+| `snapshot()` / `createSnapshot()`                  | read current state / mint a new identity       | `takeSnapshot`, `fork`                                                                    |
+| `size`                                             | element count, and the only emptiness test     | `length`, `count`, `isEmpty`                                                              |
+| `elements()` / `values()` / `keys()` / `entries()` | lazy iteration                                 | `toArray`, `list`, `all`                                                                  |
 
 Where a domain has a settled verb of its own, that verb wins over the generic one. The table records those settlements
 rather than flattening them.
@@ -171,6 +178,54 @@ a stack and a queue.
 A deque built with a `capacity` evicts, in the sense the cache vocabulary settles: a push onto a full deque removes the
 element at the opposite end and returns it as its victim. A deque without a capacity never evicts.
 
+## Bitset vocabulary
+
+A bitset is a set over a _closed_ id domain, which is the whole reason it is not `Set`: the domain is what lets one bit
+stand for one id, and what makes rank and selection answerable without a comparator. Three argument domains are settled
+here, and every member accepts exactly one of them.
+
+| Name                                 | Means                                                                                                        | Never spelled                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `id`                                 | a domain member: an integer in `0 … 2 ** 32 - 1`                                                             | `index`, `value`, `element`, `key`                   |
+| `bound`                              | a limit in `0 … 2 ** 32`, inclusive as a lower bound and exclusive as an upper one                           | `limit`, `endExclusive`, `max`                       |
+| `position`                           | a signed read position, reused from deque: `0 … size-1` from the smallest, `-size … -1` from the largest     | `index`, `offset`, `nth`                             |
+| `items`                              | the option collection a factory starts from, as in deque                                                     | `values`, `ids`, `initial`                           |
+| `roaring`                            | the chunked container layout: 65,536-id chunks, each an id array or a bitmap                                 | `chunked`, `paged`, `sparse`                         |
+| `dense`                              | the flat container layout: one bitmap over the whole span                                                    | `flat`, `bitmap-only`, `uncompressed`                |
+| `equals`                             | whether two sets hold the same ids                                                                           | `isEqual`, `sameAs`, `isEqualTo`                     |
+| `isSubsetOf` / `isDisjointFrom`      | the ES2025 set-method spellings, kept verbatim so a bitset and a native `Set` read alike                     | `subsetOf`, `containsAll`, `overlaps`, `intersects`  |
+| `intersectionSize`                   | the cardinality of the overlap, computed without allocating it                                               | `intersectionCount`, `countCommon`, `andCardinality` |
+| `BitsetOperand`                      | the ES set-like record (`size`, `has`, `keys`) a comparison accepts from a value the package did not produce | `SetLike`, `ReadonlySetLike`, `BitsetLike`           |
+| `BITSET_MAX_ID` / `BITSET_MAX_BOUND` | the largest id and the exclusive top of the domain, `2 ** 32 - 1` and `2 ** 32`                              | `MAX_VALUE`, `UNIVERSE`, `DOMAIN_SIZE`               |
+
+`has` is the one member that is total: it returns `false` for anything that is not an id, as `Set.prototype.has` does,
+because a caller probing with unvalidated input is the common case and because ES set-like conformance needs it. Every
+write and every ordered query validates and throws, `delete` included: unlike `Set.prototype.delete`, a non-id passed to
+`delete`, `deleteAll`, or `retainAll` is a caller bug the bitset reports rather than a question it answers with `false`,
+since no set over this domain could ever hold it.
+
+`rank`, `ceiling`, and `floor` are the order statistics, and `at` is what Roaring calls `select`, never spelled so here:
+`rank(id)` counts stored ids at or below `id`, which is what every Roaring implementation means by the word;
+`ceiling(bound)` is the smallest stored id at or above the bound, and it accepts the top of the domain so
+`ceiling(id + 1)` is a legal way to resume a scan; `floor(id)` is its mirror, the largest stored id at or below `id`, or
+`undefined` when there is none; `at(position)` is the same settled verb deque uses for a positional read, with negative
+positions counted from the largest. Their identity is `at(rank(id) - 1) === id` for every stored id, which is what the
+property suite proves. `countRange(start, end)` counts over the same bound domain as `addRange`, so "ids below `x`" is
+`countRange(0, x)` for every `x`, including `0`, where `rank(x - 1)` would throw.
+
+The comparison members take a `BitsetOperand` rather than a `Bitset`: the same `size`/`has`/`keys` record the ES2025 set
+methods read, so `bitset.isSubsetOf(nativeSet)` works exactly as `nativeSet.isSubsetOf(bitset)` does. An operand this
+package produced takes a container-by-container path; anything else is read through its `has` and `keys`.
+
+A non-allocating composition is a copy and an in-place verb: `BITSET_LAYOUTS[a.kind]({ items: a }).addAll(b)` is `a ∪ b`
+as a bitset of `a`'s layout. No allocating algebra member ships beside it.
+
+In-place algebra over an operand iterable is spelled `<verb>All`, never `union`, `unionWith`, `setUnion`, `intersect`,
+or `difference`: those spellings mean the opposite thing in different ecosystems (Zig's `unionWith` allocates, Rust's
+`union_with` mutates, ES2025's `Set.prototype.union` allocates), and `union` is disjoint-set's word in this tree.
+Allocating composition is the platform's job: a set-like container hands itself to `Set.prototype.union` instead of
+shipping a second spelling of it.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
@@ -196,6 +251,11 @@ because a ring buffer that grows or rotates under a walk would otherwise skip or
   `MAX_CAPACITY_EXCEEDED` is a push that would grow storage past the package's stated maximum, or that the runtime
   refuses to allocate. `MODIFIED_DURING_ITERATION` is a step of an iterator after its container changed. Reading an
   empty container's end reuses heap's `EMPTY`.
+- Bitset settles four codes. `INVALID_RANGE` is a range write whose start is past its end; `INVALID_ID` is a value
+  outside the id domain passed to a member that validates (never to `has`, which is total); `FOREIGN_BITSET` is a value
+  passed where only a bitset this package produced will do, which is `serializeBitset`; `INVALID_OPERAND` is a
+  comparison operand that is not a set-like at all. `CARDINALITY_MISMATCH` is a decoded container whose declared
+  cardinality contradicts its contents.
 - A caller-supplied callback that breaks its contract is still caller input, so it raises `InvalidInputError`. Cache
   settles two such codes: `INVALID_VICTIM` for an eviction answer the cache cannot carry out, and `REENTRANT_POLICY` for
   a callback calling back into the structure that invoked it. A later package with callbacks reuses the `REENTRANT_`
