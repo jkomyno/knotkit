@@ -56,15 +56,19 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
 
   let head = 0
   let reached = target !== -1 && distance[target] !== -1
-  const { offsets } = reader
-  if (offsets !== undefined) {
-    // Packed rows: the same walk without a cursor call per vertex.
+  const { ranges } = reader
+  if (ranges !== undefined && head < tail && !reached) {
+    // Rows at fixed ranges: the same walk without a cursor call per vertex. Iterating
+    // `sources` ran caller code, so one load checks the graph has not changed since
+    // the cursor was taken; the walk below runs none.
+    reader.load(queue[head])
+    const { starts, ends } = ranges
     const { targets } = reader
     while (head < tail && !reached) {
       const vertex = queue[head]
       head += 1
       const next = distance[vertex] + 1
-      for (let index: number = offsets[vertex], end: number = offsets[vertex + 1]; index < end; index += 1) {
+      for (let index: number = starts[vertex], end: number = ends[vertex]; index < end; index += 1) {
         const neighbor = targets[index]
         if (distance[neighbor] !== -1) continue
         distance[neighbor] = next

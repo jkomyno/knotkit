@@ -52,10 +52,8 @@ This file is scoped to packages that exist. A structure the tree has not started
   edge.
 - **A mutable matrix.** Growing an `n × n` matrix costs `O(n²)` per vertex. Trigger: a dense graph that must grow.
 - **Bitset rows backed by `@knotkit/bitset`, and a partitioned layout for many islands.** An isolated vertex costs
-  packed rows 4 bytes and the adjacency list one slot. Trigger: a measured workload where either shows in a profile.
-- **Adjacency-list rows that are not one typed array each.** Each non-empty row carries a typed array's object overhead,
-  about 200 bytes on V8, and its rows walk 3 to 5 times slower than packed rows. Trigger: a mutable workload whose
-  memory or search time shows in a profile.
+  packed rows 4 bytes and the adjacency list 12, or 24 directed. Trigger: a measured workload where either shows in a
+  profile.
 - **A raw-row accessor for hot loops outside the package.** Trigger: `problems/mst` measuring Prim over
   `forEachNeighbor` more than 10% slower than its own packed rows.
 - **A JSON format and lazy tuple iteration over edges.** `edges()` columns are the inspectable projection. Trigger: a

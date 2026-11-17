@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { breadthFirstSearch, compressedSparseRowGraph, gridAdjacency } from 'src'
+import { adjacencyListGraph, breadthFirstSearch, compressedSparseRowGraph, gridAdjacency } from 'src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('breadthFirstSearch', () => {
@@ -71,6 +71,27 @@ describe('breadthFirstSearch', () => {
     expect(captureError(() => breadthFirstSearch(graph, { sources: [0], target: -1 }))).toEqual(
       invalidInput('INVALID_VERTEX'),
     )
+  })
+
+  it('fails a search whose sources iterable mutates the adjacency list it walks', () => {
+    const graph = adjacencyListGraph({
+      vertexCount: 3,
+      directed: true,
+      weighted: false,
+      edges: [
+        [0, 1],
+        [1, 2],
+      ],
+    })
+    function* sources(): Generator<number> {
+      yield 0
+      graph.addEdge(0, 2)
+    }
+
+    expect(captureError(() => breadthFirstSearch(graph, { sources: sources() }))).toEqual(
+      invalidInput('MODIFIED_DURING_ITERATION'),
+    )
+    expect(breadthFirstSearch(graph, { sources: [0] }).distance).toStrictEqual(Int32Array.of(0, 1, 1))
   })
 
   it('rejects a neighbor outside the graph from a hand-written adjacency', () => {

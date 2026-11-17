@@ -1,6 +1,7 @@
+import { splitmix32, uniformInt } from '@knotkit/prng'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { type MutableGraph, adjacencyListGraph, compressedSparseRowGraph } from 'src'
+import { type MutableGraph, adjacencyListGraph, breadthFirstSearch, compressedSparseRowGraph } from 'src'
 import {
   captureError,
   edgeTuples,
@@ -10,6 +11,7 @@ import {
   modelAddEdge,
   modelDeleteEdge,
   modelEdges,
+  modelAdjacency,
   modelPredecessors,
   walked,
 } from './helpers/harness'
@@ -50,6 +52,28 @@ function applyStep(
   const actual = attempt(() => graph.addEdge(from, to, flags.weighted ? step.weight : undefined))
   if (from === to && !flags.selfLoops) return [actual, 'SELF_LOOP']
   return [actual, modelAddEdge(model, from, to, flags.weighted ? step.weight : 1)]
+}
+
+/** Every read member of `graph` against the model, vertex by vertex. */
+function expectModel(graph: MutableGraph, model: GraphModel): void {
+  expect(graph.vertexCount).toBe(model.vertexCount)
+  expect(graph.edgeCount).toBe(model.edgeCount)
+  expect(edgeTuples(graph)).toStrictEqual(modelEdges(model))
+  for (let vertex = 0; vertex < model.vertexCount; vertex += 1) {
+    const row = model.out[vertex]
+    const predecessors = modelPredecessors(model, vertex)
+    expect(walked(graph.forEachNeighbor, vertex)).toStrictEqual(row)
+    expect(walked(graph.forEachPredecessor, vertex)).toStrictEqual(predecessors)
+    expect([...graph.neighbors(vertex)]).toStrictEqual(row.map(([neighbor]) => neighbor))
+    expect(graph.outDegree(vertex)).toBe(row.length)
+    expect(graph.inDegree(vertex)).toBe(predecessors.length)
+    for (let other = 0; other < model.vertexCount; other += 1) {
+      expect(graph.hasEdge(vertex, other)).toBe(row.some(([neighbor]) => neighbor === other))
+    }
+  }
+
+  const search = breadthFirstSearch(graph, { sources: [0] })
+  expect(search).toStrictEqual(breadthFirstSearch(modelAdjacency(model), { sources: [0] }))
 }
 
 describe('adjacencyListGraph', () => {
@@ -147,6 +171,83 @@ describe('adjacencyListGraph', () => {
 
           const rebuilt = compressedSparseRowGraph({ ...flags, vertexCount: graph.vertexCount, edges: graph.edges() })
           expect(rebuilt.edges()).toStrictEqual(graph.edges())
+        },
+      ),
+    )
+  })
+
+  it.each([
+    { directed: true, weighted: true, parallelEdges: true },
+    { directed: true, weighted: false, parallelEdges: false },
+    { directed: false, weighted: true, parallelEdges: false },
+    { directed: false, weighted: false, parallelEdges: true },
+  ])(
+    'stays equivalent to the model while rows move and the storage compacts (%o)',
+    ({ directed, weighted, parallelEdges }) => {
+      // Seeded: a failure replays from the same seed. A hub takes a third of the edges, so its row moves
+      // and doubles many times; the deletion phase then leaves most of the storage dead, which compacts it.
+      const seed = 0x6a7e
+      const random = splitmix32(seed)
+      const flags = { vertexCount: 12, directed, weighted, parallelEdges, selfLoops: true }
+      const graph = adjacencyListGraph(flags)
+      const model = emptyModel({ ...flags, edges: [] })
+      const pick = (): number => (uniformInt(random, 3) === 0 ? 0 : uniformInt(random, model.vertexCount))
+      const phases: ReadonlyArray<readonly [steps: number, deleteOdds: number]> = [
+        [900, 0],
+        [900, 9],
+        [400, 1],
+        [900, 9],
+      ]
+
+      let step = 0
+      for (const [steps, deleteOdds] of phases) {
+        for (let index = 0; index < steps; index += 1) {
+          const draw = uniformInt(random, 10)
+          const next: Step =
+            draw < deleteOdds
+              ? { type: 'deleteEdge', from: pick(), to: pick() }
+              : step % 97 === 0
+                ? { type: 'addVertex' }
+                : { type: 'addEdge', from: pick(), to: pick(), weight: uniformInt(random, 4) }
+          const [actual, expected] = applyStep(graph, model, flags, next)
+          expect(actual, `seed ${seed}, step ${step}`).toEqual(expected)
+          if (step % 50 === 0) expectModel(graph, model)
+          step += 1
+        }
+
+        expectModel(graph, model)
+      }
+    },
+  )
+
+  it('stays equivalent to the model after long runs of additions and then deletions', () => {
+    const pair = fc.record({ from: fc.nat(), to: fc.nat(), weight: fc.integer({ min: 0, max: 3 }) })
+    fc.assert(
+      fc.property(
+        fc.record({
+          vertexCount: fc.integer({ min: 1, max: 8 }),
+          directed: fc.boolean(),
+          weighted: fc.boolean(),
+          parallelEdges: fc.boolean(),
+          selfLoops: fc.boolean(),
+        }),
+        fc.array(pair, { maxLength: 300 }),
+        fc.array(pair, { maxLength: 300 }),
+        (flags, additions, deletions) => {
+          const graph = adjacencyListGraph(flags)
+          const model = emptyModel({ ...flags, edges: [] })
+          for (const { from, to, weight } of additions) {
+            const [actual, expected] = applyStep(graph, model, flags, { type: 'addEdge', from, to, weight })
+            expect(actual).toEqual(expected)
+          }
+
+          expectModel(graph, model)
+          for (const { from, to } of deletions) {
+            const [actual, expected] = applyStep(graph, model, flags, { type: 'deleteEdge', from, to })
+            expect(actual).toEqual(expected)
+          }
+
+          expectModel(graph, model)
         },
       ),
     )

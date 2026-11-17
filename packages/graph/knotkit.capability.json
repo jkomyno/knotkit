@@ -38,14 +38,14 @@
       "name": "compressedSparseRowGraph",
       "returns": "Graph",
       "kind": "compressed-sparse-row",
-      "summary": "Immutable graph packed as an Int32Array of row offsets and one flat Int32Array of neighbors, plus a flat Float64Array of weights when weighted; a directed graph builds its transposed rows on the first predecessor query.",
+      "summary": "Immutable graph packed as an Int32Array of row offsets and one flat Int32Array of neighbors, plus a flat Float64Array of weights when weighted; a directed graph counts its in-degrees on the first inDegree call and builds its transposed rows on the first forEachPredecessor call.",
       "complexity": {
         "build": "O(n + m)",
         "hasEdge": "O(log d)",
         "outDegree": "O(1)",
-        "inDegree": "O(1) after a lazy O(n + m) transpose when directed",
+        "inDegree": "O(1) after a lazy O(n + m) count into 4n bytes when directed",
         "forEachNeighbor": "O(d)",
-        "forEachPredecessor": "O(d) after the same transpose when directed",
+        "forEachPredecessor": "O(d) after a lazy O(n + m) transpose when directed",
         "neighbors": "O(d)",
         "edges": "O(n + m)"
       },
@@ -67,7 +67,7 @@
       "name": "adjacencyListGraph",
       "returns": "MutableGraph",
       "kind": "adjacency-list",
-      "summary": "Mutable graph with one sorted, growable Int32Array row per vertex, allocated on its first edge, and a reverse row per vertex when directed; the only layout with addVertex, addEdge, and deleteEdge.",
+      "summary": "Mutable graph with one sorted row per vertex, each a slot with spare capacity in one shared Int32Array that compacts once edits leave enough dead space, and a reverse row per vertex when directed; the only layout with addVertex, addEdge, and deleteEdge.",
       "complexity": {
         "build": "O(n + m)",
         "hasEdge": "O(log d)",
@@ -78,8 +78,8 @@
         "neighbors": "O(d)",
         "edges": "O(n + m)",
         "addVertex": "O(1) amortized",
-        "addEdge": "O(log d + d)",
-        "deleteEdge": "O(log d + d)"
+        "addEdge": "O(log d + d) amortized",
+        "deleteEdge": "O(log d + d) amortized"
       },
       "mutates": true,
       "throws": [
@@ -207,19 +207,19 @@
       "value": "compressed-sparse-row",
       "factory": "compressedSparseRowGraph",
       "chooseWhen": "the edge set is known when you build the graph, whatever its density",
-      "cost": "4(n + 1) + 4m' bytes, plus 8m' weighted, where m' is the stored arcs (about 2m undirected); breadth-first search measured within 1.2 to 1.5 times of a hand-written CSR loop and 3.3 to 5.3 times faster than adjacency-list at 100,000 vertices of degree 10"
+      "cost": "4(n + 1) + 4m' bytes, plus 8m' weighted, where m' is the stored arcs (about 2m undirected), plus 4n bytes once inDegree is asked on a directed graph; breadth-first search measured within 1.2 to 1.3 times of a hand-written CSR loop at 100,000 vertices of degree 10"
     },
     {
       "value": "adjacency-list",
       "factory": "adjacencyListGraph",
       "chooseWhen": "edges or vertices arrive after the graph is built",
-      "cost": "one typed array per non-empty row, about 300 bytes per vertex undirected and 550 directed at degree 10 on V8, and 16 or 32 bytes per isolated vertex; addEdge is O(log d + d), and searches measured 3.3 to 5.3 times slower than compressed-sparse-row at degree 10"
+      "cost": "12n + 4m' bytes built from edges, plus 8m' weighted, doubled for reverse rows when directed, and up to about twice that after edits until a compaction; 4.6 bytes per stored arc undirected and 5.2 directed at degree 10, against 4.2 and 4.4 for compressed-sparse-row; addEdge is O(log d + d) amortized, and breadth-first search measured within 1.15 times of compressed-sparse-row"
     },
     {
       "value": "adjacency-matrix",
       "factory": "adjacencyMatrixGraph",
       "chooseWhen": "at least 5% of vertex pairs are edges and n² / 8 bytes (8n² weighted) fit in 256 MiB, or you run floydWarshall",
-      "cost": "n² / 8 bytes unweighted and 8n² weighted whatever the edge count; hasEdge measured 2.1 to 3.0 times faster than the other layouts at 25% density, and searches 5 to 12 times slower because every walk scans the absent pairs"
+      "cost": "n² / 8 bytes unweighted and 8n² weighted whatever the edge count; hasEdge measured 2.8 to 3.2 times faster than the other layouts at 25% density, and searches 4 to 11 times slower because every walk scans the absent pairs"
     }
   ],
   "injects": [],

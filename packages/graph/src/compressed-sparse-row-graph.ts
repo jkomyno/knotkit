@@ -1,7 +1,7 @@
 import type { Graph, GraphEdges, GraphOptions } from './graph'
 import { type EdgeColumns, normalizeEdges } from './internal/edge-input'
-import { graphState, lowerBound, type RowReader } from './internal/storage'
-import { allocate, assertVertex, failCapacity, type GraphShape, isVertex, readShape } from './internal/validation'
+import { graphState, lowerBound, type RowRanges, type RowReader } from './internal/storage'
+import { allocate, assertStoredArcs, assertVertex, type GraphShape, isVertex, readShape } from './internal/validation'
 
 /**
  * An immutable graph stored as compressed sparse rows: one `Int32Array` of row
@@ -10,8 +10,10 @@ import { allocate, assertVertex, failCapacity, type GraphShape, isVertex, readSh
  *
  * It is the layout for an edge set known up front: `4(n + 1) + 4m'` bytes, plus
  * `8m'` when weighted, where `m'` is the stored arcs (`2m` undirected). Rows
- * are contiguous, so a walk reads memory in order. A directed graph builds its
- * transposed rows on the first predecessor query and keeps them.
+ * are contiguous, so a walk reads memory in order. A directed graph counts its
+ * in-degrees into one `Int32Array` on the first `inDegree` call, and builds
+ * its transposed rows only on the first `forEachPredecessor` call, keeping
+ * them and dropping the counts.
  *
  * @param options - The vertex count, the two required flags, the multigraph flags, and the edges.
  *
@@ -48,11 +50,18 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
   const rows = packRowsOrFail(shape, columns, operation)
   const { offsets, targets, weights } = rows
   const edgeCount = columns.count
+  // Built on first use when directed: `inDegrees` costs 4n bytes, `transpose` the whole reversed rows.
+  let inDegrees: Int32Array | undefined
   let transpose: PackedRows | undefined
 
   const predecessorRows = (): PackedRows => {
     if (!directed) return rows
-    transpose ??= allocate(() => transposeRows(rows, vertexCount), 'forEachPredecessor')
+    if (transpose === undefined) {
+      transpose = allocate(() => transposeRows(rows, vertexCount), 'forEachPredecessor')
+      // The transposed offsets answer inDegree from here on.
+      inDegrees = undefined
+    }
+
     return transpose
   }
 
@@ -76,8 +85,10 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
     },
     inDegree: (vertex) => {
       assertVertex(vertex, vertexCount, 'inDegree')
-      const packed = predecessorRows()
-      return packed.offsets[vertex + 1] - packed.offsets[vertex]
+      const packed = directed ? transpose : rows
+      if (packed !== undefined) return packed.offsets[vertex + 1] - packed.offsets[vertex]
+      inDegrees ??= allocate(() => countInDegrees(targets, vertexCount), 'inDegree')
+      return inDegrees[vertex]
     },
     forEachNeighbor: (vertex, visit) => {
       assertVertex(vertex, vertexCount, 'forEachNeighbor')
@@ -94,10 +105,12 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
     edges: () => packedEdges(rows, vertexCount, directed, edgeCount),
   }
 
+  // Packed rows never move, so every cursor shares one view of where they sit.
+  const ranges: RowRanges = { starts: offsets, ends: offsets.subarray(1) }
   graphState.attach(graph, {
     reader: () => {
       const reader: RowReader = {
-        offsets,
+        ranges,
         targets,
         weights,
         start: 0,
@@ -154,7 +167,7 @@ function packRows(shape: GraphShape, columns: EdgeColumns, operation: string): P
     }
   }
 
-  if (arcs >= 2 ** 31) failCapacity(operation, `${arcs} stored arcs exceed the 2 ** 31 - 1 limit`)
+  assertStoredArcs(arcs, operation)
   for (let vertex = 0; vertex < vertexCount; vertex += 1) offsets[vertex + 1] += offsets[vertex]
 
   // Edges arrive ordered by source with source <= target, so row v receives its
@@ -177,6 +190,13 @@ function packRows(shape: GraphShape, columns: EdgeColumns, operation: string): P
   }
 
   return { offsets, targets: rowTargets, weights: rowWeights }
+}
+
+/** How many stored arcs enter each vertex: a histogram of the targets. */
+function countInDegrees(targets: Int32Array, vertexCount: number): Int32Array {
+  const counts = new Int32Array(vertexCount)
+  for (let index = 0; index < targets.length; index += 1) counts[targets[index]] += 1
+  return counts
 }
 
 function transposeRows(rows: PackedRows, vertexCount: number): PackedRows {

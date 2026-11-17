@@ -242,6 +242,14 @@ export function failModified(): never {
   throw new GraphInvalidInputError('MODIFIED_DURING_ITERATION', 'The graph changed while a visitor walked it')
 }
 
+/** The most arcs one array of rows holds, so every position fits an `Int32Array` offset. */
+export const MAX_STORED_ARCS: number = 2 ** 31 - 1
+
+/** Reject an array of rows that would hold more than {@link MAX_STORED_ARCS} arcs. */
+export function assertStoredArcs(count: number, operation: string): void {
+  if (count > MAX_STORED_ARCS) failCapacity(operation, `${count} stored arcs exceed the 2 ** 31 - 1 limit`)
+}
+
 /** Thrown when storage would pass what this package or the runtime can allocate. */
 export function failCapacity(operation: string, detail: string): never {
   throw new GraphInvalidInputError('MAX_CAPACITY_EXCEEDED', `${operation} cannot allocate storage: ${detail}`)

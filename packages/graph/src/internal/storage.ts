@@ -6,7 +6,9 @@ import { assertFlag, assertVertexCount, failVertex, isVertex } from './validatio
 /**
  * A cursor over one vertex's row at a time: after `load(vertex)`, the row is
  * `targets[start … end - 1]`, with weights at the same positions, or `1` each
- * when `weights` is `undefined`.
+ * when `weights` is `undefined`. `targets` may hold every row, as packed rows
+ * and the adjacency list's arena do, so a row is the range and never the whole
+ * array.
  *
  * The fields are reassigned on every `load`, so an algorithm reads one row
  * fully before loading the next, and copies a row it must keep. One call per
@@ -15,15 +17,23 @@ import { assertFlag, assertVertexCount, failVertex, isVertex } from './validatio
  */
 export interface RowReader {
   /**
-   * Set when the storage is packed rows: row `u` is then always
-   * `targets[offsets[u] … offsets[u + 1] - 1]`, so a hot loop can skip `load`.
+   * Set when every row is a fixed range of `targets` until the graph changes:
+   * row `u` is `targets[starts[u] … ends[u] - 1]`. A loop that runs no caller
+   * code between rows can then skip `load`, once one `load` has checked that
+   * the graph is unchanged since the cursor was taken.
    */
-  readonly offsets?: Int32Array
+  readonly ranges?: RowRanges
   targets: Int32Array
   weights: Float64Array | undefined
   start: number
   end: number
   readonly load: (vertex: number) => void
+}
+
+/** Where every row of a {@link RowReader} sits in its `targets`. */
+export interface RowRanges {
+  readonly starts: Int32Array
+  readonly ends: Int32Array
 }
 
 /** The state a factory attaches to the object it returns, for the package's own readers. */

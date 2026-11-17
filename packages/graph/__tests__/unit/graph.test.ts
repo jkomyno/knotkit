@@ -1,6 +1,16 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { GRAPH_MAX_VERTEX_COUNT, compressedSparseRowGraph } from 'src'
-import { captureError, factories, invalidInput, supports } from './helpers/harness'
+import {
+  captureError,
+  factories,
+  graphSpecArbitrary,
+  invalidInput,
+  modelOf,
+  modelPredecessors,
+  supports,
+  walked,
+} from './helpers/harness'
 
 describe.each(factories)('%s construction', (kind, create) => {
   it('stores an undirected edge once, whichever way round it was given', () => {
@@ -235,6 +245,28 @@ describe('compressedSparseRowGraph', () => {
     const seen: number[] = []
     graph.forEachPredecessor(2, (predecessor) => seen.push(predecessor))
     expect(seen).toStrictEqual([0, 1])
+  })
+
+  it('answers directed in-degrees from counts before any predecessor walk, and from the transpose after', () => {
+    fc.assert(
+      fc.property(graphSpecArbitrary({ directed: true }), (spec) => {
+        const graph = compressedSparseRowGraph(spec)
+        const model = modelOf(spec)
+        const inDegrees = (): number[] =>
+          Array.from({ length: model.vertexCount }, (_, vertex) => graph.inDegree(vertex))
+        const expected = Array.from(
+          { length: model.vertexCount },
+          (_, vertex) => modelPredecessors(model, vertex).length,
+        )
+
+        expect(inDegrees()).toStrictEqual(expected)
+        for (let vertex = 0; vertex < model.vertexCount; vertex += 1) {
+          expect(walked(graph.forEachPredecessor, vertex)).toStrictEqual(modelPredecessors(model, vertex))
+        }
+
+        expect(inDegrees()).toStrictEqual(expected)
+      }),
+    )
   })
 
   it('holds a multigraph with self-loops, as the minimum spanning tree inputs need', () => {
