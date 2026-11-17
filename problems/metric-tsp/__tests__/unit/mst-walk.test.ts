@@ -1,10 +1,23 @@
-import { GRAPH_KINDS } from '@knotkit/graph'
+import { compressedSparseRowGraph, GRAPH_KINDS, type GraphEdges } from '@knotkit/graph'
 import { layoutRows } from '@knotkit/testing'
-import { METRIC_TSP_GRAPH_PRESETS, mstWalk, tourLength } from 'src'
+import { type DistanceGraphFactory, METRIC_TSP_GRAPH_PRESETS, metricTspInstance, mstWalk, tourLength } from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
 import { minimumSpanningTreeWeight } from '../support/oracles'
 
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
+
+/**
+ * A factory that stores every edge at three times its weight: only a walk that
+ * reads the graph can see it, while a length summed from the table cannot.
+ */
+const tripledWeights: DistanceGraphFactory = (options) => {
+  const edges = options.edges as GraphEdges
+
+  return compressedSparseRowGraph({
+    ...options,
+    edges: { sources: edges.sources, targets: edges.targets, weights: edges.weights?.map((weight) => weight * 3) },
+  })
+}
 
 describe('mstWalk', () => {
   it('reports the spanning tree weight beside the walk length', () => {
@@ -41,6 +54,20 @@ describe('mstWalk', () => {
     expect(result.tour).toEqual([0, 1, 2, 3, 4])
     expect(result.length).toBe(200)
     expect(result.mstWeight).toBe(100)
+  })
+
+  it('reads the tree through the injected graph rather than the distance table', () => {
+    const instance = metricTspInstance({
+      name: 'tripled',
+      distanceKind: 'euclidean',
+      points: SQUARE,
+      graph: tripledWeights,
+    })
+    const result = mstWalk(instance)
+
+    expect(instance.distances[1]).toBe(10)
+    expect(result.mstWeight).toBe(90)
+    expect(result.length).toBe(40)
   })
 
   it('returns the trivial walk for a one-vertex instance', () => {

@@ -9,13 +9,11 @@ import { bruteForceOptimal, minimumSpanningTreeWeight, walkLength } from '../sup
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 
 /** Integer coordinates in a bounded box, so duplicate points and zero distances occur. */
-const pointsArb = fc.array(
-  fc.record({ x: fc.integer({ min: 0, max: 1_000 }), y: fc.integer({ min: 0, max: 1_000 }) }),
-  {
+const pointsArb = (maxLength: number): fc.Arbitrary<{ x: number; y: number }[]> =>
+  fc.array(fc.record({ x: fc.integer({ min: 0, max: 1_000 }), y: fc.integer({ min: 0, max: 1_000 }) }), {
     minLength: 1,
-    maxLength: 7,
-  },
-)
+    maxLength,
+  })
 
 /** Every vertex exactly once. */
 function isPermutation(vertexCount: number, tour: readonly number[]): boolean {
@@ -35,24 +33,18 @@ function isPermutation(vertexCount: number, tour: readonly number[]): boolean {
 describe('solver answers', () => {
   test('Held-Karp equals a brute-force permutation search', () => {
     fc.assert(
-      fc.property(
-        fc.array(fc.record({ x: fc.integer({ min: 0, max: 1_000 }), y: fc.integer({ min: 0, max: 1_000 }) }), {
-          minLength: 1,
-          maxLength: 8,
-        }),
-        (points) => {
-          const instance = buildInstance(points)
+      fc.property(pointsArb(8), (points) => {
+        const instance = buildInstance(points)
 
-          expect(heldKarp(instance).length).toBe(bruteForceOptimal(instance).length)
-        },
-      ),
+        expect(heldKarp(instance).length).toBe(bruteForceOptimal(instance).length)
+      }),
       { numRuns: 30 },
     )
   })
 
   test('every solver returns a permutation whose length equals an independent sum', () => {
     fc.assert(
-      fc.property(pointsArb, (points) => {
+      fc.property(pointsArb(7), (points) => {
         const instance = buildInstance(points)
         const results = [
           heldKarp(instance),
@@ -73,7 +65,7 @@ describe('solver answers', () => {
 
   test('the tree, the optimum, and the doubled tree bound the walk', () => {
     fc.assert(
-      fc.property(pointsArb, (points) => {
+      fc.property(pointsArb(7), (points) => {
         const instance = buildInstance(points)
         const tree = mstWalk(instance)
         const optimal = heldKarp(instance)
@@ -89,7 +81,7 @@ describe('solver answers', () => {
 
   test('insertion heuristics never beat the optimum', () => {
     fc.assert(
-      fc.property(pointsArb, (points) => {
+      fc.property(pointsArb(7), (points) => {
         const instance = buildInstance(points)
         const optimal = heldKarp(instance).length
         const seed = points.length
@@ -105,7 +97,7 @@ describe('solver answers', () => {
 describe('layout agreement', () => {
   test('every layout answers the same MST walk', () => {
     fc.assert(
-      fc.property(pointsArb, (points) => {
+      fc.property(pointsArb(7), (points) => {
         const [reference, ...others] = layouts.map(([layout]) => mstWalk(buildInstance(points, 'euclidean', layout)))
 
         for (const result of others) {
@@ -120,7 +112,7 @@ describe('layout agreement', () => {
 
   test('every layout leaves the exact tour and both heuristics unchanged', () => {
     fc.assert(
-      fc.property(pointsArb, (points) => {
+      fc.property(pointsArb(7), (points) => {
         const [reference, ...others] = layouts.map(([layout]) => {
           const instance = buildInstance(points, 'euclidean', layout)
           const seed = points.length

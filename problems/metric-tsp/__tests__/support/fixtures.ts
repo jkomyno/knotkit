@@ -69,7 +69,7 @@ export interface Fixture {
   /** The known-optimal tour length, from {@link OPTIMAL_TOUR_LENGTHS}. */
   readonly optimalLength: number
   /** Build the instance in one storage layout. */
-  load(layout: GraphKind): MetricTspInstance
+  readonly load: (layout: GraphKind) => MetricTspInstance
 }
 
 const FIXTURE_PATTERN = /^.+\.tsp$/
@@ -106,7 +106,7 @@ export function loadFixtures(): readonly Fixture[] {
       vertexCount: input.points.length,
       distanceKind: input.distanceKind,
       optimalLength,
-      load: (layout) => {
+      load: (layout: GraphKind): MetricTspInstance => {
         const cached = instances.get(layout)
 
         if (cached !== undefined) {

@@ -3,9 +3,10 @@ import type { MetricTspInstance, TourResult } from 'src'
 /**
  * Walks a tour's closed length straight from the instance's distance table.
  *
- * Independent of the package's own `tourLength`: this is the reference the
- * solver tests compare a reported length against, so a summation bug cannot
- * cancel itself out on both sides.
+ * Shares the input with the package, never the code: it reimplements the
+ * closed summation in four lines so a bug in `cycleLength` cannot cancel itself
+ * out on both sides of a solver test. A bug in the table itself is the distance
+ * suite's job, not this oracle's.
  */
 export function walkLength(instance: MetricTspInstance, tour: readonly number[]): number {
   let total = 0
