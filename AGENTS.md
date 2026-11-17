@@ -80,9 +80,10 @@ and why breaking one is more expensive than it looks.
 - Reserve `snapshot()` for a read of current state. An operation that mints a new snapshot identity is
   `createSnapshot()`, because it mutates.
 - Prefer the accessor name the neighbouring packages already use: `has`, `add`, `delete`, `size`, and lazy
-  `elements()`/`values()`/`keys()`/`entries()`. No `get` prefix on an accessor. Where a domain has a settled verb of its
-  own, use it — `push`/`pop` for a heap, `set` for a keyed store, `update` for a sketch — rather than flattening every
-  structure to one vocabulary.
+  `elements()`/`values()`/`keys()`/`entries()`. No `get` prefix on an accessor. A deque qualifies its verbs by end
+  (`pushBack`, `popFront`), never `shift`/`unshift`. A container walkable with `for…of` exposes `[Symbol.iterator]` as
+  the same function as `values()` or `entries()`. Where a domain has a settled verb of its own, use it — `push`/`pop`
+  for a heap, `set` for a keyed store, `update` for a sketch — rather than flattening every structure to one vocabulary.
 - Document complexity, mutation, and failure behavior when consumers need them for correct use, including a `@throws`
   entry naming the error class and codes on every public function that can throw.
 - Property-test every data structure with `fast-check` under Vitest. Cover public invariants, reference-model

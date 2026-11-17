@@ -41,6 +41,9 @@ const BANNED_MEMBERS = [
   'unpack',
   'decreaseKey',
   'increaseKey',
+  // A deque names its ends: `pushFront` and `popFront`, never the Array spellings.
+  'shift',
+  'unshift',
   // Past-tense policy callbacks reuse the membership verbs: `added` and `deleted`.
   'inserted',
   'removed',
