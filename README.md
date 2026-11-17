@@ -104,6 +104,9 @@ shipped structures inside a real workload rather than a micro-benchmark.
   [`jkomyno/algorithms-hw2`](https://github.com/jkomyno/algorithms-hw2/tree/5ff4cfda8cf1e23bb693034746938f545ac34952)
   revision, injecting each `@knotkit/graph` storage layout into the tree walk and checking every tour against the
   library's known optimum.
+- [`problems/word-ladder`](./problems/word-ladder) finds shortest word ladders, distance profiles, and connected
+  components over the 5,757 five-letter words of Knuth's Stanford GraphBase, injecting the graph as an implicit
+  adjacency that stores no edge or as one of the three stored `@knotkit/graph` layouts.
 
 ## Development
 

@@ -1,0 +1,44 @@
+Copying terms of the Stanford GraphBase data files
+=================================================
+
+`sgb-words.txt` in this directory is an unmodified copy of
+https://www-cs-faculty.stanford.edu/~knuth/sgb.html, file `sgb-words.txt`.
+Its SHA-256 is pinned in `__tests__/dataset/fixtures.test.ts` so a local edit
+cannot pass as the upstream file.
+
+The Stanford GraphBase states its copying terms in two places. Both are
+transcribed verbatim below.
+
+1. The copyright notice at the head of every GraphBase CWEB file, from
+   `boilerplate.w` in the GraphBase distribution. The same text appears in the
+   distribution's `README`.
+
+   \copyright\ 1993 Stanford University
+
+   This file may be freely copied and distributed, provided that
+   no changes whatsoever are made. All users are asked to help keep
+   the Stanford GraphBase files consistent and ``uncorrupted,''
+   identical everywhere in the world. Changes are permissible only
+   if the modified file is given a new name, different from the names of
+   existing files in the Stanford GraphBase, and only if the modified file is
+   clearly identified as not being part of that GraphBase.
+   (The CWEB system has a ``change file'' facility by
+   which users can easily make minor alterations without modifying
+   the master source files in any way. Everybody is supposed to use
+   change files instead of changing the files.)
+   The author has tried his best to produce correct and useful programs,
+   in order to help promote computer science research,
+   but no warranty of any kind should be assumed.
+
+2. The description on the GraphBase home page
+   (https://www-cs-faculty.stanford.edu/~knuth/sgb.html):
+
+   Public-domain sources for all programs and data of The Stanford GraphBase
+   are freely available.
+
+Redistribution of `sgb-words.txt` is therefore permitted, and the one
+condition is that the file is not changed. It is not changed here: the fixture
+is the exact byte sequence the download served.
+
+This transcription is not part of the Stanford GraphBase. It is a note kept
+beside the fixture so a reader can find the terms without a network request.
