@@ -228,6 +228,19 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/metric-tsp": {
+      "name": "@knotkit/problem-metric-tsp",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/graph": "workspace:*",
+        "@knotkit/prng": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/min-cut": {
       "name": "@knotkit/problem-min-cut",
       "version": "0.0.0",
@@ -381,6 +394,8 @@
     "@knotkit/heap": ["@knotkit/heap@workspace:packages/heap"],
 
     "@knotkit/prng": ["@knotkit/prng@workspace:packages/prng"],
+
+    "@knotkit/problem-metric-tsp": ["@knotkit/problem-metric-tsp@workspace:problems/metric-tsp"],
 
     "@knotkit/problem-min-cut": ["@knotkit/problem-min-cut@workspace:problems/min-cut"],
 
