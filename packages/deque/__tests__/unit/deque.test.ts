@@ -1,5 +1,6 @@
 import { DEQUE_MAX_CAPACITY } from 'src'
 import { captureError, factories, invalidInput } from './helpers/harness'
+import { applyToModel, dequeModel } from './helpers/model'
 
 describe.each(factories)('%s', (kind, create) => {
   it('reports its kind, an empty size, and an unbounded capacity by default', () => {
@@ -37,6 +38,18 @@ describe.each(factories)('%s', (kind, create) => {
     expect(deque.pushBack(3)).toBe(2)
     expect(deque.pushFront(4)).toBe(3)
     expect([...deque]).toEqual([4])
+  })
+
+  it('evicts the right element after a bounded deque grows past its starting storage', () => {
+    const deque = create({ capacity: 12 })
+    const model = dequeModel(12)
+
+    for (let value = 0; value < 30; value += 1) {
+      const op = value % 2 === 0 ? 'pushBack' : 'pushFront'
+      expect({ value: deque[op](value) }).toEqual(applyToModel(model, { op, value }))
+    }
+
+    expect([...deque]).toEqual(model.items)
   })
 
   it('keeps only the last capacity items it was constructed with', () => {

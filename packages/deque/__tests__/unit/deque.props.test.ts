@@ -17,7 +17,7 @@ const command: fc.Arbitrary<DequeCommand> = fc.oneof(
   fc.record({ op: fc.constant('at' as const), index: fc.integer({ min: -12, max: 12 }) }),
 )
 
-const capacity: fc.Arbitrary<number | undefined> = fc.option(fc.integer({ min: 1, max: 8 }), { nil: undefined })
+const capacity: fc.Arbitrary<number | undefined> = fc.option(fc.integer({ min: 1, max: 40 }), { nil: undefined })
 
 function applyToDeque(deque: Deque<number>, step: DequeCommand): Outcome {
   try {
@@ -44,7 +44,7 @@ describe.each(factories)('%s', (_kind, create) => {
     fc.assert(
       fc.property(
         capacity,
-        fc.array(fc.integer(), { maxLength: 12 }),
+        fc.array(fc.integer(), { maxLength: 48 }),
         fc.array(command, { maxLength: 200 }),
         (bound, items, steps) => {
           const deque = create({ items, capacity: bound })
