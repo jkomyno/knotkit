@@ -25,21 +25,41 @@ describe('euclideanDistance', () => {
     )
   })
 
-  it('agrees with the rounded hypotenuse of the coordinate difference', () => {
+  it('rounds to the integer nearest the exact distance, checked in exact integer arithmetic', () => {
+    // Coordinates within 2^20 keep every squared distance exact in float64, and
+    // far enough from a half-integer root that rounding cannot flip. The check
+    // itself never takes a square root: r is nearest when (2r - 1)² <= 4s <= (2r + 1)².
+    const coordinate = fc.integer({ min: -(2 ** 20), max: 2 ** 20 })
+
     fc.assert(
       fc.property(
         fc.record({
-          from: fc.record({ x: fc.integer(), y: fc.integer() }),
-          to: fc.record({ x: fc.integer(), y: fc.integer() }),
+          from: fc.record({ x: coordinate, y: coordinate }),
+          to: fc.record({ x: coordinate, y: coordinate }),
         }),
         ({ from, to }) => {
-          const x = from.x - to.x
-          const y = from.y - to.y
+          const x = BigInt(from.x - to.x)
+          const y = BigInt(to.y - from.y)
+          const fourSquared = 4n * (x * x + y * y)
+          const rounded = BigInt(euclideanDistance(from, to))
 
-          expect(euclideanDistance(from, to)).toBe(Math.round(Math.sqrt(x * x + y * y)))
+          expect((2n * rounded - 1n) ** 2n <= fourSquared || rounded === 0n).toBe(true)
+          expect(fourSquared <= (2n * rounded + 1n) ** 2n).toBe(true)
         },
       ),
     )
+  })
+
+  it.each([
+    { from: { x: 0, y: 0 }, to: { x: 1e155, y: 0 }, distance: 1e155 },
+    { from: { x: 0, y: -1e200 }, to: { x: 0, y: 1e200 }, distance: 2e200 },
+    { from: { x: 3e300, y: 0 }, to: { x: 0, y: 4e300 }, distance: Math.hypot(3e300, 4e300) },
+  ])('keeps the representable distance from $from to $to when its square overflows', ({ from, to, distance }) => {
+    expect(euclideanDistance(from, to)).toBe(distance)
+  })
+
+  it('reports Infinity only when the distance itself is past the largest double', () => {
+    expect(euclideanDistance({ x: -1e308, y: 0 }, { x: 1e308, y: 0 })).toBe(Number.POSITIVE_INFINITY)
   })
 })
 

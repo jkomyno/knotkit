@@ -125,8 +125,8 @@ describe('metricTspInstance', () => {
       reason: 'a point pair whose distance overflows',
       options: {
         points: [
-          { x: 0, y: 0 },
-          { x: 1e308, y: 1e308 },
+          { x: -1e308, y: 0 },
+          { x: 1e308, y: 0 },
         ],
       },
       code: 'INVALID_COORDINATE',

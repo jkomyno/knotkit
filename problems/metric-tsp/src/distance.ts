@@ -43,12 +43,18 @@ function toRadians(value: number): number {
  *
  * `Math.round` matches TSPLIB's `nint` on the non-negative distances this rule
  * produces. Coordinates may be negative; their distance may not.
+ *
+ * The square root of the summed squares is TSPLIB's own expression, so it
+ * decides every distance whose square fits a double. When the square
+ * overflows, `Math.hypot` answers instead, so a representable distance such as
+ * `1e155` is never reported as `Infinity`.
  */
 export function euclideanDistance(from: MetricTspPoint, to: MetricTspPoint): number {
   const x = from.x - to.x
   const y = from.y - to.y
+  const squared = x * x + y * y
 
-  return Math.round(Math.sqrt(x * x + y * y))
+  return Math.round(squared === Number.POSITIVE_INFINITY ? Math.hypot(x, y) : Math.sqrt(squared))
 }
 
 /**
