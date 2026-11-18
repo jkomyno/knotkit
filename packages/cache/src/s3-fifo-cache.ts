@@ -91,7 +91,9 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
     for (let slot = smallCandidate(protect); slot !== 0; slot = smallCandidate(protect)) {
       removeSmall(slot)
 
-      if (store.hitsAt(slot) <= PROMOTION_HITS || store.isExpired(slot, now)) return slot
+      if (store.hitsAt(slot) <= PROMOTION_HITS || store.isExpired(slot, now)) {
+        return slot
+      }
 
       store.setHits(slot, 0)
       pushMain(slot)
@@ -113,7 +115,9 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
 
       main.remove(slot)
       main.pushHead(slot)
-      if (slot !== protect) store.setHits(slot, hits - 1)
+      if (slot !== protect) {
+        store.setHits(slot, hits - 1)
+      }
     }
   }
 
@@ -147,13 +151,17 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       if (smallWeight.compare(smallTarget) >= 0 || main.size === protectInMain) {
         const victim = evictSmall(protect, now)
 
-        if (victim !== 0) return victim
+        if (victim !== 0) {
+          return victim
+        }
       }
 
       return evictMain(protect, now)
     },
     bury: (slot: number) => {
-      if (store.stateAt(slot) !== SLOT_SMALL || main.size === 0) return false
+      if (store.stateAt(slot) !== SLOT_SMALL || main.size === 0) {
+        return false
+      }
 
       store.bury(slot)
       ghost.pushHead(slot)
@@ -161,8 +169,11 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
       return true
     },
     detach: (slot: number) => {
-      if (store.stateAt(slot) === SLOT_SMALL) removeSmall(slot)
-      else removeMain(slot)
+      if (store.stateAt(slot) === SLOT_SMALL) {
+        removeSmall(slot)
+      } else {
+        removeMain(slot)
+      }
     },
     clear: () => {
       small.clear()

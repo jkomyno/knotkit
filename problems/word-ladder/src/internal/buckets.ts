@@ -11,13 +11,17 @@ export interface WildcardBuckets {
 
 function internPattern(patterns: Map<string, number>, pattern: string): number {
   const known = patterns.get(pattern)
-  if (known !== undefined) return known
+  if (known !== undefined) {
+    return known
+  }
 
   const key = patterns.size
   try {
     patterns.set(pattern, key)
   } catch (cause) {
-    if (!(cause instanceof RangeError)) throw cause
+    if (!(cause instanceof RangeError)) {
+      throw cause
+    }
     throw new WordLadderInvalidInputError('MAX_CAPACITY_EXCEEDED', 'Cannot grow the wildcard pattern table')
   }
   return key
@@ -50,7 +54,9 @@ export function wildcardBuckets(dictionary: WordDictionary, build: typeof invert
     forEachNeighbor(vertex, visit) {
       const start = vertex * wordLength
       index.forEachAny(rowOf.subarray(start, start + wordLength), (id) => {
-        if (id !== vertex) visit(id, 1)
+        if (id !== vertex) {
+          visit(id, 1)
+        }
       })
     },
     *edges() {
@@ -58,9 +64,13 @@ export function wildcardBuckets(dictionary: WordDictionary, build: typeof invert
 
       for (const [, postings] of index) {
         members.length = 0
-        for (const id of postings) members.push(id)
+        for (const id of postings) {
+          members.push(id)
+        }
         for (let left = 0; left < members.length; left += 1) {
-          for (let right = left + 1; right < members.length; right += 1) yield [members[left], members[right]]
+          for (let right = left + 1; right < members.length; right += 1) {
+            yield [members[left], members[right]]
+          }
         }
       }
     },

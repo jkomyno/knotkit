@@ -96,7 +96,9 @@ export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V
   let insideCallback = false
   // The flag is read here first, so the common path makes no call.
   const guard = (): void => {
-    if (insideCallback) assertOutsidePolicyCallback(insideCallback)
+    if (insideCallback) {
+      assertOutsidePolicyCallback(insideCallback)
+    }
   }
 
   function adapt(store: SlotStore<K, V>, capacity: number): CachePolicy {
@@ -147,7 +149,9 @@ export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V
       },
       detach: (slot: number) => report('deleted', slot),
       clear: () => {
-        if (policy.clear === undefined) return
+        if (policy.clear === undefined) {
+          return
+        }
 
         insideCallback = true
         try {
@@ -167,7 +171,9 @@ export function customCache<K, V>(options: CustomCacheOptions<K, V>): Cache<K, V
       guard()
       const step = walk.next()
 
-      if (step.done === true) return undefined
+      if (step.done === true) {
+        return undefined
+      }
 
       yield step.value
     }

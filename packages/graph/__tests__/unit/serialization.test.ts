@@ -145,7 +145,9 @@ describe('deserializeGraph', () => {
     const restored = deserializeGraph(serializeGraph(original))
     expectTypeOf(restored).toEqualTypeOf<Graph>()
     expect(restored.kind).toBe('adjacency-list')
-    if (restored.kind !== 'adjacency-list') return
+    if (restored.kind !== 'adjacency-list') {
+      return
+    }
     expectTypeOf(restored).toEqualTypeOf<MutableGraph>()
     expect(restored.addVertex()).toBe(2)
     expect(restored.addEdge(1, 2)).toBe(true)

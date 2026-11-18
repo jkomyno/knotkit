@@ -20,8 +20,11 @@ export function constructBitset(kernel: BitsetKernel, label: string, items?: Ite
   bitsetState.attach(bitset, { kernel })
   if (items !== undefined) {
     const other = fieldKernel(items)
-    if (other === undefined) kernel.addIds(stageIds(items, `${label} items`))
-    else foldChunks(other.source(), kernel.applyChunkUnion)
+    if (other === undefined) {
+      kernel.addIds(stageIds(items, `${label} items`))
+    } else {
+      foldChunks(other.source(), kernel.applyChunkUnion)
+    }
   }
 
   return Object.freeze(bitset)

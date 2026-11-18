@@ -60,9 +60,13 @@ describe.each(heapFactories)('%s binary heap properties', (_kind, create) => {
         const restored = deserializeHeap(bytes, numberOrder, { codec: uint32Codec })
         const serializedAgain = serializeHeap(restored, uint32Codec)
 
-        if (!equalBytes(serializedAgain, bytes)) return false
+        if (!equalBytes(serializedAgain, bytes)) {
+          return false
+        }
         while (source.size > 0) {
-          if (source.pop() !== restored.pop()) return false
+          if (source.pop() !== restored.pop()) {
+            return false
+          }
         }
         return restored.size === 0
       }),
@@ -82,9 +86,13 @@ describe.each(priorityQueueFactories)('%s binary priority-queue properties', (_k
         })
         const serializedAgain = serializePriorityQueue(restored, uint32Codec, stringCodec)
 
-        if (!equalBytes(serializedAgain, bytes)) return false
+        if (!equalBytes(serializedAgain, bytes)) {
+          return false
+        }
         while (source.size > 0) {
-          if (JSON.stringify(source.popEntry()) !== JSON.stringify(restored.popEntry())) return false
+          if (JSON.stringify(source.popEntry()) !== JSON.stringify(restored.popEntry())) {
+            return false
+          }
         }
         return restored.size === 0
       }),

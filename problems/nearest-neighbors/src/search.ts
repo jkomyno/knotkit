@@ -45,7 +45,9 @@ export interface NearestNeighborIndex<K extends string> {
 
 export function snapshotCoordinates(vectors: readonly Vector[], dimensions: number): Float64Array {
   const coordinates = new Float64Array(vectors.length * dimensions)
-  for (let id = 0; id < vectors.length; id += 1) coordinates.set(vectors[id], id * dimensions)
+  for (let id = 0; id < vectors.length; id += 1) {
+    coordinates.set(vectors[id], id * dimensions)
+  }
   return coordinates
 }
 
@@ -65,14 +67,20 @@ export function topK(k: number): { add: (id: number, squaredDistance: number) =>
       heap.push({ id, squaredDistance: distance })
       return
     }
-    if (k === 0) return
+    if (k === 0) {
+      return
+    }
     const worst = heap.peek()
-    if (distance > worst.squaredDistance || (distance === worst.squaredDistance && id >= worst.id)) return
+    if (distance > worst.squaredDistance || (distance === worst.squaredDistance && id >= worst.id)) {
+      return
+    }
     heap.replaceRoot({ id, squaredDistance: distance })
   }
   function neighbors(): Neighbor[] {
     const results: Neighbor[] = []
-    for (let i = heap.size - 1; i >= 0; i -= 1) results[i] = heap.pop()
+    for (let i = heap.size - 1; i >= 0; i -= 1) {
+      results[i] = heap.pop()
+    }
     return results
   }
   return { add, neighbors }

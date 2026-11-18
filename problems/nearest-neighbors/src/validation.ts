@@ -29,12 +29,16 @@ export function corpusDimensions(vectors: readonly Vector[]): number {
       'Provide at least one vector with at least one coordinate',
     )
   }
-  for (const vector of vectors) assertVector(vector, dimensions, 'INVALID_VECTORS')
+  for (const vector of vectors) {
+    assertVector(vector, dimensions, 'INVALID_VECTORS')
+  }
   return dimensions
 }
 
 export function assertK(k: number): void {
-  if (!Number.isSafeInteger(k) || k < 0) throw invalidOptions('k must be a nonnegative safe integer')
+  if (!Number.isSafeInteger(k) || k < 0) {
+    throw invalidOptions('k must be a nonnegative safe integer')
+  }
 }
 
 export function isSeed(seed: number): boolean {

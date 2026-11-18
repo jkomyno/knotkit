@@ -6,7 +6,9 @@ const publicPackagesRoot = `${repositoryRoot}/packages`
 const privateProblemsRoot = `${repositoryRoot}/problems`
 
 function assert(condition, message = 'Assertion failed') {
-  if (!condition) throw new Error(message)
+  if (!condition) {
+    throw new Error(message)
+  }
 }
 
 function equal(actual, expected, message = `Expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`) {
@@ -20,7 +22,9 @@ async function run(command, cwd) {
     new Response(process.stdout).arrayBuffer(),
     new Response(process.stderr).arrayBuffer(),
   ])
-  if (exitCode !== 0) throw new Error(`${command.join(' ')} failed:\n${textDecoder.decode(stderr)}`)
+  if (exitCode !== 0) {
+    throw new Error(`${command.join(' ')} failed:\n${textDecoder.decode(stderr)}`)
+  }
   return textDecoder.decode(stdout)
 }
 
@@ -39,8 +43,12 @@ async function readWorkspaces(root) {
 }
 
 function hasCondition(value, condition) {
-  if (Array.isArray(value)) return value.some((item) => hasCondition(item, condition))
-  if (value === null || typeof value !== 'object') return false
+  if (Array.isArray(value)) {
+    return value.some((item) => hasCondition(item, condition))
+  }
+  if (value === null || typeof value !== 'object') {
+    return false
+  }
   return Object.entries(value).some(([key, item]) => key === condition || hasCondition(item, condition))
 }
 
@@ -92,8 +100,9 @@ function verifyPackedManifest(workspace, packedManifest, publicVersions) {
         `${name} contains an unreplaced workspace range for ${dependency}`,
       )
       const publicVersion = publicVersions.get(dependency)
-      if (publicVersion !== undefined)
+      if (publicVersion !== undefined) {
         equal(range, publicVersion, `${name} must depend on the packed ${dependency} version`)
+      }
     }
   }
 }
@@ -166,10 +175,12 @@ async function verifyInstalledConsumer(publicPackages, tarballs, temporaryRoot) 
 const publicPackages = await readWorkspaces(publicPackagesRoot)
 const privateProblems = await readWorkspaces(privateProblemsRoot)
 assert(publicPackages.length > 0, 'Expected at least one public package')
-for (const workspace of publicPackages)
+for (const workspace of publicPackages) {
   equal(workspace.manifest.private, false, `${workspace.manifest.name} must be explicitly publishable`)
-for (const workspace of privateProblems)
+}
+for (const workspace of privateProblems) {
   equal(workspace.manifest.private, true, `${workspace.manifest.name} must stay private`)
+}
 
 const temporaryRoot = `${Bun.env.TMPDIR ?? '/tmp'}/knotkit-packed-${crypto.randomUUID()}`
 try {

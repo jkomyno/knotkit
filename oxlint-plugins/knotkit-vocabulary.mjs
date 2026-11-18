@@ -122,7 +122,9 @@ function collectDeclarations(program) {
   for (const statement of program.body) {
     const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
 
-    if (declaration?.type !== 'VariableDeclaration') continue
+    if (declaration?.type !== 'VariableDeclaration') {
+      continue
+    }
 
     for (const declarator of declaration.declarations) {
       if (declarator.id?.type === 'Identifier' && declarator.init !== undefined && declarator.init !== null) {
@@ -196,9 +198,15 @@ function declaredString(value) {
 function propertyNameOf(node) {
   const key = node.key
 
-  if (key === undefined || key === null) return undefined
-  if (key.type === 'Identifier') return key.name
-  if (key.type === 'Literal') return typeof key.value === 'string' ? key.value : undefined
+  if (key === undefined || key === null) {
+    return undefined
+  }
+  if (key.type === 'Identifier') {
+    return key.name
+  }
+  if (key.type === 'Literal') {
+    return typeof key.value === 'string' ? key.value : undefined
+  }
 
   return undefined
 }
@@ -224,7 +232,9 @@ const kindSpelling = {
     let declarations = new Map()
 
     function checkLiteral(value, node) {
-      if (typeof value !== 'string') return
+      if (typeof value !== 'string') {
+        return
+      }
 
       if (!KEBAB.test(value)) {
         context.report({ node, messageId: 'spelling', data: { value } })
@@ -243,21 +253,29 @@ const kindSpelling = {
         declarations = collectDeclarations(node)
       },
       Property(node) {
-        if (propertyNameOf(node) !== 'kind') return
+        if (propertyNameOf(node) !== 'kind') {
+          return
+        }
 
         checkLiteral(node.value?.value, node.value ?? node)
       },
       VariableDeclarator(node) {
         const name = node.id?.type === 'Identifier' ? node.id.name : undefined
 
-        if (name === undefined || !name.endsWith('_KINDS')) return
+        if (name === undefined || !name.endsWith('_KINDS')) {
+          return
+        }
 
         const init = unwrapExpression(node.init, declarations)
 
-        if (init?.type !== 'ArrayExpression') return
+        if (init?.type !== 'ArrayExpression') {
+          return
+        }
 
         for (const element of init.elements) {
-          if (element?.type === 'Literal') checkLiteral(element.value, element)
+          if (element?.type === 'Literal') {
+            checkLiteral(element.value, element)
+          }
         }
       },
     }
@@ -318,7 +336,9 @@ const noBareError = {
 
         // `throw Error('x')` and `throw new Error('x')` are the same throw; both
         // are the bare platform error this rule refuses.
-        if (argument?.type !== 'NewExpression' && argument?.type !== 'CallExpression') return
+        if (argument?.type !== 'NewExpression' && argument?.type !== 'CallExpression') {
+          return
+        }
 
         const name = argument.callee?.type === 'Identifier' ? argument.callee.name : undefined
 
@@ -354,11 +374,15 @@ const packageErrorName = {
     return {
       ClassBody(node) {
         const className = node.parent?.id?.name
-        if (typeof className !== 'string' || !className.endsWith('Error')) return
+        if (typeof className !== 'string' || !className.endsWith('Error')) {
+          return
+        }
 
         // An abstract base states the contract its subclasses realize; the
         // subclasses are what carry a package name.
-        if (node.parent?.abstract === true) return
+        if (node.parent?.abstract === true) {
+          return
+        }
 
         const superName = node.parent?.superClass?.type === 'Identifier' ? node.parent.superClass.name : undefined
         const extendsKnotkit = superName !== undefined && PACKAGE_ERROR_BASES.includes(superName)
@@ -368,7 +392,9 @@ const packageErrorName = {
         )
         const value = declaredString(declaration?.value)
 
-        if (!extendsKnotkit) return
+        if (!extendsKnotkit) {
+          return
+        }
 
         if (declaration === undefined) {
           context.report({ node, messageId: 'missing' })
@@ -412,11 +438,15 @@ const errorCodeSpelling = {
       VariableDeclarator(node) {
         const name = node.id?.type === 'Identifier' ? node.id.name : undefined
 
-        if (name === undefined || !name.endsWith('_ERROR_CODES')) return
+        if (name === undefined || !name.endsWith('_ERROR_CODES')) {
+          return
+        }
 
         const init = unwrapExpression(node.init, declarations)
 
-        if (init?.type !== 'ArrayExpression') return
+        if (init?.type !== 'ArrayExpression') {
+          return
+        }
 
         for (const element of init.elements) {
           if (

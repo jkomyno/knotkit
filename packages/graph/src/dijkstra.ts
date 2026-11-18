@@ -70,7 +70,9 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
 
   for (const source of options.sources) {
     assertVertex(source, vertexCount, operation)
-    if (distance[source] === 0) continue
+    if (distance[source] === 0) {
+      continue
+    }
     distance[source] = 0
     frontier.push(0, source)
   }
@@ -78,7 +80,9 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
   while (frontier.size > 0) {
     const vertex = frontier.pop()
     settled[vertex] = 1
-    if (vertex === target) break
+    if (vertex === target) {
+      break
+    }
 
     reader.load(vertex)
     const { targets, weights, end } = reader
@@ -95,20 +99,29 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
 
       // Checked before the settled test: a negative edge into a settled vertex is still a negative edge.
       const step = assertCost(raw, vertex, neighbor, operation)
-      if (settled[neighbor] === 1) continue
+      if (settled[neighbor] === 1) {
+        continue
+      }
       const candidate = base + step
-      if (candidate >= distance[neighbor]) continue
+      if (candidate >= distance[neighbor]) {
+        continue
+      }
       const queued = distance[neighbor] !== Infinity
       distance[neighbor] = candidate
       parent[neighbor] = vertex
-      if (queued) frontier.updateKey(candidate, neighbor)
-      else frontier.push(candidate, neighbor)
+      if (queued) {
+        frontier.updateKey(candidate, neighbor)
+      } else {
+        frontier.push(candidate, neighbor)
+      }
     }
   }
 
   if (target !== -1) {
     for (let vertex = 0; vertex < vertexCount; vertex += 1) {
-      if (settled[vertex] === 1) continue
+      if (settled[vertex] === 1) {
+        continue
+      }
       distance[vertex] = Infinity
       parent[vertex] = -1
     }

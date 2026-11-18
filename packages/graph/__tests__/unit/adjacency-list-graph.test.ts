@@ -48,10 +48,14 @@ function applyStep(
 
   const from = step.from % model.vertexCount
   const to = step.to % model.vertexCount
-  if (step.type === 'deleteEdge') return [graph.deleteEdge(from, to), modelDeleteEdge(model, from, to)]
+  if (step.type === 'deleteEdge') {
+    return [graph.deleteEdge(from, to), modelDeleteEdge(model, from, to)]
+  }
 
   const actual = attempt(() => graph.addEdge(from, to, flags.weighted ? step.weight : undefined))
-  if (from === to && !flags.selfLoops) return [actual, 'SELF_LOOP']
+  if (from === to && !flags.selfLoops) {
+    return [actual, 'SELF_LOOP']
+  }
   return [actual, modelAddEdge(model, from, to, flags.weighted ? step.weight : 1)]
 }
 
@@ -233,7 +237,9 @@ describe('adjacencyListGraph', () => {
                 : { type: 'addEdge', from: pick(), to: pick(), weight: uniformInt(random, 4) }
           const [actual, expected] = applyStep(graph, model, flags, next)
           expect(actual, `seed ${seed}, step ${step}`).toEqual(expected)
-          if (step % 100 === 0) expectModel(graph, model)
+          if (step % 100 === 0) {
+            expectModel(graph, model)
+          }
           step += 1
         }
 

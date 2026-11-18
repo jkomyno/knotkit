@@ -63,7 +63,9 @@ export function assertFlag(value: unknown, name: string, operation: string): boo
 
 /** Reject any value that is not a vertex of a graph with `vertexCount` vertices. */
 export function assertVertex(value: unknown, vertexCount: number, operation: string): number {
-  if (!isVertex(value, vertexCount)) failVertex(value, vertexCount, operation)
+  if (!isVertex(value, vertexCount)) {
+    failVertex(value, vertexCount, operation)
+  }
 
   return value
 }
@@ -112,13 +114,17 @@ export function assertEdge(
   const to = assertVertex(rawTo, shape.vertexCount, operation)
   let weight = 1
   if (shape.weighted) {
-    if (!hasWeight) failMissingWeight(from, to, operation)
+    if (!hasWeight) {
+      failMissingWeight(from, to, operation)
+    }
     weight = assertWeight(rawWeight, operation)
   } else if (hasWeight) {
     failUnexpectedWeight(from, to, operation)
   }
 
-  if (from === to && !shape.selfLoops) failSelfLoop(from, operation)
+  if (from === to && !shape.selfLoops) {
+    failSelfLoop(from, operation)
+  }
   return weight
 }
 
@@ -248,7 +254,9 @@ export const MAX_STORED_ARCS: number = 2 ** 31 - 1
 
 /** Reject an array of rows that would hold more than {@link MAX_STORED_ARCS} arcs. */
 export function assertStoredArcs(count: number, operation: string): void {
-  if (count > MAX_STORED_ARCS) failCapacity(operation, `${count} stored arcs exceed the 2 ** 31 - 1 limit`)
+  if (count > MAX_STORED_ARCS) {
+    failCapacity(operation, `${count} stored arcs exceed the 2 ** 31 - 1 limit`)
+  }
 }
 
 /** Thrown when storage would pass what this package or the runtime can allocate. */
@@ -278,7 +286,9 @@ export function allocate<T>(create: () => T, operation: string): T {
   try {
     return create()
   } catch (error) {
-    if (error instanceof RangeError) failCapacity(operation, error.message)
+    if (error instanceof RangeError) {
+      failCapacity(operation, error.message)
+    }
     throw error
   }
 }
@@ -289,8 +299,12 @@ export function describe(value: unknown): string {
     return String(value)
   }
 
-  if (typeof value === 'string') return JSON.stringify(value)
-  if (typeof value === 'bigint') return `${value}n`
+  if (typeof value === 'string') {
+    return JSON.stringify(value)
+  }
+  if (typeof value === 'bigint') {
+    return `${value}n`
+  }
 
   return typeof value
 }

@@ -14,11 +14,15 @@ function flatIndex<K extends FlatKind>(
 ): NearestNeighborIndex<K> {
   function search(query: Vector, options: SearchOptions): SearchResult {
     const clusters = probeClusters(centroids, query, options)
-    if (options.k === 0) return { neighbors: [], candidates: 0 }
+    if (options.k === 0) {
+      return { neighbors: [], candidates: 0 }
+    }
 
     const best = topK(options.k)
     let candidates = 0
-    for (const cluster of clusters) candidates += scan(cluster, query, best.add)
+    for (const cluster of clusters) {
+      candidates += scan(cluster, query, best.add)
+    }
     return { neighbors: best.neighbors(), candidates }
   }
 
@@ -66,7 +70,9 @@ export function invertedFileFlatClustered(
   const { centroids, assignments, dimensions } = trainCoarse(vectors, options)
   const { ids, offsets } = clusterOrder(packedPostings(assignments), centroids.length, vectors.length)
   const coordinates = new Float64Array(vectors.length * dimensions)
-  for (let row = 0; row < ids.length; row += 1) coordinates.set(vectors[ids[row]], row * dimensions)
+  for (let row = 0; row < ids.length; row += 1) {
+    coordinates.set(vectors[ids[row]], row * dimensions)
+  }
 
   return flatIndex('inverted-file-flat-clustered', vectors.length, centroids, (cluster, query, add) => {
     const start = offsets[cluster]

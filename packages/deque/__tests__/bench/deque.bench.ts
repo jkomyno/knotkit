@@ -72,8 +72,12 @@ for (const length of [1_000, 100_000]) {
         bench(kind, () => {
           const deque = DEQUE_LAYOUTS[kind]()
           let checksum = 0
-          for (const value of values) deque.pushBack(value)
-          while (deque.size > 0) checksum += deque.popFront()
+          for (const value of values) {
+            deque.pushBack(value)
+          }
+          while (deque.size > 0) {
+            checksum += deque.popFront()
+          }
           sink[0] = checksum
         }),
       ),
@@ -82,8 +86,12 @@ for (const length of [1_000, 100_000]) {
       bench('Array push/shift', () => {
         const queue: number[] = []
         let checksum = 0
-        for (const value of values) queue.push(value)
-        while (queue.length > 0) checksum += queue.shift()!
+        for (const value of values) {
+          queue.push(value)
+        }
+        while (queue.length > 0) {
+          checksum += queue.shift()!
+        }
         sink[0] = checksum
       }),
       bench('pre-sized Int32Array cursors', () => {
@@ -111,7 +119,9 @@ test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.leng
         for (const value of STREAM) {
           sum += value
           const evicted = window.pushBack(value)
-          if (evicted !== undefined) sum -= evicted
+          if (evicted !== undefined) {
+            sum -= evicted
+          }
           checksum += sum
         }
         sink[0] = checksum
@@ -125,7 +135,9 @@ test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.leng
       for (const value of STREAM) {
         sum += value
         window.push(value)
-        if (window.length > WINDOW) sum -= window.shift()!
+        if (window.length > WINDOW) {
+          sum -= window.shift()!
+        }
         checksum += sum
       }
       sink[0] = checksum
@@ -146,9 +158,14 @@ test(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench
         let checksum = 0
         for (let index = 0; index < STREAM.length; index += 1) {
           const value = STREAM[index]
-          if (index % 2 === 0) deque.pushFront(value)
-          else deque.pushBack(value)
-          if (index % 3 === 2) checksum += index % 6 === 2 ? deque.popBack() : deque.popFront()
+          if (index % 2 === 0) {
+            deque.pushFront(value)
+          } else {
+            deque.pushBack(value)
+          }
+          if (index % 3 === 2) {
+            checksum += index % 6 === 2 ? deque.popBack() : deque.popFront()
+          }
         }
         sink[0] = checksum + deque.size
       }),
@@ -159,9 +176,14 @@ test(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench
       let checksum = 0
       for (let index = 0; index < STREAM.length; index += 1) {
         const value = STREAM[index]
-        if (index % 2 === 0) deque.unshift(value)
-        else deque.push(value)
-        if (index % 3 === 2) checksum += index % 6 === 2 ? deque.pop()! : deque.shift()!
+        if (index % 2 === 0) {
+          deque.unshift(value)
+        } else {
+          deque.push(value)
+        }
+        if (index % 3 === 2) {
+          checksum += index % 6 === 2 ? deque.pop()! : deque.shift()!
+        }
       }
       sink[0] = checksum + deque.length
     }),
@@ -181,13 +203,17 @@ test(`full iteration (N = ${ITERATED.toLocaleString()})`, async ({ bench }) => {
     ...deques.map(([kind, deque]) =>
       bench(kind, () => {
         let checksum = 0
-        for (const value of deque) checksum += value
+        for (const value of deque) {
+          checksum += value
+        }
         sink[0] = checksum
       }),
     ),
     bench('Array', () => {
       let checksum = 0
-      for (const value of array) checksum += value
+      for (const value of array) {
+        checksum += value
+      }
       sink[0] = checksum
     }),
     BENCH_OPTIONS,

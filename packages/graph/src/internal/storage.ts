@@ -89,7 +89,9 @@ function visitorReader(adjacency: Adjacency, vertexCount: number, operation: str
   let weights = new Float64Array(16)
   let count = 0
   const visit = (neighbor: number, weight: number): void => {
-    if (!isVertex(neighbor, vertexCount)) failVertex(neighbor, vertexCount, operation)
+    if (!isVertex(neighbor, vertexCount)) {
+      failVertex(neighbor, vertexCount, operation)
+    }
     const checked = assertWeight(weight, operation)
     if (count === targets.length) {
       const nextTargets = new Int32Array(count * 2)
@@ -128,8 +130,11 @@ export function lowerBound(row: Int32Array, start: number, end: number, value: n
   let high = end
   while (low < high) {
     const middle = (low + high) >>> 1
-    if (row[middle] < value) low = middle + 1
-    else high = middle
+    if (row[middle] < value) {
+      low = middle + 1
+    } else {
+      high = middle
+    }
   }
 
   return low
@@ -141,8 +146,11 @@ export function upperBound(row: Int32Array, start: number, end: number, value: n
   let high = end
   while (low < high) {
     const middle = (low + high) >>> 1
-    if (row[middle] <= value) low = middle + 1
-    else high = middle
+    if (row[middle] <= value) {
+      low = middle + 1
+    } else {
+      high = middle
+    }
   }
 
   return low

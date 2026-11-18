@@ -156,7 +156,9 @@ describe('all public scalar factories', () => {
 describe('reduction, merge, and derived metadata after restoration', () => {
   it('keeps every reduced family compatible with fresh effective construction', () => {
     const bloomSource = stringSplitBlockBloomFilter({ expectedEntries: 1_000, seed: 13n })
-    for (const value of ['alpha', 'beta', 'gamma']) bloomSource.update(value)
+    for (const value of ['alpha', 'beta', 'gamma']) {
+      bloomSource.update(value)
+    }
     const bloomReduced = bloomSource.reduce(bloomSource.blockCount / 2).reduce(bloomSource.blockCount / 4)
     for (const restoredValue of restoreBoth(bloomReduced)) {
       const restored = restoredValue as StringSplitBlockBloomFilter
@@ -171,7 +173,9 @@ describe('reduction, merge, and derived metadata after restoration', () => {
     }
 
     const hllSource = stringHyperLogLog({ precision: 6, seed: 13n })
-    for (const value of ['alpha', 'beta', 'gamma']) hllSource.update(value)
+    for (const value of ['alpha', 'beta', 'gamma']) {
+      hllSource.update(value)
+    }
     const hllReduced = hllSource.reduce(4)
     for (const restoredValue of restoreBoth(hllReduced)) {
       const restored = restoredValue as StringHyperLogLog

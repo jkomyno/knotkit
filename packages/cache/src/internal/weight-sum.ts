@@ -11,13 +11,17 @@ export interface WeightSum {
 /** Round a nonnegative sum in Number.MIN_VALUE units back to binary64. */
 function roundedWeight(value: bigint): number {
   const shift = Math.max(0, value.toString(2).length - 53)
-  if (shift === 0) return Number(value) * Number.MIN_VALUE
+  if (shift === 0) {
+    return Number(value) * Number.MIN_VALUE
+  }
 
   let significand = value >> BigInt(shift)
   const remainder = value - (significand << BigInt(shift))
   const halfway = 1n << BigInt(shift - 1)
   // Round once, to nearest with ties to even, before scaling by a power of two.
-  if (remainder > halfway || (remainder === halfway && (significand & 1n) !== 0n)) significand += 1n
+  if (remainder > halfway || (remainder === halfway && (significand & 1n) !== 0n)) {
+    significand += 1n
+  }
   return Number(significand) * 2 ** (shift - 1074)
 }
 

@@ -101,7 +101,9 @@ export function createCache<K, V>(
 
   /** The slot if it is live, 0 otherwise, dropping it first when it has expired. */
   function liveSlot(slot: number, at: number): number {
-    if (slot === 0 || store.stateAt(slot) < SLOT_LIVE) return 0
+    if (slot === 0 || store.stateAt(slot) < SLOT_LIVE) {
+      return 0
+    }
 
     if (store.isExpired(slot, at)) {
       drop(slot)
@@ -141,7 +143,9 @@ export function createCache<K, V>(
     get: (key) => {
       const slot = liveSlotOf(key, now())
 
-      if (slot === 0) return undefined
+      if (slot === 0) {
+        return undefined
+      }
 
       policy.hit(slot)
       return store.valueAt(slot)
@@ -181,7 +185,9 @@ export function createCache<K, V>(
         evicted ??= []
         evicted.push(entryAt(victim))
 
-        if (policy.bury === undefined || !policy.bury(victim)) store.free(victim)
+        if (policy.bury === undefined || !policy.bury(victim)) {
+          store.free(victim)
+        }
       }
 
       if (protect !== 0) {
@@ -213,7 +219,9 @@ export function createCache<K, V>(
     delete: (key) => {
       const slot = store.slotOf(key)
 
-      if (slot === 0 || store.stateAt(slot) < SLOT_LIVE) return false
+      if (slot === 0 || store.stateAt(slot) < SLOT_LIVE) {
+        return false
+      }
 
       const expired = store.isExpired(slot, now())
       drop(slot)
@@ -226,7 +234,9 @@ export function createCache<K, V>(
       totalWeight.clear()
     },
     deleteExpired: () => {
-      if (expiry === undefined) return 0
+      if (expiry === undefined) {
+        return 0
+      }
 
       const at = now()
       let removed = 0

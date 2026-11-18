@@ -63,7 +63,9 @@ export function buildCompressedSparseRow(
   let transpose: PackedRows | undefined
 
   const predecessorRows = (): PackedRows => {
-    if (!directed) return rows
+    if (!directed) {
+      return rows
+    }
     if (transpose === undefined) {
       transpose = allocate(() => transposeRows(rows, vertexCount), 'forEachPredecessor')
       // The transposed offsets answer inDegree from here on.
@@ -82,7 +84,9 @@ export function buildCompressedSparseRow(
     parallelEdges: shape.parallelEdges,
     selfLoops: shape.selfLoops,
     hasEdge: (from, to) => {
-      if (!isVertex(from, vertexCount) || !isVertex(to, vertexCount)) return false
+      if (!isVertex(from, vertexCount) || !isVertex(to, vertexCount)) {
+        return false
+      }
       const end = offsets[from + 1]
       const position = lowerBound(targets, offsets[from], end, to)
       return position < end && targets[position] === to
@@ -94,7 +98,9 @@ export function buildCompressedSparseRow(
     inDegree: (vertex) => {
       assertVertex(vertex, vertexCount, 'inDegree')
       const packed = directed ? transpose : rows
-      if (packed !== undefined) return packed.offsets[vertex + 1] - packed.offsets[vertex]
+      if (packed !== undefined) {
+        return packed.offsets[vertex + 1] - packed.offsets[vertex]
+      }
       inDegrees ??= allocate(() => countInDegrees(targets, vertexCount), 'inDegree')
       return inDegrees[vertex]
     },
@@ -159,8 +165,12 @@ function packRows(shape: GraphShape, columns: EdgeColumns, operation: string): P
   const offsets = new Int32Array(vertexCount + 1)
   if (directed) {
     // Canonical columns are already ordered by source, then target: they are the rows.
-    for (let index = 0; index < count; index += 1) offsets[sources[index] + 1] += 1
-    for (let vertex = 0; vertex < vertexCount; vertex += 1) offsets[vertex + 1] += offsets[vertex]
+    for (let index = 0; index < count; index += 1) {
+      offsets[sources[index] + 1] += 1
+    }
+    for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+      offsets[vertex + 1] += offsets[vertex]
+    }
     return { offsets, targets: columns.targets, weights: columns.weights }
   }
 
@@ -176,7 +186,9 @@ function packRows(shape: GraphShape, columns: EdgeColumns, operation: string): P
   }
 
   assertStoredArcs(arcs, operation)
-  for (let vertex = 0; vertex < vertexCount; vertex += 1) offsets[vertex + 1] += offsets[vertex]
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    offsets[vertex + 1] += offsets[vertex]
+  }
 
   // Edges arrive ordered by source with source <= target, so row v receives its
   // smaller neighbors (from edges whose target is v) before its larger ones, each
@@ -188,11 +200,15 @@ function packRows(shape: GraphShape, columns: EdgeColumns, operation: string): P
     const source = sources[index]
     const target = targets[index]
     rowTargets[cursor[source]] = target
-    if (rowWeights !== undefined && weights !== undefined) rowWeights[cursor[source]] = weights[index]
+    if (rowWeights !== undefined && weights !== undefined) {
+      rowWeights[cursor[source]] = weights[index]
+    }
     cursor[source] += 1
     if (source !== target) {
       rowTargets[cursor[target]] = source
-      if (rowWeights !== undefined && weights !== undefined) rowWeights[cursor[target]] = weights[index]
+      if (rowWeights !== undefined && weights !== undefined) {
+        rowWeights[cursor[target]] = weights[index]
+      }
       cursor[target] += 1
     }
   }
@@ -203,7 +219,9 @@ function packRows(shape: GraphShape, columns: EdgeColumns, operation: string): P
 /** How many stored arcs enter each vertex: a histogram of the targets. */
 function countInDegrees(targets: Int32Array, vertexCount: number): Int32Array {
   const counts = new Int32Array(vertexCount)
-  for (let index = 0; index < targets.length; index += 1) counts[targets[index]] += 1
+  for (let index = 0; index < targets.length; index += 1) {
+    counts[targets[index]] += 1
+  }
   return counts
 }
 
@@ -211,8 +229,12 @@ function transposeRows(rows: PackedRows, vertexCount: number): PackedRows {
   const { offsets, targets, weights } = rows
   const arcs = targets.length
   const transposedOffsets = new Int32Array(vertexCount + 1)
-  for (let index = 0; index < arcs; index += 1) transposedOffsets[targets[index] + 1] += 1
-  for (let vertex = 0; vertex < vertexCount; vertex += 1) transposedOffsets[vertex + 1] += transposedOffsets[vertex]
+  for (let index = 0; index < arcs; index += 1) {
+    transposedOffsets[targets[index] + 1] += 1
+  }
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    transposedOffsets[vertex + 1] += transposedOffsets[vertex]
+  }
 
   const cursor = transposedOffsets.slice(0, vertexCount)
   const sources = new Int32Array(arcs)
@@ -221,7 +243,9 @@ function transposeRows(rows: PackedRows, vertexCount: number): PackedRows {
     for (let index = offsets[source], end = offsets[source + 1]; index < end; index += 1) {
       const position = cursor[targets[index]]
       sources[position] = source
-      if (transposedWeights !== undefined && weights !== undefined) transposedWeights[position] = weights[index]
+      if (transposedWeights !== undefined && weights !== undefined) {
+        transposedWeights[position] = weights[index]
+      }
       cursor[targets[index]] = position + 1
     }
   }
@@ -238,10 +262,14 @@ function packedEdges(rows: PackedRows, vertexCount: number, directed: boolean, e
   for (let source = 0; source < vertexCount; source += 1) {
     for (let index = offsets[source], end = offsets[source + 1]; index < end; index += 1) {
       const target = targets[index]
-      if (!directed && target < source) continue
+      if (!directed && target < source) {
+        continue
+      }
       sources[edge] = source
       edgeTargets[edge] = target
-      if (edgeWeights !== undefined && weights !== undefined) edgeWeights[edge] = weights[index]
+      if (edgeWeights !== undefined && weights !== undefined) {
+        edgeWeights[edge] = weights[index]
+      }
       edge += 1
     }
   }

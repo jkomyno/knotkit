@@ -46,7 +46,9 @@ describe('invertedFileProductQuantization', () => {
   it('scores only the probed list and keeps the training-time codes after input mutation', () => {
     const input = vectors.map((v) => Float64Array.from(v))
     const index = invertedFileProductQuantization(input, options)
-    for (const v of input) v.fill(0)
+    for (const v of input) {
+      v.fill(0)
+    }
     expect(index.search([92, 196], { k: 2, probes: 1 })).toEqual({
       neighbors: [
         { id: 4, squaredDistance: 0 },

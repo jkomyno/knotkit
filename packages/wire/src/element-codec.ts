@@ -91,7 +91,9 @@ function encodeOne<Value>(
   try {
     bytes = codec.encode(value)
   } catch (error) {
-    if (error instanceof KnotkitError) throw error
+    if (error instanceof KnotkitError) {
+      throw error
+    }
     throw new WireInvalidInputError(invalidResult, `Element codec failed at index ${index}: ${safeString(error)}`)
   }
   if (!(bytes instanceof Uint8Array)) {

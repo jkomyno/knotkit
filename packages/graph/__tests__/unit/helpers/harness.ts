@@ -41,7 +41,9 @@ export function refusingInt32Arrays<T>(refuse: (length: number, ordinal: number)
   class Refusing extends Original {
     constructor(length: number) {
       ordinal += 1
-      if (refuse(length, ordinal)) throw new RangeError('Array buffer allocation failed')
+      if (refuse(length, ordinal)) {
+        throw new RangeError('Array buffer allocation failed')
+      }
       super(length)
     }
   }
@@ -107,14 +109,18 @@ export function emptyModel(spec: GraphSpec): GraphModel {
 /** Build the model of `spec` edge by edge. */
 export function modelOf(spec: GraphSpec): GraphModel {
   const model = emptyModel(spec)
-  for (const edge of spec.edges) modelAddEdge(model, edge[0], edge[1], edge[2] ?? 1)
+  for (const edge of spec.edges) {
+    modelAddEdge(model, edge[0], edge[1], edge[2] ?? 1)
+  }
   return model
 }
 
 /** Insert `arc` after every arc whose vertex is at or below its own, so parallel copies keep insertion order. */
 function insertSorted(row: Arc[], arc: Arc): void {
   let position = row.length
-  while (position > 0 && row[position - 1][0] > arc[0]) position -= 1
+  while (position > 0 && row[position - 1][0] > arc[0]) {
+    position -= 1
+  }
   row.splice(position, 0, arc)
 }
 
@@ -122,29 +128,43 @@ function insertSorted(row: Arc[], arc: Arc): void {
 export function modelAddEdge(model: GraphModel, from: number, to: number, weight: number): boolean | 'PARALLEL_EDGE' {
   const { directed, parallelEdges } = model.spec
   const existing = model.out[from].find(([vertex]) => vertex === to)
-  if (!parallelEdges && existing !== undefined) return existing[1] === weight ? false : 'PARALLEL_EDGE'
+  if (!parallelEdges && existing !== undefined) {
+    return existing[1] === weight ? false : 'PARALLEL_EDGE'
+  }
 
   insertSorted(model.out[from], [to, weight])
-  if (directed) insertSorted(model.into[to], [from, weight])
-  else if (from !== to) insertSorted(model.out[to], [from, weight])
+  if (directed) {
+    insertSorted(model.into[to], [from, weight])
+  } else if (from !== to) {
+    insertSorted(model.out[to], [from, weight])
+  }
   model.edgeCount += 1
   return true
 }
 
 /** Remove every arc to `vertex` from `row`. */
 function drop(row: Arc[], vertex: number): void {
-  for (let index = row.length - 1; index >= 0; index -= 1) if (row[index][0] === vertex) row.splice(index, 1)
+  for (let index = row.length - 1; index >= 0; index -= 1) {
+    if (row[index][0] === vertex) {
+      row.splice(index, 1)
+    }
+  }
 }
 
 /** Apply one `deleteEdge` to the model. */
 export function modelDeleteEdge(model: GraphModel, from: number, to: number): boolean {
   const { directed } = model.spec
   const copies = model.out[from].filter(([vertex]) => vertex === to).length
-  if (copies === 0) return false
+  if (copies === 0) {
+    return false
+  }
 
   drop(model.out[from], to)
-  if (directed) drop(model.into[to], from)
-  else if (from !== to) drop(model.out[to], from)
+  if (directed) {
+    drop(model.into[to], from)
+  } else if (from !== to) {
+    drop(model.out[to], from)
+  }
   model.edgeCount -= copies
   return true
 }
@@ -159,7 +179,9 @@ export function modelEdges(model: GraphModel): Array<[number, number, number]> {
   const edges: Array<[number, number, number]> = []
   for (let source = 0; source < model.vertexCount; source += 1) {
     for (const [target, weight] of model.out[source]) {
-      if (!model.spec.directed && target < source) continue
+      if (!model.spec.directed && target < source) {
+        continue
+      }
       edges.push([source, target, weight])
     }
   }
@@ -193,7 +215,9 @@ export function modelAdjacency(model: GraphModel): Adjacency {
     vertexCount: model.vertexCount,
     directed: model.spec.directed,
     forEachNeighbor: (vertex, visit) => {
-      for (const [neighbor, weight] of model.out[vertex]) visit(neighbor, weight)
+      for (const [neighbor, weight] of model.out[vertex]) {
+        visit(neighbor, weight)
+      }
     },
   }
 }
@@ -253,7 +277,9 @@ function sanitize(
   for (const [rawFrom, rawTo, rawWeight] of raw) {
     const from = rawFrom % flags.vertexCount
     const to = rawTo % flags.vertexCount
-    if (from === to && !flags.selfLoops) continue
+    if (from === to && !flags.selfLoops) {
+      continue
+    }
     const key = flags.directed ? `${from}>${to}` : `${Math.min(from, to)}-${Math.max(from, to)}`
     const weight = flags.parallelEdges ? rawWeight : (firstWeight.get(key) ?? rawWeight)
     firstWeight.set(key, weight)

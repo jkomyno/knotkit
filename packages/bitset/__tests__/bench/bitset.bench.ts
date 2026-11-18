@@ -38,14 +38,18 @@ function ids(length: number, universe: number): Uint32Array {
 /** A dense run of ids, for the rows that measure a compact range rather than a scattered one. */
 function run(start: number, length: number): Uint32Array {
   const values = new Uint32Array(length)
-  for (let index = 0; index < length; index += 1) values[index] = start + index
+  for (let index = 0; index < length; index += 1) {
+    values[index] = start + index
+  }
   return values
 }
 
 /** A `Set<number>` holding the same ids: the baseline every caller already has. */
 function asSet(values: Uint32Array): Set<number> {
   const set = new Set<number>()
-  for (const value of values) set.add(value)
+  for (const value of values) {
+    set.add(value)
+  }
   return set
 }
 
@@ -60,16 +64,26 @@ test('membership and insertion', async ({ bench }) => {
       ...BITSET_KINDS.map((kind) =>
         bench(`kind = ${kind}, n = ${size}`, () => {
           const bitset: Bitset = BITSET_LAYOUTS[kind]()
-          for (const id of scattered) sink[0] = bitset.add(id) ? 1 : 0
+          for (const id of scattered) {
+            sink[0] = bitset.add(id) ? 1 : 0
+          }
           let hits = 0
-          for (const id of probes) if (bitset.has(id)) hits += 1
+          for (const id of probes) {
+            if (bitset.has(id)) {
+              hits += 1
+            }
+          }
           sink[0] = hits
         }),
       ),
       bench(`Set<number>, n = ${size}`, () => {
         const set = asSet(scattered)
         let hits = 0
-        for (const id of probes) if (set.has(id)) hits += 1
+        for (const id of probes) {
+          if (set.has(id)) {
+            hits += 1
+          }
+        }
         sink[0] = hits
       }),
       BENCH_OPTIONS,
@@ -95,14 +109,18 @@ test('ascending iteration and rank', async ({ bench }) => {
       ...bitsets.map(([kind, bitset]) =>
         bench(`iterate, kind = ${kind}, n = ${size}`, () => {
           let walked = 0
-          for (const id of bitset) walked += id === -1 ? 0 : 1
+          for (const id of bitset) {
+            walked += id === -1 ? 0 : 1
+          }
           sink[0] = walked
         }),
       ),
       ...bitsets.map(([kind, bitset]) =>
         bench(`rank x 100, kind = ${kind}, n = ${size}`, () => {
           let total = 0
-          for (let index = 0; index < 100; index += 1) total += bitset.rank(index * step)
+          for (let index = 0; index < 100; index += 1) {
+            total += bitset.rank(index * step)
+          }
           sink[0] = total
         }),
       ),
@@ -129,7 +147,11 @@ test('set algebra and range writes', async ({ bench }) => {
     ),
     bench('intersectionSize, Set loop', () => {
       let shared = 0
-      for (const id of leftSet) if (rightSet.has(id)) shared += 1
+      for (const id of leftSet) {
+        if (rightSet.has(id)) {
+          shared += 1
+        }
+      }
       sink[0] = shared
     }),
     ...BITSET_KINDS.map((kind) =>
@@ -158,7 +180,11 @@ test('density sweep', async ({ bench }) => {
       ...bitsets.map(([kind, bitset]) =>
         bench(`probe, kind = ${kind}, stored = ${count}`, () => {
           let hits = 0
-          for (const id of scattered) if (bitset.has(id)) hits += 1
+          for (const id of scattered) {
+            if (bitset.has(id)) {
+              hits += 1
+            }
+          }
           sink[0] = hits
         }),
       ),
@@ -197,7 +223,9 @@ test('stated-cost guards', async ({ bench }) => {
     ...sparseSets.map(([kind, bitset]) =>
       bench(`at(-1) x 1,000 over 2,000 sparse chunks, kind = ${kind}`, () => {
         let total = 0
-        for (let index = 0; index < 1_000; index += 1) total += bitset.at(-1)
+        for (let index = 0; index < 1_000; index += 1) {
+          total += bitset.at(-1)
+        }
         sink[0] = total
       }),
     ),

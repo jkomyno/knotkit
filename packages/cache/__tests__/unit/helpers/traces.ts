@@ -24,8 +24,11 @@ export function replay(target: ReadThroughTarget, trace: Trace): number {
   let hits = 0
 
   for (const key of trace) {
-    if (target.get(key) === undefined) target.set(key, key)
-    else hits += 1
+    if (target.get(key) === undefined) {
+      target.set(key, key)
+    } else {
+      hits += 1
+    }
   }
 
   return hits
@@ -67,8 +70,11 @@ export function zipfTrace({ keys, exponent, length, seed }: ZipfTraceOptions): T
     while (low < high) {
       const middle = (low + high) >>> 1
 
-      if (cumulative[middle] > target) high = middle
-      else low = middle + 1
+      if (cumulative[middle] > target) {
+        high = middle
+      } else {
+        low = middle + 1
+      }
     }
 
     trace.push(low)
@@ -94,10 +100,14 @@ export function scanTrace({ hotKeys, warmRounds, scanLength }: ScanTraceOptions)
   const trace: number[] = []
 
   for (let round = 0; round < warmRounds; round += 1) {
-    for (let key = 0; key < hotKeys; key += 1) trace.push(key)
+    for (let key = 0; key < hotKeys; key += 1) {
+      trace.push(key)
+    }
   }
 
-  for (let offset = 0; offset < scanLength; offset += 1) trace.push(hotKeys + offset)
+  for (let offset = 0; offset < scanLength; offset += 1) {
+    trace.push(hotKeys + offset)
+  }
 
   return trace
 }

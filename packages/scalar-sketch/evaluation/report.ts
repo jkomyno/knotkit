@@ -19,7 +19,9 @@ const RAW_ROOT = `${OUTPUT_ROOT}/raw`
 
 function resolve(root: string, ...segments: string[]): string {
   let url = pathToFileURL(`${root}/`)
-  for (const segment of segments) url = new URL(segment, url)
+  for (const segment of segments) {
+    url = new URL(segment, url)
+  }
   return fileURLToPath(url)
 }
 
@@ -38,7 +40,9 @@ async function writeFile(path: string, value: string): Promise<void> {
 async function jsonFileNames(path: string): Promise<string[]> {
   const names: string[] = []
   for (const name of await readdir(path)) {
-    if (name.endsWith('.json')) names.push(name)
+    if (name.endsWith('.json')) {
+      names.push(name)
+    }
   }
   return names
 }
@@ -136,7 +140,9 @@ function materialWinner(
     knotkit.uncertainty.value / Math.max(1, knotkit.median),
     competitor.uncertainty.value / Math.max(1, competitor.median),
   )
-  if (advantage < Math.max(EVALUATION_MATERIALITY_FLOOR, noise * 2)) return undefined
+  if (advantage < Math.max(EVALUATION_MATERIALITY_FLOOR, noise * 2)) {
+    return undefined
+  }
   return competitor.median < knotkit.median ? 'bloom-filters' : 'knotkit'
 }
 
@@ -154,7 +160,9 @@ export function generateClaims(
         record.runtime === knotkit.runtime &&
         record.operation === knotkit.operation,
     )
-    if (competitor === undefined) continue
+    if (competitor === undefined) {
+      continue
+    }
     const repeatedKnotkit = matchingRecord(rerunRecords, knotkit)
     const repeatedCompetitor = matchingRecord(rerunRecords, competitor)
     if (
@@ -169,7 +177,9 @@ export function generateClaims(
     }
     const primaryWinner = materialWinner(knotkit, competitor)
     const repeatedWinner = materialWinner(repeatedKnotkit, repeatedCompetitor)
-    if (primaryWinner === undefined || repeatedWinner !== primaryWinner) continue
+    if (primaryWinner === undefined || repeatedWinner !== primaryWinner) {
+      continue
+    }
     const competitorWon = primaryWinner === 'bloom-filters'
     claims.push({
       id: `${knotkit.caseId}/${knotkit.runtime}/${knotkit.operation}/material-result`,
@@ -238,9 +248,13 @@ export function renderEvaluationReport(
     )
   }
   lines.push('', '## Material results', '')
-  if (claims.length === 0)
+  if (claims.length === 0) {
     lines.push('No comparison cleared the materiality, within-run noise, and controlled-rerun gates.')
-  else for (const claim of claims) lines.push(`- ${claim.statement} Evidence: ${claim.admittedRawRecords.join(', ')}.`)
+  } else {
+    for (const claim of claims) {
+      lines.push(`- ${claim.statement} Evidence: ${claim.admittedRawRecords.join(', ')}.`)
+    }
+  }
 
   const grouped = new Map<string, Set<string>>()
   for (const claim of claims) {
@@ -252,12 +266,20 @@ export function renderEvaluationReport(
   const crossovers = [...grouped.entries()].filter(([, directions]) => directions.size > 1)
   lines.push('', '## Retained counterevidence', '')
   const competitorWins = claims.filter((claim) => claim.statement.startsWith('competitor win'))
-  if (competitorWins.length === 0)
+  if (competitorWins.length === 0) {
     lines.push('- No material competitor win appeared in this run; raw competitor samples remain retained.')
-  else for (const claim of competitorWins) lines.push(`- ${claim.statement} (${claim.id})`)
-  if (crossovers.length === 0)
+  } else {
+    for (const claim of competitorWins) {
+      lines.push(`- ${claim.statement} (${claim.id})`)
+    }
+  }
+  if (crossovers.length === 0) {
     lines.push('- No material crossover appeared in this run; operation-level raw samples remain retained.')
-  else for (const [key] of crossovers) lines.push(`- crossover: ${key} has material results in both directions.`)
+  } else {
+    for (const [key] of crossovers) {
+      lines.push(`- crossover: ${key} has material results in both directions.`)
+    }
+  }
 
   lines.push(
     '',
@@ -300,7 +322,9 @@ async function treeDigest(files: readonly string[]): Promise<string> {
 async function recursiveTypeScriptFiles(root: string): Promise<string[]> {
   const files: string[] = []
   for (const name of await readdir(root, { recursive: true })) {
-    if (name.endsWith('.ts')) files.push(resolve(root, name))
+    if (name.endsWith('.ts')) {
+      files.push(resolve(root, name))
+    }
   }
   return files
 }
@@ -324,11 +348,15 @@ async function workspacePackages(): Promise<ReadonlyMap<string, WorkspacePackage
   const packages = new Map<string, WorkspacePackage>()
 
   for (const entry of await readdir(packagesRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
+    if (!entry.isDirectory()) {
+      continue
+    }
     const root = resolve(packagesRoot, entry.name)
     const manifestSource = await readFile(resolve(root, 'package.json'))
     const manifest = JSON.parse(manifestSource) as WorkspacePackageManifest
-    if (typeof manifest.name === 'string') packages.set(manifest.name, { root, manifest })
+    if (typeof manifest.name === 'string') {
+      packages.set(manifest.name, { root, manifest })
+    }
   }
 
   return packages
@@ -343,11 +371,15 @@ async function workspaceDependencyClosure(packageRoot: string): Promise<Workspac
 
   while (pending.length > 0) {
     const name = pending.pop()
-    if (name === undefined || visited.has(name)) continue
+    if (name === undefined || visited.has(name)) {
+      continue
+    }
     visited.add(name)
 
     const dependency = packages.get(name)
-    if (dependency === undefined) throw new Error(`Cannot resolve workspace dependency ${name}`)
+    if (dependency === undefined) {
+      throw new Error(`Cannot resolve workspace dependency ${name}`)
+    }
     dependencies.push(dependency)
     pending.push(...workspaceDependencyNames(dependency.manifest))
   }
@@ -393,7 +425,9 @@ async function harnessFiles(): Promise<string[]> {
 
 function validateRawRecords(records: readonly EvaluationRawRecord[]): void {
   for (const record of records) {
-    if (record.schemaVersion !== EVALUATION_SCHEMA_VERSION) throw new Error('Unsupported raw evaluation schema')
+    if (record.schemaVersion !== EVALUATION_SCHEMA_VERSION) {
+      throw new Error('Unsupported raw evaluation schema')
+    }
     if (record.samples.length !== 7 || record.samples.some((sample) => !Number.isFinite(sample) || sample < 0)) {
       throw new Error(`Invalid timing samples for ${record.caseId}/${record.runtime}/${record.operation}`)
     }
@@ -428,7 +462,9 @@ async function repeatedRecords(): Promise<EvaluationRawRecord[]> {
   try {
     return [...(await readRaw('repeat-bun.json')), ...(await readRaw('repeat-webview.json'))]
   } catch (error: unknown) {
-    if ((error as { readonly code?: unknown }).code === 'ENOENT') return []
+    if ((error as { readonly code?: unknown }).code === 'ENOENT') {
+      return []
+    }
     throw error
   }
 }
@@ -504,14 +540,18 @@ export async function writeEvaluationReport(): Promise<void> {
   const records = await primaryRecords()
   const repeated = await repeatedRecords()
   validateRawRecords(records)
-  if (repeated.length > 0) validateRawRecords(repeated)
+  if (repeated.length > 0) {
+    validateRawRecords(repeated)
+  }
   const claims = generateClaims(records, repeated)
   const report = renderEvaluationReport(records, claims)
   await writeFile(resolve(OUTPUT_ROOT, 'claims.json'), stableJson(claims))
   await writeFile(resolve(OUTPUT_ROOT, 'report.md'), report)
   const rawNames = (await jsonFileNames(RAW_ROOT)).toSorted()
   const files: Record<string, string> = {}
-  for (const name of rawNames) files[`raw/${name}`] = await sha256(await readFile(resolve(RAW_ROOT, name)))
+  for (const name of rawNames) {
+    files[`raw/${name}`] = await sha256(await readFile(resolve(RAW_ROOT, name)))
+  }
   files['claims.json'] = await sha256(stableJson(claims))
   files['report.md'] = await sha256(report)
   await writeFile(resolve(OUTPUT_ROOT, 'manifest.json'), stableJson(await createManifest(files, records)))
@@ -521,23 +561,30 @@ export async function verifyEvaluationReport(): Promise<void> {
   const records = await primaryRecords()
   const repeated = await repeatedRecords()
   validateRawRecords(records)
-  if (repeated.length > 0) validateRawRecords(repeated)
+  if (repeated.length > 0) {
+    validateRawRecords(repeated)
+  }
   const claims = generateClaims(records, repeated)
   const report = renderEvaluationReport(records, claims)
   const retainedClaims = await readFile(resolve(OUTPUT_ROOT, 'claims.json'))
   const retainedReport = await readFile(resolve(OUTPUT_ROOT, 'report.md'))
-  if (retainedClaims !== stableJson(claims))
+  if (retainedClaims !== stableJson(claims)) {
     throw new Error('claims.json does not regenerate from admitted raw records')
-  if (retainedReport !== report) throw new Error('report.md does not regenerate from admitted raw records')
+  }
+  if (retainedReport !== report) {
+    throw new Error('report.md does not regenerate from admitted raw records')
+  }
   const manifest = JSON.parse(await readFile(resolve(OUTPUT_ROOT, 'manifest.json'))) as EvaluationManifest
   assertRawEvaluationFileInventory(manifest.files, await jsonFileNames(RAW_ROOT))
   for (const [name, digest] of Object.entries(manifest.files)) {
-    if ((await sha256(await readFile(resolve(OUTPUT_ROOT, name)))) !== digest)
+    if ((await sha256(await readFile(resolve(OUTPUT_ROOT, name)))) !== digest) {
       throw new Error(`Digest mismatch for ${name}`)
+    }
   }
   const expectedManifest = await createManifest(manifest.files, records)
-  if (stableJson(manifest) !== stableJson(expectedManifest))
+  if (stableJson(manifest) !== stableJson(expectedManifest)) {
     throw new Error('manifest.json does not regenerate exactly')
+  }
 }
 
 export function assertRawEvaluationFileInventory(
@@ -551,14 +598,23 @@ export function assertRawEvaluationFileInventory(
   )
   const actual = new Set(rawNames.filter((name) => name.endsWith('.json')))
   const unexpected = [...actual].filter((name) => !expected.has(name)).toSorted()
-  if (unexpected.length > 0) throw new Error(`Unexpected raw evaluation files: ${unexpected.join(', ')}`)
+  if (unexpected.length > 0) {
+    throw new Error(`Unexpected raw evaluation files: ${unexpected.join(', ')}`)
+  }
   const missing = [...expected].filter((name) => !actual.has(name)).toSorted()
-  if (missing.length > 0) throw new Error(`Missing raw evaluation files: ${missing.join(', ')}`)
+  if (missing.length > 0) {
+    throw new Error(`Missing raw evaluation files: ${missing.join(', ')}`)
+  }
 }
 
 async function main(): Promise<void> {
-  if (process.argv.includes('--verify')) await verifyEvaluationReport()
-  else await writeEvaluationReport()
+  if (process.argv.includes('--verify')) {
+    await verifyEvaluationReport()
+  } else {
+    await writeEvaluationReport()
+  }
 }
 
-if (import.meta.main) await main()
+if (import.meta.main) {
+  await main()
+}

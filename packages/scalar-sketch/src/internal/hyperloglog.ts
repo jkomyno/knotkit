@@ -92,7 +92,9 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
 
     update(value): void {
       hash.hashInto(value, digest)
-      if (updateDigest(data.registers, precision, digest[0], digest[1])) cachedEstimate = undefined
+      if (updateDigest(data.registers, precision, digest[0], digest[1])) {
+        cachedEstimate = undefined
+      }
     },
 
     estimate(): number {
@@ -118,7 +120,9 @@ export function createHyperLogLog<Value, Kind extends ScalarKind>(
       }
       // `estimate()` is a pure function of the registers, so the cached value
       // stays exact whenever no register moved; the loop above cannot throw.
-      if (changed) cachedEstimate = undefined
+      if (changed) {
+        cachedEstimate = undefined
+      }
     },
 
     reduce(targetPrecision): InternalHyperLogLog<Value, Kind> {

@@ -46,7 +46,9 @@ const INITIAL_STORAGE = 8
 /** The smallest power of two at least `n`, for `1 <= n <= 2 ** 30`. */
 function storageLengthFor(n: number): number {
   let length = 1
-  while (length < n) length *= 2
+  while (length < n) {
+    length *= 2
+  }
   return length
 }
 
@@ -69,7 +71,9 @@ export function createDeque<A, S extends RingStorage<A>>(
   /** Double a full ring's storage, unwrapping it so the front lands at index 0. */
   function grow(): void {
     const length = storage.length * 2
-    if (length > maxSlots) failMaxCapacity()
+    if (length > maxSlots) {
+      failMaxCapacity()
+    }
 
     let next: S
     try {
@@ -87,7 +91,9 @@ export function createDeque<A, S extends RingStorage<A>>(
 
   function removeFront(): A {
     const value = storage[head] as A
-    if (releasesSlots) storage[head] = undefined
+    if (releasesSlots) {
+      storage[head] = undefined
+    }
     head = (head + 1) & mask
     size -= 1
     modifications += 1
@@ -97,7 +103,9 @@ export function createDeque<A, S extends RingStorage<A>>(
   function removeBack(): A {
     const slot = (head + size - 1) & mask
     const value = storage[slot] as A
-    if (releasesSlots) storage[slot] = undefined
+    if (releasesSlots) {
+      storage[slot] = undefined
+    }
     size -= 1
     modifications += 1
     return value
@@ -106,7 +114,9 @@ export function createDeque<A, S extends RingStorage<A>>(
   function pushBack(value: A): A | undefined {
     assertValue(value)
     const evicted = size === capacity ? removeFront() : undefined
-    if (size === storage.length) grow()
+    if (size === storage.length) {
+      grow()
+    }
     storage[(head + size) & mask] = value
     size += 1
     modifications += 1
@@ -116,7 +126,9 @@ export function createDeque<A, S extends RingStorage<A>>(
   function pushFront(value: A): A | undefined {
     assertValue(value)
     const evicted = size === capacity ? removeBack() : undefined
-    if (size === storage.length) grow()
+    if (size === storage.length) {
+      grow()
+    }
     head = (head - 1) & mask
     storage[head] = value
     size += 1
@@ -126,8 +138,12 @@ export function createDeque<A, S extends RingStorage<A>>(
 
   function* walk(expected: number): Generator<A, undefined, undefined> {
     for (let offset = 0; ; offset += 1) {
-      if (modifications !== expected) failModified()
-      if (offset >= size) return undefined
+      if (modifications !== expected) {
+        failModified()
+      }
+      if (offset >= size) {
+        return undefined
+      }
       yield storage[(head + offset) & mask] as A
     }
   }

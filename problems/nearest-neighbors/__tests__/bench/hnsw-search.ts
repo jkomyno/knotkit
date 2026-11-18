@@ -31,7 +31,9 @@ function calibrate(grid: readonly number[], run: (query: Vector, width: number) 
   for (const width of grid) {
     const search: Search = (query) => run(query, width)
     const { recall } = measure(search, calibration)
-    if (recall >= RECALL_TARGET || width === grid[grid.length - 1]) return { width, search, recall }
+    if (recall >= RECALL_TARGET || width === grid[grid.length - 1]) {
+      return { width, search, recall }
+    }
   }
   throw new Error('The calibration grid is empty')
 }
@@ -66,7 +68,9 @@ console.log(
   `${vectors.length} vectors, ${vectors[0].length} dimensions, HNSW retained numeric payload ${graph.residentBytes} bytes, Bun ${Bun.version}`,
 )
 const totals = rows.map((row) => ({ row, times: [] as number[], recall: 0, candidates: 0 }))
-for (const { search } of rows) measure(search, calibration)
+for (const { search } of rows) {
+  measure(search, calibration)
+}
 const repetitions = 5
 for (let pass = 0; pass < repetitions; pass += 1) {
   for (let i = 0; i < rows.length; i += 1) {

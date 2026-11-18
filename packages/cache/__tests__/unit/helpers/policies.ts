@@ -31,7 +31,9 @@ export function leastRecentlyUsedPolicy<K>(_capacity: number): InspectablePolicy
     },
     chooseVictim: ({ protectedKey }: CacheVictimContext<K>) => {
       for (const key of order.keys()) {
-        if (key !== protectedKey) return key
+        if (key !== protectedKey) {
+          return key
+        }
       }
 
       throw new Error('chooseVictim was called with no candidate besides the protected key')

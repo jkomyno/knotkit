@@ -16,9 +16,15 @@ function leastFrequentlyUsed<K>(): CacheEvictionPolicy<K> {
       let fewest = Number.POSITIVE_INFINITY
 
       for (const [key, count] of reads) {
-        if (key === protectedKey) continue
-        if (isExpired(key)) return key
-        if (count < fewest) [victim, fewest] = [key, count]
+        if (key === protectedKey) {
+          continue
+        }
+        if (isExpired(key)) {
+          return key
+        }
+        if (count < fewest) {
+          ;[victim, fewest] = [key, count]
+        }
       }
 
       return victim!
@@ -341,7 +347,9 @@ describe('customCache', () => {
       let cache: Cache<string, number> | undefined
       const recording = recordingPolicy({
         used: () => {
-          if (reenter && cache !== undefined) operate(cache)
+          if (reenter && cache !== undefined) {
+            operate(cache)
+          }
         },
       })
       cache = customCache<string, number>({ capacity: 2, policy: recording.policy })
@@ -390,7 +398,9 @@ describe('customCache', () => {
       let cache: Cache<string, number> | undefined
       const recording = recordingPolicy({
         added: () => {
-          if (cache !== undefined) sizes.push(cache.size, cache.totalWeight)
+          if (cache !== undefined) {
+            sizes.push(cache.size, cache.totalWeight)
+          }
         },
       })
       cache = customCache<string, number>({ capacity: 2, policy: recording.policy })

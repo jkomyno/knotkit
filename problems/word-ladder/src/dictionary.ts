@@ -61,7 +61,9 @@ export function parseWords(text: string): WordDictionary {
   const lineOf: number[] = []
 
   for (let index = 0; index < lines.length; index += 1) {
-    if (lines[index].length === 0) continue
+    if (lines[index].length === 0) {
+      continue
+    }
 
     words.push(lines[index])
     lineOf.push(index + 1)

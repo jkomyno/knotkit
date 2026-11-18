@@ -96,8 +96,12 @@ function describe(value: unknown): string {
     return String(value)
   }
 
-  if (typeof value === 'string') return JSON.stringify(value)
-  if (typeof value === 'bigint') return `${value}n`
+  if (typeof value === 'string') {
+    return JSON.stringify(value)
+  }
+  if (typeof value === 'bigint') {
+    return `${value}n`
+  }
 
   return typeof value
 }

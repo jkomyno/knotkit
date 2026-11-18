@@ -20,7 +20,9 @@ describe('diskAnn', () => {
       for (const hit of observed.neighbors) {
         const distance = corpus[hit.id].reduce((sum, x, i) => sum + (x - q[i]) ** 2, 0)
         expect(hit.squaredDistance).toBe(distance)
-        if (truth.has(hit.id)) hits += 1
+        if (truth.has(hit.id)) {
+          hits += 1
+        }
       }
     }
     expect(hits / (QUERY_COUNT * K)).toBeGreaterThan(0.85)

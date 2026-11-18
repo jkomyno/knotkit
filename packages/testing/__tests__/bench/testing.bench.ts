@@ -57,8 +57,9 @@ describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
             captureError(() => {
               throw failure
             }) === failure
-          )
+          ) {
             count += 1
+          }
         }
         sink[0] = count
       }),
@@ -68,7 +69,9 @@ describe(`captureError (captures = ${CAPTURES.toLocaleString()})`, () => {
           try {
             throw failure
           } catch (error) {
-            if (error === failure) count += 1
+            if (error === failure) {
+              count += 1
+            }
           }
         }
         sink[0] = count

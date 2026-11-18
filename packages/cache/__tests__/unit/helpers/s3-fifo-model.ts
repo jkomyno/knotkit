@@ -52,7 +52,9 @@ function sameValueZero(left: unknown, right: unknown): boolean {
 function removeKey<K>(queue: K[], key: K): boolean {
   const index = queue.findIndex((candidate) => sameValueZero(candidate, key))
 
-  if (index === -1) return false
+  if (index === -1) {
+    return false
+  }
 
   queue.splice(index, 1)
   return true
@@ -70,11 +72,15 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
   const isExpired = (entry: ModelEntry<V>, at: number): boolean => timeToLive !== undefined && at >= entry.expiresAt
   const weightOf = (queue: readonly K[]): number => {
     let total = 0
-    for (const key of queue) total += byKey.get(key)!.weight
+    for (const key of queue) {
+      total += byKey.get(key)!.weight
+    }
     return total
   }
   const trimGhosts = (): void => {
-    while (ghost.length > main.length) ghost.shift()
+    while (ghost.length > main.length) {
+      ghost.shift()
+    }
   }
 
   /** Remove a key from whichever queue holds it. */
@@ -106,12 +112,16 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     for (;;) {
       const key = small.find((candidate) => !sameValueZero(candidate, protect))
 
-      if (key === undefined) return undefined
+      if (key === undefined) {
+        return undefined
+      }
 
       removeKey(small, key)
       const entry = byKey.get(key)!
 
-      if (entry.hits <= 1 || isExpired(entry, at)) return key
+      if (entry.hits <= 1 || isExpired(entry, at)) {
+        return key
+      }
 
       entry.hits = 0
       entry.queue = 'main'
@@ -130,7 +140,9 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
       }
 
       main.push(key)
-      if (!sameValueZero(key, protect)) entry.hits -= 1
+      if (!sameValueZero(key, protect)) {
+        entry.hits -= 1
+      }
     }
   }
 
@@ -140,7 +152,9 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     if (weightOf(small) >= capacity * 0.1 || !mainHasOther) {
       const victim = evictSmall(protect, at)
 
-      if (victim !== undefined) return victim
+      if (victim !== undefined) {
+        return victim
+      }
     }
 
     return evictMain(protect, at)
@@ -156,7 +170,9 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     get: (key) => {
       const entry = live(key)
 
-      if (entry === undefined) return undefined
+      if (entry === undefined) {
+        return undefined
+      }
 
       entry.hits = Math.min(entry.hits + 1, 3)
       return entry.value
@@ -176,7 +192,9 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
         byKey.delete(victimKey)
         total -= victim.weight
 
-        if (isExpired(victim, at)) continue
+        if (isExpired(victim, at)) {
+          continue
+        }
 
         evicted.push({ key: victimKey, value: victim.value })
 
@@ -206,7 +224,9 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     delete: (key) => {
       const entry = byKey.get(key)
 
-      if (entry === undefined) return false
+      if (entry === undefined) {
+        return false
+      }
 
       unlink(key, entry)
       return !isExpired(entry, now())

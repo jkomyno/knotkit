@@ -1,0 +1,35 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-sliding-window-minimum",
+  "version": "0.0.0",
+  "description": "Compare rescanning and monotonic deques for leftmost sliding-window minima",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/sliding-window-minimum"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/deque": "workspace:*",
+    "@knotkit/errors": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench"
+  },
+  "devDependencies": {
+    "@knotkit/prng": "workspace:*",
+    "@knotkit/testing": "workspace:*",
+    "fast-check": "catalog:"
+  }
+}

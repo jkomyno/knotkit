@@ -138,7 +138,9 @@ export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJso
 function copyNumbers(source: Uint8Array | Uint32Array): number[] {
   // oxlint-disable-next-line unicorn/no-new-array
   const values = new Array<number>(source.length)
-  for (let index = 0; index < source.length; index += 1) values[index] = source[index]
+  for (let index = 0; index < source.length; index += 1) {
+    values[index] = source[index]
+  }
   return values
 }
 

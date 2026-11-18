@@ -40,7 +40,9 @@ import {
 export function adjacencyMatrixGraph(options: GraphOptions): AdjacencyMatrixGraph {
   const operation = 'adjacencyMatrixGraph'
   const shape = readShape(options, operation)
-  if (shape.parallelEdges) failParallelEdgesUnsupported(operation)
+  if (shape.parallelEdges) {
+    failParallelEdgesUnsupported(operation)
+  }
 
   assertMatrixBytes(matrixBytes(shape.vertexCount, shape.weighted), operation)
   return buildAdjacencyMatrix(shape, normalizeEdges(shape, options.edges, operation), operation)
@@ -73,8 +75,11 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
   const inDegrees = directed ? new Int32Array(vertexCount) : outDegrees
 
   const set = (from: number, to: number, weight: number): void => {
-    if (cells !== undefined) cells[from * vertexCount + to] = weight
-    else if (bits !== undefined) bits[from * wordsPerRow + (to >>> 5)] |= 1 << (to & 31)
+    if (cells !== undefined) {
+      cells[from * vertexCount + to] = weight
+    } else if (bits !== undefined) {
+      bits[from * wordsPerRow + (to >>> 5)] |= 1 << (to & 31)
+    }
   }
 
   const { sources, targets, weights, count } = columns
@@ -84,8 +89,9 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
     const weight = weights === undefined ? 1 : weights[index]
     set(source, target, weight)
     outDegrees[source] += 1
-    if (directed) inDegrees[target] += 1
-    else if (source !== target) {
+    if (directed) {
+      inDegrees[target] += 1
+    } else if (source !== target) {
       set(target, source, weight)
       outDegrees[target] += 1
     }
@@ -98,7 +104,9 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
 
   const walkColumn = (vertex: number, visit: (vertex: number, weight: number) => void): void => {
     for (let source = 0; source < vertexCount; source += 1) {
-      if (has(source, vertex)) visit(source, cells === undefined ? 1 : cells[source * vertexCount + vertex])
+      if (has(source, vertex)) {
+        visit(source, cells === undefined ? 1 : cells[source * vertexCount + vertex])
+      }
     }
   }
 
@@ -119,8 +127,11 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
     },
     forEachPredecessor: (vertex, visit) => {
       assertVertex(vertex, vertexCount, 'forEachPredecessor')
-      if (directed) walkColumn(vertex, visit)
-      else scanRow(matrix, vertexCount, vertex, visit)
+      if (directed) {
+        walkColumn(vertex, visit)
+      } else {
+        scanRow(matrix, vertexCount, vertex, visit)
+      }
     },
     neighbors: (vertex) => {
       assertVertex(vertex, vertexCount, 'neighbors')
@@ -138,13 +149,17 @@ export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, op
   graphState.attach(graph, {
     reader: () => {
       let maximum = 0
-      for (let vertex = 0; vertex < vertexCount; vertex += 1) maximum = Math.max(maximum, outDegrees[vertex])
+      for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+        maximum = Math.max(maximum, outDegrees[vertex])
+      }
       const scratchTargets = new Int32Array(maximum)
       const scratchWeights = cells === undefined ? undefined : new Float64Array(maximum)
       let filled = 0
       const visit = (neighbor: number, weight: number): void => {
         scratchTargets[filled] = neighbor
-        if (scratchWeights !== undefined) scratchWeights[filled] = weight
+        if (scratchWeights !== undefined) {
+          scratchWeights[filled] = weight
+        }
         filled += 1
       }
 
@@ -178,7 +193,9 @@ function scanRow(
     const base = vertex * vertexCount
     for (let column = 0; column < vertexCount; column += 1) {
       const weight = cells[base + column]
-      if (weight !== Infinity) visit(column, weight)
+      if (weight !== Infinity) {
+        visit(column, weight)
+      }
     }
 
     return
@@ -202,10 +219,14 @@ function matrixEdges(matrix: Matrix, vertexCount: number, directed: boolean, edg
   let edge = 0
   for (let source = 0; source < vertexCount; source += 1) {
     scanRow(matrix, vertexCount, source, (target, weight) => {
-      if (!directed && target < source) return
+      if (!directed && target < source) {
+        return
+      }
       sources[edge] = source
       targets[edge] = target
-      if (weights !== undefined) weights[edge] = weight
+      if (weights !== undefined) {
+        weights[edge] = weight
+      }
       edge += 1
     })
   }

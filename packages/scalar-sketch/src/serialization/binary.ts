@@ -416,8 +416,12 @@ function scheduleTag(kind: 'single' | 'splitmix64'): number {
 }
 
 function scheduleKindFromTag(tag: number): unknown {
-  if (tag === 1) return 'single'
-  if (tag === 2) return 'splitmix64'
+  if (tag === 1) {
+    return 'single'
+  }
+  if (tag === 2) {
+    return 'splitmix64'
+  }
   return `unknown-${tag}`
 }
 

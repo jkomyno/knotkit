@@ -80,7 +80,9 @@ export const nearestNeighbors = [
     depth: 3,
     replay(history) {
       const coordinates = [0, 2, 4, 6]
-      for (const op of history) coordinates.push(coordinates.at(-1) + (op === 1 ? 1 : 3))
+      for (const op of history) {
+        coordinates.push(coordinates.at(-1) + (op === 1 ? 1 : 3))
+      }
       const index = hnsw(
         coordinates.map((x) => [x]),
         { degree: 2, buildWidth: 5, seed: upperLayer ? 104 : 239 },

@@ -52,10 +52,14 @@ describe('GRAPH_LAYOUTS', () => {
     fc.assert(
       fc.property(graphSpecArbitrary(), (spec) => {
         for (const [from, create] of factories) {
-          if (!supports(from, spec)) continue
+          if (!supports(from, spec)) {
+            continue
+          }
           const original = build(create, spec)
           for (const [to, rebuild] of factories) {
-            if (!supports(to, spec)) continue
+            if (!supports(to, spec)) {
+              continue
+            }
             const copy = rebuild({ ...spec, edges: original.edges() })
             expect(copy.kind).toBe(to)
             expect(copy.edges()).toStrictEqual(original.edges())

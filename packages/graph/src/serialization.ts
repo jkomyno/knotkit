@@ -115,7 +115,9 @@ const serializationCodes: WireSerializationCodeMap<GraphInvalidInputErrorCode> =
  * `SERIALIZATION_LIMIT_EXCEEDED` when it has more than {@link GRAPH_MAX_DECODE_VERTICES} vertices.
  */
 export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): Uint8Array {
-  if (graphState.stateOf(graph) === undefined) failForeign('serializeGraph')
+  if (graphState.stateOf(graph) === undefined) {
+    failForeign('serializeGraph')
+  }
 
   const vertexCount = graph.vertexCount
   if (vertexCount > GRAPH_MAX_DECODE_VERTICES) {
@@ -163,7 +165,9 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
     if (weights !== undefined) {
       const weightBytes = new Uint8Array(edgeCount * 8)
       const weightView = new DataView(weightBytes.buffer)
-      for (let index = 0; index < edgeCount; index += 1) weightView.setFloat64(index * 8, weights[index], true)
+      for (let index = 0; index < edgeCount; index += 1) {
+        weightView.setFloat64(index * 8, weights[index], true)
+      }
       sections.push({ tag: WEIGHT_SECTION, bytes: weightBytes })
     }
 
@@ -260,7 +264,9 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
 
     const weightView = new DataView(weightBytes.buffer, weightBytes.byteOffset, weightBytes.byteLength)
     weights = new Float64Array(edgeCount)
-    for (let index = 0; index < edgeCount; index += 1) weights[index] = weightView.getFloat64(index * 8, true)
+    for (let index = 0; index < edgeCount; index += 1) {
+      weights[index] = weightView.getFloat64(index * 8, true)
+    }
   } else {
     rejectSection(envelope.sections, WEIGHT_SECTION, wireFailures, 'Unweighted graph artifact cannot carry weights')
   }
@@ -341,7 +347,9 @@ function readHeader(header: Uint8Array): { readonly kind: GraphKind; readonly fl
 }
 
 function readWidth(value: number): IntegerWidth {
-  if (value === 1 || value === 2 || value === 4 || value === 8) return value
+  if (value === 1 || value === 2 || value === 4 || value === 8) {
+    return value
+  }
   throw new GraphParseError(
     'INVALID_SECTION_GEOMETRY',
     `Graph integer runs must be 1, 2, 4, or 8 bytes wide, received ${value}`,

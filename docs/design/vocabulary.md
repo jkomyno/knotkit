@@ -180,6 +180,9 @@ a stack and a queue.
 A deque built with a `capacity` evicts, in the sense the cache vocabulary settles: a push onto a full deque removes the
 element at the opposite end and returns it as its victim. A deque without a capacity never evicts.
 
+In `problems/sliding-window-minimum`, `width` counts input items in a complete window. A minimum's `position` is its
+zero-based index in the original input. Equal minima select the oldest position still inside the window.
+
 ## Bitset vocabulary
 
 A bitset is a set over a _closed_ id domain, which is the whole reason it is not `Set`: the domain is what lets one bit

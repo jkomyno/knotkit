@@ -58,7 +58,9 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
   const before = (entry: ModelEntry<K, V>): ModelEntry<K, V> | undefined => queue[queue.indexOf(entry) - 1]
 
   const remove = (entry: ModelEntry<K, V>): void => {
-    if (hand === entry) hand = before(entry)
+    if (hand === entry) {
+      hand = before(entry)
+    }
     queue = queue.filter((candidate) => candidate !== entry)
   }
 
@@ -101,7 +103,9 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
     get: (key) => {
       const entry = live(key)
 
-      if (entry === undefined) return undefined
+      if (entry === undefined) {
+        return undefined
+      }
 
       entry.visited = true
       return entry.value
@@ -118,7 +122,9 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
       while (totalWeight() - previousWeight + weight > capacity) {
         const victim = evict(previous, at)
 
-        if (!isExpired(victim, at)) evicted.push({ key: victim.key, value: victim.value })
+        if (!isExpired(victim, at)) {
+          evicted.push({ key: victim.key, value: victim.value })
+        }
       }
 
       const expiresAt = at + (timeToLive ?? 0)
@@ -134,7 +140,9 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
     delete: (key) => {
       const entry = find(key)
 
-      if (entry === undefined) return false
+      if (entry === undefined) {
+        return false
+      }
 
       remove(entry)
       return !isExpired(entry, now())
@@ -146,7 +154,9 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
     deleteExpired: () => {
       const at = now()
       const expired = queue.filter((entry) => isExpired(entry, at))
-      for (const entry of expired) remove(entry)
+      for (const entry of expired) {
+        remove(entry)
+      }
       return expired.length
     },
     entries: () => {

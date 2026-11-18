@@ -52,11 +52,18 @@ export async function diskIvf(
     for (const c of probed) {
       const score = pq?.scorer(query, centroids[c])
       for (let position = offsets[c]; position < offsets[c + 1]; position += 1) {
-        if (score) shortlist.add(ids[position], score(ids[position]))
-        else rows.push(position)
+        if (score) {
+          shortlist.add(ids[position], score(ids[position]))
+        } else {
+          rows.push(position)
+        }
       }
     }
-    if (rowsById) for (const hit of shortlist.neighbors()) rows.push(rowsById[hit.id])
+    if (rowsById) {
+      for (const hit of shortlist.neighbors()) {
+        rows.push(rowsById[hit.id])
+      }
+    }
     return file.read(async (reader) => {
       const best = topK(k)
       await reader.visit(rows, (r, bytes, offset) => {
@@ -82,7 +89,11 @@ async function prepareIvf(
 ) {
   const compressed = kind === 'inverted-file-product-quantization'
   const rowsById = compressed ? new Uint32Array(ids.length) : undefined
-  if (rowsById) for (let row = 0; row < ids.length; row += 1) rowsById[ids[row]] = row
+  if (rowsById) {
+    for (let row = 0; row < ids.length; row += 1) {
+      rowsById[ids[row]] = row
+    }
+  }
   const pq = compressed
     ? trainProductCodes(
         vectors,

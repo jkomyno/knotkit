@@ -54,7 +54,9 @@ export function normalizeEdges(shape: GraphShape, edges: GraphOptions['edges'], 
     // The staged prefix holds every edge before the rejected one. On a simple
     // graph a conflicting repeat among them wins, because a sequence of
     // `addEdge` calls would have stopped there first.
-    if (!shape.parallelEdges) canonicalizeOrFail(shape, staging, operation)
+    if (!shape.parallelEdges) {
+      canonicalizeOrFail(shape, staging, operation)
+    }
     throw error
   }
 
@@ -72,15 +74,21 @@ function canonicalizeOrFail(shape: GraphShape, staging: Staging, operation: stri
 }
 
 function stage(shape: GraphShape, edges: GraphOptions['edges'], staging: Staging, operation: string): void {
-  if (edges === undefined) return
+  if (edges === undefined) {
+    return
+  }
   // A function can implement `[Symbol.iterator]` too, so a callable iterable is still an iterable.
-  if (edges === null || (typeof edges !== 'object' && typeof edges !== 'function')) failEdges(operation)
+  if (edges === null || (typeof edges !== 'object' && typeof edges !== 'function')) {
+    failEdges(operation)
+  }
   if (isColumns(edges)) {
     stageColumns(shape, edges, staging, operation)
     return
   }
 
-  if (typeof (edges as Partial<Iterable<unknown>>)[Symbol.iterator] !== 'function') failEdges(operation)
+  if (typeof (edges as Partial<Iterable<unknown>>)[Symbol.iterator] !== 'function') {
+    failEdges(operation)
+  }
 
   grow(staging, INITIAL_CAPACITY, operation)
   let index = 0
@@ -137,15 +145,21 @@ function push(
     to = swap
   }
 
-  if (staging.count === staging.sources.length) grow(staging, staging.count * 2, operation)
+  if (staging.count === staging.sources.length) {
+    grow(staging, staging.count * 2, operation)
+  }
   staging.sources[staging.count] = from
   staging.targets[staging.count] = to
-  if (staging.weights !== undefined) staging.weights[staging.count] = weight
+  if (staging.weights !== undefined) {
+    staging.weights[staging.count] = weight
+  }
   staging.count += 1
 }
 
 function grow(staging: Staging, capacity: number, operation: string): void {
-  if (capacity >= 2 ** 31) failCapacity(operation, `${capacity} edges exceed the 2 ** 31 - 1 arc limit`)
+  if (capacity >= 2 ** 31) {
+    failCapacity(operation, `${capacity} edges exceed the 2 ** 31 - 1 arc limit`)
+  }
   const next = Math.max(capacity, INITIAL_CAPACITY)
   allocate(() => {
     const sources = new Int32Array(next)
@@ -165,7 +179,9 @@ function grow(staging: Staging, capacity: number, operation: string): void {
 function canonicalize(shape: GraphShape, staging: Staging, operation: string): EdgeColumns {
   const { sources, targets, weights, count } = staging
   const order = sortedOrder(sources, targets, count, shape.vertexCount)
-  if (shape.parallelEdges) return gather(staging, order, count)
+  if (shape.parallelEdges) {
+    return gather(staging, order, count)
+  }
 
   const keep = new Int32Array(count)
   let kept = 0
@@ -187,7 +203,9 @@ function canonicalize(shape: GraphShape, staging: Staging, operation: string): E
     kept += 1
   }
 
-  if (conflict !== -1) failParallelEdge(sources[conflict], targets[conflict], operation)
+  if (conflict !== -1) {
+    failParallelEdge(sources[conflict], targets[conflict], operation)
+  }
 
   return gather(staging, order === undefined && kept === count ? undefined : keep, kept)
 }
@@ -209,7 +227,9 @@ function sortedOrder(
     sorted = delta > 0 || (delta === 0 && targets[index] >= targets[index - 1])
   }
 
-  if (sorted) return undefined
+  if (sorted) {
+    return undefined
+  }
 
   const bucketsFit = vertexCount <= 2 * count + COUNTING_SORT_SLACK
   if (!bucketsFit) {
@@ -225,8 +245,12 @@ function sortedOrder(
 /** One stable counting-sort pass of `within` (or of `0 … count - 1`) by `keys`. */
 function bucketSort(keys: Int32Array, count: number, vertexCount: number, within: Int32Array | undefined): Int32Array {
   const starts = new Int32Array(vertexCount + 1)
-  for (let index = 0; index < count; index += 1) starts[keys[index] + 1] += 1
-  for (let vertex = 0; vertex < vertexCount; vertex += 1) starts[vertex + 1] += starts[vertex]
+  for (let index = 0; index < count; index += 1) {
+    starts[keys[index] + 1] += 1
+  }
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    starts[vertex + 1] += starts[vertex]
+  }
 
   const order = new Int32Array(count)
   for (let position = 0; position < count; position += 1) {
@@ -247,13 +271,17 @@ function gather(staging: Staging, picks: Int32Array | undefined, kept: number): 
   if (picks === undefined) {
     outSources.set(sources.subarray(0, kept))
     outTargets.set(targets.subarray(0, kept))
-    if (weights !== undefined) outWeights?.set(weights.subarray(0, kept))
+    if (weights !== undefined) {
+      outWeights?.set(weights.subarray(0, kept))
+    }
   } else {
     for (let position = 0; position < kept; position += 1) {
       const index = picks[position]
       outSources[position] = sources[index]
       outTargets[position] = targets[index]
-      if (outWeights !== undefined && weights !== undefined) outWeights[position] = weights[index]
+      if (outWeights !== undefined && weights !== undefined) {
+        outWeights[position] = weights[index]
+      }
     }
   }
 

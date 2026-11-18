@@ -22,7 +22,9 @@ const build = await Bun.build({
   },
 })
 const output = build.outputs.find((candidate) => candidate.kind === 'entry-point')
-if (output === undefined) throw new Error('Bun did not produce the WebView evaluation entrypoint')
+if (output === undefined) {
+  throw new Error('Bun did not produce the WebView evaluation entrypoint')
+}
 const script = await output.text()
 
 let settle: ((value: string) => void) | undefined
@@ -33,7 +35,9 @@ const server = Bun.serve({
   port: 0,
   fetch(request) {
     const { pathname } = new URL(request.url)
-    if (pathname === '/evaluation.js') return new Response(script, { headers: { 'content-type': 'text/javascript' } })
+    if (pathname === '/evaluation.js') {
+      return new Response(script, { headers: { 'content-type': 'text/javascript' } })
+    }
     return new Response('<script type="module" src="/evaluation.js"></script>', {
       headers: { 'content-type': 'text/html' },
     })
@@ -44,7 +48,9 @@ const view = new Bun.WebView({
   width: 800,
   height: 600,
   console: (_type, ...args) => {
-    if (args[0] === 'knotkit-evaluation-complete' && typeof args[1] === 'string') settle?.(args[1])
+    if (args[0] === 'knotkit-evaluation-complete' && typeof args[1] === 'string') {
+      settle?.(args[1])
+    }
   },
 })
 

@@ -47,7 +47,9 @@ function sizedColumn<A extends Int32Array | Uint8Array | Float64Array>(
   from: A | undefined,
 ): A {
   const column = new Column(slots)
-  if (from !== undefined) column.set(from)
+  if (from !== undefined) {
+    column.set(from)
+  }
   return column
 }
 
@@ -180,7 +182,9 @@ export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
       return slot
     }
 
-    if (extent === next.length) grow()
+    if (extent === next.length) {
+      grow()
+    }
 
     const slot = extent
     extent += 1
@@ -264,18 +268,27 @@ export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
         pushHead: (slot) => {
           prev[slot] = 0
           next[slot] = head
-          if (head === 0) tail = slot
-          else prev[head] = slot
+          if (head === 0) {
+            tail = slot
+          } else {
+            prev[head] = slot
+          }
           head = slot
           size += 1
         },
         remove: (slot) => {
           const before = prev[slot]
           const after = next[slot]
-          if (before === 0) head = after
-          else next[before] = after
-          if (after === 0) tail = before
-          else prev[after] = before
+          if (before === 0) {
+            head = after
+          } else {
+            next[before] = after
+          }
+          if (after === 0) {
+            tail = before
+          } else {
+            prev[after] = before
+          }
           prev[slot] = 0
           next[slot] = 0
           size -= 1

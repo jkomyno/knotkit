@@ -30,13 +30,21 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
   const store = observed!
   const queueAt = (slot: number): Queue | undefined => {
     const state = store.stateAt(slot)
-    if (state === SLOT_GHOST) return 'ghost'
-    if (state === SLOT_LIVE) return 'small'
+    if (state === SLOT_GHOST) {
+      return 'ghost'
+    }
+    if (state === SLOT_LIVE) {
+      return 'small'
+    }
     return state > SLOT_LIVE ? 'main' : undefined
   }
   const countIn = (queue: Queue): number => {
     let count = 0
-    for (let slot = 1; slot < store.extent; slot += 1) if (queueAt(slot) === queue) count += 1
+    for (let slot = 1; slot < store.extent; slot += 1) {
+      if (queueAt(slot) === queue) {
+        count += 1
+      }
+    }
     return count
   }
 
@@ -54,8 +62,11 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
       let main = 0
       for (let slot = 1; slot < store.extent; slot += 1) {
         const queue = queueAt(slot)
-        if (queue === 'ghost') ghosts += 1
-        else if (queue === 'main') main += 1
+        if (queue === 'ghost') {
+          ghosts += 1
+        } else if (queue === 'main') {
+          main += 1
+        }
       }
       return { ghosts, main }
     },
@@ -68,7 +79,9 @@ function withTwoInMain(): ObservedCache<string, number> {
   const { cache } = observed
   cache.set('a', 1)
   cache.set('b', 2)
-  for (const key of ['a', 'a', 'b', 'b']) cache.get(key)
+  for (const key of ['a', 'a', 'b', 'b']) {
+    cache.get(key)
+  }
   cache.set('c', 3)
   cache.set('d', 4)
   cache.set('e', 5)
@@ -118,7 +131,9 @@ describe('s3FifoCache', () => {
       const { cache, queueOf } = observedS3FifoCache<string, number>({ capacity: 10, weigh: weighValue })
       cache.set('a', 3)
       cache.set('b', 3)
-      for (const key of ['a', 'a', 'b', 'b']) cache.get(key)
+      for (const key of ['a', 'a', 'b', 'b']) {
+        cache.get(key)
+      }
       cache.set('c', 3)
       cache.set('d', 3)
 
@@ -132,12 +147,20 @@ describe('s3FifoCache', () => {
     it('keeps a hot set read twice resident through a long scan of keys read once', () => {
       const cache = s3FifoCache<string, number>({ capacity: 10 })
       const hot = ['h0', 'h1', 'h2', 'h3', 'h4']
-      for (const key of hot) cache.set(key, 0)
-      for (const key of [...hot, ...hot]) cache.get(key)
+      for (const key of hot) {
+        cache.set(key, 0)
+      }
+      for (const key of [...hot, ...hot]) {
+        cache.get(key)
+      }
 
-      for (let index = 0; index < 1000; index += 1) cache.set(`scan-${index}`, index)
+      for (let index = 0; index < 1000; index += 1) {
+        cache.set(`scan-${index}`, index)
+      }
 
-      for (const key of hot) expect(cache.has(key)).toBe(true)
+      for (const key of hot) {
+        expect(cache.has(key)).toBe(true)
+      }
     })
   })
 
@@ -146,11 +169,15 @@ describe('s3FifoCache', () => {
       const { cache, hitsOf } = observedS3FifoCache<string, number>({ capacity: 10, weigh: weighValue })
       cache.set('a', 2)
       cache.set('b', 2)
-      for (const key of ['a', 'a', 'b', 'b']) cache.get(key)
+      for (const key of ['a', 'a', 'b', 'b']) {
+        cache.get(key)
+      }
       cache.set('c', 2)
       cache.set('d', 2)
       cache.set('e', 3)
-      for (let read = 0; read < 5; read += 1) cache.get('a')
+      for (let read = 0; read < 5; read += 1) {
+        cache.get('a')
+      }
 
       expect(hitsOf('a')).toBe(3)
 
@@ -181,8 +208,11 @@ describe('s3FifoCache', () => {
           // Squaring a uniform draw skews keys toward 0, so some keys recur.
           const key = Math.floor(random() ** 2 * keySpace)
 
-          if (random() < 0.5) observed.cache.get(key)
-          else observed.cache.set(key, weighed ? 0.25 + random() : 1)
+          if (random() < 0.5) {
+            observed.cache.get(key)
+          } else {
+            observed.cache.set(key, weighed ? 0.25 + random() : 1)
+          }
 
           const { ghosts, main } = observed.ghostAndMainCounts()
           expect(ghosts).toBeLessThanOrEqual(main)
@@ -230,7 +260,9 @@ describe('s3FifoCache', () => {
 
             for (const [key, value, reads] of writes) {
               const evicted = cache.set(key, value)
-              for (let read = 0; read < reads; read += 1) cache.get(key)
+              for (let read = 0; read < reads; read += 1) {
+                cache.get(key)
+              }
 
               expect(cache.peek(key)).toBe(value)
               expect(evicted.map((entry) => entry.key)).not.toContain(key)
@@ -271,7 +303,9 @@ describe('s3FifoCache', () => {
       cache.set('a', 3)
       cache.set('b', 3)
       cache.set('c', 3)
-      for (const key of ['a', 'a', 'b', 'b']) cache.get(key)
+      for (const key of ['a', 'a', 'b', 'b']) {
+        cache.get(key)
+      }
       setTime(50)
       cache.set('b', 3)
 

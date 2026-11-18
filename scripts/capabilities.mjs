@@ -153,7 +153,9 @@ async function loadSurface(workspace) {
  * `isParseError` does not. Ending in `Error` is not enough to be a class.
  */
 function isClassFunction(value) {
-  if (typeof value !== 'function') return false
+  if (typeof value !== 'function') {
+    return false
+  }
 
   const descriptor = Object.getOwnPropertyDescriptor(value, 'prototype')
   return descriptor !== undefined && descriptor.writable === false
@@ -195,8 +197,12 @@ function isVersionAtMost(candidate, limit) {
   const [candidateMajor, candidateMinor, candidatePatch] = semverParts(candidate)
   const [limitMajor, limitMinor, limitPatch] = semverParts(limit)
 
-  if (candidateMajor !== limitMajor) return candidateMajor < limitMajor
-  if (candidateMinor !== limitMinor) return candidateMinor < limitMinor
+  if (candidateMajor !== limitMajor) {
+    return candidateMajor < limitMajor
+  }
+  if (candidateMinor !== limitMinor) {
+    return candidateMinor < limitMinor
+  }
   return candidatePatch <= limitPatch
 }
 
@@ -206,18 +212,24 @@ function exportedNames(surface) {
 
 function assertKeys(record, expected, label) {
   for (const key of Object.keys(record)) {
-    if (!expected.includes(key)) problem(`${label}: unknown field "${key}"`)
+    if (!expected.includes(key)) {
+      problem(`${label}: unknown field "${key}"`)
+    }
   }
 }
 
 function requireKeys(record, required, label) {
   for (const key of required) {
-    if (!(key in record)) problem(`${label}: missing field "${key}"`)
+    if (!(key in record)) {
+      problem(`${label}: missing field "${key}"`)
+    }
   }
 }
 
 function requireString(value, label) {
-  if (typeof value !== 'string' || value.trim().length === 0) problem(`${label}: expected a non-empty string`)
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    problem(`${label}: expected a non-empty string`)
+  }
 }
 
 function requireStringArray(value, label, { min = 0 } = {}) {
@@ -226,7 +238,9 @@ function requireStringArray(value, label, { min = 0 } = {}) {
     return
   }
 
-  if (value.length < min) problem(`${label}: expected at least ${min} entries, found ${value.length}`)
+  if (value.length < min) {
+    problem(`${label}: expected at least ${min} entries, found ${value.length}`)
+  }
 
   for (const [index, item] of value.entries()) {
     requireString(item, `${label}[${index}]`)
@@ -244,7 +258,9 @@ function validateRecordShape(record, label) {
   requireString(record.entrypoint, `${label}.entrypoint`)
   requireString(record.since, `${label}.since`)
 
-  if (!LAYERS.includes(record.layer)) problem(`${label}.layer: expected one of ${LAYERS.join(', ')}`)
+  if (!LAYERS.includes(record.layer)) {
+    problem(`${label}.layer: expected one of ${LAYERS.join(', ')}`)
+  }
 
   requireStringArray(record.solves, `${label}.solves`, { min: 3 })
   if (Array.isArray(record.solves) && record.solves.length > 6) {
@@ -284,7 +300,9 @@ function validateRecordShape(record, label) {
       requireString(factory.name, `${factoryLabel}.name`)
       requireString(factory.returns, `${factoryLabel}.returns`)
       requireString(factory.summary, `${factoryLabel}.summary`)
-      if (typeof factory.mutates !== 'boolean') problem(`${factoryLabel}.mutates: expected a boolean`)
+      if (typeof factory.mutates !== 'boolean') {
+        problem(`${factoryLabel}.mutates: expected a boolean`)
+      }
       requireStringArray(factory.throws, `${factoryLabel}.throws`)
       if ('complexity' in factory && factory.complexity !== null && !isPlainObject(factory.complexity)) {
         problem(`${factoryLabel}.complexity: expected an object or null`)
@@ -390,7 +408,9 @@ function validateRecordAgainstSurface(record, surface, label) {
       problem(`${label}.factories: "${factory.name}" is not an exported function`)
     }
 
-    for (const match of matches) describedFactories.add(match)
+    for (const match of matches) {
+      describedFactories.add(match)
+    }
   }
 
   // A kind an agent can name but not construct from is half an answer, so every
@@ -400,7 +420,9 @@ function validateRecordAgainstSurface(record, surface, label) {
     const matches = factory.endsWith('*')
       ? functions.some((name) => name.startsWith(factory.slice(0, -1)))
       : functions.includes(factory)
-    if (!matches) problem(`${label}.kinds: "${kind.value}" names ${factory}, which is not an exported factory`)
+    if (!matches) {
+      problem(`${label}.kinds: "${kind.value}" names ${factory}, which is not an exported factory`)
+    }
   }
 
   // Every exported function a caller could call as a constructor is either
@@ -420,10 +442,14 @@ function validateRecordAgainstSurface(record, surface, label) {
   const describedKinds = new Set((record.kinds ?? []).map((kind) => kind.value))
 
   for (const kind of describedKinds) {
-    if (!shippedKinds.has(kind)) problem(`${label}.kinds: "${kind}" is not in any exported *_KINDS array`)
+    if (!shippedKinds.has(kind)) {
+      problem(`${label}.kinds: "${kind}" is not in any exported *_KINDS array`)
+    }
   }
   for (const kind of shippedKinds) {
-    if (!describedKinds.has(kind)) problem(`${label}.kinds: ${kindArrays.join(', ')} ships "${kind}" undescribed`)
+    if (!describedKinds.has(kind)) {
+      problem(`${label}.kinds: ${kindArrays.join(', ')} ships "${kind}" undescribed`)
+    }
   }
 
   // Every factory named by a layouts table must be described by name, and the
@@ -451,10 +477,14 @@ function validateRecordAgainstSurface(record, surface, label) {
   const shippedErrorClasses = names.filter((name) => name.endsWith('Error') && isClassFunction(surface[name]))
   const describedClasses = new Set(record.errors?.classes ?? [])
   for (const name of describedClasses) {
-    if (!shippedErrorClasses.includes(name)) problem(`${label}.errors.classes: "${name}" is not an exported class`)
+    if (!shippedErrorClasses.includes(name)) {
+      problem(`${label}.errors.classes: "${name}" is not an exported class`)
+    }
   }
   for (const name of shippedErrorClasses) {
-    if (!describedClasses.has(name)) problem(`${label}.errors.classes: exports ${name} undescribed`)
+    if (!describedClasses.has(name)) {
+      problem(`${label}.errors.classes: exports ${name} undescribed`)
+    }
   }
 
   const shippedCodes = new Set(
@@ -464,10 +494,14 @@ function validateRecordAgainstSurface(record, surface, label) {
   )
   const describedCodes = new Set(record.errors?.codes ?? [])
   for (const code of describedCodes) {
-    if (!shippedCodes.has(code)) problem(`${label}.errors.codes: "${code}" is not in any exported *_ERROR_CODES list`)
+    if (!shippedCodes.has(code)) {
+      problem(`${label}.errors.codes: "${code}" is not in any exported *_ERROR_CODES list`)
+    }
   }
   for (const code of shippedCodes) {
-    if (!describedCodes.has(code)) problem(`${label}.errors.codes: "${code}" ships undescribed`)
+    if (!describedCodes.has(code)) {
+      problem(`${label}.errors.codes: "${code}" ships undescribed`)
+    }
   }
 
   const shippedSerialization = functions.filter((name) => /^(serialize|deserialize)/.test(name)).toSorted()
@@ -479,13 +513,19 @@ function validateRecordAgainstSurface(record, surface, label) {
     const describedFunctions = [...(record.serialization?.functions ?? [])].toSorted()
     const missing = difference(shippedSerialization, describedFunctions)
     const extra = difference(describedFunctions, shippedSerialization)
-    for (const name of missing) problem(`${label}.serialization.functions: exports ${name} undescribed`)
-    for (const name of extra) problem(`${label}.serialization.functions: describes ${name}, which is not exported`)
+    for (const name of missing) {
+      problem(`${label}.serialization.functions: exports ${name} undescribed`)
+    }
+    for (const name of extra) {
+      problem(`${label}.serialization.functions: describes ${name}, which is not exported`)
+    }
   }
 
   if (record.serialization !== null) {
     for (const format of record.serialization?.formats ?? []) {
-      if (!['binary', 'json'].includes(format)) problem(`${label}.serialization.formats: "${format}" is not a format`)
+      if (!['binary', 'json'].includes(format)) {
+        problem(`${label}.serialization.formats: "${format}" is not a format`)
+      }
     }
   }
 }
@@ -493,11 +533,15 @@ function validateRecordAgainstSurface(record, surface, label) {
 async function validateRecordAgainstPackage(record, workspace, label) {
   const { manifest, directory } = workspace
 
-  if (record.package !== manifest.name) problem(`${label}.package: expected "${manifest.name}"`)
+  if (record.package !== manifest.name) {
+    problem(`${label}.package: expected "${manifest.name}"`)
+  }
   if (record.oneLiner !== manifest.description) {
     problem(`${label}.oneLiner: must copy the manifest description verbatim`)
   }
-  if (record.entrypoint !== manifest.name) problem(`${label}.entrypoint: expected "${manifest.name}"`)
+  if (record.entrypoint !== manifest.name) {
+    problem(`${label}.entrypoint: expected "${manifest.name}"`)
+  }
   if (typeof record.since === 'string' && !isVersionAtMost(record.since, manifest.version)) {
     problem(`${label}.since: ${record.since} is newer than the package version ${manifest.version}`)
   }
@@ -525,7 +569,9 @@ async function validateRecordAgainstPackage(record, workspace, label) {
     } catch {
       exists = false
     }
-    if (!exists) problem(`${label}.evidence.bench: ${bench} is not a directory`)
+    if (!exists) {
+      problem(`${label}.evidence.bench: ${bench} is not a directory`)
+    }
   } else {
     problem(`${label}.evidence.bench: expected a repository-relative path`)
   }
@@ -560,7 +606,9 @@ function formatIndexText(text) {
       stdout: 'ignore',
       stderr: 'pipe',
     })
-    if (formatter.exitCode !== 0) throw new Error('oxfmt failed on the capability index')
+    if (formatter.exitCode !== 0) {
+      throw new Error('oxfmt failed on the capability index')
+    }
 
     return readFileSync(scratch, 'utf8')
   } finally {
@@ -592,7 +640,9 @@ async function checkRoutingCoverage(records) {
     for (const { use } of record.notFor) {
       if (use.startsWith('@knotkit/')) {
         const routed = records.find((candidate) => candidate.entrypoint === use)
-        if (routed === undefined) problem(`${record.package}.notFor: routes to unknown package ${use}`)
+        if (routed === undefined) {
+          problem(`${record.package}.notFor: routes to unknown package ${use}`)
+        }
       }
     }
   }
@@ -774,7 +824,9 @@ async function main() {
       )
     : workspaces
 
-  if (filtered.length === 0) throw new Error(`no package matches ${packageFilter}`)
+  if (filtered.length === 0) {
+    throw new Error(`no package matches ${packageFilter}`)
+  }
 
   const records = []
   const seen = new Set()
@@ -794,7 +846,9 @@ async function main() {
       continue
     }
 
-    if (seen.has(manifest.name)) problem(`${label}: duplicate record for ${manifest.name}`)
+    if (seen.has(manifest.name)) {
+      problem(`${label}: duplicate record for ${manifest.name}`)
+    }
     seen.add(manifest.name)
 
     let record
@@ -812,7 +866,9 @@ async function main() {
 
     const usable = validateRecordShape(record, label)
 
-    if (!usable) continue
+    if (!usable) {
+      continue
+    }
 
     await validateRecordAgainstPackage(record, workspace, label)
 
@@ -832,7 +888,9 @@ async function main() {
 
   if (problems.length > 0) {
     console.error(`Capability records failed ${problems.length} check(s):\n`)
-    for (const message of problems) console.error(`  - ${message}`)
+    for (const message of problems) {
+      console.error(`  - ${message}`)
+    }
     process.exit(1)
   }
 
@@ -844,7 +902,9 @@ async function main() {
 
     const allRecords = []
     for (const workspace of workspaces) {
-      if (workspace.manifest.private === true) continue
+      if (workspace.manifest.private === true) {
+        continue
+      }
       allRecords.push(await readJson(`${workspace.path}/knotkit.capability.json`))
     }
     await buildIndex(allRecords, versionsOf(workspaces))
@@ -873,7 +933,9 @@ async function main() {
 
     if (problems.length > 0) {
       console.error(`Capability records failed ${problems.length} check(s):\n`)
-      for (const message of problems) console.error(`  - ${message}`)
+      for (const message of problems) {
+        console.error(`  - ${message}`)
+      }
       process.exit(1)
     }
   }

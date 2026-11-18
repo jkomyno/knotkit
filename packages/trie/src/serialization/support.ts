@@ -52,10 +52,14 @@ export function rebuildSegmentedTrie<V>(
 ): SegmentedTrie<V> {
   if (!keysAreUnique) {
     const keys = preallocateArray<readonly string[]>(entries.length)
-    for (let index = 0; index < entries.length; index += 1) keys[index] = entries[index].segments
+    for (let index = 0; index < entries.length; index += 1) {
+      keys[index] = entries[index].segments
+    }
     assertUniqueSegmentedKeys(keys)
   }
   const trie = create !== undefined ? create<V>() : SEGMENTED_TRIE_LAYOUTS[kind]<V>()
-  for (const entry of entries) trie.set(entry.segments, entry.value)
+  for (const entry of entries) {
+    trie.set(entry.segments, entry.value)
+  }
   return trie
 }

@@ -154,7 +154,9 @@ const hasEveryKeyCommand = command('has(every key)', ({ reference }, real) => {
 })
 
 const deleteEveryKeyCommand = command('delete(every key)', ({ reference }, real) => {
-  for (const key of ALL_KEYS) assert.equal(real.delete(key), reference.delete(key), `delete(${key})`)
+  for (const key of ALL_KEYS) {
+    assert.equal(real.delete(key), reference.delete(key), `delete(${key})`)
+  }
 
   assert.equal(real.size, 0)
   assert.equal(real.totalWeight, 0)
@@ -244,10 +246,17 @@ describe.each(CONFIGURATIONS)('every kind ($label)', (configuration) => {
         for (const current of steps) {
           const evicted: CacheEntry<number, number>[] = []
 
-          if (current.op === 'advance') clock.setTime(clock.clock() + current.by)
-          else if (current.op === 'set')
-            for (const cache of caches) evicted.push(...cache.set(current.key, current.value))
-          else for (const cache of caches) cache[current.op](current.key)
+          if (current.op === 'advance') {
+            clock.setTime(clock.clock() + current.by)
+          } else if (current.op === 'set') {
+            for (const cache of caches) {
+              evicted.push(...cache.set(current.key, current.value))
+            }
+          } else {
+            for (const cache of caches) {
+              cache[current.op](current.key)
+            }
+          }
 
           const [first, ...others] = caches.map(residentEntries)
 

@@ -24,7 +24,9 @@ for (const runtime of ['bun', 'webview'] as const) {
   const repeatedByKey = new Map(repeated.map((record) => [key(record), record]))
   for (const original of primary) {
     const rerun = repeatedByKey.get(key(original))
-    if (rerun === undefined) throw new Error(`Repeat run is missing ${key(original)}`)
+    if (rerun === undefined) {
+      throw new Error(`Repeat run is missing ${key(original)}`)
+    }
     if (original.admitted !== rerun.admitted || original.accuracy.admitted !== rerun.accuracy.admitted) {
       throw new Error(`Repeat admission changed for ${key(original)}`)
     }

@@ -174,7 +174,9 @@ export function settleBinaryRoot<A>(nodes: A[], order: (self: A, that: A) => num
   // Insert the saved root along that path, stopping at its ordered parent.
   while (current > 0) {
     const parent = (current - 1) >>> 1
-    if (order(nodes[parent], value) * direction <= 0) break
+    if (order(nodes[parent], value) * direction <= 0) {
+      break
+    }
     nodes[current] = nodes[parent]
     current = parent
   }
@@ -192,7 +194,9 @@ export function settleKRoot<A>(nodes: A[], order: (self: A, that: A) => number, 
     const limit = Math.min(first + k, length)
     let best = first
     for (let child = first + 1; child < limit; child += 1) {
-      if (order(nodes[best], nodes[child]) * direction > 0) best = child
+      if (order(nodes[best], nodes[child]) * direction > 0) {
+        best = child
+      }
     }
     nodes[current] = nodes[best]
     current = best
@@ -201,7 +205,9 @@ export function settleKRoot<A>(nodes: A[], order: (self: A, that: A) => number, 
 
   while (current > 0) {
     const parent = Math.floor((current - 1) / k)
-    if (order(nodes[parent], value) * direction <= 0) break
+    if (order(nodes[parent], value) * direction <= 0) {
+      break
+    }
     nodes[current] = nodes[parent]
     current = parent
   }
