@@ -4,13 +4,11 @@ import type { WordDictionary } from '../dictionary'
 import { WordLadderInvalidInputError } from '../errors'
 import { allocateWildcardKeys } from './validation'
 
-/** The two ways a word graph consumes its wildcard index. */
 export interface WildcardBuckets {
   readonly forEachNeighbor: Adjacency['forEachNeighbor']
   readonly edges: () => Generator<GraphEdgeTuple, void, undefined>
 }
 
-/** Pattern keys are ordinal numbers in first-seen order. Some engines limit Map size below the ID limit. */
 function internPattern(patterns: Map<string, number>, pattern: string): number {
   const known = patterns.get(pattern)
   if (known !== undefined) return known
@@ -25,7 +23,6 @@ function internPattern(patterns: Map<string, number>, pattern: string): number {
   return key
 }
 
-/** The mask dictionary is needed only while assigning numeric keys. */
 function indexWords(dictionary: WordDictionary, build: typeof invertedIndex) {
   const { words, wordLength } = dictionary
   const rowOf = allocateWildcardKeys(words.length * wordLength)
@@ -45,7 +42,6 @@ function indexWords(dictionary: WordDictionary, build: typeof invertedIndex) {
   return { index, rowOf }
 }
 
-/** Every pair in a posting list differs only in the masked character. */
 export function wildcardBuckets(dictionary: WordDictionary, build: typeof invertedIndex): WildcardBuckets {
   const { index, rowOf } = indexWords(dictionary, build)
   const { wordLength } = dictionary
@@ -58,7 +54,6 @@ export function wildcardBuckets(dictionary: WordDictionary, build: typeof invert
       })
     },
     *edges() {
-      // A lowercase alphabet bounds the reusable scratch row at 26 IDs.
       const members: number[] = []
 
       for (const [, postings] of index) {

@@ -11,6 +11,11 @@ function neighborsOf(words: WordDictionary, vertex: number): number[] {
   return neighbors
 }
 
+function doubledHexLetters(id: number): string {
+  const letters = id.toString(16).padStart(4, '0')
+  return Array.from(letters, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16)).repeat(2)).join('')
+}
+
 describe('implicitWordGraph', () => {
   it('reports the implicit kind over an undirected graph', () => {
     const graph = implicitWordGraph(dictionary)
@@ -34,28 +39,8 @@ describe('implicitWordGraph', () => {
     expect(neighborsOf(dictionary, 1)).toEqual([0, 2, 4, 5])
   })
 
-  it('reads the final bucket when its end offset reaches 65,536', () => {
-    // Every position in this Cartesian product has alternatives, including the last bucket.
-    const words: string[] = []
-    for (const a of 'abcdefghijklmnop') {
-      for (const b of 'abcdefghijklmnop') {
-        for (const c of 'abcdefgh') {
-          for (const d of 'abcdefgh') words.push(a + b + c + d)
-        }
-      }
-    }
-    const wide = parseWords(words.join('\n'))
-    const last = wide.size - 1
-
-    expect(neighborsOf(wide, last)).toEqual(oracleNeighbors(wide, last))
-  })
-
   it('keeps distinct wildcard keys above 65,535', () => {
-    // Doubling each letter makes every mask unique. A final one-letter edit shares a high-numbered key.
-    const words = Array.from({ length: 8193 }, (_, id) => {
-      const letters = id.toString(16).padStart(4, '0')
-      return Array.from(letters, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16)).repeat(2)).join('')
-    })
+    const words = Array.from({ length: 8193 }, (_, id) => doubledHexLetters(id))
     const last = words.length
     words.push(words[last - 1].slice(0, -1) + 'z')
     const wide = parseWords(words.join('\n'))

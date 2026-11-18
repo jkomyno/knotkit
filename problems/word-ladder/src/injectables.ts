@@ -17,12 +17,10 @@ import type { WordGraph } from './word-graph'
  * stores is this problem's point.
  */
 
-/** Build the shared index from an already validated dictionary. */
 export function wordBuckets(dictionary: WordDictionary): WildcardBuckets {
   return wildcardBuckets(dictionary, invertedIndex)
 }
 
-/** Delay indexing until the layout has accepted the vertex count and starts consuming edges. */
 function* wordEdges(dictionary: WordDictionary): Generator<GraphEdgeTuple, void, undefined> {
   yield* wordBuckets(dictionary).edges()
 }

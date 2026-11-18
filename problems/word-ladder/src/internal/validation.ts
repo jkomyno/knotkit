@@ -207,7 +207,6 @@ export function requireNumberedGraph(graph: WordGraph, operation: string): void 
   }
 }
 
-/** Allocate a key per word position. The numeric key is at most the number of positions minus one. */
 export function allocateWildcardKeys(count: number): Uint16Array | Uint32Array {
   if (count > 0xffffffff) {
     throw new WordLadderInvalidInputError('MAX_CAPACITY_EXCEEDED', 'Wildcard postings exceed the 32-bit offset limit')
