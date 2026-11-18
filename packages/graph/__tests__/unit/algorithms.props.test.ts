@@ -181,7 +181,37 @@ describe('connectedComponents', () => {
   })
 })
 
+/** Whether some simple cycle through `vertex` has negative total weight, by walking every simple path from it. */
+function onNegativeCycle(model: GraphModel, vertex: number): boolean {
+  const onPath = new Set([vertex])
+  const walk = (from: number, total: number): boolean =>
+    model.out[from].some(([to, weight]) => {
+      if (to === vertex) return total + weight < 0
+      if (onPath.has(to)) return false
+      onPath.add(to)
+      const found = walk(to, total + weight)
+      onPath.delete(to)
+      return found
+    })
+  return walk(vertex, 0)
+}
+
 describe('floydWarshall', () => {
+  it('reports a negative cycle exactly when one exists, naming a vertex on it, on every layout', () => {
+    fc.assert(
+      // Weights near zero, so a cycle often has vertices attached to it by cheap round trips.
+      fc.property(graphSpecArbitrary({ minWeight: -1, maxWeight: 2, maxVertices: 6, maxEdges: 12 }), (spec) => {
+        const model = modelOf(spec)
+        const cyclic = Array.from({ length: spec.vertexCount }, (_, vertex) => onNegativeCycle(model, vertex))
+        for (const [, graph] of everyLayout(spec)) {
+          const result = floydWarshall(graph)
+          expect(result.negativeCycle).toBe(cyclic.includes(true))
+          expect(!result.negativeCycle || cyclic[result.vertex]).toBe(true)
+        }
+      }),
+    )
+  })
+
   it('matches Bellman-Ford from every source on non-negative weights, identically on every layout', () => {
     fc.assert(
       fc.property(graphSpecArbitrary({ minWeight: 0, maxVertices: 7 }), (spec) => {
