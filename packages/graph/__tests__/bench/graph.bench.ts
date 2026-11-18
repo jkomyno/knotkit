@@ -1,13 +1,15 @@
 import { splitmix32, uniformInt } from '@knotkit/prng'
 import { benchmarkSink } from '@knotkit/testing'
-import { test } from 'vitest'
+import { expect, test } from 'vitest'
 import {
+  type BreadthFirstSearchResult,
   GRAPH_KINDS,
   GRAPH_LAYOUTS,
   type Graph,
   type GraphEdges,
   type GraphKind,
   breadthFirstSearch,
+  deserializeGraph,
   dijkstra,
   gridAdjacency,
   serializeGraph,
@@ -68,7 +70,9 @@ function buildAll(vertexCount: number, edges: GraphEdges, weighted: boolean): Ar
 /**
  * The hand-rolled CSR breadth-first search `problems/mst` writes: offsets and
  * targets in typed arrays, the loop inline. It is the floor the package's own
- * search is measured against.
+ * search is measured against, so it is built from a graph's canonical
+ * `edges()`: the same rows in the same order, which keeps frontier order,
+ * locality, and parents equal to the package's.
  */
 function rawCsr(vertexCount: number, edges: GraphEdges): { offsets: Int32Array; targets: Int32Array } {
   const offsets = new Int32Array(vertexCount + 1)
@@ -110,7 +114,7 @@ function rawBreadthFirstSearch(
 function rawBreadthFirstSearchWithParents(
   csr: { offsets: Int32Array; targets: Int32Array },
   vertexCount: number,
-): number {
+): BreadthFirstSearchResult {
   const { offsets, targets } = csr
   const distance = new Int32Array(vertexCount).fill(-1)
   const parent = new Int32Array(vertexCount).fill(-1)
@@ -130,7 +134,7 @@ function rawBreadthFirstSearchWithParents(
     }
   }
 
-  return queue.slice(0, tail).length + parent[tail - 1]
+  return { distance, parent, visitOrder: tail === vertexCount ? queue : queue.slice(0, tail) }
 }
 
 /** `number[][]` adjacency and an `Array` queue: the breadth-first search an agent writes first. */
@@ -185,14 +189,24 @@ const SPARSE_VERTICES = 100_000
 
 for (const degree of [1.3, 10, 100]) {
   test(`breadthFirstSearch (n = 100,000, m / n = ${degree})`, async ({ bench }) => {
-    const edges = randomEdges(SPARSE_VERTICES, degree, 0x5eed, false)
-    const graphs = buildAll(SPARSE_VERTICES, edges, false)
-    const csr = rawCsr(SPARSE_VERTICES, edges)
-    const rows = arrayAdjacency(SPARSE_VERTICES, edges)
-    const map = mapAdjacency(edges)
+    const graphs = buildAll(SPARSE_VERTICES, randomEdges(SPARSE_VERTICES, degree, 0x5eed, false), false)
+    // Every baseline walks the package's canonical rows, so each row of the table does the same traversal.
+    const canonical = graphs[0][1].edges()
+    const csr = rawCsr(SPARSE_VERTICES, canonical)
+    const rows = arrayAdjacency(SPARSE_VERTICES, canonical)
+    const map = mapAdjacency(canonical)
     const distance = new Int32Array(SPARSE_VERTICES)
     const queue = new Int32Array(SPARSE_VERTICES)
     const options = degree >= 100 ? HEAVY_OPTIONS : BENCH_OPTIONS
+
+    // Checked once, untimed: the same-outputs baseline answers exactly what every layout does.
+    const expected = rawBreadthFirstSearchWithParents(csr, SPARSE_VERTICES)
+    for (const [kind, graph] of graphs) {
+      expect({ kind, ...breadthFirstSearch(graph, { sources: [0] }) }).toStrictEqual({ kind, ...expected })
+    }
+    expect(rawBreadthFirstSearch(csr, distance, queue)).toBe(expected.visitOrder.length)
+    expect(arrayBreadthFirstSearch(rows)).toBe(expected.visitOrder.length)
+    expect(mapBreadthFirstSearch(map)).toBe(expected.visitOrder.length)
 
     await bench.compare(
       ...graphs.map(([kind, graph]) =>
@@ -204,7 +218,7 @@ for (const degree of [1.3, 10, 100]) {
         sink[0] = rawBreadthFirstSearch(csr, distance, queue)
       }),
       bench('hand-rolled CSR loop, same outputs', () => {
-        sink[0] = rawBreadthFirstSearchWithParents(csr, SPARSE_VERTICES)
+        sink[0] = rawBreadthFirstSearchWithParents(csr, SPARSE_VERTICES).visitOrder.length
       }),
       bench('number[][] and an Array queue', () => {
         sink[0] = arrayBreadthFirstSearch(rows)
@@ -309,9 +323,10 @@ for (const density of [0.05, 0.25, 0.5]) {
   })
 }
 
-test('edges, conversion, and serializeGraph (n = 100,000, m / n = 10)', async ({ bench }) => {
+test('edges, conversion, serializeGraph, and deserializeGraph (n = 100,000, m / n = 10)', async ({ bench }) => {
   const edges = randomEdges(SPARSE_VERTICES, 10, 0x5eed, true)
   const graphs = buildAll(SPARSE_VERTICES, edges, true)
+  const artifacts = new Map(graphs.map(([kind, graph]) => [kind, serializeGraph(graph)]))
 
   await bench.compare(
     ...graphs.flatMap(([kind, graph]) => [
@@ -320,6 +335,9 @@ test('edges, conversion, and serializeGraph (n = 100,000, m / n = 10)', async ({
       }),
       bench(`serializeGraph, kind = ${kind}`, () => {
         sink[0] = serializeGraph(graph).byteLength
+      }),
+      bench(`deserializeGraph, kind = ${kind}`, () => {
+        sink[0] = deserializeGraph(artifacts.get(kind)!).edgeCount
       }),
       ...kindsFor(SPARSE_VERTICES)
         .filter((other) => other !== kind)

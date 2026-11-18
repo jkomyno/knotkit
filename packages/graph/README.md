@@ -277,30 +277,35 @@ Measured on an Apple M1 Pro, macOS 14.4, inside the Vitest bench runner, under B
 over the seeded inputs `__tests__/bench/graph.bench.ts` builds. Each value is the mean of the run's samples, with every
 input built outside the timed body. The random graphs are directed, with each source emitting `m / n` edges to uniform
 targets. Run to run noise is large at this scale, so the `n = 100,000` tables report the median of five runs for
-breadth-first search and the average of two runs for the rest.
+breadth-first search and the average of two runs for the rest. Reproduce them from `packages/graph` with
+`bun --bun run bench` under JSC and `bun run bench:v8` under V8. Append `-- -t "breadthFirstSearch"` or another test
+name to run one table, and `-- --reporter=default` to print the tables when Vitest picks a terser reporter.
 
 Breadth-first search from vertex 0, `n = 100,000`:
 
 | Workload, mean time               | `m / n = 1.3` JSC | V8      | `m / n = 10` JSC | V8     | `m / n = 100` JSC | V8     |
 | --------------------------------- | ----------------- | ------- | ---------------- | ------ | ----------------- | ------ |
-| `compressed-sparse-row`           | 0.76 ms           | 0.92 ms | 3.5 ms           | 5.1 ms | 31 ms             | 34 ms  |
-| `adjacency-list`                  | 0.58 ms           | 1.0 ms  | 3.4 ms           | 5.7 ms | 31 ms             | 35 ms  |
-| hand-written CSR loop             | 0.39 ms           | 0.55 ms | 2.9 ms           | 4.0 ms | 29 ms             | 34 ms  |
-| the same loop, same outputs       | 0.51 ms           | 0.82 ms | 3.3 ms           | 5.1 ms | 29 ms             | 34 ms  |
-| `number[][]` and an `Array` queue | 5.6 ms            | 10 ms   | 43 ms            | 67 ms  | 167 ms            | 342 ms |
-| `Map<number, number[]>`           | 7.4 ms            | 14 ms   | 58 ms            | 85 ms  | 166 ms            | 357 ms |
+| `compressed-sparse-row`           | 0.53 ms           | 0.81 ms | 2.7 ms           | 3.3 ms | 24 ms             | 26 ms  |
+| `adjacency-list`                  | 0.56 ms           | 1.0 ms  | 2.7 ms           | 3.7 ms | 25 ms             | 27 ms  |
+| hand-written CSR loop             | 0.37 ms           | 0.53 ms | 2.3 ms           | 2.8 ms | 24 ms             | 26 ms  |
+| the same loop, same outputs       | 0.54 ms           | 0.75 ms | 2.6 ms           | 3.4 ms | 24 ms             | 27 ms  |
+| `number[][]` and an `Array` queue | 3.5 ms            | 6.5 ms  | 30 ms            | 47 ms  | 117 ms            | 268 ms |
+| `Map<number, number[]>`           | 4.2 ms            | 7.9 ms  | 40 ms            | 60 ms  | 126 ms            | 279 ms |
 
 "Same outputs" is the hand-written loop allocating and filling what `breadthFirstSearch` returns: distance, parent, and
-visit order. The gap between it and `compressed-sparse-row` is the cost of the API.
+visit order. Every hand-written row walks the rows a graph's `edges()` returns, in the same order the package walks
+them, and before timing the suite checks once that the same-outputs loop returns exactly what `breadthFirstSearch` does
+on every layout. The gap between that row and `compressed-sparse-row` is the cost of the API.
 
 | Workload, mean time, `n = 100,000`, `m / n = 10` | `compressed-sparse-row` JSC | V8     | `adjacency-list` JSC | V8     |
 | ------------------------------------------------ | --------------------------- | ------ | -------------------- | ------ |
-| build from columns, weighted                     | 57 ms                       | 60 ms  | 53 ms                | 73 ms  |
-| build from tuples, weighted                      | 56 ms                       | 62 ms  | 63 ms                | 76 ms  |
-| `dijkstra`, weights 1 … 7                        | 143 ms                      | 203 ms | 151 ms               | 216 ms |
-| `edges()`                                        | 2.3 ms                      | 6.0 ms | 2.3 ms               | 5.4 ms |
-| `serializeGraph`                                 | 46 ms                       | 70 ms  | 44 ms                | 70 ms  |
-| convert to the other layout                      | 44 ms                       | 64 ms  | 32 ms                | 50 ms  |
+| build from columns, weighted                     | 45 ms                       | 51 ms  | 50 ms                | 63 ms  |
+| build from tuples, weighted                      | 48 ms                       | 55 ms  | 55 ms                | 66 ms  |
+| `dijkstra`, weights 1 … 7                        | 101 ms                      | 166 ms | 111 ms               | 168 ms |
+| `edges()`                                        | 2.2 ms                      | 4.8 ms | 1.9 ms               | 4.8 ms |
+| `serializeGraph`                                 | 35 ms                       | 65 ms  | 35 ms                | 66 ms  |
+| `deserializeGraph`                               | 20 ms                       | 68 ms  | 25 ms                | 77 ms  |
+| convert to the other layout                      | 39 ms                       | 56 ms  | 33 ms                | 46 ms  |
 
 Dense graphs, `n = 2,000`, 100,000 random `hasEdge` probes and one breadth-first search:
 
@@ -317,15 +322,19 @@ A breadth-first search over a 1,000 × 1,000 `gridAdjacency` with 30% of cells c
 V8, against 20 ms and 29 ms for a hand-written loop over the same board. The grid computes every move through `open`, so
 a hot loop over a fixed board is faster stored as a `compressedSparseRowGraph`.
 
-Memory, measured with `process.memoryUsage()` under Node.js 26.8.1, `n = 100,000`: `compressed-sparse-row` takes 4.44
-bytes per stored arc at `m / n = 10`, matching `4(n + 1) + 4m'`. `adjacency-list` built from the same edges takes 4.62
-bytes per stored arc undirected and 5.22 directed, counting forward and reverse rows: 92 and 104 bytes per vertex,
-against 84 and 44 for packed rows. Isolated vertices cost it 12 bytes each undirected and 24 directed, against 4. Grown
-one `addEdge` at a time instead, the same unweighted graph took 18.3 MB undirected and 11.3 MB directed, against 9.2 MB
-and 10.4 MB built from `edges`. Deleting 90% of those edges compacted it to 2.7 MB and 3.6 MB, against 2.0 MB and 3.2 MB
-for a graph built from the edges left. A directed `compressed-sparse-row` graph's first `inDegree` call adds 0.4 MB of
-counts, and its first `forEachPredecessor` call 4.4 MB of transposed rows. At `n = 2,000` and 5% density the unweighted
-matrix is 504 KB against 808 KB of packed rows.
+Memory follows from the storage, so these figures are formulas rather than measurements. `m'` is the stored arcs: `m`
+when directed, and `2m` less the self-loops when undirected; a weighted graph adds 8 bytes per arc.
+`compressed-sparse-row` takes `4(n + 1) + 4m'` bytes: at `n = 100,000` and `m / n = 10` that is 4.4 bytes per stored arc
+directed and 4.2 undirected, or 44 and 84 bytes per vertex. `adjacency-list` built from `edges` takes `12n + 4m'` bytes
+per direction and keeps both directions when directed: 92 bytes per vertex undirected and 104 directed, which is 4.6 and
+5.2 bytes per stored arc counting reverse rows. An isolated vertex costs it 12 bytes undirected and 24 directed, against
+4 for packed rows. Edits leave dead slots and spare row capacity behind. Before the shared array grows they are at most
+half the stored arcs plus half the vertex count plus 16 slots, or it compacts instead; a growth at most doubles the
+slots in use plus the room the insertion asked for; and a deletion that leaves more waste than that bound compacts the
+array to the stored arcs plus an eighth. A directed `compressed-sparse-row` graph's first `inDegree` call adds `4n`
+bytes of counts, and its first `forEachPredecessor` call `4(n + 1) + 4m` bytes of transposed rows, after which the
+counts are dropped. The unweighted matrix takes `4n⌈n / 32⌉` bytes: 504 KB at `n = 2,000`, against 808 KB of packed rows
+at 5% density.
 
 ## How it works
 

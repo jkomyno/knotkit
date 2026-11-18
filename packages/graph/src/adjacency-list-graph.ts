@@ -82,9 +82,10 @@ const COMPACTION_SLACK = 16
  * One arena rather than one typed array per row: at 100,000 vertices of
  * degree 10 it takes 4.6 bytes per stored arc undirected and 5.2 directed,
  * counting reverse rows, where separate rows took 299 and 546 bytes per vertex
- * on V8. A breadth-first search over it ran within 1.15 times of compressed
- * sparse rows on JSC and V8 at every degree measured, where separate rows ran
- * 3.9 and 4.2 times slower at degree 10.
+ * on V8. A breadth-first search over it ran within 1.3 times of compressed
+ * sparse rows on JSC and V8 at every degree measured, and within 1.11 times
+ * from degree 10 up, where separate rows ran 3.9 and 4.2 times slower at
+ * degree 10.
  *
  * Growth and compaction always write fresh arrays, never the ones a cursor
  * already holds, so a cursor taken before a mutation reads a consistent row
