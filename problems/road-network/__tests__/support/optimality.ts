@@ -7,24 +7,26 @@ const MAX_VIOLATIONS = 8
  * Every reason the distances a search reported cannot be the shortest
  * distances, or an empty array when they must be.
  *
- * Two conditions together are a proof, and neither is a re-implementation of
+ * Three conditions together are a proof, and none is a re-implementation of
  * Dijkstra, so this catches a defect the hand-written baseline shares with the
  * package:
  *
- * 1. **No slack.** For every edge `u -> v`, `distance[u] + weight >= distance[v]`.
+ * 1. **Sources at zero.** Every declared source is at distance `0`.
+ * 2. **No slack.** For every edge `u -> v`, `distance[u] + weight >= distance[v]`.
  *    Along any path from a source the length is therefore at least
  *    `distance[v]`, so no reported distance is too small.
- * 2. **A witness.** For every finite `distance[v]`, walking `parent` from `v`
- *    reaches a vertex with no parent and the weights along the way sum to
- *    `distance[v]`. So some real path achieves every reported distance, and no
- *    reported distance is too large.
+ * 3. **A witness.** For every finite `distance[v]`, walking `parent` from `v`
+ *    ends at a declared source, and the weights along the way sum to
+ *    `distance[v]`. So some real path from a source achieves every reported
+ *    distance, and no reported distance is too large.
  *
- * Both directions are needed. A column of zeros satisfies condition 1 for every
- * non-negative weight, and a column of `Infinity` satisfies condition 2
- * vacuously.
+ * All three are needed. A column of zeros satisfies condition 2 for every
+ * non-negative weight, a column of `Infinity` satisfies condition 3
+ * vacuously, and without the source requirement in condition 3 a column of
+ * zeros with no parents would pass as a forest of roots.
  *
- * Runs in `O(n + m)` once the cheapest weight per vertex pair is known, which
- * is the one `O(m)` map this builds.
+ * Runs in `O(n + m)`: the edge scan that checks condition 2 also records the
+ * cheapest edge matching each reported parent, so no per-pair map is built.
  */
 export function distanceViolations(
   network: RoadNetwork,
@@ -34,35 +36,34 @@ export function distanceViolations(
 ): string[] {
   const { vertexCount, sources: edgeSources, targets: edgeTargets, weights } = network
   const violations: string[] = []
-
-  /** The fewest metres any edge stores for one ordered pair, over repeated edges. */
-  const cheapest = new Map<number, number>()
-
-  for (let edge = 0; edge < edgeSources.length; edge += 1) {
-    const key = edgeSources[edge] * vertexCount + edgeTargets[edge]
-    const known = cheapest.get(key)
-
-    if (known === undefined || weights[edge] < known) {
-      cheapest.set(key, weights[edge])
-    }
-  }
+  const isSource = new Uint8Array(vertexCount)
 
   for (const source of sources) {
+    isSource[source] = 1
+
     if (distance[source] !== 0) {
       violations.push(`the source ${source} is at ${distance[source]} instead of 0`)
     }
   }
 
-  for (let edge = 0; edge < edgeSources.length && violations.length < MAX_VIOLATIONS; edge += 1) {
+  /** The cheapest weight of an edge from each vertex's reported parent to it, or `Infinity` when none exists. */
+  const parentWeight = new Float64Array(vertexCount).fill(Infinity)
+
+  for (let edge = 0; edge < edgeSources.length; edge += 1) {
     const from = edgeSources[edge]
+    const to = edgeTargets[edge]
+
+    if (parent[to] === from && weights[edge] < parentWeight[to]) {
+      parentWeight[to] = weights[edge]
+    }
+
     const base = distance[from]
 
-    if (base === Infinity) {
+    if (base === Infinity || violations.length >= MAX_VIOLATIONS) {
       continue
     }
 
     const candidate = base + weights[edge]
-    const to = edgeTargets[edge]
 
     if (candidate < distance[to]) {
       violations.push(
@@ -75,17 +76,14 @@ export function distanceViolations(
   const state = new Uint8Array(vertexCount)
   const totals = new Float64Array(vertexCount)
 
-  function chainTotal(start: number): number | undefined {
+  /** The weight sum along `start`'s parent chain, or the reason the chain is not a path from a source. */
+  function chainTotal(start: number): number | string {
     const path: number[] = []
     let vertex = start
 
-    while (parent[vertex] !== -1) {
-      if (state[vertex] === 1) {
-        break
-      }
-
+    while (state[vertex] !== 1 && parent[vertex] !== -1) {
       if (state[vertex] === 2) {
-        return undefined
+        return `the parent chain from ${start} cycles`
       }
 
       state[vertex] = 2
@@ -93,26 +91,25 @@ export function distanceViolations(
       vertex = parent[vertex]
     }
 
-    if (state[vertex] === 2) {
-      return undefined
+    if (state[vertex] !== 1) {
+      // `vertex` has no parent, so it is the chain's root.
+      if (isSource[vertex] !== 1) {
+        return `the parent chain from ${start} ends at vertex ${vertex}, which is not a source`
+      }
+
+      totals[vertex] = 0
+      state[vertex] = 1
     }
 
     for (let index = path.length - 1; index >= 0; index -= 1) {
       const child = path[index]
-      const up = parent[child]
+      const weight = parentWeight[child]
 
-      if (up === -1) {
-        totals[child] = 0
-      } else {
-        const weight = cheapest.get(up * vertexCount + child)
-
-        if (weight === undefined) {
-          return undefined
-        }
-
-        totals[child] = totals[up] + weight
+      if (weight === Infinity) {
+        return `the parent chain from ${start} crosses ${parent[child]} -> ${child}, an edge the network does not hold`
       }
 
+      totals[child] = totals[parent[child]] + weight
       state[child] = 1
     }
 
@@ -132,8 +129,8 @@ export function distanceViolations(
 
     const total = chainTotal(vertex)
 
-    if (total === undefined) {
-      violations.push(`the parent chain from ${vertex} cycles, or crosses an edge the network does not hold`)
+    if (typeof total === 'string') {
+      violations.push(total)
     } else if (total !== reported) {
       violations.push(`the parent chain from ${vertex} sums to ${total}, and its distance is ${reported}`)
     }
