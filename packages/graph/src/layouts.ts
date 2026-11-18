@@ -1,7 +1,7 @@
 import { adjacencyListGraph } from './adjacency-list-graph'
 import { adjacencyMatrixGraph } from './adjacency-matrix-graph'
 import { compressedSparseRowGraph } from './compressed-sparse-row-graph'
-import type { GraphFactory, GraphKind } from './graph'
+import type { Graph, GraphKind, GraphOptions } from './graph'
 
 /**
  * Every storage layout this package constructs, keyed by the `kind` it
@@ -9,11 +9,14 @@ import type { GraphFactory, GraphKind } from './graph'
  *
  * Exported so a caller, a test, or a benchmark can sweep every layout without
  * naming one, and so a graph converts with
- * `GRAPH_LAYOUTS[kind]({ ...flags, edges: graph.edges() })`. The
- * `adjacency-matrix` row rejects `parallelEdges: true`, so a sweep over a
- * multigraph skips it.
+ * `GRAPH_LAYOUTS[kind]({ vertexCount, ...flags, edges: graph.edges() })`. Each
+ * row keeps its factory's return type, so `GRAPH_LAYOUTS['adjacency-list']`
+ * returns a `MutableGraph`. The `adjacency-matrix` row rejects
+ * `parallelEdges: true`, so a sweep over a multigraph skips it.
  */
-export const GRAPH_LAYOUTS: Readonly<Record<GraphKind, GraphFactory>> = Object.freeze({
+export const GRAPH_LAYOUTS: {
+  readonly [Kind in GraphKind]: (options: GraphOptions) => Extract<Graph, { readonly kind: Kind }>
+} = Object.freeze({
   'compressed-sparse-row': compressedSparseRowGraph,
   'adjacency-list': adjacencyListGraph,
   'adjacency-matrix': adjacencyMatrixGraph,

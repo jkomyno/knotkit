@@ -19,6 +19,8 @@ export type { FloydWarshallResult } from './floyd-warshall'
 export { floydWarshall } from './floyd-warshall'
 export type {
   Adjacency,
+  AdjacencyMatrixGraph,
+  CompressedSparseRowGraph,
   Graph,
   GraphEdges,
   GraphEdgeTuple,

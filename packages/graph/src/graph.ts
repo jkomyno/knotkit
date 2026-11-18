@@ -92,24 +92,20 @@ export interface GraphOptions {
   readonly selfLoops?: boolean
   /**
    * Edges to add, in order, as `[from, to]` or `[from, to, weight]` tuples or
-   * as the columns {@link Graph.edges} returns. On an undirected graph `[u, v]`
+   * as the columns a graph's `edges()` returns. On an undirected graph `[u, v]`
    * and `[v, u]` are the same edge.
    */
   readonly edges?: Iterable<GraphEdgeTuple> | GraphEdges
 }
 
 /**
- * A graph over the vertices `0 … vertexCount - 1`, in one of three storage
- * layouts that answer every member identically.
- *
- * Every layout walks a vertex's neighbors in ascending id, so swapping the
- * layout changes the cost of an answer and never the answer: search results,
- * parents, and tie-breaks included.
+ * The members every layout shares. Not exported: a caller names {@link Graph},
+ * or one layout's interface once `kind` has narrowed it.
  *
  * Every member is declared in property syntax so `strictFunctionTypes` keeps
  * parameters contravariant, as in `@knotkit/deque`.
  */
-export interface Graph extends Adjacency {
+interface GraphSurface extends Adjacency {
   /** The storage layout: `'adjacency-list'`, `'compressed-sparse-row'`, or `'adjacency-matrix'`. */
   readonly kind: GraphKind
   /** Whether every edge stores a weight. */
@@ -160,11 +156,22 @@ export interface Graph extends Adjacency {
   readonly edges: () => GraphEdges
 }
 
+/** The `compressed-sparse-row` layout: immutable packed rows, what `compressedSparseRowGraph` returns. */
+export interface CompressedSparseRowGraph extends GraphSurface {
+  readonly kind: 'compressed-sparse-row'
+}
+
+/** The `adjacency-matrix` layout: an immutable dense matrix, what `adjacencyMatrixGraph` returns. */
+export interface AdjacencyMatrixGraph extends GraphSurface {
+  readonly kind: 'adjacency-matrix'
+}
+
 /**
- * A {@link Graph} that grows: the `adjacency-list` layout. No other layout has
- * these members, so calling a mutator on an immutable graph is a type error.
+ * A {@link Graph} that grows: the `adjacency-list` layout, what
+ * `adjacencyListGraph` returns. No other layout has these members, so calling
+ * a mutator on an immutable graph is a type error.
  */
-export interface MutableGraph extends Graph {
+export interface MutableGraph extends GraphSurface {
   readonly kind: 'adjacency-list'
   /**
    * Add an isolated vertex. `O(1)` amortized.
@@ -191,6 +198,20 @@ export interface MutableGraph extends Graph {
    */
   readonly deleteEdge: (from: number, to: number) => boolean
 }
+
+/**
+ * A graph over the vertices `0 … vertexCount - 1`, in one of three storage
+ * layouts that answer every shared member identically.
+ *
+ * Every layout walks a vertex's neighbors in ascending id, so swapping the
+ * layout changes the cost of an answer and never the answer: search results,
+ * parents, and tie-breaks included.
+ *
+ * A union discriminated by `kind`: testing `graph.kind === 'adjacency-list'`
+ * narrows it to {@link MutableGraph} and its mutators, which is how a graph
+ * from `deserializeGraph` regains them.
+ */
+export type Graph = CompressedSparseRowGraph | MutableGraph | AdjacencyMatrixGraph
 
 /** The signature every factory in `GRAPH_LAYOUTS` shares. */
 export type GraphFactory = (options: GraphOptions) => Graph

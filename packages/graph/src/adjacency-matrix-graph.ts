@@ -1,4 +1,4 @@
-import type { Graph, GraphEdges, GraphOptions } from './graph'
+import type { AdjacencyMatrixGraph, GraphEdges, GraphOptions } from './graph'
 import { type EdgeColumns, normalizeEdges } from './internal/edge-input'
 import { graphState, type RowReader } from './internal/storage'
 import {
@@ -37,7 +37,7 @@ import {
  * graph.hasEdge(0, 2) // true
  * ```
  */
-export function adjacencyMatrixGraph(options: GraphOptions): Graph {
+export function adjacencyMatrixGraph(options: GraphOptions): AdjacencyMatrixGraph {
   const operation = 'adjacencyMatrixGraph'
   const shape = readShape(options, operation)
   if (shape.parallelEdges) failParallelEdgesUnsupported(operation)
@@ -53,7 +53,12 @@ interface Matrix {
   readonly wordsPerRow: number
 }
 
-function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, operation: string): Graph {
+/**
+ * Build the matrix from columns already in canonical order, for a simple graph
+ * whose matrix fits `GRAPH_MAX_MATRIX_BYTES`. The factory and
+ * `deserializeGraph` both check those two conditions before they end here.
+ */
+export function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, operation: string): AdjacencyMatrixGraph {
   const { vertexCount, directed, weighted } = shape
   const wordsPerRow = Math.ceil(vertexCount / 32)
   const { bits, cells } = allocate(
@@ -97,7 +102,7 @@ function buildAdjacencyMatrix(shape: GraphShape, columns: EdgeColumns, operation
     }
   }
 
-  const graph: Graph = {
+  const graph: AdjacencyMatrixGraph = {
     kind: 'adjacency-matrix',
     vertexCount,
     edgeCount: count,

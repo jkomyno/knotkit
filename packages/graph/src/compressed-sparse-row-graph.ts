@@ -1,4 +1,4 @@
-import type { Graph, GraphEdges, GraphOptions } from './graph'
+import type { CompressedSparseRowGraph, GraphEdges, GraphOptions } from './graph'
 import { type EdgeColumns, normalizeEdges } from './internal/edge-input'
 import { graphState, lowerBound, type RowRanges, type RowReader } from './internal/storage'
 import { allocate, assertStoredArcs, assertVertex, type GraphShape, isVertex, readShape } from './internal/validation'
@@ -32,7 +32,7 @@ import { allocate, assertStoredArcs, assertVertex, type GraphShape, isVertex, re
  * graph.neighbors(0) // Int32Array [1, 2]
  * ```
  */
-export function compressedSparseRowGraph(options: GraphOptions): Graph {
+export function compressedSparseRowGraph(options: GraphOptions): CompressedSparseRowGraph {
   const operation = 'compressedSparseRowGraph'
   const shape = readShape(options, operation)
   return buildCompressedSparseRow(shape, normalizeEdges(shape, options.edges, operation), operation)
@@ -45,7 +45,15 @@ interface PackedRows {
   readonly weights: Float64Array | undefined
 }
 
-function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, operation: string): Graph {
+/**
+ * Build packed rows from columns already in canonical order. The factory and
+ * `deserializeGraph` both end here, so decoded columns are not staged twice.
+ */
+export function buildCompressedSparseRow(
+  shape: GraphShape,
+  columns: EdgeColumns,
+  operation: string,
+): CompressedSparseRowGraph {
   const { vertexCount, directed, weighted } = shape
   const rows = packRowsOrFail(shape, columns, operation)
   const { offsets, targets, weights } = rows
@@ -65,7 +73,7 @@ function buildCompressedSparseRow(shape: GraphShape, columns: EdgeColumns, opera
     return transpose
   }
 
-  const graph: Graph = {
+  const graph: CompressedSparseRowGraph = {
     kind: 'compressed-sparse-row',
     vertexCount,
     edgeCount,

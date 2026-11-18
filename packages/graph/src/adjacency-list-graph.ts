@@ -102,7 +102,11 @@ interface RowArena {
   arcs: number
 }
 
-function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, operation: string): MutableGraph {
+/**
+ * Build the rows from columns already in canonical order. The factory and
+ * `deserializeGraph` both end here, so decoded columns are not staged twice.
+ */
+export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, operation: string): MutableGraph {
   const { directed, weighted, parallelEdges, selfLoops } = shape
   let vertexCount = shape.vertexCount
   let edgeCount = columns.count

@@ -260,6 +260,12 @@ interns them with a `Map` in two lines. The words below are the ones a graph nee
 The kinds name the storage: `adjacency-list`, `compressed-sparse-row`, and `adjacency-matrix`, never `csr`, `adj`,
 `mat`, or `coo`, which `kind-spelling` rejects. The exports carry the same qualifiers.
 
+`Graph` is the union of one interface per layout, discriminated by `kind`, so a `kind` test narrows a graph the way it
+narrows any union here. An immutable layout's interface is its factory's name in PascalCase, `CompressedSparseRowGraph`
+and `AdjacencyMatrixGraph`, as `IndexedDisjointSet` is `indexedDisjointSet`'s. The `adjacency-list` interface keeps the
+name `MutableGraph`, because growing is the one capability that layout alone adds. The members the three share have no
+exported name of their own: a caller writes `Graph`.
+
 A graph has two cardinalities and no honest `size`, so `vertexCount` and `edgeCount` are the stated exception to "`size`
 is the element count". Emptiness of either is `=== 0`, as everywhere else.
 

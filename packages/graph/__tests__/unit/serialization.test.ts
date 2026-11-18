@@ -1,9 +1,11 @@
 import { serializeEnvelope, writeSemver } from '@knotkit/wire'
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
   GRAPH_MAX_DECODE_VERTICES,
   GRAPH_PACKAGE_VERSION,
+  type MutableGraph,
+  adjacencyListGraph,
   compressedSparseRowGraph,
   deserializeGraph,
   gridAdjacency,
@@ -138,6 +140,22 @@ describe('serializeGraph', () => {
 })
 
 describe('deserializeGraph', () => {
+  it('gives back the mutators of an adjacency list once kind narrows the result', () => {
+    const original = adjacencyListGraph({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] })
+    const restored = deserializeGraph(serializeGraph(original))
+    expectTypeOf(restored).toEqualTypeOf<Graph>()
+    expect(restored.kind).toBe('adjacency-list')
+    if (restored.kind !== 'adjacency-list') return
+    expectTypeOf(restored).toEqualTypeOf<MutableGraph>()
+    expect(restored.addVertex()).toBe(2)
+    expect(restored.addEdge(1, 2)).toBe(true)
+    expect(restored.edges()).toStrictEqual({
+      sources: Int32Array.of(0, 1),
+      targets: Int32Array.of(1, 2),
+      weights: undefined,
+    })
+  })
+
   it('accepts a hand-crafted canonical artifact', () => {
     const graph = deserializeGraph(craft({ vertexCount: 3, sources: [0, 0, 2], targets: [1, 2, 0] }))
     expect(graph.kind).toBe('compressed-sparse-row')
