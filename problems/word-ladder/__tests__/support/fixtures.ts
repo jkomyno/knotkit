@@ -23,7 +23,7 @@ export interface Fixture {
   /** The word count the upstream file is documented to hold. */
   readonly wordCount: number
   /** Parse the file into a dictionary. Allocates a fresh dictionary on every call. */
-  load(): WordDictionary
+  readonly load: () => WordDictionary
 }
 
 /** The upstream word list, and the count its documentation states. */
