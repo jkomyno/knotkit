@@ -99,6 +99,22 @@ NODE_COORD_SECTION
       text: 'NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: toString\nNODE_COORD_SECTION\n1 0 0\n',
     },
     {
+      reason: 'a second EDGE_WEIGHT_TYPE that would change every distance',
+      text: 'NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_2D\nEDGE_WEIGHT_TYPE: GEO\nNODE_COORD_SECTION\n1 0 0\n',
+    },
+    {
+      reason: 'a repeated NAME',
+      text: 'NAME: x\nNAME: y\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 0 0\n',
+    },
+    {
+      reason: 'a repeated DIMENSION, even with the same value',
+      text: 'NAME: x\nDIMENSION: 1\ndimension : 1\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 0 0\n',
+    },
+    {
+      reason: 'a second NODE_COORD_SECTION',
+      text: 'NAME: x\nDIMENSION: 2\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 0 0\nNODE_COORD_SECTION\n2 1 1\n',
+    },
+    {
       reason: 'a section header the decoder does not read',
       text: 'NAME: x\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 0 0\nDISPLAY_DATA_SECTION\n1 5 5\n',
     },
@@ -110,6 +126,13 @@ NODE_COORD_SECTION
         code: 'PARSE_ERROR',
       }),
     )
+  })
+
+  it('accepts a repeated header the decoder does not read', () => {
+    const text =
+      'NAME: x\nCOMMENT: first\nCOMMENT: second\nDIMENSION: 1\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n1 0 0\n'
+
+    expect(parseTsplib(text).points).toEqual([{ x: 0, y: 0 }])
   })
 
   it('names the offending line in its message', () => {

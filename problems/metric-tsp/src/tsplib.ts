@@ -15,6 +15,14 @@ const EDGE_WEIGHT_KINDS: Readonly<Record<string, DistanceKind>> = Object.freeze(
   GEO: 'geographic',
 })
 
+/**
+ * The headers this decoder reads. Each may appear once: a second
+ * `EDGE_WEIGHT_TYPE` would silently change every distance, and a second
+ * `DIMENSION` or `NAME` leaves no single answer to report. Headers outside this
+ * set, such as `COMMENT`, are ignored and may repeat.
+ */
+const READ_HEADERS: ReadonlySet<string> = new Set(['NAME', 'DIMENSION', 'EDGE_WEIGHT_TYPE'])
+
 function parseError(message: string): MetricTspParseError {
   return new MetricTspParseError('PARSE_ERROR', message)
 }
@@ -25,7 +33,8 @@ function parseError(message: string): MetricTspParseError {
  * `id x y` rows.
  *
  * Header keys are case-insensitive and may be written `NAME : d493` or
- * `NAME: d493`; the fixtures use both. Vertex ids must be exactly
+ * `NAME: d493`; the fixtures use both. Each of the three headers it reads, and
+ * the `NODE_COORD_SECTION` marker, may appear once. Vertex ids must be exactly
  * `1 … DIMENSION`, each once, and row order does not matter, so a file may list
  * its cities in any order. Sections this package does not read, such as
  * `DISPLAY_DATA_TYPE`, are ignored. A `DISPLAY_DATA_SECTION` is rejected
@@ -37,10 +46,11 @@ function parseError(message: string): MetricTspParseError {
  *
  * Runs in `O(n)` time and allocates `O(n)` storage.
  *
- * @throws {MetricTspParseError} With code `PARSE_ERROR` for a missing or
- * malformed header, an unsupported `EDGE_WEIGHT_TYPE`, a `DIMENSION` that
- * disagrees with the coordinate rows, a duplicated or out-of-range id, or a
- * coordinate row that is not three tokens with finite coordinates.
+ * @throws {MetricTspParseError} With code `PARSE_ERROR` for a missing,
+ * malformed, or repeated header, a second `NODE_COORD_SECTION`, an unsupported
+ * `EDGE_WEIGHT_TYPE`, a `DIMENSION` that disagrees with the coordinate rows, a
+ * duplicated or out-of-range id, or a coordinate row that is not three tokens
+ * with finite coordinates.
  */
 export function parseTsplib(text: string): MetricTspInstanceInput {
   const header = new Map<string, string>()
@@ -63,6 +73,10 @@ export function parseTsplib(text: string): MetricTspInstanceInput {
     }
 
     if (line === 'NODE_COORD_SECTION') {
+      if (inCoordinateSection) {
+        throw parseError(`Line ${lineNumber} opens a second NODE_COORD_SECTION`)
+      }
+
       inCoordinateSection = true
       continue
     }
@@ -97,7 +111,13 @@ export function parseTsplib(text: string): MetricTspInstanceInput {
       throw parseError(`Line ${lineNumber} is neither a header nor a coordinate row: ${JSON.stringify(line)}`)
     }
 
-    header.set(line.slice(0, separator).trim().toUpperCase(), line.slice(separator + 1).trim())
+    const key = line.slice(0, separator).trim().toUpperCase()
+
+    if (READ_HEADERS.has(key) && header.has(key)) {
+      throw parseError(`Line ${lineNumber} repeats the ${key} header`)
+    }
+
+    header.set(key, line.slice(separator + 1).trim())
   }
 
   const name = header.get('NAME')

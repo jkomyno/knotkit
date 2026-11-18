@@ -61,8 +61,8 @@ farthestInsertion(instance, { random: splitmix32(42) }) // { tour, length }
 ```
 
 `parseTsplib(text)` decodes the `EUC_2D` and `GEO` subset of the TSPLIB format: a `NAME`, a `DIMENSION`, an
-`EDGE_WEIGHT_TYPE`, and one `NODE_COORD_SECTION`. Vertex ids must be dense, and rows may arrive in any order.
-`tourLength(instance, tour)` validates that a tour is a permutation and sums its closed walk.
+`EDGE_WEIGHT_TYPE`, and one `NODE_COORD_SECTION`, each at most once. Vertex ids must be dense, and rows may arrive in
+any order. `tourLength(instance, tour)` validates that a tour is a permutation and sums its closed walk.
 
 ## Solvers and budgets
 
