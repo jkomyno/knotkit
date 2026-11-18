@@ -1,6 +1,7 @@
 import { GRAPH_LAYOUTS, GRAPH_MAX_MATRIX_BYTES, GRAPH_MAX_VERTEX_COUNT } from '@knotkit/graph'
 
 import type { NetworkShape, RoadGraphLayout } from './injection'
+import { isVertexCount } from './internal/validation'
 
 /**
  * The only module in this package that names a concrete knotkit structure.
@@ -47,6 +48,9 @@ export const ROAD_NETWORK_PRESETS: Readonly<Record<RoadGraphLayout['kind'], Road
  * The layouts that can hold a network with this shape, in
  * {@link ROAD_NETWORK_PRESETS} order. `O(3)`.
  *
+ * A `vertexCount` that is not a non-negative safe integer selects no layout,
+ * because every factory rejects it.
+ *
  * Both published networks have repeated edges, so the matrix drops out of both
  * on storage. New York also exceeds the matrix's weighted vertex bound by more
  * than a hundredfold, so it drops out on memory as well. Rome alone would fit
@@ -59,6 +63,10 @@ export const ROAD_NETWORK_PRESETS: Readonly<Record<RoadGraphLayout['kind'], Road
  * ```
  */
 export function layoutsFor(shape: NetworkShape): readonly RoadGraphLayout[] {
+  if (!isVertexCount(shape.vertexCount)) {
+    return []
+  }
+
   return Object.values(ROAD_NETWORK_PRESETS).filter(
     ({ holdsParallelEdges, maxWeightedVertexCount }) =>
       (holdsParallelEdges || !shape.hasParallelEdges) && shape.vertexCount <= maxWeightedVertexCount,

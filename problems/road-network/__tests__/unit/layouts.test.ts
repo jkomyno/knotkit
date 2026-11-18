@@ -71,6 +71,10 @@ describe('layoutsFor', () => {
     expect(newYork.map(({ kind }) => kind)).toEqual(['compressed-sparse-row', 'adjacency-list'])
   })
 
+  it.each([1.5, -1, Number.NaN, Infinity, 2 ** 31])('selects no layout for the vertex count %s', (vertexCount) => {
+    expect(layoutsFor({ vertexCount, hasParallelEdges: false })).toEqual([])
+  })
+
   it('keeps the layout that fits New York at exactly its weighted vertex limit, and drops it one vertex later', () => {
     expect(layoutsFor({ vertexCount: WEIGHTED_MATRIX_VERTEX_LIMIT, hasParallelEdges: false })).toHaveLength(3)
     expect(layoutsFor({ vertexCount: WEIGHTED_MATRIX_VERTEX_LIMIT + 1, hasParallelEdges: false })).toHaveLength(2)

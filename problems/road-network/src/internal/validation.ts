@@ -16,6 +16,14 @@ export function assertNetworkVertex(vertex: number, vertexCount: number): void {
 }
 
 /**
+ * Whether `vertexCount` is a count some layout could hold at all: a
+ * non-negative safe integer. Each layout's own upper bound is checked beside it.
+ */
+export function isVertexCount(vertexCount: number): boolean {
+  return Number.isSafeInteger(vertexCount) && vertexCount >= 0
+}
+
+/**
  * Validate that a built graph kept every edge of the network it was built from.
  *
  * @throws {RoadNetworkInvalidInputError} With code `PARALLEL_EDGE` when the
