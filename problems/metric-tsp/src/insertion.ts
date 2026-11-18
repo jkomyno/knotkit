@@ -1,4 +1,5 @@
 import { uniformInt, type RandomSource } from '@knotkit/prng'
+import { distanceTable } from './internal/distance-table'
 import { tourResult } from './internal/tour-result'
 import type { MetricTspInstance } from './instance'
 import type { TourResult } from './tour'
@@ -40,7 +41,7 @@ export interface InsertionOptions {
  */
 function insertionTour(instance: MetricTspInstance, options: InsertionOptions, farthest: boolean): TourResult {
   const vertexCount = instance.vertexCount
-  const distances = instance.distances
+  const distances = distanceTable(instance)
   const start = uniformInt(options.random, vertexCount)
 
   if (vertexCount === 1) {

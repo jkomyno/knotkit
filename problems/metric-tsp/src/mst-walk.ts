@@ -1,3 +1,4 @@
+import { distanceTable } from './internal/distance-table'
 import { tourResult } from './internal/tour-result'
 import type { MetricTspInstance } from './instance'
 import type { TourResult } from './tour'
@@ -40,7 +41,7 @@ export function mstWalk(instance: MetricTspInstance): MstWalkResult {
   const graph = instance.graph
 
   if (vertexCount === 1) {
-    return Object.freeze({ ...tourResult(instance.distances, vertexCount, [0]), mstWeight: 0 })
+    return Object.freeze({ ...tourResult(distanceTable(instance), vertexCount, [0]), mstWeight: 0 })
   }
 
   const inTree = new Uint8Array(vertexCount)
@@ -103,5 +104,5 @@ export function mstWalk(instance: MetricTspInstance): MstWalkResult {
     }
   }
 
-  return Object.freeze({ ...tourResult(instance.distances, vertexCount, order), mstWeight })
+  return Object.freeze({ ...tourResult(distanceTable(instance), vertexCount, order), mstWeight })
 }

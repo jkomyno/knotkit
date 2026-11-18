@@ -1,7 +1,7 @@
 import type { MetricTspInstance, TourResult } from 'src'
 
 /**
- * Walks a tour's closed length straight from the instance's distance table.
+ * Walks a tour's closed length through the instance's public `distance` read.
  *
  * Shares the input with the package, never the code: it reimplements the
  * closed summation in four lines so a bug in `cycleLength` cannot cancel itself
@@ -15,7 +15,7 @@ export function walkLength(instance: MetricTspInstance, tour: readonly number[])
     const from = tour[position]
     const to = tour[(position + 1) % tour.length]
 
-    total += instance.distances[from * instance.vertexCount + to]
+    total += instance.distance(from, to)
   }
 
   return total
@@ -81,7 +81,7 @@ export function minimumSpanningTreeWeight(instance: MetricTspInstance): number {
 
   for (let from = 0; from < vertexCount; from += 1) {
     for (let to = from + 1; to < vertexCount; to += 1) {
-      edges.push([instance.distances[from * vertexCount + to], from, to])
+      edges.push([instance.distance(from, to), from, to])
     }
   }
 

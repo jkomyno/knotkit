@@ -1,23 +1,34 @@
 import { DISTANCE_RULES, type DistanceKind, type MetricTspPoint } from './distance'
 import type { DistanceGraphFactory, Graph } from './injection'
-import { assertDistance, assertDistanceKind, assertVertexCount, maxDistance, readPoint } from './internal/validation'
+import { registerDistanceTable } from './internal/distance-table'
+import { readOnlyGraph } from './internal/read-only-graph'
+import {
+  assertDistance,
+  assertDistanceKind,
+  assertVertex,
+  assertVertexCount,
+  maxDistance,
+  readPoint,
+} from './internal/validation'
 
 /**
  * A complete, undirected, weighted graph whose weights are the instance's
  * distances, in one of the caller's storage layouts.
  *
- * The instance carries two views of the same measurement. `distances` is a
- * dense symmetric table that an algorithm indexing by pair reads in one load;
- * `graph` is the same values behind `@knotkit/graph`'s `Graph` contract, which
- * an algorithm that walks a vertex's neighbors reads through `forEachNeighbor`.
- * Selected-edge algorithms such as Held-Karp and the insertion heuristics use
- * the table, and the MST-based walk uses the graph, so the injected layout is
- * the axis the walk is measured across.
+ * The instance carries two views of the same measurement. `distance` reads a
+ * dense symmetric table by vertex pair; `graph` is the same values behind
+ * `@knotkit/graph`'s `Graph` contract, which an algorithm that walks a
+ * vertex's neighbors reads through `forEachNeighbor`. Selected-edge algorithms
+ * such as Held-Karp and the insertion heuristics index the table, and the
+ * MST-based walk uses the graph, so the injected layout is the axis the walk is
+ * measured across.
  *
  * `graph.vertexCount` equals `vertexCount`, `graph.edgeCount` is
- * `n (n - 1) / 2`, and `graph` is undirected and weighted. The table is a
- * `Float64Array`, so its values cannot be replaced by writing to the instance,
- * and the instance object is frozen so no view can be swapped.
+ * `n (n - 1) / 2`, and `graph` is undirected and weighted. Neither view can
+ * change what a solver reads: the table stays inside this package, and `graph`
+ * is a frozen object carrying only the `Graph` read members, so the
+ * `adjacency-list` layout's mutators are not reachable through it. The
+ * instance object is frozen so no view can be swapped.
  */
 export interface MetricTspInstance {
   /** The label the instance was built with, such as a TSPLIB `NAME`. */
@@ -33,9 +44,15 @@ export interface MetricTspInstance {
   readonly points: readonly MetricTspPoint[]
   /** Number of vertices; tours are permutations of `0 … vertexCount - 1`. */
   readonly vertexCount: number
-  /** Symmetric row-major distance table of length `vertexCount²`, zero on the diagonal. */
-  readonly distances: Float64Array
-  /** The same distances as a complete graph in the injected storage layout. */
+  /**
+   * The distance between two vertices: symmetric, zero from a vertex to itself.
+   * `O(1)`.
+   *
+   * @throws {MetricTspInvalidInputError} With code `INVALID_VERTEX` when either
+   * argument is not an integer in `0 … vertexCount - 1`.
+   */
+  readonly distance: (from: number, to: number) => number
+  /** The same distances as a complete graph in the injected storage layout, read-only. */
   readonly graph: Graph
 }
 
@@ -116,12 +133,21 @@ export function metricTspInstance(options: MetricTspInstanceOptions): MetricTspI
     edges: { sources, targets, weights },
   })
 
-  return Object.freeze({
+  const instance: MetricTspInstance = Object.freeze({
     name,
     distanceKind,
     points: Object.freeze(frozenPoints),
     vertexCount,
-    distances,
-    graph,
+    distance: (from: number, to: number): number => {
+      assertVertex(from, vertexCount)
+      assertVertex(to, vertexCount)
+
+      return distances[from * vertexCount + to]
+    },
+    graph: readOnlyGraph(graph),
   })
+
+  registerDistanceTable(instance, distances)
+
+  return instance
 }

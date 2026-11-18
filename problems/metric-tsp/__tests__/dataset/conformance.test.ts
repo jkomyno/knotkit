@@ -40,7 +40,7 @@ describe('complete distance graph', () => {
         const from = sources[edge]
         const to = targets[edge]
 
-        if (from >= to || weights?.[edge] !== instance.distances[from * fixture.vertexCount + to]) {
+        if (from >= to || weights?.[edge] !== instance.distance(from, to)) {
           mismatches += 1
         }
       }

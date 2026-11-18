@@ -1,3 +1,4 @@
+import { distanceTable } from './internal/distance-table'
 import { assertHeldKarpBudget } from './internal/validation'
 import { tourResult } from './internal/tour-result'
 import type { MetricTspInstance } from './instance'
@@ -29,7 +30,7 @@ export function heldKarp(instance: MetricTspInstance): TourResult {
 
   assertHeldKarpBudget(vertexCount)
 
-  const distances = instance.distances
+  const distances = distanceTable(instance)
 
   if (vertexCount === 1) {
     return tourResult(distances, vertexCount, [0])

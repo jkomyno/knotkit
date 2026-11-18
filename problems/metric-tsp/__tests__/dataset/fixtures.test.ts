@@ -123,7 +123,7 @@ describe('algorithms-hw2 fixtures', () => {
     expect(instance.vertexCount).toBe(vertices)
     expect(instance.distanceKind).toBe(distanceKind)
     expect(instance.points).toHaveLength(vertices)
-    expect(instance.distances).toHaveLength(vertices * vertices)
+    expect(instance.distance(vertices - 1, vertices - 1)).toBe(0)
     expect(instance.graph.vertexCount).toBe(vertices)
     expect(instance.graph.edgeCount).toBe((vertices * (vertices - 1)) / 2)
   })

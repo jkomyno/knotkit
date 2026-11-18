@@ -34,8 +34,10 @@ the graph walk, and the older problem measures an evolutionary search over a dif
 
 ## Usage
 
-An instance carries a dense distance table and the same values as a complete `@knotkit/graph` graph. Every solver takes
-the instance, and the two heuristics take a caller-owned random source for their starting vertex.
+An instance answers `distance(from, to)` from a dense table that stays inside the package, and holds the same values as
+a complete `@knotkit/graph` graph behind a frozen view with only the read members, so no caller can change what a solver
+reads. Every solver takes the instance, and the two heuristics take a caller-owned random source for their starting
+vertex.
 
 ```ts
 import { splitmix32 } from '@knotkit/prng'

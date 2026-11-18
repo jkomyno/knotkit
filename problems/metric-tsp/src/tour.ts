@@ -1,3 +1,4 @@
+import { distanceTable } from './internal/distance-table'
 import { cycleLength } from './internal/tour-length'
 import { assertTour } from './internal/validation'
 import type { MetricTspInstance } from './instance'
@@ -33,5 +34,5 @@ export interface TourResult {
 export function tourLength(instance: MetricTspInstance, tour: readonly number[]): number {
   assertTour(instance.vertexCount, tour)
 
-  return cycleLength(instance.distances, instance.vertexCount, tour)
+  return cycleLength(distanceTable(instance), instance.vertexCount, tour)
 }

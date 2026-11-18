@@ -65,7 +65,7 @@ describe('mstWalk', () => {
     })
     const result = mstWalk(instance)
 
-    expect(instance.distances[1]).toBe(10)
+    expect(instance.distance(0, 1)).toBe(10)
     expect(result.mstWeight).toBe(90)
     expect(result.length).toBe(40)
   })

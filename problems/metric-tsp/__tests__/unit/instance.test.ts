@@ -4,6 +4,7 @@ import {
   METRIC_TSP_GRAPH_PRESETS,
   METRIC_TSP_MAX_VERTEX_COUNT,
   MetricTspInvalidInputError,
+  type MetricTspInstance,
   type MetricTspInstanceOptions,
   type MetricTspPoint,
   metricTspInstance,
@@ -27,23 +28,21 @@ function squareOptions(overrides: Partial<MetricTspInstanceOptions> = {}): Metri
 describe('metricTspInstance', () => {
   it('builds a symmetric distance table with a zero diagonal', () => {
     const instance = buildInstance(SQUARE)
-    const distances = instance.distances
 
     expect(instance.name).toBe('test')
     expect(instance.vertexCount).toBe(4)
-    expect(distances).toHaveLength(16)
 
     for (let from = 0; from < 4; from += 1) {
-      expect(distances[from * 4 + from]).toBe(0)
+      expect(instance.distance(from, from)).toBe(0)
 
       for (let to = 0; to < 4; to += 1) {
-        expect(distances[from * 4 + to]).toBe(distances[to * 4 + from])
+        expect(instance.distance(from, to)).toBe(instance.distance(to, from))
       }
     }
 
-    expect(distances[1]).toBe(10)
-    expect(distances[2]).toBe(14)
-    expect(distances[3]).toBe(10)
+    expect(instance.distance(0, 1)).toBe(10)
+    expect(instance.distance(0, 2)).toBe(14)
+    expect(instance.distance(0, 3)).toBe(10)
   })
 
   it('keeps the caller points, frozen and in vertex order', () => {
@@ -62,7 +61,7 @@ describe('metricTspInstance', () => {
     points[0].x = 999
 
     expect(instance.points[0]).toEqual({ x: 0, y: 0 })
-    expect(instance.distances[1]).toBe(10)
+    expect(instance.distance(0, 1)).toBe(10)
   })
 
   it.each(layouts)('builds the complete graph in the %s layout', (layout, createGraph) => {
@@ -82,7 +81,7 @@ describe('metricTspInstance', () => {
       const from = sources[edge]
       const to = targets[edge]
 
-      expect(weights?.[edge]).toBe(instance.distances[from * 4 + to])
+      expect(weights?.[edge]).toBe(instance.distance(from, to))
     }
   })
 
@@ -90,7 +89,7 @@ describe('metricTspInstance', () => {
     const instance = buildInstance([{ x: 3, y: 4 }])
 
     expect(instance.vertexCount).toBe(1)
-    expect(instance.distances).toEqual(new Float64Array(1))
+    expect(instance.distance(0, 0)).toBe(0)
     expect(instance.graph.vertexCount).toBe(1)
     expect(instance.graph.edgeCount).toBe(0)
   })
@@ -105,7 +104,7 @@ describe('metricTspInstance', () => {
     )
 
     expect(instance.distanceKind).toBe('geographic')
-    expect(instance.distances[1]).toBe(153)
+    expect(instance.distance(0, 1)).toBe(153)
   })
 
   it.each([
@@ -210,6 +209,63 @@ describe('metricTspInstance', () => {
     ])
 
     expect(tourLength(instance, [0, 1])).toBe(2 ** 52)
+  })
+
+  it('reads a distance by vertex pair and rejects a vertex outside the instance', () => {
+    const instance = buildInstance(SQUARE)
+
+    expect(instance.distance(0, 1)).toBe(10)
+    expect(instance.distance(2, 0)).toBe(14)
+    expect(instance.distance(3, 3)).toBe(0)
+
+    for (const [from, to] of [
+      [0, 4],
+      [-1, 0],
+      [0.5, 1],
+      [Number.NaN, 0],
+    ]) {
+      expect(() => instance.distance(from, to)).toThrowError(
+        expect.objectContaining({
+          packageName: '@knotkit/problem-metric-tsp',
+          _tag: 'InvalidInputError',
+          code: 'INVALID_VERTEX',
+        }),
+      )
+    }
+  })
+
+  it('exposes no writable view of the distance table a solver reads', () => {
+    const instance = buildInstance([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ])
+
+    for (const value of Object.values(instance)) {
+      expect(ArrayBuffer.isView(value)).toBe(false)
+    }
+
+    expect(mstWalk(instance)).toEqual({ tour: [0, 1], length: 2, mstWeight: 1 })
+  })
+
+  it.each(layouts)('exposes only read operations of the %s graph', (_layout, createGraph) => {
+    const instance = metricTspInstance({ ...squareOptions(), graph: createGraph })
+    const graph = instance.graph as unknown as Record<string, unknown>
+
+    expect(Object.isFrozen(graph)).toBe(true)
+
+    for (const mutator of ['addVertex', 'addEdge', 'deleteEdge']) {
+      expect(graph[mutator]).toBeUndefined()
+    }
+
+    expect(mstWalk(instance)).toEqual(mstWalk(buildInstance(SQUARE)))
+  })
+
+  it('solves a structural copy of an instance it did not build', () => {
+    const instance = buildInstance(SQUARE)
+    const copy: MetricTspInstance = { ...instance }
+
+    expect(mstWalk(copy)).toEqual(mstWalk(instance))
+    expect(tourLength(copy, [0, 1, 2, 3])).toBe(40)
   })
 
   it('throws its package-specific invalid-input class', () => {

@@ -102,6 +102,13 @@ export function assertDistance(distance: number, from: number, to: number, bound
   }
 }
 
+/** Reject a value that is not a vertex id of an instance with `vertexCount` vertices. */
+export function assertVertex(vertex: number, vertexCount: number): void {
+  if (!Number.isInteger(vertex) || vertex < 0 || vertex >= vertexCount) {
+    throw invalidInput('INVALID_VERTEX', `Expected a vertex in 0…${vertexCount - 1}, found ${String(vertex)}`)
+  }
+}
+
 /** Reject a vertex count the exact solver would spend more than its stated allocation on. */
 export function assertHeldKarpBudget(vertexCount: number): void {
   if (vertexCount > HELD_KARP_MAX_VERTEX_COUNT) {
