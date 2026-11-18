@@ -1,0 +1,32 @@
+import { layoutRows } from '@knotkit/testing'
+import { DEQUE_KINDS, POSITION_DEQUE_PRESETS, type MinimumScan, monotonicDequeMinima, rescanMinima } from 'src'
+
+export const scans: ReadonlyArray<readonly [string, MinimumScan]> = [
+  ['rescan', rescanMinima],
+  ...layoutRows(DEQUE_KINDS, POSITION_DEQUE_PRESETS).map(
+    ([kind, create]) => [kind, monotonicDequeMinima(create)] as const,
+  ),
+]
+
+export function collect<T>(
+  scan: MinimumScan,
+  values: readonly T[],
+  width: number,
+  compare: (a: T, b: T) => number,
+): [T, number][] {
+  const output: [T, number][] = []
+  scan(values, width, compare, (value, position) => output.push([value, position]))
+  return output
+}
+
+/** Inspect each complete window independently, keeping the first occurrence of its smallest value. */
+export function referenceMinima(values: readonly number[], width: number): [number, number][] {
+  const output: [number, number][] = []
+  for (let start = 0; start + width <= values.length; start++) {
+    const window = values.slice(start, start + width)
+    const value = Math.min(...window)
+    const position = start + window.indexOf(value)
+    if (position !== output.at(-1)?.[1]) output.push([value, position])
+  }
+  return output
+}

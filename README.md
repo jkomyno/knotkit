@@ -117,6 +117,8 @@ exist to measure the shipped structures inside a real workload rather than a mic
 - [`problems/nearest-neighbors`](./problems/nearest-neighbors) compares in-memory HNSW and IVF searches with exhaustive
   rankings on synthetic vectors and SIFT image descriptors. Its file-backed workload compares DiskANN, clustered
   IVF-Flat, and reranked IVF-PQ under a shared resident memory budget.
+- [`problems/sliding-window-minimum`](./problems/sliding-window-minimum) compares rescanning a window with maintaining
+  its leftmost minimum using the array and Float64 layouts of `@knotkit/deque`.
 
 ## Development
 

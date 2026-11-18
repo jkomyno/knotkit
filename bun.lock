@@ -320,6 +320,19 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/sliding-window-minimum": {
+      "name": "@knotkit/problem-sliding-window-minimum",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/deque": "workspace:*",
+        "@knotkit/errors": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/prng": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/tsp": {
       "name": "@knotkit/problem-tsp",
       "version": "0.0.0",
@@ -475,6 +488,8 @@
     "@knotkit/problem-nearest-neighbors": ["@knotkit/problem-nearest-neighbors@workspace:problems/nearest-neighbors"],
 
     "@knotkit/problem-road-network": ["@knotkit/problem-road-network@workspace:problems/road-network"],
+
+    "@knotkit/problem-sliding-window-minimum": ["@knotkit/problem-sliding-window-minimum@workspace:problems/sliding-window-minimum"],
 
     "@knotkit/problem-tsp": ["@knotkit/problem-tsp@workspace:problems/tsp"],
 
