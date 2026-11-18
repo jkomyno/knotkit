@@ -83,11 +83,23 @@ throws `TOO_MANY_CITIES` above that. `n = 18` is an 18 MB table and well under a
 allocation, not the arithmetic, would dominate a call.
 
 Every distance must stay at or below `floor(Number.MAX_SAFE_INTEGER / n)`, so any tour's summed length is an exact
-integer; construction rejects a farther pair with `INVALID_COORDINATE`. Instances are capped by their dense distance
-table, `METRIC_TSP_MAX_VERTEX_COUNT` (5,792) vertices. That bound covers the table alone. Construction also allocates
-the complete edge list as three typed-array columns, 16 bytes per edge, before the injected factory allocates anything:
-at the cap that is 256 MiB of table plus 256 MiB of columns, and the `adjacency-matrix` layout adds another 256 MiB.
-Budget about 512 MiB for packed rows or an adjacency list at the maximum vertex count, and about 768 MiB for the matrix.
+integer; construction rejects a farther pair with `INVALID_COORDINATE`.
+
+Instances are capped by their dense distance table, `METRIC_TSP_MAX_VERTEX_COUNT` (5,792) vertices. That bound covers
+the table alone. At the cap, a built instance retains:
+
+| Storage                       | Bytes                        | At 5,792 vertices |
+| ----------------------------- | ---------------------------- | ----------------: |
+| distance table                | `8 n²`                       |           256 MiB |
+| `compressed-sparse-row` graph | `4 (n + 1) + 12 · n (n - 1)` |     about 384 MiB |
+| `adjacency-list` graph        | at least the packed rows     |  at least 384 MiB |
+| `adjacency-matrix` graph      | `8 n²`                       |           256 MiB |
+
+Both sparse layouts store each undirected edge in both directions, a 4-byte neighbor id and an 8-byte weight per
+direction; the adjacency list adds per-row bookkeeping and any spare row capacity. Construction peaks above the retained
+total: this package passes the edge list to the factory as three typed-array columns, 16 bytes per edge or 256 MiB at
+the cap, and the factory validates and copies those columns before building its rows. That peak has not been measured,
+so size a worker or a browser tab from a measured run on the target runtime.
 
 Both insertion heuristics draw their starting vertex from the injected source and then choose deterministically, so one
 seed replays one tour. Choosing the start is one `uniformInt` selection, which usually reads one value but retries a

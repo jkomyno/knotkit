@@ -15,13 +15,20 @@ export const METRIC_TSP_MAX_DISTANCE_BYTES: number = GRAPH_MAX_MATRIX_BYTES
  * {@link METRIC_TSP_MAX_DISTANCE_BYTES}: 5,792, since `Math.floor` rounds down
  * from 5792.6.
  *
- * The bound covers the distance table, not the whole instance. Construction
- * also allocates the complete edge list as three typed-array columns, 16 bytes
- * per edge, before the injected factory allocates anything of its own: at the
- * cap that is 256 MiB of table plus 256 MiB of columns, and the
- * `adjacency-matrix` layout adds its own 256 MiB. A caller sizing a worker or a
- * browser tab should budget about 512 MiB for the packed-rows and adjacency-list
- * layouts and about 768 MiB for the matrix at the maximum vertex count.
+ * The bound covers the distance table, not the whole instance. At the cap, with
+ * `m = n (n - 1) / 2` = 16,770,736 edges, a built instance retains:
+ *
+ * - the distance table, `8 n²` bytes: 256 MiB;
+ * - its graph, which stores each edge in both directions. `compressed-sparse-row`
+ *   holds `4 (n + 1) + 12 · 2m` bytes, about 384 MiB. `adjacency-list` holds at
+ *   least the same 12 bytes per stored arc, plus per-row bookkeeping and any
+ *   spare row capacity. `adjacency-matrix` holds `8 n²` bytes: 256 MiB.
+ *
+ * Construction peaks above that. This package passes the edge list as three
+ * typed-array columns, `16 m` bytes or 256 MiB, and the injected factory
+ * validates and copies those columns before it builds its rows. That peak has
+ * not been measured, so size a worker or a browser tab from a measured run on
+ * the target runtime rather than from these figures.
  */
 export const METRIC_TSP_MAX_VERTEX_COUNT: number = Math.floor(
   Math.sqrt(METRIC_TSP_MAX_DISTANCE_BYTES / Float64Array.BYTES_PER_ELEMENT),
