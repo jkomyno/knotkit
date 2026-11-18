@@ -104,7 +104,7 @@ jobs:
       - name: '🧰 Setup (mise)'
         uses: ./.github/actions/setup-mise
 
-      - name: Verify deque cost and reservoir probabilities
+      - name: Verify data structure proofs with Dafny
         if: matrix.name == 'Bun'
         shell: bash
         run: |

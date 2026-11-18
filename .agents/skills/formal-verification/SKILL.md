@@ -11,9 +11,10 @@ From the repository root, run `bun install --frozen-lockfile` and `bun run check
 packages while editing, pass their directory names, for example `bun run check:structures cache snapshot-set`. The
 complete run is part of Bun CI and root `verify`.
 
-For deque growth costs or reservoir sampling probabilities, also run `bun run check:proofs` with Dafny 4.11.0. The
-[symbolic proof record](../../../verification/proofs/README.md) states the cost and randomness assumptions, maps the
-theorems to the implementation, and explains the finite-count and limiting arguments.
+For deque growth costs, reservoir sampling probabilities, or Count-Min frequency guarantees, also run
+`bun run check:proofs` with Dafny 4.11.0. The [symbolic proof record](../../../verification/proofs/README.md) states the
+cost and randomness assumptions, maps the theorems to the implementation, and explains the finite-count and limiting
+arguments.
 
 ## Coverage record
 
