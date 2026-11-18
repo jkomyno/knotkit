@@ -320,6 +320,18 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/sliding-window-median": {
+      "name": "@knotkit/problem-sliding-window-median",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/prng": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/sliding-window-minimum": {
       "name": "@knotkit/problem-sliding-window-minimum",
       "version": "0.0.0",
@@ -488,6 +500,8 @@
     "@knotkit/problem-nearest-neighbors": ["@knotkit/problem-nearest-neighbors@workspace:problems/nearest-neighbors"],
 
     "@knotkit/problem-road-network": ["@knotkit/problem-road-network@workspace:problems/road-network"],
+
+    "@knotkit/problem-sliding-window-median": ["@knotkit/problem-sliding-window-median@workspace:problems/sliding-window-median"],
 
     "@knotkit/problem-sliding-window-minimum": ["@knotkit/problem-sliding-window-minimum@workspace:problems/sliding-window-minimum"],
 

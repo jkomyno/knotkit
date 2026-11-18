@@ -72,6 +72,9 @@
       "path": "problems/road-network"
     },
     {
+      "path": "problems/sliding-window-median"
+    },
+    {
       "path": "problems/sliding-window-minimum"
     },
     {
