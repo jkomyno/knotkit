@@ -1,0 +1,24 @@
+import { createHash } from 'node:crypto'
+import { sortedArrayMedians, sortWindowMedians } from 'src'
+import { loadFixtures, widths } from '../support/fixtures'
+import { collect } from '../support/scans'
+
+const fixtures = loadFixtures()
+it('replays the pinned stream inventory', () => {
+  expect(
+    fixtures.map(({ name, load }) => {
+      const values = load()
+      return [name, values.length, createHash('sha256').update(JSON.stringify(values)).digest('hex')]
+    }),
+  ).toEqual([
+    ['random', 16384, '16674250990e4ef4d9be86279c386bbc8fd353dee796ba9912759a016ed4d7d8'],
+    ['increasing', 16384, '8b241a35fe3c9e6d42cfcf3ff7d9b6d8be3ba9b1c94dadf85071960d7ef9fa13'],
+    ['duplicate-heavy', 16384, '0d8d5dc1935b2fa47e9f5c826ce261fc5b506e9947d36425d561a93902911a45'],
+  ])
+})
+for (const { name, load } of fixtures) {
+  const values = load()
+  it.each(widths)(`matches every independently sorted window on ${name} (width = %i)`, (width) => {
+    expect(collect(sortedArrayMedians, values, width)).toEqual(collect(sortWindowMedians, values, width))
+  })
+}

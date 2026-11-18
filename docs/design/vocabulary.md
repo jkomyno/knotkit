@@ -183,6 +183,9 @@ element at the opposite end and returns it as its victim. A deque without a capa
 In `problems/sliding-window-minimum`, `width` counts input items in a complete window. A minimum's `position` is its
 zero-based index in the original input. Equal minima select the oldest position still inside the window.
 
+In `problems/sliding-window-median`, the _lower median_ is the item at zero-based rank `floor((width - 1) / 2)` in each
+complete window sorted by value. Among equal values, the older item has the lower rank.
+
 ## Bitset vocabulary
 
 A bitset is a set over a _closed_ id domain, which is the whole reason it is not `Set`: the domain is what lets one bit

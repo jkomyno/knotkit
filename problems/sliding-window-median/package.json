@@ -1,0 +1,34 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-sliding-window-median",
+  "version": "0.0.0",
+  "description": "Compare sorting windows and updating a sorted array for sliding-window lower medians",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/sliding-window-median"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/errors": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench"
+  },
+  "devDependencies": {
+    "@knotkit/prng": "workspace:*",
+    "@knotkit/testing": "workspace:*",
+    "fast-check": "catalog:"
+  }
+}
