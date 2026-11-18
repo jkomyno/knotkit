@@ -187,6 +187,84 @@ module WordReservoir {
     }
   }
 
+  predicate Selected(k:nat, path:seq<nat>, t:set<nat>, all:bool) {
+    all || R.Members(Replay(k,path)) == t
+  }
+
+  // Count directly over word strings. Each leaf contributes one or zero.
+  function Raw(k:nat, bs:seq<nat>, t:set<nat>, all:bool, p:seq<nat>, d:nat, w:nat):nat
+    requires forall i :: 0 <= i < |bs| ==> 0 < bs[i] <= W.Words
+    decreases d,w
+  {
+    if d == 0 then
+      (var path := W.Decode(bs,p); if |path| == |bs| && Selected(k,path,t,all) then 1 else 0)
+    else if w == 0 then 0 else
+    Raw(k,bs,t,all,p,d,w-1) + Raw(k,bs,t,all,p+[w-1],d-1,W.Words)
+  }
+
+  // The same finite sum in path-first order, for any subtree of word strings.
+  function ByPath(k:nat, bs:seq<nat>, xs:seq<seq<nat>>, t:set<nat>, all:bool, p:seq<nat>, d:nat, w:nat):nat
+    requires forall i :: 0 <= i < |xs| ==> W.Legal(bs,xs[i])
+    decreases |xs|
+  {
+    if |xs| == 0 then 0 else
+    (if Selected(k,xs[0],t,all) then W.DecodedCount(bs,xs[0],p,d,w) else 0) +
+    ByPath(k,bs,xs[1..],t,all,p,d,w)
+  }
+
+  lemma ByPathRoot(k:nat,bs:seq<nat>,xs:seq<seq<nat>>,t:set<nat>,all:bool,d:nat)
+    requires forall i :: 0 <= i < |xs| ==> W.Legal(bs,xs[i])
+    ensures ByPath(k,bs,xs,t,all,[],d,W.Words) == Mass(k,bs,xs,t,all,d)
+  {
+    if |xs| > 0 {
+      W.CountDecoded(bs,xs[0],d,W.Words);
+      ByPathRoot(k,bs,xs[1..],t,all,d);
+    }
+  }
+
+  lemma ByPathLeaf(k:nat,bs:seq<nat>,xs:seq<seq<nat>>,t:set<nat>,all:bool,p:seq<nat>,w:nat)
+    requires forall i :: 0 <= i < |bs| ==> 0 < bs[i] <= W.Words
+    requires forall i :: 0 <= i < |xs| ==> W.Legal(bs,xs[i])
+    ensures var path := W.Decode(bs,p);
+            ByPath(k,bs,xs,t,all,p,0,w) == (if Selected(k,path,t,all) then Occurrences(xs,path) else 0)
+    ensures |W.Decode(bs,p)| != |bs| ==> Occurrences(xs,W.Decode(bs,p)) == 0
+  {
+    if |xs| > 0 { ByPathLeaf(k,bs,xs[1..],t,all,p,w); }
+  }
+
+  lemma ByPathSplit(k:nat,bs:seq<nat>,xs:seq<seq<nat>>,t:set<nat>,all:bool,p:seq<nat>,d:nat,w:nat)
+    requires d > 0 && forall i :: 0 <= i < |xs| ==> W.Legal(bs,xs[i])
+    ensures ByPath(k,bs,xs,t,all,p,d,w) ==
+      (if w == 0 then 0 else ByPath(k,bs,xs,t,all,p,d,w-1) + ByPath(k,bs,xs,t,all,p+[w-1],d-1,W.Words))
+  {
+    if |xs| > 0 { ByPathSplit(k,bs,xs[1..],t,all,p,d,w); }
+  }
+
+  lemma {:induction false} RawByPath(k:nat,n:nat,t:set<nat>,all:bool,p:seq<nat>,d:nat,w:nat)
+    requires k <= n <= W.Words
+    ensures var bs := Bounds(k,n); var xs := Paths(k,n);
+            (forall i :: 0 <= i < |bs| ==> 0 < bs[i] <= W.Words) &&
+            (forall i :: 0 <= i < |xs| ==> W.Legal(bs,xs[i])) &&
+            Raw(k,bs,t,all,p,d,w) == ByPath(k,bs,xs,t,all,p,d,w)
+    decreases d,w
+  {
+    var bs := Bounds(k,n);
+    var xs := Paths(k,n);
+    TraceSpace(k,n);
+    if d == 0 {
+      var path := W.Decode(bs,p);
+      W.DecodeRange(bs,p);
+      if |path| == |bs| { assert bs[..|path|] == bs; UniqueTrace(k,n,path); }
+      ByPathLeaf(k,bs,xs,t,all,p,w);
+    } else {
+      ByPathSplit(k,bs,xs,t,all,p,d,w);
+      if w > 0 {
+        RawByPath(k,n,t,all,p,d,w-1);
+        RawByPath(k,n,t,all,p+[w-1],d-1,W.Words);
+      }
+    }
+  }
+
   lemma {:isolate_assertions} UniformFromWords(k:nat,n:nat,t:set<nat>,d:nat)
     requires 0 < k <= n <= W.Words && |t| == k && forall x :: x in t ==> x < n
     ensures var paths := Paths(k,n); var bs := Bounds(k,n);
@@ -218,6 +296,29 @@ module WordReservoir {
       w*(|paths|*numer);
       (w*|paths|)*numer;
       Mass(k,bs,paths,t,true,d)*numer;
+    }
+  }
+
+  lemma ExactRawSubset(k:nat,n:nat,t:set<nat>,d:nat)
+    requires 0 < k <= n <= W.Words && |t| == k && forall x :: x in t ==> x < n
+    ensures var bs := Bounds(k,n);
+      (forall i :: 0 <= i < |bs| ==> 0 < bs[i] <= W.Words) &&
+      (Raw(k,bs,t,true,[],d,W.Words) > 0 <==> d >= n-k) &&
+      Raw(k,bs,t,false,[],d,W.Words)*R.Falling(n,k) == Raw(k,bs,t,true,[],d,W.Words)*R.Falling(k,k)
+  {
+    var bs := Bounds(k,n);
+    var xs := Paths(k,n);
+    UniformFromWords(k,n,t,d);
+    RawByPath(k,n,t,true,[],d,W.Words);
+    RawByPath(k,n,t,false,[],d,W.Words);
+    ByPathRoot(k,bs,xs,t,true,d);
+    ByPathRoot(k,bs,xs,t,false,d);
+    if d < n-k {
+      R.UniformSubset(k,n,t);
+      TraceSpace(k,n);
+      assert |xs| == |R.Runs(k,n)|;
+      W.TooShort(bs,xs[0],d);
+      Factor(k,bs,xs,t,true,d,xs[0]);
     }
   }
 }

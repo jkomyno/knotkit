@@ -132,6 +132,23 @@ module Rejection {
     else [raw[0]%b] + Decode(bs[1..],raw[1..])
   }
 
+  lemma DecodeRange(bs:seq<nat>, raw:seq<nat>)
+    requires forall i :: 0 <= i < |bs| ==> 0 < bs[i] <= Words
+    ensures var path := Decode(bs,raw); |path| <= |bs| && Legal(bs[..|path|],path)
+    decreases |raw|
+  {
+    if |bs| > 0 && |raw| > 0 {
+      var b := bs[0];
+      if raw[0] >= (Words/b)*b { DecodeRange(bs,raw[1..]); }
+      else {
+        DecodeRange(bs[1..],raw[1..]);
+        var path := Decode(bs,raw);
+        forall i | 0 <= i < |path| ensures path[i] < bs[i] <= Words
+        { if i > 0 { assert path[i] == Decode(bs[1..],raw[1..])[i-1]; } }
+      }
+    }
+  }
+
   // Enumerate first words below w and all remaining words below Words.
   // The leaf indicator compares the actual decoded output to the target.
   function DecodedCount(bs: seq<nat>, js: seq<nat>, prefix: seq<nat>, d: nat, w: nat): nat

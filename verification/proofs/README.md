@@ -39,7 +39,7 @@ every arrival without drawing.
    length-d word strings that produce a requested sequence of draws by the deadline, allowing any unused suffix.
    `EqualTraces` proves that every legal sequence for the same bounds has the same count. A rejection consumes one word
    and retries the same request. `CountDecoded` equates this count to an enumeration of word strings, each classified by
-   its single decoded path. [Proof](Rejection.dfy) ·
+   its single decoded path. `TooShort` proves that d words cannot finish more than d calls. [Proof](Rejection.dfy) ·
    [Word conversion, cutoff and retry](../../packages/prng/src/uniform-int.ts)
 2. **Slot replacement.** `Runs` starts with positions 0 through k−1. For each new position it enumerates every accepted
    slot, retaining multiplicity when choices produce identical arrays. `UniformSubset` counts histories whose final
@@ -48,9 +48,10 @@ every arrival without drawing.
    [Fill, replacement and skip branches](../../packages/sampling/src/internal/reservoir-core.ts) ·
    [Vitter, Algorithm R](https://www.cs.umd.edu/~samir/498/vitter.pdf)
 3. **Composition.** `TraceSpace` proves that replaying the accepted-slot histories gives precisely those reservoir rows.
-   `UniqueTrace` proves that every legal history occurs exactly once. `UniformFromWords` then proves the same ratio for
-   raw word strings conditional on finishing by a d-word deadline whenever d ≥ n−k, with a strictly positive
-   denominator. `TooShort` proves that shorter deadlines admit no completed histories. [Proof](WordReservoir.dfy)
+   `UniqueTrace` proves that every legal history occurs exactly once. `Raw` counts each length-d word string directly,
+   testing its decoded output at the leaf. `RawByPath` proves that this count agrees with the sum grouped by accepted
+   histories. `ExactRawSubset` gives the subset ratio conditional on completion by the deadline and proves that its
+   denominator is positive exactly when d ≥ n−k. [Proof](WordReservoir.dfy)
 
 To pass from finite counts to the probability statement, IID words give each length-d string mass 1 / (2³²)ᵈ. The
 checked `PrefixMass` inequality bounds the probability of a still-pending call after d fresh words by 2⁻ᵈ. After each
