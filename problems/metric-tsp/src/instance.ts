@@ -1,6 +1,6 @@
 import { DISTANCE_RULES, type DistanceKind, type MetricTspPoint } from './distance'
 import type { DistanceGraphFactory, Graph } from './injection'
-import { assertCoordinatePair, assertDistance, assertDistanceKind, assertVertexCount } from './internal/validation'
+import { assertDistance, assertDistanceKind, assertVertexCount, readPoint } from './internal/validation'
 
 /**
  * A complete, undirected, weighted graph whose weights are the instance's
@@ -55,15 +55,16 @@ export interface MetricTspInstanceOptions extends MetricTspInstanceInput {
  * Build one instance: compute the distance table, then construct the complete
  * graph over it with the injected factory.
  *
- * Construction copies the caller's points and never reads them again, so a
- * caller may reuse its array. The distance table is `O(n²)` and the graph is
+ * Construction reads each caller coordinate once, validates that copy, and
+ * never reads the caller's points again, so a caller may reuse its array. The distance table is `O(n²)` and the graph is
  * built from `GraphEdges` columns rather than tuples, which is the form both
  * sides already hold.
  *
  * @throws {MetricTspInvalidInputError} With code `INVALID_VERTEX_COUNT` for an
  * instance without vertices, `MAX_CAPACITY_EXCEEDED` past
- * `METRIC_TSP_MAX_VERTEX_COUNT`, or `INVALID_COORDINATE` for a non-finite point
- * or a point pair that produces no finite distance.
+ * `METRIC_TSP_MAX_VERTEX_COUNT`, `INVALID_DISTANCE_KIND` for a `distanceKind`
+ * outside `DISTANCE_KINDS`, or `INVALID_COORDINATE` for a missing point, a
+ * non-finite coordinate, or a point pair that produces no finite distance.
  * @throws {GraphInvalidInputError} Whatever the injected factory rejects; this
  * package passes a complete simple graph and does not restate graph's rules.
  */
@@ -79,10 +80,7 @@ export function metricTspInstance(options: MetricTspInstanceOptions): MetricTspI
   const distances = new Float64Array(vertexCount * vertexCount)
 
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {
-    const point = points[vertex]
-
-    assertCoordinatePair(point.x, point.y, vertex)
-    frozenPoints.push(Object.freeze({ x: point.x, y: point.y }))
+    frozenPoints.push(readPoint(points[vertex], vertex))
   }
 
   const edgeCount = (vertexCount * (vertexCount - 1)) / 2

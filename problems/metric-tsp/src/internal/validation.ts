@@ -1,4 +1,4 @@
-import { DISTANCE_KINDS, type DistanceKind } from '../distance'
+import { DISTANCE_KINDS, type DistanceKind, type MetricTspPoint } from '../distance'
 import type { MetricTspInvalidInputErrorCode } from '../errors'
 import { MetricTspInvalidInputError } from '../errors'
 import { HELD_KARP_MAX_VERTEX_COUNT, METRIC_TSP_MAX_DISTANCE_BYTES, METRIC_TSP_MAX_VERTEX_COUNT } from '../limits'
@@ -44,14 +44,29 @@ export function assertDistanceKind(distanceKind: DistanceKind): void {
   }
 }
 
-/** Reject a point whose coordinates are not finite numbers, naming the vertex that holds it. */
-export function assertCoordinatePair(x: number, y: number, vertex: number): void {
+/**
+ * Read one caller point into a frozen copy, rejecting a missing point or a
+ * coordinate that is not a finite number, and naming the vertex that holds it.
+ *
+ * Each coordinate is read exactly once, and the copy holds the values that were
+ * checked, so a getter or a concurrent writer cannot hand the distance rule a
+ * value this check never saw.
+ */
+export function readPoint(point: MetricTspPoint | undefined, vertex: number): MetricTspPoint {
+  if (point === null || typeof point !== 'object') {
+    throw invalidInput('INVALID_COORDINATE', `Vertex ${vertex} has no point, found ${String(point)}`)
+  }
+
+  const { x, y } = point
+
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
     throw invalidInput(
       'INVALID_COORDINATE',
       `Vertex ${vertex} has coordinates (${String(x)}, ${String(y)}) that are not finite`,
     )
   }
+
+  return Object.freeze({ x, y })
 }
 
 /** Reject an edge-weight rule that produced no usable distance, naming the pair it joined. */

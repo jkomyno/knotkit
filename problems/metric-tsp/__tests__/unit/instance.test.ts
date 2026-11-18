@@ -5,7 +5,9 @@ import {
   METRIC_TSP_MAX_VERTEX_COUNT,
   MetricTspInvalidInputError,
   type MetricTspInstanceOptions,
+  type MetricTspPoint,
   metricTspInstance,
+  mstWalk,
 } from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
 
@@ -146,6 +148,36 @@ describe('metricTspInstance', () => {
         code,
       }),
     )
+  })
+
+  it.each([
+    { reason: 'a points array with missing elements', points: Array.from<MetricTspPoint>({ length: 2 }) },
+    { reason: 'a null point', points: [{ x: 0, y: 0 }, null as unknown as MetricTspPoint] },
+    { reason: 'a number in place of a point', points: [7 as unknown as MetricTspPoint] },
+  ])('rejects $reason with INVALID_COORDINATE', ({ points }) => {
+    expect(() => metricTspInstance(squareOptions({ points }))).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/problem-metric-tsp',
+        _tag: 'InvalidInputError',
+        code: 'INVALID_COORDINATE',
+      }),
+    )
+  })
+
+  it('reads each coordinate once and stores the value it validated', () => {
+    let reads = 0
+    const point = {
+      get x(): number {
+        reads += 1
+        return reads === 1 ? 0 : Number.NaN
+      },
+      y: 0,
+    }
+    const instance = buildInstance([point, { x: 3, y: 4 }])
+
+    expect(reads).toBe(1)
+    expect(instance.points[0]).toEqual({ x: 0, y: 0 })
+    expect(mstWalk(instance).length).toBe(10)
   })
 
   it('throws its package-specific invalid-input class', () => {
