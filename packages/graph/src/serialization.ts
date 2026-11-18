@@ -14,11 +14,14 @@ import {
   writeSemver,
 } from '@knotkit/wire'
 
+import { buildAdjacencyList } from './adjacency-list-graph'
+import { buildAdjacencyMatrix } from './adjacency-matrix-graph'
+import { buildCompressedSparseRow } from './compressed-sparse-row-graph'
 import { type GraphInvalidInputErrorCode, GraphInvalidInputError, GraphParseError } from './errors'
 import { GRAPH_MAX_MATRIX_BYTES, type Graph, type GraphKind } from './graph'
+import type { EdgeColumns } from './internal/edge-input'
 import { graphState } from './internal/storage'
-import { failForeign, matrixBytes } from './internal/validation'
-import { GRAPH_LAYOUTS } from './layouts'
+import { failForeign, type GraphShape, matrixBytes } from './internal/validation'
 import { GRAPH_PACKAGE_VERSION } from './version'
 
 /** Envelope magic: `K K G R`. */
@@ -55,6 +58,19 @@ const KIND_TAGS: Readonly<Record<GraphKind, number>> = Object.freeze({
 const KIND_BY_TAG: ReadonlyMap<number, GraphKind> = new Map(
   (Object.keys(KIND_TAGS) as GraphKind[]).map((kind) => [KIND_TAGS[kind], kind]),
 )
+
+/**
+ * The private builder behind each public factory. The decoder has already
+ * checked every rule the factory would, and owns the columns it built, so it
+ * hands them over without the factory's staging and ordering copies.
+ */
+const BUILDERS: {
+  readonly [Kind in GraphKind]: (shape: GraphShape, columns: EdgeColumns, operation: string) => Graph
+} = Object.freeze({
+  'compressed-sparse-row': buildCompressedSparseRow,
+  'adjacency-list': buildAdjacencyList,
+  'adjacency-matrix': buildAdjacencyMatrix,
+})
 
 /**
  * The largest vertex count a decoder will allocate for, and the largest a
@@ -165,11 +181,14 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
  * flags, the vertex count, and the edges the artifact was serialized from.
  *
  * Every edge is checked before any graph is built: endpoints in range, rows in
- * canonical order, and contents that agree with the declared flags. Allocation
- * is bounded by {@link GRAPH_MAX_DECODE_VERTICES} and by the payload's length.
+ * canonical order, and contents that agree with the declared flags. The
+ * checked columns then become the graph's storage directly, without the copy a
+ * factory makes of caller input. Allocation is bounded by
+ * {@link GRAPH_MAX_DECODE_VERTICES} and by the payload's length.
  *
  * @throws {GraphParseError} With a code from `GRAPH_PARSE_ERROR_CODES` when the payload is malformed, truncated,
  * unsupported, over budget, or internally inconsistent.
+ * @throws {GraphInvalidInputError} With code `MAX_CAPACITY_EXCEEDED` when the runtime refuses the graph's storage.
  */
 export function deserializeGraph(bytes: Uint8Array): Graph {
   const envelope = deserializeEnvelope(bytes, MAGIC, wireFailures)
@@ -291,14 +310,11 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
     targets[index] = target
   }
 
-  return GRAPH_LAYOUTS[kind]({
-    vertexCount,
-    directed,
-    weighted,
-    parallelEdges,
-    selfLoops,
-    edges: { sources, targets, weights },
-  })
+  return BUILDERS[kind](
+    { vertexCount, directed, weighted, parallelEdges, selfLoops },
+    { sources, targets, weights, count: edgeCount },
+    'deserializeGraph',
+  )
 }
 
 function mapSerializationError<T>(write: () => T): T {
