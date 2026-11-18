@@ -1,0 +1,62 @@
+---
+name: formal-verification
+description:
+  Check Knotkit data structure changes against bounded TLA+ models and their reference algorithms. Use when a structure,
+  layout, policy, sketch, or its public contract changes.
+---
+
+# Verify a structure
+
+From the repository root, run `bun install --frozen-lockfile` and `bun run check:structures`. To check one or more
+packages while editing, pass their directory names, for example `bun run check:structures cache snapshot-set`. The
+complete run is part of Bun CI and root `verify`.
+
+## Coverage record
+
+Last reviewed implementation commit: `3c32a5a037e960d31af524c368dea856a1c178fc`. For each row, the implementation is
+under `packages/<package>/src`. Open the named factory through its package entrypoint. The package README explains the
+design and cites its sources. The models are in `verification/models`. Exact actions, observations and bounds live
+beside each replay in `verification/{structures,cache,sketches}.mjs`.
+
+| Package and implementation                                         | Property and source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Finite domain                                                                                                                                            |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bitset, both factories in BITSET_LAYOUTS                           | Insertion and deletion implement set union and difference. Membership, ordered iteration and inclusive rank agree across a word and a Roaring chunk boundary. [Roaring](https://arxiv.org/abs/1402.6407)                                                                                                                                                                                                                                                                                             | IDs 31, 32, 65536. Four actions deep.                                                                                                                    |
+| cache, CACHE_LAYOUTS and customCache                               | A write retains its key, and eviction brings weight within capacity. Compare the actual victims and reads to independent LRU, SIEVE and S3-FIFO policy models under `packages/cache/__tests__/unit/helpers`. Custom also checks that a missing victim and a reentrant read leave the resident intact. The package README records its weighted S3-FIFO adaptation. [SIEVE](https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo) and [S3-FIFO](https://doi.org/10.1145/3600006.3613147) | Three keys. Unit capacity 2 through six calls. Weights 1, 2, 3 and capacity 4 through four calls, with a clock tick equal to the TTL.                    |
+| cas, contentAddressedStore                                         | An add makes the artifact addressable. Repeating it preserves the stored header and writes once. Reading corrupted bytes reports ADDRESS_MISMATCH.                                                                                                                                                                                                                                                                                                                                                   | Two distinct one-byte headers, injective test hash, sequential Map backend, three adds.                                                                  |
+| deque, DEQUE_LAYOUTS                                               | A bounded double-ended queue represents an ordered sequence. Mutating either end returns the removed value, including opposite-end eviction on overflow.                                                                                                                                                                                                                                                                                                                                             | Capacity 2, two distinct values, four end operations, depth five.                                                                                        |
+| disjoint-set, indexedDisjointSet and GROWABLE_DISJOINT_SET_LAYOUTS | Union merges equivalence classes. All distinct pairs and the partition count must agree after every prefix. [Tarjan and van Leeuwen](https://doi.org/10.1145/62.2160)                                                                                                                                                                                                                                                                                                                                | Three initial elements, three union pairs, depth four.                                                                                                   |
+| graph, GRAPH_LAYOUTS and gridAdjacency                             | Storage represents the specified edge relation. Check edge count and rows, list edits and predecessors, and orthogonal or diagonal grid adjacency with closed cells. [Saad, §3.4](https://www-users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf)                                                                                                                                                                                                                                                        | Three vertices, three possible edges, both directions of graph construction, depth three. List edits to depth four. Every open-cell mask on a 2×2 board. |
+| heap, all four heap and four indexed queue factories               | Draining yields the sorted multiset. Updating a resident queue key preserves the value-to-key mapping and the extreme entry. See the heap README for the array and sift algorithms.                                                                                                                                                                                                                                                                                                                  | Three heap keys with repeats or two distinct queue values with a rekey. Depth five, both orders, binary and ternary branching.                           |
+| sampling, reservoirSampler                                         | Vitter's Algorithm R retains the first two items, then replaces exactly the selected slot if it falls inside the reservoir. [Algorithm R](https://doi.org/10.1145/3147.3165)                                                                                                                                                                                                                                                                                                                         | Five items, five small draw words or a maximum word followed by 1. This reaches both acceptance and rejection at the upper boundary.                     |
+| scalar-sketch, sixteen scalar factories                            | A stream combines singleton states by union of bits, maximum rank, sum of counters, or minimum signature coordinate. Independent hash replay also checks the actual coordinates. Compare split-stream merge and reduction with direct updates. The package's [references](../../../packages/scalar-sketch/README.md#references) identify the Parquet salts, HLL rank, Ertl estimator, Count-Min rows and min-wise sampling.                                                                          | Three values in each of four scalar domains, seed zero, depth three, one pair of target and source geometries per family.                                |
+| snapshot-set, snapshotSet                                          | Every minted identity keeps the set membership it had at creation after subsequent mutations. The model copies a membership bit while the implementation looks up toggle history.                                                                                                                                                                                                                                                                                                                    | One value, add/delete/createSnapshot through depth seven. Every minted ID is queried through both historical readers.                                    |
+| trie, SEGMENTED_TRIE_LAYOUTS                                       | Shared prefixes survive insert, split, delete and prune. Exact and longest-prefix queries agree with the stored keys. [Morrison](https://doi.org/10.1145/321439.321447)                                                                                                                                                                                                                                                                                                                              | Keys a/b, a/c and a. Six operations through depth four, including queries extending each key.                                                            |
+
+The scope is stored collections, their layouts, a grid view, a content-addressed store and a reservoir sampler. The
+factory inventory in `verification/check.mjs` also classifies the remaining algorithms and utilities. A new classified
+factory or kind changes that check. Limits include unbounded sizes, wire formats, adversarial callbacks, arbitrary
+interleavings, complexity and distributional error bounds. Each result applies to the operations and parameters in its
+row.
+
+## Read a result
+
+The runner calls the public source entrypoints on a fresh instance for every history, including the empty history. The
+pinned `tla-ts` checker explores those histories independently. Its `Agreement` invariant reads an observation through
+the in-memory JSON reader and compares it with the abstract state. A replay assertion or exception also violates the
+invariant. Complete runs check the number of distinct states and histories observed.
+
+Read each TLA+ result with pstack `/statechart`. Give it the selected family model, the shared Explore module, the
+bounds, and the printed history. On a failure, reproduce those calls on the named factory. Check the model rule against
+the paper or package contract and inspect the replay's action mapping. If the calls violate the contract, retain and
+report the shortest counterexample. If the replay or model is wrong, correct it and rerun. For example, a scratch change
+making `valuesAt` consult the latest value failed at `add(x) → createSnapshot → delete(x)`. The snapshot must still
+contain x.
+
+## Maintain coverage
+
+Review `git diff 3c32a5a037e960d31af524c368dea856a1c178fc -- packages verification` for changes since the recorded
+implementation. When a contract grows, extend its operations, model, theory reference, replay, and inventory together.
+New layouts sharing one contract should run the existing replay. Check that the bounds reach the changed branch. In a
+disposable checkout, break that branch in the implementation, run the affected target and retain the failing public
+history. Restore it and run the whole gate. Advance the sync commit only after checking the model against the new
+implementation. Use pstack `/maintain-formal-verification-skill` to reconcile accumulated changes.
