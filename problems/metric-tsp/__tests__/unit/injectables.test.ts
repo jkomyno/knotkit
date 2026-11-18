@@ -7,6 +7,10 @@ describe('METRIC_TSP_GRAPH_PRESETS', () => {
     expect(Object.keys(METRIC_TSP_GRAPH_PRESETS)).toEqual([...GRAPH_KINDS])
   })
 
+  it('is the GRAPH_LAYOUTS record itself, so a new layout needs no second edit', () => {
+    expect(METRIC_TSP_GRAPH_PRESETS).toBe(GRAPH_LAYOUTS)
+  })
+
   it('binds each kind to the factory @knotkit/graph exports for it', () => {
     for (const kind of GRAPH_KINDS) {
       expect(METRIC_TSP_GRAPH_PRESETS[kind]).toBe(GRAPH_LAYOUTS[kind])
