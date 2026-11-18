@@ -190,3 +190,26 @@ export function referenceInsertion(
 
   return tour
 }
+
+/**
+ * Whether the instance's stored distances satisfy the triangle inequality,
+ * `d(a, c) <= d(a, b) + d(b, c)` for every triple.
+ *
+ * Rounding each edge on its own can break it even for points in the plane, and
+ * the MST walk's factor-two bound holds only where it holds. `O(n³)` reads.
+ */
+export function satisfiesTriangleInequality(instance: MetricTspInstance): boolean {
+  const vertexCount = instance.vertexCount
+
+  for (let from = 0; from < vertexCount; from += 1) {
+    for (let via = 0; via < vertexCount; via += 1) {
+      for (let to = 0; to < vertexCount; to += 1) {
+        if (instance.distance(from, to) > instance.distance(from, via) + instance.distance(via, to)) {
+          return false
+        }
+      }
+    }
+  }
+
+  return true
+}

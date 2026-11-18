@@ -9,8 +9,8 @@ import type { TourResult } from './tour'
  *
  * The MST weight is the standard lower bound on the shortest tour, so a caller
  * can state its own optimality gap from one call: the returned tour is within
- * `length / mstWeight` of the optimum, and at most twice it on a metric
- * instance.
+ * `length / mstWeight` of the optimum, and at most twice it when the stored
+ * distances satisfy the triangle inequality.
  */
 export interface MstWalkResult extends TourResult {
   /** Weight of the minimum spanning tree the preorder walk shortcuts. */
@@ -29,9 +29,11 @@ export interface MstWalkResult extends TourResult {
  *
  * The preorder walk visits a vertex's children in ascending id, which makes the
  * tour a function of the tree alone. Shortcutting a tree edge walk gives
- * `length <= 2 · mstWeight <= 2 · optimal` when the instance satisfies the
- * triangle inequality, which is the bound the dataset suite checks against each
- * fixture's known optimum.
+ * `length <= 2 · mstWeight <= 2 · optimal` when the stored distances satisfy
+ * the triangle inequality. Both TSPLIB rules round each edge on its own, which
+ * can break that inequality for points closer together than a unit or two, and
+ * there the walk can land past twice the optimum. The dataset suite checks the
+ * bound against each fixture's known optimum.
  *
  * @throws {GraphInvalidInputError} Only if the injected graph disagrees with the
  * instance about its vertex count; the instance builds both from one table.

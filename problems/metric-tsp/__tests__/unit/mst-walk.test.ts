@@ -1,8 +1,15 @@
 import { compressedSparseRowGraph, GRAPH_KINDS, type GraphEdges } from '@knotkit/graph'
 import { layoutRows } from '@knotkit/testing'
-import { type DistanceGraphFactory, METRIC_TSP_GRAPH_PRESETS, metricTspInstance, mstWalk, tourLength } from 'src'
+import {
+  type DistanceGraphFactory,
+  heldKarp,
+  METRIC_TSP_GRAPH_PRESETS,
+  metricTspInstance,
+  mstWalk,
+  tourLength,
+} from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
-import { minimumSpanningTreeWeight } from '../support/oracles'
+import { minimumSpanningTreeWeight, satisfiesTriangleInequality } from '../support/oracles'
 
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 
@@ -68,6 +75,22 @@ describe('mstWalk', () => {
     expect(instance.distance(0, 1)).toBe(10)
     expect(result.mstWeight).toBe(90)
     expect(result.length).toBe(40)
+  })
+
+  it('can exceed twice the optimum when rounding breaks the triangle inequality', () => {
+    // Rounded EUC_2D distances: (0.4, 1) to (0.8, 0.4) is 0.72 and rounds to 1,
+    // while every path between them through the other points rounds to 0.
+    const instance = buildInstance([
+      { x: 0.8, y: 0.8 },
+      { x: 0.4, y: 0.8 },
+      { x: 1, y: 0.8 },
+      { x: 0.4, y: 1 },
+      { x: 0.8, y: 0.4 },
+    ])
+
+    expect(satisfiesTriangleInequality(instance)).toBe(false)
+    expect(heldKarp(instance).length).toBe(1)
+    expect(mstWalk(instance).length).toBe(3)
   })
 
   it('returns the trivial walk for a one-vertex instance', () => {

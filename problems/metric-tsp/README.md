@@ -1,8 +1,9 @@
 # `@knotkit/problem-metric-tsp`
 
 Metric traveling salesperson: one exact solver and three approximations over complete distance graphs built through
-`@knotkit/graph`'s factories. Held-Karp returns the shortest tour, the MST walk returns a tour provably within twice it,
-and closest and farthest insertion return cheap tours with no bound.
+`@knotkit/graph`'s factories. Held-Karp returns the shortest tour, the MST walk returns a tour provably within twice it
+when the rounded distances satisfy the triangle inequality, and closest and farthest insertion return cheap tours with
+no bound.
 
 This package is **private, never published, and never built**. It exists to measure a published Knotkit graph layout
 inside a workload where every vertex is adjacent to every other, and to check four traveling-salesperson solvers against
@@ -66,11 +67,16 @@ any order. `tourLength(instance, tour)` validates that a tour is a permutation a
 
 ## Solvers and budgets
 
-| Solver                                   | Result                          | Cost         | Guarantee                 |
-| ---------------------------------------- | ------------------------------- | ------------ | ------------------------- |
-| `heldKarp`                               | exact shortest tour             | `O(2ⁿ · n²)` | optimal                   |
-| `mstWalk`                                | Prim tree, then a preorder walk | `O(n²)`      | at most twice the optimum |
-| `farthestInsertion` / `closestInsertion` | greedy tour                     | `O(n²)`      | none                      |
+| Solver                                   | Result                          | Cost         | Guarantee                  |
+| ---------------------------------------- | ------------------------------- | ------------ | -------------------------- |
+| `heldKarp`                               | exact shortest tour             | `O(2ⁿ · n²)` | optimal                    |
+| `mstWalk`                                | Prim tree, then a preorder walk | `O(n²)`      | at most twice the optimum¹ |
+| `farthestInsertion` / `closestInsertion` | greedy tour                     | `O(n²)`      | none                       |
+
+¹ The bound needs the stored distances to satisfy the triangle inequality. Both TSPLIB rules round each edge on its own,
+which can break it for points less than a unit or two apart: on the `EUC_2D` points `(0.8, 0.8)`, `(0.4, 0.8)`,
+`(1, 0.8)`, `(0.4, 1)`, and `(0.8, 0.4)` the walk has length 3 and the optimum is 1. The dataset suite checks the bound
+against each vendored fixture's known optimum.
 
 Held-Karp keeps `2^(n - 1) × (n - 1)` distances, so it accepts at most `HELD_KARP_MAX_VERTEX_COUNT` (18) vertices and
 throws `TOO_MANY_CITIES` above that. `n = 18` is an 18 MB table and well under a second; at `n = 22` the 352 MB

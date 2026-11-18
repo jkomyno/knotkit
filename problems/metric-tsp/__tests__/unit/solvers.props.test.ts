@@ -4,7 +4,13 @@ import { layoutRows } from '@knotkit/testing'
 import fc from 'fast-check'
 import { closestInsertion, farthestInsertion, heldKarp, METRIC_TSP_GRAPH_PRESETS, mstWalk, tourLength } from 'src'
 import { buildInstance } from '../support/instances'
-import { bruteForceOptimal, minimumSpanningTreeWeight, referenceInsertion, walkLength } from '../support/oracles'
+import {
+  bruteForceOptimal,
+  minimumSpanningTreeWeight,
+  referenceInsertion,
+  satisfiesTriangleInequality,
+  walkLength,
+} from '../support/oracles'
 
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 
@@ -14,6 +20,22 @@ const pointsArb = (maxLength: number): fc.Arbitrary<{ x: number; y: number }[]> 
     minLength: 1,
     maxLength,
   })
+
+/**
+ * Either the integer box above, or points inside a unit-scale box where rounding
+ * each edge on its own often breaks the triangle inequality.
+ */
+const mixedPointsArb = (maxLength: number): fc.Arbitrary<{ x: number; y: number }[]> =>
+  fc.oneof(
+    pointsArb(maxLength),
+    fc.array(
+      fc.record({
+        x: fc.double({ min: 0, max: 2, noNaN: true }),
+        y: fc.double({ min: 0, max: 2, noNaN: true }),
+      }),
+      { minLength: 1, maxLength },
+    ),
+  )
 
 /** Every vertex exactly once. */
 function isPermutation(vertexCount: number, tour: readonly number[]): boolean {
@@ -63,9 +85,9 @@ describe('solver answers', () => {
     )
   })
 
-  test('the tree, the optimum, and the doubled tree bound the walk', () => {
+  test('the tree bounds the optimum from below and the walk bounds it from above', () => {
     fc.assert(
-      fc.property(pointsArb(7), (points) => {
+      fc.property(mixedPointsArb(7), (points) => {
         const instance = buildInstance(points)
         const tree = mstWalk(instance)
         const optimal = heldKarp(instance)
@@ -73,10 +95,29 @@ describe('solver answers', () => {
         expect(tree.mstWeight).toBe(minimumSpanningTreeWeight(instance))
         expect(tree.mstWeight).toBeLessThanOrEqual(optimal.length)
         expect(optimal.length).toBeLessThanOrEqual(tree.length)
-        expect(tree.length).toBeLessThanOrEqual(2 * optimal.length)
       }),
-      { numRuns: 40 },
+      { numRuns: 60 },
     )
+  })
+
+  test('the walk stays within twice the optimum wherever the distances satisfy the triangle inequality', () => {
+    let metricRuns = 0
+
+    fc.assert(
+      fc.property(mixedPointsArb(7), (points) => {
+        const instance = buildInstance(points)
+
+        if (!satisfiesTriangleInequality(instance)) {
+          return
+        }
+
+        metricRuns += 1
+        expect(mstWalk(instance).length).toBeLessThanOrEqual(2 * heldKarp(instance).length)
+      }),
+      { numRuns: 60 },
+    )
+
+    expect(metricRuns).toBeGreaterThan(0)
   })
 
   test('both insertion heuristics build the tour a from-scratch reference builds', () => {
