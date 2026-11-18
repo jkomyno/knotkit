@@ -27,4 +27,14 @@ describe('invertedIndex', () => {
     expect([...index.postings(2)]).toEqual([2])
     expect([...index.postings(NaN)]).toEqual([2])
   })
+
+  it('stops treating integers as their own ordinals once a key skips the next integer', () => {
+    const index = invertedIndex([[0, 1, 3]], (keys) => keys)
+    expect([...index.keys()]).toEqual([0, 1, 3])
+    expect([...index.postings(2)]).toEqual([])
+    expect([...index.postings(3)]).toEqual([0])
+    const found: number[] = []
+    index.forEachAny([2], (id) => found.push(id))
+    expect(found).toEqual([])
+  })
 })

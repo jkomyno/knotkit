@@ -30,10 +30,8 @@ function capacityError(detail: string): InvertedIndexInvalidInputError {
   return new InvertedIndexInvalidInputError('MAX_CAPACITY_EXCEEDED', `invertedIndex: ${detail}`)
 }
 
-/** Keep only the final lookup table and two packed columns reachable from the query methods. */
 interface PackedIndex<K> {
   readonly recordCount: number
-  /** Omitted when the keys in first-seen order are exactly 0, 1, …, size − 1. */
   readonly ordinals: Map<K, number> | undefined
   readonly offsets: PackedIntegers
   readonly ids: PackedIntegers
@@ -62,13 +60,11 @@ function pack<R, K>(records: Iterable<R>, keysOf: (record: R, id: number) => Ite
 
   function intern(key: K): number {
     const next = counts.length
-    // In a dense prefix, any existing key and the immediately following integer are already their own ordinals.
     if (ordinals === undefined && isOrdinal(key, next + 1)) return key
 
     try {
       if (ordinals === undefined) {
         ordinals = new Map()
-        // Each integer in the prefix was supplied earlier as a key of type K.
         for (let ordinal = 0; ordinal < next; ordinal += 1) ordinals.set(ordinal as K, ordinal)
       }
       const known = ordinals.get(key)
@@ -77,7 +73,6 @@ function pack<R, K>(records: Iterable<R>, keysOf: (record: R, id: number) => Ite
       ordinals.set(key, next)
       return next
     } catch (error) {
-      // A runtime can impose a lower limit on map entries than the packed format does.
       if (error instanceof RangeError) throw capacityError(error.message)
       throw error
     }
@@ -108,7 +103,6 @@ function pack<R, K>(records: Iterable<R>, keysOf: (record: R, id: number) => Ite
   }
   offsets[counts.length] = end
 
-  // Filling from the end preserves input order and turns each exclusive end into its row's start.
   for (let i = postingKeys.length - 1; i >= 0; i -= 1) {
     const ordinal = postingKeys[i]
     offsets[ordinal] -= 1
@@ -148,7 +142,6 @@ export function invertedIndex<R, K>(
     if (ordinals !== undefined) {
       yield* ordinals.keys()
     } else {
-      // Packing verified that each integer in this range was supplied as a key of type K.
       for (let ordinal = 0; ordinal < size; ordinal += 1) yield ordinal as K
     }
   }
@@ -169,7 +162,6 @@ export function invertedIndex<R, K>(
   }
 
   function forEachAny(queryKeys: Iterable<K>, visit: (id: number) => void): void {
-    // Interleave cursors with exclusive ends. This scan targets unions of a few lists and allocates once per query.
     const ranges: number[] = []
     for (const key of queryKeys) {
       const ordinal = ordinalOf(key)

@@ -3,7 +3,6 @@ import { describe, test } from 'vitest'
 import { invertedIndex } from 'src'
 
 const sink = benchmarkSink()
-// Each record has a unique key and two shared keys with different posting lengths.
 const records = Array.from({ length: 8192 }, (_, id) => [id % 32, 32 + (id % 409), 512 + id])
 const query = [1, 3, 34, 35, 36]
 const options = { iterations: 100, time: 0, warmupIterations: 10, warmupTime: 0 } as const
