@@ -17,6 +17,7 @@ export const WORD_LADDER_INVALID_INPUT_ERROR_CODES = [
   'INVALID_VERTEX',
   'VERTEX_COUNT_MISMATCH',
   'UNKNOWN_WORD',
+  'MAX_CAPACITY_EXCEEDED',
 ] as const
 
 /** A machine-readable parse code emitted by `@knotkit/problem-word-ladder`. */

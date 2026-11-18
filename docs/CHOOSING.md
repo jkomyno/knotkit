@@ -11,6 +11,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | You need to…                                                                                             | Use                                                   | Entry point                                                  |
 | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
 | test membership, count, and combine sets of non-negative integer ids, or read one by order               | [`@knotkit/bitset`](../packages/bitset)               | `roaringBitset`, `denseBitset`                               |
+| find the records carrying a tag, or visit records carrying any of several tags once in input order       | [`@knotkit/inverted-index`][inverted-index]           | `invertedIndex`                                              |
 | repeatedly take the smallest or largest item from a changing collection                                  | [`@knotkit/heap`](../packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                             |
 | run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                                            | [`@knotkit/heap`](../packages/heap)                   | `minPriorityQueue`                                           |
 | track which elements are connected, and merge groups                                                     | [`@knotkit/disjoint-set`](../packages/disjoint-set)   | `indexedDisjointSet`                                         |
@@ -34,6 +35,8 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | store serialized artifacts once and prove what a key returns                                             | [`@knotkit/cas`](../packages/cas)                     | `contentAddressedStore`                                      |
 | bound an in-memory store by entry count or total weight, evicting what traffic stops using               | [`@knotkit/cache`](../packages/cache)                 | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache`        |
 | keep a queue you add to and take from at both ends, or a sliding window over a stream                    | [`@knotkit/deque`](../packages/deque)                 | `arrayDeque`, `float64ArrayDeque`                            |
+
+[inverted-index]: ../packages/inverted-index
 
 ### Not here
 

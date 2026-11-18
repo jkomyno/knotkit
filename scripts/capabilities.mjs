@@ -48,6 +48,7 @@ const EXPECTED_LAYER = {
   '@knotkit/cache': 'structure',
   '@knotkit/deque': 'structure',
   '@knotkit/heap': 'structure',
+  '@knotkit/inverted-index': 'structure',
   '@knotkit/disjoint-set': 'structure',
   '@knotkit/graph': 'structure',
   '@knotkit/trie': 'structure',

@@ -226,6 +226,17 @@ or `difference`: those spellings mean the opposite thing in different ecosystems
 Allocating composition is the platform's job: a set-like container hands itself to `Set.prototype.union` instead of
 shipping a second spelling of it.
 
+## Inverted index vocabulary
+
+A **posting** is the ID of a record that yielded a given key. The first record has ID zero. One record can yield several
+keys, so the index has two useful counts. `size` counts distinct keys and `recordCount` counts every input record,
+including records that yielded zero keys.
+
+`postings(key)` iterates the IDs for one exact key. `forEachAny(keys, visit)` visits the union of those lists, once per
+record in ascending ID order. In both operations, an absent key contributes an empty list. `keys()` walks the distinct
+keys in first-seen order. `entries()` pairs each key with a fresh posting iterator and also serves as the default
+iterator.
+
 ## Graph vocabulary
 
 A graph here is a set of vertices `0 … vertexCount - 1` and the edges between them. The ids are dense integers on

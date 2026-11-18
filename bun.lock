@@ -15,6 +15,7 @@
         "@knotkit/graph": "workspace:*",
         "@knotkit/hash": "workspace:*",
         "@knotkit/heap": "workspace:*",
+        "@knotkit/inverted-index": "workspace:*",
         "@knotkit/sampling": "workspace:*",
         "@knotkit/scalar-sketch": "workspace:*",
         "@knotkit/snapshot-set": "workspace:*",
@@ -149,6 +150,17 @@
         "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
         "heap-js": "^2.7.1",
+      },
+    },
+    "packages/inverted-index": {
+      "name": "@knotkit/inverted-index",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
       },
     },
     "packages/prng": {
@@ -310,6 +322,7 @@
       "dependencies": {
         "@knotkit/errors": "workspace:*",
         "@knotkit/graph": "workspace:*",
+        "@knotkit/inverted-index": "workspace:*",
         "@knotkit/prng": "workspace:*",
       },
       "devDependencies": {
@@ -431,6 +444,8 @@
     "@knotkit/hash": ["@knotkit/hash@workspace:packages/hash"],
 
     "@knotkit/heap": ["@knotkit/heap@workspace:packages/heap"],
+
+    "@knotkit/inverted-index": ["@knotkit/inverted-index@workspace:packages/inverted-index"],
 
     "@knotkit/prng": ["@knotkit/prng@workspace:packages/prng"],
 

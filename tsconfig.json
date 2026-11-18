@@ -33,6 +33,9 @@
       "path": "packages/heap"
     },
     {
+      "path": "packages/inverted-index"
+    },
+    {
       "path": "packages/prng"
     },
     {

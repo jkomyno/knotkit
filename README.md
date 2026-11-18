@@ -58,6 +58,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   Node.js, and Bun
 - [`@knotkit/heap`](./packages/heap): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by
   caller-supplied comparators
+- [`@knotkit/inverted-index`](./packages/inverted-index): Indexes records by exact keys and scans sorted record IDs for
+  one key or the union of several, using packed posting lists
 - [`@knotkit/prng`](./packages/prng): Generates seeded pseudorandom numbers and unbiased integers for reproducible
   simulations and tests
 - [`@knotkit/sampling`](./packages/sampling): Draws unbiased subsets, pairs, shuffles, and weighted samples over

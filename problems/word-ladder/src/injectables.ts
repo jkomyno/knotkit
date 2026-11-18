@@ -1,6 +1,7 @@
 import { GRAPH_LAYOUTS, type GraphEdgeTuple, type GraphKind } from '@knotkit/graph'
 import type { WordDictionary } from './dictionary'
-import { wildcardBuckets } from './internal/buckets'
+import { invertedIndex } from '@knotkit/inverted-index'
+import { type WildcardBuckets, wildcardBuckets } from './internal/buckets'
 import { assertDictionary } from './internal/validation'
 import type { WordGraphFactory } from './injection'
 import type { WordGraph } from './word-graph'
@@ -16,28 +17,14 @@ import type { WordGraph } from './word-graph'
  * stores is this problem's point.
  */
 
-/**
- * Every edge once, generated straight from the wildcard buckets.
- *
- * Two distinct words one letter apart share exactly one bucket, the one that
- * masks the letter they differ in, and two words further apart share none, so
- * each pair of a bucket's members is one edge and no edge is in two buckets.
- * Members are in ascending id, so each pair arrives with `from < to` and no
- * self-edge.
- *
- * A generator, so nothing runs until a layout starts reading: a layout that
- * refuses the graph from its vertex count alone, as the matrix does past
- * `GRAPH_MAX_MATRIX_BYTES`, never builds the index, and an accepted one copies
- * each edge into its own staging once, with no intermediate columns here.
- */
-function* wordEdges(dictionary: WordDictionary): Generator<GraphEdgeTuple, void, undefined> {
-  const { rows } = wildcardBuckets(dictionary)
+/** Build the shared index from an already validated dictionary. */
+export function wordBuckets(dictionary: WordDictionary): WildcardBuckets {
+  return wildcardBuckets(dictionary, invertedIndex)
+}
 
-  for (const row of rows) {
-    for (let left = 0; left < row.length; left += 1) {
-      for (let right = left + 1; right < row.length; right += 1) yield [row[left], row[right]]
-    }
-  }
+/** Delay indexing until the layout has accepted the vertex count and starts consuming edges. */
+function* wordEdges(dictionary: WordDictionary): Generator<GraphEdgeTuple, void, undefined> {
+  yield* wordBuckets(dictionary).edges()
 }
 
 /** Build one stored layout over the dictionary's edges. Every stored representation starts here. */
@@ -61,8 +48,9 @@ function storedWordGraph(kind: GraphKind, dictionary: WordDictionary, operation:
  * `O(n · wordLength + m)` time for the index and the edges, and one
  * `Int32Array` pair for the stored rows.
  *
- * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
- * `dictionary` breaks a `WordDictionary` invariant.
+ * @throws {WordLadderInvalidInputError} With `INVALID_DICTIONARY` for a malformed dictionary or
+ * `MAX_CAPACITY_EXCEEDED` when its wildcard key table exceeds capacity.
+ * @throws {InvertedIndexInvalidInputError} With `MAX_CAPACITY_EXCEEDED` when its postings exceed capacity.
  * @throws {GraphInvalidInputError} With code `MAX_CAPACITY_EXCEEDED`, raised by
  * the layout, when the runtime cannot allocate its storage.
  */
@@ -76,8 +64,9 @@ export const compressedSparseRowWordGraph: WordGraphFactory = (dictionary: WordD
  * The only mutable layout of the three. Nothing here mutates it, so it is a
  * plain storage comparison against the other two.
  *
- * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
- * `dictionary` breaks a `WordDictionary` invariant.
+ * @throws {WordLadderInvalidInputError} With `INVALID_DICTIONARY` for a malformed dictionary or
+ * `MAX_CAPACITY_EXCEEDED` when its wildcard key table exceeds capacity.
+ * @throws {InvertedIndexInvalidInputError} With `MAX_CAPACITY_EXCEEDED` when its postings exceed capacity.
  * @throws {GraphInvalidInputError} With code `MAX_CAPACITY_EXCEEDED`, raised by
  * the layout, when the runtime cannot allocate its storage.
  */
@@ -93,8 +82,9 @@ export const adjacencyListWordGraph: WordGraphFactory = (dictionary: WordDiction
  * 46,000 words, and it does so from the vertex count, before the wildcard index
  * is built or one edge is read.
  *
- * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
- * `dictionary` breaks a `WordDictionary` invariant.
+ * @throws {WordLadderInvalidInputError} With `INVALID_DICTIONARY` for a malformed dictionary or
+ * `MAX_CAPACITY_EXCEEDED` when its wildcard key table exceeds capacity.
+ * @throws {InvertedIndexInvalidInputError} With `MAX_CAPACITY_EXCEEDED` when its postings exceed capacity.
  * @throws {GraphInvalidInputError} With code `MAX_CAPACITY_EXCEEDED`, raised by
  * the layout, when the matrix would pass `GRAPH_MAX_MATRIX_BYTES` or the runtime
  * cannot allocate it.

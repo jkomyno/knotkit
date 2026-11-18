@@ -1,72 +1,73 @@
+import type { Adjacency, GraphEdgeTuple } from '@knotkit/graph'
+import type { invertedIndex } from '@knotkit/inverted-index'
 import type { WordDictionary } from '../dictionary'
+import { WordLadderInvalidInputError } from '../errors'
+import { allocateWildcardKeys } from './validation'
 
-/**
- * The wildcard index a word graph can be walked without storing its edges.
- *
- * Masking one position of a word leaves a key such as `w_rds`, and every word
- * filed under that key matches the masked word everywhere else. Two words are
- * one letter apart exactly when they share a key, so a bucket's members are the
- * only candidate neighbors of its owner.
- *
- * This is an index over words, not a list of edges. A stored layout pays it
- * too, then materialises the edges as well, which is what makes the two build
- * costs comparable.
- */
+/** The two ways a word graph consumes its wildcard index. */
 export interface WildcardBuckets {
-  /** The bucket of one position of one vertex, read as `rowOf[vertex * wordLength + position]`. */
-  readonly rowOf: Int32Array
-  /**
-   * One row per bucket, each holding the vertex ids filed under it in
-   * ascending order. A vertex is a member of its own row, at every position.
-   */
-  readonly rows: readonly Int32Array[]
+  readonly forEachNeighbor: Adjacency['forEachNeighbor']
+  readonly edges: () => Generator<GraphEdgeTuple, void, undefined>
 }
 
-/** The bucket key of one position of one word: the word with that letter masked out. */
-function mask(word: string, position: number): string {
-  return `${word.slice(0, position)}_${word.slice(position + 1)}`
+/** Pattern keys are ordinal numbers in first-seen order. Some engines limit Map size below the ID limit. */
+function internPattern(patterns: Map<string, number>, pattern: string): number {
+  const known = patterns.get(pattern)
+  if (known !== undefined) return known
+
+  const key = patterns.size
+  try {
+    patterns.set(pattern, key)
+  } catch (cause) {
+    if (!(cause instanceof RangeError)) throw cause
+    throw new WordLadderInvalidInputError('MAX_CAPACITY_EXCEEDED', 'Cannot grow the wildcard pattern table')
+  }
+  return key
 }
 
-/**
- * File every word under the `wordLength` keys that mask one of its positions.
- *
- * Two passes over the words and one temporary `Map` of keys: members are
- * appended in ascending vertex order, so every row comes out sorted and the
- * neighbor walk needs no later sort.
- *
- * Allocates two 32-bit ids per word per position, one in {@link rowOf} and one
- * in the bucket rows, plus one `Int32Array` object per bucket. The ids are the
- * payload the README compares against a stored edge list; the per-bucket
- * objects are overhead that comparison leaves out.
- *
- * Reads `dictionary` as already checked: every representation runs
- * `assertDictionary` first, because a repeated word or a word holding the `_`
- * mask would file two vertices under keys they do not share.
- */
-export function wildcardBuckets(dictionary: WordDictionary): WildcardBuckets {
+/** The mask dictionary is needed only while assigning numeric keys. */
+function indexWords(dictionary: WordDictionary, build: typeof invertedIndex) {
   const { words, wordLength } = dictionary
-  const members: number[][] = []
-  const bucketOf = new Map<string, number>()
-  const rowOf = new Int32Array(words.length * wordLength)
+  const rowOf = allocateWildcardKeys(words.length * wordLength)
+  const patterns = new Map<string, number>()
 
-  for (let vertex = 0; vertex < words.length; vertex += 1) {
-    const word = words[vertex]
+  const index = build(words, (word, vertex) => {
+    const start = vertex * wordLength
 
     for (let position = 0; position < wordLength; position += 1) {
-      const key = mask(word, position)
-      const known = bucketOf.get(key)
-
-      if (known === undefined) {
-        bucketOf.set(key, members.length)
-        members.push([vertex])
-        rowOf[vertex * wordLength + position] = members.length - 1
-        continue
-      }
-
-      members[known].push(vertex)
-      rowOf[vertex * wordLength + position] = known
+      const pattern = word.slice(0, position) + '_' + word.slice(position + 1)
+      rowOf[start + position] = internPattern(patterns, pattern)
     }
-  }
 
-  return { rowOf, rows: members.map((bucket) => Int32Array.from(bucket)) }
+    return rowOf.subarray(start, start + wordLength)
+  })
+
+  return { index, rowOf }
+}
+
+/** Every pair in a posting list differs only in the masked character. */
+export function wildcardBuckets(dictionary: WordDictionary, build: typeof invertedIndex): WildcardBuckets {
+  const { index, rowOf } = indexWords(dictionary, build)
+  const { wordLength } = dictionary
+
+  return {
+    forEachNeighbor(vertex, visit) {
+      const start = vertex * wordLength
+      index.forEachAny(rowOf.subarray(start, start + wordLength), (id) => {
+        if (id !== vertex) visit(id, 1)
+      })
+    },
+    *edges() {
+      // A lowercase alphabet bounds the reusable scratch row at 26 IDs.
+      const members: number[] = []
+
+      for (const [, postings] of index) {
+        members.length = 0
+        for (const id of postings) members.push(id)
+        for (let left = 0; left < members.length; left += 1) {
+          for (let right = left + 1; right < members.length; right += 1) yield [members[left], members[right]]
+        }
+      }
+    },
+  }
 }

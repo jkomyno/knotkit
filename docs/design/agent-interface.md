@@ -42,7 +42,7 @@ with `heap` within L2.
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution, cas
-L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset, graph
+L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset, graph, inverted-index
 L1  substrate    errors, prng, hash, wire, testing
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```
@@ -54,8 +54,8 @@ L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
   a source of randomness, a source of identity, and a binary wire vocabulary. Nothing at L1 depends on anything else in
   the tree except `@knotkit/errors`. `testing` sits here too: it ships no capability of its own, and it depends on
   `@knotkit/errors` for the shape a captured failure is asserted against.
-- **L2 structure** holds state. Each package is one contract with one or more `kind`-discriminated layouts, a
-  serialization pair, and a closed error-code list.
+- **L2 structure** holds state. Each package defines a structure contract and a closed error-code list. Interchangeable
+  layouts carry a `kind`. Packages with a persistence contract provide a serialization pair.
 - **L3 policy** holds no state that outlives a call, or holds it explicitly (`reservoirSampler`, `evolution`), and
   consumes L1 randomness through injected parameters rather than owning it. `cas` is the storage-side member: it owns no
   bytes itself, and injects both the hash that names an artifact and the backend that keeps it.
