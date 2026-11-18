@@ -11,6 +11,7 @@ const references = {
   's3-fifo': referenceS3FifoCache,
   custom: referenceLeastRecentlyUsedCache,
 }
+
 export const policies = Object.entries({ ...CACHE_LAYOUTS, ...CUSTOM_CACHE_LAYOUTS }).flatMap(([kind, factory]) =>
   [false, true].map((weighted) => ({
     pkg: 'cache',
@@ -36,17 +37,22 @@ export const policies = Object.entries({ ...CACHE_LAYOUTS, ...CUSTOM_CACHE_LAYOU
         ...(weighted ? { weigh: (key) => key, timeToLive: 1, clock: () => time } : {}),
       }
       const cache = factory(options)
-      const ref = references[kind](options)
+      const reference = references[kind](options)
+
       for (const op of history) {
-        if (op <= 3) assert.deepEqual(cache.set(op, op), ref.set(op, op))
-        if (op === 4) assert.equal(cache.get(1), ref.get(1))
-        if (op === 5) assert.equal(cache.delete(2), ref.delete(2))
+        if (op <= 3) assert.deepEqual(cache.set(op, op), reference.set(op, op))
+        if (op === 4) assert.equal(cache.get(1), reference.get(1))
+        if (op === 5) assert.equal(cache.delete(2), reference.delete(2))
         if (op === 6) time++
-        if (op === 7) assert.equal(cache.deleteExpired(), ref.deleteExpired())
+        if (op === 7) assert.equal(cache.deleteExpired(), reference.deleteExpired())
       }
-      assert.equal(cache.size, ref.size)
-      assert.equal(cache.totalWeight, ref.totalWeight)
-      for (const key of [1, 2, 3]) assert.equal(cache.peek(key), ref.peek(key))
+
+      assert.equal(cache.size, reference.size)
+      assert.equal(cache.totalWeight, reference.totalWeight)
+      for (const key of [1, 2, 3]) {
+        assert.equal(cache.peek(key), reference.peek(key))
+      }
+
       return [cache.size, cache.totalWeight, [1, 2, 3].map((key) => Number(cache.has(key)))]
     },
   })),
@@ -76,12 +82,17 @@ policies.push({
         }
       },
     })
+
     for (const op of history) {
-      if (op > 2) mode = op
-      else if (mode > 3 && cache.size && !cache.has(op)) {
+      if (op > 2) {
+        mode = op
+      } else if (mode > 3 && cache.size && !cache.has(op)) {
         assert.throws(() => cache.set(op, op), { code: mode === 4 ? 'INVALID_VICTIM' : 'REENTRANT_POLICY' })
-      } else cache.set(op, op)
+      } else {
+        cache.set(op, op)
+      }
     }
+
     const keys = [...cache.keys()]
     assert.equal(keys.length, cache.size)
     assert.ok(keys.length <= 1)

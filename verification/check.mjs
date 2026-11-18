@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { check, formatValue } from 'tla-ts'
-import { structures } from './structures.mjs'
 import { policies } from './cache.mjs'
 import { sketches } from './sketches.mjs'
+import { structures } from './structures.mjs'
 
 const plans = [...structures, ...policies, ...sketches]
 const modelText = (name) => readFile(new URL(`./models/${name}.tla`, import.meta.url), 'utf8')
@@ -52,21 +52,24 @@ const otherFactories = {
     'mapWireSerializationError',
   ],
 }
+
 for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
-  const { kinds, factories } = await Bun.file(
-    new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url),
-  ).json()
+  const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
+  const { kinds, factories } = await Bun.file(record).json()
   const covered = plans.filter((plan) => plan.pkg === pkg)
   assert.ok(covered.length || Object.hasOwn(otherFactories, pkg), `Classify new package ${pkg}`)
+
   for (const { value } of kinds) {
     assert.ok(
       covered.some((plan) => plan.kinds.includes(value)),
       `Missing ${pkg}/${value}`,
     )
   }
+
   const enrolled = new Set(covered.map((plan) => plan.factory))
   const classified = [...enrolled, ...(otherFactories[pkg] ?? [])].toSorted()
-  assert.deepEqual(classified, factories.map((f) => f.name).toSorted(), `Factory inventory drift in ${pkg}`)
+  const declared = factories.map((factory) => factory.name).toSorted()
+  assert.deepEqual(classified, declared, `Factory inventory drift in ${pkg}`)
 }
 
 // Keep histories distinct even when a public observation hides internal state.
@@ -74,6 +77,7 @@ for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
 async function observations(plan) {
   const table = new Map()
   const errors = new Map()
+
   async function visit(history) {
     const path = JSON.stringify(history)
     try {
@@ -84,20 +88,26 @@ async function observations(plan) {
       errors.set(path, cause)
       table.set(path, '[false]')
     }
+
     if (history.length < plan.depth) {
-      for (let op = 1; op <= plan.actions.length; op++) await visit([...history, op])
+      for (let op = 1; op <= plan.actions.length; op++) {
+        await visit([...history, op])
+      }
     }
   }
+
   await visit([])
   return { table, errors }
 }
 
 const requested = process.argv.slice(2)
-for (const pkg of requested)
+for (const pkg of requested) {
   assert.ok(
     plans.some((plan) => plan.pkg === pkg),
     `Unknown verification target ${pkg}`,
   )
+}
+
 const selected = plans.filter((plan) => !requested.length || requested.includes(plan.pkg))
 for (const plan of selected) {
   const { pkg, kinds, model, depth, actions, constants = '' } = plan
@@ -105,18 +115,23 @@ for (const plan of selected) {
   const source = await modelText(model)
   const { table, errors } = await observations(plan)
   const checked = new Set()
+
   const result = await check({
     source: explorer,
     loadModule: (name) => (name === 'Spec' ? source.replace('MODULE ' + model, 'MODULE Spec') : undefined),
     config: `INIT Init NEXT Next INVARIANT Agreement CHECK_DEADLOCK FALSE
       CONSTANTS Operations = ${actions.length} Depth = ${depth} ${constants}`,
     readFile: (path) => {
-      if (plan.samples && /^unit[0-3]$/.test(path)) return JSON.stringify(plan.samples[Number(path.slice(4))])
+      if (plan.samples && /^unit[0-3]$/.test(path)) {
+        return JSON.stringify(plan.samples[Number(path.slice(4))])
+      }
+
       assert.ok(table.has(path), `No execution for ${label} ${path}`)
       checked.add(path)
       return table.get(path)
     },
   })
+
   if (result.violation) {
     const last = result.violation.trace.at(-1).state
     const path = JSON.parse(formatValue(last.history).replace('<<', '[').replace('>>', ']'))
@@ -127,6 +142,7 @@ for (const plan of selected) {
       { cause: errors.get(key) },
     )
   }
+
   assert.equal(result.status, 'success', `${label} ${JSON.stringify(result.failure)}`)
   const count = (actions.length ** (depth + 1) - 1) / (actions.length - 1)
   assert.equal(result.distinctStates, count, label)
