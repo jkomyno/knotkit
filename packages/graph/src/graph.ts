@@ -49,7 +49,9 @@ export interface Adjacency {
   /**
    * Call `visit(neighbor, weight)` once per stored edge out of `vertex`, in
    * ascending neighbor id, with parallel copies in insertion order. An
-   * unweighted edge reports weight `1`.
+   * unweighted edge reports weight `1`. A hand-written adjacency reports a
+   * finite number: an algorithm reading it throws `INVALID_VERTEX` for a
+   * neighbor outside the graph and `INVALID_WEIGHT` for any other weight.
    *
    * @throws {GraphInvalidInputError} With code `INVALID_VERTEX` when `vertex` is not in `0 … vertexCount - 1`.
    */

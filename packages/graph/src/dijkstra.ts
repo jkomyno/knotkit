@@ -12,8 +12,9 @@ export interface DijkstraOptions {
   readonly target?: number
   /**
    * The cost of walking one edge, in place of its stored weight. Called with
-   * the edge's endpoints and stored weight (`1` when unweighted). Must return a
-   * non-negative number.
+   * the edge's endpoints and stored weight (`1` when unweighted), once for
+   * every edge out of each settled vertex. Must return a non-negative number;
+   * `Infinity` means the edge is never taken. It must not change the graph.
    */
   readonly cost?: (from: number, to: number, weight: number) => number
 }
@@ -29,15 +30,26 @@ export interface DijkstraResult {
 /**
  * Find the cheapest total cost from the nearest of `sources` to every vertex,
  * with Dijkstra's algorithm over `@knotkit/heap`'s indexed priority queue.
- * `O((n + m) log n)` time, `O(n)` extra memory.
+ * `O(n)` extra memory, and `O((n + m) log n)` time plus one row walk per
+ * settled vertex, which is within that bound on `compressed-sparse-row` and
+ * `adjacency-list` and adds `O(n² / 32)` on an unweighted `adjacency-matrix`
+ * and `O(n²)` on a weighted one.
  *
  * Named for the algorithm because it carries a precondition the caller must
- * check: every cost is non-negative. A stored negative weight with no `cost`
- * override fails the same way, when the search first walks that edge.
+ * check: every cost is non-negative. Every edge out of a settled vertex is
+ * priced and checked, including one into a vertex already settled, so a stored
+ * negative weight or a negative `cost` fails when the search first walks that
+ * edge rather than yielding a wrong distance.
+ *
+ * Distances are float64 sums. They are exact while every path's total cost
+ * stays at most `Number.MAX_VALUE`; a total past it rounds to `Infinity` and
+ * reads as unreached, as an explicitly infinite `cost` does on purpose.
  *
  * @throws {GraphInvalidInputError} With code `NEGATIVE_WEIGHT` for a negative cost, `INVALID_WEIGHT` for a cost
- * that is not a number or is `NaN`, `INVALID_VERTEX` when a source or the target is outside the graph, or
- * `INVALID_VERTEX_COUNT` or `INVALID_FLAG` when a hand-written `adjacency` misstates its shape.
+ * that is not a number or is `NaN` or a hand-written `adjacency` weight that is not a finite number,
+ * `INVALID_VERTEX` when a source, the target, or a reported neighbor is outside the graph,
+ * `INVALID_VERTEX_COUNT` or `INVALID_FLAG` when a hand-written `adjacency` misstates its shape, or
+ * `MODIFIED_DURING_ITERATION` when a `cost` callback changes the adjacency list being searched.
  *
  * @example
  * ```ts
@@ -73,9 +85,17 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
     const base = distance[vertex]
     for (let index = reader.start; index < end; index += 1) {
       const neighbor = targets[index]
-      if (settled[neighbor] === 1) continue
       const weight = weights === undefined ? 1 : weights[index]
-      const step = assertCost(cost === undefined ? weight : cost(vertex, neighbor, weight), vertex, neighbor, operation)
+      let raw: unknown = weight
+      if (cost !== undefined) {
+        raw = cost(vertex, neighbor, weight)
+        // The callback may have changed the graph; the row this loop holds is stale from here on.
+        reader.check?.()
+      }
+
+      // Checked before the settled test: a negative edge into a settled vertex is still a negative edge.
+      const step = assertCost(raw, vertex, neighbor, operation)
+      if (settled[neighbor] === 1) continue
       const candidate = base + step
       if (candidate >= distance[neighbor]) continue
       const queued = distance[neighbor] !== Infinity

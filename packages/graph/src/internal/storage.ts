@@ -1,7 +1,7 @@
 import { type StateBridge, stateBridge } from '@knotkit/wire'
 
 import type { Adjacency } from '../graph'
-import { assertFlag, assertVertexCount, failVertex, isVertex } from './validation'
+import { assertFlag, assertVertexCount, assertWeight, failVertex, isVertex } from './validation'
 
 /**
  * A cursor over one vertex's row at a time: after `load(vertex)`, the row is
@@ -28,6 +28,12 @@ export interface RowReader {
   start: number
   end: number
   readonly load: (vertex: number) => void
+  /**
+   * Set when the graph can change: throws `MODIFIED_DURING_ITERATION` when it
+   * has since the cursor was taken. An algorithm calls it after caller code
+   * runs in the middle of a row, where the next `load` would come too late.
+   */
+  readonly check?: () => void
 }
 
 /** Where every row of a {@link RowReader} sits in its `targets`. */
@@ -74,13 +80,17 @@ export function viewOf(adjacency: Adjacency, operation: string): AdjacencyView {
   return { vertexCount, directed, reader: visitorReader(adjacency, vertexCount, operation) }
 }
 
-/** A cursor that fills a scratch row through `forEachNeighbor`, validating each neighbor it is handed. */
+/**
+ * A cursor that fills a scratch row through `forEachNeighbor`, validating each
+ * neighbor and weight it is handed before the typed row coerces them.
+ */
 function visitorReader(adjacency: Adjacency, vertexCount: number, operation: string): RowReader {
   let targets = new Int32Array(16)
   let weights = new Float64Array(16)
   let count = 0
   const visit = (neighbor: number, weight: number): void => {
     if (!isVertex(neighbor, vertexCount)) failVertex(neighbor, vertexCount, operation)
+    const checked = assertWeight(weight, operation)
     if (count === targets.length) {
       const nextTargets = new Int32Array(count * 2)
       const nextWeights = new Float64Array(count * 2)
@@ -91,7 +101,7 @@ function visitorReader(adjacency: Adjacency, vertexCount: number, operation: str
     }
 
     targets[count] = neighbor
-    weights[count] = weight
+    weights[count] = checked
     count += 1
   }
 

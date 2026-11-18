@@ -219,6 +219,9 @@ function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, operation: 
           reader.start = starts[vertex]
           reader.end = ends[vertex]
         },
+        check() {
+          if (modifications !== captured) failModified()
+        },
       }
       return reader
     },
