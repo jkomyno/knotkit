@@ -51,6 +51,7 @@
     "@knotkit/hash": "workspace:*",
     "@knotkit/heap": "workspace:*",
     "@knotkit/inverted-index": "workspace:*",
+    "@knotkit/ordered-map": "workspace:*",
     "@knotkit/sampling": "workspace:*",
     "@knotkit/scalar-sketch": "workspace:*",
     "@knotkit/snapshot-set": "workspace:*",

@@ -1,14 +1,14 @@
 # Sliding-window median
 
 Find the lower median of each full window in a numeric sequence. This private workload measures the cost of sorting each
-window from scratch and of maintaining one sorted array as the window slides.
+window from scratch, maintaining a sorted array, and maintaining an indexed skip list as the window slides.
 
 ## Origin
 
 The sliding-window minimum workload asks for the smallest active item. The median needs the item at a specific rank, and
-that rank can change when either end of the window changes. The sorted array gives a baseline for evaluating an
-order-statistics tree on the same updates. [Minimum workload](../sliding-window-minimum/README.md) ·
-[Ordered-map roadmap](../../FUTURE.md)
+that rank can change when either end of the window changes. The sorted array gives a baseline for evaluating the indexed
+skip list on the same updates. [Minimum workload](../sliding-window-minimum/README.md) ·
+[Ordered map](../../packages/ordered-map)
 
 ## Usage
 
@@ -21,7 +21,7 @@ sortedArrayMedians([8, 1, 6, 2, 4], 4, (median) => medians.push(median))
 ```
 
 A width of four selects the second item in sorted order. Width one emits every input item. A width larger than the input
-yields no visits. Equal values keep their input order, which matters for signed zeros. Both scans accept infinities and
+yields no visits. Equal values keep their input order, which matters for signed zeros. All scans accept infinities and
 leave the input untouched. Supply a dense array and keep it stable during the scan.
 
 An invalid width throws `SlidingWindowMedianInvalidInputError` with code `INVALID_WIDTH`. A width must be a positive
@@ -34,8 +34,12 @@ safe integer. A `NaN` anywhere in the input throws the same error with code `NAN
 
 `sortedArrayMedians` sorts the first window once. Each slide uses binary search to find the first value equal to the
 expired item and removes it, then inserts the incoming item after its equals. Rank lookup is constant time. A slide
-takes O(log(width + 1)) comparisons and can move O(width) array items. Both scans use O(width) auxiliary space. Each
-algorithm uses native arrays. The benchmark accepts either scan through the same visitor contract.
+takes O(log(width + 1)) comparisons and can move O(width) array items.
+
+`orderedMapMedians(POSITION_MAP_PRESETS['indexed-skip-list'])` stores positions as keys and orders them by (value,
+position). Each slide deletes the expired position, inserts the incoming one and selects the entry at the lower middle
+rank. All scans use O(width) auxiliary space. The skip list takes expected O(log(width + 1)) time per slide with
+independently sampled heights; the benchmark uses the default per-map seed of zero.
 [Scans](./src/sliding-window-median.ts)
 
 ## Correctness
@@ -43,7 +47,8 @@ algorithm uses native arrays. The benchmark accepts either scan through the same
 Seeded property tests count the window items strictly below and at or below each emitted median. Those counts must
 straddle the target rank. A second property breaks ties by original position to verify the order of signed zeros,
 including windows with repeated infinities. The dataset suite checks the length and SHA-256 of each benchmark input and
-compares every output from the two scans. [Rank properties](./__tests__/unit/sliding-window-median.test.ts) ·
+compares every output from both maintained structures with independently sorted windows across all five widths.
+[Rank properties](./__tests__/unit/sliding-window-median.test.ts) ·
 [Fixture conformance](./__tests__/dataset/conformance.test.ts)
 
 ## Benchmarks
@@ -57,17 +62,30 @@ with Bun 1.4.0, taking the median p50 across three fresh processes. Each process
 scans per case. [Fixture parameters](./fixtures/workloads.json) ·
 [Benchmark](./__tests__/bench/sliding-window-median.bench.ts)
 
-| Input           | Width | Sort each window (ms) | Update sorted array (ms) |
-| --------------- | ----: | --------------------: | -----------------------: |
-| random          |     8 |                  4.15 |                     2.09 |
-| random          |    32 |                 26.42 |                     2.90 |
-| random          |   128 |                145.00 |                     3.94 |
-| increasing      |     8 |                  1.54 |                     1.06 |
-| increasing      |    32 |                  4.05 |                     1.65 |
-| increasing      |   128 |                 14.36 |                     2.36 |
-| duplicate-heavy |     8 |                  3.71 |                     1.75 |
-| duplicate-heavy |    32 |                 22.50 |                     2.41 |
-| duplicate-heavy |   128 |                111.08 |                     3.22 |
+| Input           | Width | Sort each window (ms) | Sorted array (ms) | Indexed skip list (ms) |
+| --------------- | ----: | --------------------: | ----------------: | ---------------------: |
+| random          |     8 |                  4.21 |              2.18 |                   6.31 |
+| random          |    32 |                 26.69 |              3.00 |                   8.20 |
+| random          |   128 |                147.19 |              4.04 |                   9.48 |
+| random          |  1024 |                     — |              6.85 |                  13.33 |
+| random          |  4096 |                     — |             11.40 |                  15.70 |
+| increasing      |     8 |                  1.48 |              1.09 |                   5.60 |
+| increasing      |    32 |                  4.03 |              1.71 |                   6.96 |
+| increasing      |   128 |                 14.35 |              2.45 |                   7.19 |
+| increasing      |  1024 |                     — |              4.68 |                   7.88 |
+| increasing      |  4096 |                     — |              8.41 |                   7.95 |
+| duplicate-heavy |     8 |                  3.80 |              1.79 |                   5.91 |
+| duplicate-heavy |    32 |                 22.83 |              2.46 |                   7.95 |
+| duplicate-heavy |   128 |                115.71 |              3.41 |                   8.70 |
+| duplicate-heavy |  1024 |                     — |              5.79 |                   9.31 |
+| duplicate-heavy |  4096 |                     — |              9.90 |                   9.69 |
+
+At widths 1,024 and 4,096, per-window sorting runs in the conformance suite only. The sorted array led across all three
+streams through width 1,024 and on random input through width 4,096. At width 4,096 the skip list had the lower median
+time on increasing and duplicate-heavy input. These are discrete widths measured on this runtime.
+
+At width 4,096 the three process p50s ranged from 7.64–8.12 ms for the skip list and 8.39–8.53 ms for the array on
+increasing input. On the four-key input the ranges were 9.28–9.76 ms and 9.86–9.91 ms respectively.
 
 On increasing input, each window is already sorted. The maintained array removes the first item and appends the new
 maximum. The two random streams replay the same draws, mapping them to 1,000 or four possible values.

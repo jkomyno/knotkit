@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { sortedArrayMedians, sortWindowMedians } from 'src'
+import { sortWindowMedians } from 'src'
 import { loadFixtures, widths } from '../support/fixtures'
-import { collect } from '../support/scans'
+import { collect, maintainedScans } from '../support/scans'
 
 const fixtures = loadFixtures()
 it('replays the pinned stream inventory', () => {
@@ -18,7 +18,12 @@ it('replays the pinned stream inventory', () => {
 })
 for (const { name, load } of fixtures) {
   const values = load()
-  it.each(widths)(`matches every independently sorted window on ${name} (width = %i)`, (width) => {
-    expect(collect(sortedArrayMedians, values, width)).toEqual(collect(sortWindowMedians, values, width))
-  })
+  for (const width of widths) {
+    it(`matches every sorted window on ${name} (width = ${width})`, () => {
+      const expected = collect(sortWindowMedians, values, width)
+      for (const [, scan] of maintainedScans) {
+        expect(collect(scan, values, width)).toEqual(expected)
+      }
+    })
+  }
 }
