@@ -104,6 +104,10 @@ jobs:
       - name: '🧰 Setup (mise)'
         uses: ./.github/actions/setup-mise
 
+      - name: Check bounded structure models
+        if: matrix.name == 'Bun'
+        run: bun run check:structures
+
       - name: '🧳 Run tests (Bun)'
         if: matrix.name == 'Bun'
         run: bun --bun run test
