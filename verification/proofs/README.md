@@ -1,4 +1,4 @@
-# Deque cost and reservoir uniformity
+# Data structure proofs
 
 Install the [Dafny 4.11.0 binary distribution](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0), put its
 `dafny` directory on `PATH`, and run `bun run check:proofs` from the repository root. CI uses the checksum-pinned Linux
@@ -60,11 +60,47 @@ applying this argument to the finite sequence of calls gives almost-sure complet
 increase to that event, so their limiting subset probability is the same ratio. This last measure-theoretic argument is
 on paper. The Dafny theorems cover finite counts at every deadline and the single-call tail inequality.
 
+## Count-Min point queries
+
+Fix a weighted stream and a query key before choosing row hashes. Let W be the total accepted weight, f the key's
+frequency, w the realized width and d the realized depth. For any row hashes the estimate is at least f. Under the
+collision and independence assumptions below, the probability that the estimate exceeds **f + eW/w** is at most **e⁻ᵈ**.
+This is the point-query guarantee in section 4.1, Theorem 1 of
+[Cormode and Muthukrishnan](https://doi.org/10.1016/j.jalgor.2003.12.001).
+
+- **State and estimate.** Starting from `Initial`, each cell holds the sum of the accepted weights mapped there.
+  `UpdateHistory` and `MergeHistories` preserve this invariant, including a compatible self-merge. On a reachable state,
+  overflow depends only on total weight. A rejected operation leaves the receiver unchanged. `PointQuery` proves that
+  the minimum selected counter covers the true frequency. [CountMin.dfy](CountMin.dfy)
+- **Reduction.** `ReduceHistory` folds congruent columns into a divisor width and keeps a prefix of rows. Each partial
+  sum fits in a 32-bit counter. The reduced table represents the same stream at the new dimensions.
+  [CountMin.dfy](CountMin.dfy)
+- **Statistical error.** For each row, every stream key distinct from the query collides with it on at most 1/w of the
+  entries of its finite hash family. The row choices are independent and uniform within each family. `ExpectedNoise`
+  bounds expected collision weight by W/w. `Markov` bounds the number of family entries above the error threshold.
+  `FrequencyGuarantee` counts the row tuples whose table estimate exceeds that threshold. `CountQueries` connects that
+  enumeration to the row minima, and `QueryOfState` gives the same estimate for any state representing the stream with
+  those rows. [CountMinProbability.dfy](CountMinProbability.dfy)
+
+The checked theorem allows any real multiplier a ≥ 1. At additive error aW/w its failure bound is 1/aᵈ. Substituting a =
+e gives the ideal real-valued formulas behind the exposed `epsilon` and `confidence`. A reduced width or depth uses its
+own bounds and requires the collision assumption at that width. A deterministic seed fixes a particular tuple.
+SplitMix64-derived XXH64 rows have no independence proof here. The theorem covers a fixed query and stream, including
+zero total weight. It makes no simultaneous claim for adaptively chosen queries.
+
+The TypeScript implementation indexes a flat 32-bit counter array with the low hash word modulo the width. The proof
+groups those counters by row and models rejected overflow as an unchanged receiver. It assumes an initially empty sketch
+or restored state representing the stated stream. Hash execution, wire decoding, and JavaScript floating-point
+evaluation of the sizing formulas are outside the proof.
+[Runtime](../../packages/scalar-sketch/src/internal/count-min-sketch.ts) ·
+[Model equivalence and reduction tests](../../packages/scalar-sketch/__tests__/unit/count-min-sketch.props.test.ts) ·
+[Overflow and atomicity tests](../../packages/scalar-sketch/__tests__/unit/count-min-sketch.test.ts)
+
 ## Keeping the proofs aligned
 
 The correspondence to TypeScript is reviewed by hand. The numerical constants and transition guards above are its
-assumptions. When changing growth, copying, eviction, the rejection cutoff or slot selection, review the linked source
-and proof together. Run `bun run check:proofs`, `bun run check:structures deque sampling`, and
-`bun --bun run --filter @knotkit/deque test`. The deque test measures slot accesses on the actual array ring across
-wrapped growth and eviction. The bounded reservoir replay checks real draws including a rejected word. Neither check
-establishes a general TypeScript-to-Dafny refinement theorem.
+assumptions. When changing growth, copying, eviction, the rejection cutoff, slot selection, Count-Min counters or row
+hashing, review the linked source and proof together. Run `bun run check:proofs`,
+`bun run check:structures deque sampling scalar-sketch`, and `bun --bun run --filter @knotkit/deque test`. The deque
+test measures slot accesses on the actual array ring across wrapped growth and eviction. The bounded reservoir replay
+checks real draws including a rejected word. Neither check establishes a general TypeScript-to-Dafny refinement theorem.

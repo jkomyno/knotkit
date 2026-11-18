@@ -174,7 +174,9 @@ and additive for Count-Min.
 - A Bloom filter has no false negatives for accepted updates, before or after any merge or reduction.
 - Count-Min weights are non-negative unsigned 32-bit integers, so `estimate` never underestimates an accepted stream.
   `update` and `merge` preflight every destination counter and the running total, then reject atomically: a rejected
-  operation leaves the sketch exactly as it was. Weight zero is a hash-free no-op.
+  operation leaves the sketch exactly as it was. Weight zero is a hash-free no-op. The
+  [Count-Min proof](../../verification/proofs/README.md#count-min-point-queries) covers the frequency bound and the hash
+  assumptions behind the reported confidence.
 - MinHash coordinates are ordered and prefix-stable, so a reduced signature is comparable with any signature reduced to
   the same size from the same seed. Two empty signatures compare as `1`; exactly one empty signature compares as `0`.
 - Count-Min error/confidence and MinHash similarity bounds follow the classical independence model; seeded,
@@ -354,7 +356,7 @@ equal coordinates, each an independent Bernoulli trial with success probability 
 - [New cardinality estimation algorithms for HyperLogLog sketches](https://oertl.github.io/hyperloglog-sketch-estimation-paper/paper/paper.pdf),
   Otmar Ertl's paper whose improved raw estimator this package applies, removing the original algorithm's empirical
   correction tables and range-dependent branches.
-- [An improved data stream summary: the count-min sketch and its applications](https://dimacs.rutgers.edu/~graham/pubs/papers/cm-full.pdf),
+- [An improved data stream summary: the count-min sketch and its applications](https://doi.org/10.1016/j.jalgor.2003.12.001),
   the 2005 paper by Graham Cormode and S. Muthukrishnan that gives the width/depth sizing from `epsilon` and
   `confidence` and the minimum-over-rows estimator.
 - [Min-wise independent permutations](https://www.cs.princeton.edu/courses/archive/spring05/cos598E/bib/broder98minwise.pdf),
