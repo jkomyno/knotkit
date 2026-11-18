@@ -48,8 +48,13 @@ export interface LadderDistribution {
  * than merely one of the same length. Asking for a word to itself returns a
  * one-word ladder.
  *
- * `O(n + m)` on a stored representation, and `O(n + m · wordLength)` on an
- * implicit one.
+ * Costs at most one walk of every row, plus `O(n)` for the search arrays:
+ * `compressed-sparse-row` and `adjacency-list` read each row in `O(degree)`,
+ * so a walk of every row is `O(n + m)`; `adjacency-matrix` scans
+ * `ceil(n / 32)` words per row whatever its degree, so `O(n · ceil(n / 32) +
+ * m)` even with no edge; `implicit` merges `wordLength` buckets per row,
+ * `wordLength` comparisons per neighbor plus one closing pass that an isolated
+ * word pays too, so `O((n + m) · wordLength)`.
  *
  * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when either
  * word is not in `graph.dictionary`, and `VERTEX_COUNT_MISMATCH` when a
@@ -82,9 +87,15 @@ export function shortestLadder(graph: WordGraph, query: LadderQuery): readonly s
  * How many words sit at each distance from `source`, from one full
  * breadth-first search.
  *
- * Reads every vertex rather than stopping at a target, so it costs a whole
- * search on any representation: `O(n + m)` stored, `O(n + m · wordLength)`
- * implicit.
+ * Reads every vertex the source reaches rather than stopping at a target, so
+ * it walks every row of the source's component, plus `O(n)` for the search
+ * arrays. At most, when that component is the whole graph:
+ * `compressed-sparse-row` and `adjacency-list` read each row in `O(degree)`,
+ * so a walk of every row is `O(n + m)`; `adjacency-matrix` scans
+ * `ceil(n / 32)` words per row whatever its degree, so `O(n · ceil(n / 32) +
+ * m)` even with no edge; `implicit` merges `wordLength` buckets per row,
+ * `wordLength` comparisons per neighbor plus one closing pass that an isolated
+ * word pays too, so `O((n + m) · wordLength)`.
  *
  * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when `source`
  * is not in `graph.dictionary`, and `VERTEX_COUNT_MISMATCH` when a hand-built
@@ -128,7 +139,15 @@ export function ladderDistribution(graph: WordGraph, source: string): LadderDist
  * Every word in a component can reach every other word in it, so this answers
  * "how much of the dictionary is one family of words". A size of `1` is a word
  * with no neighbor at all, which Knuth's own program for this graph prints
- * separately. `O(n + m)` on a stored representation.
+ * separately.
+ *
+ * Costs one walk of every row, plus `O(c log c)` to sort the `c` sizes:
+ * `compressed-sparse-row` and `adjacency-list` read each row in `O(degree)`,
+ * so a walk of every row is `O(n + m)`; `adjacency-matrix` scans
+ * `ceil(n / 32)` words per row whatever its degree, so `O(n · ceil(n / 32) +
+ * m)` even with no edge; `implicit` merges `wordLength` buckets per row,
+ * `wordLength` comparisons per neighbor plus one closing pass that an isolated
+ * word pays too, so `O((n + m) · wordLength)`.
  *
  * @throws {GraphInvalidInputError} With code `UNDIRECTED_GRAPH_REQUIRED` when
  * `adjacency` is directed.
@@ -151,9 +170,16 @@ export function componentSizes(adjacency: Adjacency): Int32Array {
  * How many edges the graph has, by walking every row.
  *
  * This is the question the implicit representation cannot answer from storage,
- * so it costs a full walk of the graph: `O(n + m)` on a stored representation,
- * `O(m · wordLength)` on an implicit one. A stored `Graph` reports its own
+ * so it costs a full walk of the graph. A stored `Graph` reports its own
  * `edgeCount` without a walk; reach for this when you hold a bare `Adjacency`.
+ *
+ * Costs one walk of every row:
+ * `compressed-sparse-row` and `adjacency-list` read each row in `O(degree)`,
+ * so a walk of every row is `O(n + m)`; `adjacency-matrix` scans
+ * `ceil(n / 32)` words per row whatever its degree, so `O(n · ceil(n / 32) +
+ * m)` even with no edge; `implicit` merges `wordLength` buckets per row,
+ * `wordLength` comparisons per neighbor plus one closing pass that an isolated
+ * word pays too, so `O((n + m) · wordLength)`.
  *
  * On an undirected graph each edge arrives from both ends and the total is
  * halved. A self-loop arrives once, so it is set aside before halving and added

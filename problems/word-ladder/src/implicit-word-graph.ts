@@ -15,8 +15,11 @@ import type { WordGraph } from './word-graph'
  * skips the vertex itself, arriving in ascending order the way every
  * representation does.
  *
- * Memory is `O(n · wordLength)` for the index. A row walk costs `O(degree ·
- * wordLength)` comparisons, which is the price of not storing the row.
+ * Memory is `O(n · wordLength)` for the index. A row walk costs `O((degree + 1)
+ * · wordLength)` comparisons: `wordLength` per neighbor, plus one closing pass
+ * over the cursors that a word with no neighbor pays as well. That is the price
+ * of not storing the row, and it makes a walk of every row `O((n + m) ·
+ * wordLength)`.
  *
  * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
  * `dictionary` breaks a {@link WordDictionary} invariant, and `INVALID_VERTEX` from
