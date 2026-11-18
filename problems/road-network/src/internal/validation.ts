@@ -14,3 +14,19 @@ export function assertNetworkVertex(vertex: number, vertexCount: number): void {
     )
   }
 }
+
+/**
+ * Validate that a built graph kept every edge of the network it was built from.
+ *
+ * @throws {RoadNetworkInvalidInputError} With code `PARALLEL_EDGE` when the
+ * graph holds fewer edges than the network, which is what a layout with one
+ * cell per ordered pair does to a repeated pair of equal weight.
+ */
+export function assertEdgesKept(keptCount: number, networkCount: number, kind: string): void {
+  if (keptCount !== networkCount) {
+    throw new RoadNetworkInvalidInputError(
+      'PARALLEL_EDGE',
+      `The ${kind} layout kept ${keptCount} of the network's ${networkCount} edges; it holds one edge per ordered pair, and the network repeats a pair`,
+    )
+  }
+}

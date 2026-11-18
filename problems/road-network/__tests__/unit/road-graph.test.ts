@@ -56,6 +56,24 @@ describe('buildRoadGraph', () => {
     )
   })
 
+  it('reports PARALLEL_EDGE when a layout that cannot hold repeated edges would merge an equal-weight copy', () => {
+    const repeated: RoadNetwork = networkOf({
+      vertexTotal: 2,
+      edges: [
+        [1, 2, 7],
+        [1, 2, 7],
+      ],
+    })
+
+    expect(() => buildRoadGraph(repeated, ROAD_NETWORK_PRESETS['adjacency-matrix'])).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/problem-road-network',
+        _tag: 'InvalidInputError',
+        code: 'PARALLEL_EDGE',
+      }),
+    )
+  })
+
   it('keeps the direction of travel', () => {
     const graph = buildRoadGraph(NETWORK, ROAD_NETWORK_PRESETS['compressed-sparse-row'])
 

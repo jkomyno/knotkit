@@ -99,7 +99,7 @@ describe('parseRoadNetwork', () => {
       _tag: 'ParseError',
       code: 'PARSE_ERROR',
     })
-    expect(ROAD_NETWORK_ERROR_CODES).toEqual(['INVALID_VERTEX', 'PARSE_ERROR', 'NEGATIVE_WEIGHT'])
+    expect(ROAD_NETWORK_ERROR_CODES).toEqual(['INVALID_VERTEX', 'PARALLEL_EDGE', 'PARSE_ERROR', 'NEGATIVE_WEIGHT'])
   })
 
   it('names the line an error is on', () => {

@@ -1,7 +1,7 @@
 import { InvalidInputError, ParseError } from '@knotkit/errors'
 
 /** Codes carried specifically by {@link RoadNetworkInvalidInputError}. */
-export const ROAD_NETWORK_INVALID_INPUT_ERROR_CODES = ['INVALID_VERTEX'] as const
+export const ROAD_NETWORK_INVALID_INPUT_ERROR_CODES = ['INVALID_VERTEX', 'PARALLEL_EDGE'] as const
 
 /** Codes carried specifically by {@link RoadNetworkParseError}. */
 export const ROAD_NETWORK_PARSE_ERROR_CODES = ['PARSE_ERROR', 'NEGATIVE_WEIGHT'] as const
@@ -36,11 +36,16 @@ export class RoadNetworkParseError extends ParseError<RoadNetworkParseErrorCode>
 }
 
 /**
- * Thrown when a query names a vertex outside the network.
+ * Thrown when a query names a vertex outside the network, or when a layout
+ * would hold fewer edges than the network carries.
  *
- * The problem's own queries read `network.vertexCount`, so this guards the
- * callers that take a vertex from somewhere else, which is every caller of
- * the baseline in `src/baseline-dijkstra.ts`.
+ * `INVALID_VERTEX`: the problem's own queries read `network.vertexCount`, so
+ * this guards the callers that take a vertex from somewhere else, which is
+ * every caller of the baseline in `src/baseline-dijkstra.ts`.
+ *
+ * `PARALLEL_EDGE`: a layout with `holdsParallelEdges` false keeps one edge per
+ * ordered pair, so {@link buildRoadGraph} reports a network whose repeated
+ * pair it would merge instead of returning a graph with a road missing.
  */
 export class RoadNetworkInvalidInputError extends InvalidInputError<RoadNetworkInvalidInputErrorCode> {
   readonly packageName = '@knotkit/problem-road-network' as const
