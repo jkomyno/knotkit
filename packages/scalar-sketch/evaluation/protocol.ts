@@ -99,8 +99,12 @@ export interface EvaluationClaim {
 }
 
 export function accuracyObservationsEqual(left: number, right: number): boolean {
-  if (!Number.isFinite(left) || !Number.isFinite(right)) return false
-  if (left === right) return true
+  if (!Number.isFinite(left) || !Number.isFinite(right)) {
+    return false
+  }
+  if (left === right) {
+    return true
+  }
 
   const scale = Math.max(1, Math.abs(left), Math.abs(right))
   return Math.abs(left - right) <= ACCURACY_COMPARISON_ULPS * Number.EPSILON * scale

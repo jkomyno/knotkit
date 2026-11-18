@@ -140,7 +140,9 @@ describe('leastRecentlyUsedCache', () => {
       const cache = leastRecentlyUsedCache<string, number>({
         capacity: 2,
         weigh: (key) => {
-          if (key === 'poison') throw failure
+          if (key === 'poison') {
+            throw failure
+          }
           return 1
         },
       })
@@ -344,7 +346,9 @@ describe('leastRecentlyUsedCache', () => {
   describe('entries', () => {
     it('does not visit entries written after the walk starts', () => {
       const cache = leastRecentlyUsedCache<number, number>({ capacity: 64 })
-      for (let key = 0; key < 4; key += 1) cache.set(key, key)
+      for (let key = 0; key < 4; key += 1) {
+        cache.set(key, key)
+      }
 
       const visited: number[] = []
       let next = 100
@@ -378,10 +382,14 @@ describe('leastRecentlyUsedCache', () => {
 
   it('preserves every entry when it grows past its initial slot allocation', () => {
     const cache = leastRecentlyUsedCache<number, string>({ capacity: 1000 })
-    for (let key = 0; key < 1000; key += 1) cache.set(key, `v${key}`)
+    for (let key = 0; key < 1000; key += 1) {
+      cache.set(key, `v${key}`)
+    }
 
     expect(cache.size).toBe(1000)
-    for (let key = 0; key < 1000; key += 1) expect(cache.peek(key)).toBe(`v${key}`)
+    for (let key = 0; key < 1000; key += 1) {
+      expect(cache.peek(key)).toBe(`v${key}`)
+    }
     expect(new Set(cache.keys()).size).toBe(1000)
   })
 })

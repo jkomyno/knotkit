@@ -30,7 +30,9 @@ export function encodeStringTable(strings: readonly string[]): Uint8Array {
     if (!Number.isSafeInteger(blobLength) || blobLength > 0xffff_ffff) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'String-table UTF-8 data exceeds the unsigned 32-bit limit')
     }
-    if (bytes.byteLength !== value.length) ascii = false
+    if (bytes.byteLength !== value.length) {
+      ascii = false
+    }
   }
   const offsetsLength = (strings.length + 1) * OFFSET_BYTES
   const outputLength = HEADER_BYTES + offsetsLength + blobLength

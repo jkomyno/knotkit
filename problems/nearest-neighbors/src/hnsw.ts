@@ -53,7 +53,9 @@ function descend(entry: Neighbor, level: number, links: Links, score: Score): Ne
         nearest = { id, squaredDistance: distance }
       }
     }
-    if (nearest.id === current.id) return nearest
+    if (nearest.id === current.id) {
+      return nearest
+    }
   }
 }
 
@@ -76,33 +78,48 @@ function searchLayer(
 
   while (pending.size > 0) {
     const current = pending.pop()
-    if (current.squaredDistance > best.peek().squaredDistance) break
+    if (current.squaredDistance > best.peek().squaredDistance) {
+      break
+    }
     const row = links(current.id, level)
     for (let i = 0; i < row.length; i += 1) {
       const id = row[i]
-      if (!seen.add(id)) continue
+      if (!seen.add(id)) {
+        continue
+      }
       const candidate = { id, squaredDistance: score(id) }
-      if (best.size === width && compareNeighbors(candidate, best.peek()) >= 0) continue
+      if (best.size === width && compareNeighbors(candidate, best.peek()) >= 0) {
+        continue
+      }
       pending.push(candidate)
-      if (best.size === width) best.replaceRoot(candidate)
-      else best.push(candidate)
+      if (best.size === width) {
+        best.replaceRoot(candidate)
+      } else {
+        best.push(candidate)
+      }
     }
   }
 
   const ordered: Neighbor[] = []
-  for (let i = best.size - 1; i >= 0; i -= 1) ordered[i] = best.pop()
+  for (let i = best.size - 1; i >= 0; i -= 1) {
+    ordered[i] = best.pop()
+  }
   return ordered
 }
 
 /** Malkov and Yashunin, Algorithm 4 with extendCandidates off and keepPrunedConnections on. */
 function selectNeighbors(ordered: readonly Neighbor[], limit: number, vectors: readonly Vector[]): number[] {
-  if (ordered.length <= limit) return ordered.map((hit) => hit.id)
+  if (ordered.length <= limit) {
+    return ordered.map((hit) => hit.id)
+  }
   const selected: number[] = []
   const discarded: number[] = []
   for (const candidate of ordered) {
     if (selected.every((id) => squaredDistance(vectors[id], vectors[candidate.id]) > candidate.squaredDistance)) {
       selected.push(candidate.id)
-      if (selected.length === limit) return selected
+      if (selected.length === limit) {
+        return selected
+      }
     } else {
       discarded.push(candidate.id)
     }
@@ -119,8 +136,12 @@ function pack(
   let edges = 0
   for (let id = 0; id < graph.length; id += 1) {
     rows += graph[id].length
-    for (const row of graph[id]) edges += row.length
-    if (rows > 0xffff_ffff || edges > 0xffff_ffff) throw invalidOptions('HNSW graph offsets must fit into 32 bits')
+    for (const row of graph[id]) {
+      edges += row.length
+    }
+    if (rows > 0xffff_ffff || edges > 0xffff_ffff) {
+      throw invalidOptions('HNSW graph offsets must fit into 32 bits')
+    }
     rowOffsets[id + 1] = rows
   }
   const edgeOffsets = new Uint32Array(rows + 1)
@@ -156,11 +177,15 @@ function build(vectors: readonly Vector[], degree: number, buildWidth: number, s
     const uniform = (draw(2 ** 32) + 1) / 2 ** 32
     const level = Math.floor(-Math.log(uniform) / logDegree)
     graph.push(Array.from({ length: level + 1 }, () => []))
-    if (id === 0) continue
+    if (id === 0) {
+      continue
+    }
     const topLevel = graph[entry].length - 1
     const score: Score = (other) => squaredDistance(vectors[id], vectors[other])
     let nearest = { id: entry, squaredDistance: score(entry) }
-    for (let l = topLevel; l > level; l -= 1) nearest = descend(nearest, l, links, score)
+    for (let l = topLevel; l > level; l -= 1) {
+      nearest = descend(nearest, l, links, score)
+    }
 
     let entries = [nearest]
     for (let l = Math.min(topLevel, level); l >= 0; l -= 1) {
@@ -179,7 +204,9 @@ function build(vectors: readonly Vector[], degree: number, buildWidth: number, s
         }
       }
     }
-    if (level > topLevel) entry = id
+    if (level > topLevel) {
+      entry = id
+    }
   }
   return pack(graph, entry)
 }
@@ -210,17 +237,23 @@ export function hnsw(vectors: readonly Vector[], options: HnswOptions = {}): Hns
     if (!Number.isSafeInteger(searchWidth) || searchWidth < minimumSearchWidth(k, size)) {
       throw invalidOptions('searchWidth must be a positive integer covering k up to the corpus size')
     }
-    if (k === 0) return { neighbors: [], candidates: 0 }
+    if (k === 0) {
+      return { neighbors: [], candidates: 0 }
+    }
     const distances = new Map<number, number>()
     function score(id: number): number {
       const known = distances.get(id)
-      if (known !== undefined) return known
+      if (known !== undefined) {
+        return known
+      }
       const distance = squaredDistance(query, coordinates, id * dimensions)
       distances.set(id, distance)
       return distance
     }
     let nearest = { id: graph.entry, squaredDistance: score(graph.entry) }
-    for (let l = graph.topLevel; l > 0; l -= 1) nearest = descend(nearest, l, graph.links, score)
+    for (let l = graph.topLevel; l > 0; l -= 1) {
+      nearest = descend(nearest, l, graph.links, score)
+    }
     const neighbors = searchLayer([nearest], 0, searchWidth, graph.links, score).slice(0, k)
     return { neighbors, candidates: distances.size }
   }

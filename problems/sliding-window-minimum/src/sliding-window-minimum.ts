@@ -19,18 +19,24 @@ export type MinimumScan = <T>(
  */
 export const rescanMinima: MinimumScan = (values, width, compare, visit) => {
   assertWidth(width)
-  if (width > values.length) return
+  if (width > values.length) {
+    return
+  }
 
   let minimum = 0
   for (let i = 1; i < width; i++) {
-    if (compare(values[i], values[minimum]) < 0) minimum = i
+    if (compare(values[i], values[minimum]) < 0) {
+      minimum = i
+    }
   }
   visit(values[minimum], minimum)
   for (let end = width; end < values.length; end++) {
     if (minimum === end - width) {
       minimum = end - width + 1
       for (let i = minimum + 1; i <= end; i++) {
-        if (compare(values[i], values[minimum]) < 0) minimum = i
+        if (compare(values[i], values[minimum]) < 0) {
+          minimum = i
+        }
       }
     } else if (compare(values[end], values[minimum]) < 0) {
       minimum = end
@@ -45,15 +51,23 @@ export const rescanMinima: MinimumScan = (values, width, compare, visit) => {
 export function monotonicDequeMinima(createDeque: PositionDequeFactory): MinimumScan {
   return (values, width, compare, visit) => {
     assertWidth(width)
-    if (width > values.length) return
+    if (width > values.length) {
+      return
+    }
 
     const candidates = createDeque()
     let previous = -1
     for (let i = 0; i < values.length; i++) {
-      if (candidates.size && candidates.peekFront() === i - width) candidates.popFront()
-      while (candidates.size && compare(values[i], values[candidates.peekBack()]) < 0) candidates.popBack()
+      if (candidates.size && candidates.peekFront() === i - width) {
+        candidates.popFront()
+      }
+      while (candidates.size && compare(values[i], values[candidates.peekBack()]) < 0) {
+        candidates.popBack()
+      }
       candidates.pushBack(i)
-      if (i < width - 1) continue
+      if (i < width - 1) {
+        continue
+      }
       const minimum = candidates.peekFront()
       if (minimum !== previous) {
         visit(values[minimum], minimum)

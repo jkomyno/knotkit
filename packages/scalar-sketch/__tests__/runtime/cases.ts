@@ -64,7 +64,9 @@ function fail(runtime: RuntimeName, caseName: string, detail: string): never {
 }
 
 function assertCondition(runtime: RuntimeName, caseName: string, condition: boolean, detail: string): void {
-  if (!condition) fail(runtime, caseName, detail)
+  if (!condition) {
+    fail(runtime, caseName, detail)
+  }
 }
 
 function assertJson(runtime: RuntimeName, caseName: string, actual: unknown, wanted: unknown, detail: string): void {
@@ -80,8 +82,12 @@ export function assertBinaryHex(runtime: RuntimeName, caseName: string, actual: 
 }
 
 function normalizeObservation(value: unknown): unknown {
-  if (typeof value === 'bigint') return value.toString()
-  if (Array.isArray(value)) return value.map((item) => normalizeObservation(item))
+  if (typeof value === 'bigint') {
+    return value.toString()
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeObservation(item))
+  }
   return value
 }
 
@@ -128,19 +134,25 @@ function assertSketchIdentity(
 
 function expectedCandidate(name: string): RuntimeExpected['candidates'][number] {
   const value = expected.candidates.find((candidate) => candidate.name === name)
-  if (value === undefined) throw new Error(`Missing frozen runtime candidate ${name}`)
+  if (value === undefined) {
+    throw new Error(`Missing frozen runtime candidate ${name}`)
+  }
   return value
 }
 
 function expectedBoundary(name: string): RuntimeExpected['boundaries'][number] {
   const value = expected.boundaries.find((candidate) => candidate.name === name)
-  if (value === undefined) throw new Error(`Missing frozen runtime boundary ${name}`)
+  if (value === undefined) {
+    throw new Error(`Missing frozen runtime boundary ${name}`)
+  }
   return value
 }
 
 function candidateVector(name: string): CandidateVector {
   const value = reviewedVectors.vectors.find((candidate) => candidate.name.startsWith(`${name}/`))
-  if (value === undefined) throw new Error(`Missing scalar-sketch candidate ${name}`)
+  if (value === undefined) {
+    throw new Error(`Missing scalar-sketch candidate ${name}`)
+  }
   return value
 }
 
@@ -212,7 +224,9 @@ function updateBoundaryValues(sketch: ScalarSketch): void {
   const updater = sketch as unknown as { readonly update: (value: unknown) => void }
   switch (sketch.scalarKind) {
     case 'string':
-      for (const value of ['', 'IñtërNâtiônàlizætiøn漢字🙂', '\ud800', '\udfff']) updater.update(value)
+      for (const value of ['', 'IñtërNâtiônàlizætiøn漢字🙂', '\ud800', '\udfff']) {
+        updater.update(value)
+      }
       break
     case 'bytes':
       for (const value of [new Uint8Array(), Uint8Array.of(0), Uint8Array.of(255), Uint8Array.of(0, 127, 255)]) {

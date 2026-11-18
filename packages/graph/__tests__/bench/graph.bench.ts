@@ -42,7 +42,9 @@ function randomEdges(vertexCount: number, degree: number, seed: number, weighted
   for (let edge = 0; edge < edgeCount; edge += 1) {
     sources[edge] = Math.floor((edge * vertexCount) / edgeCount)
     targets[edge] = uniformInt(random, vertexCount)
-    if (weights !== undefined) weights[edge] = 1 + uniformInt(random, 7)
+    if (weights !== undefined) {
+      weights[edge] = 1 + uniformInt(random, 7)
+    }
   }
 
   return { sources, targets, weights }
@@ -76,8 +78,12 @@ function buildAll(vertexCount: number, edges: GraphEdges, weighted: boolean): Ar
  */
 function rawCsr(vertexCount: number, edges: GraphEdges): { offsets: Int32Array; targets: Int32Array } {
   const offsets = new Int32Array(vertexCount + 1)
-  for (const source of edges.sources) offsets[source + 1] += 1
-  for (let vertex = 0; vertex < vertexCount; vertex += 1) offsets[vertex + 1] += offsets[vertex]
+  for (const source of edges.sources) {
+    offsets[source + 1] += 1
+  }
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    offsets[vertex + 1] += offsets[vertex]
+  }
   return { offsets, targets: edges.targets.slice() }
 }
 
@@ -95,7 +101,9 @@ function rawBreadthFirstSearch(
     const vertex = queue[head]
     for (let index = offsets[vertex], end = offsets[vertex + 1]; index < end; index += 1) {
       const neighbor = targets[index]
-      if (distance[neighbor] !== -1) continue
+      if (distance[neighbor] !== -1) {
+        continue
+      }
       distance[neighbor] = distance[vertex] + 1
       queue[tail] = neighbor
       tail += 1
@@ -126,7 +134,9 @@ function rawBreadthFirstSearchWithParents(
     const next = distance[vertex] + 1
     for (let index = offsets[vertex], end = offsets[vertex + 1]; index < end; index += 1) {
       const neighbor = targets[index]
-      if (distance[neighbor] !== -1) continue
+      if (distance[neighbor] !== -1) {
+        continue
+      }
       distance[neighbor] = next
       parent[neighbor] = vertex
       queue[tail] = neighbor
@@ -140,7 +150,9 @@ function rawBreadthFirstSearchWithParents(
 /** `number[][]` adjacency and an `Array` queue: the breadth-first search an agent writes first. */
 function arrayAdjacency(vertexCount: number, edges: GraphEdges): number[][] {
   const rows: number[][] = Array.from({ length: vertexCount }, () => [])
-  for (let edge = 0; edge < edges.sources.length; edge += 1) rows[edges.sources[edge]].push(edges.targets[edge])
+  for (let edge = 0; edge < edges.sources.length; edge += 1) {
+    rows[edges.sources[edge]].push(edges.targets[edge])
+  }
   return rows
 }
 
@@ -150,7 +162,9 @@ function arrayBreadthFirstSearch(rows: number[][]): number {
   for (let head = 0; head < queue.length; head += 1) {
     const vertex = queue[head]
     for (const neighbor of rows[vertex]) {
-      if (distance.has(neighbor)) continue
+      if (distance.has(neighbor)) {
+        continue
+      }
       distance.set(neighbor, distance.get(vertex)! + 1)
       queue.push(neighbor)
     }
@@ -164,8 +178,11 @@ function mapAdjacency(edges: GraphEdges): Map<number, number[]> {
   const rows = new Map<number, number[]>()
   for (let edge = 0; edge < edges.sources.length; edge += 1) {
     const row = rows.get(edges.sources[edge])
-    if (row === undefined) rows.set(edges.sources[edge], [edges.targets[edge]])
-    else row.push(edges.targets[edge])
+    if (row === undefined) {
+      rows.set(edges.sources[edge], [edges.targets[edge]])
+    } else {
+      row.push(edges.targets[edge])
+    }
   }
 
   return rows
@@ -176,7 +193,9 @@ function mapBreadthFirstSearch(rows: Map<number, number[]>): number {
   const queue = [0]
   for (let head = 0; head < queue.length; head += 1) {
     for (const neighbor of rows.get(queue[head]) ?? []) {
-      if (seen.has(neighbor)) continue
+      if (seen.has(neighbor)) {
+        continue
+      }
       seen.add(neighbor)
       queue.push(neighbor)
     }
@@ -281,7 +300,9 @@ for (const density of [0.05, 0.25, 0.5]) {
     const pairs: Array<readonly [number, number]> = []
     for (let from = 0; from < DENSE_VERTICES; from += 1) {
       for (let to = 0; to < DENSE_VERTICES; to += 1) {
-        if (uniformInt(random, 1_000_000) < density * 1_000_000) pairs.push([from, to])
+        if (uniformInt(random, 1_000_000) < density * 1_000_000) {
+          pairs.push([from, to])
+        }
       }
     }
 
@@ -304,8 +325,11 @@ for (const density of [0.05, 0.25, 0.5]) {
       ...graphs.map(([kind, graph]) =>
         bench(`hasEdge, kind = ${kind}`, () => {
           let hits = 0
-          for (let index = 0; index < probes.length; index += 2)
-            if (graph.hasEdge(probes[index], probes[index + 1])) hits += 1
+          for (let index = 0; index < probes.length; index += 2) {
+            if (graph.hasEdge(probes[index], probes[index + 1])) {
+              hits += 1
+            }
+          }
           sink[0] = hits
         }),
       ),
@@ -381,7 +405,9 @@ test('gridAdjacency (rows = 1,000, columns = 1,000)', async ({ bench }) => {
         const row = Math.floor(cell / 1_000)
         const column = cell - row * 1_000
         for (const next of [cell - 1_000, column > 0 ? cell - 1 : -1, column < 999 ? cell + 1 : -1, cell + 1_000]) {
-          if (next < 0 || next >= 1_000_000 || walls[next] === 1 || distance[next] !== -1) continue
+          if (next < 0 || next >= 1_000_000 || walls[next] === 1 || distance[next] !== -1) {
+            continue
+          }
           distance[next] = distance[cell] + 1
           queue[tail] = next
           tail += 1

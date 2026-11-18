@@ -12,7 +12,9 @@ async function bundledPage(): Promise<string> {
   })
   const output = result.outputs.find((candidate) => candidate.kind === 'entry-point')
 
-  if (output === undefined) throw new Error('Bun did not produce the WebView runtime entrypoint')
+  if (output === undefined) {
+    throw new Error('Bun did not produce the WebView runtime entrypoint')
+  }
   return output.text()
 }
 
@@ -41,7 +43,9 @@ test('Bun.WebView preserves reviewed scalar-sketch vectors', async () => {
     port: 0,
     fetch(request) {
       const { pathname } = new URL(request.url)
-      if (pathname === '/runtime.js') return new Response(script, { headers: { 'content-type': 'text/javascript' } })
+      if (pathname === '/runtime.js') {
+        return new Response(script, { headers: { 'content-type': 'text/javascript' } })
+      }
       return new Response(shell, { headers: { 'content-type': 'text/html' } })
     },
   })
@@ -50,7 +54,9 @@ test('Bun.WebView preserves reviewed scalar-sketch vectors', async () => {
     width: 800,
     height: 600,
     console: (_type, ...args) => {
-      if (args[0] === 'knotkit-runtime-complete' && typeof args[1] === 'string') completion.resolve(args[1])
+      if (args[0] === 'knotkit-runtime-complete' && typeof args[1] === 'string') {
+        completion.resolve(args[1])
+      }
       if (args[0] === 'knotkit-runtime-error' && typeof args[1] === 'string') {
         completion.reject(new Error(`The scalar-sketch WebView runtime failed: ${args[1]}`))
       }

@@ -65,7 +65,9 @@ describe('the SGB words graph', () => {
   })
 
   it('reports the documented edge count on every representation', () => {
-    for (const count of everyRepresentation((graph) => edgeCount(graph.adjacency))) expect(count).toBe(EDGE_COUNT)
+    for (const count of everyRepresentation((graph) => edgeCount(graph.adjacency))) {
+      expect(count).toBe(EDGE_COUNT)
+    }
   })
 
   it('reports the documented component count, largest component, and isolated words on every representation', () => {
@@ -127,7 +129,9 @@ describe('the SGB words graph', () => {
     const profiles: LadderDistribution[] = everyRepresentation((graph) => ladderDistribution(graph, 'chaos'))
     const [profile] = profiles
 
-    for (const answer of profiles) expect(answer).toEqual(profile)
+    for (const answer of profiles) {
+      expect(answer).toEqual(profile)
+    }
     expect([...profile.counts]).toEqual([...oracle.counts])
     expect(profile.maxDistance).toBe(oracle.maxDistance)
     expect(profile.unreachable).toBe(oracle.unreachable)
@@ -142,7 +146,9 @@ describe('the SGB words graph', () => {
 
       expect(first).toBeDefined()
 
-      for (const ladder of rest) expect(ladder).toEqual(first)
+      for (const ladder of rest) {
+        expect(ladder).toEqual(first)
+      }
     }
   })
 })

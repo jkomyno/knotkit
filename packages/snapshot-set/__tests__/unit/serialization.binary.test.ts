@@ -41,7 +41,9 @@ describe('binary round trip', () => {
     const set = snapshotSet(['a', 'b', 'c'])
     for (let round = 0; round < 20; round += 1) {
       for (const value of ['a', 'b', 'c']) {
-        if (!set.delete(value)) set.add(value)
+        if (!set.delete(value)) {
+          set.add(value)
+        }
       }
       set.createSnapshot()
     }
@@ -289,7 +291,9 @@ function sectionOffset(bytes: Uint8Array, tag: number): number {
   const directoryStart = 16 + view.getUint16(8, true)
   for (let index = 0; index < sectionCount; index += 1) {
     const directoryOffset = directoryStart + index * 12
-    if (view.getUint8(directoryOffset) === tag) return view.getUint32(directoryOffset + 4, true)
+    if (view.getUint8(directoryOffset) === tag) {
+      return view.getUint32(directoryOffset + 4, true)
+    }
   }
   throw new Error(`Missing section tag ${tag}`)
 }

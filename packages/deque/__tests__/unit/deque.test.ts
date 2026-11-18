@@ -59,9 +59,15 @@ describe.each(factories)('%s', (kind, create) => {
 
   it('keeps its order while it grows across the wrap point', () => {
     const deque = create()
-    for (let value = 0; value < 5; value += 1) deque.pushBack(value)
-    for (let pops = 0; pops < 3; pops += 1) deque.popFront()
-    for (let value = 5; value < 15; value += 1) deque.pushBack(value)
+    for (let value = 0; value < 5; value += 1) {
+      deque.pushBack(value)
+    }
+    for (let pops = 0; pops < 3; pops += 1) {
+      deque.popFront()
+    }
+    for (let value = 5; value < 15; value += 1) {
+      deque.pushBack(value)
+    }
     deque.pushFront(-1)
 
     expect([...deque]).toEqual([-1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
@@ -119,7 +125,9 @@ describe.each(factories)('%s', (kind, create) => {
 
   it('keeps order when it grows while the ring is wrapped', () => {
     const deque = create()
-    for (let value = 1; value <= 6; value += 1) deque.pushBack(value)
+    for (let value = 1; value <= 6; value += 1) {
+      deque.pushBack(value)
+    }
     deque.popFront()
     deque.popFront()
     deque.pushBack(7)

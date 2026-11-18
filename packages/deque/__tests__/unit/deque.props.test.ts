@@ -49,7 +49,9 @@ describe.each(factories)('%s', (_kind, create) => {
         (bound, items, steps) => {
           const deque = create({ items, capacity: bound })
           const model = dequeModel(bound ?? Number.POSITIVE_INFINITY)
-          for (const item of items) applyToModel(model, { op: 'pushBack', value: item })
+          for (const item of items) {
+            applyToModel(model, { op: 'pushBack', value: item })
+          }
 
           for (const step of steps) {
             expect(applyToDeque(deque, step)).toEqual(applyToModel(model, step))
@@ -66,7 +68,9 @@ describe.each(factories)('%s', (_kind, create) => {
     fc.assert(
       fc.property(fc.array(command, { maxLength: 100 }), (steps) => {
         const deque = create()
-        for (const step of steps) applyToDeque(deque, step)
+        for (const step of steps) {
+          applyToDeque(deque, step)
+        }
 
         const walked = [...deque.values()]
         expect(walked).toEqual(Array.from({ length: deque.size }, (_, index) => deque.at(index)))

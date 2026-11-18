@@ -43,13 +43,17 @@ export type TopologicalOrderResult =
 export function topologicalOrder(adjacency: Adjacency): TopologicalOrderResult {
   const operation = 'topologicalOrder'
   const { vertexCount, directed, reader } = viewOf(adjacency, operation)
-  if (!directed) failDirection('directed', operation)
+  if (!directed) {
+    failDirection('directed', operation)
+  }
 
   const pending = new Int32Array(vertexCount)
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {
     reader.load(vertex)
     const { targets, end } = reader
-    for (let index = reader.start; index < end; index += 1) pending[targets[index]] += 1
+    for (let index = reader.start; index < end; index += 1) {
+      pending[targets[index]] += 1
+    }
   }
 
   const order = new Int32Array(vertexCount)
@@ -74,7 +78,9 @@ export function topologicalOrder(adjacency: Adjacency): TopologicalOrderResult {
     }
   }
 
-  if (tail === vertexCount) return { acyclic: true, order }
+  if (tail === vertexCount) {
+    return { acyclic: true, order }
+  }
 
   return { acyclic: false, cycle: findCycle(reader, vertexCount, pending) }
 }
@@ -105,7 +111,9 @@ function findCycle(reader: RowReader, vertexCount: number, pending: Int32Array):
   }
 
   for (let root = 0; root < vertexCount; root += 1) {
-    if (pending[root] === 0 || state[root] !== UNSEEN) continue
+    if (pending[root] === 0 || state[root] !== UNSEEN) {
+      continue
+    }
     enter(root)
     while (path.length > 0) {
       const depth = path.length - 1
@@ -120,8 +128,12 @@ function findCycle(reader: RowReader, vertexCount: number, pending: Int32Array):
 
       const neighbor = row[positions[depth]]
       positions[depth] += 1
-      if (pending[neighbor] === 0 || state[neighbor] === DONE) continue
-      if (state[neighbor] === ON_PATH) return Int32Array.from(path.slice(path.lastIndexOf(neighbor)))
+      if (pending[neighbor] === 0 || state[neighbor] === DONE) {
+        continue
+      }
+      if (state[neighbor] === ON_PATH) {
+        return Int32Array.from(path.slice(path.lastIndexOf(neighbor)))
+      }
       enter(neighbor)
     }
   }

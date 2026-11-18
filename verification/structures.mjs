@@ -42,8 +42,11 @@ register('bitset', BITSET_LAYOUTS, membership(ids, 4), (factory, history) => {
   const set = factory()
 
   for (const op of history) {
-    if (op <= 3) set.add(ids[op - 1])
-    else set.delete(ids[op - 4])
+    if (op <= 3) {
+      set.add(ids[op - 1])
+    } else {
+      set.delete(ids[op - 4])
+    }
   }
 
   const bits = ids.map((id) => Number(set.has(id)))
@@ -76,8 +79,11 @@ const keys = [['a', 'b'], ['a', 'c'], ['a']]
 register('trie', SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, history) => {
   const trie = factory()
   for (const op of history) {
-    if (op <= 3) trie.set(keys[op - 1], op)
-    else trie.delete(keys[op - 4])
+    if (op <= 3) {
+      trie.set(keys[op - 1], op)
+    } else {
+      trie.delete(keys[op - 4])
+    }
   }
 
   const bits = keys.map((key) => Number(trie.has(key)))
@@ -101,10 +107,18 @@ register(
     const deque = factory({ capacity: 2 })
     for (const op of history) {
       const before = [...deque.values()]
-      if (op === 1) assert.equal(deque.pushFront(1), before.length === 2 ? before.at(-1) : undefined)
-      if (op === 2) assert.equal(deque.pushBack(2), before.length === 2 ? before[0] : undefined)
-      if (op === 3 && deque.size) assert.equal(deque.popFront(), before[0])
-      if (op === 4 && deque.size) assert.equal(deque.popBack(), before.at(-1))
+      if (op === 1) {
+        assert.equal(deque.pushFront(1), before.length === 2 ? before.at(-1) : undefined)
+      }
+      if (op === 2) {
+        assert.equal(deque.pushBack(2), before.length === 2 ? before[0] : undefined)
+      }
+      if (op === 3 && deque.size) {
+        assert.equal(deque.popFront(), before[0])
+      }
+      if (op === 4 && deque.size) {
+        assert.equal(deque.popBack(), before.at(-1))
+      }
     }
 
     const values = [...deque.values()]
@@ -121,9 +135,15 @@ register(
     const set = factory()
     const snapshots = []
     for (const op of history) {
-      if (op === 1) set.add('x')
-      if (op === 2) set.delete('x')
-      if (op === 3) snapshots.push(set.createSnapshot())
+      if (op === 1) {
+        set.add('x')
+      }
+      if (op === 2) {
+        set.delete('x')
+      }
+      if (op === 3) {
+        snapshots.push(set.createSnapshot())
+      }
     }
 
     const present = Number(set.has('x'))
@@ -149,7 +169,9 @@ register(
   { model: 'Partition', actions: pairs.map((pair) => `unite(${pair})`), depth: 4 },
   (factory, history, kind) => {
     const set = factory(kind === 'indexed' ? 3 : [0, 1, 2])
-    for (const op of history) set.unite(...pairs[op - 1])
+    for (const op of history) {
+      set.unite(...pairs[op - 1])
+    }
     return [set.setCount, pairs.map((pair) => Number(set.areConnected(...pair)))]
   },
 )
@@ -168,12 +190,18 @@ for (const directed of [false, true]) {
         const targets = pairs
           .filter((_, i) => bits[i])
           .flatMap(([a, b]) => {
-            if (a === from) return [b]
-            if (!directed && b === from) return [a]
+            if (a === from) {
+              return [b]
+            }
+            if (!directed && b === from) {
+              return [a]
+            }
             return []
           })
         assert.deepEqual([...graph.neighbors(from)].toSorted(), targets.toSorted())
-        for (let to = 0; to < 3; to++) assert.equal(graph.hasEdge(from, to), targets.includes(to))
+        for (let to = 0; to < 3; to++) {
+          assert.equal(graph.hasEdge(from, to), targets.includes(to))
+        }
       }
 
       return [graph.edgeCount, bits]
@@ -189,8 +217,11 @@ for (const directed of [false, true]) {
     (factory, history) => {
       const graph = factory({ vertexCount: 3, directed, weighted: false })
       for (const op of history) {
-        if (op <= 3) graph.addEdge(...pairs[op - 1])
-        else graph.deleteEdge(...pairs[op - 4])
+        if (op <= 3) {
+          graph.addEdge(...pairs[op - 1])
+        } else {
+          graph.deleteEdge(...pairs[op - 4])
+        }
       }
 
       const bits = pairs.map((pair) => Number(graph.hasEdge(...pair)))
@@ -250,11 +281,17 @@ for (const [layouts, arity] of [
         let removed = 0
         for (const op of history) {
           removed = 0
-          if (op < 4) heap.push(op)
-          else if (op === 4) {
-            if (heap.size) removed = heap.pop()
-          } else if (heap.size) removed = heap.replaceRoot(2)
-          else assert.throws(() => heap.replaceRoot(2), { code: 'EMPTY' })
+          if (op < 4) {
+            heap.push(op)
+          } else if (op === 4) {
+            if (heap.size) {
+              removed = heap.pop()
+            }
+          } else if (heap.size) {
+            removed = heap.replaceRoot(2)
+          } else {
+            assert.throws(() => heap.replaceRoot(2), { code: 'EMPTY' })
+          }
         }
 
         const drained = Array.from({ length: heap.size }, () => heap.pop())
@@ -308,7 +345,9 @@ for (const [layouts, arity] of [
 
         assert.equal(queue.size, entries.size)
         const residentKeys = [1, 2].map((value) => (queue.has(value) ? queue.keyOf(value) : 0))
-        for (const [value, key] of entries) assert.equal(queue.keyOf(value), key)
+        for (const [value, key] of entries) {
+          assert.equal(queue.keyOf(value), key)
+        }
         for (const [value, key] of ordered()) {
           assert.deepEqual(queue.popEntry(), [key, value])
         }

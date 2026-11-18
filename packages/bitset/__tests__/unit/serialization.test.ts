@@ -26,7 +26,9 @@ function craft(input: {
 }): Uint8Array {
   const keyBytes = input.keyBytes ?? new Uint8Array(input.keys.length * 2)
   const keyView = new DataView(keyBytes.buffer)
-  if (input.keyBytes === undefined) input.keys.forEach((key, index) => keyView.setUint16(index * 2, key, true))
+  if (input.keyBytes === undefined) {
+    input.keys.forEach((key, index) => keyView.setUint16(index * 2, key, true))
+  }
 
   const cardinalityBytes = new Uint8Array(input.cardinalities.length * 4)
   const cardinalityView = new DataView(cardinalityBytes.buffer)

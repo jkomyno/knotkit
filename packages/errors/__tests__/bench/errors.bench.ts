@@ -95,27 +95,45 @@ describe(`isInvalidInputError (classifications = ${CLASSIFICATION_BATCH_SIZE.toL
       bench('isInvalidInputError', () => {
         let matches = 0
         for (let index = 0; index < CLASSIFICATION_BATCH_SIZE; index += 1) {
-          if (isInvalidInputError(invalidInput)) matches += 1
-          if (isInvalidInputError(parse)) matches += 1
-          if (isInvalidInputError(foreign)) matches += 1
+          if (isInvalidInputError(invalidInput)) {
+            matches += 1
+          }
+          if (isInvalidInputError(parse)) {
+            matches += 1
+          }
+          if (isInvalidInputError(foreign)) {
+            matches += 1
+          }
         }
         benchmarkSink[0] = matches
       }),
       bench('instanceof BenchInvalidInputError', () => {
         let matches = 0
         for (let index = 0; index < CLASSIFICATION_BATCH_SIZE; index += 1) {
-          if (invalidInput instanceof BenchInvalidInputError) matches += 1
-          if (parse instanceof BenchInvalidInputError) matches += 1
-          if (foreign instanceof BenchInvalidInputError) matches += 1
+          if (invalidInput instanceof BenchInvalidInputError) {
+            matches += 1
+          }
+          if (parse instanceof BenchInvalidInputError) {
+            matches += 1
+          }
+          if (foreign instanceof BenchInvalidInputError) {
+            matches += 1
+          }
         }
         benchmarkSink[0] = matches
       }),
       bench('isKnotkitError', () => {
         let matches = 0
         for (let index = 0; index < CLASSIFICATION_BATCH_SIZE; index += 1) {
-          if (isKnotkitError(invalidInput)) matches += 1
-          if (isKnotkitError(parse)) matches += 1
-          if (isKnotkitError(foreign)) matches += 1
+          if (isKnotkitError(invalidInput)) {
+            matches += 1
+          }
+          if (isKnotkitError(parse)) {
+            matches += 1
+          }
+          if (isKnotkitError(foreign)) {
+            matches += 1
+          }
         }
         benchmarkSink[0] = matches
       }),

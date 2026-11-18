@@ -99,12 +99,16 @@ export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
     view.setUint32(directoryOffset + 4, sectionOffset, true)
     view.setUint32(directoryOffset + 8, section.bytes.byteLength, true)
     bytes.set(section.bytes, sectionOffset)
-    if (section.tag === INTEGRITY_SECTION_TAG) integrityOffset = sectionOffset
+    if (section.tag === INTEGRITY_SECTION_TAG) {
+      integrityOffset = sectionOffset
+    }
     sectionOffset += section.bytes.byteLength
     sectionOffset = align(sectionOffset)
   }
 
-  if (integrityOffset !== -1) view.setUint32(integrityOffset, crc32(bytes), true)
+  if (integrityOffset !== -1) {
+    view.setUint32(integrityOffset, crc32(bytes), true)
+  }
 
   return bytes
 }
@@ -225,7 +229,9 @@ function createCrc32Table(): Uint32Array {
   const table = new Uint32Array(256)
   for (let byte = 0; byte < table.length; byte += 1) {
     let crc = byte
-    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (CRC32_POLYNOMIAL & -(crc & 1))
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (CRC32_POLYNOMIAL & -(crc & 1))
+    }
     table[byte] = crc >>> 0
   }
   return table
@@ -257,7 +263,9 @@ function isByte(value: number): boolean {
 
 function zero(bytes: Uint8Array, start: number, end: number): boolean {
   for (let index = start; index < end; index += 1) {
-    if (bytes[index] !== 0) return false
+    if (bytes[index] !== 0) {
+      return false
+    }
   }
   return true
 }

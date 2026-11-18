@@ -285,7 +285,9 @@ function validateCanonicalLabels(labels: readonly number[], setCount: number): v
         `Disjoint-set binary label at index ${index} is not in canonical first-appearance order`,
       )
     }
-    if (label === nextLabel) nextLabel += 1
+    if (label === nextLabel) {
+      nextLabel += 1
+    }
   }
   if (nextLabel !== setCount) {
     throw new DisjointSetParseError('INVALID_LABELS', 'Disjoint-set binary label count does not match its header')
@@ -337,9 +339,15 @@ function kindTag(kind: DisjointSetKind): number {
 }
 
 function kindFromTag(tag: number): DisjointSetKind | undefined {
-  if (tag === 1) return 'indexed'
-  if (tag === 2) return 'object'
-  if (tag === 3) return 'struct-of-arrays'
+  if (tag === 1) {
+    return 'indexed'
+  }
+  if (tag === 2) {
+    return 'object'
+  }
+  if (tag === 3) {
+    return 'struct-of-arrays'
+  }
   return undefined
 }
 

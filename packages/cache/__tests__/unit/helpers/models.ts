@@ -51,7 +51,9 @@ export function referenceLeastRecentlyUsedCache<K, V>(
   const isExpired = (entry: ModelEntry<V>, at: number): boolean => timeToLive !== undefined && at >= entry.expiresAt
   const totalWeight = (): number => {
     let total = 0
-    for (const entry of byRecency.values()) total += entry.weight
+    for (const entry of byRecency.values()) {
+      total += entry.weight
+    }
     return total
   }
 
@@ -77,7 +79,9 @@ export function referenceLeastRecentlyUsedCache<K, V>(
     get: (key) => {
       const entry = live(key)
 
-      if (entry === undefined) return undefined
+      if (entry === undefined) {
+        return undefined
+      }
 
       byRecency.delete(key)
       byRecency.set(key, entry)
@@ -96,7 +100,9 @@ export function referenceLeastRecentlyUsedCache<K, V>(
         const [victimKey, victim] = [...byRecency].find(([candidate]) => !sameValueZero(candidate, key))!
         byRecency.delete(victimKey)
 
-        if (!isExpired(victim, at)) evicted.push({ key: victimKey, value: victim.value })
+        if (!isExpired(victim, at)) {
+          evicted.push({ key: victimKey, value: victim.value })
+        }
       }
 
       byRecency.delete(key)
@@ -106,7 +112,9 @@ export function referenceLeastRecentlyUsedCache<K, V>(
     delete: (key) => {
       const entry = byRecency.get(key)
 
-      if (entry === undefined) return false
+      if (entry === undefined) {
+        return false
+      }
 
       byRecency.delete(key)
       return !isExpired(entry, now())

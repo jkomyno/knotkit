@@ -131,6 +131,8 @@ export function createScalarStream(scalarKind: EvaluationScalarKind, size = 256,
 
 export function evaluationCase(family: EvaluationFamily, scalarKind: EvaluationScalarKind): EvaluationCase {
   const value = EVALUATION_CASES.find((candidate) => candidate.family === family && candidate.scalarKind === scalarKind)
-  if (value === undefined) throw new Error(`Missing evaluation case for ${family}/${scalarKind}`)
+  if (value === undefined) {
+    throw new Error(`Missing evaluation case for ${family}/${scalarKind}`)
+  }
   return value
 }

@@ -139,7 +139,9 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
       const above = (index - 1) >> 1
       const other = heap[above]
 
-      if (distance[other] <= distance[vertex]) break
+      if (distance[other] <= distance[vertex]) {
+        break
+      }
 
       heap[index] = other
       heapPosition[other] = index
@@ -157,13 +159,17 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
     for (;;) {
       const left = index * 2 + 1
 
-      if (left >= heapSize) break
+      if (left >= heapSize) {
+        break
+      }
 
       const right = left + 1
       const child = right < heapSize && distance[heap[right]] < distance[heap[left]] ? right : left
       const other = heap[child]
 
-      if (distance[other] >= distance[vertex]) break
+      if (distance[other] >= distance[vertex]) {
+        break
+      }
 
       heap[index] = other
       heapPosition[other] = index
@@ -197,7 +203,9 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
 
   for (const source of options.sources) {
     assertNetworkVertex(source, vertexCount)
-    if (distance[source] === 0) continue
+    if (distance[source] === 0) {
+      continue
+    }
     distance[source] = 0
     push(source)
   }
@@ -205,27 +213,38 @@ export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstra
   while (heapSize > 0) {
     const vertex = pop()
     settled[vertex] = 1
-    if (vertex === target) break
+    if (vertex === target) {
+      break
+    }
 
     const base = distance[vertex]
     const end = offsets[vertex + 1]
 
     for (let slot = offsets[vertex]; slot < end; slot += 1) {
       const neighbor = targets[slot]
-      if (settled[neighbor] === 1) continue
+      if (settled[neighbor] === 1) {
+        continue
+      }
       const candidate = base + weights[slot]
-      if (candidate >= distance[neighbor]) continue
+      if (candidate >= distance[neighbor]) {
+        continue
+      }
       const queued = heapPosition[neighbor] !== -1
       distance[neighbor] = candidate
       parent[neighbor] = vertex
-      if (queued) siftUp(heapPosition[neighbor])
-      else push(neighbor)
+      if (queued) {
+        siftUp(heapPosition[neighbor])
+      } else {
+        push(neighbor)
+      }
     }
   }
 
   if (target !== -1) {
     for (let vertex = 0; vertex < vertexCount; vertex += 1) {
-      if (settled[vertex] === 1) continue
+      if (settled[vertex] === 1) {
+        continue
+      }
       distance[vertex] = Infinity
       parent[vertex] = -1
     }

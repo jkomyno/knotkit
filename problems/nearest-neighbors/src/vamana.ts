@@ -28,27 +28,40 @@ export function frontier(
   const seen = visitedPositions()
   const pool: Candidate[] = []
   function add(id: number): void {
-    if (!seen.add(id)) return
+    if (!seen.add(id)) {
+      return
+    }
     const distance = score(id)
     let lo = 0
     let hi = pool.length
     while (lo < hi) {
       const m = Math.floor((lo + hi) / 2)
       const other = pool[m]
-      if (other.distance < distance || (other.distance === distance && other.id < id)) lo = m + 1
-      else hi = m
+      if (other.distance < distance || (other.distance === distance && other.id < id)) {
+        lo = m + 1
+      } else {
+        hi = m
+      }
     }
-    if (lo >= width) return
+    if (lo >= width) {
+      return
+    }
     pool.splice(lo, 0, { id, distance, expanded: false })
-    if (pool.length > width) pool.pop()
+    if (pool.length > width) {
+      pool.pop()
+    }
   }
   function take(limit: number): number[] {
     const next: number[] = []
     for (const node of pool) {
-      if (node.expanded) continue
+      if (node.expanded) {
+        continue
+      }
       node.expanded = true
       next.push(node.id)
-      if (next.length === limit) break
+      if (next.length === limit) {
+        break
+      }
     }
     return next
   }
@@ -70,9 +83,13 @@ function prune(
   const kept: number[] = []
   for (const candidate of ordered) {
     const threshold = candidate.squaredDistance / alpha / alpha
-    if (kept.some((selected) => squaredDistance(vectors[selected], vectors[candidate.id]) <= threshold)) continue
+    if (kept.some((selected) => squaredDistance(vectors[selected], vectors[candidate.id]) <= threshold)) {
+      continue
+    }
     kept.push(candidate.id)
-    if (kept.length === degree) break
+    if (kept.length === degree) {
+      break
+    }
   }
   return kept
 }
@@ -94,7 +111,11 @@ export function buildVamana(vectors: readonly Vector[], options: VamanaOptions):
   const r = Math.min(degree, n - 1)
   const graph = vectors.map((_, id) => sampleIndices(random, n - 1, r).map((i) => (i < id ? i : i + 1)))
   const mean = new Float64Array(vectors[0].length)
-  for (const v of vectors) for (let d = 0; d < mean.length; d += 1) mean[d] += v[d] / n
+  for (const v of vectors) {
+    for (let d = 0; d < mean.length; d += 1) {
+      mean[d] += v[d] / n
+    }
+  }
   let entry = 0
   let min = Infinity
   for (let i = 0; i < n; i += 1) {
@@ -114,14 +135,20 @@ export function buildVamana(vectors: readonly Vector[], options: VamanaOptions):
       for (let nodes = queue.take(1); nodes.length; nodes = queue.take(1)) {
         const node = nodes[0]
         candidates.add(node)
-        for (const neighbor of graph[node]) queue.add(neighbor)
+        for (const neighbor of graph[node]) {
+          queue.add(neighbor)
+        }
       }
       graph[id] = prune(vectors, id, candidates, r, multiplier)
       for (const other of graph[id]) {
         const reverse = graph[other]
-        if (reverse.includes(id)) continue
+        if (reverse.includes(id)) {
+          continue
+        }
         reverse.push(id)
-        if (reverse.length > r) graph[other] = prune(vectors, other, new Set(reverse), r, multiplier)
+        if (reverse.length > r) {
+          graph[other] = prune(vectors, other, new Set(reverse), r, multiplier)
+        }
       }
     }
   }
@@ -137,13 +164,21 @@ function connectComponents(graph: number[][], entry: number, degree: number): vo
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     const links = graph[queue[cursor]]
     for (const id of links) {
-      if (reached[id]) continue
+      if (reached[id]) {
+        continue
+      }
       reached[id] = 1
       queue.push(id)
     }
-    if (cursor + 1 < queue.length || queue.length === graph.length) continue
-    while (reached[next]) next += 1
-    if (links.length === degree) links.pop()
+    if (cursor + 1 < queue.length || queue.length === graph.length) {
+      continue
+    }
+    while (reached[next]) {
+      next += 1
+    }
+    if (links.length === degree) {
+      links.pop()
+    }
     links.push(next)
     reached[next] = 1
     queue.push(next)

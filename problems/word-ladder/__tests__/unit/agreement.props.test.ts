@@ -27,7 +27,9 @@ const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS)
 function answers<T>(dictionary: WordDictionary, compute: (graph: WordGraph) => T): Record<WordGraphKind, T> {
   const byKind = {} as Record<WordGraphKind, T>
 
-  for (const [kind, factory] of LAYOUTS) byKind[kind] = compute(factory(dictionary))
+  for (const [kind, factory] of LAYOUTS) {
+    byKind[kind] = compute(factory(dictionary))
+  }
 
   return byKind
 }
@@ -36,7 +38,9 @@ function answers<T>(dictionary: WordDictionary, compute: (graph: WordGraph) => T
 function expectedForEvery<T>(expected: T): Record<WordGraphKind, T> {
   const byKind = {} as Record<WordGraphKind, T>
 
-  for (const kind of WORD_GRAPH_KINDS) byKind[kind] = expected
+  for (const kind of WORD_GRAPH_KINDS) {
+    byKind[kind] = expected
+  }
 
   return byKind
 }
@@ -73,7 +77,9 @@ describe('WORD_GRAPH_LAYOUTS', () => {
 
         expect(everyLadder).toEqual(expectedForEvery(expected))
 
-        if (ladder === undefined) return
+        if (ladder === undefined) {
+          return
+        }
 
         expect(ladder[0]).toBe(source)
         expect(ladder.at(-1)).toBe(target)

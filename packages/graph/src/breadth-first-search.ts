@@ -54,7 +54,9 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
 
   for (const source of options.sources) {
     assertVertex(source, vertexCount, operation)
-    if (distance[source] !== -1) continue
+    if (distance[source] !== -1) {
+      continue
+    }
     distance[source] = 0
     queue[tail] = source
     tail += 1
@@ -76,7 +78,9 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
       const next = distance[vertex] + 1
       for (let index: number = starts[vertex], end: number = ends[vertex]; index < end; index += 1) {
         const neighbor = targets[index]
-        if (distance[neighbor] !== -1) continue
+        if (distance[neighbor] !== -1) {
+          continue
+        }
         distance[neighbor] = next
         parent[neighbor] = vertex
         queue[tail] = neighbor
@@ -97,7 +101,9 @@ export function breadthFirstSearch(adjacency: Adjacency, options: BreadthFirstSe
     const next = distance[vertex] + 1
     for (let index = reader.start; index < end; index += 1) {
       const neighbor = targets[index]
-      if (distance[neighbor] !== -1) continue
+      if (distance[neighbor] !== -1) {
+        continue
+      }
       distance[neighbor] = next
       parent[neighbor] = vertex
       queue[tail] = neighbor

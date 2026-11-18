@@ -57,7 +57,9 @@ describe('invertedIndex', () => {
     const inner: number[] = []
     index.forEachAny(['missing', 'b', 'a', 'b'].values(), (id) => {
       outer.push(id)
-      if (id === 1) index.forEachAny(['a'], (other) => inner.push(other))
+      if (id === 1) {
+        index.forEachAny(['a'], (other) => inner.push(other))
+      }
     })
     expect(outer).toEqual([0, 1, 2, 4])
     expect(inner).toEqual([0, 1, 4])

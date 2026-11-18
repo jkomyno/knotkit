@@ -80,7 +80,9 @@ function makeBinaryInputs(size: number): readonly SnapshotSet<number>[] {
     for (let round = 0; round < 3; round += 1) {
       for (let mutation = 0; mutation < Math.max(1, size >>> 3); mutation += 1) {
         const value = values[Math.floor(random() * size)]
-        if (!set.delete(value)) set.add(value)
+        if (!set.delete(value)) {
+          set.add(value)
+        }
       }
       set.createSnapshot()
     }

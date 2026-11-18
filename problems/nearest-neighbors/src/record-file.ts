@@ -41,8 +41,9 @@ export function recordCoordinates(bytes: Uint8Array, offset: number, dimensions:
 }
 
 export function assertResidentBudget(bytes: number, budget: number): void {
-  if (!Number.isSafeInteger(budget) || budget < bytes)
+  if (!Number.isSafeInteger(budget) || budget < bytes) {
     throw invalidOptions(`resident index data needs ${bytes} bytes, budget is ${budget}`)
+  }
 }
 
 function incomplete(message: string): NearestNeighborsInvalidInputError {
@@ -83,13 +84,17 @@ export async function recordFile(
       for (let b = first; b < last; b += 1) {
         const start = b * rowsPerBlock
         const end = Math.min(start + rowsPerBlock, count)
-        for (let i = start; i < end; i += 1) writeRow(i, buffer, (b - first) * blockBytes + (i - start) * stride)
+        for (let i = start; i < end; i += 1) {
+          writeRow(i, buffer, (b - first) * blockBytes + (i - start) * stride)
+        }
       }
       const length = (last - first) * blockBytes
       let offset = 0
       while (offset < length) {
         const { bytesWritten } = await file.write(buffer, offset, length - offset, first * blockBytes + offset)
-        if (bytesWritten === 0) throw incomplete('File write made no progress')
+        if (bytesWritten === 0) {
+          throw incomplete('File write made no progress')
+        }
         offset += bytesWritten
       }
     }
@@ -103,7 +108,9 @@ export async function recordFile(
     let offset = 0
     while (offset < blockBytes) {
       const { bytesRead } = await file.read(buffer, offset, blockBytes - offset, block * blockBytes + offset)
-      if (bytesRead === 0) throw incomplete('Unexpected end of record file')
+      if (bytesRead === 0) {
+        throw incomplete('Unexpected end of record file')
+      }
       offset += bytesRead
     }
     return buffer
@@ -112,7 +119,9 @@ export async function recordFile(
   const active = new Set<Promise<unknown>>()
   let closing: Promise<void> | undefined
   async function read<T>(work: (reader: RecordReader) => Promise<T>): Promise<T> {
-    if (closing) throw new NearestNeighborsInvalidInputError('INDEX_CLOSED', 'The disk index is closed')
+    if (closing) {
+      throw new NearestNeighborsInvalidInputError('INDEX_CLOSED', 'The disk index is closed')
+    }
     let pageReads = 0
     const reader: RecordReader = {
       get pageReads() {
@@ -123,8 +132,11 @@ export async function recordFile(
         for (const row of rows) {
           const block = Math.floor(row / rowsPerBlock)
           const group = groups.get(block)
-          if (group) group.push(row)
-          else groups.set(block, [row])
+          if (group) {
+            group.push(row)
+          } else {
+            groups.set(block, [row])
+          }
         }
         const entries = Array.from(groups)
         for (let start = 0; start < entries.length; start += PARALLEL_READS) {
@@ -132,17 +144,23 @@ export async function recordFile(
           const completed = await Promise.allSettled(
             batch.map(async ([block, ids]) => {
               const cached = cache?.peek(block)
-              if (cached) return { block, buffer: cached, ids }
+              if (cached) {
+                return { block, buffer: cached, ids }
+              }
               const buffer = await readBlock(block)
               pageReads += blockBytes / PAGE_BYTES
               return { block, buffer, ids }
             }),
           )
           for (const result of completed) {
-            if (result.status === 'rejected') throw result.reason
+            if (result.status === 'rejected') {
+              throw result.reason
+            }
             const { block, buffer, ids } = result.value
             cache?.set(block, buffer)
-            for (const row of ids) visit(row, buffer, (row % rowsPerBlock) * stride)
+            for (const row of ids) {
+              visit(row, buffer, (row % rowsPerBlock) * stride)
+            }
           }
         }
       },

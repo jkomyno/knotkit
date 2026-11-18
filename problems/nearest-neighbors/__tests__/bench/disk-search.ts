@@ -92,7 +92,9 @@ const selected: Row[] = []
 for (const name of new Set(presets.map((p) => p.name))) {
   const scores = []
   for (const row of presets.filter((p) => p.name === name)) {
-    for (const q of calibration.slice(-8)) await row.search(q)
+    for (const q of calibration.slice(-8)) {
+      await row.search(q)
+    }
     const { recall, pages } = await measure(row, calibration, calibrationTruth)
     scores.push({ row, recall, pages })
   }
@@ -111,7 +113,11 @@ const totals = selected.map((row) => ({
   pages: 0,
   exact: 0,
 }))
-for (const row of selected) for (const q of calibration.slice(-8)) await row.search(q)
+for (const row of selected) {
+  for (const q of calibration.slice(-8)) {
+    await row.search(q)
+  }
+}
 const repetitions = 3
 for (let pass = 0; pass < repetitions; pass += 1) {
   for (let j = 0; j < totals.length; j += 1) {

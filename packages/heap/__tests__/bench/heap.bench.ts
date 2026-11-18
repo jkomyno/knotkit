@@ -158,7 +158,9 @@ test('top-k admitted replacements (k = 32, replacements = 4096)', async ({ bench
     bench('replaceRoot', () => {
       const heap = minBinaryHeap(numberOrder, initial)
       let sum = 0
-      for (const value of stream) sum += heap.replaceRoot(value)
+      for (const value of stream) {
+        sum += heap.replaceRoot(value)
+      }
       sink[0] = sum
     }),
     BENCH_OPTIONS,

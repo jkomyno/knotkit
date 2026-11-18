@@ -6,7 +6,9 @@ import { bitsetState } from '../../src/internal/state'
 /** The container forms a roaring bitset holds, read through the package's own state bridge. */
 function containerForms(bitset: ReturnType<typeof roaringBitset>): string[] {
   const source = bitsetState.stateOf(bitset)?.kernel.source()
-  if (source === undefined) return []
+  if (source === undefined) {
+    return []
+  }
   return Array.from({ length: source.chunkCount }, (_, index) => source.viewAt(index).form)
 }
 
@@ -88,12 +90,19 @@ describe('roaringBitset', () => {
 
           for (const [add, id] of operations) {
             expect(add ? bitset.add(id) : bitset.delete(id)).toBe(add ? !model.has(id) : model.has(id))
-            if (add) model.add(id)
-            else model.delete(id)
+            if (add) {
+              model.add(id)
+            } else {
+              model.delete(id)
+            }
           }
 
-          for (const id of model) expect(bitset.has(id)).toBe(true)
-          for (const [, id] of operations) expect(bitset.has(id)).toBe(model.has(id))
+          for (const id of model) {
+            expect(bitset.has(id)).toBe(true)
+          }
+          for (const [, id] of operations) {
+            expect(bitset.has(id)).toBe(model.has(id))
+          }
           expect(bitset.size).toBe(model.size)
         },
       ),

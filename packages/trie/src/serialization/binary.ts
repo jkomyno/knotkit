@@ -287,7 +287,9 @@ function buildNodeTable<V>(entries: readonly SegmentedTrieEntry<V>[]): EncodedNo
     const current = pending.pop() as (typeof pending)[number]
     const index = rows.length
     rows.push({ parent: current.parent, segment: current.segment, hasValue: current.node.hasValue })
-    if (current.node.hasValue) values.push(current.node.value as V)
+    if (current.node.hasValue) {
+      values.push(current.node.value as V)
+    }
 
     const children = Array.from(current.node.children.entries())
     for (let childIndex = children.length - 1; childIndex >= 0; childIndex -= 1) {
@@ -352,7 +354,9 @@ function decodeNodeRows(
     ) {
       throw new TrieParseError('INVALID_SECTION_GEOMETRY', `Segmented-trie node row ${index} is invalid`)
     }
-    if (hasValue === 1) terminalCount += 1
+    if (hasValue === 1) {
+      terminalCount += 1
+    }
     rows.push({ parent, segment, hasValue: hasValue === 1 })
   }
   if (terminalCount !== entryCount) {
@@ -380,7 +384,9 @@ function resolveTerminalKeys(rows: readonly NodeRow[], strings: readonly string[
 
   const keys: string[][] = []
   for (let index = 0; index < rows.length; index += 1) {
-    if (!rows[index].hasValue) continue
+    if (!rows[index].hasValue) {
+      continue
+    }
     const key = Array.from<string>({ length: depths[index] }).fill('')
     let cursor = index
     for (let segmentIndex = key.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
@@ -418,22 +424,32 @@ function assertCanonicalNodeTable(rows: readonly NodeRow[], strings: readonly st
       closeCanonicalFrame(rows, stackRow[depth], stackChildCount[depth], depth)
       depth -= 1
     }
-    if (depth < 0) throw noncanonicalNodeTable(index)
+    if (depth < 0) {
+      throw noncanonicalNodeTable(index)
+    }
     if (stackChildCount[depth] === 0) {
       stackFirstSegment[depth] = row.segment
     } else {
       const segments = stackSegments[depth]
       if (segments === undefined) {
-        if (stackFirstSegment[depth] === row.segment) throw noncanonicalNodeTable(index)
+        if (stackFirstSegment[depth] === row.segment) {
+          throw noncanonicalNodeTable(index)
+        }
         stackSegments[depth] = new Set([stackFirstSegment[depth], row.segment])
       } else {
-        if (segments.has(row.segment)) throw noncanonicalNodeTable(index)
+        if (segments.has(row.segment)) {
+          throw noncanonicalNodeTable(index)
+        }
         segments.add(row.segment)
       }
     }
     stackChildCount[depth] += 1
-    if (row.segment > distinctSegments) throw noncanonicalNodeTable(index)
-    if (row.segment === distinctSegments) distinctSegments += 1
+    if (row.segment > distinctSegments) {
+      throw noncanonicalNodeTable(index)
+    }
+    if (row.segment === distinctSegments) {
+      distinctSegments += 1
+    }
 
     depth += 1
     stackRow[depth] = index
@@ -452,7 +468,9 @@ function assertCanonicalNodeTable(rows: readonly NodeRow[], strings: readonly st
 }
 
 function closeCanonicalFrame(rows: readonly NodeRow[], index: number, childCount: number, depth: number): void {
-  if (depth > 0 && childCount === 0 && !rows[index].hasValue) throw noncanonicalNodeTable(index)
+  if (depth > 0 && childCount === 0 && !rows[index].hasValue) {
+    throw noncanonicalNodeTable(index)
+  }
 }
 
 function noncanonicalNodeTable(index: number): TrieParseError {
@@ -586,8 +604,12 @@ function kindTag(kind: SegmentedTrieKind): number {
 }
 
 function kindFromTag(tag: number): SegmentedTrieKind | undefined {
-  if (tag === 1) return 'uncompressed'
-  if (tag === 2) return 'compressed'
+  if (tag === 1) {
+    return 'uncompressed'
+  }
+  if (tag === 2) {
+    return 'compressed'
+  }
   return undefined
 }
 

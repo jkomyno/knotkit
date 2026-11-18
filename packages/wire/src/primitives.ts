@@ -36,10 +36,15 @@ export function integerWidthMaximum(width: IntegerWidth): number {
  * The caller has already bounded `value` to {@link integerWidthMaximum}; this primitive does not re-check it.
  */
 export function writeUnsigned(view: DataView, offset: number, width: IntegerWidth, value: number): void {
-  if (width === 1) view.setUint8(offset, value)
-  else if (width === 2) view.setUint16(offset, value, true)
-  else if (width === 4) view.setUint32(offset, value, true)
-  else view.setBigUint64(offset, BigInt(value), true)
+  if (width === 1) {
+    view.setUint8(offset, value)
+  } else if (width === 2) {
+    view.setUint16(offset, value, true)
+  } else if (width === 4) {
+    view.setUint32(offset, value, true)
+  } else {
+    view.setBigUint64(offset, BigInt(value), true)
+  }
 }
 
 /**
@@ -49,9 +54,15 @@ export function writeUnsigned(view: DataView, offset: number, width: IntegerWidt
  * bound use {@link readIntegerRun}, which rejects it with the package's geometry failure.
  */
 export function readUnsigned(view: DataView, offset: number, width: IntegerWidth): number {
-  if (width === 1) return view.getUint8(offset)
-  if (width === 2) return view.getUint16(offset, true)
-  if (width === 4) return view.getUint32(offset, true)
+  if (width === 1) {
+    return view.getUint8(offset)
+  }
+  if (width === 2) {
+    return view.getUint16(offset, true)
+  }
+  if (width === 4) {
+    return view.getUint32(offset, true)
+  }
   return Number(view.getBigUint64(offset, true))
 }
 
@@ -76,7 +87,9 @@ export function writeIntegerRun(values: readonly number[], width: IntegerWidth):
     ;(width === 2 ? new Uint16Array(bytes.buffer) : new Uint32Array(bytes.buffer)).set(values)
   } else {
     const view = new DataView(bytes.buffer)
-    for (let index = 0; index < values.length; index += 1) writeUnsigned(view, index * width, width, values[index])
+    for (let index = 0; index < values.length; index += 1) {
+      writeUnsigned(view, index * width, width, values[index])
+    }
   }
   return bytes
 }
@@ -98,7 +111,9 @@ export function readIntegerRun<E extends KnotkitError>(
   const values = Array.from<number>({ length: count }).fill(0)
   if (width === 8) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    for (let index = 0; index < count; index += 1) values[index] = readSafeUint64(view, index * 8, index, factories)
+    for (let index = 0; index < count; index += 1) {
+      values[index] = readSafeUint64(view, index * 8, index, factories)
+    }
   } else if (width === 1 || (LITTLE_ENDIAN && bytes.byteOffset % width === 0)) {
     const source =
       width === 1
@@ -106,10 +121,14 @@ export function readIntegerRun<E extends KnotkitError>(
         : width === 2
           ? new Uint16Array(bytes.buffer, bytes.byteOffset, count)
           : new Uint32Array(bytes.buffer, bytes.byteOffset, count)
-    for (let index = 0; index < count; index += 1) values[index] = source[index]
+    for (let index = 0; index < count; index += 1) {
+      values[index] = source[index]
+    }
   } else {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    for (let index = 0; index < count; index += 1) values[index] = readUnsigned(view, index * width, width)
+    for (let index = 0; index < count; index += 1) {
+      values[index] = readUnsigned(view, index * width, width)
+    }
   }
   return values
 }
@@ -200,7 +219,9 @@ export function readUint32ViewOrCopy(bytes: Uint8Array, offset: number, count: n
   }
   const values = new Uint32Array(count)
   const view = new DataView(bytes.buffer, absoluteOffset, byteLength)
-  for (let index = 0; index < count; index += 1) values[index] = view.getUint32(index * 4, true)
+  for (let index = 0; index < count; index += 1) {
+    values[index] = view.getUint32(index * 4, true)
+  }
   return values
 }
 

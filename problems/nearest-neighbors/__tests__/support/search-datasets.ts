@@ -17,10 +17,14 @@ interface Dataset {
 
 function siftRows(dir: string, name: string, dimensions: number, sha256: string): number[][] {
   const bytes = readFileSync(join(dir, name))
-  if (sha256Hex(bytes) !== sha256) throw new Error(`Unexpected SIFT10K file: ${name}`)
+  if (sha256Hex(bytes) !== sha256) {
+    throw new Error(`Unexpected SIFT10K file: ${name}`)
+  }
   const rows: number[][] = []
   for (let pos = 0; pos < bytes.length; pos += 4 * (dimensions + 1)) {
-    if (bytes.readInt32LE(pos) !== dimensions) throw new Error(`Invalid row at byte ${pos} in ${name}`)
+    if (bytes.readInt32LE(pos) !== dimensions) {
+      throw new Error(`Invalid row at byte ${pos} in ${name}`)
+    }
     rows.push(
       Array.from({ length: dimensions }, (_, i) => {
         const offset = pos + 4 * (1 + i)
@@ -70,8 +74,12 @@ export function searchDataset(directory?: string): Dataset {
 
 export function siftDirectory(args: readonly string[]): string | undefined {
   const i = args.indexOf('--sift')
-  if (i < 0) return undefined
+  if (i < 0) {
+    return undefined
+  }
   const path = args[i + 1]
-  if (!path || path.startsWith('--')) throw new Error('--sift requires the extracted siftsmall directory')
+  if (!path || path.startsWith('--')) {
+    throw new Error('--sift requires the extracted siftsmall directory')
+  }
   return path
 }

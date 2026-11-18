@@ -17,6 +17,9 @@ and why breaking one is more expensive than it looks.
 
 ## Rules
 
+- Always brace the bodies of `if`, `else`, `for` (including `for…in` and `for…of`), `while`, and `do…while`, even when
+  the body contains one statement. Use `else if` for chained conditions.
+
 - Put each module in `packages/<name>`. Expose deliberate entrypoints with the `@knotkit/source` condition.
 - Put each benchmarked problem solution in `problems/<name>`. These packages are private, never published, and never
   built. They consume `@knotkit/*` through public entrypoints and exist to measure real workloads against the shipped

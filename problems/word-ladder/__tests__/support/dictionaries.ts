@@ -3,7 +3,9 @@ import fc from 'fast-check'
 
 /** Whether two words have the same length and differ at exactly one position. */
 export function oneLetterApart(left: string, right: string): boolean {
-  if (left.length !== right.length) return false
+  if (left.length !== right.length) {
+    return false
+  }
 
   let differences = 0
 
@@ -11,7 +13,9 @@ export function oneLetterApart(left: string, right: string): boolean {
     if (left[position] !== right[position]) {
       differences += 1
 
-      if (differences > 1) return false
+      if (differences > 1) {
+        return false
+      }
     }
   }
 

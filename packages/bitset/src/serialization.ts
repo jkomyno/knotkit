@@ -118,7 +118,9 @@ const KIND_BY_TAG: ReadonlyMap<number, BitsetKind> = new Map(
  */
 export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): Uint8Array {
   const state = bitsetState.stateOf(set)
-  if (state === undefined) failForeign('serializeBitset')
+  if (state === undefined) {
+    failForeign('serializeBitset')
+  }
 
   const source = state.kernel.source()
   const keys: number[] = []
@@ -282,7 +284,9 @@ function readHeader(header: Uint8Array): BitsetKind {
 
   const tag = header[0]
   const kind = KIND_BY_TAG.get(tag)
-  if (kind !== undefined) return kind
+  if (kind !== undefined) {
+    return kind
+  }
 
   throw new BitsetParseError('UNKNOWN_KIND', `Bitset artifact declares unknown kind tag ${tag}`)
 }

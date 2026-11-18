@@ -40,7 +40,11 @@ describe('gridAdjacency', () => {
     const board = gridAdjacency({ rows: 3, columns: 3, open })
     const { count, component } = connectedComponents(board)
     const islands = new Set<number>()
-    for (let cell = 0; cell < board.vertexCount; cell += 1) if (open(cell)) islands.add(component[cell])
+    for (let cell = 0; cell < board.vertexCount; cell += 1) {
+      if (open(cell)) {
+        islands.add(component[cell])
+      }
+    }
 
     expect(islands.size).toBe(3)
     expect(count).toBe(7)

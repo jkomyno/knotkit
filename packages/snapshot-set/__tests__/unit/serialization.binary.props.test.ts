@@ -20,21 +20,31 @@ test('binary round trip preserves every minted snapshot and reaches a byte fixed
       const source = snapshotSet<string>()
       const snapshotIds: number[] = []
       for (const operation of operations) {
-        if (operation.kind === 'add') source.add(operation.value)
-        else if (operation.kind === 'delete') source.delete(operation.value)
-        else snapshotIds.push(source.createSnapshot())
+        if (operation.kind === 'add') {
+          source.add(operation.value)
+        } else if (operation.kind === 'delete') {
+          source.delete(operation.value)
+        } else {
+          snapshotIds.push(source.createSnapshot())
+        }
       }
 
       const bytes = serializeSnapshotSet(source, stringCodec)
       const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
       const serializedAgain = serializeSnapshotSet(restored, stringCodec)
-      if (!equalBytes(bytes, serializedAgain)) return false
+      if (!equalBytes(bytes, serializedAgain)) {
+        return false
+      }
 
       for (const id of snapshotIds) {
         for (const value of ['a', 'b', 'c', 'd']) {
-          if (source.hasAt(id, value) !== restored.hasAt(id, value)) return false
+          if (source.hasAt(id, value) !== restored.hasAt(id, value)) {
+            return false
+          }
         }
-        if (JSON.stringify([...source.valuesAt(id)]) !== JSON.stringify([...restored.valuesAt(id)])) return false
+        if (JSON.stringify([...source.valuesAt(id)]) !== JSON.stringify([...restored.valuesAt(id)])) {
+          return false
+        }
       }
       return true
     }),

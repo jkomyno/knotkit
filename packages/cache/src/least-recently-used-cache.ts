@@ -5,7 +5,9 @@ import type { SlotStore } from './internal/slot-store'
 function leastRecentlyUsedPolicy<K, V>(store: SlotStore<K, V>): CachePolicy {
   const order = store.createList()
   const touch = (slot: number): void => {
-    if (order.head === slot) return
+    if (order.head === slot) {
+      return
+    }
     order.remove(slot)
     order.pushHead(slot)
   }

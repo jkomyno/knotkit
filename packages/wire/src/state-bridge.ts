@@ -79,11 +79,15 @@ export function stateBridge<State>(key: string): StateBridge<State> {
       }
     },
     stateOf(structure) {
-      if (structure === null || typeof structure !== 'object') return undefined
+      if (structure === null || typeof structure !== 'object') {
+        return undefined
+      }
 
       const descriptor = Object.getOwnPropertyDescriptor(structure, symbol)
 
-      if (descriptor === undefined || !Object.hasOwn(descriptor, 'value')) return undefined
+      if (descriptor === undefined || !Object.hasOwn(descriptor, 'value')) {
+        return undefined
+      }
 
       return descriptor.value as State
     },

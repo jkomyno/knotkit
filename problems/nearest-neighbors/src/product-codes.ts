@@ -41,8 +41,12 @@ export function trainProductCodes(
   for (let m = 0; m < subquantizers; m += 1) {
     const blocks = vectors.map((vector, id) => block(vector, centerOf?.(id), m * width, width))
     const { centroids, assignments } = trainKMeans(blocks, codewords, iterations)
-    for (let c = 0; c < codewords; c += 1) books.set(centroids[c], (m * codewords + c) * width)
-    for (let id = 0; id < vectors.length; id += 1) codes[id * subquantizers + m] = assignments[id]
+    for (let c = 0; c < codewords; c += 1) {
+      books.set(centroids[c], (m * codewords + c) * width)
+    }
+    for (let id = 0; id < vectors.length; id += 1) {
+      codes[id * subquantizers + m] = assignments[id]
+    }
   }
 
   return packedCodes(codes, books, subquantizers, codewords, width)
@@ -66,7 +70,9 @@ function packedCodes(
     }
     return (id) => {
       let distance = 0
-      for (let m = 0; m < subquantizers; m += 1) distance += table[m * codewords + codes[id * subquantizers + m]]
+      for (let m = 0; m < subquantizers; m += 1) {
+        distance += table[m * codewords + codes[id * subquantizers + m]]
+      }
       return distance
     }
   }

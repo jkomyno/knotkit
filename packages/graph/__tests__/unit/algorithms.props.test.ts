@@ -28,11 +28,15 @@ function everyLayout(spec: Parameters<typeof build>[1]): Array<[GraphKind, Graph
 /** Brute-force least total weight from `sources`: relax every arc until nothing changes. */
 function bellmanFord(model: GraphModel, sources: readonly number[], weightOf: (weight: number) => number): number[] {
   const distance = Array.from({ length: model.vertexCount }, () => Infinity)
-  for (const source of sources) distance[source] = 0
+  for (const source of sources) {
+    distance[source] = 0
+  }
   for (let round = 0; round < model.vertexCount; round += 1) {
     for (let from = 0; from < model.vertexCount; from += 1) {
       for (const [to, weight] of model.out[from]) {
-        if (distance[from] + weightOf(weight) < distance[to]) distance[to] = distance[from] + weightOf(weight)
+        if (distance[from] + weightOf(weight) < distance[to]) {
+          distance[to] = distance[from] + weightOf(weight)
+        }
       }
     }
   }
@@ -46,7 +50,9 @@ function hasCycle(model: GraphModel): boolean {
   const visit = (vertex: number): boolean => {
     state[vertex] = 1
     for (const [next] of model.out[vertex]) {
-      if (state[next] === 1 || (state[next] === 0 && visit(next))) return true
+      if (state[next] === 1 || (state[next] === 0 && visit(next))) {
+        return true
+      }
     }
 
     state[vertex] = 2
@@ -61,7 +67,9 @@ function hasCycle(model: GraphModel): boolean {
 /** Whether `order` lists every vertex once and puts every edge's source before its target. */
 function respectsEdges(model: GraphModel, order: Int32Array): boolean {
   const position = new Map(Array.from(order, (vertex, index) => [vertex, index]))
-  if (position.size !== model.vertexCount) return false
+  if (position.size !== model.vertexCount) {
+    return false
+  }
   return model.out.every((row, from) => row.every(([to]) => position.get(from)! < position.get(to)!))
 }
 
@@ -83,7 +91,9 @@ function unionFindRoots(model: GraphModel): number[] {
   const find = (vertex: number): number =>
     parent[vertex] === vertex ? vertex : (parent[vertex] = find(parent[vertex]))
   for (let from = 0; from < model.vertexCount; from += 1) {
-    for (const [to] of model.out[from]) parent[find(from)] = find(to)
+    for (const [to] of model.out[from]) {
+      parent[find(from)] = find(to)
+    }
   }
 
   return parent.map((_, vertex) => find(vertex))
@@ -103,7 +113,9 @@ describe('breadthFirstSearch', () => {
         expect(Array.from(reference.distance)).toStrictEqual(hops.map((value) => (value === Infinity ? -1 : value)))
         for (let vertex = 0; vertex < spec.vertexCount; vertex += 1) {
           const parent = reference.parent[vertex]
-          if (parent === -1) continue
+          if (parent === -1) {
+            continue
+          }
           expect(model.out[parent].some(([neighbor]) => neighbor === vertex)).toBe(true)
           expect(reference.distance[parent] + 1).toBe(reference.distance[vertex])
           expect(path(reference, vertex)?.length).toBe(reference.distance[vertex] + 1)
@@ -128,7 +140,9 @@ describe('dijkstra', () => {
         expect(Array.from(reference.distance)).toStrictEqual(bellmanFord(model, sources, (weight) => weight))
         for (let vertex = 0; vertex < spec.vertexCount; vertex += 1) {
           const parent = reference.parent[vertex]
-          if (parent === -1) continue
+          if (parent === -1) {
+            continue
+          }
           const viaParent = model.out[parent].some(
             ([neighbor, weight]) =>
               neighbor === vertex && reference.distance[parent] + weight === reference.distance[vertex],
@@ -154,7 +168,9 @@ describe('topologicalOrder', () => {
         expect(reference.acyclic).toBe(!hasCycle(model))
         expect(reference.acyclic ? respectsEdges(model, reference.order) : isCycle(model, reference.cycle)).toBe(true)
 
-        for (const [, graph] of everyLayout(spec)) expect(topologicalOrder(graph)).toStrictEqual(reference)
+        for (const [, graph] of everyLayout(spec)) {
+          expect(topologicalOrder(graph)).toStrictEqual(reference)
+        }
       }),
     )
   })
@@ -171,11 +187,15 @@ describe('connectedComponents', () => {
         expect(reference.count).toBe(new Set(roots).size)
         const firstLabel = new Map<number, number>()
         for (let vertex = 0; vertex < spec.vertexCount; vertex += 1) {
-          if (!firstLabel.has(roots[vertex])) firstLabel.set(roots[vertex], firstLabel.size)
+          if (!firstLabel.has(roots[vertex])) {
+            firstLabel.set(roots[vertex], firstLabel.size)
+          }
           expect(reference.component[vertex]).toBe(firstLabel.get(roots[vertex]))
         }
 
-        for (const [, graph] of everyLayout(spec)) expect(connectedComponents(graph)).toStrictEqual(reference)
+        for (const [, graph] of everyLayout(spec)) {
+          expect(connectedComponents(graph)).toStrictEqual(reference)
+        }
       }),
     )
   })
@@ -186,8 +206,12 @@ function onNegativeCycle(model: GraphModel, vertex: number): boolean {
   const onPath = new Set([vertex])
   const walk = (from: number, total: number): boolean =>
     model.out[from].some(([to, weight]) => {
-      if (to === vertex) return total + weight < 0
-      if (onPath.has(to)) return false
+      if (to === vertex) {
+        return total + weight < 0
+      }
+      if (onPath.has(to)) {
+        return false
+      }
       onPath.add(to)
       const found = walk(to, total + weight)
       onPath.delete(to)

@@ -37,15 +37,20 @@ function naiveMapLeastRecentlyUsed(capacity: number): ReadThroughTarget {
     get: (key) => {
       const value = entries.get(key)
 
-      if (value === undefined) return undefined
+      if (value === undefined) {
+        return undefined
+      }
 
       entries.delete(key)
       entries.set(key, value)
       return value
     },
     set: (key, value) => {
-      if (entries.has(key)) entries.delete(key)
-      else if (entries.size >= capacity) entries.delete(entries.keys().next().value!)
+      if (entries.has(key)) {
+        entries.delete(key)
+      } else if (entries.size >= capacity) {
+        entries.delete(entries.keys().next().value!)
+      }
 
       entries.set(key, value)
     },

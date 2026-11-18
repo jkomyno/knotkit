@@ -51,7 +51,9 @@ describe('sieveCache', () => {
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
-      for (const key of ['a', 'b', 'c']) cache.get(key)
+      for (const key of ['a', 'b', 'c']) {
+        cache.get(key)
+      }
 
       expect(keysOf(cache.set('d', 4))).toEqual(['a'])
       expect(cache.get('d')).toBe(4)
@@ -62,7 +64,9 @@ describe('sieveCache', () => {
 
     it('moves the hand to the next entry toward the head when the entry under it is deleted', () => {
       const cache = sieveCache<string, number>({ capacity: 4 })
-      for (const key of ['a', 'b', 'c', 'd']) cache.set(key, 0)
+      for (const key of ['a', 'b', 'c', 'd']) {
+        cache.set(key, 0)
+      }
       cache.get('a')
       cache.get('c')
 
@@ -120,12 +124,18 @@ describe('sieveCache', () => {
     it('loses a hot set that fills most of capacity and is not read again during a one-pass scan', () => {
       const cache = sieveCache<string, number>({ capacity: 4 })
       const hot = ['hot-1', 'hot-2', 'hot-3']
-      for (const key of hot) cache.set(key, 0)
-      for (const key of hot) cache.get(key)
+      for (const key of hot) {
+        cache.set(key, 0)
+      }
+      for (const key of hot) {
+        cache.get(key)
+      }
 
       // The first pass clears every hot bit, evicts the lone scanned key at the
       // head, and wraps; the next passes take the hot keys from the tail.
-      for (let scanned = 0; scanned < 8; scanned += 1) cache.set(`scan-${scanned}`, scanned)
+      for (let scanned = 0; scanned < 8; scanned += 1) {
+        cache.set(`scan-${scanned}`, scanned)
+      }
 
       expect(hot.filter((key) => cache.has(key))).toEqual([])
     })

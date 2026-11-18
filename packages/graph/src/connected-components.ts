@@ -33,13 +33,17 @@ export interface ConnectedComponentsResult {
 export function connectedComponents(adjacency: Adjacency): ConnectedComponentsResult {
   const operation = 'connectedComponents'
   const { vertexCount, directed, reader } = viewOf(adjacency, operation)
-  if (directed) failDirection('undirected', operation)
+  if (directed) {
+    failDirection('undirected', operation)
+  }
 
   const component = new Int32Array(vertexCount).fill(-1)
   const queue = new Int32Array(vertexCount)
   let count = 0
   for (let root = 0; root < vertexCount; root += 1) {
-    if (component[root] !== -1) continue
+    if (component[root] !== -1) {
+      continue
+    }
     component[root] = count
     queue[0] = root
     let tail = 1
@@ -48,7 +52,9 @@ export function connectedComponents(adjacency: Adjacency): ConnectedComponentsRe
       const { targets, end } = reader
       for (let index = reader.start; index < end; index += 1) {
         const neighbor = targets[index]
-        if (component[neighbor] !== -1) continue
+        if (component[neighbor] !== -1) {
+          continue
+        }
         component[neighbor] = count
         queue[tail] = neighbor
         tail += 1

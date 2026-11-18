@@ -26,7 +26,9 @@ export function referenceMinima(values: readonly number[], width: number): [numb
     const window = values.slice(start, start + width)
     const value = Math.min(...window)
     const position = start + window.indexOf(value)
-    if (position !== output.at(-1)?.[1]) output.push([value, position])
+    if (position !== output.at(-1)?.[1]) {
+      output.push([value, position])
+    }
   }
   return output
 }

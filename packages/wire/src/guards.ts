@@ -67,11 +67,17 @@ export function requireSection<E extends KnotkitError>(
 ): Uint8Array {
   let match: Uint8Array | undefined
   for (const section of sections) {
-    if (section.tag !== tag) continue
-    if (match !== undefined) failWire(factories, 'invalid-section-geometry', detail)
+    if (section.tag !== tag) {
+      continue
+    }
+    if (match !== undefined) {
+      failWire(factories, 'invalid-section-geometry', detail)
+    }
     match = section.bytes
   }
-  if (match === undefined) failWire(factories, 'invalid-section-geometry', detail)
+  if (match === undefined) {
+    failWire(factories, 'invalid-section-geometry', detail)
+  }
   return match
 }
 
@@ -103,6 +109,8 @@ export function rejectSection<E extends KnotkitError>(
   detail: string,
 ): void {
   for (const section of sections) {
-    if (section.tag === tag) failWire(factories, 'invalid-section-geometry', detail)
+    if (section.tag === tag) {
+      failWire(factories, 'invalid-section-geometry', detail)
+    }
   }
 }

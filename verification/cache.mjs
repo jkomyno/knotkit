@@ -40,11 +40,21 @@ export const policies = Object.entries({ ...CACHE_LAYOUTS, ...CUSTOM_CACHE_LAYOU
       const reference = references[kind](options)
 
       for (const op of history) {
-        if (op <= 3) assert.deepEqual(cache.set(op, op), reference.set(op, op))
-        if (op === 4) assert.equal(cache.get(1), reference.get(1))
-        if (op === 5) assert.equal(cache.delete(2), reference.delete(2))
-        if (op === 6) time++
-        if (op === 7) assert.equal(cache.deleteExpired(), reference.deleteExpired())
+        if (op <= 3) {
+          assert.deepEqual(cache.set(op, op), reference.set(op, op))
+        }
+        if (op === 4) {
+          assert.equal(cache.get(1), reference.get(1))
+        }
+        if (op === 5) {
+          assert.equal(cache.delete(2), reference.delete(2))
+        }
+        if (op === 6) {
+          time++
+        }
+        if (op === 7) {
+          assert.equal(cache.deleteExpired(), reference.deleteExpired())
+        }
       }
 
       assert.equal(cache.size, reference.size)
@@ -75,8 +85,12 @@ policies.push({
         return {
           ...policy,
           chooseVictim(context) {
-            if (mode === 4) return 0
-            if (mode === 5) cache.peek(1)
+            if (mode === 4) {
+              return 0
+            }
+            if (mode === 5) {
+              cache.peek(1)
+            }
             return policy.chooseVictim(context)
           },
         }

@@ -81,7 +81,9 @@ describe('shortestLadder (words = 5757, pairs = 16, seed = 20261117)', () => {
       bench(`shortestLadder / ${kind}`, () => {
         let words = 0
 
-        for (const [from, to] of PAIRS) words += shortestLadder(GRAPHS[kind], { from, to })?.length ?? 0
+        for (const [from, to] of PAIRS) {
+          words += shortestLadder(GRAPHS[kind], { from, to })?.length ?? 0
+        }
 
         sink[0] = words
       }),

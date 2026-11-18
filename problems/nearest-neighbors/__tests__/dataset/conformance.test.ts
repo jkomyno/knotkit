@@ -36,7 +36,9 @@ describe('nearest-neighbor conformance', () => {
     const clustered = matching.find((row) => row.kind === 'inverted-file-flat-clustered')!
     expect(clustered.results).toEqual(postings.results)
     const counts = postings.results.map((result) => result.candidates)
-    for (const row of matching) expect(row.results.map((result) => result.candidates)).toEqual(counts)
+    for (const row of matching) {
+      expect(row.results.map((result) => result.candidates)).toEqual(counts)
+    }
     expect(
       counts.every((count) => (probes === TRAINING.clusters ? count === vectors.length : count < vectors.length)),
     ).toBe(true)

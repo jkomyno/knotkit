@@ -5,7 +5,9 @@ import { captureError, invalidInput } from './helpers/harness'
 describe('createDeque', () => {
   it('throws MAX_CAPACITY_EXCEEDED when growth would pass the maximum, leaving the deque unchanged', () => {
     const deque = createDeque({ ...arrayLayout<number>(), maxSlots: 8 }, {})
-    for (let value = 0; value < 8; value += 1) deque.pushBack(value)
+    for (let value = 0; value < 8; value += 1) {
+      deque.pushBack(value)
+    }
 
     expect(captureError(() => deque.pushBack(8))).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
     expect(captureError(() => deque.pushFront(8))).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
@@ -24,11 +26,15 @@ describe('createDeque', () => {
           work += length
           return new Proxy(layout.allocate(length), {
             get(target, key, receiver) {
-              if (typeof key === 'string' && /^\d+$/.test(key)) work += 1
+              if (typeof key === 'string' && /^\d+$/.test(key)) {
+                work += 1
+              }
               return Reflect.get(target, key, receiver)
             },
             set(target, key, value, receiver) {
-              if (typeof key === 'string' && /^\d+$/.test(key)) work += 1
+              if (typeof key === 'string' && /^\d+$/.test(key)) {
+                work += 1
+              }
               return Reflect.set(target, key, value, receiver)
             },
           })
@@ -67,13 +73,17 @@ describe('createDeque', () => {
         ...layout,
         allocate: (length) => {
           allocations += 1
-          if (allocations > 1) throw new RangeError('Array buffer allocation failed')
+          if (allocations > 1) {
+            throw new RangeError('Array buffer allocation failed')
+          }
           return layout.allocate(length)
         },
       },
       {},
     )
-    for (let value = 0; value < 8; value += 1) deque.pushBack(value)
+    for (let value = 0; value < 8; value += 1) {
+      deque.pushBack(value)
+    }
 
     expect(captureError(() => deque.pushBack(8))).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
     expect([...deque]).toEqual([0, 1, 2, 3, 4, 5, 6, 7])

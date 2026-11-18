@@ -74,11 +74,15 @@ export function shortestLadder(graph: WordGraph, query: LadderQuery): readonly s
   const search = breadthFirstSearch(adjacency, { sources: [from], target: to })
   const vertices = path(search, to)
 
-  if (vertices === undefined) return undefined
+  if (vertices === undefined) {
+    return undefined
+  }
 
   const ladder: string[] = []
 
-  for (let index = 0; index < vertices.length; index += 1) ladder.push(dictionary.words[vertices[index]])
+  for (let index = 0; index < vertices.length; index += 1) {
+    ladder.push(dictionary.words[vertices[index]])
+  }
 
   return ladder
 }
@@ -118,8 +122,11 @@ export function ladderDistribution(graph: WordGraph, source: string): LadderDist
   for (let vertex = 0; vertex < distance.length; vertex += 1) {
     const hops = distance[vertex]
 
-    if (hops < 0) unreachable += 1
-    else if (hops > maxDistance) maxDistance = hops
+    if (hops < 0) {
+      unreachable += 1
+    } else if (hops > maxDistance) {
+      maxDistance = hops
+    }
   }
 
   const counts = new Int32Array(maxDistance + 1)
@@ -127,7 +134,9 @@ export function ladderDistribution(graph: WordGraph, source: string): LadderDist
   for (let vertex = 0; vertex < distance.length; vertex += 1) {
     const hops = distance[vertex]
 
-    if (hops >= 0) counts[hops] += 1
+    if (hops >= 0) {
+      counts[hops] += 1
+    }
   }
 
   return { counts, unreachable, maxDistance }
@@ -161,7 +170,9 @@ export function componentSizes(adjacency: Adjacency): Int32Array {
   const { component, count } = connectedComponents(adjacency)
   const sizes = new Int32Array(count)
 
-  for (let vertex = 0; vertex < component.length; vertex += 1) sizes[component[vertex]] += 1
+  for (let vertex = 0; vertex < component.length; vertex += 1) {
+    sizes[component[vertex]] += 1
+  }
 
   return sizes.toSorted((left, right) => right - left)
 }
@@ -196,7 +207,9 @@ export function edgeCount(adjacency: Adjacency): number {
   let loops = 0
   const count = (neighbor: number): void => {
     arrivals += 1
-    if (neighbor === row) loops += 1
+    if (neighbor === row) {
+      loops += 1
+    }
   }
 
   for (let vertex = 0; vertex < adjacency.vertexCount; vertex += 1) {

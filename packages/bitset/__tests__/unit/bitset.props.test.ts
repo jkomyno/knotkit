@@ -80,7 +80,11 @@ function applyToModel(model: Set<number>, operation: Operation): number {
 
     case 'deleteAll': {
       let changed = 0
-      for (const id of operation.ids) if (model.delete(id)) changed += 1
+      for (const id of operation.ids) {
+        if (model.delete(id)) {
+          changed += 1
+        }
+      }
       return changed
     }
 
@@ -211,7 +215,9 @@ const wideOperationArb: fc.Arbitrary<WideOperation> = fc.oneof(
 )
 
 function applyWideToModel(model: Set<number>, operation: WideOperation): number {
-  if ('start' in operation) return applyToModel(model, operation)
+  if ('start' in operation) {
+    return applyToModel(model, operation)
+  }
   return applyToModel(model, { kind: operation.kind, ids: operation.ids })
 }
 
@@ -249,7 +255,9 @@ const comparisonPairArb: fc.Arbitrary<readonly [readonly number[], readonly numb
 function firstMismatch(bitset: Bitset, expected: readonly number[]): number {
   let index = 0
   for (const id of bitset) {
-    if (id !== expected[index]) return index
+    if (id !== expected[index]) {
+      return index
+    }
     index += 1
   }
 
@@ -262,8 +270,11 @@ function countAtOrBelow(ascending: readonly number[], bound: number): number {
   let hi = ascending.length
   while (lo < hi) {
     const mid = (lo + hi) >>> 1
-    if (ascending[mid] <= bound) lo = mid + 1
-    else hi = mid
+    if (ascending[mid] <= bound) {
+      lo = mid + 1
+    } else {
+      hi = mid
+    }
   }
 
   return lo

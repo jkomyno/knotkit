@@ -230,8 +230,12 @@ describe.each(numericFactories)('%s numeric bounds', (_kind, create) => {
         fc.array(fc.double({ min: Number.MIN_VALUE, max: 2 ** 900, noNaN: true }), { minLength: 2, maxLength: 16 }),
         (weights) => {
           const cache = create<number, number>({ capacity: Number.MAX_VALUE, weigh: weighValue })
-          for (const [key, weight] of weights.entries()) cache.set(key, weight)
-          for (let key = 0; key < weights.length - 1; key += 1) cache.delete(key)
+          for (const [key, weight] of weights.entries()) {
+            cache.set(key, weight)
+          }
+          for (let key = 0; key < weights.length - 1; key += 1) {
+            cache.delete(key)
+          }
 
           expect(cache.size).toBe(1)
           expect(cache.totalWeight).toBe(weights.at(-1))

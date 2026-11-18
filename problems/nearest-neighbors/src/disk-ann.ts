@@ -105,7 +105,9 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
             candidates += 1
             const links = recordLinks(bytes, offset, dimensions)
             const linkCount = links[0]
-            for (let i = 0; i < linkCount; i += 1) queue.add(links[i + 1])
+            for (let i = 0; i < linkCount; i += 1) {
+              queue.add(links[i + 1])
+            }
           })
         }
       }

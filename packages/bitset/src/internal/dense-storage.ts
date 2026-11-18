@@ -52,11 +52,17 @@ export function createDenseStorage(): BitsetKernel {
   let mask = new Uint32Array(0)
 
   const grow = (needed: number): void => {
-    if (needed <= words.length) return
+    if (needed <= words.length) {
+      return
+    }
     if (needed > buffer.length) {
       let length = buffer.length === 0 ? CHUNK_WORDS : buffer.length
-      while (length < needed) length *= 2
-      if (length > MAX_WORDS) length = MAX_WORDS
+      while (length < needed) {
+        length *= 2
+      }
+      if (length > MAX_WORDS) {
+        length = MAX_WORDS
+      }
 
       const grown = allocateWords(length)
       grown.set(words)
@@ -68,23 +74,33 @@ export function createDenseStorage(): BitsetKernel {
 
   const trim = (): void => {
     let end = words.length
-    while (end > 0 && words[end - 1] === 0) end -= 1
-    if (end !== words.length) words = words.subarray(0, end)
+    while (end > 0 && words[end - 1] === 0) {
+      end -= 1
+    }
+    if (end !== words.length) {
+      words = words.subarray(0, end)
+    }
     tailDirty = false
   }
 
   /** Trim a tail a single delete left behind, before a read that walks the span. */
   const settle = (): void => {
-    if (tailDirty) trim()
+    if (tailDirty) {
+      trim()
+    }
   }
 
   const chunkCount = (): number => Math.ceil(words.length / CHUNK_WORDS)
 
   const setBit = (id: number): boolean => {
     const index = id >>> 5
-    if (index >= words.length) grow(index + 1)
+    if (index >= words.length) {
+      grow(index + 1)
+    }
     const bit = 1 << (id & 31)
-    if ((words[index] & bit) !== 0) return false
+    if ((words[index] & bit) !== 0) {
+      return false
+    }
     words[index] |= bit
     size += 1
     version += 1
@@ -93,19 +109,28 @@ export function createDenseStorage(): BitsetKernel {
 
   const clearBit = (id: number): boolean => {
     const index = id >>> 5
-    if (index >= words.length) return false
+    if (index >= words.length) {
+      return false
+    }
     const bit = 1 << (id & 31)
-    if ((words[index] & bit) === 0) return false
+    if ((words[index] & bit) === 0) {
+      return false
+    }
     words[index] &= ~bit
     size -= 1
     version += 1
-    if (index === words.length - 1 && words[index] === 0) tailDirty = true
+    if (index === words.length - 1 && words[index] === 0) {
+      tailDirty = true
+    }
     return true
   }
 
   const applyMask = (view: ArrayChunk): Uint32Array => {
-    if (mask.length !== CHUNK_WORDS) mask = new Uint32Array(CHUNK_WORDS)
-    else mask.fill(0)
+    if (mask.length !== CHUNK_WORDS) {
+      mask = new Uint32Array(CHUNK_WORDS)
+    } else {
+      mask.fill(0)
+    }
 
     for (let index = 0; index < view.cardinality; index += 1) {
       const low = view.lows[index]
@@ -120,22 +145,30 @@ export function createDenseStorage(): BitsetKernel {
     for (let index = 0; index < words.length; index += 1) {
       let bits = words[index]
       while (bits !== 0) {
-        if (version !== expected) failModified()
+        if (version !== expected) {
+          failModified()
+        }
         const bit = trailingZeros(bits)
         yield index * 32 + bit
         bits &= bits - 1
       }
     }
 
-    if (version !== expected) failModified()
+    if (version !== expected) {
+      failModified()
+    }
     return undefined
   }
 
   const countBits = (start: number, end: number): number => {
     settle()
-    if (start >= end || words.length === 0) return 0
+    if (start >= end || words.length === 0) {
+      return 0
+    }
     const firstWord = start >>> 5
-    if (firstWord >= words.length) return 0
+    if (firstWord >= words.length) {
+      return 0
+    }
     const lastWord = (end - 1) >>> 5
     const boundedLast = Math.min(lastWord, words.length - 1)
     let total = 0
@@ -172,10 +205,14 @@ export function createDenseStorage(): BitsetKernel {
     add: setBit,
     delete: clearBit,
     addRange: (start: number, end: number) => {
-      if (start === end) return 0
+      if (start === end) {
+        return 0
+      }
       const firstWord = start >>> 5
       const lastWord = (end - 1) >>> 5
-      if (lastWord >= words.length) grow(lastWord + 1)
+      if (lastWord >= words.length) {
+        grow(lastWord + 1)
+      }
       let added = 0
 
       for (let index = firstWord; index <= lastWord; index += 1) {
@@ -184,7 +221,9 @@ export function createDenseStorage(): BitsetKernel {
         const run = (0xffff_ffff >>> (31 - highBit)) & (0xffff_ffff << lowBit)
         const before = words[index]
         const after = before | run
-        if (after === before) continue
+        if (after === before) {
+          continue
+        }
         added += popcount32(after & ~before)
         words[index] = after
       }
@@ -197,10 +236,14 @@ export function createDenseStorage(): BitsetKernel {
       return added
     },
     deleteRange: (start: number, end: number) => {
-      if (start === end || words.length === 0) return 0
+      if (start === end || words.length === 0) {
+        return 0
+      }
       const firstWord = start >>> 5
       const lastWord = (end - 1) >>> 5
-      if (firstWord >= words.length) return 0
+      if (firstWord >= words.length) {
+        return 0
+      }
       const boundedLast = Math.min(lastWord, words.length - 1)
       let deleted = 0
 
@@ -210,7 +253,9 @@ export function createDenseStorage(): BitsetKernel {
         const run = (0xffff_ffff >>> (31 - highBit)) & (0xffff_ffff << lowBit)
         const before = words[index]
         const after = before & ~run
-        if (after === before) continue
+        if (after === before) {
+          continue
+        }
         deleted += popcount32(before & run)
         words[index] = after
       }
@@ -235,17 +280,23 @@ export function createDenseStorage(): BitsetKernel {
     rank: (id: number) => {
       settle()
       const index = id >>> 5
-      if (index >= words.length) return size
+      if (index >= words.length) {
+        return size
+      }
       const atOrBelow = 0xffff_ffff >>> (31 - (id & 31))
       // Count from whichever end of the bitmap is nearer to `id`.
       if (index < words.length / 2) {
         let total = 0
-        for (let word = 0; word < index; word += 1) total += popcount32(words[word])
+        for (let word = 0; word < index; word += 1) {
+          total += popcount32(words[word])
+        }
         return total + popcount32(words[index] & atOrBelow)
       }
 
       let above = popcount32(words[index] & ~atOrBelow)
-      for (let word = index + 1; word < words.length; word += 1) above += popcount32(words[word])
+      for (let word = index + 1; word < words.length; word += 1) {
+        above += popcount32(words[word])
+      }
       return size - above
     },
     atFromEnd: (index: number) => {
@@ -253,7 +304,9 @@ export function createDenseStorage(): BitsetKernel {
       let remaining = index
       for (let word = words.length - 1; word >= 0; word -= 1) {
         const bits = popcount32(words[word])
-        if (remaining < bits) return word * 32 + selectBit(words[word], bits - 1 - remaining)
+        if (remaining < bits) {
+          return word * 32 + selectBit(words[word], bits - 1 - remaining)
+        }
         remaining -= bits
       }
 
@@ -265,7 +318,9 @@ export function createDenseStorage(): BitsetKernel {
       let bits: number
       if (word >= words.length) {
         word = words.length - 1
-        if (word < 0) return undefined
+        if (word < 0) {
+          return undefined
+        }
         bits = words[word]
       } else {
         bits = words[word] & (0xffff_ffff >>> (31 - (id & 31)))
@@ -273,7 +328,9 @@ export function createDenseStorage(): BitsetKernel {
 
       while (bits === 0) {
         word -= 1
-        if (word < 0) return undefined
+        if (word < 0) {
+          return undefined
+        }
         bits = words[word]
       }
 
@@ -284,7 +341,9 @@ export function createDenseStorage(): BitsetKernel {
       let remaining = index
       for (let word = 0; word < words.length; word += 1) {
         const bits = popcount32(words[word])
-        if (remaining < bits) return word * 32 + selectBit(words[word], remaining)
+        if (remaining < bits) {
+          return word * 32 + selectBit(words[word], remaining)
+        }
         remaining -= bits
       }
 
@@ -292,13 +351,19 @@ export function createDenseStorage(): BitsetKernel {
     },
     ceiling: (bound: number) => {
       settle()
-      if (bound > BITSET_MAX_ID) return undefined
+      if (bound > BITSET_MAX_ID) {
+        return undefined
+      }
       let word = bound >>> 5
-      if (word >= words.length) return undefined
+      if (word >= words.length) {
+        return undefined
+      }
       let bits = words[word] & (0xffff_ffff << (bound & 31))
       while (bits === 0) {
         word += 1
-        if (word >= words.length) return undefined
+        if (word >= words.length) {
+          return undefined
+        }
         bits = words[word]
       }
 
@@ -312,12 +377,16 @@ export function createDenseStorage(): BitsetKernel {
       if (view.form === 'bitmap') {
         const base = key * CHUNK_WORDS
         const needed = base + view.words.length
-        if (needed > words.length) grow(needed)
+        if (needed > words.length) {
+          grow(needed)
+        }
         let added = 0
         for (let index = 0; index < view.words.length; index += 1) {
           const before = words[base + index]
           const after = before | view.words[index]
-          if (after === before) continue
+          if (after === before) {
+            continue
+          }
           added += popcount32(after & ~before)
           words[base + index] = after
         }
@@ -333,14 +402,18 @@ export function createDenseStorage(): BitsetKernel {
       let added = 0
       const start = key * CHUNK_SIZE
       for (let index = 0; index < view.cardinality; index += 1) {
-        if (setBit(start + view.lows[index])) added += 1
+        if (setBit(start + view.lows[index])) {
+          added += 1
+        }
       }
 
       return added
     },
     applyChunkIntersect: (key: number, view: ChunkView) => {
       const base = key * CHUNK_WORDS
-      if (base >= words.length) return 0
+      if (base >= words.length) {
+        return 0
+      }
       const end = Math.min(words.length, base + CHUNK_WORDS)
       const bitmap = view.form === 'bitmap' ? view.words : undefined
       const keep = view.form === 'bitmap' ? undefined : applyMask(view)
@@ -352,7 +425,9 @@ export function createDenseStorage(): BitsetKernel {
           bitmap === undefined ? (keep === undefined ? 0 : keep[offset]) : offset < bitmap.length ? bitmap[offset] : 0
         const before = words[index]
         const after = before & allowed
-        if (after === before) continue
+        if (after === before) {
+          continue
+        }
         deleted += popcount32(before & ~after)
         words[index] = after
       }
@@ -367,7 +442,9 @@ export function createDenseStorage(): BitsetKernel {
     },
     applyChunkDelete: (key: number, view: ChunkView) => {
       const base = key * CHUNK_WORDS
-      if (base >= words.length) return 0
+      if (base >= words.length) {
+        return 0
+      }
       let deleted = 0
 
       if (view.form === 'array') {
@@ -376,9 +453,13 @@ export function createDenseStorage(): BitsetKernel {
         for (let index = 0; index < view.cardinality; index += 1) {
           const id = start + view.lows[index]
           const word = id >>> 5
-          if (word >= words.length) break
+          if (word >= words.length) {
+            break
+          }
           const bit = 1 << (id & 31)
-          if ((words[word] & bit) === 0) continue
+          if ((words[word] & bit) === 0) {
+            continue
+          }
           words[word] &= ~bit
           deleted += 1
         }
@@ -389,7 +470,9 @@ export function createDenseStorage(): BitsetKernel {
           const allowed = offset < view.words.length ? view.words[offset] : 0
           const before = words[index]
           const after = before & ~allowed
-          if (after === before) continue
+          if (after === before) {
+            continue
+          }
           deleted += popcount32(before & ~after)
           words[index] = after
         }
@@ -407,12 +490,16 @@ export function createDenseStorage(): BitsetKernel {
       let deleted = 0
       const total = chunkCount()
       for (let key = 0; key < total; key += 1) {
-        if (keys.has(key)) continue
+        if (keys.has(key)) {
+          continue
+        }
         const base = key * CHUNK_WORDS
         const end = Math.min(words.length, base + CHUNK_WORDS)
         for (let index = base; index < end; index += 1) {
           const before = words[index]
-          if (before === 0) continue
+          if (before === 0) {
+            continue
+          }
           deleted += popcount32(before)
           words[index] = 0
         }
@@ -428,12 +515,20 @@ export function createDenseStorage(): BitsetKernel {
     },
     addIds: (run: Uint32Array) => {
       let added = 0
-      for (let index = 0; index < run.length; index += 1) if (setBit(run[index])) added += 1
+      for (let index = 0; index < run.length; index += 1) {
+        if (setBit(run[index])) {
+          added += 1
+        }
+      }
       return added
     },
     deleteIds: (run: Uint32Array) => {
       let deleted = 0
-      for (let index = 0; index < run.length; index += 1) if (clearBit(run[index])) deleted += 1
+      for (let index = 0; index < run.length; index += 1) {
+        if (clearBit(run[index])) {
+          deleted += 1
+        }
+      }
       return deleted
     },
   })

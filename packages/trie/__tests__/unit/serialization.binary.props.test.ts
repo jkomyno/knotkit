@@ -140,15 +140,23 @@ function buildReferenceTable(keys: readonly (readonly string[])[]): ReferenceTab
 /** Whether rebuilding the resolved keys reproduces exactly these tables. */
 function isCanonicalTable(rows: readonly ReferenceRow[], strings: readonly string[]): boolean {
   for (let index = 1; index < rows.length; index += 1) {
-    if (rows[index].parent < 0 || rows[index].parent >= index) return false
-    if (rows[index].segment < 0 || rows[index].segment >= strings.length) return false
+    if (rows[index].parent < 0 || rows[index].parent >= index) {
+      return false
+    }
+    if (rows[index].segment < 0 || rows[index].segment >= strings.length) {
+      return false
+    }
   }
 
   const depths = Array.from<number>({ length: rows.length }).fill(0)
-  for (let index = 1; index < rows.length; index += 1) depths[index] = depths[rows[index].parent] + 1
+  for (let index = 1; index < rows.length; index += 1) {
+    depths[index] = depths[rows[index].parent] + 1
+  }
   const keys: string[][] = []
   for (let index = 0; index < rows.length; index += 1) {
-    if (!rows[index].hasValue) continue
+    if (!rows[index].hasValue) {
+      continue
+    }
     const key = Array.from<string>({ length: depths[index] }).fill('')
     let cursor = index
     for (let segmentIndex = key.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
@@ -158,7 +166,9 @@ function isCanonicalTable(rows: readonly ReferenceRow[], strings: readonly strin
     keys.push(key)
   }
   const distinctKeys = new Set(keys.map((key) => JSON.stringify(key)))
-  if (distinctKeys.size !== keys.length) return false
+  if (distinctKeys.size !== keys.length) {
+    return false
+  }
 
   const canonical = buildReferenceTable(keys)
   return (
@@ -181,7 +191,9 @@ function mutateRows(
   first: number,
   second: number,
 ): readonly ReferenceRow[] {
-  if (rows.length < 2) return rows
+  if (rows.length < 2) {
+    return rows
+  }
   const mutated = [...rows]
   const target = 1 + (first % (rows.length - 1))
   if (mutation === 0) {
@@ -197,7 +209,9 @@ function mutateRows(
 }
 
 function mutateStrings(strings: readonly string[], mutation: number, first: number, second: number): readonly string[] {
-  if (mutation !== 3 || strings.length < 2) return strings
+  if (mutation !== 3 || strings.length < 2) {
+    return strings
+  }
   const mutated = [...strings]
   const target = first % strings.length
   const other = second % strings.length
@@ -229,7 +243,9 @@ function referenceArtifact(strings: readonly string[], rows: readonly ReferenceR
 
   const values = new Uint8Array(entryCount * 4)
   const valueView = new DataView(values.buffer)
-  for (let index = 0; index < entryCount; index += 1) valueView.setUint32(index * 4, index, true)
+  for (let index = 0; index < entryCount; index += 1) {
+    valueView.setUint32(index * 4, index, true)
+  }
 
   return serializeEnvelope({
     magic: Uint8Array.of(0x4b, 0x4b, 0x54, 0x52),

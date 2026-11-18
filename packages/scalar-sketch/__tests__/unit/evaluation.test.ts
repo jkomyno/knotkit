@@ -71,9 +71,13 @@ describe('publication evaluation contract', () => {
       expect(inventory).toContain(`packages/${packageName}/package.json`)
       const sourceFiles: string[] = []
       for (const name of await readdir(`${packageRoot}/src`, { recursive: true })) {
-        if (name.endsWith('.ts')) sourceFiles.push(`packages/${packageName}/src/${name}`)
+        if (name.endsWith('.ts')) {
+          sourceFiles.push(`packages/${packageName}/src/${name}`)
+        }
       }
-      for (const sourceFile of sourceFiles) expect(inventory).toContain(sourceFile)
+      for (const sourceFile of sourceFiles) {
+        expect(inventory).toContain(sourceFile)
+      }
     }
   })
 

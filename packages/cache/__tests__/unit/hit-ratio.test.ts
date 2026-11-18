@@ -31,7 +31,11 @@ function replayEveryKind(trace: Trace, capacity: number): Record<CacheKind, Repl
 function residentPerKind(replayed: Record<CacheKind, Replayed>, count: number): Record<CacheKind, number> {
   return perKind((kind) => {
     let resident = 0
-    for (let key = 0; key < count; key += 1) if (replayed[kind].cache.has(key)) resident += 1
+    for (let key = 0; key < count; key += 1) {
+      if (replayed[kind].cache.has(key)) {
+        resident += 1
+      }
+    }
     return resident
   })
 }

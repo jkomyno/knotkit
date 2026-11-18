@@ -209,7 +209,9 @@ describe('get', () => {
       backend: inMemoryBackend(),
       hash: (bytes) => {
         calls += 1
-        if (calls > 1) throw new Error('stateful hash')
+        if (calls > 1) {
+          throw new Error('stateful hash')
+        }
         return hash(bytes)
       },
       magic: MAGIC,

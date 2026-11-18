@@ -50,7 +50,9 @@ export function invertedFileProductQuantization(
 
   function search(query: Vector, searchOptions: SearchOptions): SearchResult {
     const clusters = probeClusters(centroids, query, searchOptions)
-    if (searchOptions.k === 0) return { neighbors: [], candidates: 0 }
+    if (searchOptions.k === 0) {
+      return { neighbors: [], candidates: 0 }
+    }
     const best = topK(searchOptions.k)
     let candidates = 0
     for (const cluster of clusters) {

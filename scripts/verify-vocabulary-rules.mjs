@@ -46,7 +46,9 @@ for (const line of output.split('\n')) {
   const match = /^::error file=[^,]*,.*title=knotkit\(([a-z-]+)\).*$/.exec(line.trim())
   const fileMatch = /^::error file=[^/]*(?:\/[^/]*)*?\/([\w.-]+\.ts),/.exec(line.trim())
 
-  if (match === null || fileMatch === null) continue
+  if (match === null || fileMatch === null) {
+    continue
+  }
 
   const [, rule] = match
   const [, file] = fileMatch
@@ -85,7 +87,9 @@ for (const file of files) {
 if (failures.length > 0) {
   console.error(`Vocabulary rules failed ${failures.length} check(s):\n`)
 
-  for (const message of failures) console.error(`  - ${message}`)
+  for (const message of failures) {
+    console.error(`  - ${message}`)
+  }
 
   process.exit(1)
 }

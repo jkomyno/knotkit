@@ -40,7 +40,9 @@ export function captureHeap<A>(heap: Heap<A>, serializer: string): CapturedHeap<
   const arity = heapArity(heap, serializer)
   const { nodes } = readInternalState<A>(heap)
   const copied = preallocateArray<A>(nodes.length)
-  for (let index = 0; index < nodes.length; index += 1) copied[index] = nodes[index]
+  for (let index = 0; index < nodes.length; index += 1) {
+    copied[index] = nodes[index]
+  }
 
   return { kind: heap.kind, arity, nodes: copied }
 }

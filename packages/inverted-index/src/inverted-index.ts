@@ -41,7 +41,9 @@ function packedIntegers(length: number, maximum: number): PackedIntegers {
   try {
     return maximum <= 0xffff ? new Uint16Array(length) : new Uint32Array(length)
   } catch (error) {
-    if (error instanceof RangeError) throw capacityError(error.message)
+    if (error instanceof RangeError) {
+      throw capacityError(error.message)
+    }
     throw error
   }
 }
@@ -60,33 +62,47 @@ function pack<R, K>(records: Iterable<R>, keysOf: (record: R, id: number) => Ite
 
   function intern(key: K): number {
     const next = counts.length
-    if (ordinals === undefined && isOrdinal(key, next + 1)) return key
+    if (ordinals === undefined && isOrdinal(key, next + 1)) {
+      return key
+    }
 
     try {
       if (ordinals === undefined) {
         ordinals = new Map()
-        for (let ordinal = 0; ordinal < next; ordinal += 1) ordinals.set(ordinal as K, ordinal)
+        for (let ordinal = 0; ordinal < next; ordinal += 1) {
+          ordinals.set(ordinal as K, ordinal)
+        }
       }
       const known = ordinals.get(key)
-      if (known !== undefined) return known
+      if (known !== undefined) {
+        return known
+      }
 
       ordinals.set(key, next)
       return next
     } catch (error) {
-      if (error instanceof RangeError) throw capacityError(error.message)
+      if (error instanceof RangeError) {
+        throw capacityError(error.message)
+      }
       throw error
     }
   }
 
   for (const record of records) {
     const id = recordCount
-    if (id > MAX_UINT32) throw capacityError('record IDs must fit in an unsigned 32-bit integer')
+    if (id > MAX_UINT32) {
+      throw capacityError('record IDs must fit in an unsigned 32-bit integer')
+    }
     recordCount += 1
 
     for (const key of keysOf(record, id)) {
       const ordinal = intern(key)
-      if (lastRecord[ordinal] === id) continue
-      if (postingKeys.length === MAX_UINT32) throw capacityError('the posting count exceeds the 32-bit offset limit')
+      if (lastRecord[ordinal] === id) {
+        continue
+      }
+      if (postingKeys.length === MAX_UINT32) {
+        throw capacityError('the posting count exceeds the 32-bit offset limit')
+      }
       lastRecord[ordinal] = id
       counts[ordinal] = (counts[ordinal] ?? 0) + 1
       postingKeys.push(ordinal)
@@ -134,7 +150,9 @@ export function invertedIndex<R, K>(
   const size = offsets.length - 1
 
   function ordinalOf(key: K): number | undefined {
-    if (ordinals !== undefined) return ordinals.get(key)
+    if (ordinals !== undefined) {
+      return ordinals.get(key)
+    }
     return isOrdinal(key, size) ? key : undefined
   }
 
@@ -142,15 +160,21 @@ export function invertedIndex<R, K>(
     if (ordinals !== undefined) {
       yield* ordinals.keys()
     } else {
-      for (let ordinal = 0; ordinal < size; ordinal += 1) yield ordinal as K
+      for (let ordinal = 0; ordinal < size; ordinal += 1) {
+        yield ordinal as K
+      }
     }
   }
 
   function* row(ordinal: number | undefined): IterableIterator<number> {
-    if (ordinal === undefined) return
+    if (ordinal === undefined) {
+      return
+    }
 
     const end = offsets[ordinal + 1]
-    for (let i = offsets[ordinal]; i < end; i += 1) yield ids[i]
+    for (let i = offsets[ordinal]; i < end; i += 1) {
+      yield ids[i]
+    }
   }
 
   function* entries(): IterableIterator<readonly [K, IterableIterator<number>]> {
@@ -165,7 +189,9 @@ export function invertedIndex<R, K>(
     const ranges: number[] = []
     for (const key of queryKeys) {
       const ordinal = ordinalOf(key)
-      if (ordinal !== undefined) ranges.push(offsets[ordinal], offsets[ordinal + 1])
+      if (ordinal !== undefined) {
+        ranges.push(offsets[ordinal], offsets[ordinal + 1])
+      }
     }
 
     let previous = -1
@@ -174,14 +200,20 @@ export function invertedIndex<R, K>(
       for (let i = 0; i < ranges.length; i += 2) {
         let position = ranges[i]
         const end = ranges[i + 1]
-        if (position === end) continue
+        if (position === end) {
+          continue
+        }
         if (ids[position] === previous) {
           position += 1
           ranges[i] = position
         }
-        if (position < end && ids[position] < next) next = ids[position]
+        if (position < end && ids[position] < next) {
+          next = ids[position]
+        }
       }
-      if (next === recordCount) return
+      if (next === recordCount) {
+        return
+      }
       visit(next)
       previous = next
     }

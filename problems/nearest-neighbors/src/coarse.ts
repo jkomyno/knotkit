@@ -7,8 +7,9 @@ const DEFAULT_ITERATIONS = 12
 
 export function resolveIterations(requested: number | undefined): number {
   const iterations = requested ?? DEFAULT_ITERATIONS
-  if (!Number.isSafeInteger(iterations) || iterations < 1)
+  if (!Number.isSafeInteger(iterations) || iterations < 1) {
     throw invalidOptions('iterations must be a positive safe integer')
+  }
   return iterations
 }
 
@@ -44,7 +45,9 @@ function seedCentroids(vectors: readonly Vector[], clusters: number): number[][]
     let furthest = 0
     for (let i = 0; i < vectors.length; i += 1) {
       minima[i] = Math.min(minima[i], squaredDistance(vectors[i], last))
-      if (minima[i] > minima[furthest]) furthest = i
+      if (minima[i] > minima[furthest]) {
+        furthest = i
+      }
     }
     centroids.push(Array.from(vectors[furthest]))
   }
@@ -61,15 +64,25 @@ export function trainKMeans(vectors: readonly Vector[], clusters: number, iterat
     for (let i = 0; i < vectors.length; i += 1) {
       const vector = vectors[i]
       const cluster = nearest(vector, centroids)
-      if (cluster !== assignments[i]) changed = true
+      if (cluster !== assignments[i]) {
+        changed = true
+      }
       assignments[i] = cluster
       counts[cluster] += 1
-      for (let d = 0; d < vector.length; d += 1) sums[cluster][d] += vector[d]
+      for (let d = 0; d < vector.length; d += 1) {
+        sums[cluster][d] += vector[d]
+      }
     }
-    if (!changed) return { centroids, assignments }
+    if (!changed) {
+      return { centroids, assignments }
+    }
     for (let c = 0; c < clusters; c += 1) {
-      if (counts[c] === 0) continue
-      for (let d = 0; d < centroids[c].length; d += 1) centroids[c][d] = sums[c][d] / counts[c]
+      if (counts[c] === 0) {
+        continue
+      }
+      for (let d = 0; d < centroids[c].length; d += 1) {
+        centroids[c][d] = sums[c][d] / counts[c]
+      }
     }
   }
   return { centroids, assignments: vectors.map((vector) => nearest(vector, centroids)) }
@@ -114,8 +127,12 @@ export function probeClusters(centroids: readonly Vector[], query: Vector, optio
   if (!Number.isSafeInteger(probes) || probes < 1 || probes > centroids.length) {
     throw invalidOptions('probes must be an integer between one and the cluster count')
   }
-  if (options.k === 0) return []
+  if (options.k === 0) {
+    return []
+  }
   const best = topK(probes)
-  for (let c = 0; c < centroids.length; c += 1) best.add(c, squaredDistance(query, centroids[c]))
+  for (let c = 0; c < centroids.length; c += 1) {
+    best.add(c, squaredDistance(query, centroids[c]))
+  }
   return best.neighbors().map((hit) => hit.id)
 }

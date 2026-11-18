@@ -100,7 +100,9 @@ describe('dijkstra', () => {
         vertexCount: 2,
         directed: true,
         forEachNeighbor: (vertex, visit) => {
-          if (vertex === 0) visit(1, weight as unknown as number)
+          if (vertex === 0) {
+            visit(1, weight as unknown as number)
+          }
         },
       }
       expect(captureError(() => dijkstra(adjacency, { sources: [0] }))).toEqual(invalidInput('INVALID_WEIGHT'))

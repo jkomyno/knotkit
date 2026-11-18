@@ -93,7 +93,9 @@ function factoryName(evaluationCase: EvaluationCase): string {
 
 function createKnotkit(api: KnotkitApi, evaluationCase: EvaluationCase): GenericSketch {
   const candidate = api[factoryName(evaluationCase)]
-  if (typeof candidate !== 'function') throw new Error(`Missing Knotkit factory ${factoryName(evaluationCase)}`)
+  if (typeof candidate !== 'function') {
+    throw new Error(`Missing Knotkit factory ${factoryName(evaluationCase)}`)
+  }
   const options =
     evaluationCase.family === 'split-block-bloom-filter'
       ? { expectedEntries: evaluationCase.inputSize, targetFalsePositiveProbability: 0.01, seed: 7n }
@@ -106,7 +108,9 @@ function createKnotkit(api: KnotkitApi, evaluationCase: EvaluationCase): Generic
 }
 
 function competitorValue(value: EvaluationScalarValue, scalarKind: EvaluationScalarKind): string | ArrayBuffer {
-  if (scalarKind === 'string') return value as string
+  if (scalarKind === 'string') {
+    return value as string
+  }
   if (scalarKind === 'bytes') {
     const bytes = value as Uint8Array
     const buffer = new ArrayBuffer(bytes.byteLength)
@@ -116,8 +120,11 @@ function competitorValue(value: EvaluationScalarValue, scalarKind: EvaluationSca
   const byteLength = scalarKind === 'uint32' ? 4 : 8
   const buffer = new ArrayBuffer(byteLength)
   const view = new DataView(buffer)
-  if (scalarKind === 'uint32') view.setUint32(0, value as number, true)
-  else view.setBigUint64(0, value as bigint, true)
+  if (scalarKind === 'uint32') {
+    view.setUint32(0, value as number, true)
+  } else {
+    view.setBigUint64(0, value as bigint, true)
+  }
   return buffer
 }
 
@@ -152,8 +159,11 @@ export function assertCompetitorMethods(value: unknown, family: EvaluationFamily
 }
 
 function knotkitUpdate(sketch: GenericSketch, value: EvaluationScalarValue, family: EvaluationFamily): void {
-  if (family === 'count-min-sketch') sketch.update(value as never, 1)
-  else sketch.update(value as never)
+  if (family === 'count-min-sketch') {
+    sketch.update(value as never, 1)
+  } else {
+    sketch.update(value as never)
+  }
 }
 
 function competitorUpdate(
@@ -163,20 +173,28 @@ function competitorUpdate(
 ): void {
   const adapted = competitorValue(value, evaluationCase.scalarKind)
   if (evaluationCase.family === 'split-block-bloom-filter') {
-    if (typeof sketch.add !== 'function') throw new Error('bloom-filters Bloom adapter is missing add()')
+    if (typeof sketch.add !== 'function') {
+      throw new Error('bloom-filters Bloom adapter is missing add()')
+    }
     sketch.add(adapted as never)
   } else {
-    if (typeof sketch.update !== 'function')
+    if (typeof sketch.update !== 'function') {
       throw new Error(`bloom-filters ${evaluationCase.family} adapter is missing update()`)
+    }
     sketch.update(adapted as never, 1)
   }
 }
 
 function knotkitQuery(sketch: GenericSketch, value: EvaluationScalarValue, other?: GenericSketch): number {
-  if (sketch.mightContain !== undefined) return sketch.mightContain(value as never) ? 1 : 0
-  if (sketch.similarity !== undefined && other !== undefined) return sketch.similarity(other)
-  if (sketch.estimate !== undefined)
+  if (sketch.mightContain !== undefined) {
+    return sketch.mightContain(value as never) ? 1 : 0
+  }
+  if (sketch.similarity !== undefined && other !== undefined) {
+    return sketch.similarity(other)
+  }
+  if (sketch.estimate !== undefined) {
     return sketch.estimate.length === 0 ? sketch.estimate() : sketch.estimate(value as never)
+  }
   return 0
 }
 
@@ -187,12 +205,17 @@ function competitorQuery(
 ): number {
   const adapted = competitorValue(value, evaluationCase.scalarKind)
   if (evaluationCase.family === 'split-block-bloom-filter') {
-    if (typeof sketch.has !== 'function') throw new Error('bloom-filters Bloom adapter is missing has()')
+    if (typeof sketch.has !== 'function') {
+      throw new Error('bloom-filters Bloom adapter is missing has()')
+    }
     return sketch.has(adapted as never) ? 1 : 0
   }
-  if (typeof sketch.count !== 'function')
+  if (typeof sketch.count !== 'function') {
     throw new Error(`bloom-filters ${evaluationCase.family} adapter is missing count()`)
-  if (evaluationCase.family === 'hyperloglog') return sketch.count(false as never)
+  }
+  if (evaluationCase.family === 'hyperloglog') {
+    return sketch.count(false as never)
+  }
   return sketch.count(adapted as never)
 }
 
@@ -234,9 +257,13 @@ export function evaluationMeasurementMetadata(
 
 function timeOperation(operation: () => void, operationsPerSample: number, invocationsPerSample: number): number[] {
   const invokeSample = (): void => {
-    for (let index = 0; index < invocationsPerSample; index += 1) operation()
+    for (let index = 0; index < invocationsPerSample; index += 1) {
+      operation()
+    }
   }
-  for (let index = 0; index < EVALUATION_WARMUP_REPETITIONS; index += 1) invokeSample()
+  for (let index = 0; index < EVALUATION_WARMUP_REPETITIONS; index += 1) {
+    invokeSample()
+  }
   const samples: number[] = []
   for (let index = 0; index < EVALUATION_MEASURED_REPETITIONS; index += 1) {
     const started = performance.now()
@@ -247,7 +274,9 @@ function timeOperation(operation: () => void, operationsPerSample: number, invoc
 }
 
 function timingInvocations(evaluationCase: EvaluationCase, operation: EvaluationOperation): number {
-  if (operation === 'update' || operation === 'query') return EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE
+  if (operation === 'update' || operation === 'query') {
+    return EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE
+  }
   if (operation === 'construction' && evaluationCase.family === 'minhash') {
     return EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE
   }
@@ -259,19 +288,25 @@ function measureAccuracy(api: KnotkitApi, evaluationCase: EvaluationCase): Evalu
   const sketch = createKnotkit(api, evaluationCase)
   let observed = 0
   if (evaluationCase.family === 'count-min-sketch') {
-    for (let index = 0; index < stream.length; index += 1)
+    for (let index = 0; index < stream.length; index += 1) {
       knotkitUpdate(sketch, stream[index % 32] as EvaluationScalarValue, evaluationCase.family)
-    for (const value of stream.slice(0, 32))
+    }
+    for (const value of stream.slice(0, 32)) {
       observed = Math.max(observed, (knotkitQuery(sketch, value) - 8) / stream.length)
+    }
   } else if (evaluationCase.family === 'minhash') {
     const other = createKnotkit(api, evaluationCase)
-    for (const value of createScalarStream(evaluationCase.scalarKind, 192, 0))
+    for (const value of createScalarStream(evaluationCase.scalarKind, 192, 0)) {
       knotkitUpdate(sketch, value, evaluationCase.family)
-    for (const value of createScalarStream(evaluationCase.scalarKind, 192, 64))
+    }
+    for (const value of createScalarStream(evaluationCase.scalarKind, 192, 64)) {
       knotkitUpdate(other, value, evaluationCase.family)
+    }
     observed = Math.abs(knotkitQuery(sketch, stream[0] as EvaluationScalarValue, other) - 0.5)
   } else {
-    for (const value of stream) knotkitUpdate(sketch, value, evaluationCase.family)
+    for (const value of stream) {
+      knotkitUpdate(sketch, value, evaluationCase.family)
+    }
     if (evaluationCase.family === 'split-block-bloom-filter') {
       const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
       observed = absent.reduce<number>((count, value) => count + knotkitQuery(sketch, value), 0) / absent.length
@@ -307,7 +342,9 @@ function browserBudget(
   operation: EvaluationOperation,
   medianNanoseconds: number,
 ): EvaluationRawRecord['browserBudget'] {
-  if (runtime !== 'webview' || (operation !== 'update' && operation !== 'query')) return null
+  if (runtime !== 'webview' || (operation !== 'update' && operation !== 'query')) {
+    return null
+  }
   const observedMilliseconds = (medianNanoseconds * evaluationCase.batchSize) / 1_000_000
   return {
     milliseconds: evaluationCase.browserWorkload.budgetMilliseconds,
@@ -368,12 +405,19 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
   const querySketch = createKnotkit(knotkit, evaluationCase)
   const mergeLeft = createKnotkit(knotkit, evaluationCase)
   const mergeRight = createKnotkit(knotkit, evaluationCase)
-  for (const value of stream) knotkitUpdate(querySketch, value, evaluationCase.family)
-  for (const value of stream.slice(0, stream.length / 2)) knotkitUpdate(mergeLeft, value, evaluationCase.family)
-  for (const value of stream.slice(stream.length / 2)) knotkitUpdate(mergeRight, value, evaluationCase.family)
+  for (const value of stream) {
+    knotkitUpdate(querySketch, value, evaluationCase.family)
+  }
+  for (const value of stream.slice(0, stream.length / 2)) {
+    knotkitUpdate(mergeLeft, value, evaluationCase.family)
+  }
+  for (const value of stream.slice(stream.length / 2)) {
+    knotkitUpdate(mergeRight, value, evaluationCase.family)
+  }
   const comparison = createKnotkit(knotkit, evaluationCase)
-  for (const value of createScalarStream(evaluationCase.scalarKind, 192, 64))
+  for (const value of createScalarStream(evaluationCase.scalarKind, 192, 64)) {
     knotkitUpdate(comparison, value, evaluationCase.family)
+  }
   const updateSketch = createKnotkit(knotkit, evaluationCase)
   const serialized = knotkit.serializeScalarSketch(querySketch as never)
   const memory = {
@@ -389,7 +433,9 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
     [
       'update',
       () => {
-        for (const value of batch) knotkitUpdate(updateSketch, value, evaluationCase.family)
+        for (const value of batch) {
+          knotkitUpdate(updateSketch, value, evaluationCase.family)
+        }
       },
       batch.length,
     ],
@@ -397,8 +443,12 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
       'query',
       () => {
         let sink = 0
-        for (const value of batch) sink += knotkitQuery(querySketch, value, comparison)
-        if (sink === Number.NEGATIVE_INFINITY) throw new Error('unreachable evaluation sink')
+        for (const value of batch) {
+          sink += knotkitQuery(querySketch, value, comparison)
+        }
+        if (sink === Number.NEGATIVE_INFINITY) {
+          throw new Error('unreachable evaluation sink')
+        }
       },
       batch.length,
     ],
@@ -423,8 +473,12 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
 }
 
 function competitorStateBytes(sketch: CompetitorSketch): number {
-  if (sketch['_filter'] !== undefined) return Math.ceil(sketch['_filter'].size / 8)
-  if (sketch['_registers'] !== undefined) return sketch['_registers'].length * 8
+  if (sketch['_filter'] !== undefined) {
+    return Math.ceil(sketch['_filter'].size / 8)
+  }
+  if (sketch['_registers'] !== undefined) {
+    return sketch['_registers'].length * 8
+  }
   if (sketch['_matrix'] !== undefined) {
     return sketch['_matrix'].reduce((bytes, row) => bytes + row.length * 8, 0)
   }
@@ -439,12 +493,16 @@ function measureCompetitorAccuracy(
   const sketch = createCompetitor(options.bloomFilters, evaluationCase)
   let observed = 0
   if (evaluationCase.family === 'count-min-sketch') {
-    for (let index = 0; index < stream.length; index += 1)
+    for (let index = 0; index < stream.length; index += 1) {
       competitorUpdate(sketch, stream[index % 32] as EvaluationScalarValue, evaluationCase)
-    for (const value of stream.slice(0, 32))
+    }
+    for (const value of stream.slice(0, 32)) {
       observed = Math.max(observed, (competitorQuery(sketch, value, evaluationCase) - 8) / stream.length)
+    }
   } else {
-    for (const value of stream) competitorUpdate(sketch, value, evaluationCase)
+    for (const value of stream) {
+      competitorUpdate(sketch, value, evaluationCase)
+    }
     if (evaluationCase.family === 'split-block-bloom-filter') {
       const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
       observed =
@@ -468,12 +526,16 @@ function collectCompetitorCase(
   options: RuntimeEvaluationOptions,
   evaluationCase: EvaluationCase,
 ): EvaluationRawRecord[] {
-  if (evaluationCase.baseline.classification !== 'qualifying-pure-javascript') return []
+  if (evaluationCase.baseline.classification !== 'qualifying-pure-javascript') {
+    return []
+  }
   const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
   const batch = stream.slice(0, evaluationCase.batchSize)
   const accuracy = measureCompetitorAccuracy(options, evaluationCase)
   const querySketch = createCompetitor(options.bloomFilters, evaluationCase)
-  for (const value of stream) competitorUpdate(querySketch, value, evaluationCase)
+  for (const value of stream) {
+    competitorUpdate(querySketch, value, evaluationCase)
+  }
   const updateSketch = createCompetitor(options.bloomFilters, evaluationCase)
   const serializedBytes = new TextEncoder().encode(JSON.stringify(querySketch.saveAsJSON())).byteLength
   const memory = {
@@ -488,7 +550,9 @@ function collectCompetitorCase(
     [
       'update',
       () => {
-        for (const value of batch) competitorUpdate(updateSketch, value, evaluationCase)
+        for (const value of batch) {
+          competitorUpdate(updateSketch, value, evaluationCase)
+        }
       },
       batch.length,
     ],
@@ -496,8 +560,12 @@ function collectCompetitorCase(
       'query',
       () => {
         let sink = 0
-        for (const value of batch) sink += competitorQuery(querySketch, value, evaluationCase)
-        if (sink === Number.NEGATIVE_INFINITY) throw new Error('unreachable evaluation sink')
+        for (const value of batch) {
+          sink += competitorQuery(querySketch, value, evaluationCase)
+        }
+        if (sink === Number.NEGATIVE_INFINITY) {
+          throw new Error('unreachable evaluation sink')
+        }
       },
       batch.length,
     ],

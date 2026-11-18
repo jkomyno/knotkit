@@ -23,7 +23,9 @@ export function path(result: PathSource, target: number): Int32Array | undefined
   const { distance, parent } = result
   assertVertex(target, parent.length, 'path')
   const reached = distance[target]
-  if (reached === -1 || reached === Infinity) return undefined
+  if (reached === -1 || reached === Infinity) {
+    return undefined
+  }
 
   const reversed: number[] = []
   for (let vertex = target; vertex !== -1 && reversed.length < parent.length; vertex = parent[vertex]) {

@@ -356,10 +356,14 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
 // version, so both ranges must decode as zero.
 function assertReservedHeaderBytes(bytes: Uint8Array): void {
   for (let index = 1; index < 4; index += 1) {
-    if (bytes[index] !== 0) throw reservedHeaderByteError()
+    if (bytes[index] !== 0) {
+      throw reservedHeaderByteError()
+    }
   }
   for (let index = PRODUCER_VERSION_OFFSET + SEMVER_BYTES; index < HEADER_BYTES; index += 1) {
-    if (bytes[index] !== 0) throw reservedHeaderByteError()
+    if (bytes[index] !== 0) {
+      throw reservedHeaderByteError()
+    }
   }
 }
 

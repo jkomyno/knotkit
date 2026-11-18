@@ -42,12 +42,18 @@ function indexWords(words: readonly unknown[], wordLength: number, ids: Map<stri
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index]
 
-    if (typeof word !== 'string' || !LOWERCASE_WORD.test(word)) return { reason: 'not-lowercase', index }
-    if (word.length !== wordLength) return { reason: 'wrong-length', index }
+    if (typeof word !== 'string' || !LOWERCASE_WORD.test(word)) {
+      return { reason: 'not-lowercase', index }
+    }
+    if (word.length !== wordLength) {
+      return { reason: 'wrong-length', index }
+    }
 
     const earlier = ids.get(word)
 
-    if (earlier !== undefined) return { reason: 'repeated', index, earlier }
+    if (earlier !== undefined) {
+      return { reason: 'repeated', index, earlier }
+    }
 
     ids.set(word, index)
   }
@@ -71,7 +77,9 @@ export function indexParsedWords(words: readonly string[], lines: readonly numbe
   const wordLength = words[0].length
   const fault = indexWords(words, wordLength, ids)
 
-  if (fault === undefined) return ids
+  if (fault === undefined) {
+    return ids
+  }
 
   const word = words[fault.index]
   const line = lines[fault.index]
@@ -215,7 +223,9 @@ export function allocateWildcardKeys(count: number): Uint16Array | Uint32Array {
   try {
     return count <= 0x10000 ? new Uint16Array(count) : new Uint32Array(count)
   } catch (cause) {
-    if (!(cause instanceof RangeError)) throw cause
+    if (!(cause instanceof RangeError)) {
+      throw cause
+    }
     throw new WordLadderInvalidInputError('MAX_CAPACITY_EXCEEDED', 'Cannot allocate the wildcard key table')
   }
 }

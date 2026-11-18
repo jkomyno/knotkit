@@ -21,7 +21,9 @@ export function expectedHashCost(
   family: EvaluationRawRecord['family'],
   operation: EvaluationRawRecord['operation'],
 ): EvaluationRawRecord['hashCost'] {
-  if (operation === 'update') return 'included'
+  if (operation === 'update') {
+    return 'included'
+  }
   if (operation === 'query' && (family === 'split-block-bloom-filter' || family === 'count-min-sketch')) {
     return 'included'
   }
@@ -32,7 +34,9 @@ export function expectedTimedBoundary(
   family: EvaluationRawRecord['family'],
   operation: EvaluationRawRecord['operation'],
 ): string {
-  if (operation === 'query') return EXPECTED_QUERY_BOUNDARIES[family]
+  if (operation === 'query') {
+    return EXPECTED_QUERY_BOUNDARIES[family]
+  }
   return EXPECTED_BOUNDARIES[operation]
 }
 

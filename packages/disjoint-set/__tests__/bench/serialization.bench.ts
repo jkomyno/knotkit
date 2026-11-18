@@ -71,7 +71,9 @@ function makeInputs(layout: Layout, size: number): readonly SerializableDisjoint
 }
 
 function makeBinaryInputs(layout: Layout, size: number): readonly SerializableDisjointSet[] {
-  if (layout.growableFactory === undefined) return makeInputs(layout, size)
+  if (layout.growableFactory === undefined) {
+    return makeInputs(layout, size)
+  }
   const create = layout.growableFactory
 
   return Array.from({ length: INPUT_COUNT }, (_input, inputIndex) => {

@@ -123,7 +123,9 @@ export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, oper
     const { targets, weights } = rows
     for (let index = rows.starts[vertex], end = rows.ends[vertex]; index < end; index += 1) {
       visit(targets[index], weights === undefined ? 1 : weights[index])
-      if (modifications !== captured) failModified()
+      if (modifications !== captured) {
+        failModified()
+      }
     }
   }
 
@@ -140,7 +142,9 @@ export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, oper
     parallelEdges,
     selfLoops,
     hasEdge: (from, to) => {
-      if (!isVertex(from, vertexCount) || !isVertex(to, vertexCount)) return false
+      if (!isVertex(from, vertexCount) || !isVertex(to, vertexCount)) {
+        return false
+      }
       const end = out.ends[from]
       const position = lowerBound(out.targets, out.starts[from], end, to)
       return position < end && out.targets[position] === to
@@ -161,7 +165,9 @@ export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, oper
 
       allocate(() => {
         appendVertex(out, vertexCount)
-        if (directed) appendVertex(into, vertexCount)
+        if (directed) {
+          appendVertex(into, vertexCount)
+        }
       }, 'addVertex')
       vertexCount += 1
       modifications += 1
@@ -175,7 +181,9 @@ export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, oper
       const end = out.ends[from]
       const position = upperBound(out.targets, start, end, to)
       if (!parallelEdges && position > start && out.targets[position - 1] === to) {
-        if (out.weights === undefined || out.weights[lowerBound(out.targets, start, end, to)] === stored) return false
+        if (out.weights === undefined || out.weights[lowerBound(out.targets, start, end, to)] === stored) {
+          return false
+        }
         failParallelEdge(from, to, label)
       }
 
@@ -185,10 +193,14 @@ export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, oper
       // Room for both rows first, so a refused allocation leaves the graph unchanged.
       allocate(() => {
         reserve(out, from, reverse === out ? to : -1, vertexCount, label)
-        if (directed) reserve(into, to, -1, vertexCount, label)
+        if (directed) {
+          reserve(into, to, -1, vertexCount, label)
+        }
       }, label)
       insert(out, from, position - start, to, stored)
-      if (reverse !== undefined) insert(reverse, to, reverseOffset, from, stored)
+      if (reverse !== undefined) {
+        insert(reverse, to, reverseOffset, from, stored)
+      }
       edgeCount += 1
       modifications += 1
       return true
@@ -197,14 +209,21 @@ export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, oper
       assertVertex(from, vertexCount, 'deleteEdge')
       assertVertex(to, vertexCount, 'deleteEdge')
       const copies = cut(out, from, to)
-      if (copies === 0) return false
+      if (copies === 0) {
+        return false
+      }
 
-      if (directed) cut(into, to, from)
-      else if (from !== to) cut(out, to, from)
+      if (directed) {
+        cut(into, to, from)
+      } else if (from !== to) {
+        cut(out, to, from)
+      }
       edgeCount -= copies
       modifications += 1
       release(out, vertexCount)
-      if (directed) release(into, vertexCount)
+      if (directed) {
+        release(into, vertexCount)
+      }
       return true
     },
   }
@@ -220,12 +239,16 @@ export function buildAdjacencyList(shape: GraphShape, columns: EdgeColumns, oper
         start: 0,
         end: 0,
         load(vertex) {
-          if (modifications !== captured) failModified()
+          if (modifications !== captured) {
+            failModified()
+          }
           reader.start = starts[vertex]
           reader.end = ends[vertex]
         },
         check() {
-          if (modifications !== captured) failModified()
+          if (modifications !== captured) {
+            failModified()
+          }
         },
       }
       return reader
@@ -297,20 +320,28 @@ function fillArenas(shape: GraphShape, columns: EdgeColumns, out: RowArena, into
   const reverse = shape.directed
   for (let index = 0; index < count; index += 1) {
     out.capacities[sources[index]] += 1
-    if (reverse) into.capacities[targets[index]] += 1
-    else if (sources[index] !== targets[index]) out.capacities[targets[index]] += 1
+    if (reverse) {
+      into.capacities[targets[index]] += 1
+    } else if (sources[index] !== targets[index]) {
+      out.capacities[targets[index]] += 1
+    }
   }
 
   layOut(out, shape.vertexCount, operation)
-  if (reverse) layOut(into, shape.vertexCount, operation)
+  if (reverse) {
+    layOut(into, shape.vertexCount, operation)
+  }
 
   for (let index = 0; index < count; index += 1) {
     const source = sources[index]
     const target = targets[index]
     const weight = weights === undefined ? 1 : weights[index]
     place(out, source, target, weight)
-    if (reverse) place(into, target, source, weight)
-    else if (source !== target) place(out, target, source, weight)
+    if (reverse) {
+      place(into, target, source, weight)
+    } else if (source !== target) {
+      place(out, target, source, weight)
+    }
   }
 }
 
@@ -325,7 +356,9 @@ function layOut(arena: RowArena, vertexCount: number, operation: string): void {
 
   assertStoredArcs(used, operation)
   arena.targets = new Int32Array(used)
-  if (arena.weights !== undefined) arena.weights = new Float64Array(used)
+  if (arena.weights !== undefined) {
+    arena.weights = new Float64Array(used)
+  }
   arena.used = used
   arena.arcs = used
 }
@@ -333,7 +366,9 @@ function layOut(arena: RowArena, vertexCount: number, operation: string): void {
 function place(arena: RowArena, vertex: number, target: number, weight: number): void {
   const position = arena.ends[vertex]
   arena.targets[position] = target
-  if (arena.weights !== undefined) arena.weights[position] = weight
+  if (arena.weights !== undefined) {
+    arena.weights[position] = weight
+  }
   arena.ends[vertex] = position + 1
 }
 
@@ -370,7 +405,9 @@ function wasteful(arena: RowArena, vertexCount: number): boolean {
  */
 function reserve(arena: RowArena, first: number, second: number, vertexCount: number, operation: string): void {
   const room = rowRoom(arena, first) + (second === -1 ? 0 : rowRoom(arena, second))
-  if (arena.used + room <= arena.targets.length) return
+  if (arena.used + room <= arena.targets.length) {
+    return
+  }
   if (wasteful(arena, vertexCount)) {
     const moves = grownCapacity(rowLength(arena, first)) + (second === -1 ? 0 : grownCapacity(rowLength(arena, second)))
     compact(arena, vertexCount, moves, operation)
@@ -397,11 +434,15 @@ function reserve(arena: RowArena, first: number, second: number, vertexCount: nu
  * refuses the smaller arrays leaves the rows where they are.
  */
 function release(arena: RowArena, vertexCount: number): void {
-  if (!wasteful(arena, vertexCount)) return
+  if (!wasteful(arena, vertexCount)) {
+    return
+  }
   try {
     compact(arena, vertexCount, 0, 'deleteEdge')
   } catch (error) {
-    if (!(error instanceof RangeError)) throw error
+    if (!(error instanceof RangeError)) {
+      throw error
+    }
   }
 }
 
@@ -424,9 +465,13 @@ function compact(arena: RowArena, vertexCount: number, slots: number, operation:
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {
     const start = oldStarts[vertex]
     const length = oldEnds[vertex] - start
-    for (let index = 0; index < length; index += 1) targets[used + index] = oldTargets[start + index]
+    for (let index = 0; index < length; index += 1) {
+      targets[used + index] = oldTargets[start + index]
+    }
     if (weights !== undefined && oldWeights !== undefined) {
-      for (let index = 0; index < length; index += 1) weights[used + index] = oldWeights[start + index]
+      for (let index = 0; index < length; index += 1) {
+        weights[used + index] = oldWeights[start + index]
+      }
     }
 
     starts[vertex] = used
@@ -486,7 +531,9 @@ function cut(arena: RowArena, vertex: number, target: number): number {
   const low = lowerBound(targets, arena.starts[vertex], end, target)
   const high = upperBound(targets, low, end, target)
   const copies = high - low
-  if (copies === 0) return 0
+  if (copies === 0) {
+    return 0
+  }
 
   targets.copyWithin(low, high, end)
   arena.weights?.copyWithin(low, high, end)
@@ -504,10 +551,14 @@ function arenaEdges(arena: RowArena, vertexCount: number, directed: boolean, edg
   for (let source = 0; source < vertexCount; source += 1) {
     for (let index = starts[source], end = ends[source]; index < end; index += 1) {
       const target = targets[index]
-      if (!directed && target < source) continue
+      if (!directed && target < source) {
+        continue
+      }
       sources[edge] = source
       edgeTargets[edge] = target
-      if (edgeWeights !== undefined && weights !== undefined) edgeWeights[edge] = weights[index]
+      if (edgeWeights !== undefined && weights !== undefined) {
+        edgeWeights[edge] = weights[index]
+      }
       edge += 1
     }
   }

@@ -52,7 +52,9 @@ export function floydWarshall(graph: Graph): FloydWarshallResult {
   const { vertexCount, reader } = viewOf(graph, operation)
   assertMatrixBytes(matrixBytes(vertexCount, true), operation)
   const distance = allocate(() => new Float64Array(vertexCount * vertexCount).fill(Infinity), operation)
-  for (let vertex = 0; vertex < vertexCount; vertex += 1) distance[vertex * vertexCount + vertex] = 0
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    distance[vertex * vertexCount + vertex] = 0
+  }
 
   // Rows hold both directions of an undirected edge, so one pass over them fills both cells.
   for (let from = 0; from < vertexCount; from += 1) {
@@ -62,7 +64,9 @@ export function floydWarshall(graph: Graph): FloydWarshallResult {
     for (let index = reader.start; index < end; index += 1) {
       const cell = fromRow + targets[index]
       const weight = weights === undefined ? 1 : weights[index]
-      if (weight < distance[cell]) distance[cell] = weight
+      if (weight < distance[cell]) {
+        distance[cell] = weight
+      }
     }
   }
 
@@ -71,10 +75,14 @@ export function floydWarshall(graph: Graph): FloydWarshallResult {
     for (let from = 0; from < vertexCount; from += 1) {
       const fromRow = from * vertexCount
       const toMiddle = distance[fromRow + middle]
-      if (toMiddle === Infinity) continue
+      if (toMiddle === Infinity) {
+        continue
+      }
       for (let to = 0; to < vertexCount; to += 1) {
         const candidate = toMiddle + distance[middleRow + to]
-        if (candidate < distance[fromRow + to]) distance[fromRow + to] = candidate
+        if (candidate < distance[fromRow + to]) {
+          distance[fromRow + to] = candidate
+        }
       }
     }
   }
@@ -120,10 +128,14 @@ function vertexOnNegativeCycle(reader: RowReader, vertexCount: number, fallback:
       }
     }
 
-    if (relaxed === -1) return fallback
+    if (relaxed === -1) {
+      return fallback
+    }
   }
 
   let vertex = relaxed
-  for (let step = 0; step < vertexCount && vertex !== -1; step += 1) vertex = parent[vertex]
+  for (let step = 0; step < vertexCount && vertex !== -1; step += 1) {
+    vertex = parent[vertex]
+  }
   return vertex === -1 ? fallback : vertex
 }
