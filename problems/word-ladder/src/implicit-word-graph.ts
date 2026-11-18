@@ -18,7 +18,7 @@ import type { WordGraph } from './word-graph'
  * wordLength)` comparisons, which is the price of not storing the row.
  *
  * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
- * `dictionary` is not one list of same-length words, and `INVALID_VERTEX` from
+ * `dictionary` breaks a {@link WordDictionary} invariant, and `INVALID_VERTEX` from
  * `forEachNeighbor` for a vertex outside `0 … size - 1`.
  *
  * @example

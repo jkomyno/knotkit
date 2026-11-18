@@ -40,7 +40,7 @@ function mask(word: string, position: number): string {
  * it is the array the README compares against a stored edge list.
  *
  * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
- * `dictionary` is not one list of same-length words.
+ * `dictionary` breaks a `WordDictionary` invariant.
  */
 export function wildcardBuckets(dictionary: WordDictionary): WildcardBuckets {
   const { words, wordLength } = assertDictionary(dictionary, 'wildcardBuckets')

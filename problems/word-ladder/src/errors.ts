@@ -6,7 +6,7 @@ export const WORD_LADDER_PARSE_ERROR_CODES = ['PARSE_ERROR'] as const
 /**
  * Codes carried by {@link WordLadderInvalidInputError}.
  *
- * `INVALID_DICTIONARY` is a record that is not one same-length word list.
+ * `INVALID_DICTIONARY` is a record that breaks a `WordDictionary` invariant.
  * `INVALID_VERTEX` is a vertex handed to a representation that does not have
  * it. `VERTEX_COUNT_MISMATCH` is a graph built over a different dictionary than
  * the one a workload was handed. `UNKNOWN_WORD` is a word a workload was asked

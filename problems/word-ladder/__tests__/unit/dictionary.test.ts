@@ -1,4 +1,19 @@
-import { parseWords } from 'src'
+import { layoutRows } from '@knotkit/testing'
+import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, type WordDictionary, parseWords } from 'src'
+
+/** A record assembled by hand, with lookups that agree with `words` unless a case overrides them. */
+function handBuilt(words: readonly unknown[], overrides: Partial<WordDictionary> = {}): WordDictionary {
+  const ids = new Map(words.map((word, vertex) => [word, vertex]))
+
+  return {
+    words: words as readonly string[],
+    size: words.length,
+    wordLength: 3,
+    has: (word) => ids.has(word),
+    indexOf: (word) => ids.get(word) ?? -1,
+    ...overrides,
+  }
+}
 
 describe('parseWords', () => {
   it('reads one word per line and skips a trailing newline', () => {
@@ -58,5 +73,44 @@ describe('parseWords', () => {
     )
 
     expect(() => parseWords(text)).toThrowError(detail)
+  })
+})
+
+describe('WORD_GRAPH_LAYOUTS over a hand-built dictionary', () => {
+  const cases = [
+    { name: 'a repeated word', dictionary: handBuilt(['cat', 'cat']), detail: 'distinct words' },
+    { name: 'a word holding the wildcard marker', dictionary: handBuilt(['c_t', 'cat']), detail: 'lowercase a to z' },
+    { name: 'an uppercase word', dictionary: handBuilt(['cat', 'Cot']), detail: 'lowercase a to z' },
+    { name: 'a word that is not a string', dictionary: handBuilt(['cat', 7]), detail: 'found 7 at vertex 1' },
+    { name: 'a word of another length', dictionary: handBuilt(['cat', 'cots']), detail: 'to have 3 letters' },
+    { name: 'no word at all', dictionary: handBuilt([]), detail: 'at least one word' },
+    { name: 'a size that is not the word count', dictionary: handBuilt(['cat'], { size: 2 }), detail: 'declaring 2' },
+    {
+      name: 'an indexOf that numbers another word',
+      dictionary: handBuilt(['cat', 'cot'], { indexOf: () => 0 }),
+      detail: 'indexOf and has',
+    },
+    {
+      name: 'a has that misses a stored word',
+      dictionary: handBuilt(['cat', 'cot'], { has: () => false }),
+      detail: 'indexOf and has',
+    },
+  ]
+
+  describe.each(layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS))('%s', (_kind, factory) => {
+    it.each(cases)('rejects $name as an invalid dictionary', ({ dictionary, detail }) => {
+      expect(() => factory(dictionary)).toThrowError(
+        expect.objectContaining({
+          packageName: '@knotkit/problem-word-ladder',
+          _tag: 'InvalidInputError',
+          code: 'INVALID_DICTIONARY',
+        }),
+      )
+      expect(() => factory(dictionary)).toThrowError(detail)
+    })
+
+    it('builds over a record that holds every invariant', () => {
+      expect(factory(handBuilt(['cat', 'cot'])).vertexCount).toBe(2)
+    })
   })
 })
