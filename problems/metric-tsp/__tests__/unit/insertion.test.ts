@@ -78,7 +78,36 @@ describe('farthestInsertion', () => {
   })
 })
 
+describe('insertion start', () => {
+  it('takes a distinct vertex at distance zero as the nearest neighbor of the start', () => {
+    // Vertex 1 rounds to distance 0 from vertex 0; upstream skipped zero-weight
+    // entries and would pair vertex 0 with vertex 2 instead.
+    const instance = buildInstance([
+      { x: 0, y: 0 },
+      { x: 0.4, y: 0 },
+      { x: 2, y: 0 },
+    ])
+
+    expect(instance.distance(0, 1)).toBe(0)
+    // Pairing 0 with 1 leaves 2 to be inserted after 0; pairing 0 with 2 would give [0, 1, 2].
+    expect(closestInsertion(instance, { random: startAtZero() }).tour).toEqual([0, 2, 1])
+    expect(farthestInsertion(instance, { random: startAtZero() }).tour).toEqual([0, 2, 1])
+  })
+})
+
 describe('insertion randomness', () => {
+  it.each([
+    ['closestInsertion', closestInsertion],
+    ['farthestInsertion', farthestInsertion],
+  ] as const)('%s retries a rejected draw for its starting vertex', (_name, solve) => {
+    // The 32-bit draw 2^32 - 1 falls in the rejection region for a bound of 3, so uniformInt draws again.
+    const scripted = scriptedRandomSource([4_294_967_295, 0])
+    const result = solve(buildInstance(LINE.slice(0, 3)), { random: scripted.source })
+
+    expect(result.tour[0]).toBe(0)
+    expect(scripted.drawsConsumed()).toBe(2)
+  })
+
   it('surfaces the random source failure from @knotkit/prng', () => {
     expect(() => closestInsertion(buildInstance(SQUARE), { random: () => 1 })).toThrowError(
       expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),

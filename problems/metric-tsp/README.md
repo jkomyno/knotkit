@@ -84,8 +84,11 @@ at the cap that is 256 MiB of table plus 256 MiB of columns, and the `adjacency-
 Budget about 512 MiB for packed rows or an adjacency list at the maximum vertex count, and about 768 MiB for the matrix.
 
 Both insertion heuristics draw their starting vertex from the injected source and then choose deterministically, so one
-seed replays one tour. The upstream assignment recomputed each candidate's distance to the circuit from scratch, which
-is `O(n³)`; this port keeps a running minimum, makes the same choices, and costs `O(n²)`.
+seed replays one tour. Choosing the start is one `uniformInt` selection, which usually reads one value but retries a
+value in its rejection region. The upstream assignment recomputed each candidate's distance to the circuit from scratch,
+which is `O(n³)`; this port keeps a running minimum and costs `O(n²)`. It also differs on the start's nearest neighbor:
+upstream skipped every zero distance, so it passed over a distinct vertex whose distance rounds to zero, and this port
+takes that vertex, since it is the nearest.
 
 ## Injected layouts
 

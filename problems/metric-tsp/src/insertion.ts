@@ -12,7 +12,12 @@ import type { TourResult } from './tour'
  * seed and instance replay the same tour.
  */
 export interface InsertionOptions {
-  /** Source of the starting vertex's index; consumed exactly once. */
+  /**
+   * Source of the starting vertex's index. One `uniformInt` selection reads it:
+   * usually one value, but a value in the rejection region is discarded and
+   * another read, so a scripted source needs more than one value to cover every
+   * case. The heuristic reads nothing from it after the start is chosen.
+   */
   readonly random: RandomSource
 }
 
@@ -32,9 +37,14 @@ export interface InsertionOptions {
  * The upstream assignment recomputed each candidate's distance to the circuit
  * from scratch on every step, which is `O(n³)` overall. This port keeps a
  * running minimum per unvisited vertex and an insertion scan over the circuit,
- * so it makes the same choices in `O(n²)`. Ties go to the lowest vertex id and
- * to the earliest insertion position, so the answer does not depend on
- * iteration order.
+ * which costs `O(n²)`. Ties go to the lowest vertex id and to the earliest
+ * insertion position, so the answer does not depend on iteration order.
+ *
+ * One choice differs from upstream on purpose. Upstream's nearest-neighbor
+ * lookup skipped every zero entry of the start's row, which also skipped a
+ * distinct vertex whose rounded distance is zero. This port excludes only the
+ * start itself, so a coincident or sub-unit neighbor is the nearest one, as the
+ * distance says it is.
  *
  * The injected graph layout is not read here: an insertion tour depends only on
  * the distance table.
