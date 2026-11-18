@@ -11,6 +11,11 @@ function neighborsOf(words: WordDictionary, vertex: number): number[] {
   return neighbors
 }
 
+function doubledHexLetters(id: number): string {
+  const letters = id.toString(16).padStart(4, '0')
+  return Array.from(letters, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16)).repeat(2)).join('')
+}
+
 describe('implicitWordGraph', () => {
   it('reports the implicit kind over an undirected graph', () => {
     const graph = implicitWordGraph(dictionary)
@@ -32,6 +37,15 @@ describe('implicitWordGraph', () => {
     // "cat" reaches "bat" (id 6) and "cot" (id 1), and "cog" and "dot" are two letters away.
     expect(neighborsOf(dictionary, 0)).toEqual([1, 6])
     expect(neighborsOf(dictionary, 1)).toEqual([0, 2, 4, 5])
+  })
+
+  it('keeps distinct wildcard keys above 65,535', () => {
+    const words = Array.from({ length: 8193 }, (_, id) => doubledHexLetters(id))
+    const last = words.length
+    words.push(words[last - 1].slice(0, -1) + 'z')
+    const wide = parseWords(words.join('\n'))
+
+    expect(neighborsOf(wide, last)).toEqual([last - 1])
   })
 
   it('leaves a word with no one-letter neighbour isolated', () => {

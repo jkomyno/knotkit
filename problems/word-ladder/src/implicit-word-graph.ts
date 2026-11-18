@@ -1,6 +1,6 @@
 import type { Adjacency } from '@knotkit/graph'
 import type { WordDictionary } from './dictionary'
-import { wildcardBuckets } from './internal/buckets'
+import { wordBuckets } from './injectables'
 import { assertDictionary, assertVertex } from './internal/validation'
 import type { WordGraph } from './word-graph'
 
@@ -8,22 +8,16 @@ import type { WordGraph } from './word-graph'
  * The word graph over an `Adjacency` that stores no edge: a row is generated
  * on demand from the wildcard index in `./internal/buckets`.
  *
- * Vertex `i` is `dictionary.words[i]`. The build files every word under its
- * masked keys, which costs one 32-bit id per word per position and no edge
- * list. Every later question pays for the generation instead: one row is the
- * merge of `wordLength` buckets, so a neighbor walk reads five sorted lists and
- * skips the vertex itself, arriving in ascending order the way every
- * representation does.
+ * Vertex `i` is `dictionary.words[i]`. Each word contributes one wildcard key per letter.
+ * A neighbor walk merges those posting lists in ascending ID order and skips the vertex itself.
  *
- * Memory is `O(n · wordLength)` for the index. A row walk costs `O((degree + 1)
- * · wordLength)` comparisons: `wordLength` per neighbor, plus one closing pass
- * over the cursors that a word with no neighbor pays as well. That is the price
- * of not storing the row, and it makes a walk of every row `O((n + m) ·
- * wordLength)`.
+ * The index uses `O(n · wordLength)` space. Each row walk uses `O(wordLength)` independent
+ * cursor space and `O((degree + 1) · wordLength)` comparisons.
  *
- * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
- * `dictionary` breaks a {@link WordDictionary} invariant, and `INVALID_VERTEX` from
- * `adjacency.forEachNeighbor` for a vertex outside `0 … size - 1`.
+ * @throws {WordLadderInvalidInputError} With `INVALID_DICTIONARY` for a malformed dictionary,
+ * `MAX_CAPACITY_EXCEEDED` when the wildcard key table exceeds capacity, or `INVALID_VERTEX`
+ * from `adjacency.forEachNeighbor` for a vertex outside `0 … size - 1`.
+ * @throws {InvertedIndexInvalidInputError} With `MAX_CAPACITY_EXCEEDED` when its postings exceed capacity.
  *
  * @example
  * ```ts
@@ -33,8 +27,8 @@ import type { WordGraph } from './word-graph'
  * ```
  */
 export function implicitWordGraph(dictionary: WordDictionary): WordGraph {
-  const { size, wordLength } = assertDictionary(dictionary, 'implicitWordGraph')
-  const { rows, rowOf } = wildcardBuckets(dictionary)
+  const { size } = assertDictionary(dictionary, 'implicitWordGraph')
+  const buckets = wordBuckets(dictionary)
 
   const adjacency: Adjacency = Object.freeze({
     vertexCount: size,
@@ -42,44 +36,7 @@ export function implicitWordGraph(dictionary: WordDictionary): WordGraph {
     forEachNeighbor: (vertex: number, visit: (neighbor: number, weight: number) => void): void => {
       assertVertex(vertex, size, 'implicitWordGraph.forEachNeighbor')
 
-      // One row per position, and one cursor into each. Two small arrays per
-      // call rather than mutable state in the closure, so a visitor may call
-      // back into this graph without corrupting the row it is being handed.
-      const near: Int32Array[] = []
-      const cursor = new Int32Array(wordLength)
-
-      for (let position = 0; position < wordLength; position += 1) {
-        near.push(rows[rowOf[vertex * wordLength + position]])
-      }
-
-      for (;;) {
-        let best = -1
-        let bestPosition = -1
-
-        for (let position = 0; position < wordLength; position += 1) {
-          const row = near[position]
-
-          // A vertex is filed in its own bucket at every position, and a vertex
-          // is not its own neighbor.
-          if (row[cursor[position]] === vertex) cursor[position] += 1
-
-          const index = cursor[position]
-
-          if (index >= row.length) continue
-
-          const candidate = row[index]
-
-          if (best === -1 || candidate < best) {
-            best = candidate
-            bestPosition = position
-          }
-        }
-
-        if (bestPosition === -1) return
-
-        cursor[bestPosition] += 1
-        visit(best, 1)
-      }
+      buckets.forEachNeighbor(vertex, visit)
     },
   })
 

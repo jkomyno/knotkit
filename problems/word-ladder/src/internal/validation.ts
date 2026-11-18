@@ -206,3 +206,16 @@ export function requireNumberedGraph(graph: WordGraph, operation: string): void 
     )
   }
 }
+
+export function allocateWildcardKeys(count: number): Uint16Array | Uint32Array {
+  if (count > 0xffffffff) {
+    throw new WordLadderInvalidInputError('MAX_CAPACITY_EXCEEDED', 'Wildcard postings exceed the 32-bit offset limit')
+  }
+
+  try {
+    return count <= 0x10000 ? new Uint16Array(count) : new Uint32Array(count)
+  } catch (cause) {
+    if (!(cause instanceof RangeError)) throw cause
+    throw new WordLadderInvalidInputError('MAX_CAPACITY_EXCEEDED', 'Cannot allocate the wildcard key table')
+  }
+}

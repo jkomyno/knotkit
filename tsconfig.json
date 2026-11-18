@@ -33,6 +33,9 @@
       "path": "packages/heap"
     },
     {
+      "path": "packages/inverted-index"
+    },
+    {
       "path": "packages/prng"
     },
     {
@@ -61,6 +64,9 @@
     },
     {
       "path": "problems/mst"
+    },
+    {
+      "path": "problems/nearest-neighbors"
     },
     {
       "path": "problems/road-network"

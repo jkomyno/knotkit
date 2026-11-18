@@ -226,6 +226,17 @@ or `difference`: those spellings mean the opposite thing in different ecosystems
 Allocating composition is the platform's job: a set-like container hands itself to `Set.prototype.union` instead of
 shipping a second spelling of it.
 
+## Inverted index vocabulary
+
+A **posting** is the ID of a record that yielded a given key. The first record has ID zero. One record can yield several
+keys, so the index has two useful counts. `size` counts distinct keys and `recordCount` counts every input record,
+including records that yielded zero keys.
+
+`postings(key)` iterates the IDs for one exact key. `forEachAny(keys, visit)` visits the union of those lists, once per
+record in ascending ID order. In both operations, an absent key contributes an empty list. `keys()` walks the distinct
+keys in first-seen order. `entries()` pairs each key with a fresh posting iterator and also serves as the default
+iterator.
+
 ## Graph vocabulary
 
 A graph here is a set of vertices `0 … vertexCount - 1` and the edges between them. The ids are dense integers on
@@ -301,6 +312,28 @@ rather than vertices. The graph word for the vertices stays `path`. `from` and `
 `target` one level up: they name words a caller holds, not vertices a search visits, which is the same carve-out that
 keeps `cost` beside `weigh`. The `kind` of an implicit word graph is `implicit`, and the stored kinds are the three
 `@knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
+
+### Nearest-neighbor vocabulary
+
+In `problems/nearest-neighbors`, `clusters` counts coarse centroids at build time and `probes` counts the centroids
+visited by one query. A result reports `candidates`, the number of input vectors or product codes actually scored. A
+neighbor's `id` is its original input position in every storage layout. Its `squaredDistance` is measured against the
+original coordinates for flat storage and the reconstructed coordinates for product quantization.
+
+The inverted-file kinds spell out the storage choice. `inverted-file-flat` scans postings against input-order vectors,
+`inverted-file-flat-clustered` scans physically grouped vectors, and `inverted-file-product-quantization` scans residual
+codes. `subquantizers` counts the equal-width blocks in each residual, and `codewords` counts the learned
+representatives for each block.
+
+For DiskANN, `degree` caps outgoing Vamana edges, `buildWidth` bounds the candidate list during construction, and
+`searchWidth` bounds the PQ-ranked candidate list during queries. `beamWidth` counts expanded vertices per round.
+`pageReads` counts 4 KiB units fetched from the record file. `ramBudgetBytes` caps resident numerical index data and the
+application page cache. A disk search's `candidates` counts full-precision vectors scored.
+
+HNSW also uses `degree`, `buildWidth`, and `searchWidth` for the paper's M, efConstruction, and efSearch. At insertion
+`degree` is the number of neighbors selected. Existing base-layer rows allow twice as many outgoing links. `candidates`
+counts distinct corpus vectors scored across all levels of one search. `residentBytes` counts the coordinate snapshot,
+packed graph arrays, and entry ID.
 
 ### Road network vocabulary
 

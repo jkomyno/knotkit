@@ -21,6 +21,7 @@ describe('WORD_LADDER_ERROR_CODES', () => {
       'INVALID_VERTEX',
       'VERTEX_COUNT_MISMATCH',
       'UNKNOWN_WORD',
+      'MAX_CAPACITY_EXCEEDED',
     ])
   })
 

@@ -11,6 +11,7 @@ import {
   K_PRIORITY_QUEUE_LAYOUTS,
   numberOrder,
 } from '@knotkit/heap'
+import { invertedIndex } from '@knotkit/inverted-index'
 import { reservoirSampler } from '@knotkit/sampling'
 import { SNAPSHOT_SET_LAYOUTS } from '@knotkit/snapshot-set'
 import { SEGMENTED_TRIE_LAYOUTS } from '@knotkit/trie'
@@ -53,6 +54,22 @@ register('bitset', BITSET_LAYOUTS, membership(ids, 4), (factory, history) => {
   }
 
   return [set.size, bits]
+})
+
+structures.push({
+  pkg: 'inverted-index',
+  kinds: [],
+  factory: 'invertedIndex',
+  model: 'InvertedIndex',
+  actions: ['record([])', 'record([0,0])', 'record([1])', 'record([1,0,1])'],
+  depth: 4,
+  replay(history) {
+    const rows = [[], [0, 0], [1], [1, 0, 1]]
+    const index = invertedIndex(history, (op) => rows[op - 1])
+    const union = []
+    index.forEachAny([1, 0, 1], (id) => union.push(id))
+    return [index.recordCount, [...index.postings(0)], [...index.postings(1)], union]
+  },
 })
 
 const keys = [['a', 'b'], ['a', 'c'], ['a']]

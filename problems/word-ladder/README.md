@@ -4,8 +4,8 @@ Shortest word ladders, distance profiles, and connected components over Knuth's 
 solved over four representations of the same graph: an implicit adjacency that stores no edge, and the three stored
 layouts of `@knotkit/graph`.
 
-This package is **private, never published, and never built**. It exists to exercise a published Knotkit structure
-inside a real graph workload, and to measure what representing the same edges four ways costs.
+This package is **private, never published, and never built**. It exercises `@knotkit/graph` and
+`@knotkit/inverted-index` on the same dictionary and measures what representing the same edges four ways costs.
 
 ## Origin
 
@@ -87,16 +87,12 @@ Two words are one letter apart exactly when they share a key, so a row is the me
 stores no edge, and it still answers every row in ascending vertex id, so a search makes the same choices on all four
 representations and the answers are byte-equal.
 
-Counted as id payload alone, the wildcard index holds two ids per word per position, one in `rowOf` and one in the
-bucket rows, or 57,570 ids for this dictionary. The edge list it stands in for holds two ids per edge, or 28,270 ids, so
-at an average degree of 4.91 the index carries 2.0 times the payload of the edges it replaces.
-
-That ratio compares payloads, not retained memory. The index keeps its bucket rows as 20,859 separate `Int32Array`s,
-16,039 of them holding a single id, plus the array that holds them, so most rows cost more in object and backing-store
-overhead than in ids. The compressed sparse row keeps 5,758 row offsets beside its targets, and the adjacency list keeps
-a start, an end, and a capacity per vertex. Those costs grow with the bucket count and the vertex count rather than with
-the ids, so no average degree read off the payload says when the implicit representation would use less memory. Settling
-that needs a retained-heap measurement, which this package does not take.
+A build assigns a numeric key to each of the 20,859 wildcard patterns. The reverse lookup holds five keys per word.
+`@knotkit/inverted-index` stores the 28,785 corresponding vertex IDs in a single array plus 20,860 row offsets. All
+three arrays fit in 16-bit integers on this fixture and total 156,860 bytes. A neighbor visit takes the ascending union
+of its word's five keys and skips its own ID. Each visit owns its cursors so the callback can start another walk. Stored
+graph layouts enumerate the pairs in each posting list during construction. [Bucket adapter](./src/internal/buckets.ts)
+· [Public posting-list API](../../packages/inverted-index/README.md)
 
 A vertex outside `0 … size - 1` raises `INVALID_VERTEX` from every representation, but from two classes: the implicit
 one throws this package's `WordLadderInvalidInputError` and the stored layouts throw `@knotkit/graph`'s
@@ -133,80 +129,48 @@ The suite parses the word list once and builds all four representations once, be
 representation. Counts are fixed at 25 measured iterations plus five warmups for the build rows, and 50 plus five for
 the query rows; `time` is `0`, so no row stops on a clock.
 
-Measured on an Apple M1 Pro, macOS 14.4.1, Bun 1.4.0, running `bun --bun run bench --reporter=verbose` on an otherwise
-idle machine.
+These figures are historical. Re-run the benchmark on the target hardware before using them for a runtime decision. On
+an Apple M1 Pro with macOS 14.4.1 and Bun 1.4.0, three runs each compared the per-bucket arrays at
+[`7ff467d`](https://github.com/jkomyno/knotkit/tree/7ff467dcedd3618f011dd0b93a6394ae29d5a538/problems/word-ladder) with
+packed postings. The six runs used the order old, packed, packed, old, old, packed. Each cell below is the median of
+three run means in milliseconds. The graph and queries are identical in both revisions.
+[Benchmark cases](./__tests__/bench/word-ladder.bench.ts)
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-word-ladder bench` on the target hardware
-before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better.
+| Layout                                            | Build | 16 shortest ladders | Distribution from `chaos` | Component sweep |
+| ------------------------------------------------- | ----: | ------------------: | ------------------------: | --------------: |
+| Implicit, previous per-bucket arrays              |  4.60 |               13.91 |                      2.24 |            2.24 |
+| Implicit, packed postings                         |  7.11 |               14.12 |                      2.34 |            2.50 |
+| Compressed sparse row, built from packed postings |  9.36 |                0.79 |                      0.30 |            0.17 |
+| Adjacency list, built from packed postings        |  9.59 |                0.78 |                      0.31 |            0.21 |
+| Adjacency matrix, built from packed postings      | 10.84 |                6.17 |                      1.28 |            1.40 |
 
-A second run of the same suite on the same machine reproduced every row within a factor of 1.3, with
-`compressed-sparse-row` fastest on all three workloads in both runs.
+The implicit graph paid 2.51 ms more at build time to pack its rows. The 16-pair search times overlapped between runs.
+The component sweep took 0.26 ms longer at the median. Stored layouts also pay packing and pair enumeration during
+construction. For example, the previous compressed sparse row build took 5.52 ms. Once built, it answered the same 16
+ladders in 0.83 ms. For repeated searches over this dictionary, storing the edges pays for itself within that 16-pair
+sample. These timings include Vitest's module runner.
 
-### Build cost
+### Retained memory
 
-| Representation          | Mean (ms) |
-| ----------------------- | --------: |
-| `implicit`              |  **5.80** |
-| `adjacency-list`        |      6.70 |
-| `compressed-sparse-row` |      6.84 |
-| `adjacency-matrix`      |      6.89 |
+| Implicit graph representation | Bytes retained per graph |
+| ----------------------------- | -----------------------: |
+| Previous per-bucket arrays    |                4,972,684 |
+| Packed postings               |                  161,259 |
 
-Every representation pays the same wildcard index, because that index is how the edges are found. The implicit row is
-the index alone. The three stored rows are the index plus the materialised edges plus the layout's own construction, and
-all four land within 1.1 ms of each other, so on this dictionary materialising 14,135 edges does not separate the build
-from run-to-run noise. The matrix is the only build that allocates and fills a 4.1 MB buffer; it sat 0.05 ms above the
-compressed sparse row here and 1.6 ms above it in a later run, which is how much the row order is worth.
+The packed graph retained **96.8% less memory**. The harness parses the dictionary before taking its baseline, keeps 16
+graphs over that shared dictionary reachable, and measures the change in Node's `heapUsed + arrayBuffers` after two full
+garbage collections at each checkpoint. The table gives the median of three fresh Node 26.8.1 processes per version,
+rounded to the nearest byte. This measures the graph after construction. Peak build memory and process RSS are separate
+quantities. [Retained-memory harness](./__tests__/bench/retained-memory.mjs)
 
-### Query cost
+Run the timing suite from this directory with `bun --bun run bench --reporter=verbose`. To reproduce the retained memory
+measurement from the repository root:
 
-`shortestLadder` over 16 seeded pairs:
-
-| Representation          | Mean (ms) |
-| ----------------------- | --------: |
-| `compressed-sparse-row` |  **1.07** |
-| `adjacency-list`        |      1.62 |
-| `adjacency-matrix`      |      8.04 |
-| `implicit`              |     13.38 |
-
-`ladderDistribution` from `chaos`, one traversal of the whole component:
-
-| Representation          | Mean (ms) |
-| ----------------------- | --------: |
-| `compressed-sparse-row` |  **0.16** |
-| `adjacency-list`        |      0.27 |
-| `adjacency-matrix`      |      1.35 |
-| `implicit`              |      2.09 |
-
-`componentSizes`, one traversal of the whole graph:
-
-| Representation          | Mean (ms) |
-| ----------------------- | --------: |
-| `compressed-sparse-row` |  **0.24** |
-| `adjacency-list`        |      0.28 |
-| `adjacency-matrix`      |      1.82 |
-| `implicit`              |      2.17 |
-
-### When storing the graph pays for itself
-
-Materialising the edges costs at most about 2.5 ms, which is the widest the four build rows came apart across the runs
-measured. The queries are where the difference shows: one 16-pair ladder sample saves 12.3 ms against the implicit row,
-one full distance profile 1.9 ms, and one component sweep 1.9 ms.
-
-So storing pays for itself inside the first ladder sample, and within two traversals on the two workloads that read
-every vertex. Once the graph is built, the implicit row is 12.5 times slower on the ladder sample and 12.7 times on the
-distance profile, and 8.9 times on the component sweep. For a workload shaped like this one the compressed sparse row is
-the layout to pick. The matrix is worth its build only when a row scan beats a row walk, which 4.91 neighbors per word
-does not reach.
-
-The implicit representation does not win on payload either: its index holds 57,570 ids against the 28,270 of the edge
-list it replaces, and its per-row overhead is not measured here. What it does buy is a graph a caller never has to
-build, which matters when the word list is short enough that one search is the whole program, or when the edges cannot
-be enumerated ahead of the first query.
-
-Three caveats bound all of the above. It is one machine, one seed, and one word list. The `implicit` rows also pay an
-export getter per neighbor inside Vitest's module runner, which a bundled build would not charge. And the whole suite is
-one measurement of a graph whose largest component is 4,493 vertices, so nothing here generalizes to a much larger
-dictionary without re-measuring.
+```bash
+bun build problems/word-ladder/__tests__/bench/retained-memory.mjs --target=node \
+  --conditions=@knotkit/source --outfile=/tmp/word-ladder-memory.mjs
+node --expose-gc /tmp/word-ladder-memory.mjs problems/word-ladder/fixtures/sgb-words.txt
+```
 
 ## Layout
 

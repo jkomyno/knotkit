@@ -17,6 +17,7 @@
   "dependencies": {
     "@knotkit/errors": "workspace:*",
     "@knotkit/graph": "workspace:*",
+    "@knotkit/inverted-index": "workspace:*",
     "@knotkit/prng": "workspace:*"
   },
   "scripts": {

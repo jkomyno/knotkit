@@ -1711,6 +1711,67 @@
       "version": "0.1.0"
     },
     {
+      "package": "@knotkit/inverted-index",
+      "layer": "structure",
+      "oneLiner": "Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting lists",
+      "entrypoint": "@knotkit/inverted-index",
+      "solves": [
+        "look up all records tagged with an exact key after reading the input once",
+        "visit records carrying any requested tag once, in their original order",
+        "group record positions by feature when a record can supply several features or repeat one"
+      ],
+      "notFor": [
+        {
+          "need": "add or remove associations between queries",
+          "use": "Map<K, Set<number>>"
+        },
+        {
+          "need": "match a delimiter-separated key by longest prefix",
+          "use": "@knotkit/trie"
+        },
+        {
+          "need": "combine mutable sets of integer IDs",
+          "use": "@knotkit/bitset"
+        }
+      ],
+      "factories": [
+        {
+          "name": "invertedIndex",
+          "returns": "InvertedIndex<K>",
+          "summary": "Build once from an iterable and its key selector. Every query yields matching zero-based record positions in ascending order.",
+          "complexity": {
+            "size": "O(1)",
+            "recordCount": "O(1)",
+            "postings": "O(1) expected lookup and O(1) per ID",
+            "keys": "O(1) per key",
+            "entries": "O(1) per key and posting iterator, then O(1) per ID read",
+            "forEachAny": "O(q × (u + 1)) time and O(q) workspace for q query keys and u visited IDs"
+          },
+          "mutates": false,
+          "throws": ["MAX_CAPACITY_EXCEEDED"]
+        }
+      ],
+      "kinds": [],
+      "injects": [
+        {
+          "what": "exact keys for each input record and its zero-based ID",
+          "as": "(record: R, id: number) => Iterable<K>",
+          "from": "the caller"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["InvertedIndexInvalidInputError"],
+        "codes": ["MAX_CAPACITY_EXCEEDED"]
+      },
+      "evidence": {
+        "bench": "packages/inverted-index/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
       "package": "@knotkit/prng",
       "layer": "substrate",
       "oneLiner": "Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests",

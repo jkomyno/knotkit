@@ -11,6 +11,7 @@ themselves travel inside each published tarball, and `docs/capabilities/index.js
 | You need to…                                                                                             | Use                                                                                             | Entry point                                                  |
 | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | test membership, count, and combine sets of non-negative integer ids, or read one by order               | [`@knotkit/bitset`](https://github.com/jkomyno/knotkit/tree/main/packages/bitset)               | `roaringBitset`, `denseBitset`                               |
+| find the records carrying a tag, or visit records carrying any of several tags once in input order       | [`@knotkit/inverted-index`][inverted-index]                                                     | `invertedIndex`                                              |
 | repeatedly take the smallest or largest item from a changing collection                                  | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                             |
 | run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                                            | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minPriorityQueue`                                           |
 | track which elements are connected, and merge groups                                                     | [`@knotkit/disjoint-set`](https://github.com/jkomyno/knotkit/tree/main/packages/disjoint-set)   | `indexedDisjointSet`                                         |
@@ -34,6 +35,8 @@ themselves travel inside each published tarball, and `docs/capabilities/index.js
 | store serialized artifacts once and prove what a key returns                                             | [`@knotkit/cas`](https://github.com/jkomyno/knotkit/tree/main/packages/cas)                     | `contentAddressedStore`                                      |
 | bound an in-memory store by entry count or total weight, evicting what traffic stops using               | [`@knotkit/cache`](https://github.com/jkomyno/knotkit/tree/main/packages/cache)                 | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache`        |
 | keep a queue you add to and take from at both ends, or a sliding window over a stream                    | [`@knotkit/deque`](https://github.com/jkomyno/knotkit/tree/main/packages/deque)                 | `arrayDeque`, `float64ArrayDeque`                            |
+
+[inverted-index]: https://github.com/jkomyno/knotkit/tree/main/packages/inverted-index
 
 ### Not here
 

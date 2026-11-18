@@ -50,6 +50,7 @@
     "@knotkit/graph": "workspace:*",
     "@knotkit/hash": "workspace:*",
     "@knotkit/heap": "workspace:*",
+    "@knotkit/inverted-index": "workspace:*",
     "@knotkit/sampling": "workspace:*",
     "@knotkit/scalar-sketch": "workspace:*",
     "@knotkit/snapshot-set": "workspace:*",

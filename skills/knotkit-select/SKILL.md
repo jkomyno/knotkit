@@ -41,6 +41,7 @@ call you can write for one you can write for all of them.
 - Repeatedly take the smallest or largest item → `@knotkit/heap`.
 - Same, but you must lower a key already in the queue → `@knotkit/heap` priority queues.
 - Track which elements are connected → `@knotkit/disjoint-set`.
+- Look up records by exact keys and enumerate the union in input order → `@knotkit/inverted-index`.
 - Resolve a delimiter-separated key by longest prefix → `@knotkit/trie`.
 - Read a set as it was earlier while it keeps changing → `@knotkit/snapshot-set`.
 - Membership, cardinality, frequency, or similarity in bounded memory → `@knotkit/scalar-sketch`.
