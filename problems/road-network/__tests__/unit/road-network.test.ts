@@ -1,3 +1,4 @@
+import { captureError } from '@knotkit/testing'
 import { parseRoadNetwork, ROAD_NETWORK_ERROR_CODES, RoadNetworkParseError } from 'src'
 
 const SAMPLE = ['c a road network', 'c', 'p sp 4 4', 'a 1 2 5', 'a 2 3 7', 'a 1 3 20', 'a 3 4 1'].join('\n')
@@ -87,13 +88,7 @@ describe('parseRoadNetwork', () => {
   })
 
   it('throws the exported concrete parse class, carrying its package and code', () => {
-    let thrown: unknown
-
-    try {
-      parseRoadNetwork('')
-    } catch (error) {
-      thrown = error
-    }
+    const thrown = captureError(() => parseRoadNetwork(''))
 
     expect(thrown).toBeInstanceOf(RoadNetworkParseError)
     expect(thrown).toMatchObject({
