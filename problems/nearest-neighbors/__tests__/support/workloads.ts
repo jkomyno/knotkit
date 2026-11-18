@@ -17,7 +17,6 @@ export interface Workload {
   readonly search: (query: Vector) => SearchResult
 }
 
-/** Train each layout once. Every row searches the same corpus with the same k. */
 export function buildWorkloads(vectors: readonly Vector[]): Workload[] {
   const exact = exhaustiveFlat(vectors)
   const rows: Workload[] = [{ kind: 'exhaustive-flat', probes: null, search: (query) => exact.search(query, K) }]

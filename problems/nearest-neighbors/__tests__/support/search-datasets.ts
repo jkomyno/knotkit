@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { exhaustiveFlat, type Vector } from '../../src/index'
-import { loadFixtures } from './fixtures'
+import { loadFixtures, sha256Hex } from './fixtures'
 import { K } from './workloads'
 
 export interface LabeledQueries {
@@ -16,10 +15,9 @@ interface Dataset {
   readonly heldOut: LabeledQueries
 }
 
-/** Read the three byte-pinned TexMex records, verifying the file's row dimensions and content. */
 function siftRows(dir: string, name: string, dimensions: number, sha256: string): number[][] {
   const bytes = readFileSync(join(dir, name))
-  if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw new Error(`Unexpected SIFT10K file: ${name}`)
+  if (sha256Hex(bytes) !== sha256) throw new Error(`Unexpected SIFT10K file: ${name}`)
   const rows: number[][] = []
   for (let pos = 0; pos < bytes.length; pos += 4 * (dimensions + 1)) {
     if (bytes.readInt32LE(pos) !== dimensions) throw new Error(`Invalid row at byte ${pos} in ${name}`)
@@ -61,7 +59,7 @@ export function searchDataset(directory?: string): Dataset {
   }
   const fixture = loadFixtures()[0]
   const { vectors, queries: calibration } = fixture.load(20_261_121)
-  const { queries: heldOut } = fixture.load(20_261_123)
+  const heldOut = fixture.queries(20_261_123)
   const exact = exhaustiveFlat(vectors)
   const split = (queries: readonly Vector[]): LabeledQueries => ({
     queries,
@@ -70,7 +68,6 @@ export function searchDataset(directory?: string): Dataset {
   return { vectors, calibration: split(calibration), heldOut: split(heldOut) }
 }
 
-/** Optional path to the byte-pinned SIFT fixture for either benchmark. */
 export function siftDirectory(args: readonly string[]): string | undefined {
   const i = args.indexOf('--sift')
   if (i < 0) return undefined

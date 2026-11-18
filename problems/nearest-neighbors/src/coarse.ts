@@ -1,17 +1,26 @@
+import type { ClusterPostings } from './injection'
 import { invalidOptions } from './errors'
 import { type CoarseOptions, type SearchOptions, type Vector, squaredDistance, topK } from './search'
 import { assertK, assertVector, corpusDimensions } from './validation'
 
-export const DEFAULT_ITERATIONS = 12
+const DEFAULT_ITERATIONS = 12
 
-export function assertIterations(iterations: number): void {
+export function resolveIterations(requested: number | undefined): number {
+  const iterations = requested ?? DEFAULT_ITERATIONS
   if (!Number.isSafeInteger(iterations) || iterations < 1)
     throw invalidOptions('iterations must be a positive safe integer')
+  return iterations
 }
 
 interface Clustering {
   readonly centroids: number[][]
   readonly assignments: number[]
+}
+
+interface CoarseSettings {
+  readonly dimensions: number
+  readonly clusters: number
+  readonly iterations: number
 }
 
 function nearest(vector: Vector, centroids: readonly Vector[]): number {
@@ -27,7 +36,6 @@ function nearest(vector: Vector, centroids: readonly Vector[]): number {
   return best
 }
 
-/** Seed with the first point, then the point furthest from its nearest selected center. Ties keep input order. */
 function seedCentroids(vectors: readonly Vector[], clusters: number): number[][] {
   const centroids = [Array.from(vectors[0])]
   const minima = new Float64Array(vectors.length).fill(Infinity)
@@ -43,7 +51,6 @@ function seedCentroids(vectors: readonly Vector[], clusters: number): number[][]
   return centroids
 }
 
-/** Lloyd's algorithm on validated rows. Empty clusters retain their previous center. */
 export function trainKMeans(vectors: readonly Vector[], clusters: number, iterations: number): Clustering {
   const centroids = seedCentroids(vectors, clusters)
   const assignments = Array.from({ length: vectors.length }, () => -1)
@@ -65,18 +72,39 @@ export function trainKMeans(vectors: readonly Vector[], clusters: number, iterat
       for (let d = 0; d < centroids[c].length; d += 1) centroids[c][d] = sums[c][d] / counts[c]
     }
   }
-  // The last mean update can move the boundary. Encode against the centroids queries actually use.
   return { centroids, assignments: vectors.map((vector) => nearest(vector, centroids)) }
 }
 
-export function trainCoarse(vectors: readonly Vector[], options: CoarseOptions): Clustering & { dimensions: number } {
+export function coarseSettings(vectors: readonly Vector[], options: CoarseOptions): CoarseSettings {
   const dimensions = corpusDimensions(vectors)
-  const { clusters, iterations = DEFAULT_ITERATIONS } = options
+  const { clusters } = options
   if (!Number.isSafeInteger(clusters) || clusters < 1 || clusters > vectors.length) {
     throw invalidOptions('clusters must be an integer between one and the corpus size')
   }
-  assertIterations(iterations)
-  return { ...trainKMeans(vectors, clusters, iterations), dimensions }
+  return { dimensions, clusters, iterations: resolveIterations(options.iterations) }
+}
+
+export function trainCoarse(vectors: readonly Vector[], options: CoarseOptions): Clustering & CoarseSettings {
+  const settings = coarseSettings(vectors, options)
+  return { ...trainKMeans(vectors, settings.clusters, settings.iterations), ...settings }
+}
+
+export function clusterOrder(
+  lists: ClusterPostings,
+  clusters: number,
+  size: number,
+): { readonly ids: Uint32Array; readonly offsets: Uint32Array } {
+  const ids = new Uint32Array(size)
+  const offsets = new Uint32Array(clusters + 1)
+  let row = 0
+  for (let cluster = 0; cluster < clusters; cluster += 1) {
+    for (const id of lists.postings(cluster)) {
+      ids[row] = id
+      row += 1
+    }
+    offsets[cluster + 1] = row
+  }
+  return { ids, offsets }
 }
 
 export function probeClusters(centroids: readonly Vector[], query: Vector, options: SearchOptions): number[] {

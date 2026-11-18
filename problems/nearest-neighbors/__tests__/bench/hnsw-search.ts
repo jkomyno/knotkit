@@ -1,4 +1,6 @@
 import { exhaustiveFlat, hnsw, invertedFileFlatClustered, type SearchResult, type Vector } from '../../src/index'
+import { defaultSearchWidth } from '../../src/validation'
+import { RECALL_TARGET, countHits, p95 } from '../support/measurement'
 import { type LabeledQueries, searchDataset, siftDirectory } from '../support/search-datasets'
 import { K } from '../support/workloads'
 
@@ -19,18 +21,17 @@ function measure(search: Search, { queries, truth }: LabeledQueries) {
     const start = performance.now()
     const result = search(query)
     times.push(performance.now() - start)
-    for (const neighbor of result.neighbors) if (truth[i].has(neighbor.id)) hits += 1
+    hits += countHits(result.neighbors, truth[i])
     candidates += result.candidates
   }
   return { recall: hits / (K * queries.length), candidates: candidates / queries.length, times }
 }
 
-// The grids are in increasing search effort. Keep the first setting reaching 95% calibration recall.
 function calibrate(grid: readonly number[], run: (query: Vector, width: number) => SearchResult) {
   for (const width of grid) {
     const search: Search = (query) => run(query, width)
     const { recall } = measure(search, calibration)
-    if (recall >= 0.95 || width === grid[grid.length - 1]) return { width, search, recall }
+    if (recall >= RECALL_TARGET || width === grid[grid.length - 1]) return { width, search, recall }
   }
   throw new Error('The calibration grid is empty')
 }
@@ -42,16 +43,17 @@ const ivfRow = calibrate(
   [1, 2, 4, 8, 16, 32].filter((p) => p <= clusters),
   (q, probes) => ivf.search(q, { k: K, probes }),
 )
+const defaultWidth = defaultSearchWidth(K, vectors.length)
 const defaultSearch: Search = (q) => graph.search(q, { k: K })
 const exactSearch: Search = (q) => exact.search(q, K)
 const rows = [
   { name: 'HNSW', setting: `width=${hnswRow.width}`, ...hnswRow },
-  ...(hnswRow.width === 32
+  ...(hnswRow.width === defaultWidth
     ? []
     : [
         {
           name: 'HNSW (default query)',
-          setting: 'width=32',
+          setting: `width=${defaultWidth}`,
           search: defaultSearch,
           recall: measure(defaultSearch, calibration).recall,
         },
@@ -82,6 +84,6 @@ console.table(
     'calibration recall': row.recall.toFixed(4),
     'test recall': (recall / repetitions).toFixed(4),
     'scored/query': (candidates / repetitions).toFixed(2),
-    'p95 ms': times.toSorted((a, b) => a - b)[Math.ceil(times.length * 0.95) - 1].toFixed(3),
+    'p95 ms': p95(times).toFixed(3),
   })),
 )

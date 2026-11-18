@@ -1,4 +1,5 @@
 import { loadFixtures } from '../support/fixtures'
+import { countHits } from '../support/measurement'
 import { K, buildWorkloads } from '../support/workloads'
 
 const { vectors, queries } = loadFixtures()[0].load()
@@ -12,7 +13,7 @@ console.table(
     for (const [i, query] of queries.entries()) {
       const result = search(query)
       candidates += result.candidates
-      for (const hit of result.neighbors) if (truth[i].has(hit.id)) hits += 1
+      hits += countHits(result.neighbors, truth[i])
     }
     return {
       kind,

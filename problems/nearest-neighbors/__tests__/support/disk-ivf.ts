@@ -1,9 +1,11 @@
-import { DEFAULT_ITERATIONS, probeClusters, trainCoarse } from '../../src/coarse'
+import { clusterOrder, probeClusters, trainCoarse } from '../../src/coarse'
 import { packedPostings } from '../../src/injectables'
 import { trainProductCodes } from '../../src/product-codes'
-import { assertResidentBudget, type DiskOptions, recordFile } from '../../src/record-file'
+import { assertResidentBudget, type DiskOptions, recordCoordinates, recordFile } from '../../src/record-file'
 import { squaredDistance, topK, type Vector } from '../../src/search'
 import type { DiskSearchResult, ProductQuantizationOptions } from '../../src/index'
+
+type DiskIvfKind = 'inverted-file-flat' | 'inverted-file-product-quantization'
 
 interface DiskIvf extends AsyncDisposable {
   readonly residentBytes: number
@@ -12,21 +14,42 @@ interface DiskIvf extends AsyncDisposable {
   readonly search: (query: Vector, k: number, probes: number, rerank?: number) => Promise<DiskSearchResult>
 }
 
+interface IvfClusters {
+  readonly dimensions: number
+  readonly iterations: number
+  readonly assignments: readonly number[]
+  readonly centroids: readonly Float64Array[]
+  readonly ids: Uint32Array
+  readonly offsets: Uint32Array
+}
+
+export function clusterIvf(vectors: readonly Vector[], options: ProductQuantizationOptions): IvfClusters {
+  const coarse = trainCoarse(vectors, options)
+  const centroids = coarse.centroids.map((c) => Float64Array.from(c))
+  const { ids, offsets } = clusterOrder(packedPostings(coarse.assignments), centroids.length, vectors.length)
+  return {
+    dimensions: coarse.dimensions,
+    iterations: coarse.iterations,
+    assignments: coarse.assignments,
+    centroids,
+    ids,
+    offsets,
+  }
+}
+
 export async function diskIvf(
   vectors: readonly Vector[],
   options: ProductQuantizationOptions & DiskOptions,
-  compressed: boolean,
+  kind: DiskIvfKind,
+  clusters: IvfClusters = clusterIvf(vectors, options),
 ): Promise<DiskIvf> {
-  const { centroids, dimensions, ids, offsets, rowsById, pq, file, residentBytes } = await prepareIvf(
-    vectors,
-    options,
-    compressed,
-  )
+  const { centroids, dimensions, ids, offsets } = clusters
+  const { rowsById, pq, file, residentBytes } = await prepareIvf(vectors, options, kind, clusters)
   async function search(query: Vector, k: number, probes: number, rerank = k): Promise<DiskSearchResult> {
-    const clusters = probeClusters(centroids, query, { k, probes })
+    const probed = probeClusters(centroids, query, { k, probes })
     const rows: number[] = []
     const shortlist = topK(rerank)
-    for (const c of clusters) {
+    for (const c of probed) {
       const score = pq?.scorer(query, centroids[c])
       for (let position = offsets[c]; position < offsets[c + 1]; position += 1) {
         if (score) shortlist.add(ids[position], score(ids[position]))
@@ -37,7 +60,7 @@ export async function diskIvf(
     return file.read(async (reader) => {
       const best = topK(k)
       await reader.visit(rows, (r, bytes, offset) => {
-        best.add(ids[r], squaredDistance(query, new Float64Array(bytes.buffer, bytes.byteOffset + offset, dimensions)))
+        best.add(ids[r], squaredDistance(query, recordCoordinates(bytes, offset, dimensions)))
       })
       return { neighbors: best.neighbors(), pageReads: reader.pageReads, candidates: rows.length }
     })
@@ -51,53 +74,42 @@ export async function diskIvf(
   }
 }
 
-/** Isolate the training corpus from the closures retained by the serving index. */
 async function prepareIvf(
   vectors: readonly Vector[],
   options: ProductQuantizationOptions & DiskOptions,
-  compressed: boolean,
+  kind: DiskIvfKind,
+  { dimensions, iterations, assignments, centroids, ids, offsets }: IvfClusters,
 ) {
-  const coarse = trainCoarse(vectors, options)
-  const { dimensions } = coarse
-  const centroids = coarse.centroids.map((c) => Float64Array.from(c))
-  const lists = packedPostings(coarse.assignments)
-  const ids = new Uint32Array(vectors.length)
-  const offsets = new Uint32Array(centroids.length + 1)
+  const compressed = kind === 'inverted-file-product-quantization'
   const rowsById = compressed ? new Uint32Array(ids.length) : undefined
-  let row = 0
-  for (let c = 0; c < centroids.length; c += 1) {
-    for (const id of lists.postings(c)) {
-      ids[row] = id
-      if (rowsById) rowsById[id] = row
-      row += 1
-    }
-    offsets[c + 1] = row
-  }
+  if (rowsById) for (let row = 0; row < ids.length; row += 1) rowsById[ids[row]] = row
   const pq = compressed
     ? trainProductCodes(
         vectors,
         dimensions,
         options.subquantizers,
         options.codewords,
-        options.iterations ?? DEFAULT_ITERATIONS,
-        (id) => centroids[coarse.assignments[id]],
+        iterations,
+        (id) => centroids[assignments[id]],
       )
     : undefined
   const residentBytes =
     ids.byteLength +
     offsets.byteLength +
-    centroids.length * dimensions * 8 +
+    centroids.length * dimensions * Float64Array.BYTES_PER_ELEMENT +
     (pq?.byteLength ?? 0) +
     (rowsById?.byteLength ?? 0)
   assertResidentBudget(residentBytes, options.ramBudgetBytes)
   const file = await recordFile(
-    ids.length,
-    dimensions * 8,
-    (r, bytes, offset) => {
-      new Float64Array(bytes.buffer, bytes.byteOffset + offset, dimensions).set(vectors[ids[r]])
+    {
+      count: ids.length,
+      recordBytes: dimensions * Float64Array.BYTES_PER_ELEMENT,
+      writeRow: (r, bytes, offset) => {
+        recordCoordinates(bytes, offset, dimensions).set(vectors[ids[r]])
+      },
     },
-    options.ramBudgetBytes - residentBytes,
-    options.configureFile,
+    options,
+    residentBytes,
   )
-  return { centroids, dimensions, ids, offsets, rowsById, pq, file, residentBytes }
+  return { rowsById, pq, file, residentBytes }
 }

@@ -1,5 +1,6 @@
 import fc from 'fast-check'
 import { invertedFileFlat, invertedFileFlatClustered } from 'src/inverted-file-flat'
+import { exactNeighbors } from '../support/exact-neighbors'
 
 describe('invertedFileFlatClustered', () => {
   it('matches the input-order layout at every probe count and exhaustive scoring at full coverage', () => {
@@ -23,14 +24,10 @@ describe('invertedFileFlatClustered', () => {
             previousCount = result.candidates
           }
 
-          const neighbors = vectors
-            .map((row, id) => ({
-              id,
-              squaredDistance: row.reduce((sum, value, d) => sum + (value - query[d]) ** 2, 0),
-            }))
-            .toSorted((a, b) => a.squaredDistance - b.squaredDistance || a.id - b.id)
-            .slice(0, k)
-          expect(flat.search(query, { k, probes: clusters })).toEqual({ neighbors, candidates: vectors.length })
+          expect(flat.search(query, { k, probes: clusters })).toEqual({
+            neighbors: exactNeighbors(vectors, query, k),
+            candidates: vectors.length,
+          })
         },
       ),
       { seed: 20261118, numRuns: 120 },

@@ -1,5 +1,5 @@
-import { DEFAULT_ITERATIONS, probeClusters, trainCoarse } from './coarse'
-import { trainProductCodes } from './product-codes'
+import { coarseSettings, probeClusters, trainKMeans } from './coarse'
+import { assertProductGeometry, trainProductCodes } from './product-codes'
 import { packedPostings } from './injectables'
 import {
   topK,
@@ -33,9 +33,11 @@ export function invertedFileProductQuantization(
   vectors: readonly Vector[],
   options: ProductQuantizationOptions,
 ): NearestNeighborIndex<'inverted-file-product-quantization'> {
-  const { subquantizers, codewords, iterations = DEFAULT_ITERATIONS } = options
+  const { subquantizers, codewords } = options
   const size = vectors.length
-  const { assignments, centroids, dimensions } = trainCoarse(vectors, options)
+  const { dimensions, clusters: clusterCount, iterations } = coarseSettings(vectors, options)
+  assertProductGeometry(dimensions, subquantizers, codewords, size)
+  const { assignments, centroids } = trainKMeans(vectors, clusterCount, iterations)
   const codes = trainProductCodes(
     vectors,
     dimensions,

@@ -3,6 +3,8 @@ import { neighborHeap } from './injectables'
 /** Coordinates in dimension order. Plain arrays and numerical typed arrays both work. */
 export type Vector = ArrayLike<number>
 
+export const ENTRY_ID_BYTES: number = Uint32Array.BYTES_PER_ELEMENT
+
 export interface Neighbor {
   /** Zero-based position in the original vector list. */
   readonly id: number
@@ -41,7 +43,6 @@ export interface NearestNeighborIndex<K extends string> {
   readonly search: (query: Vector, options: SearchOptions) => SearchResult
 }
 
-/** Copy validated input in row-major order so later caller mutations cannot change search results. */
 export function snapshotCoordinates(vectors: readonly Vector[], dimensions: number): Float64Array {
   const coordinates = new Float64Array(vectors.length * dimensions)
   for (let id = 0; id < vectors.length; id += 1) coordinates.set(vectors[id], id * dimensions)
@@ -57,7 +58,6 @@ export function squaredDistance(a: Vector, b: Vector, offset = 0): number {
   return total
 }
 
-/** Retain at most k neighbors, drain from the worst to the best into the result. */
 export function topK(k: number): { add: (id: number, squaredDistance: number) => void; neighbors: () => Neighbor[] } {
   const heap = neighborHeap()
   function add(id: number, distance: number): void {

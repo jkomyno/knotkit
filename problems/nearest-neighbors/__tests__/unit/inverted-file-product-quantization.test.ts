@@ -1,9 +1,8 @@
 import { captureError } from '@knotkit/testing'
 import fc from 'fast-check'
 import { invertedFileProductQuantization } from 'src/inverted-file-product-quantization'
+import { exactNeighbors } from '../support/exact-neighbors'
 
-// Each coarse cluster has the same residuals. The two scalar codebooks converge to
-// {-8, 8} and {-4, 4}, respectively. All eight reconstructions differ from their inputs.
 const vectors = [
   [-9, -5],
   [-7, 3],
@@ -35,11 +34,10 @@ describe('invertedFileProductQuantization', () => {
         fc.integer({ min: -50, max: 250 }),
         fc.integer({ min: 1, max: 8 }),
         (x, y, k) => {
-          const neighbors = reconstructions
-            .map(([a, b], id) => ({ id, squaredDistance: (x - a) ** 2 + (y - b) ** 2 }))
-            .toSorted((left, right) => left.squaredDistance - right.squaredDistance || left.id - right.id)
-            .slice(0, k)
-          expect(index.search([x, y], { k, probes: 2 })).toEqual({ neighbors, candidates: 8 })
+          expect(index.search([x, y], { k, probes: 2 })).toEqual({
+            neighbors: exactNeighbors(reconstructions, [x, y], k),
+            candidates: 8,
+          })
         },
       ),
     )
@@ -59,7 +57,6 @@ describe('invertedFileProductQuantization', () => {
   })
 
   it('sums all coordinates of each subvector and breaks equal scores by original record position', () => {
-    // One codeword per two-dimensional subspace reconstructs both records as their mean.
     const index = invertedFileProductQuantization(
       [
         [0, 0, 0, 0],

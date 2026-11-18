@@ -1,13 +1,16 @@
 import { NearestNeighborsInvalidInputError, invalidOptions } from './errors'
 import type { Vector } from './search'
 
+const MAX_UINT32 = 0xffff_ffff
+const ADC_RESIDUAL_HEADROOM = 8
+const DEFAULT_SEARCH_WIDTH = 32
+
 export function assertVector(vector: Vector, dimensions: number, code: 'INVALID_QUERY' | 'INVALID_VECTORS'): void {
   if (vector?.length !== dimensions) {
     throw new NearestNeighborsInvalidInputError(code, `Expected a vector of dimension ${dimensions}`)
   }
 
-  // ADC can subtract two residuals, each a difference of two coordinates. Allow room for their squared sum.
-  const limit = Math.sqrt(Number.MAX_VALUE / dimensions) / 8
+  const limit = Math.sqrt(Number.MAX_VALUE / dimensions) / ADC_RESIDUAL_HEADROOM
   for (let i = 0; i < dimensions; i += 1) {
     if (!Number.isFinite(vector[i]) || Math.abs(vector[i]) > limit) {
       throw new NearestNeighborsInvalidInputError(
@@ -32,4 +35,16 @@ export function corpusDimensions(vectors: readonly Vector[]): number {
 
 export function assertK(k: number): void {
   if (!Number.isSafeInteger(k) || k < 0) throw invalidOptions('k must be a nonnegative safe integer')
+}
+
+export function isSeed(seed: number): boolean {
+  return Number.isInteger(seed) && seed >= 0 && seed <= MAX_UINT32
+}
+
+export function defaultSearchWidth(k: number, size: number): number {
+  return Math.max(DEFAULT_SEARCH_WIDTH, Math.min(k, size))
+}
+
+export function minimumSearchWidth(k: number, size: number): number {
+  return Math.max(1, Math.min(k, size))
 }

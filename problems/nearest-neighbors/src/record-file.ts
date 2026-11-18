@@ -6,6 +6,7 @@ import { invalidOptions, NearestNeighborsInvalidInputError } from './errors'
 
 export const PAGE_BYTES = 4096
 export const PARALLEL_READS = 4
+const WRITE_BYTES = 256 * 1024
 
 export interface DiskOptions {
   /** Cap on resident numerical index data and its page cache. Build memory, query scratch, and runtime overhead are separate. */
@@ -16,7 +17,6 @@ export interface DiskOptions {
 
 export interface RecordReader {
   readonly pageReads: number
-  /** Fetch only blocks containing requested rows, coalescing duplicates in this call. */
   readonly visit: (
     rows: readonly number[],
     visit: (row: number, buffer: Uint8Array, offset: number) => void,
@@ -30,6 +30,16 @@ export interface RecordFile {
   readonly close: () => Promise<void>
 }
 
+export interface RecordRows {
+  readonly count: number
+  readonly recordBytes: number
+  readonly writeRow: (id: number, buffer: Uint8Array, offset: number) => void
+}
+
+export function recordCoordinates(bytes: Uint8Array, offset: number, dimensions: number): Float64Array {
+  return new Float64Array(bytes.buffer, bytes.byteOffset + offset, dimensions)
+}
+
 export function assertResidentBudget(bytes: number, budget: number): void {
   if (!Number.isSafeInteger(budget) || budget < bytes)
     throw invalidOptions(`resident index data needs ${bytes} bytes, budget is ${budget}`)
@@ -39,14 +49,12 @@ function incomplete(message: string): NearestNeighborsInvalidInputError {
   return new NearestNeighborsInvalidInputError('INCOMPLETE_IO', message)
 }
 
-/** Temporary file with aligned fixed-size records. Oversized rows occupy a multiple of 4 KiB. */
 export async function recordFile(
-  count: number,
-  recordBytes: number,
-  writeRow: (id: number, buffer: Uint8Array, offset: number) => void,
-  cacheBudget: number,
-  configureFile?: (fd: number) => void,
+  { count, recordBytes, writeRow }: RecordRows,
+  { ramBudgetBytes, configureFile }: DiskOptions,
+  residentBytes: number,
 ): Promise<RecordFile> {
+  const cacheBudget = ramBudgetBytes - residentBytes
   const stride = Math.ceil(recordBytes / 8) * 8
   const blockBytes = Math.ceil(stride / PAGE_BYTES) * PAGE_BYTES
   const rowsPerBlock = Math.floor(blockBytes / stride)
@@ -67,20 +75,24 @@ export async function recordFile(
   }
   try {
     configureFile?.(file.fd)
-    const buffer = new Uint8Array(blockBytes)
-    for (let b = 0; b < blocks; b += 1) {
+    const blocksPerWrite = Math.max(1, Math.min(blocks, Math.floor(WRITE_BYTES / blockBytes)))
+    const buffer = new Uint8Array(blocksPerWrite * blockBytes)
+    for (let first = 0; first < blocks; first += blocksPerWrite) {
+      const last = Math.min(first + blocksPerWrite, blocks)
       buffer.fill(0)
-      const start = b * rowsPerBlock
-      const end = Math.min(start + rowsPerBlock, count)
-      for (let i = start; i < end; i += 1) writeRow(i, buffer, (i - start) * stride)
+      for (let b = first; b < last; b += 1) {
+        const start = b * rowsPerBlock
+        const end = Math.min(start + rowsPerBlock, count)
+        for (let i = start; i < end; i += 1) writeRow(i, buffer, (b - first) * blockBytes + (i - start) * stride)
+      }
+      const length = (last - first) * blockBytes
       let offset = 0
-      while (offset < blockBytes) {
-        const { bytesWritten } = await file.write(buffer, offset, blockBytes - offset, b * blockBytes + offset)
+      while (offset < length) {
+        const { bytesWritten } = await file.write(buffer, offset, length - offset, first * blockBytes + offset)
         if (bytesWritten === 0) throw incomplete('File write made no progress')
         offset += bytesWritten
       }
     }
-    await file.sync()
   } catch (error) {
     await dispose()
     throw error

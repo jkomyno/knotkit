@@ -20,7 +20,8 @@
     "@knotkit/errors": "workspace:*",
     "@knotkit/heap": "workspace:*",
     "@knotkit/inverted-index": "workspace:*",
-    "@knotkit/prng": "workspace:*"
+    "@knotkit/prng": "workspace:*",
+    "@knotkit/sampling": "workspace:*"
   },
   "scripts": {
     "clean": "rimraf build",

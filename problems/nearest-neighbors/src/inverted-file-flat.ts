@@ -1,4 +1,4 @@
-import { probeClusters, trainCoarse } from './coarse'
+import { clusterOrder, probeClusters, trainCoarse } from './coarse'
 import { packedPostings } from './injectables'
 import { snapshotCoordinates, squaredDistance, topK } from './search'
 import type { CoarseOptions, NearestNeighborIndex, SearchOptions, SearchResult, Vector } from './search'
@@ -64,19 +64,9 @@ export function invertedFileFlatClustered(
   options: CoarseOptions,
 ): NearestNeighborIndex<'inverted-file-flat-clustered'> {
   const { centroids, assignments, dimensions } = trainCoarse(vectors, options)
-  const lists = packedPostings(assignments)
+  const { ids, offsets } = clusterOrder(packedPostings(assignments), centroids.length, vectors.length)
   const coordinates = new Float64Array(vectors.length * dimensions)
-  const ids = new Uint32Array(vectors.length)
-  const offsets = new Uint32Array(centroids.length + 1)
-  let row = 0
-  for (let cluster = 0; cluster < centroids.length; cluster += 1) {
-    for (const id of lists.postings(cluster)) {
-      ids[row] = id
-      coordinates.set(vectors[id], row * dimensions)
-      row += 1
-    }
-    offsets[cluster + 1] = row
-  }
+  for (let row = 0; row < ids.length; row += 1) coordinates.set(vectors[ids[row]], row * dimensions)
 
   return flatIndex('inverted-file-flat-clustered', vectors.length, centroids, (cluster, query, add) => {
     const start = offsets[cluster]

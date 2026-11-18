@@ -1,6 +1,7 @@
 import { captureError } from '@knotkit/testing'
 import fc from 'fast-check'
 import { hnsw } from 'src/hnsw'
+import { exactNeighbors } from '../support/exact-neighbors'
 
 describe('hnsw', () => {
   it('matches an independent exact ranking when the base layer can retain every connection', () => {
@@ -9,12 +10,8 @@ describe('hnsw', () => {
       fc.property(fc.array(row, { minLength: 1, maxLength: 15 }), row, fc.nat(20), (vectors, query, k) => {
         const degree = Math.max(2, vectors.length)
         const index = hnsw(vectors, { degree, buildWidth: degree, seed: 73 })
-        const neighbors = vectors
-          .map(([x, y], id) => ({ id, squaredDistance: (x - query[0]) ** 2 + (y - query[1]) ** 2 }))
-          .toSorted((a, b) => a.squaredDistance - b.squaredDistance || a.id - b.id)
-          .slice(0, k)
         expect(index.search(query, { k, searchWidth: vectors.length })).toEqual({
-          neighbors,
+          neighbors: exactNeighbors(vectors, query, k),
           candidates: k === 0 ? 0 : vectors.length,
         })
       }),
@@ -34,7 +31,6 @@ describe('hnsw', () => {
   })
 
   it('scores a repeated visit once across layers and reports only reachable base-layer hits', () => {
-    // Shrinking reverse links between equal coordinates keeps lower IDs. An upper layer also reaches ID 5 or later.
     const index = hnsw(
       Array.from({ length: 12 }, () => [0]),
       { degree: 2, buildWidth: 5, seed: 0 },

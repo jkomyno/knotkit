@@ -1,15 +1,14 @@
+import { sampleIndices, shuffled } from '@knotkit/sampling'
 import { invalidOptions } from './errors'
-import { seededIntegers, visitedPositions } from './injectables'
+import { compareNeighbors, seededRandom, visitedPositions } from './injectables'
 import { squaredDistance, type Vector } from './search'
+import { isSeed } from './validation'
 
 export interface VamanaOptions {
-  /** Outgoing degree bound R, capped at the number of other vertices. */
   readonly degree: number
-  /** Search list size during construction. At least degree. */
   readonly buildWidth: number
   /** RobustPrune's multiplier on Euclidean distance in the second pass. */
   readonly alpha: number
-  /** Unsigned 32-bit seed for initial edges and both traversals. */
   readonly seed: number
 }
 
@@ -19,7 +18,6 @@ interface Candidate {
   expanded: boolean
 }
 
-/** The best L discovered nodes, including ones already expanded. Each ID is scored once per traversal. */
 export function frontier(
   width: number,
   score: (id: number) => number,
@@ -67,12 +65,11 @@ function prune(
   candidates.delete(id)
   const ordered = Array.from(candidates, (other) => ({
     id: other,
-    distance: squaredDistance(vectors[id], vectors[other]),
-  })).toSorted((a, b) => a.distance - b.distance || a.id - b.id)
+    squaredDistance: squaredDistance(vectors[id], vectors[other]),
+  })).toSorted(compareNeighbors)
   const kept: number[] = []
   for (const candidate of ordered) {
-    // Comparing squared distances requires squaring the Euclidean multiplier.
-    const threshold = candidate.distance / alpha / alpha
+    const threshold = candidate.squaredDistance / alpha / alpha
     if (kept.some((selected) => squaredDistance(vectors[selected], vectors[candidate.id]) <= threshold)) continue
     kept.push(candidate.id)
     if (kept.length === degree) break
@@ -80,27 +77,22 @@ function prune(
   return kept
 }
 
-/** Construct a two-pass directed Vamana graph for a validated nonempty corpus. */
-export function buildVamana(vectors: readonly Vector[], options: VamanaOptions): { entry: number; graph: number[][] } {
-  const { degree, buildWidth, alpha, seed } = options
+export function assertVamanaOptions({ degree, buildWidth, alpha, seed }: VamanaOptions): void {
   if (!Number.isSafeInteger(degree) || degree < 1 || !Number.isSafeInteger(buildWidth) || buildWidth < degree) {
     throw invalidOptions('degree must be positive and buildWidth must be an integer at least degree')
   }
-  if (!Number.isFinite(alpha) || alpha < 1 || !Number.isInteger(seed) || seed < 0 || seed > 0xffff_ffff) {
+  if (!Number.isFinite(alpha) || alpha < 1 || !isSeed(seed)) {
     throw invalidOptions('alpha must be finite and at least one, and seed must be an unsigned 32-bit integer')
   }
-  const draw = seededIntegers(seed)
+}
+
+export function buildVamana(vectors: readonly Vector[], options: VamanaOptions): { entry: number; graph: number[][] } {
+  assertVamanaOptions(options)
+  const { degree, buildWidth, alpha } = options
+  const random = seededRandom(options.seed)
   const n = vectors.length
   const r = Math.min(degree, n - 1)
-  const graph = vectors.map((_, id) => {
-    const sample = new Set<number>()
-    // Floyd sampling on the n - 1 possible non-self neighbors.
-    for (let j = n - 1 - r; j < n - 1; j += 1) {
-      const v = draw(j + 1)
-      sample.add(sample.has(v) ? j : v)
-    }
-    return Array.from(sample, (i) => (i < id ? i : i + 1))
-  })
+  const graph = vectors.map((_, id) => sampleIndices(random, n - 1, r).map((i) => (i < id ? i : i + 1)))
   const mean = new Float64Array(vectors[0].length)
   for (const v of vectors) for (let d = 0; d < mean.length; d += 1) mean[d] += v[d] / n
   let entry = 0
@@ -112,14 +104,9 @@ export function buildVamana(vectors: readonly Vector[], options: VamanaOptions):
       entry = i
     }
   }
-  const order = Array.from({ length: n }, (_, i) => i)
+  let order: readonly number[] = Array.from({ length: n }, (_, i) => i)
   for (const multiplier of [1, alpha]) {
-    for (let i = n - 1; i > 0; i -= 1) {
-      const j = draw(i + 1)
-      const first = order[i]
-      order[i] = order[j]
-      order[j] = first
-    }
+    order = shuffled(random, order)
     for (const id of order) {
       const queue = frontier(buildWidth, (other) => squaredDistance(vectors[id], vectors[other]))
       queue.add(entry)
@@ -142,9 +129,6 @@ export function buildVamana(vectors: readonly Vector[], options: VamanaOptions):
   return { entry, graph }
 }
 
-// Ties (especially duplicate vectors) can leave parts of a pruned graph unreachable from its entry.
-// The last node of each BFS has no BFS-tree children. Replacing one of its edges preserves every
-// already-discovered tree path and gives the next component a path from the entry, even at degree one.
 function connectComponents(graph: number[][], entry: number, degree: number): void {
   const reached = new Uint8Array(graph.length)
   const queue = [entry]

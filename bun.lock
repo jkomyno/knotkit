@@ -300,6 +300,7 @@
         "@knotkit/heap": "workspace:*",
         "@knotkit/inverted-index": "workspace:*",
         "@knotkit/prng": "workspace:*",
+        "@knotkit/sampling": "workspace:*",
       },
       "devDependencies": {
         "@knotkit/testing": "workspace:*",

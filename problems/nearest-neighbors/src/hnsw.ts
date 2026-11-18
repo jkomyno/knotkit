@@ -1,7 +1,14 @@
 import { invalidOptions } from './errors'
 import { compareNeighbors, nearestNeighborHeap, neighborHeap, seededIntegers, visitedPositions } from './injectables'
-import { type Neighbor, type SearchResult, type Vector, snapshotCoordinates, squaredDistance } from './search'
-import { assertK, assertVector, corpusDimensions } from './validation'
+import {
+  ENTRY_ID_BYTES,
+  type Neighbor,
+  type SearchResult,
+  type Vector,
+  snapshotCoordinates,
+  squaredDistance,
+} from './search'
+import { assertK, assertVector, corpusDimensions, defaultSearchWidth, isSeed, minimumSearchWidth } from './validation'
 
 export interface HnswOptions {
   /** Connections M selected on insertion. Existing lists allow 2M connections at level zero and M above. Defaults to 16. */
@@ -33,7 +40,7 @@ export interface HnswIndex {
 type Links = (id: number, level: number) => ArrayLike<number>
 type Score = (id: number) => number
 
-/** Greedy SEARCH-LAYER with ef = 1. Each hop improves the (distance, ID) pair. */
+/** Malkov and Yashunin, SEARCH-LAYER with ef = 1. */
 function descend(entry: Neighbor, level: number, links: Links, score: Score): Neighbor {
   let nearest = entry
   for (;;) {
@@ -50,7 +57,7 @@ function descend(entry: Neighbor, level: number, links: Links, score: Score): Ne
   }
 }
 
-/** Algorithm 2. The min-heap chooses the next expansion. The bounded max-heap sets the search radius. */
+/** Malkov and Yashunin, Algorithm 2. */
 function searchLayer(
   entries: readonly Neighbor[],
   level: number,
@@ -87,7 +94,7 @@ function searchLayer(
   return ordered
 }
 
-/** Algorithm 4 with extendCandidates off and keepPrunedConnections on. Input is ordered by distance to the owner. */
+/** Malkov and Yashunin, Algorithm 4 with extendCandidates off and keepPrunedConnections on. */
 function selectNeighbors(ordered: readonly Neighbor[], limit: number, vectors: readonly Vector[]): number[] {
   if (ordered.length <= limit) return ordered.map((hit) => hit.id)
   const selected: number[] = []
@@ -103,7 +110,6 @@ function selectNeighbors(ordered: readonly Neighbor[], limit: number, vectors: r
   return selected.concat(discarded.slice(0, limit - selected.length))
 }
 
-/** Compact all node-level rows. Row(node, level) is rowOffsets[node] + level. */
 function pack(
   graph: number[][][],
   entry: number,
@@ -131,7 +137,7 @@ function pack(
   return {
     entry,
     topLevel: graph[entry].length - 1,
-    byteLength: rowOffsets.byteLength + edgeOffsets.byteLength + neighbors.byteLength + 4,
+    byteLength: rowOffsets.byteLength + edgeOffsets.byteLength + neighbors.byteLength + ENTRY_ID_BYTES,
     links: (id, level) => {
       const index = rowOffsets[id] + level
       return neighbors.subarray(edgeOffsets[index], edgeOffsets[index + 1])
@@ -192,19 +198,16 @@ export function hnsw(vectors: readonly Vector[], options: HnswOptions = {}): Hns
   if (!Number.isSafeInteger(degree) || degree < 2 || !Number.isSafeInteger(buildWidth) || buildWidth < degree) {
     throw invalidOptions('degree must be an integer of at least two and buildWidth must be an integer at least degree')
   }
-  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffff_ffff) {
+  if (!isSeed(seed)) {
     throw invalidOptions('seed must be an unsigned 32-bit integer')
   }
   const graph = build(vectors, degree, buildWidth, seed)
   const coordinates = snapshotCoordinates(vectors, dimensions)
 
-  function search(
-    query: Vector,
-    { k, searchWidth = Math.max(32, Math.min(k, size)) }: HnswSearchOptions,
-  ): SearchResult {
+  function search(query: Vector, { k, searchWidth = defaultSearchWidth(k, size) }: HnswSearchOptions): SearchResult {
     assertVector(query, dimensions, 'INVALID_QUERY')
     assertK(k)
-    if (!Number.isSafeInteger(searchWidth) || searchWidth < Math.max(1, Math.min(k, size))) {
+    if (!Number.isSafeInteger(searchWidth) || searchWidth < minimumSearchWidth(k, size)) {
       throw invalidOptions('searchWidth must be a positive integer covering k up to the corpus size')
     }
     if (k === 0) return { neighbors: [], candidates: 0 }

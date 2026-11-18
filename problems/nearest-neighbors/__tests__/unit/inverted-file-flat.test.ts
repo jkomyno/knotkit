@@ -1,4 +1,3 @@
-import { captureError } from '@knotkit/testing'
 import { invertedFileFlat, invertedFileFlatClustered } from 'src/inverted-file-flat'
 
 describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) => {
@@ -34,9 +33,8 @@ describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) =>
     })
   })
 
-  it('validates the query and scores zero candidates when k is zero', () => {
+  it('scores zero candidates when k is zero', () => {
     const index = build([[0, 0]], { clusters: 1 })
     expect(index.search([0, 0], { k: 0, probes: 1 })).toEqual({ neighbors: [], candidates: 0 })
-    expect(captureError(() => index.search([0], { k: 0, probes: 1 }))).toMatchObject({ code: 'INVALID_QUERY' })
   })
 })

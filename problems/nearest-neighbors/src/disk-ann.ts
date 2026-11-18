@@ -1,10 +1,13 @@
-import { assertIterations, DEFAULT_ITERATIONS } from './coarse'
+import { resolveIterations } from './coarse'
 import { invalidOptions } from './errors'
 import { trainProductCodes } from './product-codes'
-import { type DiskOptions, type RecordFile, assertResidentBudget, recordFile } from './record-file'
-import { snapshotCoordinates, squaredDistance, topK, type Neighbor, type Vector } from './search'
-import { assertK, assertVector, corpusDimensions } from './validation'
-import { buildVamana, frontier, type VamanaOptions } from './vamana'
+import { type DiskOptions, type RecordFile, assertResidentBudget, recordCoordinates, recordFile } from './record-file'
+import { ENTRY_ID_BYTES, snapshotCoordinates, squaredDistance, topK, type Neighbor, type Vector } from './search'
+import { assertK, assertVector, corpusDimensions, defaultSearchWidth, minimumSearchWidth } from './validation'
+import { assertVamanaOptions, buildVamana, frontier, type VamanaOptions } from './vamana'
+
+const COORDINATE_BYTES = Float64Array.BYTES_PER_ELEMENT
+const LINK_BYTES = Uint32Array.BYTES_PER_ELEMENT
 
 export interface DiskAnnOptions extends DiskOptions, Partial<VamanaOptions> {
   readonly subquantizers?: number
@@ -52,8 +55,15 @@ export interface DiskAnnIndex extends AsyncDisposable {
 export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOptions): Promise<DiskAnnIndex> {
   const dimensions = corpusDimensions(vectors)
   const size = vectors.length
-  const iterations = options.iterations ?? DEFAULT_ITERATIONS
-  assertIterations(iterations)
+  const iterations = resolveIterations(options.iterations)
+  const degree = options.degree ?? Math.min(16, size)
+  const vamana: VamanaOptions = {
+    degree,
+    buildWidth: options.buildWidth ?? Math.max(48, degree),
+    alpha: options.alpha ?? 1.2,
+    seed: options.seed ?? 0,
+  }
+  assertVamanaOptions(vamana)
   const subquantizers = options.subquantizers ?? (dimensions % 4 === 0 ? 4 : 1)
   const codes = trainProductCodes(
     vectors,
@@ -62,28 +72,21 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
     options.codewords ?? Math.min(16, size),
     iterations,
   )
-  // PQ arrays plus the single Uint32-sized entry ID. No resident graph or coordinates.
-  const residentBytes = codes.byteLength + 4
+  const residentBytes = codes.byteLength + ENTRY_ID_BYTES
   assertResidentBudget(residentBytes, options.ramBudgetBytes)
-  const degree = options.degree ?? Math.min(16, size)
-  const { graph, entry } = buildVamana(vectors, {
-    degree,
-    buildWidth: options.buildWidth ?? Math.max(48, degree),
-    alpha: options.alpha ?? 1.2,
-    seed: options.seed ?? 0,
-  })
-  const file = await writeGraph(vectors, graph, dimensions, degree, options, options.ramBudgetBytes - residentBytes)
+  const { graph, entry } = buildVamana(vectors, vamana)
+  const file = await writeGraph(vectors, graph, dimensions, degree, options, residentBytes)
 
   function search(
     query: Vector,
-    { k, searchWidth = Math.max(32, Math.min(k, size)), beamWidth = Math.min(4, searchWidth) }: DiskAnnSearchOptions,
+    { k, searchWidth = defaultSearchWidth(k, size), beamWidth = Math.min(4, searchWidth) }: DiskAnnSearchOptions,
   ): Promise<DiskSearchResult> {
     return file.read(async (reader) => {
       assertVector(query, dimensions, 'INVALID_QUERY')
       assertK(k)
       if (
         !Number.isSafeInteger(searchWidth) ||
-        searchWidth < Math.max(1, Math.min(k, size)) ||
+        searchWidth < minimumSearchWidth(k, size) ||
         !Number.isSafeInteger(beamWidth) ||
         beamWidth < 1 ||
         beamWidth > searchWidth
@@ -93,13 +96,12 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
       const best = topK(k)
       let candidates = 0
       if (k > 0) {
-        // Own the query across asynchronous reads so callers may reuse their input buffer immediately.
-        const q = Float64Array.from(query)
-        const queue = frontier(searchWidth, codes.scorer(q))
+        const ownedQuery = Float64Array.from(query)
+        const queue = frontier(searchWidth, codes.scorer(ownedQuery))
         queue.add(entry)
         for (let batch = queue.take(beamWidth); batch.length; batch = queue.take(beamWidth)) {
           await reader.visit(batch, (id, bytes, offset) => {
-            best.add(id, squaredDistance(q, recordCoordinates(bytes, offset, dimensions)))
+            best.add(id, squaredDistance(ownedQuery, recordCoordinates(bytes, offset, dimensions)))
             candidates += 1
             const links = recordLinks(bytes, offset, dimensions)
             const linkCount = links[0]
@@ -121,14 +123,9 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
   })
 }
 
-// Record layout: exact Float64 coordinates, then a Uint32 link count followed by that many neighbor IDs.
-function recordCoordinates(bytes: Uint8Array, offset: number, dimensions: number): Float64Array {
-  return new Float64Array(bytes.buffer, bytes.byteOffset + offset, dimensions)
-}
-
-/** Without a word count, the view extends to the end of the buffer. */
+// Record: [Float64 × dimensions][Uint32 linkCount][Uint32 × linkCount]
 function recordLinks(bytes: Uint8Array, offset: number, dimensions: number, words?: number): Uint32Array {
-  return new Uint32Array(bytes.buffer, bytes.byteOffset + offset + dimensions * 8, words)
+  return new Uint32Array(bytes.buffer, bytes.byteOffset + offset + dimensions * COORDINATE_BYTES, words)
 }
 
 function writeGraph(
@@ -137,22 +134,23 @@ function writeGraph(
   dimensions: number,
   degree: number,
   options: DiskOptions,
-  cacheBudget: number,
+  residentBytes: number,
 ): Promise<RecordFile> {
-  const coordinatesBytes = dimensions * 8
   const coordinates = snapshotCoordinates(vectors, dimensions)
-  const recordBytes = coordinatesBytes + 4 * (1 + Math.min(vectors.length - 1, degree))
+  const recordBytes = dimensions * COORDINATE_BYTES + LINK_BYTES * (1 + Math.min(vectors.length - 1, degree))
   return recordFile(
-    vectors.length,
-    recordBytes,
-    (id, bytes, offset) => {
-      recordCoordinates(bytes, offset, dimensions).set(coordinates.subarray(id * dimensions, (id + 1) * dimensions))
-      const links = graph[id]
-      const words = recordLinks(bytes, offset, dimensions, 1 + links.length)
-      words[0] = links.length
-      words.set(links, 1)
+    {
+      count: vectors.length,
+      recordBytes,
+      writeRow: (id, bytes, offset) => {
+        recordCoordinates(bytes, offset, dimensions).set(coordinates.subarray(id * dimensions, (id + 1) * dimensions))
+        const links = graph[id]
+        const words = recordLinks(bytes, offset, dimensions, 1 + links.length)
+        words[0] = links.length
+        words.set(links, 1)
+      },
     },
-    cacheBudget,
-    options.configureFile,
+    options,
+    residentBytes,
   )
 }

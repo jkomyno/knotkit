@@ -2,6 +2,7 @@ import { fstatSync, ftruncateSync } from 'node:fs'
 import { diskAnn } from 'src'
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
+import { exactNeighbors } from '../support/exact-neighbors'
 
 const options = {
   degree: 4,
@@ -112,10 +113,12 @@ describe('diskAnn', () => {
             { ...options, degree: n, buildWidth: n },
           )
           const observed = await index.search([q], { k: n, searchWidth: n, beamWidth: 1 })
-          const expected = values
-            .map((v, id) => ({ id, squaredDistance: (v - q) ** 2 }))
-            .toSorted((a, b) => a.squaredDistance - b.squaredDistance || a.id - b.id)
-          expect(observed.neighbors).toEqual(expected)
+          expect(observed.neighbors).toEqual(
+            exactNeighbors(
+              values.map((v) => [v]),
+              [q],
+            ),
+          )
           expect(observed.candidates).toBe(n)
         },
       ),

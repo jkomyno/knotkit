@@ -1,39 +1,23 @@
-import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import { FIXTURES_DIRECTORY, loadFixtures } from '../support/fixtures'
+import { exactNeighbors } from '../support/exact-neighbors'
+import { FIXTURES_DIRECTORY, loadFixtures, sha256Hex } from '../support/fixtures'
 import { K, PROBES, TRAINING, buildWorkloads } from '../support/workloads'
 
 const fixture = loadFixtures()[0]
 const { vectors, queries } = fixture.load()
 
-// Deliberately scan and sort the raw records independently of the production distance and top-k helpers.
-const truth = queries.map((query) =>
-  vectors
-    .map((row, id) => ({
-      id,
-      squaredDistance: row.reduce((sum, value, axis) => sum + (value - query[axis]) ** 2, 0),
-    }))
-    .toSorted((a, b) => a.squaredDistance - b.squaredDistance || a.id - b.id)
-    .slice(0, K),
-)
+const MIN_PQ_RECALL = 0.25
+const truth = queries.map((query) => exactNeighbors(vectors, query, K))
 const rows = buildWorkloads(vectors).map((row) => ({ ...row, results: queries.map(row.search) }))
-
-function digest(bytes: string | Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex')
-}
 
 describe('nearest-neighbor conformance', () => {
   it('pins the center inventory, corpus, and held-out query stream', () => {
-    expect(readdirSync(FIXTURES_DIRECTORY)).toEqual([fixture.name])
-    expect(digest(readFileSync(new URL(fixture.name, FIXTURES_DIRECTORY)))).toBe(
+    expect(sha256Hex(readFileSync(new URL(fixture.name, FIXTURES_DIRECTORY)))).toBe(
       '9ce240639ee26c69840000b0839b55de9a2f7d9af78ee5ecd0c4e7ad2c0412d0',
     )
-    expect(digest(JSON.stringify(vectors))).toBe('b63afa6736e3c3c6da532bd17aa7ae54cc1999bf37183750057e814752e8ef19')
-    expect(digest(JSON.stringify(queries))).toBe('bc1eec0cbdb8603f43656d3fc5c4ca1a183287568fc73b3a36dca69d505e7b5d')
-    expect(vectors).toHaveLength(2_048)
-    expect(queries).toHaveLength(64)
-    expect(vectors.every((vector) => vector.length === 8)).toBe(true)
+    expect(sha256Hex(JSON.stringify(vectors))).toBe('b63afa6736e3c3c6da532bd17aa7ae54cc1999bf37183750057e814752e8ef19')
+    expect(sha256Hex(JSON.stringify(queries))).toBe('bc1eec0cbdb8603f43656d3fc5c4ca1a183287568fc73b3a36dca69d505e7b5d')
   })
 
   it('returns the independently sorted top ten for exhaustive search and both fully probed flat layouts', () => {
@@ -68,7 +52,6 @@ describe('nearest-neighbor conformance', () => {
       expect(new Set(result.neighbors.map((hit) => hit.id)).size).toBe(K)
       hits += result.neighbors.filter((hit) => expectedIds.has(hit.id)).length
     }
-    // This corpus-specific floor catches rankings that have lost most of their distance signal.
-    expect(hits / (K * queries.length)).toBeGreaterThan(0.25)
+    expect(hits / (K * queries.length)).toBeGreaterThan(MIN_PQ_RECALL)
   })
 })

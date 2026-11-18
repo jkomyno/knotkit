@@ -27,14 +27,15 @@ const queries = [
   [[11, 2], 12, 2],
 ]
 
+const PLAN = { pkg: 'nearest-neighbors', kinds: [] }
+
 function observation({ candidates, neighbors }) {
   return [candidates, neighbors.map(({ id, squaredDistance }) => [id, squaredDistance])]
 }
 
 function ranking(scenario, build, probeLists, quantized = false) {
   return {
-    pkg: 'nearest-neighbors',
-    kinds: [],
+    ...PLAN,
     scenario,
     model: 'NearestNeighbors',
     actions: pairs.map((pair) => `append points ${pair.join(', ')}`),
@@ -71,8 +72,7 @@ export const nearestNeighbors = [
     ),
   ),
   ...[false, true].map((upperLayer) => ({
-    pkg: 'nearest-neighbors',
-    kinds: [],
+    ...PLAN,
     scenario: upperLayer ? 'hnsw/upper-layer-routing' : 'hnsw/width-one',
     constants: `UpperLayer = ${upperLayer ? 'TRUE' : 'FALSE'}`,
     model: 'HnswLine',
@@ -89,8 +89,7 @@ export const nearestNeighbors = [
     },
   })),
   {
-    pkg: 'nearest-neighbors',
-    kinds: [],
+    ...PLAN,
     scenario: 'hnsw/pruned-duplicates',
     model: 'HnswDuplicates',
     actions: ['append one duplicate', 'append two duplicates'],
