@@ -242,14 +242,19 @@ for (const [layouts, arity] of [
       {
         model: 'Heap',
         constants: `Smallest = ${min ? 'TRUE' : 'FALSE'}`,
-        actions: ['push(1)', 'push(2)', 'push(3)', 'pop'],
+        actions: ['push(1)', 'push(2)', 'push(3)', 'pop', 'replaceRoot(2)'],
         depth: 5,
       },
       (make, history) => {
         const heap = make(...arity, numberOrder)
+        let removed = 0
         for (const op of history) {
+          removed = 0
           if (op < 4) heap.push(op)
-          else if (heap.size) heap.pop()
+          else if (op === 4) {
+            if (heap.size) removed = heap.pop()
+          } else if (heap.size) removed = heap.replaceRoot(2)
+          else assert.throws(() => heap.replaceRoot(2), { code: 'EMPTY' })
         }
 
         const drained = Array.from({ length: heap.size }, () => heap.pop())
@@ -259,7 +264,7 @@ for (const [layouts, arity] of [
           drained,
           drained.toSorted((a, b) => (min ? a - b : b - a)),
         )
-        return [1, 2, 3].map((value) => drained.filter((x) => x === value).length)
+        return [[1, 2, 3].map((value) => drained.filter((x) => x === value).length), removed]
       },
     )
   }

@@ -141,3 +141,26 @@ for (const N of [1_000, 10_000]) {
     )
   })
 }
+
+test('top-k admitted replacements (k = 32, replacements = 4096)', async ({ bench }) => {
+  const initial = Array.from({ length: 32 }, (_, i) => i)
+  const stream = Array.from({ length: 4096 }, (_, i) => initial.length + i)
+  await bench.compare(
+    bench('pop then push', () => {
+      const heap = minBinaryHeap(numberOrder, initial)
+      let sum = 0
+      for (const value of stream) {
+        sum += heap.pop()
+        heap.push(value)
+      }
+      sink[0] = sum
+    }),
+    bench('replaceRoot', () => {
+      const heap = minBinaryHeap(numberOrder, initial)
+      let sum = 0
+      for (const value of stream) sum += heap.replaceRoot(value)
+      sink[0] = sum
+    }),
+    BENCH_OPTIONS,
+  )
+})

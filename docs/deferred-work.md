@@ -9,7 +9,7 @@ This file is scoped to packages that exist. A structure the tree has not started
 
 ## `@knotkit/heap`
 
-- **`replaceRoot`/`pushPop` fused operations** for top-k workloads. Trigger: a consumer that needs them.
+- **`pushPop(value)`**. Trigger: a caller that needs to insert first and return the resulting extreme in one operation.
 - **`drain()` convenience iterator.** Destructive-iteration semantics need their own design pass.
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.
 - **Subpath exports.** Only with bundle-size evidence that `sideEffects: false` tree-shaking is insufficient.

@@ -61,13 +61,14 @@ export function squaredDistance(a: Vector, b: Vector, offset = 0): number {
 export function topK(k: number): { add: (id: number, squaredDistance: number) => void; neighbors: () => Neighbor[] } {
   const heap = neighborHeap()
   function add(id: number, distance: number): void {
-    if (heap.size === k) {
-      if (k === 0) return
-      const worst = heap.peek()
-      if (distance > worst.squaredDistance || (distance === worst.squaredDistance && id >= worst.id)) return
-      heap.pop()
+    if (heap.size < k) {
+      heap.push({ id, squaredDistance: distance })
+      return
     }
-    heap.push({ id, squaredDistance: distance })
+    if (k === 0) return
+    const worst = heap.peek()
+    if (distance > worst.squaredDistance || (distance === worst.squaredDistance && id >= worst.id)) return
+    heap.replaceRoot({ id, squaredDistance: distance })
   }
   function neighbors(): Neighbor[] {
     const results: Neighbor[] = []

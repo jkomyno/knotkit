@@ -72,6 +72,11 @@ export interface KHeap<in out A> {
    */
   readonly pop: () => A
   /**
+   * Return the current root and replace it with the supplied value, preserving size. O(k log_k n).
+   * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
+   */
+  readonly replaceRoot: (value: A) => A
+  /**
    * Insert an element and restore the heap invariant. O(log_k n) — sift-up
    * compares once per level, and a k-ary tree has fewer levels than a
    * binary one.

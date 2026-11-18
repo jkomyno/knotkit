@@ -79,6 +79,11 @@ export interface BinaryHeap<in out A> {
    */
   readonly pop: () => A
   /**
+   * Return the current root and replace it with the supplied value, preserving size. O(log n).
+   * @throws {HeapInvalidInputError} With code `EMPTY` when the heap is empty.
+   */
+  readonly replaceRoot: (value: A) => A
+  /**
    * Insert an element and restore the heap invariant. O(log n).
    *
    * Declared in property syntax on purpose: method-syntax parameters compare
@@ -213,6 +218,16 @@ export function assembleHeap<A>(
     return root
   }
 
+  function replaceRoot(value: A): A {
+    if (nodes.length === 0) {
+      throw new HeapInvalidInputError('EMPTY', 'Cannot replace the root of an empty heap')
+    }
+    const root = nodes[0]
+    nodes[0] = value
+    settleRoot(nodes, order, direction, branching)
+    return root
+  }
+
   // Keep layout dispatch out of repeated pushes, without another wrapper call.
   const push =
     arity === undefined
@@ -237,6 +252,7 @@ export function assembleHeap<A>(
           },
           peek,
           pop,
+          replaceRoot,
           push,
         }
       : {
@@ -246,6 +262,7 @@ export function assembleHeap<A>(
           },
           peek,
           pop,
+          replaceRoot,
           push,
         }
 
