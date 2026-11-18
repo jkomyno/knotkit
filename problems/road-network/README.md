@@ -208,7 +208,7 @@ src/
   injection.ts      the layout contract and the shape that selects layouts
   injectables.ts    the preset table and the filter over it
   baseline-dijkstra.ts  the hand-written baseline, rows and search
-  internal/         the scalar scanner and the vertex guard
+  internal/         the scalar scanner and the input guards
 __tests__/
   unit/       parser, baseline, presets, and fast-check properties
   dataset/    provenance guards and the conformance sweep over both networks
