@@ -302,6 +302,23 @@ rather than vertices. The graph word for the vertices stays `path`. `from` and `
 keeps `cost` beside `weigh`. The `kind` of an implicit word graph is `implicit`, and the stored kinds are the three
 `@knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
 
+### Road network vocabulary
+
+`problems/road-network` is the first place in the tree that chooses a graph layout from facts about the input rather
+than by name, so it settles the words that selection needs. They stay inside that problem: a published package that
+needs one of them should move the row rather than invent a second spelling.
+
+| Name                     | Means                                                                                         | Never spelled                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `holdsParallelEdges`     | a layout's capability: it stores each copy of a repeated ordered pair as its own edge         | `supportsParallelEdges`, `multigraph`, `allowsDuplicates` |
+| `hasParallelEdges`       | a fact about input data: its edge columns contain one ordered pair more than once             | `hasDuplicates`, `isMultigraph`, `repeated`               |
+| `maxWeightedVertexCount` | a layout's capacity limit: the largest vertex count it can build when every edge has a weight | `maxVertices`, `vertexLimit`, `capacity`                  |
+| `layoutsFor`             | the filter from an input's facts to the layouts that can hold it, in table order              | `selectLayouts`, `compatibleLayouts`, `chooseLayout`      |
+
+The prefix carries the plane. `holds` and `max` describe a layout and live on a layout row; `has` describes the input
+and lives on the `NetworkShape` a caller derives from it, so a reader never has to ask whose fact a flag is. All three
+sit beside the graph table's `parallelEdges`, which stays the construction flag a factory receives.
+
 ## Metric TSP vocabulary
 
 A metric TSP instance is a point set plus the distance table over it, and a tour visits every vertex once. These are the
