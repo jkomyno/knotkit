@@ -8,6 +8,7 @@ import {
   type MetricTspPoint,
   metricTspInstance,
   mstWalk,
+  tourLength,
 } from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
 
@@ -134,6 +135,28 @@ describe('metricTspInstance', () => {
       code: 'INVALID_COORDINATE',
     },
     {
+      reason: 'distances whose tour sum would pass Number.MAX_SAFE_INTEGER',
+      options: {
+        points: [
+          { x: 6_000_000_000_000_002, y: 3 },
+          { x: 6_000_000_000_000_001, y: 0 },
+          { x: 6_000_000_000_000_002, y: 2 },
+          { x: 1, y: 3 },
+        ],
+      },
+      code: 'INVALID_COORDINATE',
+    },
+    {
+      reason: 'a two-vertex distance one past half of Number.MAX_SAFE_INTEGER',
+      options: {
+        points: [
+          { x: 0, y: 0 },
+          { x: 2 ** 52, y: 0 },
+        ],
+      },
+      code: 'INVALID_COORDINATE',
+    },
+    {
       reason: 'an instance one vertex past the distance-table budget',
       options: {
         points: Array.from({ length: METRIC_TSP_MAX_VERTEX_COUNT + 1 }, (_unused, index) => ({ x: index, y: 0 })),
@@ -178,6 +201,15 @@ describe('metricTspInstance', () => {
     expect(reads).toBe(1)
     expect(instance.points[0]).toEqual({ x: 0, y: 0 })
     expect(mstWalk(instance).length).toBe(10)
+  })
+
+  it('accepts a distance whose closed tour sum stays a safe integer', () => {
+    const instance = buildInstance([
+      { x: 0, y: 0 },
+      { x: 2 ** 51, y: 0 },
+    ])
+
+    expect(tourLength(instance, [0, 1])).toBe(2 ** 52)
   })
 
   it('throws its package-specific invalid-input class', () => {

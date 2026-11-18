@@ -13,8 +13,9 @@ export interface MetricTspPoint {
 /**
  * A TSPLIB edge-weight rule: the integer distance between two points.
  *
- * Both rules round to an integer, so a tour length stays exact in `float64`
- * arithmetic and equal tours need no tolerance to compare.
+ * Both rules round to an integer, and an instance rejects any distance past
+ * `floor(Number.MAX_SAFE_INTEGER / vertexCount)`, so a tour length stays exact
+ * in `float64` arithmetic and equal tours need no tolerance to compare.
  */
 export type DistanceRule = (from: MetricTspPoint, to: MetricTspPoint) => number
 

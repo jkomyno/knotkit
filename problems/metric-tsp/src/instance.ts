@@ -1,6 +1,6 @@
 import { DISTANCE_RULES, type DistanceKind, type MetricTspPoint } from './distance'
 import type { DistanceGraphFactory, Graph } from './injection'
-import { assertDistance, assertDistanceKind, assertVertexCount, readPoint } from './internal/validation'
+import { assertDistance, assertDistanceKind, assertVertexCount, maxDistance, readPoint } from './internal/validation'
 
 /**
  * A complete, undirected, weighted graph whose weights are the instance's
@@ -64,7 +64,9 @@ export interface MetricTspInstanceOptions extends MetricTspInstanceInput {
  * instance without vertices, `MAX_CAPACITY_EXCEEDED` past
  * `METRIC_TSP_MAX_VERTEX_COUNT`, `INVALID_DISTANCE_KIND` for a `distanceKind`
  * outside `DISTANCE_KINDS`, or `INVALID_COORDINATE` for a missing point, a
- * non-finite coordinate, or a point pair that produces no finite distance.
+ * non-finite coordinate, a point pair that produces no finite distance, or a
+ * distance past `floor(Number.MAX_SAFE_INTEGER / vertexCount)`, where a tour's
+ * summed length would stop being an exact integer.
  * @throws {GraphInvalidInputError} Whatever the injected factory rejects; this
  * package passes a complete simple graph and does not restate graph's rules.
  */
@@ -83,6 +85,7 @@ export function metricTspInstance(options: MetricTspInstanceOptions): MetricTspI
     frozenPoints.push(readPoint(points[vertex], vertex))
   }
 
+  const bound = maxDistance(vertexCount)
   const edgeCount = (vertexCount * (vertexCount - 1)) / 2
   const sources = new Int32Array(edgeCount)
   const targets = new Int32Array(edgeCount)
@@ -95,7 +98,7 @@ export function metricTspInstance(options: MetricTspInstanceOptions): MetricTspI
     for (let to = from + 1; to < vertexCount; to += 1) {
       const distance = rule(frozenPoints[from], frozenPoints[to])
 
-      assertDistance(distance, from, to)
+      assertDistance(distance, from, to, bound)
       distances[row + to] = distance
       distances[to * vertexCount + from] = distance
 

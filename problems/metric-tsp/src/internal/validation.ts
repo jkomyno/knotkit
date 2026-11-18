@@ -69,12 +69,35 @@ export function readPoint(point: MetricTspPoint | undefined, vertex: number): Me
   return Object.freeze({ x, y })
 }
 
-/** Reject an edge-weight rule that produced no usable distance, naming the pair it joined. */
-export function assertDistance(distance: number, from: number, to: number): void {
+/**
+ * The largest distance an instance of `vertexCount` vertices accepts:
+ * `floor(Number.MAX_SAFE_INTEGER / vertexCount)`.
+ *
+ * A tour sums `vertexCount` distances, and both rules return integers, so under
+ * this bound every partial sum a solver forms is an exact integer in `float64`.
+ * Past it, two different tours can round to the same length and an exact solver
+ * can return the wrong one.
+ */
+export function maxDistance(vertexCount: number): number {
+  return Math.floor(Number.MAX_SAFE_INTEGER / vertexCount)
+}
+
+/**
+ * Reject an edge-weight rule that produced no usable distance, or a distance
+ * past `bound` (see {@link maxDistance}), naming the pair it joined.
+ */
+export function assertDistance(distance: number, from: number, to: number, bound: number): void {
   if (!Number.isFinite(distance) || distance < 0) {
     throw invalidInput(
       'INVALID_COORDINATE',
       `Vertices ${from} and ${to} produce the distance ${String(distance)}, which is not a finite non-negative number`,
+    )
+  }
+
+  if (distance > bound) {
+    throw invalidInput(
+      'INVALID_COORDINATE',
+      `Vertices ${from} and ${to} are ${distance} apart, past ${bound}, the largest distance whose tour sums stay exact integers`,
     )
   }
 }

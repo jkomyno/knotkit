@@ -74,11 +74,12 @@ Held-Karp keeps `2^(n - 1) × (n - 1)` distances, so it accepts at most `HELD_KA
 throws `TOO_MANY_CITIES` above that. `n = 18` is an 18 MB table and well under a second; at `n = 22` the 352 MB
 allocation, not the arithmetic, would dominate a call.
 
-Instances are capped by their dense distance table, `METRIC_TSP_MAX_VERTEX_COUNT` (5,792) vertices. That bound covers
-the table alone. Construction also allocates the complete edge list as three typed-array columns, 16 bytes per edge,
-before the injected factory allocates anything: at the cap that is 256 MiB of table plus 256 MiB of columns, and the
-`adjacency-matrix` layout adds another 256 MiB. Budget about 512 MiB for packed rows or an adjacency list at the maximum
-vertex count, and about 768 MiB for the matrix.
+Every distance must stay at or below `floor(Number.MAX_SAFE_INTEGER / n)`, so any tour's summed length is an exact
+integer; construction rejects a farther pair with `INVALID_COORDINATE`. Instances are capped by their dense distance
+table, `METRIC_TSP_MAX_VERTEX_COUNT` (5,792) vertices. That bound covers the table alone. Construction also allocates
+the complete edge list as three typed-array columns, 16 bytes per edge, before the injected factory allocates anything:
+at the cap that is 256 MiB of table plus 256 MiB of columns, and the `adjacency-matrix` layout adds another 256 MiB.
+Budget about 512 MiB for packed rows or an adjacency list at the maximum vertex count, and about 768 MiB for the matrix.
 
 Both insertion heuristics draw their starting vertex from the injected source and then choose deterministically, so one
 seed replays one tour. The upstream assignment recomputed each candidate's distance to the circuit from scratch, which
