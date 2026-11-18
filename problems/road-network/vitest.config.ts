@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config'
-import { baseResolveConfig, baseTestConfig, srcAlias } from '../../vitest.config.base'
+import { baseBenchmarkConfig, baseResolveConfig, baseTestConfig, srcAlias } from '../../vitest.config.base'
 
 export default defineConfig({
   test: {
@@ -11,7 +11,7 @@ export default defineConfig({
           ...baseTestConfig,
           name: 'unit',
           include: ['__tests__/unit/**/*.test.ts'],
-          benchmark: { include: [] },
+          benchmark: { ...baseBenchmarkConfig, include: [] },
         },
       },
       {
@@ -23,7 +23,7 @@ export default defineConfig({
           include: ['__tests__/dataset/**/*.test.ts'],
           testTimeout: 600_000,
           hookTimeout: 600_000,
-          benchmark: { include: [] },
+          benchmark: { ...baseBenchmarkConfig, include: [] },
         },
       },
       {
@@ -33,7 +33,7 @@ export default defineConfig({
           ...baseTestConfig,
           name: 'bench',
           include: [],
-          benchmark: { include: ['__tests__/bench/**/*.bench.ts'] },
+          benchmark: { ...baseBenchmarkConfig, include: ['__tests__/bench/**/*.bench.ts'] },
         },
       },
     ],

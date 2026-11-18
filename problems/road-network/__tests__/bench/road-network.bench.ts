@@ -1,6 +1,6 @@
 import { dijkstra, path } from '@knotkit/graph'
 import { benchmarkSink } from '@knotkit/testing'
-import { baselineDijkstra, baselineGraph, buildRoadGraph, layoutsFor, type RoadGraphLayout } from 'src'
+import { baselineDijkstra, baselineGraph, buildRoadGraph, layoutsFor } from 'src'
 import { fixtureNamed } from '../support/fixtures'
 import { SEEDED_QUERY_SEED, seededQueries } from '../support/seeded-queries'
 
@@ -45,10 +45,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
   describe(`buildRoadGraph (${label})`, () => {
     test('every layout against hand-written rows', async ({ bench }) => {
       expectAgreement(
-        [
-          ...layouts.map((layout) => buildRoadGraph(network, layout).edgeCount),
-          baselineGraph(network).offsets[network.vertexCount],
-        ],
+        [...graphs.map(([, graph]) => graph.edgeCount), baselineRows.offsets[network.vertexCount]],
         `build edge count, ${label}`,
       )
 
@@ -93,15 +90,28 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
   describe(`dijkstra to one target (${label}, ${querySource} to ${queryTarget})`, () => {
     test('every layout against hand-written rows', async ({ bench }) => {
       const query = { sources: [querySource], target: queryTarget }
-      // `path` reads only a result's distance and parent arrays, so every row
-      // reconstructs the route through the same call and the row units match.
-      const routeLength = (layout: RoadGraphLayout) =>
-        path(dijkstra(buildRoadGraph(network, layout), query), queryTarget)?.length ?? 0
+      // Two correct searches can return routes of different vertex counts at
+      // one cost, so the rows must agree on the target's cost, and each row's
+      // route must run from the source to the target.
+      const answers = [
+        ...graphs.map(([kind, graph]) => [kind, dijkstra(graph, query)] as const),
+        ['hand-written rows', baselineDijkstra(baselineRows, query)] as const,
+      ]
 
       expectAgreement(
-        [...layouts.map(routeLength), path(baselineDijkstra(baselineRows, query), queryTarget)?.length ?? 0],
-        `route length from ${querySource} to ${queryTarget}, ${label}`,
+        answers.map(([, answer]) => answer.distance[queryTarget]),
+        `target cost from ${querySource} to ${queryTarget}, ${label}`,
       )
+
+      for (const [kind, answer] of answers) {
+        // `path` reads only a result's distance and parent arrays, so every row
+        // reconstructs the route through the same call and the row units match.
+        const route = path(answer, queryTarget)
+
+        if (route?.[0] !== querySource || route.at(-1) !== queryTarget) {
+          throw new Error(`${kind}: the route to ${queryTarget} does not run from ${querySource}, ${label}`)
+        }
+      }
 
       const cases = graphs.map(([kind, graph]) =>
         bench(`dijkstra and path / ${kind}`, () => {
