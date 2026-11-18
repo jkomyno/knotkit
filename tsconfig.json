@@ -63,6 +63,9 @@
       "path": "problems/mst"
     },
     {
+      "path": "problems/road-network"
+    },
+    {
       "path": "problems/tsp"
     },
     {

@@ -84,9 +84,10 @@ repositories that consume `@knotkit/*` without cloning this one.
 ## Problems
 
 The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. Most port an assignment or
-project the author wrote as a university student, and `word-ladder` ports Knuth's Stanford GraphBase; each vendors its
-original fixtures. These packages consume `@knotkit/*` through its public entrypoints and are private, never published,
-and never built. They exist to measure the shipped structures inside a real workload rather than a micro-benchmark.
+project the author wrote as a university student; `word-ladder` ports Knuth's Stanford GraphBase, and `road-network` the
+9th DIMACS Implementation Challenge road networks. Each vendors its original fixtures. These packages consume
+`@knotkit/*` through its public entrypoints and are private, never published, and never built. They exist to measure the
+shipped structures inside a real workload rather than a micro-benchmark.
 
 - [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from
   [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `@knotkit/heap` priority-queue
@@ -95,6 +96,10 @@ and never built. They exist to measure the shipped structures inside a real work
   graphs vendored from a pinned
   [`jkomyno/algorithms-hw3`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606)
   revision, with reproducible randomness and interchangeable disjoint-set layouts.
+- [`problems/road-network`](./problems/road-network) answers seeded shortest-path queries over the Rome and New York
+  networks from the [9th DIMACS Implementation Challenge](http://www.diag.uniroma1.it/~challenge9/), injecting each
+  `@knotkit/graph` storage layout into `dijkstra` and checking every distance against a hand-written baseline that
+  shares no algorithm code with it.
 - [`problems/tsp`](./problems/tsp) evolves Euclidean traveling-salesperson tours over 20 synthetic fixtures from a
   pinned
   [`jkomyno/combinatorial-optimization-tsp`](https://github.com/jkomyno/combinatorial-optimization-tsp/tree/76c13d207cb52e7a3d2dfb1a90d490deb38856d5)

@@ -265,6 +265,19 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/road-network": {
+      "name": "@knotkit/problem-road-network",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/graph": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/prng": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/tsp": {
       "name": "@knotkit/problem-tsp",
       "version": "0.0.0",
@@ -413,6 +426,8 @@
     "@knotkit/problem-min-cut": ["@knotkit/problem-min-cut@workspace:problems/min-cut"],
 
     "@knotkit/problem-mst": ["@knotkit/problem-mst@workspace:problems/mst"],
+
+    "@knotkit/problem-road-network": ["@knotkit/problem-road-network@workspace:problems/road-network"],
 
     "@knotkit/problem-tsp": ["@knotkit/problem-tsp@workspace:problems/tsp"],
 
