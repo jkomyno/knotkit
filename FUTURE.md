@@ -12,9 +12,8 @@ evidence would move it. Nothing here is promised; an entry without a trigger is 
 Knotkit's five invariants make it predictable, but predictability only helps if the tree covers the problems a caller
 arrives with. Today it does not, and the missing packages are not the obscure ones: they are the structures a coding
 agent reaches for in the first minute of a task, before it has any evidence that a sketch, a trie, or an evolutionary
-search is the right shape. The tree currently routes those callers outward — `docs/CHOOSING.md` says "a general graph
-library — nothing here" while `problems/mst` and `problems/min-cut` hand-roll one — which means the invariants an agent
-learned on `@knotkit/heap` stop applying at exactly the moment it leaves.
+search is the right shape. Where the tree has no answer it routes those callers outward, which means the invariants an
+agent learned on `@knotkit/heap` stop applying at exactly the moment it leaves.
 
 Two things are missing, and they cost differently.
 
@@ -22,11 +21,10 @@ The first is **breadth of the shipped contracts**. The candidates below are orde
 and by how cheaply they fit the existing layers. Each is a column in the L2 structure row of the tower, not a new
 concept.
 
-| Need                                                  | Shape it would take                                                                                       | Trigger                                                                                   |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| traverse and query a weighted graph, not just its MST | `@knotkit/graph` — adjacency layouts behind `kind`, with `problems/mst` and `problems/min-cut` as callers | one external caller needs shortest paths, or a second problem re-implements adjacency     |
-| ordered map, ordered set, order statistics            | `@knotkit/ordered-map` — skip list and B-tree layouts behind `kind`                                       | a caller needs "k-th smallest" or a range scan over keys that are not bounded integer ids |
-| range aggregates over a mutable array                 | `@knotkit/fenwick` and `@knotkit/segment-tree` — one contract, two prefix layouts                         | a benchmarked problem arrives whose naive scan dominates its profile                      |
+| Need                                       | Shape it would take                                                               | Trigger                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| ordered map, ordered set, order statistics | `@knotkit/ordered-map` — skip list and B-tree layouts behind `kind`               | a caller needs "k-th smallest" or a range scan over keys that are not bounded integer ids |
+| range aggregates over a mutable array      | `@knotkit/fenwick` and `@knotkit/segment-tree` — one contract, two prefix layouts | a benchmarked problem arrives whose naive scan dominates its profile                      |
 
 The second is **density inside the packages that do ship**. `@knotkit/heap` has no `delete`, so a scheduler can lower a
 key but cannot cancel an entry, and it exposes no iterator, so the first line a caller writes —

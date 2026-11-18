@@ -29,7 +29,7 @@
     },
     {
       "need": "walk a graph's adjacency, or find the shortest path",
-      "use": "a graph library such as graphology, or your own Map of adjacency lists"
+      "use": "@knotkit/graph"
     }
   ],
   "factories": [

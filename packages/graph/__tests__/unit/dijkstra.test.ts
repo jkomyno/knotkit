@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import { type Adjacency, adjacencyListGraph, compressedSparseRowGraph, dijkstra, path } from 'src'
+import { captureError, factories, invalidInput } from './helpers/harness'
+
+describe('dijkstra', () => {
+  it.each(factories)('solves Network Delay Time with 1-based vertices on %s', (_, create) => {
+    // times = [[2,1,1],[2,3,1],[3,4,1]], n = 4, k = 2: vertex 0 stays isolated.
+    const graph = create({
+      vertexCount: 5,
+      directed: true,
+      weighted: true,
+      edges: [
+        [2, 1, 1],
+        [2, 3, 1],
+        [3, 4, 1],
+      ],
+    })
+    const result = dijkstra(graph, { sources: [2] })
+
+    expect(result.distance).toStrictEqual(Float64Array.of(Infinity, 1, 0, 1, 2))
+    expect(path(result, 4)).toStrictEqual(Int32Array.of(2, 3, 4))
+    expect(path(result, 0)).toBeUndefined()
+  })
+
+  it('walks with cost in place of the stored weight', () => {
+    const graph = compressedSparseRowGraph({
+      vertexCount: 3,
+      directed: true,
+      weighted: false,
+      edges: [
+        [0, 1],
+        [1, 2],
+        [0, 2],
+      ],
+    })
+    const result = dijkstra(graph, { sources: [0], cost: (from, to) => (from === 0 && to === 2 ? 5 : 1) })
+    expect(result.distance).toStrictEqual(Float64Array.of(0, 1, 2))
+  })
+
+  it('keeps only settled distances when it stops at the target', () => {
+    const graph = compressedSparseRowGraph({
+      vertexCount: 4,
+      directed: true,
+      weighted: true,
+      edges: [
+        [0, 1, 1],
+        [0, 2, 5],
+        [1, 3, 1],
+      ],
+    })
+    const result = dijkstra(graph, { sources: [0], target: 1 })
+
+    expect(result.distance).toStrictEqual(Float64Array.of(0, 1, Infinity, Infinity))
+    expect(result.parent).toStrictEqual(Int32Array.of(-1, 0, -1, -1))
+  })
+
+  it('rejects a negative or non-numeric cost', () => {
+    const graph = adjacencyListGraph({ vertexCount: 2, directed: true, weighted: true, edges: [[0, 1, -1]] })
+    expect(captureError(() => dijkstra(graph, { sources: [0] }))).toEqual(invalidInput('NEGATIVE_WEIGHT'))
+    expect(captureError(() => dijkstra(graph, { sources: [0], cost: () => Number.NaN }))).toEqual(
+      invalidInput('INVALID_WEIGHT'),
+    )
+    expect(dijkstra(graph, { sources: [0], cost: () => 2 }).distance[1]).toBe(2)
+  })
+
+  it.each(factories)('rejects a negative edge into a vertex it already settled on %s', (_, create) => {
+    // 0 settles 1 at distance 1 before it walks 2 -> 1, whose -5 would make 1 cheaper.
+    const graph = create({
+      vertexCount: 3,
+      directed: true,
+      weighted: true,
+      edges: [
+        [0, 1, 1],
+        [0, 2, 2],
+        [2, 1, -5],
+      ],
+    })
+    expect(captureError(() => dijkstra(graph, { sources: [0] }))).toEqual(invalidInput('NEGATIVE_WEIGHT'))
+  })
+
+  it('rejects a negative cost into a vertex it already settled', () => {
+    const graph = compressedSparseRowGraph({
+      vertexCount: 3,
+      directed: true,
+      weighted: true,
+      edges: [
+        [0, 1, 1],
+        [0, 2, 2],
+        [2, 1, 5],
+      ],
+    })
+    const probe = (): unknown =>
+      dijkstra(graph, { sources: [0], cost: (from, to, weight) => (from === 2 && to === 1 ? -5 : weight) })
+    expect(captureError(probe)).toEqual(invalidInput('NEGATIVE_WEIGHT'))
+  })
+
+  it('rejects a weight a hand-written adjacency reports that is not a finite number', () => {
+    for (const weight of ['12', null, undefined, Number.NaN, Infinity]) {
+      const adjacency: Adjacency = {
+        vertexCount: 2,
+        directed: true,
+        forEachNeighbor: (vertex, visit) => {
+          if (vertex === 0) visit(1, weight as unknown as number)
+        },
+      }
+      expect(captureError(() => dijkstra(adjacency, { sources: [0] }))).toEqual(invalidInput('INVALID_WEIGHT'))
+    }
+  })
+
+  it('fails when a cost callback deletes the edge that reaches the target', () => {
+    const graph = adjacencyListGraph({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] })
+    const cost = (): number => {
+      graph.deleteEdge(0, 1)
+      return 2
+    }
+    expect(captureError(() => dijkstra(graph, { sources: [0], target: 1, cost }))).toEqual(
+      invalidInput('MODIFIED_DURING_ITERATION'),
+    )
+  })
+
+  it('fails when a cost callback mutates the graph it walks', () => {
+    const graph = adjacencyListGraph({
+      vertexCount: 3,
+      directed: true,
+      weighted: false,
+      edges: [
+        [0, 1],
+        [1, 2],
+      ],
+    })
+    const mutate = (): number => {
+      graph.addEdge(2, 0)
+      return 1
+    }
+    expect(captureError(() => dijkstra(graph, { sources: [0], cost: mutate }))).toEqual(
+      invalidInput('MODIFIED_DURING_ITERATION'),
+    )
+  })
+})

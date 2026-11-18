@@ -99,6 +99,20 @@
         "fast-check": "catalog:",
       },
     },
+    "packages/graph": {
+      "name": "@knotkit/graph",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/heap": "workspace:*",
+        "@knotkit/wire": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/prng": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "packages/hash": {
       "name": "@knotkit/hash",
       "version": "0.1.0",
@@ -359,6 +373,8 @@
     "@knotkit/errors": ["@knotkit/errors@workspace:packages/errors"],
 
     "@knotkit/evolution": ["@knotkit/evolution@workspace:packages/evolution"],
+
+    "@knotkit/graph": ["@knotkit/graph@workspace:packages/graph"],
 
     "@knotkit/hash": ["@knotkit/hash@workspace:packages/hash"],
 

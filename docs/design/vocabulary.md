@@ -226,6 +226,61 @@ or `difference`: those spellings mean the opposite thing in different ecosystems
 Allocating composition is the platform's job: a set-like container hands itself to `Set.prototype.union` instead of
 shipping a second spelling of it.
 
+## Graph vocabulary
+
+A graph here is a set of vertices `0 … vertexCount - 1` and the edges between them. The ids are dense integers on
+purpose: typed arrays index by them, every algorithm result is an array indexed by them, and a caller with string keys
+interns them with a `Map` in two lines. The words below are the ones a graph needs that no earlier package did.
+
+| Name                                     | Means                                                                                                    | Never spelled                                        |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `vertex`                                 | a graph member: an integer in `0 … vertexCount - 1`                                                      | `node`, `vertice`, `point`                           |
+| `edge`                                   | a stored connection between two vertices                                                                 | `arc`, `link`                                        |
+| `neighbor`                               | a vertex an edge out of the current one reaches                                                          | `neighbour`, `successor`, `adjacent`                 |
+| `predecessor`                            | a vertex with an edge into the current one                                                               | `inNeighbor`, `parentVertex`                         |
+| `vertexCount` / `edgeCount`              | the two cardinalities of a graph, each undirected edge counted once                                      | `size`, `order`, `nodeCount`, `numEdges`             |
+| `outDegree` / `inDegree`                 | how many stored edges leave or enter a vertex                                                            | `degree`, `outdegree`, `valence`                     |
+| `weight`                                 | the number stored on an edge                                                                             | `length`, `distance`, `value`                        |
+| `cost`                                   | a per-walk override of the stored weight, passed to `dijkstra`                                           | `weightFn`, `edgeCost`, `metric`                     |
+| `forEachNeighbor` / `forEachPredecessor` | the callback walk over one vertex's row, `visit(vertex, weight)` per stored edge                         | `eachNeighbor`, `visitNeighbors`, `adjacentVertices` |
+| `neighbors`                              | an eager, fresh `Int32Array` copy of one vertex's row                                                    | `adjacentVertices`, `getNeighbors`, `successors`     |
+| `edges()`                                | fresh `sources` / `targets` / `weights` columns, one entry per edge                                      | `edgeList`, `toEdges`, `allEdges`                    |
+| `directed` / `weighted`                  | the two flags that change every answer, both required at construction                                    | `isDirected`, `digraph`, `hasWeights`                |
+| `parallelEdges` / `selfLoops`            | whether a multigraph keeps repeated edges, and whether an edge may join a vertex to itself               | `multigraph`, `allowDuplicates`, `loops`             |
+| `Adjacency`                              | the smallest record an algorithm reads: `vertexCount`, `directed`, `forEachNeighbor`                     | `GraphLike`, `NeighborSource`, `ImplicitGraph`       |
+| `sources` / `target`                     | where a search starts, and the vertex at which it may stop early                                         | `start`, `roots`, `from`, `goal`, `destination`      |
+| `distance` / `parent` / `visitOrder`     | search results indexed by vertex: hops or summed weight, the previous vertex, and the order of discovery | `dist`, `prev`, `predecessors`, `discoveryOrder`     |
+| `order` / `cycle` / `acyclic`            | a topological order, one directed cycle, and the flag that says which of the two a result holds          | `sorted`, `hasCycle`, `isDag`                        |
+| `negativeCycle`                          | the flag that says an all-pairs result found a cycle of negative total weight                            | `hasNegativeCycle`, `invalid`                        |
+| `component` / `count`                    | a component label per vertex, and how many components exist                                              | `componentId`, `labels`, `islands`                   |
+| `path`                                   | the vertices from a source to a target, read from a result's `parent` array                              | `route`, `trail`, `reconstructPath`                  |
+| `gridAdjacency` / `cell`                 | an `Adjacency` over a rows × columns board, and the vertex id of one board position                      | `gridGraph`, `tile`, `square`                        |
+| `connectivity` / `open` / `passable`     | 4 or 8 moves per cell, whether a cell can be entered at all, and whether one move is allowed             | `neighborhood`, `walkable`, `blocked`                |
+
+The kinds name the storage: `adjacency-list`, `compressed-sparse-row`, and `adjacency-matrix`, never `csr`, `adj`,
+`mat`, or `coo`, which `kind-spelling` rejects. The exports carry the same qualifiers.
+
+`Graph` is the union of one interface per layout, discriminated by `kind`, so a `kind` test narrows a graph the way it
+narrows any union here. An immutable layout's interface is its factory's name in PascalCase, `CompressedSparseRowGraph`
+and `AdjacencyMatrixGraph`, as `IndexedDisjointSet` is `indexedDisjointSet`'s. The `adjacency-list` interface keeps the
+name `MutableGraph`, because growing is the one capability that layout alone adds. The members the three share have no
+exported name of their own: a caller writes `Graph`.
+
+A graph has two cardinalities and no honest `size`, so `vertexCount` and `edgeCount` are the stated exception to "`size`
+is the element count". Emptiness of either is `=== 0`, as everywhere else.
+
+`cost` is a graph word. The cache table bans `cost` only as a spelling of `weigh`, its injected per-entry capacity
+share. On a graph, `weight` is the number an edge stores and `cost` is the callback a walk uses in its place, which is
+the standard spelling in the shortest-path literature.
+
+An algorithm is named for the problem it answers when its method is invisible to the caller: `breadthFirstSearch`,
+`topologicalOrder`, `connectedComponents`. It keeps its literature name when the caller must check a precondition the
+name carries: `dijkstra` needs non-negative costs, and `floydWarshall` costs `O(n³)` time and `O(n²)` memory. No
+algorithm is spelled `bfs`, `dfs`, `topoSort`, `toposort`, or `shortestPath`.
+
+`hasEdge` is the one total member, as `has` is on a bitset: it answers `false` for an endpoint outside the graph. Every
+other member that takes a vertex validates it and throws.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
@@ -256,6 +311,17 @@ because a ring buffer that grows or rotates under a walk would otherwise skip or
   passed where only a bitset this package produced will do, which is `serializeBitset`; `INVALID_OPERAND` is a
   comparison operand that is not a set-like at all. `CARDINALITY_MISMATCH` is a decoded container whose declared
   cardinality contradicts its contents.
+- Graph settles its codes for a graph's shape and its algorithms' preconditions. `INVALID_VERTEX_COUNT` is a vertex
+  count outside `0 … GRAPH_MAX_VERTEX_COUNT`; `INVALID_VERTEX` is an endpoint or vertex argument outside the graph
+  (never from `hasEdge`, which is total); `INVALID_EDGE` is an edge tuple of the wrong length or edge columns of unequal
+  length; `INVALID_WEIGHT` is a weight or cost that is not a finite number; `MISSING_WEIGHT` and `UNEXPECTED_WEIGHT` are
+  an edge that disagrees with the graph's `weighted` flag; `INVALID_FLAG` is a `directed`, `weighted`, `parallelEdges`,
+  or `selfLoops` option that is not a boolean, so a missing required flag never reads as `false`; `SELF_LOOP` and
+  `PARALLEL_EDGE` are an edge a simple graph cannot hold, and `PARALLEL_EDGES_UNSUPPORTED` is a layout that cannot hold
+  parallel edges at all; `NEGATIVE_WEIGHT` is a negative cost handed to `dijkstra`; `DIRECTED_GRAPH_REQUIRED` and
+  `UNDIRECTED_GRAPH_REQUIRED` are an algorithm handed the other direction; `INVALID_GRID` is a grid with bad dimensions
+  or connectivity; `FOREIGN_GRAPH` follows `FOREIGN_BITSET`. `INVALID_EDGE_SEQUENCE` and `INVALID_GRAPH_FLAGS` are
+  decoded edges out of order, or contradicting the flags the artifact declares.
 - A caller-supplied callback that breaks its contract is still caller input, so it raises `InvalidInputError`. Cache
   settles two such codes: `INVALID_VICTIM` for an eviction answer the cache cannot carry out, and `REENTRANT_POLICY` for
   a callback calling back into the structure that invoked it. A later package with callbacks reuses the `REENTRANT_`

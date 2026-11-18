@@ -8,42 +8,44 @@ and does not explain. If a row does not fit, the closest row's package README wi
 
 ## Router
 
-| You need to…                                                                               | Use                                                   | Entry point                                           |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ----------------------------------------------------- |
-| test membership, count, and combine sets of non-negative integer ids, or read one by order | [`@knotkit/bitset`](../packages/bitset)               | `roaringBitset`, `denseBitset`                        |
-| repeatedly take the smallest or largest item from a changing collection                    | [`@knotkit/heap`](../packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                      |
-| run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                              | [`@knotkit/heap`](../packages/heap)                   | `minPriorityQueue`                                    |
-| track which elements are connected, and merge groups                                       | [`@knotkit/disjoint-set`](../packages/disjoint-set)   | `indexedDisjointSet`                                  |
-| resolve a delimiter-separated key by its longest matching prefix                           | [`@knotkit/trie`](../packages/trie)                   | `segmentedTrie`                                       |
-| read a set as it was at an earlier point, while it keeps changing                          | [`@knotkit/snapshot-set`](../packages/snapshot-set)   | `snapshotSet`                                         |
-| test membership over a huge set in bounded memory, tolerating false positives              | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*SplitBlockBloomFilter`                              |
-| count distinct values in bounded memory                                                    | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*HyperLogLog`                                        |
-| estimate how often values occur in a stream, in bounded memory                             | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*CountMinSketch`                                     |
-| estimate how similar two large sets are                                                    | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*MinHash`                                            |
-| draw random items, pairs, subsets, or shuffles without bias                                | [`@knotkit/sampling`](../packages/sampling)           | `shuffled`, `sampleIndices`                           |
-| draw by weight, with or without replacement                                                | [`@knotkit/sampling`](../packages/sampling)           | `weightedChoice`, `weightedSample`                    |
-| keep a uniform sample of a stream whose length you do not know                             | [`@knotkit/sampling`](../packages/sampling)           | `reservoirSampler`                                    |
-| reproduce a random result exactly, in a browser, Node.js, and Bun                          | [`@knotkit/prng`](../packages/prng)                   | `splitmix32`, `xoroshiro128StarStar`                  |
-| hash values identically across runtimes, without cryptographic guarantees                  | [`@knotkit/hash`](../packages/hash)                   | `xxh64`                                               |
-| search a large combinatorial space when exact optimization is out of reach                 | [`@knotkit/evolution`](../packages/evolution)         | `evolution`                                           |
-| branch on a Knotkit failure structurally                                                   | [`@knotkit/errors`](../packages/errors)               | `KnotkitError`                                        |
-| sweep every layout of a structure in one suite                                             | [`@knotkit/testing`](../packages/testing)             | `layoutRows`                                          |
-| encode a bounded binary envelope inside a structure package                                | [`@knotkit/wire`](../packages/wire)                   | `serializeEnvelope`                                   |
-| store serialized artifacts once and prove what a key returns                               | [`@knotkit/cas`](../packages/cas)                     | `contentAddressedStore`                               |
-| bound an in-memory store by entry count or total weight, evicting what traffic stops using | [`@knotkit/cache`](../packages/cache)                 | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache` |
-| keep a queue you add to and take from at both ends, or a sliding window over a stream      | [`@knotkit/deque`](../packages/deque)                 | `arrayDeque`, `float64ArrayDeque`                     |
+| You need to…                                                                                             | Use                                                   | Entry point                                                  |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
+| test membership, count, and combine sets of non-negative integer ids, or read one by order               | [`@knotkit/bitset`](../packages/bitset)               | `roaringBitset`, `denseBitset`                               |
+| repeatedly take the smallest or largest item from a changing collection                                  | [`@knotkit/heap`](../packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                             |
+| run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                                            | [`@knotkit/heap`](../packages/heap)                   | `minPriorityQueue`                                           |
+| track which elements are connected, and merge groups                                                     | [`@knotkit/disjoint-set`](../packages/disjoint-set)   | `indexedDisjointSet`                                         |
+| find the fewest hops or the cheapest route, order tasks by their dependencies, or count connected pieces | [`@knotkit/graph`](../packages/graph)                 | `compressedSparseRowGraph`, `breadthFirstSearch`, `dijkstra` |
+| walk a grid of cells as a graph without storing it                                                       | [`@knotkit/graph`](../packages/graph)                 | `gridAdjacency`                                              |
+| resolve a delimiter-separated key by its longest matching prefix                                         | [`@knotkit/trie`](../packages/trie)                   | `segmentedTrie`                                              |
+| read a set as it was at an earlier point, while it keeps changing                                        | [`@knotkit/snapshot-set`](../packages/snapshot-set)   | `snapshotSet`                                                |
+| test membership over a huge set in bounded memory, tolerating false positives                            | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*SplitBlockBloomFilter`                                     |
+| count distinct values in bounded memory                                                                  | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*HyperLogLog`                                               |
+| estimate how often values occur in a stream, in bounded memory                                           | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*CountMinSketch`                                            |
+| estimate how similar two large sets are                                                                  | [`@knotkit/scalar-sketch`](../packages/scalar-sketch) | `*MinHash`                                                   |
+| draw random items, pairs, subsets, or shuffles without bias                                              | [`@knotkit/sampling`](../packages/sampling)           | `shuffled`, `sampleIndices`                                  |
+| draw by weight, with or without replacement                                                              | [`@knotkit/sampling`](../packages/sampling)           | `weightedChoice`, `weightedSample`                           |
+| keep a uniform sample of a stream whose length you do not know                                           | [`@knotkit/sampling`](../packages/sampling)           | `reservoirSampler`                                           |
+| reproduce a random result exactly, in a browser, Node.js, and Bun                                        | [`@knotkit/prng`](../packages/prng)                   | `splitmix32`, `xoroshiro128StarStar`                         |
+| hash values identically across runtimes, without cryptographic guarantees                                | [`@knotkit/hash`](../packages/hash)                   | `xxh64`                                                      |
+| search a large combinatorial space when exact optimization is out of reach                               | [`@knotkit/evolution`](../packages/evolution)         | `evolution`                                                  |
+| branch on a Knotkit failure structurally                                                                 | [`@knotkit/errors`](../packages/errors)               | `KnotkitError`                                               |
+| sweep every layout of a structure in one suite                                                           | [`@knotkit/testing`](../packages/testing)             | `layoutRows`                                                 |
+| encode a bounded binary envelope inside a structure package                                              | [`@knotkit/wire`](../packages/wire)                   | `serializeEnvelope`                                          |
+| store serialized artifacts once and prove what a key returns                                             | [`@knotkit/cas`](../packages/cas)                     | `contentAddressedStore`                                      |
+| bound an in-memory store by entry count or total weight, evicting what traffic stops using               | [`@knotkit/cache`](../packages/cache)                 | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache`        |
+| keep a queue you add to and take from at both ends, or a sliding window over a stream                    | [`@knotkit/deque`](../packages/deque)                 | `arrayDeque`, `float64ArrayDeque`                            |
 
 ### Not here
 
-| You need to…                                          | Use instead                                                                                   |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| sort a fixed array once                               | `Array.prototype.sort` with a comparator                                                      |
-| an exact set or map with no snapshots                 | `Set`, `Map`                                                                                  |
-| a boolean flag per vertex you already index by number | a pre-sized `Uint8Array`; a bitset only pays once you need cardinality, order, or set algebra |
-| exact counts you can afford to store                  | `Map<K, number>` — reach for a sketch at memory limits                                        |
-| cryptographic hashing, signing, or password work      | `crypto.subtle` — `@knotkit/hash` is non-cryptographic                                        |
-| a general graph library                               | nothing here; `problems/*` shows how to build one                                             |
-| a forward-only queue whose maximum size you know      | a pre-sized typed array with head and tail cursors                                            |
+| You need to…                                                                  | Use instead                                                                                   |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| sort a fixed array once                                                       | `Array.prototype.sort` with a comparator                                                      |
+| an exact set or map with no snapshots                                         | `Set`, `Map`                                                                                  |
+| a boolean flag per vertex you already index by number                         | a pre-sized `Uint8Array`; a bitset only pays once you need cardinality, order, or set algebra |
+| exact counts you can afford to store                                          | `Map<K, number>` — reach for a sketch at memory limits                                        |
+| cryptographic hashing, signing, or password work                              | `crypto.subtle` — `@knotkit/hash` is non-cryptographic                                        |
+| a string-keyed graph with attributes on nodes and edges, or flow and matching | graphology, or Effect's `Graph` module                                                        |
+| a forward-only queue whose maximum size you know                              | a pre-sized typed array with head and tail cursors                                            |
 
 ## Discriminating within a package
 
@@ -65,6 +67,23 @@ Every heap and queue takes its `Order` as a parameter. That is invariant 4: the 
 | elements are already the dense range `0 … n - 1`            | `indexedDisjointSet`                                                 |
 | elements are arbitrary values, and the set grows as you go  | `objectDisjointSet`                                                  |
 | elements are arbitrary but the working set is large and hot | `structOfArraysDisjointSet` — parallel typed arrays, better locality |
+
+### Graphs — `@knotkit/graph`
+
+Pick the layout on two facts you have: whether edges arrive after construction, and how dense the graph is.
+
+| Situation                                                                       | Choose                            |
+| ------------------------------------------------------------------------------- | --------------------------------- |
+| the edge set is known when you build the graph                                  | `compressedSparseRowGraph`        |
+| edges or vertices arrive after construction                                     | `adjacencyListGraph`              |
+| no pair repeats, at least 5% of vertex pairs are edges, and you probe `hasEdge` | `adjacencyMatrixGraph`            |
+| the graph is a board of cells                                                   | `gridAdjacency`, no stored layout |
+
+Every algorithm but `floydWarshall` takes any `Adjacency`: `breadthFirstSearch` for fewest hops, `dijkstra` for the
+cheapest route with non-negative costs, `topologicalOrder` for a build order or the cycle that prevents one, and
+`connectedComponents` for undirected pieces. `floydWarshall` runs on every layout and allocates its own `8n²`-byte
+distance matrix, so an all-pairs question does not pick the layout: pick the layout by the rows above. Vertices are
+dense integers; intern string keys with a `Map` first.
 
 ### Id membership — `@knotkit/bitset`
 

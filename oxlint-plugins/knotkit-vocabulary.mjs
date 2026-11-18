@@ -15,7 +15,7 @@
  */
 
 /** Discriminant segments the tree has banned in favour of the spelled-out word. */
-const BANNED_KIND_SEGMENTS = ['soa', 'pq', 'hll', 'cms', 'uf', 'ds', 'idx', 'tbl', 'arr']
+const BANNED_KIND_SEGMENTS = ['soa', 'pq', 'hll', 'cms', 'uf', 'ds', 'idx', 'tbl', 'arr', 'csr', 'adj', 'mat', 'coo']
 
 /** Verbs and accessors the vocabulary settles on one spelling for. */
 const BANNED_MEMBERS = [

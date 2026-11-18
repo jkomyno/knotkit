@@ -32,6 +32,33 @@ This file is scoped to packages that exist. A structure the tree has not started
   so a largest id that comes and goes never reallocates. Trigger: a caller that must shrink memory after a burst without
   clearing, or that builds a `dense` set whose doubling copies show in a profile.
 
+## `@knotkit/graph`
+
+- **Edge ids, `deleteVertex`, and stable vertex holes.** Deleting a vertex either renumbers every vertex above it or
+  leaves a hole every result array must skip. Trigger: a caller that removes vertices from a long-lived graph and cannot
+  rebuild it from `edges()`.
+- **`weight(from, to)`.** It has no single answer once parallel edges exist; a visitor carries the weight of each copy.
+  Trigger: a caller on a simple graph whose `forEachNeighbor` scan for one weight shows in a profile.
+- **Bellman-Ford and a hop limit.** Trigger: a caller that needs negative weights from one source, or the cheapest route
+  within `k` hops.
+- **A\* with a heuristic.** Trigger: a caller whose grid or road search visits enough vertices for a heuristic to
+  matter.
+- **Strongly connected components, weak components, bridges, and articulation points.** `connectedComponents` rejects a
+  directed graph rather than answering one of these silently. Trigger: a caller that needs one of them by name.
+- **Minimum spanning tree.** Trigger: `problems/mst` adopting this package and measuring Prim or Kruskal over it.
+- **Euler paths, bipartite checks, induced subgraphs, and a depth-first walk export.** Trigger: a caller that needs one
+  of them; `topologicalOrder` already walks depth-first internally.
+- **Rejecting a cycle-closing edge at insertion.** Trigger: a caller that must keep a mutable graph acyclic edge by
+  edge.
+- **A mutable matrix.** Growing an `n × n` matrix costs `O(n²)` per vertex. Trigger: a dense graph that must grow.
+- **Bitset rows backed by `@knotkit/bitset`, and a partitioned layout for many islands.** An isolated vertex costs
+  packed rows 4 bytes and the adjacency list 12, or 24 directed. Trigger: a measured workload where either shows in a
+  profile.
+- **A raw-row accessor for hot loops outside the package.** Trigger: `problems/mst` measuring Prim over
+  `forEachNeighbor` more than 10% slower than its own packed rows.
+- **A JSON format and lazy tuple iteration over edges.** `edges()` columns are the inspectable projection. Trigger: a
+  JSON-only consumer.
+
 ## `@knotkit/cache`
 
 - **Asynchronous lookup** (`getOrCompute`, shared in-flight lookups, failure-dependent expiry). It is asynchronous and
