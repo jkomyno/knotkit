@@ -9,6 +9,7 @@ import {
   type GraphModel,
   invalidInput,
   modelAddEdge,
+  refusingInt32Arrays,
   modelDeleteEdge,
   modelEdges,
   modelAdjacency,
@@ -99,6 +100,27 @@ describe('adjacencyListGraph', () => {
     expect([...graph.neighbors(2)]).toStrictEqual([0])
     expect(graph.inDegree(0)).toBe(1)
   })
+
+  it.each([false, true])(
+    'stays whole when addVertex cannot allocate, so a retry succeeds (directed: %s)',
+    (directed) => {
+      // Vertex 1 doubles the per-vertex arrays from one slot to two: three allocations per direction.
+      for (let refused = 1; refused <= (directed ? 6 : 3); refused += 1) {
+        const graph = adjacencyListGraph({ vertexCount: 1, directed, weighted: false })
+        const failure = captureError(() => refusingInt32Arrays((_, ordinal) => ordinal === refused, graph.addVertex))
+
+        expect(failure, `allocation ${refused}`).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
+        expect(graph.vertexCount).toBe(1)
+        expect(graph.addVertex()).toBe(1)
+        expect(graph.outDegree(1)).toBe(0)
+        expect(graph.inDegree(1)).toBe(0)
+        expect(graph.addEdge(0, 1)).toBe(true)
+        expect(graph.hasEdge(0, 1)).toBe(true)
+        expect(graph.edgeCount).toBe(1)
+        expect([...graph.neighbors(0)]).toStrictEqual([1])
+      }
+    },
+  )
 
   it('validates mutator arguments as construction does', () => {
     const weighted = adjacencyListGraph({ vertexCount: 2, directed: true, weighted: true })

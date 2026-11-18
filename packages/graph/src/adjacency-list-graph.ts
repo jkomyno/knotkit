@@ -245,10 +245,14 @@ function emptyArena(vertexCount: number, weighted: boolean): RowArena {
 /** Give vertex `vertex`, the next id, an empty row, doubling the per-vertex arrays when they are full. */
 function appendVertex(arena: RowArena, vertex: number): void {
   if (vertex === arena.starts.length) {
+    // All three before any is published, so a refused allocation leaves the arena as it was.
     const size = Math.min(Math.max(1, vertex * 2), GRAPH_MAX_VERTEX_COUNT)
-    arena.starts = grownInt32(arena.starts, size)
-    arena.ends = grownInt32(arena.ends, size)
-    arena.capacities = grownInt32(arena.capacities, size)
+    const starts = grownInt32(arena.starts, size)
+    const ends = grownInt32(arena.ends, size)
+    const capacities = grownInt32(arena.capacities, size)
+    arena.starts = starts
+    arena.ends = ends
+    arena.capacities = capacities
   }
 
   arena.starts[vertex] = 0

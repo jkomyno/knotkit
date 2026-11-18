@@ -1,6 +1,6 @@
 import { type LayoutRows, layoutRows } from '@knotkit/testing'
 import fc from 'fast-check'
-import { expect } from 'vitest'
+import { expect, vi } from 'vitest'
 import {
   type Adjacency,
   GRAPH_KINDS,
@@ -28,6 +28,30 @@ export function invalidInput(code: GraphInvalidInputErrorCode): unknown {
 /** Matches a `GraphParseError` carrying `code`. */
 export function parseFailure(code: GraphParseErrorCode): unknown {
   return expect.objectContaining({ packageName: '@knotkit/graph', _tag: 'ParseError', code })
+}
+
+/**
+ * Run `body` while `new Int32Array(length)` throws the `RangeError` a runtime
+ * out of memory throws, for every allocation `refuse` picks by its length and
+ * by its 1-based position among the allocations `body` makes.
+ */
+export function refusingInt32Arrays<T>(refuse: (length: number, ordinal: number) => boolean, body: () => T): T {
+  const Original = globalThis.Int32Array
+  let ordinal = 0
+  class Refusing extends Original {
+    constructor(length: number) {
+      ordinal += 1
+      if (refuse(length, ordinal)) throw new RangeError('Array buffer allocation failed')
+      super(length)
+    }
+  }
+
+  vi.stubGlobal('Int32Array', Refusing)
+  try {
+    return body()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 }
 
 /** `captureError` captures a thrown error so the assertions that follow run unconditionally. */
