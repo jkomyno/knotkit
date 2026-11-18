@@ -71,16 +71,18 @@ Every heap and queue takes its `Order` as a parameter. That is invariant 4: the 
 
 Pick the layout on two facts you have: whether edges arrive after construction, and how dense the graph is.
 
-| Situation                                                                                 | Choose                            |
-| ----------------------------------------------------------------------------------------- | --------------------------------- |
-| the edge set is known when you build the graph                                            | `compressedSparseRowGraph`        |
-| edges or vertices arrive after construction                                               | `adjacencyListGraph`              |
-| at least 5% of vertex pairs are edges and you probe `hasEdge`, or you run `floydWarshall` | `adjacencyMatrixGraph`            |
-| the graph is a board of cells                                                             | `gridAdjacency`, no stored layout |
+| Situation                                                                       | Choose                            |
+| ------------------------------------------------------------------------------- | --------------------------------- |
+| the edge set is known when you build the graph                                  | `compressedSparseRowGraph`        |
+| edges or vertices arrive after construction                                     | `adjacencyListGraph`              |
+| no pair repeats, at least 5% of vertex pairs are edges, and you probe `hasEdge` | `adjacencyMatrixGraph`            |
+| the graph is a board of cells                                                   | `gridAdjacency`, no stored layout |
 
-Every algorithm takes any `Adjacency`: `breadthFirstSearch` for fewest hops, `dijkstra` for the cheapest route with
-non-negative costs, `topologicalOrder` for a build order or the cycle that prevents one, and `connectedComponents` for
-undirected pieces. Vertices are dense integers; intern string keys with a `Map` first.
+Every algorithm but `floydWarshall` takes any `Adjacency`: `breadthFirstSearch` for fewest hops, `dijkstra` for the
+cheapest route with non-negative costs, `topologicalOrder` for a build order or the cycle that prevents one, and
+`connectedComponents` for undirected pieces. `floydWarshall` runs on every layout and allocates its own `8n²`-byte
+distance matrix, so an all-pairs question does not pick the layout: pick the layout by the rows above. Vertices are
+dense integers; intern string keys with a `Map` first.
 
 ### Id membership — `@knotkit/bitset`
 

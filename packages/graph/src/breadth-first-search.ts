@@ -22,14 +22,20 @@ export interface BreadthFirstSearchResult {
 
 /**
  * Find the fewest-hops distance from the nearest of `sources` to every vertex.
- * `O(n + m)` time on a stored graph, `O(n)` extra memory.
+ * `O(n)` extra memory, and `O(n)` time plus one row walk per reached vertex:
+ * `O(n + m)` on `compressed-sparse-row` and `adjacency-list`, but
+ * `O(n² / 32 + m)` on an unweighted `adjacency-matrix` and `O(n²)` on a
+ * weighted one, whose rows cost `O(n / 32 + d)` and `O(n)` whatever their
+ * degree.
  *
  * Several sources make it a multi-source search, which is the "rotting
  * oranges" and "walls and gates" shape. Neighbors are visited in ascending id,
  * so the parents are the same on every layout.
  *
- * @throws {GraphInvalidInputError} With code `INVALID_VERTEX` when a source or the target is outside the graph,
- * or `INVALID_VERTEX_COUNT` or `INVALID_FLAG` when a hand-written `adjacency` misstates its shape.
+ * @throws {GraphInvalidInputError} With code `INVALID_VERTEX` when a source, the target, or a reported neighbor is
+ * outside the graph; `INVALID_WEIGHT` when a hand-written `adjacency` reports a weight that is not a finite number;
+ * `INVALID_VERTEX_COUNT` or `INVALID_FLAG` when it misstates its shape; or `MODIFIED_DURING_ITERATION` when
+ * iterating `sources` changed the adjacency list being searched.
  *
  * @example
  * ```ts

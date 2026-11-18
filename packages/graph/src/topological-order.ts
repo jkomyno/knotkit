@@ -20,7 +20,9 @@ export type TopologicalOrderResult =
 
 /**
  * Order the vertices so every edge points forward, or return one directed
- * cycle that makes that impossible. `O(n + m)`.
+ * cycle that makes that impossible. `O(n + m)` on `compressed-sparse-row`
+ * and `adjacency-list`; it walks every row twice, so an `adjacency-matrix`
+ * costs `O(n² / 32 + m)` unweighted and `O(n²)` weighted.
  *
  * Kahn's algorithm, starting from the vertices with no predecessor in
  * ascending id and taking them first in, first out, so the order is the same on
@@ -28,7 +30,8 @@ export type TopologicalOrderResult =
  * it holds. A self-loop is a cycle of one vertex.
  *
  * @throws {GraphInvalidInputError} With code `DIRECTED_GRAPH_REQUIRED` for an undirected graph, where every
- * edge would be a cycle of two vertices.
+ * edge would be a cycle of two vertices; or, from a hand-written `adjacency`, `INVALID_VERTEX` or `INVALID_WEIGHT`
+ * for a neighbor or weight it reports, and `INVALID_VERTEX_COUNT` or `INVALID_FLAG` when it misstates its shape.
  *
  * @example
  * ```ts

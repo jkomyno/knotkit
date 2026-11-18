@@ -7,10 +7,13 @@
  * bytes per stored arc undirected and 4.4 directed, against the list's 4.6 and
  * 5.2, and a directed list stores every edge twice. Search speed no longer
  * separates the two: in the package's breadth-first-search benchmark at
- * 100,000 vertices, the median adjacency-list search ran within 1.15 times of
- * packed rows at degrees 1.3, 10, and 100 on JSC and V8. `adjacency-list` is
+ * 100,000 vertices, the median adjacency-list search ran within 1.3 times of
+ * packed rows at degrees 1.3, 10, and 100 on JSC and V8, and within 1.11 times
+ * from degree 10 up. `adjacency-list` is
  * the one mutable kind, for edges that arrive after construction.
- * `adjacency-matrix` is for a small dense graph or an all-pairs question.
+ * `adjacency-matrix` is for a small, dense, simple graph probed with
+ * `hasEdge`. `floydWarshall` runs on every layout, so an all-pairs question
+ * does not pick one.
  */
 export const GRAPH_KINDS: readonly ['compressed-sparse-row', 'adjacency-list', 'adjacency-matrix'] = Object.freeze([
   'compressed-sparse-row',

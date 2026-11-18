@@ -141,21 +141,24 @@ const id = (key: string) => ids.get(key) ?? (ids.set(key, ids.size), ids.size - 
 All three layouts store the same edges and answer the same calls. Pick on two facts you have: whether edges arrive after
 construction, and how dense the graph is.
 
-| Fact you have                                                                             | Layout                     |
-| ----------------------------------------------------------------------------------------- | -------------------------- |
-| the edge set is known when you build the graph                                            | `compressedSparseRowGraph` |
-| edges or vertices arrive after construction                                               | `adjacencyListGraph`       |
-| at least 5% of vertex pairs are edges and you probe `hasEdge`, or you run `floydWarshall` | `adjacencyMatrixGraph`     |
+| Fact you have                                                                   | Layout                     |
+| ------------------------------------------------------------------------------- | -------------------------- |
+| the edge set is known when you build the graph                                  | `compressedSparseRowGraph` |
+| edges or vertices arrive after construction                                     | `adjacencyListGraph`       |
+| no pair repeats, at least 5% of vertex pairs are edges, and you probe `hasEdge` | `adjacencyMatrixGraph`     |
+
+`floydWarshall` runs on every layout and allocates its own `8n²`-byte distance matrix, so an all-pairs question does not
+pick the layout: build the graph by the rows above and pass it in.
 
 `compressed-sparse-row` is the recommended default and the first entry in `GRAPH_KINDS`. It is the smallest layout, it
 cannot change after construction, and its rows are contiguous, so a search walks memory in order: in the benchmark
-below, at degree 10, it runs within 1.2 to 1.3 times of a hand-written loop over the same arrays. `adjacency-list` is
-the only layout that grows. It keeps every row as a slot in one shared array, so its searches ran within 1.15 times of
-packed rows at every degree measured. It is larger: 4.6 bytes per stored arc undirected against 4.2 for packed rows at
-degree 10, and a directed list stores every edge twice, once per direction, for 104 bytes per vertex against 44.
-`adjacency-matrix` answers `hasEdge` in one read, 2.8 to 3.2 times faster than the other two at 25% density, and at 5%
-density its bit matrix is already smaller than packed rows. Every matrix walk pays for the absent pairs, so its searches
-ran 4 to 11 times slower than packed rows at every density measured.
+below, at degree 10, it runs within 1.2 times of a hand-written loop over the same rows. `adjacency-list` is the only
+layout that grows. It keeps every row as a slot in one shared array, so its searches ran within 1.3 times of packed rows
+at every degree measured, and within 1.11 times from degree 10 up. It is larger: 4.6 bytes per stored arc undirected
+against 4.2 for packed rows at degree 10, and a directed list stores every edge twice, once per direction, for 104 bytes
+per vertex against 44. `adjacency-matrix` answers `hasEdge` in one read, 2.8 to 3.2 times faster than the other two at
+25% density, and at 5% density its bit matrix is already smaller than packed rows. Every matrix walk pays for the absent
+pairs, so its searches ran 4 to 11 times slower than packed rows at every density measured.
 
 | Member                         | `adjacency-list`                                                                    | `compressed-sparse-row`                          | `adjacency-matrix`               |
 | ------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------- |
@@ -222,11 +225,16 @@ a failing edge leaves no graph behind.
 | `path(result, target)`                                              | the vertices from a source to `target`, or `undefined` when unreached                         |
 | `gridAdjacency({ rows, columns, connectivity?, open?, passable? })` | an `Adjacency` over cells `row * columns + column`, with `cell(row, column)`                  |
 
-`cost(from, to, weight)` replaces the stored weight for one `dijkstra` walk and must return a non-negative number.
-`dijkstra` and `floydWarshall` keep their literature names because each carries a precondition you check: `dijkstra`
-needs non-negative costs, and `floydWarshall` costs `O(n³)` time and `8n²` bytes. A cycle and a negative cycle are
-answers, not errors. `topologicalOrder` needs a directed graph, and `connectedComponents` an undirected one. On a grid,
-`open` closes cells and keeps the grid undirected, and `passable` refuses single moves and makes it directed.
+`cost(from, to, weight)` replaces the stored weight for one `dijkstra` walk and must return a non-negative number. It is
+called for every edge out of each settled vertex, including an edge back into a settled one, so a negative cost or
+stored weight always throws `NEGATIVE_WEIGHT` instead of yielding a wrong distance. Distances are float64 sums: they are
+exact while the absolute weights along every path sum to at most `Number.MAX_VALUE`, and a sum past it rounds to
+`Infinity`, which reads as unreached. `dijkstra` and `floydWarshall` keep their literature names because each carries a
+precondition you check: `dijkstra` needs non-negative costs, and `floydWarshall` costs `O(n³)` time and `8n²` bytes,
+plus a Bellman-Ford pass over the rows when it finds a negative cycle, so the vertex it names lies on that cycle. A
+cycle and a negative cycle are answers, not errors. `topologicalOrder` needs a directed graph, and `connectedComponents`
+an undirected one. On a grid, `open` closes cells and keeps the grid undirected, and `passable` refuses single moves and
+makes it directed.
 
 Every algorithm is deterministic: sources are taken in the order given, and neighbors in ascending id, so equal inputs
 give byte-equal results on every layout and on a hand-written `Adjacency`.
@@ -253,23 +261,23 @@ section. Decoding checks every edge before any graph is built, and allocates no 
 
 Every throw is a `GraphInvalidInputError` or a `GraphParseError` with a `code` from `GRAPH_ERROR_CODES`.
 
-| Code                                                   | Raised when                                                                                       |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `INVALID_VERTEX_COUNT`                                 | `vertexCount` is not an integer in `0 … GRAPH_MAX_VERTEX_COUNT`                                   |
-| `INVALID_VERTEX`                                       | an endpoint, source, target, or vertex argument is outside the graph                              |
-| `INVALID_EDGE`                                         | an edge is not a 2- or 3-tuple, or edge columns differ in length                                  |
-| `INVALID_WEIGHT`                                       | a weight is not finite, or a `cost` is not a number                                               |
-| `MISSING_WEIGHT`, `UNEXPECTED_WEIGHT`                  | an edge disagrees with the graph's `weighted` flag                                                |
-| `INVALID_FLAG`                                         | `directed`, `weighted`, `parallelEdges`, or `selfLoops` is not a boolean                          |
-| `SELF_LOOP`, `PARALLEL_EDGE`                           | a simple graph receives an edge it cannot hold                                                    |
-| `PARALLEL_EDGES_UNSUPPORTED`                           | `adjacencyMatrixGraph` receives `parallelEdges: true`                                             |
-| `NEGATIVE_WEIGHT`                                      | `dijkstra` walks a negative cost                                                                  |
-| `DIRECTED_GRAPH_REQUIRED`, `UNDIRECTED_GRAPH_REQUIRED` | an algorithm receives the other direction                                                         |
-| `INVALID_GRID`                                         | grid dimensions are not positive integers, pass the vertex limit, or connectivity is not 4 or 8   |
-| `MAX_CAPACITY_EXCEEDED`                                | a matrix or distance matrix passes `GRAPH_MAX_MATRIX_BYTES`, or the runtime refuses an allocation |
-| `MODIFIED_DURING_ITERATION`                            | a callback mutates the adjacency list being walked                                                |
-| `FOREIGN_GRAPH`, `SERIALIZATION_LIMIT_EXCEEDED`        | `serializeGraph` receives an object this package did not build, or one past the decode budget     |
-| `GRAPH_PARSE_ERROR_CODES`                              | `deserializeGraph` receives malformed, truncated, over-budget, or inconsistent bytes              |
+| Code                                                   | Raised when                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `INVALID_VERTEX_COUNT`                                 | `vertexCount` is not an integer in `0 … GRAPH_MAX_VERTEX_COUNT`                                                     |
+| `INVALID_VERTEX`                                       | an endpoint, source, target, or vertex argument is outside the graph                                                |
+| `INVALID_EDGE`                                         | an edge is not a 2- or 3-tuple, or edge columns differ in length                                                    |
+| `INVALID_WEIGHT`                                       | a weight is not finite, a `cost` is not a number, or a hand-written `Adjacency` reports a weight that is not finite |
+| `MISSING_WEIGHT`, `UNEXPECTED_WEIGHT`                  | an edge disagrees with the graph's `weighted` flag                                                                  |
+| `INVALID_FLAG`                                         | `directed`, `weighted`, `parallelEdges`, or `selfLoops` is not a boolean                                            |
+| `SELF_LOOP`, `PARALLEL_EDGE`                           | a simple graph receives an edge it cannot hold                                                                      |
+| `PARALLEL_EDGES_UNSUPPORTED`                           | `adjacencyMatrixGraph` receives `parallelEdges: true`                                                               |
+| `NEGATIVE_WEIGHT`                                      | `dijkstra` walks a negative cost                                                                                    |
+| `DIRECTED_GRAPH_REQUIRED`, `UNDIRECTED_GRAPH_REQUIRED` | an algorithm receives the other direction                                                                           |
+| `INVALID_GRID`                                         | grid dimensions are not positive integers, pass the vertex limit, or connectivity is not 4 or 8                     |
+| `MAX_CAPACITY_EXCEEDED`                                | a matrix or distance matrix passes `GRAPH_MAX_MATRIX_BYTES`, or the runtime refuses an allocation                   |
+| `MODIFIED_DURING_ITERATION`                            | a callback mutates the adjacency list being walked                                                                  |
+| `FOREIGN_GRAPH`, `SERIALIZATION_LIMIT_EXCEEDED`        | `serializeGraph` receives an object this package did not build, or one past the decode budget                       |
+| `GRAPH_PARSE_ERROR_CODES`                              | `deserializeGraph` receives malformed, truncated, over-budget, or inconsistent bytes                                |
 
 ## Performance
 
