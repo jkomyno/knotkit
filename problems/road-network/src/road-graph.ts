@@ -8,8 +8,8 @@ import type { RoadNetwork } from './road-network'
  * Build `network` in `layout`: a directed, weighted graph.
  *
  * `directed` and `weighted` are not options because every network here has one
- * value for them: a road segment runs one way and its weight is physical length
- * in metres. `parallelEdges` is the layout's own fact, the one
+ * value for them: a road segment runs one way and its weight is its length in
+ * the file's units. `parallelEdges` is the layout's own fact, the one
  * {@link layoutsFor} uses to decide whether the layout can hold the network at
  * all, so a layout that cannot store a repeated edge is handed a network that
  * has none.

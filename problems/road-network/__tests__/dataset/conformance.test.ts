@@ -50,8 +50,10 @@ const NEW_YORK_SWEEP_SOURCE = 1
  *
  * `SEEDED_QUERY_SEED` draws them: the suite re-derives the table from the seed
  * and checks the pairs match, so this is the seed's output rather than a
- * hand-picked list. Every distance is an exact integer, because the files carry
- * integer metres and a `Float64Array` holds every sum exactly.
+ * hand-picked list. Distances are in the file's own units, which its header
+ * does not name. Every one is an exact integer, because the file carries
+ * integer weights and a `Float64Array` holds every sum below
+ * `Number.MAX_SAFE_INTEGER` exactly.
  */
 const NEW_YORK_QUERY_COUNT = 6
 
@@ -176,7 +178,7 @@ describe('New York at scale', () => {
   })
 
   it.each(PINNED_NEW_YORK_DISTANCES)(
-    'answers %i to %i at the recorded %i metres, the same on every layout',
+    'answers %i to %i at the recorded %i file units, the same on every layout',
     (source, target, distance) => {
       const label = `${source} to ${target}`
       const results = newYorkGraphs.map(
@@ -188,7 +190,7 @@ describe('New York at scale', () => {
       const bounded = baselineDijkstra(newYorkBaseline, { sources, target })
 
       if (packedRows.distance[target] !== distance) {
-        throw new Error(`${label}: recorded ${distance} metres, found ${String(packedRows.distance[target])}`)
+        throw new Error(`${label}: recorded ${distance}, found ${String(packedRows.distance[target])}`)
       }
 
       expectSameSettledDistances(packedRows, unbounded, bounded, target, label)

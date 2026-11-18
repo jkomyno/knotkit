@@ -46,8 +46,9 @@ function assertEndpoint(label: number, vertexTotal: number, line: number): void 
  *
  * Edges stay in file order, and repeated pairs stay as separate entries,
  * because both vendored networks contain them: 11 in Rome and 3 746 in New
- * York. Weight is physical length in metres, as the files declare, so every
- * value is a non-negative integer that a `Float64Array` holds exactly.
+ * York. Weights are the file's integers, unscaled: Rome's header declares them
+ * physical distances in metres, and New York's header names no unit. Every
+ * value is a non-negative safe integer, which a `Float64Array` holds exactly.
  *
  * This is data, not a stateful structure, so it is a plain frozen interface
  * rather than a factory result. It satisfies {@link GraphEdges}, so a caller
@@ -56,7 +57,7 @@ function assertEndpoint(label: number, vertexTotal: number, line: number): void 
 export interface RoadNetwork extends GraphEdges {
   /** Vertices are `0..vertexCount - 1`. Vertex `0` is isolated, so the file's `1..n` labels map onto `1..n`. */
   readonly vertexCount: number
-  /** Meter weights, one per edge, aligned with {@link sources} and {@link targets}. */
+  /** Edge weights in the file's units, one per edge, aligned with {@link sources} and {@link targets}. */
   readonly weights: Float64Array
 }
 
