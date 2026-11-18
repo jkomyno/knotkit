@@ -99,6 +99,11 @@ shipped structures inside a real workload rather than a micro-benchmark.
   pinned
   [`jkomyno/combinatorial-optimization-tsp`](https://github.com/jkomyno/combinatorial-optimization-tsp/tree/76c13d207cb52e7a3d2dfb1a90d490deb38856d5)
   revision, using deterministic farthest insertion, injected policies, and independent exact oracles.
+- [`problems/metric-tsp`](./problems/metric-tsp) solves metric traveling-salesperson instances exactly with Held-Karp
+  and approximately with an MST walk and two insertion heuristics over the 13 TSPLIB instances vendored from a pinned
+  [`jkomyno/algorithms-hw2`](https://github.com/jkomyno/algorithms-hw2/tree/5ff4cfda8cf1e23bb693034746938f545ac34952)
+  revision, injecting each `@knotkit/graph` storage layout into the tree walk and checking every tour against the
+  library's known optimum.
 
 ## Development
 

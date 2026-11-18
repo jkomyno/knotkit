@@ -54,6 +54,9 @@
       "path": "packages/wire"
     },
     {
+      "path": "problems/metric-tsp"
+    },
+    {
       "path": "problems/min-cut"
     },
     {

@@ -281,6 +281,42 @@ algorithm is spelled `bfs`, `dfs`, `topoSort`, `toposort`, or `shortestPath`.
 `hasEdge` is the one total member, as `has` is on a bitset: it answers `false` for an endpoint outside the graph. Every
 other member that takes a vertex validates it and throws.
 
+## Metric TSP vocabulary
+
+A metric TSP instance is a point set plus the distance table over it, and a tour visits every vertex once. These are the
+words a traveling-salesperson problem adds; the graph words above still mean what they mean, so an instance's `graph`
+walks `neighbor`s through `forEachNeighbor` exactly as any `Adjacency` does.
+
+| Name           | Means                                                                                 | Never spelled                                  |
+| -------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `tour`         | a permutation of every vertex, closed back to the first                               | `route`, `path`, `cycle`                       |
+| `length`       | the summed `distance` around a tour's closed walk                                     | `cost`, `weight`, `distance` as a tour's total |
+| `optimum`      | the shortest possible `length` over every tour                                        | `best`, `target`                               |
+| `distance`     | the instance's value between two vertices, which is also the graph edge's `weight`    | `cost`, `weight` when naming the table         |
+| `distanceKind` | the edge-weight rule an instance was built with                                       | `metric`, `edgeWeightType`                     |
+| `insertion`    | growing a partial tour one vertex at a time, at the position that adds least `length` | `cheapestInsertion`, `nearestInsertion`        |
+| `mstWalk`      | the tree-then-preorder tour, and the 2-approximation bound that follows from it       | `doubleTree`, `treeTsp`, `christofides`        |
+
+A tour's total is its `length`, not its `weight` and not its `distance`: the measurement belongs to the instance, and
+the accumulation belongs to the tour. `path` stays a graph word for the vertices between two of them, so a tour is never
+a path. `cycle` stays a graph word for the cycle `topologicalOrder` returns as evidence of a dependency loop.
+
+The edge-weight kinds are `euclidean` and `geographic`, never `euc2d`, `geo`, `att`, or `ceil2d`. A kind is spelled out
+even where the file format abbreviates it, so the file format's spellings live in the decoding parser's table and
+nowhere else. `distanceKind` rather than `kind` because an instance carries two discriminants: the rule it measured
+with, and the storage layout its `graph` reports.
+
+The table that maps a `distanceKind` to its rule is `DISTANCE_RULES`, not `DISTANCE_LAYOUTS`: a layout is storage, and a
+rule is the measurement. It is the `*_RULES` sibling of `GRAPH_LAYOUTS`, frozen and keyed in `DISTANCE_KINDS` order, and
+the same enrollment rule applies — a kind the array names is a rule the table constructs.
+
+`closestInsertion` and `farthestInsertion` name which candidate wins; the shared machinery is not a third export, so
+neither heuristic is spelled `insertionTsp` or `insertionHeuristic`. They say nothing about where the tour starts, and
+the two problems that ship them start differently: `problems/metric-tsp` draws the first vertex from the caller's
+`random` source and then its nearest neighbor, following the upstream assignment, while `problems/tsp` starts from the
+farthest pair and is deterministic. The seeded start is part of the caller's contract, so read the package rather than
+the name.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
