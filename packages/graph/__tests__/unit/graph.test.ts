@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { GRAPH_MAX_VERTEX_COUNT, compressedSparseRowGraph } from 'src'
+import { GRAPH_MAX_VERTEX_COUNT, type GraphEdgeTuple, type GraphOptions, compressedSparseRowGraph } from 'src'
 import {
   captureError,
   factories,
@@ -8,6 +8,7 @@ import {
   invalidInput,
   modelOf,
   modelPredecessors,
+  refusingInt32Arrays,
   supports,
   walked,
 } from './helpers/harness'
@@ -124,6 +125,51 @@ describe.each(factories)('%s construction', (kind, create) => {
   it('rejects a missing flag instead of reading it as false', () => {
     const options = { vertexCount: 2, weighted: false } as unknown as Parameters<typeof create>[0]
     expect(captureError(() => create(options))).toEqual(invalidInput('INVALID_FLAG'))
+  })
+
+  it.each(['parallelEdges', 'selfLoops'])('rejects %s: null instead of reading it as the default', (flag) => {
+    const options = { vertexCount: 2, directed: true, weighted: false, [flag]: null } as unknown as GraphOptions
+    expect(captureError(() => create(options))).toEqual(invalidInput('INVALID_FLAG'))
+  })
+
+  it('accepts a callable iterable of tuples', () => {
+    const edges = Object.assign(() => undefined, {
+      *[Symbol.iterator](): Generator<GraphEdgeTuple> {
+        yield [1, 0]
+      },
+    })
+    expect(create({ vertexCount: 2, directed: true, weighted: false, edges }).hasEdge(1, 0)).toBe(true)
+  })
+
+  it('reports a refused allocation while ordering edges as MAX_CAPACITY_EXCEEDED', () => {
+    // Three edges already in canonical order: the only length-3 arrays are the ordered output columns.
+    const edges: GraphEdgeTuple[] = [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ]
+    for (const parallelEdges of supports(kind, { parallelEdges: true }) ? [false, true] : [false]) {
+      const options = { vertexCount: 5, directed: true, weighted: false, parallelEdges, edges }
+      expect(
+        captureError(() =>
+          refusingInt32Arrays(
+            (length) => length === 3,
+            () => create(options),
+          ),
+        ),
+      ).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))
+    }
+  })
+
+  it('passes through an error the edge iterable itself throws', () => {
+    const failure = new RangeError('the caller ran out of edges')
+    const edges = {
+      *[Symbol.iterator](): Generator<GraphEdgeTuple> {
+        yield [0, 1]
+        throw failure
+      },
+    }
+    expect(captureError(() => create({ vertexCount: 2, directed: true, weighted: false, edges }))).toBe(failure)
   })
 
   it('rejects a malformed edge tuple or unequal columns', () => {

@@ -54,16 +54,27 @@ export function normalizeEdges(shape: GraphShape, edges: GraphOptions['edges'], 
     // The staged prefix holds every edge before the rejected one. On a simple
     // graph a conflicting repeat among them wins, because a sequence of
     // `addEdge` calls would have stopped there first.
-    if (!shape.parallelEdges) canonicalize(shape, staging, operation)
+    if (!shape.parallelEdges) canonicalizeOrFail(shape, staging, operation)
     throw error
   }
 
-  return canonicalize(shape, staging, operation)
+  return canonicalizeOrFail(shape, staging, operation)
+}
+
+/**
+ * Order the staged edges, surfacing a refused allocation as
+ * `MAX_CAPACITY_EXCEEDED`. No caller code runs here, so every `RangeError` is
+ * the runtime's; an error a caller's iterable throws surfaces from `stage`
+ * unchanged.
+ */
+function canonicalizeOrFail(shape: GraphShape, staging: Staging, operation: string): EdgeColumns {
+  return allocate(() => canonicalize(shape, staging, operation), operation)
 }
 
 function stage(shape: GraphShape, edges: GraphOptions['edges'], staging: Staging, operation: string): void {
   if (edges === undefined) return
-  if (edges === null || typeof edges !== 'object') failEdges(operation)
+  // A function can implement `[Symbol.iterator]` too, so a callable iterable is still an iterable.
+  if (edges === null || (typeof edges !== 'object' && typeof edges !== 'function')) failEdges(operation)
   if (isColumns(edges)) {
     stageColumns(shape, edges, staging, operation)
     return
@@ -153,7 +164,7 @@ function grow(staging: Staging, capacity: number, operation: string): void {
 
 function canonicalize(shape: GraphShape, staging: Staging, operation: string): EdgeColumns {
   const { sources, targets, weights, count } = staging
-  const order = sortedOrder(sources, targets, count, shape.vertexCount, operation)
+  const order = sortedOrder(sources, targets, count, shape.vertexCount)
   if (shape.parallelEdges) return gather(staging, order, count)
 
   const keep = new Int32Array(count)
@@ -191,7 +202,6 @@ function sortedOrder(
   targets: Int32Array,
   count: number,
   vertexCount: number,
-  operation: string,
 ): Int32Array | undefined {
   let sorted = true
   for (let index = 1; index < count && sorted; index += 1) {
@@ -208,10 +218,8 @@ function sortedOrder(
     )
   }
 
-  return allocate(() => {
-    const byTarget = bucketSort(targets, count, vertexCount, undefined)
-    return bucketSort(sources, count, vertexCount, byTarget)
-  }, operation)
+  const byTarget = bucketSort(targets, count, vertexCount, undefined)
+  return bucketSort(sources, count, vertexCount, byTarget)
 }
 
 /** One stable counting-sort pass of `within` (or of `0 … count - 1`) by `keys`. */

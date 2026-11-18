@@ -18,7 +18,7 @@ export interface GraphShape {
   readonly selfLoops: boolean
 }
 
-/** Read and validate a factory's options, defaulting the two multigraph flags to `false`. */
+/** Read and validate a factory's options, defaulting an omitted multigraph flag to `false`. */
 export function readShape(options: GraphOptions, operation: string): GraphShape {
   if (options === null || typeof options !== 'object') {
     throw new GraphInvalidInputError(
@@ -31,8 +31,9 @@ export function readShape(options: GraphOptions, operation: string): GraphShape 
     vertexCount: assertVertexCount(options.vertexCount, operation),
     directed: assertFlag(options.directed, 'directed', operation),
     weighted: assertFlag(options.weighted, 'weighted', operation),
-    parallelEdges: assertFlag(options.parallelEdges ?? false, 'parallelEdges', operation),
-    selfLoops: assertFlag(options.selfLoops ?? false, 'selfLoops', operation),
+    parallelEdges:
+      options.parallelEdges === undefined ? false : assertFlag(options.parallelEdges, 'parallelEdges', operation),
+    selfLoops: options.selfLoops === undefined ? false : assertFlag(options.selfLoops, 'selfLoops', operation),
   }
 }
 
