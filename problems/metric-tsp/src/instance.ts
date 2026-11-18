@@ -1,5 +1,5 @@
 import { DISTANCE_RULES, type DistanceKind, type MetricTspPoint } from './distance'
-import type { DistanceGraphFactory, Graph } from './injection'
+import type { DistanceGraphFactory, ReadOnlyGraph } from './injection'
 import { registerDistanceTable } from './internal/distance-table'
 import { readOnlyGraph } from './internal/read-only-graph'
 import {
@@ -53,7 +53,7 @@ export interface MetricTspInstance {
    */
   readonly distance: (from: number, to: number) => number
   /** The same distances as a complete graph in the injected storage layout, read-only. */
-  readonly graph: Graph
+  readonly graph: ReadOnlyGraph
 }
 
 /** What a TSPLIB file, or any caller with coordinates, says about an instance before a layout is chosen. */

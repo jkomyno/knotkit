@@ -14,4 +14,11 @@ import type { Graph, GraphFactory } from '@knotkit/graph'
  */
 export type DistanceGraphFactory = GraphFactory
 
+/**
+ * The read members every layout shares, which is what `instance.graph` exposes.
+ * A `Graph` narrows by `kind`, so the `adjacency-list` member carries its mutators;
+ * this type keeps only the members common to all three layouts.
+ */
+export type ReadOnlyGraph = Omit<Graph, 'addVertex' | 'addEdge' | 'deleteEdge'>
+
 export type { Graph, GraphFactory }

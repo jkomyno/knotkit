@@ -9,7 +9,7 @@ export {
   MetricTspParseError,
 } from './errors'
 export { heldKarp } from './held-karp'
-export type { DistanceGraphFactory, Graph, GraphFactory } from './injection'
+export type { DistanceGraphFactory, Graph, GraphFactory, ReadOnlyGraph } from './injection'
 export { METRIC_TSP_GRAPH_PRESETS } from './injectables'
 export type { InsertionOptions } from './insertion'
 export { closestInsertion, farthestInsertion } from './insertion'

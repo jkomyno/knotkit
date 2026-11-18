@@ -1,4 +1,4 @@
-import type { Graph } from '../injection'
+import type { Graph, ReadOnlyGraph } from '../injection'
 
 /**
  * A frozen view of `graph` that carries the `Graph` read members and nothing
@@ -10,7 +10,7 @@ import type { Graph } from '../injection'
  * to the injected graph, so the view answers exactly what the layout answers and
  * a solver's cost still depends on the layout behind it.
  */
-export function readOnlyGraph(graph: Graph): Graph {
+export function readOnlyGraph(graph: Graph): ReadOnlyGraph {
   return Object.freeze({
     kind: graph.kind,
     directed: graph.directed,
