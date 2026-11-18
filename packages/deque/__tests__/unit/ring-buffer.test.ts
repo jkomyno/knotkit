@@ -12,6 +12,49 @@ describe('createDeque', () => {
     expect([...deque]).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
   })
 
+  it('bounds cumulative slot work while a wrapped ring grows and evicts at either end', () => {
+    const layout = arrayLayout<number>()
+    let work = 0
+    let slots = 0
+    const deque = createDeque(
+      {
+        ...layout,
+        allocate(length) {
+          slots = length
+          work += length
+          return new Proxy(layout.allocate(length), {
+            get(target, key, receiver) {
+              if (typeof key === 'string' && /^\d+$/.test(key)) work += 1
+              return Reflect.get(target, key, receiver)
+            },
+            set(target, key, value, receiver) {
+              if (typeof key === 'string' && /^\d+$/.test(key)) work += 1
+              return Reflect.set(target, key, value, receiver)
+            },
+          })
+        },
+      },
+      { capacity: 65 },
+    )
+    const initial = work
+    let operations = 0
+    const measure = (push: boolean, step: () => unknown) => {
+      const charge = 3 + (push && deque.size === slots && deque.size < deque.capacity ? 4 * slots : 0)
+      const before = work
+      step()
+      expect(work - before).toBeLessThanOrEqual(charge)
+      operations += 1
+      expect(work - initial).toBeLessThanOrEqual(11 * operations)
+    }
+    for (let i = 0; i < 96; i += 1) {
+      const [first, second] = i % 2 === 0 ? [deque.pushFront, deque.pushBack] : [deque.pushBack, deque.pushFront]
+      measure(true, () => first(i))
+      measure(true, () => second(i))
+      measure(false, i % 2 === 0 ? deque.popFront : deque.popBack)
+    }
+    expect(deque.size).toBe(64)
+  })
+
   it('caps an array layout at a power of two that V8 still backs with a flat buffer', () => {
     expect(arrayLayout<number>().maxSlots).toBe(2 ** 25)
   })
