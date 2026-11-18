@@ -105,6 +105,16 @@ describe('baselineDijkstra', () => {
     )
   })
 
+  it.each([-1, 5, 1.5, Number.NaN])('reports INVALID_VERTEX for target %s', (target) => {
+    expect(() => baselineDijkstra(rowsOf(NETWORK), { sources: [1], target })).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/problem-road-network',
+        _tag: 'InvalidInputError',
+        code: 'INVALID_VERTEX',
+      }),
+    )
+  })
+
   it('throws the exported concrete invalid-input class for a target outside the network', () => {
     expect(() => baselineDijkstra(rowsOf(NETWORK), { sources: [1], target: 5 })).toThrowError(
       RoadNetworkInvalidInputError,

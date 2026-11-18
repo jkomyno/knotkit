@@ -88,7 +88,12 @@ export function baselineGraph(network: RoadNetwork): BaselineGraph {
  * both compare against it, so a reader who distrusts the package has something
  * to read instead.
  *
- * Distances are exact and match `dijkstra` on every query. Parents need not:
+ * Distances match `dijkstra` on every query, and they are exact while every
+ * path sum stays within `Number.MAX_SAFE_INTEGER`. Both vendored networks are
+ * far inside that bound: New York's longest edge times its vertex count is
+ * under `10 ** 10`. A parsed network can still exceed it, since the parser
+ * bounds each weight rather than each sum, and past it a sum rounds to the
+ * nearest double. Parents need not match:
  * two vertices at equal distance pop from two different heaps in a different
  * order, so a tie can leave either of them as the other's parent. The layout
  * sweep compares parents between `@knotkit/graph` layouts, where the package
@@ -107,11 +112,13 @@ export function baselineGraph(network: RoadNetwork): BaselineGraph {
  */
 export function baselineDijkstra(graph: BaselineGraph, options: BaselineDijkstraOptions): BaselineDijkstraResult {
   const { vertexCount, offsets, targets, weights } = graph
-  const target = options.target === undefined ? -1 : options.target
-
-  if (target !== -1) {
-    assertNetworkVertex(target, vertexCount)
+  // Validate the caller's target before standing in `-1` for an omitted one,
+  // so an explicit `-1` is rejected rather than read as "no target".
+  if (options.target !== undefined) {
+    assertNetworkVertex(options.target, vertexCount)
   }
+
+  const target = options.target ?? -1
 
   const distance = new Float64Array(vertexCount).fill(Infinity)
   const parent = new Int32Array(vertexCount).fill(-1)
