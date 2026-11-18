@@ -41,6 +41,8 @@ reads. Every solver takes the instance, and the two heuristics take a caller-own
 vertex.
 
 ```ts
+// Run from problems/metric-tsp: the package is private and has no entrypoint to import by name.
+import { readFileSync } from 'node:fs'
 import { splitmix32 } from '@knotkit/prng'
 import {
   METRIC_TSP_GRAPH_PRESETS,
@@ -49,16 +51,17 @@ import {
   metricTspInstance,
   mstWalk,
   parseTsplib,
-} from '@knotkit/problem-metric-tsp'
+} from './src/index.ts'
 
 const instance = metricTspInstance({
-  ...parseTsplib(tsplibText),
+  ...parseTsplib(readFileSync('fixtures/burma14.tsp', 'utf8')),
   graph: METRIC_TSP_GRAPH_PRESETS['compressed-sparse-row'],
 })
 
 heldKarp(instance) // { tour, length }: the exact shortest tour, up to 18 vertices
 mstWalk(instance) // { tour, length, mstWeight }: the tree and the walk it bounds
 farthestInsertion(instance, { random: splitmix32(42) }) // { tour, length }
+instance.distance(0, 1) // 153: one entry of the distance table
 ```
 
 `parseTsplib(text)` decodes the `EUC_2D` and `GEO` subset of the TSPLIB format: a `NAME`, a `DIMENSION`, an
@@ -116,8 +119,10 @@ the layout is what changes between runs and the tour is what does not. Held-Karp
 distance table and never touch the graph.
 
 ```ts
-import { METRIC_TSP_GRAPH_PRESETS, metricTspInstance, mstWalk } from '@knotkit/problem-metric-tsp'
+import { readFileSync } from 'node:fs'
+import { METRIC_TSP_GRAPH_PRESETS, metricTspInstance, mstWalk, parseTsplib } from './src/index.ts'
 
+const input = parseTsplib(readFileSync('fixtures/burma14.tsp', 'utf8'))
 const instance = metricTspInstance({ ...input, graph: METRIC_TSP_GRAPH_PRESETS['adjacency-matrix'] })
 mstWalk(instance).tour // the same tour every layout answers
 ```
@@ -159,9 +164,9 @@ at most once, and the whole `test` run takes about 1.5 seconds under Bun and und
 
 Every graph and instance is built before its row is timed, and the insertion rows receive the seed `100`. Sampling is
 time-bounded rather than iteration-counted, because one walk at `n = 100` is microseconds and a fixed count collected
-too little to separate the layouts: 300 ms of warmup then 500 ms measured per layout and algorithm row, and 300 ms then
-1,000 ms for the exact rows. The run quoted below reports a relative margin of error between 0.2 and 1.7 percent on
-every row.
+too little to separate the layouts: 300 ms of warmup then 500 ms measured per layout row, 200 ms then 500 ms per
+algorithm row, and 300 ms then 1,000 ms for the exact rows. The run quoted below reports a relative margin of error
+between 0.2 and 1.7 percent on every row.
 
 These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-metric-tsp bench` on the target hardware
 before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better. The default
@@ -180,9 +185,9 @@ Measured on an Apple M1 Pro, macOS 14.4.1, inside the Vitest bench runner under 
 A complete graph is the matrix's home ground, and this is the one workload in the tree where it wins. Its usual penalty,
 walking the absent pairs in every row, disappears when every pair is an edge, and a weighted matrix row is one
 contiguous `Float64Array` with no offset indirection. `compressed-sparse-row` pays two array loads per neighbor instead
-of one and finishes 4 to 5 percent behind. The adjacency list is 20 percent behind: one typed array per row means one
-object hop per vertex, and although a complete row gives that hop `n` neighbors to amortize, it still costs more than a
-contiguous row. All three orderings held across three recorded runs.
+of one and finishes 4 to 5 percent behind. The adjacency list is 20 percent behind; its rows sit in one shared array of
+neighbor ids and one of weights, as packed rows do, and these runs did not profile where the difference goes. All three
+orderings held across three recorded runs.
 
 ### Tour construction by algorithm (`n = 100`, `kroA100`)
 
