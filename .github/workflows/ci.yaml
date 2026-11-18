@@ -104,6 +104,19 @@ jobs:
       - name: '🧰 Setup (mise)'
         uses: ./.github/actions/setup-mise
 
+      - name: Verify deque cost and reservoir probabilities
+        if: matrix.name == 'Bun'
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/knotkit-proofs"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/dafny-lang/dafny/releases/download/v4.11.0/dafny-4.11.0-x64-ubuntu-22.04.zip \
+            --output "$dir/dafny.zip"
+          echo "a46a9ff7cdd720f7955854c78e95df13f4cfe6b80691b05f8654fe19e8267179  $dir/dafny.zip" | sha256sum --check
+          unzip -q "$dir/dafny.zip" -d "$dir"
+          PATH="$dir/dafny:$PATH" bun run check:proofs
+
       - name: Check bounded structure models
         if: matrix.name == 'Bun'
         run: bun run check:structures

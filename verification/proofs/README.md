@@ -1,0 +1,69 @@
+# Deque cost and reservoir uniformity
+
+Install the [Dafny 4.11.0 binary distribution](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0), put its
+`dafny` directory on `PATH`, and run `bun run check:proofs` from the repository root. CI uses the checksum-pinned Linux
+distribution and its bundled Z3. Dafny checks the lemmas symbolically for arbitrary values satisfying their
+preconditions. The separate CI step installs Dafny. Local `bun run verify` runs the Bun checks and
+`bun run check:proofs` runs the symbolic proofs. The standard arithmetic and finite-set lemmas ship with that
+distribution.
+
+## Deque
+
+`Deque.FromEmpty` proves an upper bound of **11m slot operations** for any sequence of m successful pushes and pops on
+an initially empty deque, after its initial allocation. Construction allocates at most eight slots. Count constructor
+items as initial pushes. The model allows either end, finite positive capacities, and the default infinite capacity. It
+also permits an unchanged state for a pop on an empty ring and charges the ordinary operation allowance for it. The
+public API throws on that call. The theorem covers successful operations. A growing push can take linear work on its
+own.
+
+The cost unit is one indexed read, indexed write, or initialized storage slot. In `createDeque`, an ordinary insertion
+or removal uses at most three units, including eviction of the opposite end. Growth at size s doubles the storage,
+initializes 2s slots, and reads and writes s elements to unwrap the ring. Both layouts copy the two disjoint segments
+exactly once. The potential `4 * max(0, 2*size - slots)` pays for growth. This model counts logical storage work. Engine
+allocation latency, garbage collection, iteration, failed allocations and `clear()` are outside that count.
+[Proof](Deque.dfy) · [Shared ring](../../packages/deque/src/internal/ring-buffer.ts) ·
+[Array allocation and copy](../../packages/deque/src/array-deque.ts) ·
+[Typed-array allocation and copy](../../packages/deque/src/float64-array-deque.ts)
+
+## Reservoir
+
+For a stream of n positions and capacity k with 0 < k ≤ n ≤ 2³², each k-subset of positions has probability **1 /
+C(n,k)**. The hypothesis is that successive `floor(random() * 2**32)` values are independent uniform 32-bit words,
+including after earlier rejected words. The TypeScript `RandomSource` type only specifies a range. An arbitrary callback
+or a particular seeded generator needs its own randomness argument. Equal payloads at distinct positions are separate
+population members. For k = 0 the implementation retains the unique empty subset without drawing. For n ≤ k it retains
+every arrival without drawing.
+
+1. **Rejection sampling.** `Branches` counts all possible first words according to the cutoff and remainder in
+   `uniformInt`. `FirstWord` proves that each residue has exactly ⌊2³² / bound⌋ accepted preimages. `Completed` counts
+   length-d word strings that produce a requested sequence of draws by the deadline, allowing any unused suffix.
+   `EqualTraces` proves that every legal sequence for the same bounds has the same count. A rejection consumes one word
+   and retries the same request. `CountDecoded` equates this count to an enumeration of word strings, each classified by
+   its single decoded path. [Proof](Rejection.dfy) ·
+   [Word conversion, cutoff and retry](../../packages/prng/src/uniform-int.ts)
+2. **Slot replacement.** `Runs` starts with positions 0 through k−1. For each new position it enumerates every accepted
+   slot, retaining multiplicity when choices produce identical arrays. `UniformSubset` counts histories whose final
+   membership is exactly the target. The count divided by all histories is the falling-factorial ratio (k)ₖ / (n)ₖ. This
+   equals 1 / C(n,k). [Proof](Reservoir.dfy) ·
+   [Fill, replacement and skip branches](../../packages/sampling/src/internal/reservoir-core.ts) ·
+   [Vitter, Algorithm R](https://www.cs.umd.edu/~samir/498/vitter.pdf)
+3. **Composition.** `TraceSpace` proves that replaying the accepted-slot histories gives precisely those reservoir rows.
+   `UniqueTrace` proves that every legal history occurs exactly once. `UniformFromWords` then proves the same ratio for
+   raw word strings conditional on finishing by a d-word deadline whenever d ≥ n−k, with a strictly positive
+   denominator. `TooShort` proves that shorter deadlines admit no completed histories. [Proof](WordReservoir.dfy)
+
+To pass from finite counts to the probability statement, IID words give each length-d string mass 1 / (2³²)ᵈ. The
+checked `PrefixMass` inequality bounds the probability of a still-pending call after d fresh words by 2⁻ᵈ. After each
+fixed finite consumed prefix the IID suffix obeys the same bound. Summing over the countably many stopping prefixes and
+applying this argument to the finite sequence of calls gives almost-sure completion. The completion-by-deadline events
+increase to that event, so their limiting subset probability is the same ratio. This last measure-theoretic argument is
+on paper. The Dafny theorems cover finite counts at every deadline and the single-call tail inequality.
+
+## Keeping the proofs aligned
+
+The correspondence to TypeScript is reviewed by hand. The numerical constants and transition guards above are its
+assumptions. When changing growth, copying, eviction, the rejection cutoff or slot selection, review the linked source
+and proof together. Run `bun run check:proofs`, `bun run check:structures deque sampling`, and
+`bun --bun run --filter @knotkit/deque test`. The deque test measures slot accesses on the actual array ring across
+wrapped growth and eviction. The bounded reservoir replay checks real draws including a rejected word. Neither check
+establishes a general TypeScript-to-Dafny refinement theorem.
