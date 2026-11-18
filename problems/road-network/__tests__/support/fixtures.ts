@@ -43,14 +43,21 @@ export interface RoadNetworkFixture {
   /** Whether the edge columns contain the same ordered pair more than once. */
   readonly hasParallelEdges: boolean
   /** Parse the network, decompressing it first when it is vendored gzipped. */
-  load(): RoadNetwork
+  readonly load: () => RoadNetwork
 }
 
-/** The parsed network per file name, so a second `load()` costs nothing. */
-const parsed = new Map<string, RoadNetwork>()
+/** One parsed fixture, and the byte length of the text it was parsed from. */
+interface ParsedFixture {
+  readonly network: RoadNetwork
+  readonly decompressedBytes: number
+}
 
-/** The decompressed text per file name, kept so the byte-length pin and the parse share one decompression. */
-const texts = new Map<string, string>()
+/**
+ * The parsed network and its decompressed byte length per file name, so a
+ * second `load()` and the byte-length pin cost nothing. The text itself is not
+ * kept: once parsed, New York's 14 MB of it is never read again.
+ */
+const parsed = new Map<string, ParsedFixture>()
 
 const utf8 = new TextDecoder()
 
@@ -58,8 +65,8 @@ function fileBytes(fileName: string): Uint8Array {
   return readFileSync(`${fixturesDirectory}${fileName}`)
 }
 
-function networkText(fileName: string): string {
-  const cached = texts.get(fileName)
+function parsedFixture(fileName: string): ParsedFixture {
+  const cached = parsed.get(fileName)
 
   if (cached !== undefined) {
     return cached
@@ -69,9 +76,13 @@ function networkText(fileName: string): string {
   // Only the New York network ships compressed, which is how the challenge
   // published it. `problems/*` run on Bun and Node.js, so `node:zlib` is
   // available and the decompression stays out of `src/`.
-  const text = utf8.decode(fileName.endsWith('.gz') ? gunzipSync(bytes) : bytes)
-  texts.set(fileName, text)
-  return text
+  const decompressed = fileName.endsWith('.gz') ? gunzipSync(bytes) : bytes
+  const entry: ParsedFixture = Object.freeze({
+    network: parseRoadNetwork(utf8.decode(decompressed)),
+    decompressedBytes: decompressed.length,
+  })
+  parsed.set(fileName, entry)
+  return entry
 }
 
 /** Every vendored network, in ascending vertex count. */
@@ -80,17 +91,7 @@ export function loadFixtures(): readonly RoadNetworkFixture[] {
     (source): RoadNetworkFixture => ({
       fileName: source.fileName,
       hasParallelEdges: source.hasParallelEdges,
-      load: () => {
-        const cached = parsed.get(source.fileName)
-
-        if (cached !== undefined) {
-          return cached
-        }
-
-        const network = parseRoadNetwork(networkText(source.fileName))
-        parsed.set(source.fileName, network)
-        return network
-      },
+      load: () => parsedFixture(source.fileName).network,
     }),
   )
 }
@@ -116,10 +117,14 @@ export function fixtureByteLength(fileName: string): number {
   return fileBytes(fileName).length
 }
 
-/** Byte length of one vendored file after decompression, equal to {@link fixtureByteLength} when it is plain text. */
+/**
+ * Byte length of one vendored file after decompression, equal to
+ * {@link fixtureByteLength} when it is plain text. Recorded by the same
+ * decompression that parses the file, so it loads the fixture when no suite
+ * has yet.
+ */
 export function decompressedByteLength(fileName: string): number {
-  const bytes = fileBytes(fileName)
-  return fileName.endsWith('.gz') ? gunzipSync(bytes).length : bytes.length
+  return parsedFixture(fileName).decompressedBytes
 }
 
 /** SHA-256 hex digest of one vendored file's on-disk bytes. */
