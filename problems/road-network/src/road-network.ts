@@ -14,6 +14,13 @@ const CHAR_A = 97
 const CHAR_P = 112
 
 /**
+ * The fewest characters one edge record takes, `a 1 2 0` plus the line break
+ * that separates it from the next record. The last record may omit its line
+ * break, which is why the bound below adds one character back.
+ */
+const MIN_EDGE_RECORD_LENGTH = 8
+
+/**
  * A directed, weighted road network as the three edge columns a
  * `@knotkit/graph` factory accepts, plus its vertex count.
  *
@@ -55,7 +62,7 @@ export interface RoadNetwork extends GraphEdges {
  * negative or unrepresentable count, when an edge line is not three integers,
  * when an endpoint is outside `1..n`, when an edge is a self-loop, when the
  * edge list is shorter than the header declares, or when the header claims
- * more edges than the text has characters to describe; with code
+ * more edges than the text after it has characters to describe; with code
  * `NEGATIVE_WEIGHT` for a negative weight.
  */
 export function parseRoadNetwork(text: string): RoadNetwork {
@@ -108,14 +115,18 @@ export function parseRoadNetwork(text: string): RoadNetwork {
     )
   }
 
-  // Each edge costs at least the seven characters of "a 1 1 1" plus a
-  // separator, so a header claiming more edges than the text has characters
-  // cannot be satisfied. Rejecting it here bounds the allocation below by the
-  // input's own size instead of by a number the input asserts.
-  if (declaredEdgeCount > text.length) {
+  // Each edge record takes at least `MIN_EDGE_RECORD_LENGTH` characters of the
+  // text after the header, the last one a line break short, so a header
+  // claiming more edges than that text can hold cannot be satisfied. Rejecting
+  // it here bounds the allocation below by the input's own size instead of by a
+  // number the input asserts.
+  const remainingLength = scanner.remainingLength
+  const maxEdgeCount = Math.floor((remainingLength + 1) / MIN_EDGE_RECORD_LENGTH)
+
+  if (declaredEdgeCount > maxEdgeCount) {
     throw new RoadNetworkParseError(
       'PARSE_ERROR',
-      `Header on line ${scanner.line} declares ${declaredEdgeCount} edges, more than the text's ${text.length} characters can describe`,
+      `Header on line ${scanner.line} declares ${declaredEdgeCount} edges, more than the ${remainingLength} characters after the header can describe`,
     )
   }
 

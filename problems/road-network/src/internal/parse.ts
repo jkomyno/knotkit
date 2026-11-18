@@ -9,7 +9,9 @@ import { RoadNetworkParseError } from '../errors'
  *
  * A call to {@link DimacsScanner.nextLine} stops at the first line that is
  * neither blank nor a `c` comment, consumes its first character, and reports
- * that character's code as {@link DimacsScanner.keyword}. Every other reader
+ * that character's code as {@link DimacsScanner.keyword}. That record tag is
+ * one character followed by a separator, so `psp 2 1` and `a1 2 5` are
+ * rejected rather than read as `p sp 2 1` and `a 1 2 5`. Every other reader
  * stays inside the current line, so a missing token is reported against the
  * line that should have carried it instead of silently taking the next line's.
  *
@@ -20,19 +22,24 @@ export interface DimacsScanner {
   readonly line: number
   /** First character code of the current line, already consumed, or `0` at end of input. */
   readonly keyword: number
+  /** How many characters of the text follow the current line and its line break. */
+  readonly remainingLength: number
   /**
    * Move to the next line that carries a token, or report the end of input.
    *
    * @returns `true` when a line was reached, `false` at the end of input.
+   *
+   * @throws {RoadNetworkParseError} With code `PARSE_ERROR` when the line's
+   * record tag runs straight into the next field.
    */
-  nextLine(): boolean
+  readonly nextLine: () => boolean
   /**
    * Read the whitespace-delimited word at the cursor and advance past it.
    *
    * @throws {RoadNetworkParseError} With code `PARSE_ERROR` when the line has
    * no word left, or when the word runs to the end of the input.
    */
-  nextWord(): string
+  readonly nextWord: () => string
   /**
    * Read the next signed decimal integer on the current line and advance past
    * it.
@@ -40,14 +47,14 @@ export interface DimacsScanner {
    * @throws {RoadNetworkParseError} With code `PARSE_ERROR` when the line has
    * no integer left, or when the token is not a bare signed decimal integer.
    */
-  nextInteger(): number
+  readonly nextInteger: () => number
   /**
    * Consume trailing whitespace and reject anything else left on the line.
    *
    * @throws {RoadNetworkParseError} With code `PARSE_ERROR` when the line
    * carries a token past the ones the caller read.
    */
-  expectLineEnd(): void
+  readonly expectLineEnd: () => void
 }
 
 const CHAR_TAB = 9
@@ -93,7 +100,11 @@ export function dimacsScanner(text: string): DimacsScanner {
       return keyword
     },
 
-    nextLine(): boolean {
+    get remainingLength(): number {
+      return Math.max(0, length - nextStart)
+    },
+
+    nextLine: (): boolean => {
       while (nextStart < length) {
         const candidateEnd = text.indexOf('\n', nextStart)
         const end = candidateEnd === -1 ? length : candidateEnd
@@ -113,6 +124,18 @@ export function dimacsScanner(text: string): DimacsScanner {
         keyword = text.charCodeAt(start)
         position = start + 1
         lineEnd = end
+
+        if (position < lineEnd && !isWhitespace(text.charCodeAt(position))) {
+          while (position < lineEnd && !isWhitespace(text.charCodeAt(position))) {
+            position += 1
+          }
+
+          throw new RoadNetworkParseError(
+            'PARSE_ERROR',
+            `Expected a separator after the record tag on line ${line}, found "${text.slice(start, position)}"`,
+          )
+        }
+
         return true
       }
 
@@ -122,7 +145,7 @@ export function dimacsScanner(text: string): DimacsScanner {
       return false
     },
 
-    nextWord(): string {
+    nextWord: (): string => {
       skipSpaces()
 
       if (position >= lineEnd) {
@@ -138,7 +161,7 @@ export function dimacsScanner(text: string): DimacsScanner {
       return text.slice(start, position)
     },
 
-    nextInteger(): number {
+    nextInteger: (): number => {
       skipSpaces()
 
       if (position >= lineEnd) {
@@ -184,7 +207,7 @@ export function dimacsScanner(text: string): DimacsScanner {
       return sign === CHAR_MINUS ? -magnitude : magnitude
     },
 
-    expectLineEnd(): void {
+    expectLineEnd: (): void => {
       skipSpaces()
 
       if (position < lineEnd) {

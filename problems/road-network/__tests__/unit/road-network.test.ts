@@ -55,6 +55,8 @@ describe('parseRoadNetwork', () => {
     ['a header with a trailing token', 'p sp 2 1 extra\na 1 2 3'],
     ['a vertex count past the graph limit', 'p sp 2147483647 0'],
     ['an edge count the text cannot hold', 'p sp 2 900000000'],
+    ['a header tag with no separator', 'psp 2 1\na 1 2 5'],
+    ['an edge tag with no separator', 'p sp 2 1\na1 2 5'],
     ['an unknown line keyword', 'p sp 2 1\nd 1 2 3'],
     ['an edge line with two integers', 'p sp 2 1\na 1 2'],
     ['an edge line with a non-integer weight', 'p sp 2 1\na 1 2 4.5'],
@@ -100,6 +102,18 @@ describe('parseRoadNetwork', () => {
       code: 'PARSE_ERROR',
     })
     expect(ROAD_NETWORK_ERROR_CODES).toEqual(['INVALID_VERTEX', 'PARALLEL_EDGE', 'PARSE_ERROR', 'NEGATIVE_WEIGHT'])
+  })
+
+  it('bounds the declared edge count by the text after the header, not by comments before it', () => {
+    const text = `c ${'x'.repeat(200)}\np sp 2 3\na 1 2 3`
+
+    expect(() => parseRoadNetwork(text)).toThrowError(/more than the 7 characters after the header can describe/)
+  })
+
+  it('accepts the shortest edge records the bound allows, with no final line break', () => {
+    const network = parseRoadNetwork('p sp 3 2\na 1 2 0\na 2 3 0')
+
+    expect(Array.from(network.targets)).toEqual([2, 3])
   })
 
   it('names the line an error is on', () => {
