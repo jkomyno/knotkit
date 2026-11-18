@@ -120,16 +120,19 @@ bun --bun run --filter @knotkit/problem-metric-tsp bench
 
 The unit suite checks the distance rules against pinned values, TSPLIB decoding and its failure modes, instance
 construction and its limits, tour validation, seeded insertion tours, the Held-Karp budget, and every layout. Generated
-metric instances with one to eight vertices are compared against three independent oracles: a permutation search for the
-optimum, Kruskal's algorithm for the tree weight, and a table walk for every reported length.
+metric instances with one to nine vertices are compared against four independent oracles: a permutation search for the
+optimum, Kruskal's algorithm for the tree weight, a table walk for every reported length, and a from-scratch `O(n³)`
+insertion that must build the same tour as each heuristic, ties included.
 
-The dataset suite pins all 13 fixtures by SHA-256 and graph shape, then checks three claims per instance:
+The dataset suite pins all 13 fixtures by SHA-256 and graph shape, then checks four claims per instance:
 
 1. Held-Karp equals the known optimum exactly on the two instances inside its budget, `burma14` and `ulysses16`.
 2. Every tour is a permutation whose reported length matches the walk of its own tour, the MST walk stays between the
    optimum and twice it, and the tree weight is a lower bound on the optimum.
 3. No heuristic beats the known optimum, which is what would happen if the distance rule or the recorded optimum were
    wrong.
+4. On the fixtures of at most 150 vertices, both heuristics build exactly the tour the from-scratch insertion builds
+   from the same start.
 
 The conformance sweeps are fixed, not timeout-driven: the seed is `fixture.index + 1`, each fixture builds each layout
 at most once, and the whole `test` run takes about 1.5 seconds under Bun and under Node.js 26.

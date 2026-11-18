@@ -1,5 +1,5 @@
 import { GRAPH_KINDS } from '@knotkit/graph'
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32, uniformInt } from '@knotkit/prng'
 import { layoutRows } from '@knotkit/testing'
 import {
   closestInsertion,
@@ -11,11 +11,14 @@ import {
   tourLength,
 } from 'src'
 import { loadFixtures } from '../support/fixtures'
+import { referenceInsertion } from '../support/oracles'
 
 const fixtures = loadFixtures()
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 /** The exact solver runs only where its `2^(n - 1) × (n - 1)` table stays small. */
 const exactFixtures = fixtures.filter((fixture) => fixture.vertexCount <= HELD_KARP_MAX_VERTEX_COUNT)
+/** The `O(n³)` reference insertion runs only where it stays well under a second. */
+const referenceFixtures = fixtures.filter((fixture) => fixture.vertexCount <= 150)
 
 describe('complete distance graph', () => {
   it.each(fixtures)('holds every pair once on every layout for $name', (fixture) => {
@@ -91,5 +94,18 @@ describe('known optima', () => {
     expect(farthest.length).toBe(tourLength(instance, farthest.tour))
     expect(closest.length).toBeGreaterThanOrEqual(fixture.optimalLength)
     expect(farthest.length).toBeGreaterThanOrEqual(fixture.optimalLength)
+  })
+
+  it.each(referenceFixtures)('builds the reference insertion tours for $name', (fixture) => {
+    const instance = fixture.load('compressed-sparse-row')
+    const seed = fixture.index + 1
+    const start = uniformInt(splitmix32(seed), instance.vertexCount)
+
+    expect(closestInsertion(instance, { random: splitmix32(seed) }).tour).toEqual(
+      referenceInsertion(instance, start, 'closest'),
+    )
+    expect(farthestInsertion(instance, { random: splitmix32(seed) }).tour).toEqual(
+      referenceInsertion(instance, start, 'farthest'),
+    )
   })
 })

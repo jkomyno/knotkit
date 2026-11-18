@@ -20,6 +20,15 @@ describe('closestInsertion', () => {
     expect(scripted.drawsConsumed()).toBe(1)
   })
 
+  it('inserts inside the circuit where that adds the least length', () => {
+    // From [0, 2, 1], vertex 3 costs 6 between 0 and 2 and 14 on either other edge.
+    const instance = buildInstance(SQUARE)
+    const result = closestInsertion(instance, { random: startAtZero() })
+
+    expect(result.tour).toEqual([0, 3, 2, 1])
+    expect(result.length).toBe(40)
+  })
+
   it('builds the same tour from the same seed', () => {
     const instance = buildInstance(LINE)
 

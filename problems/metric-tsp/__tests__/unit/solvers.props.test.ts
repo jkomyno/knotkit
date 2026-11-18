@@ -1,10 +1,10 @@
 import { GRAPH_KINDS } from '@knotkit/graph'
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32, uniformInt } from '@knotkit/prng'
 import { layoutRows } from '@knotkit/testing'
 import fc from 'fast-check'
 import { closestInsertion, farthestInsertion, heldKarp, METRIC_TSP_GRAPH_PRESETS, mstWalk, tourLength } from 'src'
 import { buildInstance } from '../support/instances'
-import { bruteForceOptimal, minimumSpanningTreeWeight, walkLength } from '../support/oracles'
+import { bruteForceOptimal, minimumSpanningTreeWeight, referenceInsertion, walkLength } from '../support/oracles'
 
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 
@@ -76,6 +76,33 @@ describe('solver answers', () => {
         expect(tree.length).toBeLessThanOrEqual(2 * optimal.length)
       }),
       { numRuns: 40 },
+    )
+  })
+
+  test('both insertion heuristics build the tour a from-scratch reference builds', () => {
+    // A 6 × 6 box over up to nine points makes tied distances, coincident
+    // points, and ties between candidates and between insertion positions common.
+    const tiedPointsArb = fc.array(
+      fc.record({ x: fc.integer({ min: 0, max: 5 }), y: fc.integer({ min: 0, max: 5 }) }),
+      {
+        minLength: 1,
+        maxLength: 9,
+      },
+    )
+
+    fc.assert(
+      fc.property(tiedPointsArb, fc.integer({ min: 0, max: 2 ** 31 - 1 }), (points, seed) => {
+        const instance = buildInstance(points)
+        const start = uniformInt(splitmix32(seed), instance.vertexCount)
+
+        expect(closestInsertion(instance, { random: splitmix32(seed) }).tour).toEqual(
+          referenceInsertion(instance, start, 'closest'),
+        )
+        expect(farthestInsertion(instance, { random: splitmix32(seed) }).tour).toEqual(
+          referenceInsertion(instance, start, 'farthest'),
+        )
+      }),
+      { numRuns: 200 },
     )
   })
 

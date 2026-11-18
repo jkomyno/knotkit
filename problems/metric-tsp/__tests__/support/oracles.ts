@@ -121,3 +121,72 @@ export function minimumSpanningTreeWeight(instance: MetricTspInstance): number {
 
   return weight
 }
+
+/**
+ * An insertion tour, built the slow and obvious way from a given start.
+ *
+ * Shares only the tie rules with the package, never the code: the nearest
+ * neighbor of `start` is the lowest-id vertex at the least distance, each step
+ * recomputes every outside vertex's distance to the circuit from scratch and
+ * keeps the lowest id among equal candidates, and the insertion goes after the
+ * earliest circuit edge with the least added length. That is `O(n³)` reads, so
+ * it stays on small generated instances and the smaller fixtures.
+ */
+export function referenceInsertion(
+  instance: MetricTspInstance,
+  start: number,
+  rule: 'closest' | 'farthest',
+): readonly number[] {
+  const vertexCount = instance.vertexCount
+
+  if (vertexCount === 1) {
+    return [0]
+  }
+
+  let second = -1
+
+  for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+    if (vertex !== start && (second === -1 || instance.distance(start, vertex) < instance.distance(start, second))) {
+      second = vertex
+    }
+  }
+
+  const tour = [start, second]
+
+  while (tour.length < vertexCount) {
+    let selected = -1
+    let selectedDistance = 0
+
+    for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+      if (tour.includes(vertex)) {
+        continue
+      }
+
+      const toCircuit = Math.min(...tour.map((member) => instance.distance(vertex, member)))
+      const wins = rule === 'closest' ? toCircuit < selectedDistance : toCircuit > selectedDistance
+
+      if (selected === -1 || wins) {
+        selected = vertex
+        selectedDistance = toCircuit
+      }
+    }
+
+    let position = -1
+    let increase = Infinity
+
+    for (let index = 0; index < tour.length; index += 1) {
+      const from = tour[index]
+      const to = tour[(index + 1) % tour.length]
+      const added = instance.distance(from, selected) + instance.distance(selected, to) - instance.distance(from, to)
+
+      if (added < increase) {
+        increase = added
+        position = index + 1
+      }
+    }
+
+    tour.splice(position, 0, selected)
+  }
+
+  return tour
+}
