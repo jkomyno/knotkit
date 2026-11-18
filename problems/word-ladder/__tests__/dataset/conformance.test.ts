@@ -36,7 +36,7 @@ const REPRESENTATIONS: ReadonlyArray<readonly [WordGraphKind, WordGraph]> = layo
 
 /** The words of the component holding `chaos`, which is the largest one. Analysis, not a timed query. */
 const giantComponent: readonly string[] = (() => {
-  const { component } = connectedComponents(REPRESENTATIONS[0][1])
+  const { component } = connectedComponents(REPRESENTATIONS[0][1].adjacency)
   const label = component[dictionary.indexOf('chaos')]
 
   return dictionary.words.filter((_word, vertex) => component[vertex] === label)
@@ -65,11 +65,11 @@ describe('the SGB words graph', () => {
   })
 
   it('reports the documented edge count on every representation', () => {
-    for (const count of everyRepresentation(edgeCount)) expect(count).toBe(EDGE_COUNT)
+    for (const count of everyRepresentation((graph) => edgeCount(graph.adjacency))) expect(count).toBe(EDGE_COUNT)
   })
 
   it('reports the documented component count, largest component, and isolated words on every representation', () => {
-    for (const sizes of everyRepresentation(componentSizes)) {
+    for (const sizes of everyRepresentation((graph) => componentSizes(graph.adjacency))) {
       expect(sizes.length).toBe(COMPONENT_COUNT)
       expect(sizes[0]).toBe(LARGEST_COMPONENT)
       expect(sizes.filter((size) => size === 1).length).toBe(ISOLATED_WORDS)
@@ -98,7 +98,7 @@ describe('the SGB words graph', () => {
 
       expect(expected?.length).toBe(distance + 1)
 
-      for (const ladder of everyRepresentation((graph) => shortestLadder(dictionary, graph, { from, to }))) {
+      for (const ladder of everyRepresentation((graph) => shortestLadder(graph, { from, to }))) {
         expect(ladder).toEqual(expected)
         expect(ladder?.length).toBe(distance + 1)
         expect(ladder?.[0]).toBe(from)
@@ -112,9 +112,7 @@ describe('the SGB words graph', () => {
   )
 
   it('reports no ladder between two words the graph keeps apart', () => {
-    for (const ladder of everyRepresentation((graph) =>
-      shortestLadder(dictionary, graph, { from: 'pound', to: 'marks' }),
-    )) {
+    for (const ladder of everyRepresentation((graph) => shortestLadder(graph, { from: 'pound', to: 'marks' }))) {
       expect(ladder).toBeUndefined()
     }
   })
@@ -126,9 +124,7 @@ describe('the SGB words graph', () => {
 
   it('counts the distance profile the pairwise scan counts from chaos, on every representation', () => {
     const oracle = oracleDistribution(dictionary, 'chaos')
-    const profiles: LadderDistribution[] = everyRepresentation((graph) =>
-      ladderDistribution(dictionary, graph, 'chaos'),
-    )
+    const profiles: LadderDistribution[] = everyRepresentation((graph) => ladderDistribution(graph, 'chaos'))
     const [profile] = profiles
 
     for (const answer of profiles) expect(answer).toEqual(profile)
@@ -142,7 +138,7 @@ describe('the SGB words graph', () => {
 
   it('agrees across representations on a seeded sample of ladders', () => {
     for (const [from, to] of SAMPLE_PAIRS) {
-      const [first, ...rest] = everyRepresentation((graph) => shortestLadder(dictionary, graph, { from, to }))
+      const [first, ...rest] = everyRepresentation((graph) => shortestLadder(graph, { from, to }))
 
       expect(first).toBeDefined()
 

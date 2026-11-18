@@ -39,7 +39,9 @@ describe('WORD_GRAPH_LAYOUTS', () => {
   it('counts the edges the pairwise scan counts, on every representation', () => {
     fc.assert(
       fc.property(smallDictionaries, (dictionary) => {
-        expect(answers(dictionary, edgeCount)).toEqual(expectedForEvery(oracleEdgeCount(dictionary)))
+        expect(answers(dictionary, (graph) => edgeCount(graph.adjacency))).toEqual(
+          expectedForEvery(oracleEdgeCount(dictionary)),
+        )
       }),
     )
   })
@@ -48,7 +50,7 @@ describe('WORD_GRAPH_LAYOUTS', () => {
     fc.assert(
       fc.property(smallDictionaries, (dictionary) => {
         const facts = oracleFacts(dictionary)
-        const sizes = answers(dictionary, componentSizes)
+        const sizes = answers(dictionary, (graph) => componentSizes(graph.adjacency))
 
         expect(sizes).toEqual(expectedForEvery(sizes.implicit))
         expect(sizes.implicit.length).toBe(facts.componentCount)
@@ -65,9 +67,7 @@ describe('WORD_GRAPH_LAYOUTS', () => {
         const source = wordAt(dictionary, from)
         const target = wordAt(dictionary, to)
         const expected = oracleLadder(dictionary, source, target)
-        const everyLadder = answers(dictionary, (graph) =>
-          shortestLadder(dictionary, graph, { from: source, to: target }),
-        )
+        const everyLadder = answers(dictionary, (graph) => shortestLadder(graph, { from: source, to: target }))
         const ladder = everyLadder.implicit
 
         expect(everyLadder).toEqual(expectedForEvery(expected))
@@ -90,7 +90,7 @@ describe('WORD_GRAPH_LAYOUTS', () => {
       fc.property(smallDictionaries, fc.nat(), (dictionary, from) => {
         const source = wordAt(dictionary, from)
         const oracle = oracleDistribution(dictionary, source)
-        const everyDistribution = answers(dictionary, (graph) => ladderDistribution(dictionary, graph, source))
+        const everyDistribution = answers(dictionary, (graph) => ladderDistribution(graph, source))
         const profile: LadderDistribution = everyDistribution.implicit
 
         expect(everyDistribution).toEqual(
@@ -111,7 +111,7 @@ describe('WORD_GRAPH_LAYOUTS', () => {
       fc.property(smallDictionaries, (dictionary) => {
         const source = dictionary.words[0]
 
-        expect(answers(dictionary, (graph) => shortestLadder(dictionary, graph, { from: source, to: source }))).toEqual(
+        expect(answers(dictionary, (graph) => shortestLadder(graph, { from: source, to: source }))).toEqual(
           expectedForEvery([source]),
         )
       }),

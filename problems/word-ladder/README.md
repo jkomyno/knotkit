@@ -50,14 +50,16 @@ import {
 const dictionary = parseWords(text)
 const graph = WORD_GRAPH_LAYOUTS['compressed-sparse-row'](dictionary)
 
-shortestLadder(dictionary, graph, { from: 'chaos', to: 'order' }) // 13 words, chaos first
-ladderDistribution(dictionary, graph, 'chaos') // counts per distance, 18 at the far end
-componentSizes(graph)[0] // 4493, the largest component
+shortestLadder(graph, { from: 'chaos', to: 'order' }) // 13 words, chaos first
+ladderDistribution(graph, 'chaos') // counts per distance, 18 at the far end
+componentSizes(graph.adjacency)[0] // 4493, the largest component
 ```
 
 `parseWords(text)` reads one lowercase word per line. Vertex `i` of every representation is `words[i]`, so the
-dictionary fixes the numbering the graph is built over. A workload that names a word the dictionary does not hold throws
-`UNKNOWN_WORD` rather than searching for it.
+dictionary fixes the numbering the graph is built over, and every factory keeps it on the graph it returns as
+`graph.dictionary`. The two word queries read their words from there rather than taking a dictionary of their own, so a
+graph cannot be asked about a second list that numbers other words. A workload that names a word the graph's dictionary
+does not hold throws `UNKNOWN_WORD` rather than searching for it.
 
 `shortestLadder` returns the fewest-hops ladder, both ends included, or `undefined` when no ladder joins the two words.
 Among equally short ladders it returns the one a breadth-first search that reads neighbors in ascending id finds, which
@@ -65,12 +67,15 @@ is why the same call returns the same words on every representation and not mere
 
 `ladderDistribution` runs one search that reads every vertex, so it costs a whole traversal. `componentSizes` returns
 the sizes of the connected components, largest first, where a size of `1` is a word with no neighbor at all.
-`edgeCount(adjacency)` answers the one question the implicit representation cannot answer from storage.
+`componentSizes` and `edgeCount` read no word, so they take `graph.adjacency` or any other `Adjacency`. `edgeCount`
+answers the one question the implicit representation cannot answer from storage.
 
 ## Graph representations
 
 `WORD_GRAPH_LAYOUTS` holds one factory per representation, keyed by the `kind` it reports. Every factory takes the
-dictionary and returns a `WordGraph`, which is `@knotkit/graph`'s `Adjacency` plus that `kind`.
+dictionary and returns a `WordGraph`: that `kind`, the `dictionary` it read, and an `adjacency` that is
+`@knotkit/graph`'s `Adjacency`. A stored layout puts its own `Graph` there unwrapped, so the algorithms read its storage
+directly.
 
 | `kind`                  | Answers a row from                      | Edges stored |
 | ----------------------- | --------------------------------------- | ------------ |

@@ -1,4 +1,5 @@
 import type { Adjacency } from '@knotkit/graph'
+import type { WordDictionary } from './dictionary'
 
 /**
  * The representations of one word graph, in the order the README and the
@@ -16,17 +17,20 @@ export const WORD_GRAPH_KINDS: readonly ['implicit', 'compressed-sparse-row', 'a
 export type WordGraphKind = (typeof WORD_GRAPH_KINDS)[number]
 
 /**
- * A word graph, and the representation that answers it.
+ * A word graph: the dictionary it was built over, the adjacency that answers
+ * its rows, and the representation doing the answering.
  *
- * This is the smallest record the graph algorithms read
- * (`@knotkit/graph`'s `Adjacency`) plus the `kind` discriminant, and it is
- * deliberately not that package's `Graph`: the three workloads here need a row
- * walk and nothing else, and the implicit representation has no edges to report
- * a count for. A stored layout returns a `Graph`, which satisfies this
- * interface as it stands.
+ * The dictionary travels with the graph because vertex `i` of `adjacency` is
+ * `dictionary.words[i]` only for the dictionary the factory read. A workload
+ * names words through `dictionary` and walks rows through `adjacency`, so it
+ * cannot pair a graph with a second dictionary that numbers other words.
  *
- * Every representation answers every row in ascending vertex id, so a search
- * makes the same choices on all four and the answers are byte-equal.
+ * `adjacency` is `@knotkit/graph`'s `Adjacency`, the smallest record the graph
+ * algorithms read. A stored layout puts its own `Graph` there unwrapped, so the
+ * algorithms keep reading its storage directly; the implicit representation
+ * puts a record that generates each row. Every representation answers every
+ * row in ascending vertex id, so a search makes the same choices on all four
+ * and the answers are byte-equal.
  *
  * A vertex outside `0 … vertexCount - 1` raises `INVALID_VERTEX` from every
  * representation, but from two classes: the implicit one throws this package's
@@ -34,7 +38,11 @@ export type WordGraphKind = (typeof WORD_GRAPH_KINDS)[number]
  * `@knotkit/graph`'s `GraphInvalidInputError`, because each package reports its
  * own failure. Match on the `code`, not on the class, when sweeping the table.
  */
-export interface WordGraph extends Adjacency {
+export interface WordGraph {
   /** The representation answering this graph. */
   readonly kind: WordGraphKind
+  /** The words the graph was built over: vertex `i` is `dictionary.words[i]`. */
+  readonly dictionary: WordDictionary
+  /** The rows of the graph, one vertex per word. */
+  readonly adjacency: Adjacency
 }

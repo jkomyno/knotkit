@@ -6,7 +6,7 @@ const dictionary: WordDictionary = parseWords('cat\ncot\ncog\ndog\ndot\ngot\nbat
 function neighborsOf(words: WordDictionary, vertex: number): number[] {
   const neighbors: number[] = []
 
-  implicitWordGraph(words).forEachNeighbor(vertex, (neighbor) => neighbors.push(neighbor))
+  implicitWordGraph(words).adjacency.forEachNeighbor(vertex, (neighbor) => neighbors.push(neighbor))
 
   return neighbors
 }
@@ -16,12 +16,16 @@ describe('implicitWordGraph', () => {
     const graph = implicitWordGraph(dictionary)
 
     expect(graph.kind).toBe('implicit')
-    expect(graph.vertexCount).toBe(dictionary.size)
-    expect(graph.directed).toBe(false)
+    expect(graph.dictionary).toBe(dictionary)
+    expect(graph.adjacency.vertexCount).toBe(dictionary.size)
+    expect(graph.adjacency.directed).toBe(false)
   })
 
-  it('freezes the record', () => {
-    expect(Object.isFrozen(implicitWordGraph(dictionary))).toBe(true)
+  it('freezes the record and its adjacency', () => {
+    const graph = implicitWordGraph(dictionary)
+
+    expect(Object.isFrozen(graph)).toBe(true)
+    expect(Object.isFrozen(graph.adjacency)).toBe(true)
   })
 
   it('generates the words one letter away, in ascending vertex id', () => {
@@ -47,7 +51,7 @@ describe('implicitWordGraph', () => {
   })
 
   it('counts every edge once without storing one', () => {
-    expect(edgeCount(implicitWordGraph(dictionary))).toBe(8)
+    expect(edgeCount(implicitWordGraph(dictionary).adjacency)).toBe(8)
   })
 
   it('surfaces an out-of-range vertex as an invalid vertex', () => {
@@ -65,9 +69,9 @@ describe('implicitWordGraph', () => {
     const graph = implicitWordGraph(dictionary)
     const outer: number[] = []
 
-    graph.forEachNeighbor(1, (neighbor) => {
+    graph.adjacency.forEachNeighbor(1, (neighbor) => {
       outer.push(neighbor)
-      graph.forEachNeighbor(neighbor, () => {})
+      graph.adjacency.forEachNeighbor(neighbor, () => {})
     })
 
     expect(outer).toEqual([0, 2, 4, 5])
@@ -89,9 +93,9 @@ describe('implicitWordGraph', () => {
     const lone = implicitWordGraph(parseWords('cat\n'))
     const neighbors: number[] = []
 
-    lone.forEachNeighbor(0, (neighbor) => neighbors.push(neighbor))
+    lone.adjacency.forEachNeighbor(0, (neighbor) => neighbors.push(neighbor))
 
     expect(neighbors).toEqual([])
-    expect(lone.vertexCount).toBe(1)
+    expect(lone.adjacency.vertexCount).toBe(1)
   })
 })

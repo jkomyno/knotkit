@@ -24,19 +24,21 @@ describe('WORD_GRAPH_LAYOUTS', () => {
       const graph = factory(dictionary)
 
       expect(graph.kind).toBe(kind)
-      expect(graph.vertexCount).toBe(dictionary.size)
-      expect(graph.directed).toBe(false)
+      expect(graph.dictionary).toBe(dictionary)
+      expect(graph.adjacency.vertexCount).toBe(dictionary.size)
+      expect(graph.adjacency.directed).toBe(false)
+      expect(Object.isFrozen(graph)).toBe(true)
     },
   )
 
   it.each(layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS))(
     'reports every edge of an unweighted graph with weight 1: %s',
     (kind, factory) => {
-      const graph = factory(dictionary)
+      const { adjacency } = factory(dictionary)
       const weights: number[] = []
 
-      for (let vertex = 0; vertex < graph.vertexCount; vertex += 1) {
-        graph.forEachNeighbor(vertex, (_neighbor, weight) => weights.push(weight))
+      for (let vertex = 0; vertex < adjacency.vertexCount; vertex += 1) {
+        adjacency.forEachNeighbor(vertex, (_neighbor, weight) => weights.push(weight))
       }
 
       expect(weights.length).toBe(16)

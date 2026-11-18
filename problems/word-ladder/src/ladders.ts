@@ -1,6 +1,6 @@
 import { type Adjacency, breadthFirstSearch, connectedComponents, path } from '@knotkit/graph'
-import type { WordDictionary } from './dictionary'
-import { requireSameGraph, requireWord } from './internal/validation'
+import { requireNumberedGraph, requireWord } from './internal/validation'
+import type { WordGraph } from './word-graph'
 
 /**
  * The three questions this problem measures, each answered over any
@@ -8,8 +8,9 @@ import { requireSameGraph, requireWord } from './internal/validation'
  *
  * A ladder is a sequence of words where consecutive words differ in exactly one
  * letter, so its length is one more than the number of hops a breadth-first
- * search reports. Each function takes the dictionary it should name words with,
- * because the representation only knows vertex ids.
+ * search reports. The two word queries read the dictionary the graph was built
+ * over from the graph itself, because the adjacency only knows vertex ids and a
+ * second dictionary could number other words.
  */
 
 /** The two words a shortest ladder runs between. */
@@ -51,21 +52,18 @@ export interface LadderDistribution {
  * implicit one.
  *
  * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when either
- * word is not in `dictionary`, and `VERTEX_COUNT_MISMATCH` when `adjacency` was
- * built over a different dictionary.
+ * word is not in `graph.dictionary`, and `VERTEX_COUNT_MISMATCH` when a
+ * hand-built `graph` pairs an adjacency and a dictionary of different sizes.
  *
  * @example
  * ```ts
- * shortestLadder(dictionary, graph, { from: 'chaos', to: 'order' }) // 13 words
+ * shortestLadder(graph, { from: 'chaos', to: 'order' }) // 13 words
  * ```
  */
-export function shortestLadder(
-  dictionary: WordDictionary,
-  adjacency: Adjacency,
-  query: LadderQuery,
-): readonly string[] | undefined {
-  requireSameGraph(dictionary, adjacency, 'shortestLadder')
+export function shortestLadder(graph: WordGraph, query: LadderQuery): readonly string[] | undefined {
+  requireNumberedGraph(graph, 'shortestLadder')
 
+  const { dictionary, adjacency } = graph
   const from = requireWord(dictionary, query.from, 'shortestLadder')
   const to = requireWord(dictionary, query.to, 'shortestLadder')
   const search = breadthFirstSearch(adjacency, { sources: [from], target: to })
@@ -89,21 +87,18 @@ export function shortestLadder(
  * implicit.
  *
  * @throws {WordLadderInvalidInputError} With code `UNKNOWN_WORD` when `source`
- * is not in `dictionary`, and `VERTEX_COUNT_MISMATCH` when `adjacency` was
- * built over a different dictionary.
+ * is not in `graph.dictionary`, and `VERTEX_COUNT_MISMATCH` when a hand-built
+ * `graph` pairs an adjacency and a dictionary of different sizes.
  *
  * @example
  * ```ts
- * ladderDistribution(dictionary, graph, 'chaos').maxDistance // 18 on the SGB words
+ * ladderDistribution(graph, 'chaos').maxDistance // 18 on the SGB words
  * ```
  */
-export function ladderDistribution(
-  dictionary: WordDictionary,
-  adjacency: Adjacency,
-  source: string,
-): LadderDistribution {
-  requireSameGraph(dictionary, adjacency, 'ladderDistribution')
+export function ladderDistribution(graph: WordGraph, source: string): LadderDistribution {
+  requireNumberedGraph(graph, 'ladderDistribution')
 
+  const { dictionary, adjacency } = graph
   const from = requireWord(dictionary, source, 'ladderDistribution')
   const { distance } = breadthFirstSearch(adjacency, { sources: [from] })
   let maxDistance = 0
@@ -140,7 +135,7 @@ export function ladderDistribution(
  *
  * @example
  * ```ts
- * componentSizes(graph)[0] // 4493 on the SGB words
+ * componentSizes(graph.adjacency)[0] // 4493 on the SGB words
  * ```
  */
 export function componentSizes(adjacency: Adjacency): Int32Array {
@@ -166,7 +161,7 @@ export function componentSizes(adjacency: Adjacency): Int32Array {
  *
  * @example
  * ```ts
- * edgeCount(implicitWordGraph(dictionary)) // 14135 on the SGB words
+ * edgeCount(implicitWordGraph(dictionary).adjacency) // 14135 on the SGB words
  * ```
  */
 export function edgeCount(adjacency: Adjacency): number {

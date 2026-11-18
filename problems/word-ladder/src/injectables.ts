@@ -56,7 +56,7 @@ function storedWordGraph(kind: GraphKind, dictionary: WordDictionary): WordGraph
     edges: { sources, targets, weights: undefined },
   }
 
-  return GRAPH_LAYOUTS[kind](options)
+  return Object.freeze({ kind, dictionary, adjacency: GRAPH_LAYOUTS[kind](options) })
 }
 
 /**

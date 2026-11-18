@@ -8,8 +8,8 @@ export const WORD_LADDER_PARSE_ERROR_CODES = ['PARSE_ERROR'] as const
  *
  * `INVALID_DICTIONARY` is a record that breaks a `WordDictionary` invariant.
  * `INVALID_VERTEX` is a vertex handed to a representation that does not have
- * it. `VERTEX_COUNT_MISMATCH` is a graph built over a different dictionary than
- * the one a workload was handed. `UNKNOWN_WORD` is a word a workload was asked
+ * it. `VERTEX_COUNT_MISMATCH` is a hand-built word graph whose adjacency has a
+ * different vertex count than its dictionary has words. `UNKNOWN_WORD` is a word a workload was asked
  * to start from or reach that the dictionary does not hold.
  */
 export const WORD_LADDER_INVALID_INPUT_ERROR_CODES = [

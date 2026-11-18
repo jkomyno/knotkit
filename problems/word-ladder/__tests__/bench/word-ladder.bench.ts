@@ -34,7 +34,7 @@ const PAIRS_PER_QUERY = 16
 
 /** A fixed sample of word pairs inside the largest component, drawn once before timing. */
 const PAIRS: ReadonlyArray<readonly [string, string]> = (() => {
-  const { component } = connectedComponents(GRAPHS['compressed-sparse-row'])
+  const { component } = connectedComponents(GRAPHS['compressed-sparse-row'].adjacency)
   const label = component[dictionary.indexOf('chaos')]
   const reachable = dictionary.words.filter((_word, vertex) => component[vertex] === label)
   const random = splitmix32(SEED)
@@ -67,7 +67,7 @@ describe('WORD_GRAPH_LAYOUTS build (words = 5757, edges = 14135)', () => {
   test('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind, factory]) =>
       bench(`build / ${kind}`, () => {
-        sink[0] = factory(dictionary).vertexCount
+        sink[0] = factory(dictionary).adjacency.vertexCount
       }),
     )
 
@@ -81,7 +81,7 @@ describe('shortestLadder (words = 5757, pairs = 16, seed = 20261117)', () => {
       bench(`shortestLadder / ${kind}`, () => {
         let words = 0
 
-        for (const [from, to] of PAIRS) words += shortestLadder(dictionary, GRAPHS[kind], { from, to })?.length ?? 0
+        for (const [from, to] of PAIRS) words += shortestLadder(GRAPHS[kind], { from, to })?.length ?? 0
 
         sink[0] = words
       }),
@@ -95,7 +95,7 @@ describe('ladderDistribution (words = 5757, source = chaos)', () => {
   test('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind]) =>
       bench(`ladderDistribution / ${kind}`, () => {
-        sink[0] = ladderDistribution(dictionary, GRAPHS[kind], 'chaos').maxDistance
+        sink[0] = ladderDistribution(GRAPHS[kind], 'chaos').maxDistance
       }),
     )
 
@@ -107,7 +107,7 @@ describe('componentSizes (words = 5757, edges = 14135)', () => {
   test('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind]) =>
       bench(`componentSizes / ${kind}`, () => {
-        sink[0] = componentSizes(GRAPHS[kind])[0]
+        sink[0] = componentSizes(GRAPHS[kind].adjacency)[0]
       }),
     )
 

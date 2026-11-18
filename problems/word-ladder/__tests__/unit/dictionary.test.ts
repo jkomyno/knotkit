@@ -110,7 +110,7 @@ describe('WORD_GRAPH_LAYOUTS over a hand-built dictionary', () => {
     })
 
     it('builds over a record that holds every invariant', () => {
-      expect(factory(handBuilt(['cat', 'cot'])).vertexCount).toBe(2)
+      expect(factory(handBuilt(['cat', 'cot'])).adjacency.vertexCount).toBe(2)
     })
   })
 })

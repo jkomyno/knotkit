@@ -1,6 +1,6 @@
-import type { Adjacency } from '@knotkit/graph'
 import type { WordDictionary } from '../dictionary'
 import { WordLadderInvalidInputError, WordLadderParseError } from '../errors'
+import type { WordGraph } from '../word-graph'
 
 /**
  * The package's one place for caller-input bounds and their messages, so a
@@ -189,15 +189,16 @@ export function requireWord(dictionary: WordDictionary, word: string, operation:
 }
 
 /**
- * Reject a graph whose vertex count is not the dictionary's word count.
+ * Reject a word graph whose adjacency does not number its dictionary's words.
  *
- * A workload names words and asks the graph by vertex id, so the two records
- * must number the same words. Nothing in an `Adjacency` says which dictionary
- * it was built from, and the count is the one mismatch worth catching: a graph
- * over another dictionary of the same size still answers a ladder of the right
- * length, but a graph of a different size indexes words that are not there.
+ * Every factory in `WORD_GRAPH_LAYOUTS` binds the two at construction, so this
+ * guards a `WordGraph` record assembled by hand: a workload names words through
+ * `dictionary` and asks `adjacency` by vertex id, and an adjacency of another
+ * size indexes words that are not there.
  */
-export function requireSameGraph(dictionary: WordDictionary, adjacency: Adjacency, operation: string): void {
+export function requireNumberedGraph(graph: WordGraph, operation: string): void {
+  const { adjacency, dictionary } = graph
+
   if (adjacency.vertexCount !== dictionary.size) {
     throw new WordLadderInvalidInputError(
       'VERTEX_COUNT_MISMATCH',

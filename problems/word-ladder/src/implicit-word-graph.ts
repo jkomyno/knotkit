@@ -1,11 +1,12 @@
+import type { Adjacency } from '@knotkit/graph'
 import type { WordDictionary } from './dictionary'
 import { wildcardBuckets } from './internal/buckets'
 import { assertVertex } from './internal/validation'
 import type { WordGraph } from './word-graph'
 
 /**
- * The word graph as an {@link Adjacency} that stores no edge: a row is
- * generated on demand from the wildcard index in `./internal/buckets`.
+ * The word graph over an `Adjacency` that stores no edge: a row is generated
+ * on demand from the wildcard index in `./internal/buckets`.
  *
  * Vertex `i` is `dictionary.words[i]`. The build files every word under its
  * masked keys, which costs one 32-bit id per word per position and no edge
@@ -19,21 +20,20 @@ import type { WordGraph } from './word-graph'
  *
  * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
  * `dictionary` breaks a {@link WordDictionary} invariant, and `INVALID_VERTEX` from
- * `forEachNeighbor` for a vertex outside `0 … size - 1`.
+ * `adjacency.forEachNeighbor` for a vertex outside `0 … size - 1`.
  *
  * @example
  * ```ts
  * const graph = implicitWordGraph(parseWords('cat\ncot\ndog\n'))
  * const neighbors: number[] = []
- * graph.forEachNeighbor(0, (neighbor) => neighbors.push(neighbor)) // [1]
+ * graph.adjacency.forEachNeighbor(0, (neighbor) => neighbors.push(neighbor)) // [1]
  * ```
  */
 export function implicitWordGraph(dictionary: WordDictionary): WordGraph {
   const { size, wordLength } = dictionary
   const { rows, rowOf } = wildcardBuckets(dictionary)
 
-  return Object.freeze({
-    kind: 'implicit' as const,
+  const adjacency: Adjacency = Object.freeze({
     vertexCount: size,
     directed: false,
     forEachNeighbor: (vertex: number, visit: (neighbor: number, weight: number) => void): void => {
@@ -79,4 +79,6 @@ export function implicitWordGraph(dictionary: WordDictionary): WordGraph {
       }
     },
   })
+
+  return Object.freeze({ kind: 'implicit' as const, dictionary, adjacency })
 }
