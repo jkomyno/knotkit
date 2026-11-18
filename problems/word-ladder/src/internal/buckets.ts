@@ -35,8 +35,9 @@ function mask(word: string, position: number): string {
  * neighbor walk needs no later sort.
  *
  * Allocates two 32-bit ids per word per position, one in {@link rowOf} and one
- * in the bucket rows. That is the whole cost of answering a row on demand, and
- * it is the array the README compares against a stored edge list.
+ * in the bucket rows, plus one `Int32Array` object per bucket. The ids are the
+ * payload the README compares against a stored edge list; the per-bucket
+ * objects are overhead that comparison leaves out.
  *
  * Reads `dictionary` as already checked: every representation runs
  * `assertDictionary` first, because a repeated word or a word holding the `_`

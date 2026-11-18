@@ -38,20 +38,18 @@ representation reports the same numbers.
 
 ## Usage
 
-```ts
-import {
-  WORD_GRAPH_LAYOUTS,
-  componentSizes,
-  ladderDistribution,
-  parseWords,
-  shortestLadder,
-} from '@knotkit/problem-word-ladder'
+The package is private and has no export map, so a script imports `./src` and reads the fixture by a relative path. Save
+this as a `.ts` file in `problems/word-ladder` and run it with `bun` from that directory:
 
-const dictionary = parseWords(text)
+```ts
+import { readFileSync } from 'node:fs'
+import { WORD_GRAPH_LAYOUTS, componentSizes, ladderDistribution, parseWords, shortestLadder } from './src'
+
+const dictionary = parseWords(readFileSync('fixtures/sgb-words.txt', 'utf8'))
 const graph = WORD_GRAPH_LAYOUTS['compressed-sparse-row'](dictionary)
 
 shortestLadder(graph, { from: 'chaos', to: 'order' }) // 13 words, chaos first
-ladderDistribution(graph, 'chaos') // counts per distance, 18 at the far end
+ladderDistribution(graph, 'chaos').maxDistance // 18, and exactly one word sits that far
 componentSizes(graph.adjacency)[0] // 4493, the largest component
 ```
 
@@ -81,7 +79,7 @@ directly.
 | ----------------------- | --------------------------------------- | ------------ |
 | `implicit`              | a wildcard index built at construction  | none         |
 | `compressed-sparse-row` | one flat `targets` array plus `offsets` | 28,270 ids   |
-| `adjacency-list`        | one growable typed array per vertex     | 28,270 ids   |
+| `adjacency-list`        | one sorted slot per vertex in one array | 28,270 ids   |
 | `adjacency-matrix`      | one bit per vertex pair                 | 4.1 MB       |
 
 The implicit representation files each word under the `wordLength` keys that mask one of its letters, such as `w_rds`.
@@ -89,11 +87,16 @@ Two words are one letter apart exactly when they share a key, so a row is the me
 stores no edge, and it still answers every row in ascending vertex id, so a search makes the same choices on all four
 representations and the answers are byte-equal.
 
-The wildcard index costs two ids per word per position, one in `rowOf` and one in the bucket rows, or 57,570 ids for
-this dictionary. The edge list it stands in for costs two ids per edge, or 28,270 ids. At an average degree of 4.91
-against five letters the index is 2.0 times the size of the edges it replaces, so on these words the implicit
-representation buys no memory back either. It would only win above an average degree of ten, where two ids per edge
-outweigh two ids per letter.
+Counted as id payload alone, the wildcard index holds two ids per word per position, one in `rowOf` and one in the
+bucket rows, or 57,570 ids for this dictionary. The edge list it stands in for holds two ids per edge, or 28,270 ids, so
+at an average degree of 4.91 the index carries 2.0 times the payload of the edges it replaces.
+
+That ratio compares payloads, not retained memory. The index keeps its bucket rows as 20,859 separate `Int32Array`s,
+16,039 of them holding a single id, plus the array that holds them, so most rows cost more in object and backing-store
+overhead than in ids. The compressed sparse row keeps 5,758 row offsets beside its targets, and the adjacency list keeps
+a start, an end, and a capacity per vertex. Those costs grow with the bucket count and the vertex count rather than with
+the ids, so no average degree read off the payload says when the implicit representation would use less memory. Settling
+that needs a retained-heap measurement, which this package does not take.
 
 A vertex outside `0 … size - 1` raises `INVALID_VERTEX` from every representation, but from two classes: the implicit
 one throws this package's `WordLadderInvalidInputError` and the stored layouts throw `@knotkit/graph`'s
@@ -195,10 +198,10 @@ distance profile, and 8.9 times on the component sweep. For a workload shaped li
 the layout to pick. The matrix is worth its build only when a row scan beats a row walk, which 4.91 neighbors per word
 does not reach.
 
-The implicit representation is not a memory win either: its index costs 57,570 ids and the edge list it replaces costs
-28,270. It would only win above an average degree of ten. What it does buy is a graph a caller never has to build, which
-matters when the word list is short enough that one search is the whole program, or when the edges cannot be enumerated
-ahead of the first query.
+The implicit representation does not win on payload either: its index holds 57,570 ids against the 28,270 of the edge
+list it replaces, and its per-row overhead is not measured here. What it does buy is a graph a caller never has to
+build, which matters when the word list is short enough that one search is the whole program, or when the edges cannot
+be enumerated ahead of the first query.
 
 Three caveats bound all of the above. It is one machine, one seed, and one word list. The `implicit` rows also pay an
 export getter per neighbor inside Vitest's module runner, which a bundled build would not charge. And the whole suite is
