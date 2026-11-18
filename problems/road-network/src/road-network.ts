@@ -21,6 +21,21 @@ const CHAR_P = 112
 const MIN_EDGE_RECORD_LENGTH = 8
 
 /**
+ * Validate one edge endpoint against the file's labels `1..vertexTotal`.
+ *
+ * @throws {RoadNetworkParseError} With code `PARSE_ERROR` when `label` is
+ * outside that range.
+ */
+function assertEndpoint(label: number, vertexTotal: number, line: number): void {
+  if (label < 1 || label > vertexTotal) {
+    throw new RoadNetworkParseError(
+      'PARSE_ERROR',
+      `Edge endpoint ${label} on line ${line} is outside 1..${vertexTotal}`,
+    )
+  }
+}
+
+/**
  * A directed, weighted road network as the three edge columns a
  * `@knotkit/graph` factory accepts, plus its vertex count.
  *
@@ -151,19 +166,8 @@ export function parseRoadNetwork(text: string): RoadNetwork {
     const weight = scanner.nextInteger()
     scanner.expectLineEnd()
 
-    if (source < 1 || source > vertexTotal) {
-      throw new RoadNetworkParseError(
-        'PARSE_ERROR',
-        `Edge endpoint ${source} on line ${line} is outside 1..${vertexTotal}`,
-      )
-    }
-
-    if (target < 1 || target > vertexTotal) {
-      throw new RoadNetworkParseError(
-        'PARSE_ERROR',
-        `Edge endpoint ${target} on line ${line} is outside 1..${vertexTotal}`,
-      )
-    }
+    assertEndpoint(source, vertexTotal, line)
+    assertEndpoint(target, vertexTotal, line)
 
     if (source === target) {
       throw new RoadNetworkParseError(
