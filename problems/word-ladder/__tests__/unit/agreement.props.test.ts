@@ -13,7 +13,13 @@ import {
   shortestLadder,
 } from 'src'
 import { oneLetterApart, smallDictionaries, wordAt } from '../support/dictionaries'
-import { oracleDistance, oracleDistribution, oracleEdgeCount, oracleFacts, oracleLadder } from '../support/oracle'
+import {
+  oracleComponentSizes,
+  oracleDistance,
+  oracleDistribution,
+  oracleEdgeCount,
+  oracleLadder,
+} from '../support/oracle'
 
 const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS)
 
@@ -46,17 +52,12 @@ describe('WORD_GRAPH_LAYOUTS', () => {
     )
   })
 
-  it('sizes the components the pairwise scan sizes, on every representation', () => {
+  it('sizes every component the pairwise scan sizes, largest first, on every representation', () => {
     fc.assert(
       fc.property(smallDictionaries, (dictionary) => {
-        const facts = oracleFacts(dictionary)
-        const sizes = answers(dictionary, (graph) => componentSizes(graph.adjacency))
-
-        expect(sizes).toEqual(expectedForEvery(sizes.implicit))
-        expect(sizes.implicit.length).toBe(facts.componentCount)
-        expect(sizes.implicit[0] ?? 0).toBe(facts.largestComponent)
-        expect(sizes.implicit.filter((size) => size === 1).length).toBe(facts.isolated)
-        expect([...sizes.implicit].toSorted((left, right) => right - left)).toEqual([...sizes.implicit])
+        expect(answers(dictionary, (graph) => [...componentSizes(graph.adjacency)])).toEqual(
+          expectedForEvery(oracleComponentSizes(dictionary)),
+        )
       }),
     )
   })

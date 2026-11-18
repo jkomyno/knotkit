@@ -156,10 +156,10 @@ export function oracleEdgeCount(dictionary: WordDictionary): number {
 }
 
 /**
- * Edge count, component count, largest component size, and isolated word count.
- * Costs one pairwise scan plus one union-find walk over the words.
+ * Every component's size, in no particular order, and the edge count, from one
+ * pairwise scan feeding a union-find over the words.
  */
-export function oracleFacts(dictionary: WordDictionary): OracleFacts {
+function scanComponents(dictionary: WordDictionary): { readonly edgeCount: number; readonly sizes: number[] } {
   const words = requireWords(dictionary)
   const parents = new Int32Array(words.length)
   const sizes = new Int32Array(words.length)
@@ -199,25 +199,39 @@ export function oracleFacts(dictionary: WordDictionary): OracleFacts {
     sizes[larger] = sizes[larger]! + sizes[smaller]!
   })
 
-  let componentCount = 0
-  let largestComponent = 0
-  let isolated = 0
+  const componentSizes: number[] = []
 
   for (let vertex = 0; vertex < words.length; vertex += 1) {
-    if (parents[vertex] !== vertex) {
-      continue
-    }
-
-    const componentSize = sizes[vertex]!
-    componentCount += 1
-    largestComponent = Math.max(largestComponent, componentSize)
-
-    if (componentSize === 1) {
-      isolated += 1
+    if (parents[vertex] === vertex) {
+      componentSizes.push(sizes[vertex]!)
     }
   }
 
-  return { edgeCount, componentCount, largestComponent, isolated }
+  return { edgeCount, sizes: componentSizes }
+}
+
+/**
+ * Edge count, component count, largest component size, and isolated word count.
+ * Costs one pairwise scan plus one union-find walk over the words.
+ */
+export function oracleFacts(dictionary: WordDictionary): OracleFacts {
+  const { edgeCount, sizes } = scanComponents(dictionary)
+
+  return {
+    edgeCount,
+    componentCount: sizes.length,
+    largestComponent: Math.max(0, ...sizes),
+    isolated: sizes.filter((size) => size === 1).length,
+  }
+}
+
+/**
+ * The size of every connected component, largest first, an isolated word
+ * counting as a component of one. Costs one pairwise scan plus one union-find
+ * walk over the words.
+ */
+export function oracleComponentSizes(dictionary: WordDictionary): readonly number[] {
+  return scanComponents(dictionary).sizes.toSorted((left, right) => right - left)
 }
 
 /**
