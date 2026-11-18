@@ -1,0 +1,41 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-nearest-neighbors",
+  "version": "0.0.0",
+  "description": "Compare HNSW, IVF-Flat, residual IVF-PQ, and disk-backed Vamana graph search by recall, latency, and memory",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/nearest-neighbors"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/bitset": "workspace:*",
+    "@knotkit/cache": "workspace:*",
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/heap": "workspace:*",
+    "@knotkit/inverted-index": "workspace:*",
+    "@knotkit/prng": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench",
+    "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts",
+    "bench:disk": "bun --conditions=@knotkit/source __tests__/bench/disk-search.ts",
+    "bench:hnsw": "bun --conditions=@knotkit/source __tests__/bench/hnsw-search.ts"
+  },
+  "devDependencies": {
+    "@knotkit/testing": "workspace:*",
+    "fast-check": "catalog:"
+  }
+}

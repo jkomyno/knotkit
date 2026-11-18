@@ -313,6 +313,28 @@ rather than vertices. The graph word for the vertices stays `path`. `from` and `
 keeps `cost` beside `weigh`. The `kind` of an implicit word graph is `implicit`, and the stored kinds are the three
 `@knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
 
+### Nearest-neighbor vocabulary
+
+In `problems/nearest-neighbors`, `clusters` counts coarse centroids at build time and `probes` counts the centroids
+visited by one query. A result reports `candidates`, the number of input vectors or product codes actually scored. A
+neighbor's `id` is its original input position in every storage layout. Its `squaredDistance` is measured against the
+original coordinates for flat storage and the reconstructed coordinates for product quantization.
+
+The inverted-file kinds spell out the storage choice. `inverted-file-flat` scans postings against input-order vectors,
+`inverted-file-flat-clustered` scans physically grouped vectors, and `inverted-file-product-quantization` scans residual
+codes. `subquantizers` counts the equal-width blocks in each residual, and `codewords` counts the learned
+representatives for each block.
+
+For DiskANN, `degree` caps outgoing Vamana edges, `buildWidth` bounds the candidate list during construction, and
+`searchWidth` bounds the PQ-ranked candidate list during queries. `beamWidth` counts expanded vertices per round.
+`pageReads` counts 4 KiB units fetched from the record file. `ramBudgetBytes` caps resident numerical index data and the
+application page cache. A disk search's `candidates` counts full-precision vectors scored.
+
+HNSW also uses `degree`, `buildWidth`, and `searchWidth` for the paper's M, efConstruction, and efSearch. At insertion
+`degree` is the number of neighbors selected. Existing base-layer rows allow twice as many outgoing links. `candidates`
+counts distinct corpus vectors scored across all levels of one search. `residentBytes` counts the coordinate snapshot,
+packed graph arrays, and entry ID.
+
 ### Road network vocabulary
 
 `problems/road-network` is the first place in the tree that chooses a graph layout from facts about the input rather

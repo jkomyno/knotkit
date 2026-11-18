@@ -290,6 +290,22 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/nearest-neighbors": {
+      "name": "@knotkit/problem-nearest-neighbors",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/bitset": "workspace:*",
+        "@knotkit/cache": "workspace:*",
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/heap": "workspace:*",
+        "@knotkit/inverted-index": "workspace:*",
+        "@knotkit/prng": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/road-network": {
       "name": "@knotkit/problem-road-network",
       "version": "0.0.0",
@@ -454,6 +470,8 @@
     "@knotkit/problem-min-cut": ["@knotkit/problem-min-cut@workspace:problems/min-cut"],
 
     "@knotkit/problem-mst": ["@knotkit/problem-mst@workspace:problems/mst"],
+
+    "@knotkit/problem-nearest-neighbors": ["@knotkit/problem-nearest-neighbors@workspace:problems/nearest-neighbors"],
 
     "@knotkit/problem-road-network": ["@knotkit/problem-road-network@workspace:problems/road-network"],
 
