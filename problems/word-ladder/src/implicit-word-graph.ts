@@ -1,7 +1,7 @@
 import type { Adjacency } from '@knotkit/graph'
 import type { WordDictionary } from './dictionary'
 import { wildcardBuckets } from './internal/buckets'
-import { assertVertex } from './internal/validation'
+import { assertDictionary, assertVertex } from './internal/validation'
 import type { WordGraph } from './word-graph'
 
 /**
@@ -30,7 +30,7 @@ import type { WordGraph } from './word-graph'
  * ```
  */
 export function implicitWordGraph(dictionary: WordDictionary): WordGraph {
-  const { size, wordLength } = dictionary
+  const { size, wordLength } = assertDictionary(dictionary, 'implicitWordGraph')
   const { rows, rowOf } = wildcardBuckets(dictionary)
 
   const adjacency: Adjacency = Object.freeze({

@@ -1,5 +1,4 @@
 import type { WordDictionary } from '../dictionary'
-import { assertDictionary } from './validation'
 
 /**
  * The wildcard index a word graph can be walked without storing its edges.
@@ -39,11 +38,12 @@ function mask(word: string, position: number): string {
  * in the bucket rows. That is the whole cost of answering a row on demand, and
  * it is the array the README compares against a stored edge list.
  *
- * @throws {WordLadderInvalidInputError} With code `INVALID_DICTIONARY` when
- * `dictionary` breaks a `WordDictionary` invariant.
+ * Reads `dictionary` as already checked: every representation runs
+ * `assertDictionary` first, because a repeated word or a word holding the `_`
+ * mask would file two vertices under keys they do not share.
  */
 export function wildcardBuckets(dictionary: WordDictionary): WildcardBuckets {
-  const { words, wordLength } = assertDictionary(dictionary, 'wildcardBuckets')
+  const { words, wordLength } = dictionary
   const members: number[][] = []
   const bucketOf = new Map<string, number>()
   const rowOf = new Int32Array(words.length * wordLength)

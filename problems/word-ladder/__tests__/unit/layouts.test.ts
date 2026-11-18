@@ -1,6 +1,6 @@
 import { GRAPH_KINDS } from '@knotkit/graph'
 import { layoutRows } from '@knotkit/testing'
-import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, parseWords } from 'src'
+import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, adjacencyMatrixWordGraph, parseWords } from 'src'
 
 const dictionary = parseWords('cat\ncot\ncog\ndog\ndot\ngot\nbat\nzzz\n')
 
@@ -45,4 +45,28 @@ describe('WORD_GRAPH_LAYOUTS', () => {
       expect(weights.every((weight) => weight === 1)).toBe(true)
     },
   )
+})
+
+describe('adjacencyMatrixWordGraph', () => {
+  it('surfaces a dictionary whose matrix would pass the byte ceiling as the layout capacity error', () => {
+    // 47,000 distinct four-letter words, counted in base 26 from `aaaa`: one
+    // bit per pair is about 276 MB, past the 256 MiB the layout allows.
+    const words = Array.from({ length: 47_000 }, (_, index) => {
+      let word = ''
+
+      for (let rest = index, position = 0; position < 4; position += 1, rest = Math.floor(rest / 26)) {
+        word = String.fromCharCode(97 + (rest % 26)) + word
+      }
+
+      return word
+    })
+
+    expect(() => adjacencyMatrixWordGraph(parseWords(words.join('\n')))).toThrowError(
+      expect.objectContaining({
+        packageName: '@knotkit/graph',
+        _tag: 'InvalidInputError',
+        code: 'MAX_CAPACITY_EXCEEDED',
+      }),
+    )
+  })
 })
