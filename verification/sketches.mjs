@@ -12,18 +12,23 @@ const domains = {
   uint32: [Number, mh.modelUpdateUint32],
   uint64: [BigInt, mh.modelUpdateUint64],
 }
+
 const families = {
   'split-block-bloom-filter': 'SplitBlockBloomFilter',
   hyperloglog: 'HyperLogLog',
   'count-min-sketch': 'CountMinSketch',
   minhash: 'MinHash',
 }
+
 const options = { expectedEntries: 128, precision: 5, signatureSize: 32, epsilon: 0.5, confidence: 0.75 }
+
 function vector(kind, state) {
   if (kind === 'count-min-sketch') return state.counters
   if (kind === 'hyperloglog') return state.registers
-  if (kind === 'split-block-bloom-filter')
+  if (kind === 'split-block-bloom-filter') {
     return state.words.flatMap((word) => Array.from({ length: 32 }, (_, i) => (word >>> i) & 1))
+  }
+
   const signature = []
   for (let i = 0; i < state.signatureWords.length; i += 2) {
     const [low, high] = state.signatureWords.slice(i, i + 2)
@@ -31,17 +36,22 @@ function vector(kind, state) {
   }
   return signature
 }
+
 export const sketches = []
+
 for (const [kind, suffix] of Object.entries(families)) {
   for (const [domain, [valueOf, updateMin]] of Object.entries(domains)) {
+    const factoryName = domain + suffix
+    const make = sketchesApi[factoryName]
     const samples = [0, 1, 2, 3].map((op) => {
-      const sketch = sketchesApi[domain + suffix](options)
+      const sketch = make(options)
       if (op) sketch.update(valueOf(op))
       return vector(kind, sketchesApi.serializeScalarSketchJson(sketch).state)
     })
+
     sketches.push({
       samples,
-      factory: domain + suffix,
+      factory: factoryName,
       constants: `Mode = "${kind}"`,
       pkg: 'scalar-sketch',
       kinds: [kind, domain],
@@ -49,16 +59,20 @@ for (const [kind, suffix] of Object.entries(families)) {
       actions: ['update(1)', 'update(2)', 'update(3)'],
       depth: 3,
       replay(history) {
-        const sketch = sketchesApi[domain + suffix](options)
+        const sketch = make(options)
         const values = history.map(valueOf)
         for (const value of values) sketch.update(value)
         const { state } = sketchesApi.serializeScalarSketchJson(sketch)
-        const make = sketchesApi[domain + suffix]
+
         const left = make(options)
         const right = make(options)
-        for (const [i, value] of values.entries()) (i % 2 === 0 ? left : right).update(value)
+        for (const [i, value] of values.entries()) {
+          const half = i % 2 === 0 ? left : right
+          half.update(value)
+        }
         left.merge(right)
         assert.deepEqual(sketchesApi.serializeScalarSketchJson(left).state, state)
+
         const small = make({ expectedEntries: 1, precision: 4, signatureSize: 16, epsilon: 0.9, confidence: 0.5 })
         for (const value of values) small.update(value)
         const targets = {
@@ -71,10 +85,12 @@ for (const [kind, suffix] of Object.entries(families)) {
           sketchesApi.serializeScalarSketchJson(sketch.reduce(...targets[kind])),
           sketchesApi.serializeScalarSketchJson(small),
         )
+
         if (kind === 'minhash') {
           const ref = mh.minHashModel(options.signatureSize)
           for (const value of values) updateMin(ref, value, 0n)
           assert.deepEqual(state, { observed: ref.observed, signatureWords: ref.signatureWords })
+
           const probe = make(options)
           const probeRef = mh.minHashModel(options.signatureSize)
           probe.update(valueOf(1))
@@ -87,16 +103,23 @@ for (const [kind, suffix] of Object.entries(families)) {
           const counters = Array(width * depth).fill(0)
           const columns = (value) =>
             hashes.map((hash, row) => row * width + Number(hash[domain](value) % BigInt(width)))
-          for (const value of values) for (const i of columns(value)) counters[i]++
+          for (const value of values) {
+            for (const i of columns(value)) counters[i]++
+          }
+
           assert.deepEqual(state, { totalWeight: values.length, counters })
-          for (const op of [1, 2, 3, 4])
-            assert.equal(sketch.estimate(valueOf(op)), Math.min(...columns(valueOf(op)).map((i) => counters[i])))
+          for (const op of [1, 2, 3, 4]) {
+            const value = valueOf(op)
+            const estimate = Math.min(...columns(value).map((i) => counters[i]))
+            assert.equal(sketch.estimate(value), estimate)
+          }
         } else {
           const hash = xxh64()
           const filter = kind === 'split-block-bloom-filter'
           const ref = filter
             ? bloom.splitBlockBloomFilterModel(bloom.modelBlockCount(options.expectedEntries))
             : hll.hyperLogLogModel(options.precision)
+
           for (const value of values) {
             const digest = hash[domain](value)
             const low = Number(digest & 0xffffffffn)
@@ -104,6 +127,7 @@ for (const [kind, suffix] of Object.entries(families)) {
             if (filter) bloom.modelUpdateDigest(ref, low, high)
             else hll.modelHyperLogLogDigest(ref, low, high)
           }
+
           if (filter) {
             assert.deepEqual(state, { updateCount: String(values.length), words: [...bloom.modelWords(ref)] })
             for (const op of [1, 2, 3, 4]) {
@@ -119,6 +143,7 @@ for (const [kind, suffix] of Object.entries(families)) {
             assert.ok(Math.abs(sketch.estimate() - hll.modelHyperLogLogEstimate(ref)) < 1e-10)
           }
         }
+
         return vector(kind, state)
       },
     })

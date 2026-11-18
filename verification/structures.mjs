@@ -17,6 +17,7 @@ import { SEGMENTED_TRIE_LAYOUTS } from '@knotkit/trie'
 import { inMemoryBackend } from '../packages/cas/__tests__/unit/helpers/in-memory-backend.ts'
 
 export const structures = []
+
 function register(pkg, layouts, spec, replay) {
   for (const [kind, factory] of Object.entries(layouts)) {
     structures.push({
@@ -38,14 +39,19 @@ function membership(keys, depth, insertOnly = false) {
 const ids = [31, 32, 65536]
 register('bitset', BITSET_LAYOUTS, membership(ids, 4), (factory, history) => {
   const set = factory()
+
   for (const op of history) {
     if (op <= 3) set.add(ids[op - 1])
     else set.delete(ids[op - 4])
   }
+
   const bits = ids.map((id) => Number(set.has(id)))
   const members = ids.filter((_, i) => bits[i])
   assert.deepEqual([...set.values()], members)
-  for (const id of ids) assert.equal(set.rank(id), members.filter((x) => x <= id).length)
+  for (const id of ids) {
+    assert.equal(set.rank(id), members.filter((member) => member <= id).length)
+  }
+
   return [set.size, bits]
 })
 
@@ -56,6 +62,7 @@ register('trie', SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, history)
     if (op <= 3) trie.set(keys[op - 1], op)
     else trie.delete(keys[op - 4])
   }
+
   const bits = keys.map((key) => Number(trie.has(key)))
   for (const [i, key] of keys.entries()) {
     assert.equal(trie.get(key), bits[i] ? i + 1 : undefined)
@@ -65,6 +72,7 @@ register('trie', SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, history)
       bits[prefix] ? { segments: keys[prefix], value: prefix + 1 } : undefined,
     )
   }
+
   return [trie.size, bits]
 })
 
@@ -81,6 +89,7 @@ register(
       if (op === 3 && deque.size) assert.equal(deque.popFront(), before[0])
       if (op === 4 && deque.size) assert.equal(deque.popBack(), before.at(-1))
     }
+
     const values = [...deque.values()]
     assert.equal(deque.size, values.length)
     return values
@@ -99,6 +108,7 @@ register(
       if (op === 2) set.delete('x')
       if (op === 3) snapshots.push(set.createSnapshot())
     }
+
     const present = Number(set.has('x'))
     const past = snapshots.map((id) => Number(set.hasAt(id, 'x')))
     assert.equal(set.size, present)
@@ -119,11 +129,11 @@ const pairs = [
 register(
   'disjoint-set',
   { ...GROWABLE_DISJOINT_SET_LAYOUTS, indexed: indexedDisjointSet },
-  { model: 'Partition', actions: pairs.map((p) => `unite(${p})`), depth: 4 },
+  { model: 'Partition', actions: pairs.map((pair) => `unite(${pair})`), depth: 4 },
   (factory, history, kind) => {
     const set = factory(kind === 'indexed' ? 3 : [0, 1, 2])
     for (const op of history) set.unite(...pairs[op - 1])
-    return [set.setCount, pairs.map((p) => Number(set.areConnected(...p)))]
+    return [set.setCount, pairs.map((pair) => Number(set.areConnected(...pair)))]
   },
 )
 
@@ -133,19 +143,27 @@ for (const directed of [false, true]) {
     GRAPH_LAYOUTS,
     { ...membership(pairs, 3, true), scenario: directed ? 'directed' : 'undirected' },
     (factory, history) => {
-      const graph = factory({ vertexCount: 3, directed, weighted: false, edges: history.map((op) => pairs[op - 1]) })
-      const bits = pairs.map((p) => Number(graph.hasEdge(...p)))
+      const edges = history.map((op) => pairs[op - 1])
+      const graph = factory({ vertexCount: 3, directed, weighted: false, edges })
+      const bits = pairs.map((pair) => Number(graph.hasEdge(...pair)))
+
       for (let from = 0; from < 3; from++) {
         const targets = pairs
           .filter((_, i) => bits[i])
-          .flatMap(([a, b]) => (a === from ? [b] : !directed && b === from ? [a] : []))
+          .flatMap(([a, b]) => {
+            if (a === from) return [b]
+            if (!directed && b === from) return [a]
+            return []
+          })
         assert.deepEqual([...graph.neighbors(from)].toSorted(), targets.toSorted())
         for (let to = 0; to < 3; to++) assert.equal(graph.hasEdge(from, to), targets.includes(to))
       }
+
       return [graph.edgeCount, bits]
     },
   )
 }
+
 for (const directed of [false, true]) {
   register(
     'graph',
@@ -157,6 +175,7 @@ for (const directed of [false, true]) {
         if (op <= 3) graph.addEdge(...pairs[op - 1])
         else graph.deleteEdge(...pairs[op - 4])
       }
+
       const bits = pairs.map((pair) => Number(graph.hasEdge(...pair)))
       for (let vertex = 0; vertex < 3; vertex++) {
         const predecessors = []
@@ -171,6 +190,7 @@ for (const directed of [false, true]) {
     },
   )
 }
+
 register('graph', { gridAdjacency }, membership([0, 1, 2, 3], 4, true), (factory, history) => {
   const bits = [0, 1, 2, 3].map((i) => Number(history.includes(i + 1)))
   for (const connectivity of [4, 8]) {
@@ -214,6 +234,7 @@ for (const [layouts, arity] of [
           if (op < 4) heap.push(op)
           else if (heap.size) heap.pop()
         }
+
         const drained = Array.from({ length: heap.size }, () => heap.pop())
         assert.equal(heap.size, 0)
         assert.ok(drained.every((x) => [1, 2, 3].includes(x)))
@@ -231,20 +252,22 @@ for (const [layouts, arity] of [
   [BINARY_PRIORITY_QUEUE_LAYOUTS, []],
   [K_PRIORITY_QUEUE_LAYOUTS, [3]],
 ]) {
-  for (const [direction, f] of Object.entries(layouts))
+  for (const [kind, factory] of Object.entries(layouts)) {
+    const min = kind.endsWith('-min')
     register(
       'heap',
-      { [direction]: f },
+      { [kind]: factory },
       {
         model: 'PriorityQueue',
-        constants: `Smallest = ${direction.endsWith('-min') ? 'TRUE' : 'FALSE'}`,
+        constants: `Smallest = ${min ? 'TRUE' : 'FALSE'}`,
         actions: ['insert(a,1)', 'insert(b,2)', 'rekey(a,3)', 'pop'],
         depth: 5,
       },
-      (factory, history, kind) => {
-        const queue = factory(...arity, numberOrder)
+      (make, history) => {
+        const queue = make(...arity, numberOrder)
         const entries = new Map()
-        const ordered = () => [...entries].toSorted((a, b) => (kind.endsWith('-min') ? a[1] - b[1] : b[1] - a[1]))
+        const ordered = () => [...entries].toSorted((a, b) => (min ? a[1] - b[1] : b[1] - a[1]))
+
         for (const op of history) {
           if (op <= 2 && !entries.has(op)) {
             queue.push(op, op)
@@ -260,6 +283,7 @@ for (const [layouts, arity] of [
             entries.delete(value)
           }
         }
+
         assert.equal(queue.size, entries.size)
         const residentKeys = [1, 2].map((value) => (queue.has(value) ? queue.keyOf(value) : 0))
         for (const [value, key] of entries) assert.equal(queue.keyOf(value), key)
@@ -269,6 +293,7 @@ for (const [layouts, arity] of [
         return residentKeys
       },
     )
+  }
 }
 
 register(
@@ -287,6 +312,7 @@ register(
       retry = true
       return draw / 2 ** 32
     }, 2)
+
     for (const [i, op] of history.entries()) {
       word = op === 6 ? 0xffffffff : op - 1
       retry = false
@@ -304,7 +330,11 @@ register('cas', { contentAddressedStore }, membership([1, 2], 3, true), async (f
     hash: (bytes) => bytes.toHex(),
   })
   const artifacts = [1, 2].map((i) => ({ payloadVersion: 1, packageHeader: Uint8Array.of(i), sections: [] }))
-  for (const op of history) assert.equal(await store.add(artifacts[op - 1]), store.addressOf(artifacts[op - 1]))
+  for (const op of history) {
+    const artifact = artifacts[op - 1]
+    assert.equal(await store.add(artifact), store.addressOf(artifact))
+  }
+
   const bits = []
   for (const [i, artifact] of artifacts.entries()) {
     const key = store.addressOf(artifact)
