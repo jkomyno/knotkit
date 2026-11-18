@@ -133,6 +133,7 @@ repositories; `.agents/skills/` holds skills for agents changing Knotkit itself.
   typecheck failures.
 - Read `.agents/skills/testing/SKILL.md` when adding, changing, debugging, or reviewing tests.
 - Apply both when a change affects TypeScript behavior and its verification.
+- Read `.agents/skills/formal-verification/SKILL.md` when changing a data structure, layout, sketch, or eviction policy.
 
 ## Verification
 
