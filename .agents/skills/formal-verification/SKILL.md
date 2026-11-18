@@ -11,7 +11,7 @@ From the repository root, run `bun install --frozen-lockfile` and `bun run check
 packages while editing, pass their directory names, for example `bun run check:structures cache snapshot-set`. The
 complete run is part of Bun CI and root `verify`.
 
-For deque growth costs, reservoir sampling probabilities, or Count-Min frequency guarantees, also run
+For deque growth costs, reservoir sampling probabilities, Count-Min frequency guarantees, or HNSW search, also run
 `bun run check:proofs` with Dafny 4.11.0. The [symbolic proof record](../../../verification/proofs/README.md) states the
 cost and randomness assumptions, maps the theorems to the implementation, and explains the finite-count and limiting
 arguments.
@@ -37,6 +37,12 @@ beside each replay in `verification/{structures,cache,sketches}.mjs`.
 | scalar-sketch, sixteen scalar factories                            | A stream combines singleton states by union of bits, maximum rank, sum of counters, or minimum signature coordinate. Independent hash replay also checks the actual coordinates. Compare split-stream merge and reduction with direct updates. The package's [references](../../../packages/scalar-sketch/README.md#references) identify the Parquet salts, HLL rank, Ertl estimator, Count-Min rows and min-wise sampling.                                                                          | Three values in each of four scalar domains, seed zero, depth three, one pair of target and source geometries per family.                                |
 | snapshot-set, snapshotSet                                          | Every minted identity keeps the set membership it had at creation after subsequent mutations. The model copies a membership bit while the implementation looks up toggle history.                                                                                                                                                                                                                                                                                                                    | One value, add/delete/createSnapshot through depth seven. Every minted ID is queried through both historical readers.                                    |
 | trie, SEGMENTED_TRIE_LAYOUTS                                       | Shared prefixes survive insert, split, delete and prune. Exact and longest-prefix queries agree with the stored keys. [Morrison](https://doi.org/10.1145/321439.321447)                                                                                                                                                                                                                                                                                                                              | Keys a/b, a/c and a. Six operations through depth four, including queries extending each key.                                                            |
+
+The private nearest-neighbor workload also has a verification target. Run `bun run check:structures nearest-neighbors`
+for the ranked-query replays against HNSW, DiskANN, both IVF-Flat layouts and IVF-PQ. The
+[workload coverage record](../../../problems/nearest-neighbors/README.md#formal-verification) names the bounds, datasets
+and reachability cases. Changes to HNSW heap admission, the early-stop comparison or final ranking also require the
+[symbolic proof](../../../verification/proofs/README.md#hnsw-search).
 
 The scope is stored collections, their layouts, a grid view, a content-addressed store and a reservoir sampler. The
 factory inventory in `verification/check.mjs` also classifies the remaining algorithms and utilities. A new classified

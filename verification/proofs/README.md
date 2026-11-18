@@ -96,11 +96,37 @@ evaluation of the sizing formulas are outside the proof.
 [Model equivalence and reduction tests](../../packages/scalar-sketch/__tests__/unit/count-min-sketch.props.test.ts) ·
 [Overflow and atomicity tests](../../packages/scalar-sketch/__tests__/unit/count-min-sketch.test.ts)
 
+## HNSW search
+
+For a finite directed base graph, **a search width at least the corpus size returns the best k vertices reachable from
+the entry chosen by the upper layers**. If fewer are reachable, it returns them all. With a smaller width, the retained
+heap holds the best entries among the base-layer IDs encountered before the search stops. The order is squared distance
+then input ID. [Dafny proof](Hnsw.dfy) · [TypeScript search](../../problems/nearest-neighbors/src/hnsw.ts)
+
+- `Descend` proves that upper-layer routing terminates at a vertex with no better outgoing neighbor. Each hop strictly
+  improves the distance and ID pair on a finite layer.
+- `InitialHeap` and `Admit` establish the bounded heap invariant from one entry through each new discovery. When the
+  heap is full, a new ID enters exactly when it outranks the worst retained ID. The visited set suppresses repeats.
+- `FullWidth` proves termination and reachability for arbitrary directed edges, including cycles and disconnected
+  components. At full width every fresh neighbor fits. Every pending vertex is retained, so its distance is at most the
+  worst retained distance. The strict stopping condition permits expansion at equality. Each expansion processes one
+  previously unexpanded vertex. At termination the discovered set is the smallest successor-closed set containing the
+  entry.
+- `Top` specifies draining in distance and ID order and taking the first k. It proves the output length, strict order,
+  membership, and that every returned ID precedes every omitted member of the pool.
+
+The proof assumes valid outgoing IDs and a fixed distance ordering. Finite distance values, including ties, are
+represented by their integer ranks. The set model abstracts the two heaps, bitset and packed edge rows. Graph
+construction, layer sampling and floating-point arithmetic are outside the symbolic proof. The finite replays check the
+public constructors and searches on concrete inputs.
+[Replay bounds](../../problems/nearest-neighbors/README.md#formal-verification)
+
 ## Keeping the proofs aligned
 
 The correspondence to TypeScript is reviewed by hand. The numerical constants and transition guards above are its
-assumptions. When changing growth, copying, eviction, the rejection cutoff, slot selection, Count-Min counters or row
-hashing, review the linked source and proof together. Run `bun run check:proofs`,
-`bun run check:structures deque sampling scalar-sketch`, and `bun --bun run --filter @knotkit/deque test`. The deque
-test measures slot accesses on the actual array ring across wrapped growth and eviction. The bounded reservoir replay
-checks real draws including a rejected word. Neither check establishes a general TypeScript-to-Dafny refinement theorem.
+assumptions. When changing growth, copying, eviction, the rejection cutoff, slot selection, Count-Min counters, row
+hashing or HNSW candidate admission and pruning, review the linked source and proof together. Run
+`bun run check:proofs`, `bun run check:structures deque sampling scalar-sketch nearest-neighbors`, and
+`bun --bun run --filter @knotkit/deque test`. The deque test measures slot accesses on the actual array ring across
+wrapped growth and eviction. The bounded reservoir replay checks real draws including a rejected word. Neither check
+establishes a general TypeScript-to-Dafny refinement theorem.

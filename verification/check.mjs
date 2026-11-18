@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { check, formatValue } from 'tla-ts'
 import { policies } from './cache.mjs'
+import { nearestNeighbors } from './nearest-neighbors.mjs'
 import { sketches } from './sketches.mjs'
 import { structures } from './structures.mjs'
 
-const plans = [...structures, ...policies, ...sketches]
+const plans = [...structures, ...policies, ...sketches, ...nearestNeighbors]
 const modelText = (name) => readFile(new URL(`./models/${name}.tla`, import.meta.url), 'utf8')
 const explorer = await modelText('Explore')
 

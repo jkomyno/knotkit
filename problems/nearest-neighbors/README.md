@@ -151,6 +151,27 @@ method/query results and a separate lossy residual-code fixture. An exhaustive p
 ordered unions. The ongoing HNSW property tests compare generated inputs with an exhaustive oracle and exercise the
 directed-reachability case above. [HNSW tests](./__tests__/unit/hnsw.test.ts).
 
+## Formal verification
+
+Run `bun run check:structures nearest-neighbors` from the repository root. TLA+ checks ordered IDs, scores, and
+candidate counts from the public search APIs over 171 build histories across nine scenarios.
+
+| Index                            | Finite domain and property                                                                                                                                                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both IVF-Flat layouts and IVF-PQ | Start with two pairs of 2D points. Append up to two pairs in either cluster and either order. The cluster means stay fixed. Compare one- and two-probe rankings, including a centroid tie. One codeword per subspace reconstructs each list's center. Two represent both residuals exactly. |
+| DiskANN and dense HNSW           | Search the same 21 corpora per layout at full width. DiskANN traverses a degree-two graph with a single PQ codeword and reranks exact records. HNSW has enough links for every vertex. Both agree with independently ranked input coordinates.                                              |
+| Width-one HNSW                   | On a line of up to seven vertices with degree two, each new point links to its two predecessors once both exist. Four queries check nearest IDs, midpoint ties and distinct IDs scored. One seed gives a single layer. Another routes between IDs 0 and 4 above the base.                   |
+| Pruned HNSW                      | Four to ten coincident vertices share a single layer. With degree two, at most the first five vertices are reachable from ID zero. Width one and full width both check the scored count and the reachable result IDs.                                                                       |
+
+The separate Dafny proof covers arbitrary finite directed base graphs. At full width HNSW recovers the top k among the
+vertices reachable from its entry. Bounded-width admission retains the best IDs encountered. Claims about recall on real
+data still come from the held-out benchmarks. Run `bun run check:proofs` with Dafny 4.11.0.
+[Proof and assumptions](../../verification/proofs/README.md#hnsw-search) ·
+[Implementation replay](../../verification/nearest-neighbors.mjs)
+
+As a negative control, changing the HNSW early-stop comparison from `>` to `>=` failed on the initial four-point corpus.
+Skipping upper-layer descent failed after appending the first gap of one to the line corpus.
+
 ## Benchmarks
 
 These figures are historical. Re-run the benchmark on the target hardware before using them for a runtime decision. The
