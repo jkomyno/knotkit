@@ -177,6 +177,21 @@ const popCommand = (): fc.Command<Model, Real> => ({
   toString: () => 'pop()',
 })
 
+const replaceRootCommand = (value: number): fc.Command<Model, Real> => ({
+  check: () => true,
+  run: (model, real) => {
+    if (model.size === 0) {
+      expect(captureError(() => real.replaceRoot(value))).toMatchObject({ code: 'EMPTY' })
+    } else {
+      expect(real.replaceRoot(value)).toBe(model.pop())
+      model.push(value)
+      expect(real.peek()).toBe(model.peek())
+    }
+    expect(real.size).toBe(model.size)
+  },
+  toString: () => `replaceRoot(${value})`,
+})
+
 const peekCommand = (): fc.Command<Model, Real> => ({
   check: (model) => model.size > 0,
   run: (model, real) => {
@@ -223,6 +238,7 @@ const peekOnEmptyCommand = (): fc.Command<Model, Real> => ({
 const commandsArb = fc.commands<Model, Real>(
   [
     valueArb.map(pushCommand),
+    valueArb.map(replaceRootCommand),
     fc.constant(popCommand()),
     fc.constant(peekCommand()),
     fc.constant(popOnEmptyCommand()),

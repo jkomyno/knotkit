@@ -213,6 +213,20 @@ describe('custom orders', () => {
   })
 })
 
+describe('replaceRoot', () => {
+  it('returns the original item and retains its equal-priority replacement', () => {
+    const oldItem = { priority: 2 }
+    const newItem = { priority: 2 }
+    const heap = minBinaryHeap(
+      mapInputOrder(numberOrder, (item: typeof oldItem) => item.priority),
+      [oldItem],
+    )
+
+    expect(heap.replaceRoot(newItem)).toBe(oldItem)
+    expect(heap.pop()).toBe(newItem)
+  })
+})
+
 describe('NaN under numberOrder', () => {
   it('drains NaN last from a min heap', () => {
     const heap = minBinaryHeap(numberOrder, [3, Number.NaN, 1])
@@ -297,7 +311,7 @@ describe('internal state bridge', () => {
     const symbolKeys = Object.getOwnPropertySymbols(heap)
 
     expect(symbolKeys).toHaveLength(1)
-    expect(Object.keys(heap)).toEqual(['kind', 'size', 'peek', 'pop', 'push'])
+    expect(Object.keys(heap)).toEqual(['kind', 'size', 'peek', 'pop', 'replaceRoot', 'push'])
     expect(JSON.stringify(heap)).toBe('{"kind":"binary-min","size":2}')
   })
 

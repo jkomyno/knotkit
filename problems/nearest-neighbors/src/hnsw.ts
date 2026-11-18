@@ -84,8 +84,8 @@ function searchLayer(
       const candidate = { id, squaredDistance: score(id) }
       if (best.size === width && compareNeighbors(candidate, best.peek()) >= 0) continue
       pending.push(candidate)
-      if (best.size === width) best.pop()
-      best.push(candidate)
+      if (best.size === width) best.replaceRoot(candidate)
+      else best.push(candidate)
     }
   }
 

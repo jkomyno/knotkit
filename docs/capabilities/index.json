@@ -1458,6 +1458,7 @@
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
+            "replaceRoot": "O(log n)",
             "push": "O(log n)",
             "size": "O(1)"
           },
@@ -1472,6 +1473,7 @@
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
+            "replaceRoot": "O(log n)",
             "push": "O(log n)",
             "size": "O(1)"
           },
@@ -1486,6 +1488,7 @@
           "complexity": {
             "peek": "O(1)",
             "pop": "O(k log_k n)",
+            "replaceRoot": "O(k log_k n)",
             "push": "O(log_k n)",
             "size": "O(1)"
           },
@@ -1500,6 +1503,7 @@
           "complexity": {
             "peek": "O(1)",
             "pop": "O(k log_k n)",
+            "replaceRoot": "O(k log_k n)",
             "push": "O(log_k n)",
             "size": "O(1)"
           },

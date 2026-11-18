@@ -31,6 +31,15 @@ heap.peek() // 1
 heap.size // 0
 ```
 
+To keep the three largest values, start a min heap with the first three. Once full, only admit a value that beats the
+current minimum. `replaceRoot` always installs its argument and returns the displaced element.
+
+```ts
+const largest = minBinaryHeap(numberOrder, [5, 8, 3])
+if (7 > largest.peek()) largest.replaceRoot(7) // returns 3
+largest.peek() // 5
+```
+
 An indexed priority queue tracks values by identity and orders them by key, so a key can change in place:
 
 ```ts
@@ -103,6 +112,7 @@ Members from `push(key, value)` down exist on priority queues only, where `n` is
 | `size`                  | Number of elements                                    | O(1)         | O(1)         |
 | `peek()`                | Extreme element, not removed                          | O(1)         | O(1)         |
 | `pop()`                 | Removes and returns the extreme element               | O(log n)     | O(k log_k n) |
+| `replaceRoot(value)`    | Returns the old root and installs the value (heap)    | O(log n)     | O(k log_k n) |
 | `push(value)`           | Inserts an element (heap)                             | O(log n)     | O(log_k n)   |
 | `push(key, value)`      | Inserts an entry (priority queue)                     | O(log n)     | O(log_k n)   |
 | `peekEntry()`           | Fresh `readonly [key, value]` tuple for the top entry | O(1)         | O(1)         |
@@ -111,12 +121,12 @@ Members from `push(key, value)` down exist on priority queues only, where `n` is
 | `keyOf(value)`          | The key currently stored for `value`                  | O(1) average | O(1) average |
 | `has(value)`            | Whether `value` is resident                           | O(1) average | O(1) average |
 
-`peek`, `pop`, `peekEntry`, and `popEntry` throw `EMPTY` on an empty structure rather than returning `undefined`. Heap
-elements may repeat; elements that compare equal have unspecified relative extraction order. Priority-queue values are
-unique by `SameValueZero`: objects match by reference, `NaN` matches itself, and `0` matches `-0`. Pushing a resident
-value throws `DUPLICATE_VALUE`; a value becomes pushable again once popped. Duplicate keys are fine. `keyOf` and
-`updateKey` throw `VALUE_NOT_FOUND` for an absent value; a comparator-equal key in `updateKey` replaces the stored key
-in O(1) with no movement.
+`peek`, `pop`, `replaceRoot`, `peekEntry`, and `popEntry` throw `EMPTY` on an empty structure rather than returning
+`undefined`. Heap elements may repeat; elements that compare equal have unspecified relative extraction order.
+Priority-queue values are unique by `SameValueZero`: objects match by reference, `NaN` matches itself, and `0` matches
+`-0`. Pushing a resident value throws `DUPLICATE_VALUE`; a value becomes pushable again once popped. Duplicate keys are
+fine. `keyOf` and `updateKey` throw `VALUE_NOT_FOUND` for an absent value; a comparator-equal key in `updateKey`
+replaces the stored key in O(1) with no movement.
 
 ### Orders
 
@@ -188,7 +198,7 @@ try {
 
 | Class                   | Code                                                | Thrown when                                               |
 | ----------------------- | --------------------------------------------------- | --------------------------------------------------------- |
-| `HeapInvalidInputError` | `EMPTY`                                             | `peek`/`pop`/`peekEntry`/`popEntry` on an empty structure |
+| `HeapInvalidInputError` | `EMPTY`                                             | Reading, removing or replacing the root when size is zero |
 | `HeapInvalidInputError` | `INVALID_ARITY`                                     | A factory `k` that is not a safe integer ≥ 2              |
 | `HeapInvalidInputError` | `DUPLICATE_VALUE`                                   | Pushing an already-resident priority-queue value          |
 | `HeapInvalidInputError` | `VALUE_NOT_FOUND`                                   | `keyOf`/`updateKey` on an absent value                    |
@@ -224,8 +234,7 @@ used for serialization; these cannot be inferred from the artifact.
 
 ## Performance
 
-These timings cover the 13 plain-heap workloads in `__tests__/bench/heap.bench.ts`, using seeded `splitmix32` inputs.
-They do not cover indexed priority queues.
+The table below measures construction, insertion, and extraction on seeded `splitmix32` inputs.
 
 Measured on an Apple M4 Pro, macOS arm64, Node.js 26.8.1 (V8 14.6.202.34-node.28). Each value is the median of the
 final-repeat p50 latencies from three fresh processes, with three repeats per process. Times are milliseconds per
@@ -257,6 +266,32 @@ node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/heap.bench
 Invoke Node directly for V8 measurements. Wrapping the command in `bun --bun run` can launch Bun benchmark workers. For
 Bun, run `bun --bun run --filter @knotkit/heap bench`. Re-measure on your deployment hardware and keep generated reports
 local.
+
+### Fixed-size top-k replacement
+
+On an Apple M1 Pro with Bun 1.4.0, a batch of 4,096 admitted values in a 32-element binary min heap took **0.116 ms**
+with `replaceRoot` and **0.212 ms** with `pop` followed by `push` (45% less time). The stream is increasing, so every
+value displaces the minimum. Figures are the median of five fresh processes' p50s, with 200 timed batches per process.
+Run the paired benchmark from this package:
+
+```sh
+bun --bun run bench __tests__/bench/heap.bench.ts -t 'top-k admitted replacements' --reporter=json
+```
+
+The [SIFT10K search benchmark](../../problems/nearest-neighbors/README.md#in-memory-hnsw) also measures distance
+calculations, candidate admission and traversal. Each cell below is the median of four fresh processes' held-out p95
+times on the same machine. With A as base `bce4a14` and B as the feature, the run order was ABBA BAAB. All 100 queries
+returned identical ordered IDs, squared distances and candidate counts across the two versions.
+
+| Search                       | Pop then push | Replace root |
+| ---------------------------- | ------------: | -----------: |
+| HNSW, width 10               |      0.118 ms |     0.120 ms |
+| HNSW, width 32               |      0.227 ms |     0.197 ms |
+| Clustered IVF-Flat, 4 probes |      0.285 ms |     0.283 ms |
+| Exhaustive                   |      1.580 ms |     1.546 ms |
+
+At width 32, the four HNSW base runs ranged from 0.182 to 0.273 ms and the feature runs from 0.189 to 0.208 ms. That
+spread limits the speedup one can attribute to heap replacement in a complete query.
 
 ## How it works
 

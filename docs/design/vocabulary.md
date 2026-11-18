@@ -86,6 +86,8 @@ by key), and an accessor still never carries `get` in front of its noun. On a ca
 eviction policy, while `peek` and `has` read without counting as one, so a caller can inspect a cache without changing
 what it evicts next.
 
+`replaceRoot(value)` returns the current extreme of a nonempty heap and installs the supplied value in its place.
+
 ### Discriminant plane
 
 - `kind` values are lowercase kebab-case and spelled out. No abbreviations. A literature name keeps its published
