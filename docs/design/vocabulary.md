@@ -281,6 +281,27 @@ algorithm is spelled `bfs`, `dfs`, `topoSort`, `toposort`, or `shortestPath`.
 `hasEdge` is the one total member, as `has` is on a bitset: it answers `false` for an endpoint outside the graph. Every
 other member that takes a vertex validates it and throws.
 
+### Word ladder vocabulary
+
+`problems/word-ladder` is the first place in the tree where a graph's vertices are words, so it settles the words that
+come with that. They stay inside that problem: nothing here ships, and a published package that needs one of them should
+move the row rather than invent a second spelling.
+
+| Name          | Means                                                                                                     | Never spelled                       |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `dictionary`  | a list of same-length words indexed by vertex id, with `size`, `wordLength`, `has`, and `indexOf`         | `lexicon`, `vocabulary`, `wordList` |
+| `wordLength`  | how many letters every word in a dictionary has                                                           | `length`, `size`, `width`           |
+| `ladder`      | a `path` rendered as words, both ends included                                                            | `chain`, `route`, `trail`           |
+| `unreachable` | how many words a search never reached, the source excluded                                                | `missed`, `unseen`, `orphaned`      |
+| `wildcard`    | the index every representation of a word graph needs: each word filed under the keys that mask one letter | `bucket`, `mask-index`, `hashed`    |
+| `from` / `to` | the two words a ladder runs between, in the caller's word vocabulary rather than the search's             | `start`, `goal`, `destination`      |
+
+A `ladder` is the problem's own word, from Lewis Carroll's doublets by way of Knuth's `ladders.w`, and it names words
+rather than vertices. The graph word for the vertices stays `path`. `from` and `to` are the graph table's `sources` and
+`target` one level up: they name words a caller holds, not vertices a search visits, which is the same carve-out that
+keeps `cost` beside `weigh`. The `kind` of an implicit word graph is `implicit`, and the stored kinds are the three
+`@knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
+
 ## Metric TSP vocabulary
 
 A metric TSP instance is a point set plus the distance table over it, and a tour visits every vertex once. These are the

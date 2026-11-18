@@ -83,10 +83,10 @@ repositories that consume `@knotkit/*` without cloning this one.
 
 ## Problems
 
-The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. Each one ports an assignment or
-project the author wrote as a university student, with its original fixtures vendored in. These packages consume
-`@knotkit/*` through its public entrypoints and are private, never published, and never built. They exist to measure the
-shipped structures inside a real workload rather than a micro-benchmark.
+The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. Most port an assignment or
+project the author wrote as a university student, and `word-ladder` ports Knuth's Stanford GraphBase; each vendors its
+original fixtures. These packages consume `@knotkit/*` through its public entrypoints and are private, never published,
+and never built. They exist to measure the shipped structures inside a real workload rather than a micro-benchmark.
 
 - [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from
   [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `@knotkit/heap` priority-queue
@@ -104,6 +104,9 @@ shipped structures inside a real workload rather than a micro-benchmark.
   [`jkomyno/algorithms-hw2`](https://github.com/jkomyno/algorithms-hw2/tree/5ff4cfda8cf1e23bb693034746938f545ac34952)
   revision, injecting each `@knotkit/graph` storage layout into the tree walk and checking every tour against the
   library's known optimum.
+- [`problems/word-ladder`](./problems/word-ladder) finds shortest word ladders, distance profiles, and connected
+  components over the 5,757 five-letter words of Knuth's Stanford GraphBase, injecting the graph as an implicit
+  adjacency that stores no edge or as one of the three stored `@knotkit/graph` layouts.
 
 ## Development
 

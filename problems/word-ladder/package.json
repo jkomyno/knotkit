@@ -1,0 +1,35 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-word-ladder",
+  "version": "0.0.0",
+  "description": "Shortest word ladders, distance profiles, and connected components over Knuth's Stanford GraphBase five-letter words, with the graph injected as an implicit adjacency or as one of three stored layouts",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/word-ladder"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/graph": "workspace:*",
+    "@knotkit/prng": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench"
+  },
+  "devDependencies": {
+    "@knotkit/testing": "workspace:*",
+    "fast-check": "catalog:"
+  }
+}

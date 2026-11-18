@@ -64,6 +64,9 @@
     },
     {
       "path": "problems/tsp"
+    },
+    {
+      "path": "problems/word-ladder"
     }
   ]
 }
