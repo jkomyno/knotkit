@@ -21,6 +21,9 @@ mirror it; every convention below is already implemented somewhere in the tree.
   index is stale. Runs inside `verify` and in CI, after `build`.
 - `bun --bun run changeset`: record a consumer-visible package change.
 
+The root test commands run one workspace at a time. Vitest parallelizes test files within that workspace. Starting a
+worker pool for every workspace at once made unrelated correctness tests hit their timeouts on shared CI runners.
+
 ## Repository layout
 
 - `packages/<name>` holds a publishable module, released independently as `@knotkit/<name>`.
