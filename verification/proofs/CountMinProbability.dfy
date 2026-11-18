@@ -211,7 +211,15 @@ module CountMinProbability {
     } else { assert f + [h] == [h]; }
   }
 
-  lemma Factor(fs: seq<Family>, n: nat, s: seq<C.Item>, q: nat, w: C.Width, a: real, best: nat)
+  lemma BadMinimum(x: nat, y: nat, s: seq<C.Item>, q: nat, w: C.Width, a: real)
+    ensures Bad(Min(x, y), s, q, w, a) == (Bad(x, s, q, w, a) && Bad(y, s, q, w, a))
+  {
+    var frequency := C.Frequency(s, q);
+    if x < y { assert w * (x - frequency) <= w * (y - frequency); }
+    else { assert w * (y - frequency) <= w * (x - frequency); }
+  }
+
+  lemma {:isolate_assertions} {:induction false} Factor(fs: seq<Family>, n: nat, s: seq<C.Item>, q: nat, w: C.Width, a: real, best: nat)
     requires n <= Choices(fs)
     ensures Failures(fs, n, s, q, w, a, best) ==
       (if !Bad(best, s, q, w, a) then 0 else if fs == [] then 1
@@ -223,7 +231,7 @@ module CountMinProbability {
       var v := Count(s, q, h, w);
       var rest := fs[1..];
       var next := Min(best, v);
-      assert Bad(next, s, q, w, a) == (Bad(best, s, q, w, a) && Bad(v, s, q, w, a));
+      BadMinimum(best, v, s, q, w, a);
       Factor(fs, n - 1, s, q, w, a, best);
       Factor(rest, Choices(rest), s, q, w, a, next);
       if rest != [] { assert rest[0][..|rest[0]|] == rest[0]; }
