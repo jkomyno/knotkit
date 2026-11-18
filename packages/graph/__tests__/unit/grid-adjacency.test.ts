@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRAPH_MAX_VERTEX_COUNT, breadthFirstSearch, gridAdjacency } from 'src'
+import { GRAPH_MAX_VERTEX_COUNT, breadthFirstSearch, connectedComponents, gridAdjacency } from 'src'
 import { captureError, invalidInput } from './helpers/harness'
 
 function neighborsOf(board: ReturnType<typeof gridAdjacency>, cell: number): number[] {
@@ -28,6 +28,22 @@ describe('gridAdjacency', () => {
     const board = gridAdjacency({ rows: 1, columns: 3, open: (cell) => cell !== 1 })
     expect(neighborsOf(board, 0)).toStrictEqual([])
     expect(neighborsOf(board, 1)).toStrictEqual([])
+  })
+
+  it('counts islands as the distinct labels of open cells, since each closed cell is a component too', () => {
+    const grid = [
+      [1, 1, 0],
+      [0, 1, 0],
+      [1, 0, 1],
+    ]
+    const open = (cell: number): boolean => grid[Math.floor(cell / 3)][cell % 3] === 1
+    const board = gridAdjacency({ rows: 3, columns: 3, open })
+    const { count, component } = connectedComponents(board)
+    const islands = new Set<number>()
+    for (let cell = 0; cell < board.vertexCount; cell += 1) if (open(cell)) islands.add(component[cell])
+
+    expect(islands.size).toBe(3)
+    expect(count).toBe(7)
   })
 
   it('becomes directed when passable refuses a move one way only', () => {

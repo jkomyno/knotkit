@@ -65,7 +65,7 @@ path(delays, 4) // Int32Array [2, 3, 4]
 ```
 
 A board of cells is a graph without being stored as one. Spreading from every rotten orange at once is one multi-source
-search, and counting islands is one call:
+search, and the connected patches come from one call:
 
 ```ts
 import { breadthFirstSearch, connectedComponents, gridAdjacency } from '@knotkit/graph'
@@ -80,7 +80,12 @@ const board = gridAdjacency({ rows: 3, columns: 3, open: (cell) => grid[Math.flo
 const { distance } = breadthFirstSearch(board, { sources: [board.cell(0, 0)] })
 Math.max(...distance) // 4 minutes until the last orange rots
 
-connectedComponents(board).count // 3: one patch of oranges, and each empty cell on its own
+// A closed cell is still a vertex, alone in its own component, so count patches among the open cells.
+const { component } = connectedComponents(board)
+const patches = new Set<number>()
+for (let cell = 0; cell < board.vertexCount; cell += 1)
+  if (grid[Math.floor(cell / 3)][cell % 3] !== 0) patches.add(component[cell])
+patches.size // 1 patch of oranges; connectedComponents(board).count is 3, counting each empty cell
 ```
 
 A graph that grows as you discover it:
@@ -121,11 +126,20 @@ breadthFirstSearch(ladder, { sources: [0] }).distance[3] // 3 steps from "hot" t
 ```ts
 import { GRAPH_LAYOUTS } from '@knotkit/graph'
 
-const frozen = GRAPH_LAYOUTS['compressed-sparse-row']({ ...flags, edges: mutable.edges() })
+const { directed, weighted, parallelEdges, selfLoops } = mutable
+const frozen = GRAPH_LAYOUTS['compressed-sparse-row']({
+  vertexCount: mutable.vertexCount,
+  directed,
+  weighted,
+  parallelEdges,
+  selfLoops,
+  edges: mutable.edges(),
+})
 ```
 
-`flags` is the four flags the source graph reports: `directed`, `weighted`, `parallelEdges`, and `selfLoops`. The matrix
-cannot hold parallel edges, so it rejects a multigraph.
+The matrix cannot hold parallel edges, so it rejects a multigraph. Each row of `GRAPH_LAYOUTS` keeps its factory's
+return type, and `kind` narrows a `Graph`: after `if (graph.kind === 'adjacency-list')`, `graph` is a `MutableGraph`
+with its mutators, which is how a graph from `deserializeGraph` regains them.
 
 ### String keys
 
@@ -253,7 +267,8 @@ const restored = deserializeGraph(bytes) // same kind, flags, vertexCount, and e
 
 The artifact is the graph's `edges()` columns inside a `@knotkit/wire` envelope: sources delta-coded, targets at the
 smallest width that holds a vertex, and weights as little-endian `float64`, with the kind and the four flags in the
-header. Two graphs with equal flags and edges serialize to equal bytes. Pass `{ integrity: true }` to add a CRC-32
+header. Two graphs serialize to equal bytes when they have the same kind, vertex count, flags, and `edges()`, and are
+written by the same package version with the same `integrity` setting. Pass `{ integrity: true }` to add a CRC-32
 section. Decoding checks every edge before any graph is built, and allocates no more than `GRAPH_MAX_DECODE_VERTICES`
 (`2 ** 24`) vertices and the payload's own length; `serializeGraph` refuses a graph its own decoder would.
 
