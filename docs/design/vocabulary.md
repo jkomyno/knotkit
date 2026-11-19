@@ -458,6 +458,8 @@ for probability-valued inputs and outputs, including the argument to `quantile` 
 | `logDensity`            | natural logarithm of the continuous density       | `logPdf`                   |
 | `rawMoment(order)`      | expected value of the variate raised to `order`   | `moment`, `nthMoment`      |
 | `parameters`, `support` | frozen factory inputs and bounds                  | `params`, `domain`         |
+| distribution            | one probability model built by a factory          | `law`                      |
+| point mass              | a distribution whose support is a single value    | `degenerate`, `constant`   |
 
 Parameter limits spell out the family and field, as in `POISSON_MAX_MEAN` and `BINOMIAL_MAX_TRIALS`. A shared operation
 uses a package prefix, as in `DISTRIBUTION_MAX_MOMENT_ORDER`. A probability table names the bound on its sum
@@ -492,30 +494,38 @@ evaluation point, `INVALID_PROBABILITY` for `Probability.make`, `INVALID_MOMENT_
 
 ## Combinatorics vocabulary
 
-| Name                                          | Means                                             | Never spelled     |
-| --------------------------------------------- | ------------------------------------------------- | ----------------- |
-| `factorial`                                   | ordered permutations of all items                 | `fact`            |
-| `binomialCoefficient`                         | unordered choices without replacement             | `choose`, `nCr`   |
-| `stirlingFirstKind`, `stirlingFirstKindRow`   | permutations by cycle count, unsigned             | `stirling1`, `s1` |
-| `stirlingSecondKind`, `stirlingSecondKindRow` | partitions by block count                         | `stirling2`, `s2` |
-| `bellNumber`                                  | all partitions of the items                       | `bell`, `B`       |
-| `log` prefix                                  | natural logarithm of the count                    | `ln` prefix       |
-| `COMBINATORICS_MAX_COUNT`                     | maximum input size for bounded counting functions | `MAX_N`           |
+| Name                                          | Means                                    | Never spelled     |
+| --------------------------------------------- | ---------------------------------------- | ----------------- |
+| `factorial`                                   | ordered permutations of all items        | `fact`            |
+| `binomialCoefficient`                         | combinations of k from n items           | `choose`, `nCr`   |
+| `stirlingFirstKind`, `stirlingFirstKindRow`   | permutations by cycle count, unsigned    | `stirling1`, `s1` |
+| `stirlingSecondKind`, `stirlingSecondKindRow` | partitions by block count                | `stirling2`, `s2` |
+| `bellNumber`                                  | all partitions of the items              | `bell`, `B`       |
+| `log` prefix                                  | natural logarithm of the count           | `ln` prefix       |
+| `COMBINATORICS_MAX_COUNT`                     | largest n the exact bigint counts accept | `MAX_N`           |
+
+`n` is the number of items and `k` the number of cycles, blocks, or chosen items; a count is the function's result.
+"First kind" and "second kind" are the literature's numbering of Stirling numbers and unrelated to the `kind`
+discriminant.
 
 `CombinatoricsInvalidInputError` carries `INVALID_COUNT` for an input outside the nonnegative safe integers and
 `COUNT_TOO_LARGE` for an input above the bounded function's supported count.
 
 ## Hypothesis test vocabulary
 
-| Name                                              | Means                                                         | Never spelled               |
-| ------------------------------------------------- | ------------------------------------------------------------- | --------------------------- |
-| `chiSquaredGoodnessOfFitTest`                     | observed category counts against specified probabilities      | `chisq`, `chiSquareTest`    |
-| `kolmogorovSmirnovTest`                           | one sample against a continuous distribution                  | `ksTest`, `oneSampleKsTest` |
-| `twoSampleKolmogorovSmirnovTest`                  | two unpaired samples against one another                      | `ks2Test`                   |
-| `binomialTest`, `fisherExactTest`                 | exact tests of a success count or a 2×2 table                 | `binomTest`, `fisherTest`   |
-| `statistic`, `pValue`, `method`                   | measured statistic, null tail probability, calculation method | `score`, `p`, `mode`        |
-| `alternative`                                     | `two-sided`, `less`, or `greater`                             | `tail`, `two-tailed`        |
-| `minimumExpectedCount`, `estimatedParameterCount` | pooling threshold and count of fitted parameters              | `minExpected`, `ddof`       |
+| Name                                              | Means                                                                      | Never spelled               |
+| ------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- |
+| `chiSquaredGoodnessOfFitTest`                     | observed category counts against specified probabilities                   | `chisq`, `chiSquareTest`    |
+| `kolmogorovSmirnovTest`                           | one sample against a continuous distribution                               | `ksTest`, `oneSampleKsTest` |
+| `twoSampleKolmogorovSmirnovTest`                  | two unpaired samples against one another                                   | `ks2Test`                   |
+| `binomialTest`, `fisherExactTest`                 | exact tests of a success count or a 2×2 table                              | `binomTest`, `fisherTest`   |
+| `statistic`, `pValue`, `method`                   | measured statistic, null tail probability, calculation method              | `score`, `p`, `mode`        |
+| `alternative`                                     | one of `HYPOTHESIS_TEST_ALTERNATIVES`: `two-sided`, `less`, `greater`      | `tail`, `two-tailed`        |
+| `minimumExpectedCount`, `estimatedParameterCount` | pooling threshold option and count of estimated parameters                 | `minExpected`, `ddof`       |
+| `smallestExpectedCount`                           | smallest expected count among the categories kept after pooling            | `minimumExpectedCount`      |
+| `successProbability`                              | the binomial test's null success probability, as in `binomialDistribution` | `probability`, `p`          |
+| mass allowance                                    | relative slack under which two outcomes count as equally likely            | `tie tolerance`             |
+| repeated values                                   | equal values within a sample; they force the asymptotic method             | `ties`                      |
 
 `HypothesisTestInvalidInputError` uses `EMPTY_SAMPLE`, `NON_FINITE_SAMPLE`, `INVALID_COUNT`, `INVALID_PROBABILITIES`,
 `LENGTH_MISMATCH`, `TOO_FEW_CATEGORIES`, `INVALID_TABLE`, `SUCCESSES_EXCEED_TRIALS`, `INVALID_DEGREES_OF_FREEDOM`,

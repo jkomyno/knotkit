@@ -43,7 +43,7 @@
     {
       "name": "binomialCoefficient",
       "returns": "bigint",
-      "summary": "Unordered choices of k among n items.",
+      "summary": "Combinations of k from n items.",
       "complexity": {
         "compute": "O(min(k, n - k)) arithmetic operations for k <= n"
       },
@@ -53,7 +53,7 @@
     {
       "name": "logBinomialCoefficient",
       "returns": "number",
-      "summary": "Natural logarithm of k choices among n, including when n is far larger than k.",
+      "summary": "Natural logarithm of the number of combinations of k from n items, including when n is far larger than k.",
       "complexity": {
         "compute": "O(1)"
       },
@@ -63,7 +63,7 @@
     {
       "name": "stirlingFirstKind",
       "returns": "bigint",
-      "summary": "Permutations of n items with k cycles.",
+      "summary": "Permutations of n items with k cycles, the unsigned Stirling number of the first kind.",
       "complexity": {
         "compute": "O(nk) arithmetic operations for k <= n"
       },

@@ -48,7 +48,7 @@ call you can write for one you can write for all of them.
 - Membership, cardinality, frequency, or similarity in bounded memory → `@knotkit/scalar-sketch`.
 - Unbiased draws, shuffles, weighted or reservoir sampling → `@knotkit/sampling`.
 - Reproducible pseudorandom numbers → `@knotkit/prng`.
-- Poisson CDF, beta quantile, or a draw from a named or custom law → `@knotkit/distribution`.
+- Poisson CDF, beta quantile, or a draw from a named or custom distribution → `@knotkit/distribution`.
 - Chi-square p-value, comparison of sample distributions, or an exact count test → `@knotkit/hypothesis-test`.
 - Factorials, binomial coefficients, Stirling numbers, or Bell numbers → `@knotkit/combinatorics`.
 - Cross-runtime non-cryptographic hashing → `@knotkit/hash`.

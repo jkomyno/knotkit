@@ -542,7 +542,7 @@
         {
           "name": "binomialCoefficient",
           "returns": "bigint",
-          "summary": "Unordered choices of k among n items.",
+          "summary": "Combinations of k from n items.",
           "complexity": {
             "compute": "O(min(k, n - k)) arithmetic operations for k <= n"
           },
@@ -552,7 +552,7 @@
         {
           "name": "logBinomialCoefficient",
           "returns": "number",
-          "summary": "Natural logarithm of k choices among n, including when n is far larger than k.",
+          "summary": "Natural logarithm of the number of combinations of k from n items, including when n is far larger than k.",
           "complexity": {
             "compute": "O(1)"
           },
@@ -562,7 +562,7 @@
         {
           "name": "stirlingFirstKind",
           "returns": "bigint",
-          "summary": "Permutations of n items with k cycles.",
+          "summary": "Permutations of n items with k cycles, the unsigned Stirling number of the first kind.",
           "complexity": {
             "compute": "O(nk) arithmetic operations for k <= n"
           },
@@ -992,7 +992,7 @@
           "name": "poissonDistribution",
           "returns": "PoissonDistribution",
           "kind": "poisson",
-          "summary": "A nonnegative finite mean defines the law.",
+          "summary": "A nonnegative finite mean defines the distribution.",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1016,7 +1016,7 @@
           "name": "hypergeometricDistribution",
           "returns": "HypergeometricDistribution",
           "kind": "hypergeometric",
-          "summary": "Population, success count and sample size fix the law.",
+          "summary": "Population, success count and sample size fix the distribution.",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1024,7 +1024,7 @@
           "name": "normalDistribution",
           "returns": "NormalDistribution",
           "kind": "normal",
-          "summary": "Location and standard deviation define the real-valued law.",
+          "summary": "Location and standard deviation define the real-valued distribution.",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1064,7 +1064,7 @@
           "name": "betaDistribution",
           "returns": "BetaDistribution",
           "kind": "beta",
-          "summary": "Alpha and beta define the bounded law.",
+          "summary": "Alpha and beta define the bounded distribution.",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1135,7 +1135,7 @@
         {
           "value": "log-normal",
           "factory": "logNormalDistribution",
-          "chooseWhen": "The quantity is positive and its natural logarithm follows a normal law.",
+          "chooseWhen": "The quantity is positive and its natural logarithm follows a normal distribution.",
           "cost": "Normal tails in logarithmic coordinates."
         },
         {
@@ -1183,7 +1183,7 @@
         {
           "value": "custom-continuous",
           "factory": "customContinuousDistribution",
-          "chooseWhen": "The caller supplies the density and CDF for a continuous law over an interval.",
+          "chooseWhen": "The caller supplies the density and CDF for a continuous distribution over an interval.",
           "cost": "Uses the supplied quantile or solves the bracketed inverse."
         }
       ],
@@ -1194,7 +1194,7 @@
           "from": "@knotkit/prng"
         },
         {
-          "what": "probability callbacks for custom laws",
+          "what": "probability callbacks for custom distributions",
           "as": "CustomDiscreteDistributionParameters or CustomContinuousDistributionParameters",
           "from": "caller"
         }
@@ -2258,7 +2258,7 @@
       ],
       "notFor": [
         {
-          "need": "evaluate a probability or draw from a named law",
+          "need": "evaluate a probability or draw from a named distribution",
           "use": "@knotkit/distribution"
         },
         {
@@ -2290,21 +2290,21 @@
         {
           "name": "kolmogorovSmirnovTest",
           "returns": "KolmogorovSmirnovTestResult",
-          "summary": "Compare a sample with a continuous distribution, using the finite law at fewer than 100 observations without ties.",
+          "summary": "Compare a sample with a continuous distribution, using the exact null distribution at fewer than 100 observations without repeated values.",
           "mutates": false,
           "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
         },
         {
           "name": "twoSampleKolmogorovSmirnovTest",
           "returns": "TwoSampleKolmogorovSmirnovTestResult",
-          "summary": "Compare two samples, using the finite law below 10,000 pairs without pooled ties.",
+          "summary": "Compare two samples, using the exact null distribution below 10,000 pairs without repeated pooled values.",
           "mutates": false,
           "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
         },
         {
           "name": "binomialTest",
           "returns": "BinomialTestResult",
-          "summary": "Test a success count under a binomial null. Construct the null probability with Probability.make. Trial counts above BINOMIAL_MAX_TRIALS surface DistributionInvalidInputError.",
+          "summary": "Test a success count under a binomial null. Construct the null successProbability with Probability.make. Trial counts above BINOMIAL_MAX_TRIALS surface DistributionInvalidInputError.",
           "mutates": false,
           "throws": ["INVALID_COUNT", "SUCCESSES_EXCEED_TRIALS", "INVALID_OPTION", "INVALID_PARAMETER"]
         },

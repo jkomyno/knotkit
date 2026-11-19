@@ -141,7 +141,7 @@ This file is scoped to packages that exist. A structure the tree has not started
 
 - **Alias-table draws.** Start when a caller profile shows the O(log n) search in probability-table draws. Compare the
   draw rate and construction cost with the existing cumulative table.
-- **Moments for custom laws.** Start when a caller needs a moment and lacks a closed form.
+- **Moments for custom distributions.** Start when a caller needs a moment and lacks a closed form.
 - **Public special functions.** Start when a caller needs a kernel operation such as log-gamma or incomplete gamma
   independently of a distribution.
 - **Published accuracy comparison for distributions.** Compare supported masses, densities, tails, and quantiles with
@@ -149,8 +149,8 @@ This file is scoped to packages that exist. A structure the tree has not started
 
 ## `@knotkit/hypothesis-test`
 
-- **Published accuracy comparison for p-values.** Compare p-values under matching null laws and two-sided conventions
-  where jStat or stdlib-js exposes the same test. Start when a caller is choosing a library for that test.
+- **Published accuracy comparison for p-values.** Compare p-values under matching null distributions and two-sided
+  conventions where jStat or stdlib-js exposes the same test. Start when a caller is choosing a library for that test.
 
 ## `@knotkit/sampling`
 

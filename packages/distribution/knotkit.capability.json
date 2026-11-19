@@ -31,7 +31,7 @@
       "name": "poissonDistribution",
       "returns": "PoissonDistribution",
       "kind": "poisson",
-      "summary": "A nonnegative finite mean defines the law.",
+      "summary": "A nonnegative finite mean defines the distribution.",
       "mutates": false,
       "throws": ["INVALID_PARAMETER"]
     },
@@ -55,7 +55,7 @@
       "name": "hypergeometricDistribution",
       "returns": "HypergeometricDistribution",
       "kind": "hypergeometric",
-      "summary": "Population, success count and sample size fix the law.",
+      "summary": "Population, success count and sample size fix the distribution.",
       "mutates": false,
       "throws": ["INVALID_PARAMETER"]
     },
@@ -63,7 +63,7 @@
       "name": "normalDistribution",
       "returns": "NormalDistribution",
       "kind": "normal",
-      "summary": "Location and standard deviation define the real-valued law.",
+      "summary": "Location and standard deviation define the real-valued distribution.",
       "mutates": false,
       "throws": ["INVALID_PARAMETER"]
     },
@@ -103,7 +103,7 @@
       "name": "betaDistribution",
       "returns": "BetaDistribution",
       "kind": "beta",
-      "summary": "Alpha and beta define the bounded law.",
+      "summary": "Alpha and beta define the bounded distribution.",
       "mutates": false,
       "throws": ["INVALID_PARAMETER"]
     },
@@ -174,7 +174,7 @@
     {
       "value": "log-normal",
       "factory": "logNormalDistribution",
-      "chooseWhen": "The quantity is positive and its natural logarithm follows a normal law.",
+      "chooseWhen": "The quantity is positive and its natural logarithm follows a normal distribution.",
       "cost": "Normal tails in logarithmic coordinates."
     },
     {
@@ -222,7 +222,7 @@
     {
       "value": "custom-continuous",
       "factory": "customContinuousDistribution",
-      "chooseWhen": "The caller supplies the density and CDF for a continuous law over an interval.",
+      "chooseWhen": "The caller supplies the density and CDF for a continuous distribution over an interval.",
       "cost": "Uses the supplied quantile or solves the bracketed inverse."
     }
   ],
@@ -233,7 +233,7 @@
       "from": "@knotkit/prng"
     },
     {
-      "what": "probability callbacks for custom laws",
+      "what": "probability callbacks for custom distributions",
       "as": "CustomDiscreteDistributionParameters or CustomContinuousDistributionParameters",
       "from": "caller"
     }
