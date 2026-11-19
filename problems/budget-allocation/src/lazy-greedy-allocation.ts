@@ -2,7 +2,6 @@ import { type Order, makeOrder } from '@knotkit/heap'
 import { type AllocationSolver, finishAllocation } from './greedy-allocation'
 import type { GainBound, GainHeapFactory } from './injection'
 import { gainState } from './internal/gains'
-import { assertBudget } from './internal/validation'
 
 /** Larger bound first, then the lower channel, so the heap's maximum is the unit greedy would pick. */
 export const GAIN_ORDER: Order<GainBound> = makeOrder<GainBound>((a, b) => a.bound - b.bound || b.channel - a.channel)
@@ -14,12 +13,9 @@ export const GAIN_ORDER: Order<GainBound> = makeOrder<GainBound>((a, b) => a.bou
  * fewer evaluations.
  *
  * O(n) evaluations to seed the heap, then one per stale root; O(log n) heap work per evaluation.
- *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_BUDGET` unless `budget` is a nonnegative safe integer.
  */
 export function lazyGreedyAllocation(createHeap: GainHeapFactory): AllocationSolver {
   return (instance, budget) => {
-    assertBudget(budget)
     const { channelCount, bounds } = instance
     const state = gainState(instance)
     const units = new Int32Array(channelCount)

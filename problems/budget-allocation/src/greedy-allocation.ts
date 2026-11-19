@@ -1,6 +1,6 @@
+import type { Budget } from './budget'
 import { type BudgetAllocationInstance, allocationValue } from './instance'
 import { type GainState, gainState } from './internal/gains'
-import { assertBudget } from './internal/validation'
 
 /** One solver run: the units per channel, the order they were spent in, and what that cost. */
 export interface Allocation {
@@ -17,10 +17,8 @@ export interface Allocation {
 /**
  * Spend up to `budget` units, one at a time, on channels below their bound. Spending stops early only when every
  * channel is full.
- *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_BUDGET` unless `budget` is a nonnegative safe integer.
  */
-export type AllocationSolver = (instance: BudgetAllocationInstance, budget: number) => Allocation
+export type AllocationSolver = (instance: BudgetAllocationInstance, budget: Budget) => Allocation
 
 export function finishAllocation(
   instance: BudgetAllocationInstance,
@@ -36,11 +34,8 @@ export function finishAllocation(
  * tie. On a monotone DR-submodular objective each unit is one element of a submodular set function over copies of the
  * channels, so a budget of r units reaches at least `1 − (1 − 1/r)^r` of the optimum (Nemhauser, Wolsey, and Fisher,
  * 1978). O(r · n) evaluations for n channels.
- *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_BUDGET` unless `budget` is a nonnegative safe integer.
  */
 export const greedyAllocation: AllocationSolver = (instance, budget) => {
-  assertBudget(budget)
   const { channelCount, bounds } = instance
   const state = gainState(instance)
   const units = new Int32Array(channelCount)
@@ -54,7 +49,7 @@ export function spendGreedily(
   units: Int32Array,
   picks: number[],
   upper: Int32Array,
-  budget: number,
+  budget: Budget,
 ): void {
   while (picks.length < budget) {
     let best = -1

@@ -1,13 +1,8 @@
-import { GRAPH_MAX_VERTEX_COUNT } from '@knotkit/graph'
+import { type GraphEdgeTuple, GRAPH_MAX_VERTEX_COUNT } from '@knotkit/graph'
 import { BudgetAllocationInvalidInputError } from '../errors'
 
 /** Units per channel are stored in an `Int32Array`. */
 const MAX_BOUND = 0x7fff_ffff
-
-/**
- * The package's one place for caller-input bounds and their messages, so a count, a bound, a probability, or a budget
- * rule is written once and cannot drift between the instance builder and the three solvers.
- */
 
 function invalidInstance(message: string): BudgetAllocationInvalidInputError {
   return new BudgetAllocationInvalidInputError('INVALID_INSTANCE', message)
@@ -40,8 +35,12 @@ export function assertShape(channelCount: number, customerCount: number, bounds:
   }
 }
 
-/** Reject an influence edge whose endpoints are outside the instance or whose probability is outside (0, 1]. */
-export function assertEdge(edge: readonly [number, number, number], channelCount: number, customerCount: number): void {
+/** Convert a channel/customer edge to the graph’s vertex numbering. */
+export function graphEdge(
+  edge: readonly [number, number, number],
+  channelCount: number,
+  customerCount: number,
+): GraphEdgeTuple {
   const [channel, customer, probability] = edge
   if (!Number.isInteger(channel) || channel < 0 || channel >= channelCount) {
     throw invalidInstance(`An edge names channel ${String(channel)}, outside 0 … ${channelCount - 1}`)
@@ -54,16 +53,7 @@ export function assertEdge(edge: readonly [number, number, number], channelCount
       `The edge from channel ${channel} to customer ${customer} needs a probability in (0, 1], received ${String(probability)}`,
     )
   }
-}
-
-/** Reject a budget that is not a nonnegative safe integer. */
-export function assertBudget(budget: number): void {
-  if (!isCount(budget, 0)) {
-    throw new BudgetAllocationInvalidInputError(
-      'INVALID_BUDGET',
-      `budget must be a nonnegative integer, received ${String(budget)}`,
-    )
-  }
+  return [channel, channelCount + customer, probability]
 }
 
 function invalidOptions(message: string): BudgetAllocationInvalidInputError {

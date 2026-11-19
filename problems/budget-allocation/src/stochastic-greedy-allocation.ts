@@ -1,13 +1,14 @@
+import type { Budget } from './budget'
 import type { RandomSource } from '@knotkit/prng'
 import { shuffled } from '@knotkit/sampling'
 import { type AllocationSolver, finishAllocation } from './greedy-allocation'
 import { gainState } from './internal/gains'
-import { assertBudget, assertEpsilon } from './internal/validation'
+import { assertEpsilon } from './internal/validation'
 
 /**
  * The batch size SGL-I evaluates per spent unit: `max(⌊ln(1/ε) · n / r⌋, 1)` for n channels and a budget of r.
  */
-export function stochasticGreedySampleSize(channelCount: number, budget: number, epsilon: number): number {
+export function stochasticGreedySampleSize(channelCount: number, budget: Budget, epsilon: number): number {
   return Math.max(Math.floor((-Math.log(epsilon) * channelCount) / budget), 1)
 }
 
@@ -21,8 +22,7 @@ export function stochasticGreedySampleSize(channelCount: number, budget: number,
  * batch is clamped to one, against `r · n` for {@link greedyAllocation}. The upstream default `ε = 1/(4n)` applies
  * when `epsilon` is omitted.
  *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_OPTIONS` unless `epsilon` is in (0, 1), or
- * `INVALID_BUDGET` unless `budget` is a nonnegative safe integer.
+ * @throws {BudgetAllocationInvalidInputError} With `INVALID_OPTIONS` unless `epsilon` is in (0, 1).
  * @throws {PrngInvalidInputError} From `@knotkit/prng`, when `random` returns a value outside [0, 1).
  */
 export function stochasticGreedyAllocation(random: RandomSource, epsilon?: number): AllocationSolver {
@@ -30,7 +30,6 @@ export function stochasticGreedyAllocation(random: RandomSource, epsilon?: numbe
     assertEpsilon(epsilon)
   }
   return (instance, budget) => {
-    assertBudget(budget)
     const { channelCount, bounds } = instance
     const state = gainState(instance)
     const units = new Int32Array(channelCount)

@@ -3,6 +3,7 @@ import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import {
   type AllocationSolver,
+  Budget,
   GAIN_HEAP_PRESETS,
   branchAndBoundAllocation,
   greedyAllocation,
@@ -35,20 +36,22 @@ for (const fixture of fixtures) {
   }
 
   test(`lazyGreedyAllocation heaps (instance = ${fixture.name}, budget = 300)`, async ({ bench }) => {
+    const budget = Budget.make(300)
     const rows = Object.entries(GAIN_HEAP_PRESETS).map(([name, createHeap]) => {
       const solve = lazyGreedyAllocation(createHeap)
       return bench(name, () => {
-        sink[0] = solve(instance, 300).value
+        sink[0] = solve(instance, budget).value
       })
     })
     await bench.compare(...rows, iterations)
   })
 
   test(`greedyAllocation graph layouts (instance = ${fixture.name}, budget = 75)`, async ({ bench }) => {
+    const budget = Budget.make(75)
     const rows = (['compressed-sparse-row', 'adjacency-list'] as const).map((layout) => {
       const stored = fixture.load(layout)
       return bench(layout, () => {
-        sink[0] = greedyAllocation(stored, 75).value
+        sink[0] = greedyAllocation(stored, budget).value
       })
     })
     await bench.compare(...rows, iterations)

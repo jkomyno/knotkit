@@ -1,8 +1,9 @@
+import type { Budget } from './budget'
 import { type Allocation, finishAllocation, greedyAllocation, spendGreedily } from './greedy-allocation'
 import { type BudgetAllocationInstance, allocationValue } from './instance'
 import { type Box, bestVertex, frankWolfe } from './internal/frank-wolfe'
 import { gainState } from './internal/gains'
-import { assertBudget, assertLimit, assertTolerance } from './internal/validation'
+import { assertLimit, assertTolerance } from './internal/validation'
 
 /**
  * A branch-and-bound run: the best allocation found and how far from optimal it can be. Its `picks` are the order the
@@ -43,18 +44,16 @@ interface SearchNode {
  * exponentially; `nodeLimit` caps it and the result then reports the largest open bound.
  *
  * @throws {BudgetAllocationInvalidInputError} With `INVALID_OPTIONS` for a node limit or iteration count that is not
- * a positive integer or a tolerance outside [0, 1), or `INVALID_BUDGET` unless `budget` is a nonnegative safe
- * integer.
+ * a positive integer or a tolerance outside [0, 1).
  */
 export function branchAndBoundAllocation(
   options: BranchAndBoundOptions = {},
-): (instance: BudgetAllocationInstance, budget: number) => BranchAndBoundAllocation {
+): (instance: BudgetAllocationInstance, budget: Budget) => BranchAndBoundAllocation {
   const { nodeLimit = 100_000, iterations = 50, tolerance = 1e-9 } = options
   assertLimit('nodeLimit', nodeLimit)
   assertLimit('iterations', iterations)
   assertTolerance(tolerance)
   return (instance, budget) => {
-    assertBudget(budget)
     const { channelCount, bounds } = instance
     const greedy = greedyAllocation(instance, budget)
     let best = greedy.units

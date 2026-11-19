@@ -1,6 +1,7 @@
 import { splitmix32, uniformInt } from '@knotkit/prng'
 import { sampleIndices } from '@knotkit/sampling'
 import {
+  Budget,
   type BudgetAllocationInstance,
   type BudgetAllocationSpec,
   INSTANCE_GRAPH_PRESETS,
@@ -49,13 +50,13 @@ export interface Fixture {
   readonly load: (layout?: keyof typeof INSTANCE_GRAPH_PRESETS) => BudgetAllocationInstance
 }
 
-export const budgets: readonly number[] = spec.budgets
+export const budgets: readonly Budget[] = spec.budgets.map(Budget.make)
 
 /**
  * The family the exact search is checked and timed on: small instances with upstream's unscaled probabilities, from
  * 0.1 to 1, so customers saturate and greedy can fall short of the optimum.
  */
-export const exactBudgets: readonly number[] = spec.exact.budgets
+export const exactBudgets: readonly Budget[] = spec.exact.budgets.map(Budget.make)
 
 export function loadExactFixtures(): readonly Fixture[] {
   const { name, seed, count, instance, probability } = spec.exact

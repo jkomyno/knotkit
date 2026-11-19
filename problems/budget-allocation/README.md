@@ -41,6 +41,7 @@ fixture draws probabilities from 0.02 to 0.2 instead.
 ```ts
 import { splitmix32 } from '@knotkit/prng'
 import {
+  Budget,
   GAIN_HEAP_PRESETS,
   INSTANCE_GRAPH_PRESETS,
   branchAndBoundAllocation,
@@ -63,22 +64,23 @@ const instance = budgetAllocationInstance(
   },
   INSTANCE_GRAPH_PRESETS['compressed-sparse-row'],
 )
-const lazy = lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)(instance, 2)
+const budget = Budget.make(2)
+const lazy = lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)(instance, budget)
 // lazy.picks is [0, 0]: the second unit on channel 0 is worth 0.21875, more than channel 1's 0.125
-const sampled = stochasticGreedyAllocation(splitmix32(1))(instance, 2)
-const exact = branchAndBoundAllocation()(instance, 2)
+const sampled = stochasticGreedyAllocation(splitmix32(1))(instance, budget)
+const exact = branchAndBoundAllocation()(instance, budget)
 // exact.optimal is true and exact.value equals lazy.value: greedy is optimal here
-const { upperBound } = relaxationBound(instance, 2)
+const { upperBound } = relaxationBound(instance, budget)
 // lazy.value / upperBound is a lower bound on greedy's ratio to the optimum
 ```
 
 Every solver returns the units per channel, the channel of each spent unit in order, the value from the definition, and
 the number of marginal-gain evaluations. Solvers spend the whole budget unless every channel reaches its bound.
 `budgetAllocationInstance` throws `BudgetAllocationInvalidInputError` with `INVALID_INSTANCE` for a count, bound,
-endpoint, or probability outside `(0, 1]`. A solver throws it with `INVALID_BUDGET` for a budget that is not a
-nonnegative integer. `stochasticGreedyAllocation` throws it with `INVALID_OPTIONS` for an `epsilon` outside `(0, 1)`,
-and `branchAndBoundAllocation` and `relaxationBound` throw it with `INVALID_OPTIONS` for a node limit or iteration count
-that is not a positive integer or a `tolerance` outside `[0, 1)`.
+endpoint, or probability outside `(0, 1]`. `Budget.make` throws it with `INVALID_BUDGET` unless its input is a
+nonnegative safe integer. `stochasticGreedyAllocation` throws it with `INVALID_OPTIONS` for an `epsilon` outside
+`(0, 1)`, and `branchAndBoundAllocation` and `relaxationBound` throw it with `INVALID_OPTIONS` for a node limit or
+iteration count that is not a positive integer or a `tolerance` outside `[0, 1)`.
 
 ## Solvers
 

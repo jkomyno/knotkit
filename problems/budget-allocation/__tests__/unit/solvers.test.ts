@@ -1,7 +1,9 @@
 import { splitmix32 } from '@knotkit/prng'
 import { layoutRows } from '@knotkit/testing'
 import fc from 'fast-check'
+import { expectTypeOf } from 'vitest'
 import {
+  Budget,
   type BudgetAllocationSpec,
   GAIN_HEAP_PRESETS,
   INSTANCE_GRAPH_PRESETS,
@@ -76,12 +78,12 @@ describe('greedyAllocation', () => {
       },
       csr,
     )
-    expect(Array.from(greedyAllocation(instance, 2).picks)).toEqual([0, 0])
+    expect(Array.from(greedyAllocation(instance, Budget.make(2)).picks)).toEqual([0, 0])
   })
 
   it.each(graphs)('reaches the greedy guarantee against the enumerated optimum (%s)', (_name, createGraph) => {
     fc.assert(
-      fc.property(tinySpec, fc.integer({ min: 0, max: 6 }), (spec, budget) => {
+      fc.property(tinySpec, fc.integer({ min: 0, max: 6 }).map(Budget.make), (spec, budget) => {
         const result = greedyAllocation(budgetAllocationInstance(spec, createGraph), budget)
         const capacity = spec.bounds.reduce((sum, bound) => sum + bound, 0)
         expect(result.picks.length).toBe(Math.min(budget, capacity))
@@ -98,7 +100,7 @@ describe.each(heaps)('lazyGreedyAllocation (%s)', (_name, createHeap) => {
 
   it.each(graphs)('spends every unit greedy spends, in the same order (%s)', (_graph, createGraph) => {
     fc.assert(
-      fc.property(tinySpec, fc.integer({ min: 0, max: 8 }), (spec, budget) => {
+      fc.property(tinySpec, fc.integer({ min: 0, max: 8 }).map(Budget.make), (spec, budget) => {
         const instance = budgetAllocationInstance(spec, createGraph)
         const eager = greedyAllocation(instance, budget)
         const result = lazy(instance, budget)
@@ -113,15 +115,15 @@ describe.each(heaps)('lazyGreedyAllocation (%s)', (_name, createHeap) => {
 
 describe('stochasticGreedyAllocation', () => {
   it('derives the batch size from the channel count, budget, and threshold', () => {
-    expect(stochasticGreedySampleSize(150, 75, 1 / 600)).toBe(12)
-    expect(stochasticGreedySampleSize(4, 1000, 0.5)).toBe(1)
+    expect(stochasticGreedySampleSize(150, Budget.make(75), 1 / 600)).toBe(12)
+    expect(stochasticGreedySampleSize(4, Budget.make(1000), 0.5)).toBe(1)
   })
 
   it('stays within the bounds and spends the whole budget it can', () => {
     fc.assert(
       fc.property(
         tinySpec,
-        fc.integer({ min: 0, max: 8 }),
+        fc.integer({ min: 0, max: 8 }).map(Budget.make),
         fc.integer({ min: 0, max: 0xffff_ffff }),
         (spec, budget, seed) => {
           const result = stochasticGreedyAllocation(splitmix32(seed))(budgetAllocationInstance(spec, csr), budget)
@@ -141,7 +143,7 @@ describe('stochasticGreedyAllocation', () => {
       fc.assert(
         fc.property(
           tinySpec,
-          fc.integer({ min: 1, max: 8 }),
+          fc.integer({ min: 1, max: 8 }).map(Budget.make),
           fc.integer({ min: 1, max: 3 }),
           fc.integer({ min: 0, max: 0xffff_ffff }),
           (spec, budget, batch, seed) => {
@@ -167,9 +169,10 @@ describe('stochasticGreedyAllocation', () => {
       bounds: [2, 2, 2, 2, 2, 2],
       edges: Array.from({ length: 6 }, (_, s) => [s, s % 5, 0.25 + s / 10] as const),
     }
+    const budget = Budget.make(5)
     const instance = budgetAllocationInstance(spec, csr)
-    const first = stochasticGreedyAllocation(splitmix32(7))(instance, 5)
-    const second = stochasticGreedyAllocation(splitmix32(7))(instance, 5)
+    const first = stochasticGreedyAllocation(splitmix32(7))(instance, budget)
+    const second = stochasticGreedyAllocation(splitmix32(7))(instance, budget)
     expect(Array.from(second.picks)).toEqual(Array.from(first.picks))
   })
 })
@@ -180,27 +183,24 @@ const code = (expected: string) =>
 describe('input validation', () => {
   const instance = budgetAllocationInstance({ channelCount: 1, customerCount: 1, bounds: [1], edges: [[0, 0, 1]] }, csr)
 
-  it.each([-1, 1.5, Number.NaN])('rejects budget %s in every solver', (budget) => {
-    for (const solve of [
-      greedyAllocation,
-      lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary),
-      stochasticGreedyAllocation(splitmix32(1)),
-      branchAndBoundAllocation(),
-      (stored: typeof instance, units: number) => relaxationBound(stored, units),
-    ]) {
-      expect(() => solve(instance, budget)).toThrowError(code('INVALID_BUDGET'))
-    }
+  it('accepts a constructed budget at the solver boundary', () => {
+    expectTypeOf<number>().not.toExtend<Parameters<typeof greedyAllocation>[1]>()
+    expect(Budget.make(0)).toBe(0)
+  })
+
+  it.each([-1, 1.5, Number.NaN, 2 ** 53])('rejects invalid budget %s at construction', (budget) => {
+    expect(() => Budget.make(budget)).toThrowError(code('INVALID_BUDGET'))
   })
 
   it.each([0, 1.5, -1, Number.NaN])('rejects node limit and iteration count %s', (limit) => {
     expect(() => branchAndBoundAllocation({ nodeLimit: limit })).toThrowError(code('INVALID_OPTIONS'))
     expect(() => branchAndBoundAllocation({ iterations: limit })).toThrowError(code('INVALID_OPTIONS'))
-    expect(() => relaxationBound(instance, 1, { iterations: limit })).toThrowError(code('INVALID_OPTIONS'))
+    expect(() => relaxationBound(instance, Budget.make(1), { iterations: limit })).toThrowError(code('INVALID_OPTIONS'))
   })
 
   it.each([-0.1, 1, Number.NaN])('rejects tolerance %s', (tolerance) => {
     expect(() => branchAndBoundAllocation({ tolerance })).toThrowError(code('INVALID_OPTIONS'))
-    expect(() => relaxationBound(instance, 1, { tolerance })).toThrowError(code('INVALID_OPTIONS'))
+    expect(() => relaxationBound(instance, Budget.make(1), { tolerance })).toThrowError(code('INVALID_OPTIONS'))
   })
 
   it.each([0, 1, -0.5, Number.NaN])('rejects epsilon %s', (epsilon) => {

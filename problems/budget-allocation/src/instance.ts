@@ -1,6 +1,6 @@
 import type { Adjacency, GraphEdgeTuple } from '@knotkit/graph'
 import type { InstanceGraphFactory } from './injection'
-import { assertEdge, assertShape } from './internal/validation'
+import { assertShape, graphEdge } from './internal/validation'
 
 /**
  * A budget allocation instance (Alon, Gamzu, and Tennenholtz, 2012): channels, customers, and the probability that one
@@ -43,8 +43,7 @@ export function budgetAllocationInstance(
   assertShape(channelCount, customerCount, bounds)
   const edges: GraphEdgeTuple[] = []
   for (const edge of spec.edges) {
-    assertEdge(edge, channelCount, customerCount)
-    edges.push([edge[0], channelCount + edge[1], edge[2]])
+    edges.push(graphEdge(edge, channelCount, customerCount))
   }
   const graph = createGraph({
     vertexCount: channelCount + customerCount,

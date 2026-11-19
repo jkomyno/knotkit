@@ -1,5 +1,6 @@
 import fc from 'fast-check'
 import {
+  Budget,
   type BudgetAllocationSpec,
   INSTANCE_GRAPH_PRESETS,
   allocationValue,
@@ -45,7 +46,7 @@ describe('relaxationBound', () => {
     fc.assert(
       fc.property(
         tinySpec,
-        fc.integer({ min: 0, max: 6 }),
+        fc.integer({ min: 0, max: 6 }).map(Budget.make),
         fc.integer({ min: 1, max: 40 }),
         (spec, budget, iterations) => {
           const bound = relaxationBound(budgetAllocationInstance(spec, createGraph), budget, { iterations })
@@ -69,7 +70,7 @@ describe('relaxationBound', () => {
         [1, 1, 0.5],
       ],
     }
-    const bound = relaxationBound(budgetAllocationInstance(spec, csr), 3)
+    const bound = relaxationBound(budgetAllocationInstance(spec, csr), Budget.make(3))
     expect(bound.upperBound).toBeGreaterThanOrEqual(referenceOptimum(spec, 3) - 1e-9)
     expect(bound.upperBound).toBeLessThanOrEqual(2)
   })
@@ -86,7 +87,9 @@ describe('relaxationBound', () => {
       ],
     }
     const instance = budgetAllocationInstance(spec, csr)
-    expect(relaxationBound(instance, 3).upperBound).toBeGreaterThanOrEqual(allocationValue(instance, [1, 1, 1]))
+    expect(relaxationBound(instance, Budget.make(3)).upperBound).toBeGreaterThanOrEqual(
+      allocationValue(instance, [1, 1, 1]),
+    )
   })
 
   it('is tight when one channel takes the whole budget', () => {
@@ -99,14 +102,17 @@ describe('relaxationBound', () => {
         [0, 1, 0.5],
       ],
     }
-    expect(relaxationBound(budgetAllocationInstance(spec, csr), 3).upperBound).toBeCloseTo(referenceValue(spec, [3]), 9)
+    expect(relaxationBound(budgetAllocationInstance(spec, csr), Budget.make(3)).upperBound).toBeCloseTo(
+      referenceValue(spec, [3]),
+      9,
+    )
   })
 })
 
 describe('branchAndBoundAllocation', () => {
   it.each(graphs)('finds the enumerated optimum and proves it (%s)', (_name, createGraph) => {
     fc.assert(
-      fc.property(tinySpec, fc.integer({ min: 0, max: 6 }), (spec, budget) => {
+      fc.property(tinySpec, fc.integer({ min: 0, max: 6 }).map(Budget.make), (spec, budget) => {
         const result = exact(budgetAllocationInstance(spec, createGraph), budget)
         const optimum = referenceOptimum(spec, budget)
         expect(result.optimal).toBe(true)
@@ -122,9 +128,10 @@ describe('branchAndBoundAllocation', () => {
   })
 
   it('finds the two narrow channels that greedy passes over for the broad one', () => {
+    const budget = Budget.make(2)
     const instance = budgetAllocationInstance(broadAndNarrow(10), csr)
-    expect(greedyAllocation(instance, 2).value).toBeCloseTo(15, 12)
-    const result = exact(instance, 2)
+    expect(greedyAllocation(instance, budget).value).toBeCloseTo(15, 12)
+    const result = exact(instance, budget)
     expect([result.optimal, Array.from(result.units)]).toEqual([true, [0, 1, 1]])
     expect(result.value).toBeCloseTo(18, 12)
   })
@@ -141,7 +148,7 @@ describe('branchAndBoundAllocation', () => {
         [2, 1, 0.199],
       ],
     }
-    const result = branchAndBoundAllocation({ tolerance: 0.02 })(budgetAllocationInstance(spec, csr), 2)
+    const result = branchAndBoundAllocation({ tolerance: 0.02 })(budgetAllocationInstance(spec, csr), Budget.make(2))
     expect(result.value).toBeGreaterThanOrEqual(referenceOptimum(spec, 2) / 1.02)
     expect(result.upperBound).toBeLessThanOrEqual(result.value * 1.02)
   })
@@ -159,7 +166,7 @@ describe('branchAndBoundAllocation', () => {
     }
     const instance = budgetAllocationInstance(spec, csr)
     const bounds = [1, 2, 3, 4].map(
-      (nodeLimit) => branchAndBoundAllocation({ nodeLimit, iterations: 1 })(instance, 4).upperBound,
+      (nodeLimit) => branchAndBoundAllocation({ nodeLimit, iterations: 1 })(instance, Budget.make(4)).upperBound,
     )
     expect(bounds).toEqual(bounds.toSorted((a, b) => b - a))
     expect(bounds.at(-1)).toBeGreaterThanOrEqual(referenceOptimum(spec, 4) - 1e-12)
@@ -175,13 +182,14 @@ describe('branchAndBoundAllocation', () => {
         [1, 1, 0.9],
       ],
     }
+    const budget = Budget.make(2)
     const instance = budgetAllocationInstance(spec, csr)
-    expect(Array.from(exact(instance, 2).picks)).toEqual(Array.from(greedyAllocation(instance, 2).picks))
+    expect(Array.from(exact(instance, budget).picks)).toEqual(Array.from(greedyAllocation(instance, budget).picks))
   })
 
   it('agrees with greedy when no two channels share a customer', () => {
     fc.assert(
-      fc.property(separableSpec, fc.integer({ min: 0, max: 20 }), (spec, budget) => {
+      fc.property(separableSpec, fc.integer({ min: 0, max: 20 }).map(Budget.make), (spec, budget) => {
         const instance = budgetAllocationInstance(spec, csr)
         const result = exact(instance, budget)
         expect(result.optimal).toBe(true)
@@ -197,11 +205,12 @@ describe('branchAndBoundAllocation', () => {
       { steps: 10, denominator: 10 },
       20261119,
     )
+    const budget = Budget.make(8)
     const instance = budgetAllocationInstance(spec, csr)
-    const limited = branchAndBoundAllocation({ nodeLimit: 3 })(instance, 8)
-    const full = exact(instance, 8)
+    const limited = branchAndBoundAllocation({ nodeLimit: 3 })(instance, budget)
+    const full = exact(instance, budget)
     expect([limited.optimal, limited.nodes, full.optimal]).toEqual([false, 3, true])
-    expect(limited.value).toBeGreaterThanOrEqual(greedyAllocation(instance, 8).value)
+    expect(limited.value).toBeGreaterThanOrEqual(greedyAllocation(instance, budget).value)
     expect(limited.upperBound).toBeGreaterThanOrEqual(full.value)
     expect(full.upperBound).toBeLessThanOrEqual(limited.upperBound)
   })

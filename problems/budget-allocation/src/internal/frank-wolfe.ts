@@ -1,10 +1,11 @@
+import type { Budget } from '../budget'
 import type { BudgetAllocationInstance } from '../instance'
 
 /** Integer lower and upper units per channel and the budget: the feasible region of one search node. */
 export interface Box {
   readonly lower: Int32Array
   readonly upper: Int32Array
-  readonly budget: number
+  readonly budget: Budget
 }
 
 export interface RelaxedSolution {
@@ -33,7 +34,7 @@ export interface FrankWolfeLimits {
  */
 export function bestVertex(gradient: Float64Array, box: Box, out: Float64Array): void {
   const { lower, upper, budget } = box
-  let remaining = budget
+  let remaining: number = budget
   const open: number[] = []
   for (let channel = 0; channel < lower.length; channel += 1) {
     out[channel] = lower[channel]

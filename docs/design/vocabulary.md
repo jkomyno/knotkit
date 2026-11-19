@@ -50,6 +50,9 @@ A qualifier that appears in a name must also appear in the `kind`, and vice vers
 abbreviation was unguessable from the discriminant, and the discriminant was unguessable from the export. It is
 `structOfArraysDisjointSet`, in `struct-of-arrays-disjoint-set.ts`.
 
+A caller-constructed opaque scalar has a PascalCase type and a same-named value with a checked `.make` constructor. For
+example, `Budget.make(75)` returns a branded number representing a nonnegative safe integer.
+
 ### Verbs
 
 The tree has one verb per operation. Adding a synonym is the most expensive kind of drift because it silently doubles

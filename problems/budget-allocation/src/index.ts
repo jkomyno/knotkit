@@ -1,3 +1,4 @@
+export { Budget } from './budget'
 export {
   BUDGET_ALLOCATION_ERROR_CODES,
   BUDGET_ALLOCATION_INVALID_INPUT_ERROR_CODES,

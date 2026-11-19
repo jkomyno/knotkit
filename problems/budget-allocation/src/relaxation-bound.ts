@@ -1,6 +1,7 @@
+import type { Budget } from './budget'
 import type { BudgetAllocationInstance } from './instance'
 import { frankWolfe } from './internal/frank-wolfe'
-import { assertBudget, assertLimit, assertTolerance } from './internal/validation'
+import { assertLimit, assertTolerance } from './internal/validation'
 
 /** A certified upper bound on the optimum, from the concave relaxation. */
 export interface RelaxationBound {
@@ -29,15 +30,13 @@ export interface RelaxationBoundOptions {
  *
  * O(n + m + T + n log n) per iteration for n channels, m edges, and T customers.
  *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_BUDGET` unless `budget` is a nonnegative safe integer,
- * or `INVALID_OPTIONS` for an iteration count that is not a positive integer or a tolerance outside [0, 1).
+ * @throws {BudgetAllocationInvalidInputError} With `INVALID_OPTIONS` for an iteration count that is not a positive integer or a tolerance outside [0, 1).
  */
 export function relaxationBound(
   instance: BudgetAllocationInstance,
-  budget: number,
+  budget: Budget,
   options: RelaxationBoundOptions = {},
 ): RelaxationBound {
-  assertBudget(budget)
   const { iterations = 1000, tolerance = 1e-9 } = options
   assertLimit('iterations', iterations)
   assertTolerance(tolerance)
