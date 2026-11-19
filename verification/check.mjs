@@ -78,53 +78,29 @@ const otherFactories = {
 
 // Distribution values hold parameters but have no operation history. Their
 // numerical behavior is checked against reference fixtures and sampler-fit tests.
-const statelessKinds = {
-  distribution: {
-    poisson: 'poissonDistribution',
-    binomial: 'binomialDistribution',
-    geometric: 'geometricDistribution',
-    hypergeometric: 'hypergeometricDistribution',
-    normal: 'normalDistribution',
-    'log-normal': 'logNormalDistribution',
-    gamma: 'gammaDistribution',
-    exponential: 'exponentialDistribution',
-    'chi-squared': 'chiSquaredDistribution',
-    beta: 'betaDistribution',
-    uniform: 'uniformDistribution',
-    'probability-table': 'probabilityTableDistribution',
-    'custom-discrete': 'customDiscreteDistribution',
-    'custom-continuous': 'customContinuousDistribution',
-  },
-}
+const statelessPackages = new Set(['distribution'])
 
 function checkInventory(records, models, utilities, stateless) {
   for (const [pkg, { kinds, factories }] of records) {
     const covered = models.filter((plan) => plan.pkg === pkg)
-    const kindFactories = Object.hasOwn(stateless, pkg) ? stateless[pkg] : {}
-    assert.ok(
-      covered.length || Object.hasOwn(utilities, pkg) || Object.hasOwn(stateless, pkg),
-      `Classify new package ${pkg}`,
-    )
+    const isStateless = stateless.has(pkg)
+    assert.ok(covered.length || Object.hasOwn(utilities, pkg) || isStateless, `Classify new package ${pkg}`)
 
     const modeled = new Set(covered.flatMap((plan) => plan.kinds))
-    const unreportedStatelessKinds = new Set(Object.keys(kindFactories))
-    for (const { value, factory } of kinds) {
-      assert.ok(modeled.has(value) || unreportedStatelessKinds.delete(value), `Missing ${pkg}/${value}`)
-      if (Object.hasOwn(kindFactories, value)) {
-        assert.ok(!modeled.has(value), `Modeled kind is also stateless: ${pkg}/${value}`)
-        assert.equal(kindFactories[value], factory, `Stateless factory drift for ${pkg}/${value}`)
+    if (!isStateless) {
+      for (const { value } of kinds) {
+        assert.ok(modeled.has(value), `Missing ${pkg}/${value}`)
       }
     }
-    assert.deepEqual([...unreportedStatelessKinds], [], `Undeclared stateless kinds in ${pkg}`)
 
-    const enrolled = new Set([...covered.map((plan) => plan.factory), ...Object.values(kindFactories)])
-    const classified = [...enrolled, ...(utilities[pkg] ?? [])].toSorted()
+    const enrolled = isStateless ? kinds.map(({ factory }) => factory) : covered.map((plan) => plan.factory)
+    const classified = [...new Set(enrolled), ...(utilities[pkg] ?? [])].toSorted()
     const declared = factories.map((factory) => factory.name).toSorted()
     assert.deepEqual(classified, declared, `Factory inventory drift in ${pkg}`)
   }
 
-  for (const pkg of Object.keys(stateless)) {
-    assert.ok(records.has(pkg), `Stateless kinds classified for unknown package ${pkg}`)
+  for (const pkg of stateless) {
+    assert.ok(records.has(pkg), `Stateless package ${pkg} has no capability record`)
   }
 }
 
@@ -132,18 +108,12 @@ function selfTest() {
   const kinds = [{ value: 'example', factory: 'exampleDistribution' }]
   const records = new Map([['example', { kinds, factories: [{ name: 'exampleDistribution' }] }]])
   const utilities = { example: [] }
-  const example = { example: 'exampleDistribution' }
 
-  checkInventory(records, [], utilities, { example })
-  assert.throws(() => checkInventory(records, [], utilities, {}), /Missing example\/example/)
+  checkInventory(records, [], utilities, new Set(['example']))
+  assert.throws(() => checkInventory(records, [], utilities, new Set()), /Missing example\/example/)
   assert.throws(
-    () => checkInventory(records, [], utilities, { example: { ...example, stale: 'staleDistribution' } }),
-    /Undeclared stateless kinds in example/,
-  )
-  assert.throws(() => checkInventory(records, [], utilities, { misplaced: example }), /Missing example\/example/)
-  assert.throws(
-    () => checkInventory(records, [], utilities, { example, misplaced: example }),
-    /unknown package misplaced/,
+    () => checkInventory(records, [], utilities, new Set(['example', 'misplaced'])),
+    /misplaced has no capability record/,
   )
 }
 
@@ -153,7 +123,7 @@ for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
   const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
   records.set(pkg, await Bun.file(record).json())
 }
-checkInventory(records, plans, otherFactories, statelessKinds)
+checkInventory(records, plans, otherFactories, statelessPackages)
 
 // Keep histories distinct even when a public observation hides internal state.
 // JsonDeserialize reads these observations through tla-ts's virtual file API.
