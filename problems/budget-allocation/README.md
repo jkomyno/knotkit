@@ -5,7 +5,9 @@ possible. Each unit on channel `s` reaches customer `t` independently with proba
 `f(x) = Σ_t 1 − Π_s (1 − p_st)^{x_s}` is monotone and DR-submodular on the integer lattice: a channel's next unit is
 worth less as more units are spent, but a second unit on one channel can still be the best move. This private workload
 compares full-scan greedy, lazy greedy over an injected `@knotkit/heap` max-heap, and stochastic greedy over injected
-`@knotkit/prng` randomness. It checks them against the exact optimum, enumerated on small instances.
+`@knotkit/prng` randomness. It checks them against the exact optimum, enumerated on small instances, and measures how
+far they are from optimal with an upper bound from the objective's concave relaxation and a branch-and-bound search
+built on it.
 
 ## Origin
 
@@ -41,8 +43,10 @@ import { splitmix32 } from '@knotkit/prng'
 import {
   GAIN_HEAP_PRESETS,
   INSTANCE_GRAPH_PRESETS,
+  branchAndBoundAllocation,
   budgetAllocationInstance,
   lazyGreedyAllocation,
+  relaxationBound,
   stochasticGreedyAllocation,
 } from 'src'
 
@@ -62,13 +66,19 @@ const instance = budgetAllocationInstance(
 const lazy = lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)(instance, 2)
 // lazy.picks is [0, 0]: the second unit on channel 0 is worth 0.21875, more than channel 1's 0.125
 const sampled = stochasticGreedyAllocation(splitmix32(1))(instance, 2)
+const exact = branchAndBoundAllocation()(instance, 2)
+// exact.optimal is true and exact.value equals lazy.value: greedy is optimal here
+const { upperBound } = relaxationBound(instance, 2)
+// lazy.value / upperBound is a lower bound on greedy's ratio to the optimum
 ```
 
 Every solver returns the units per channel, the channel of each spent unit in order, the value from the definition, and
 the number of marginal-gain evaluations. Solvers spend the whole budget unless every channel reaches its bound.
 `budgetAllocationInstance` throws `BudgetAllocationInvalidInputError` with `INVALID_INSTANCE` for a count, bound,
 endpoint, or probability outside `(0, 1]`. A solver throws it with `INVALID_BUDGET` for a budget that is not a
-nonnegative integer. `stochasticGreedyAllocation` throws it with `INVALID_OPTIONS` for an `epsilon` outside `(0, 1)`.
+nonnegative integer. `stochasticGreedyAllocation` throws it with `INVALID_OPTIONS` for an `epsilon` outside `(0, 1)`,
+and `branchAndBoundAllocation` and `relaxationBound` throw it with `INVALID_OPTIONS` for a node limit or iteration count
+that is not a positive integer or a `tolerance` outside `[0, 1)`.
 
 ## Solvers
 
@@ -88,6 +98,31 @@ unit multiplies each `q_t` by `1 − p_st`. An evaluation is the oracle call the
 - **`stochasticGreedyAllocation(random, epsilon?)`** is SGL-I. Each pass shuffles the open channels with `shuffled` from
   `@knotkit/sampling` and splits them into batches of `max(⌊ln(1/ε) · n / r⌋, 1)`. Each batch spends one unit on its
   best gain. The default `ε = 1/(4n)` is upstream's. [Implementation](./src/stochastic-greedy-allocation.ts)
+
+## Bounds and exact search
+
+Budget allocation is NP-hard, so the enumerated optimum only reaches tiny instances. Two tools measure the solvers on
+larger ones.
+
+- **`relaxationBound(instance, budget, options?)`** certifies an upper bound on the optimum. With
+  `a_st = −ln(1 − p_st)`, the objective is `Σ_t 1 − exp(−Σ_s a_st x_s)`, a concave function of `x` that equals the
+  objective at every integer point. An edge with `p_st = 1` has no finite rate, so its units enter linearly and the
+  customer's term is capped at one, which stays concave and exact at integer points. Frank–Wolfe ascends it over
+  fractional allocations within the bounds and the budget. Its linear step fills the budget along the largest gradients,
+  so it needs only a sort, and its line search has closed-form first and second derivatives. Every iteration certifies
+  `F(x) + g · (v − x)`, the Frank–Wolfe duality gap (Jaggi, ICML 2013), plus an allowance for floating-point rounding. A
+  concave function lies below its supergradient planes, so stopping early loosens the bound and never invalidates it.
+  The capped terms are not smooth, so with certain edges the ascent can stall and leave the bound loose.
+  [Implementation](./src/internal/frank-wolfe.ts)
+- **`branchAndBoundAllocation(options?)`** searches per-channel unit ranges depth first, starting from greedy's
+  allocation. Each node solves the relaxation over its range, prunes when the bound does not beat the incumbent's value
+  by more than the relative `tolerance`, passes the tighter of its own and its parent's bound to its children, rounds
+  the fractional point down and completes it with unit greedy, and splits the most fractional channel's range. It
+  returns the best allocation, an upper bound, the node count, and `optimal`, which is true when every node closed. A
+  search stopped by `nodeLimit` reports the largest open bound instead.
+  [Implementation](./src/branch-and-bound-allocation.ts)
+
+Both count a gradient pass over one channel's edges as one evaluation, the same cost as a marginal gain.
 
 ## Injected layouts
 
@@ -109,12 +144,20 @@ the following, under both graph layouts:
 - lazy greedy over every heap spends exactly full-scan greedy's units, in order, with the same value;
 - stochastic greedy stays within the bounds and spends the whole budget it can. Given the same seed, it makes the same
   picks and the same number of evaluations as a reference SGL-I that compares objective values the way the upstream code
-  does.
+  does;
+- the relaxation bound, at any iteration count from 1 to 40, is at least the enumerated optimum;
+- branch and bound finds the enumerated optimum and proves it.
+
+Branch and bound also matches greedy on generated instances where no two channels share a customer, since greedy is
+optimal for a separable concave objective. On one broad channel against two narrow ones, it finds the 18 customers that
+greedy's 15 miss. A search stopped by its node limit still reports a bound above the optimum.
 
 On the two simulated instances, the dataset test checks lazy greedy against full-scan greedy for every heap, graph
 layout, and budget. It pins each value and evaluation count, and requires stochastic greedy to stay within 1% of greedy
-on 10 seeds. [Conformance](./__tests__/dataset/conformance.test.ts) ·
-[Solver properties](./__tests__/unit/solvers.test.ts)
+on 10 seeds. It pins the relaxation bound after 2,000 iterations and requires greedy to reach 99.3% of it. On a
+`saturating` family of ten smaller instances, it requires branch and bound to prove every optimum at budgets 8 and 16.
+Node counts are not pinned, because Bun and Node round `exp` and `log1p` differently and the search branches on those
+values. [Conformance](./__tests__/dataset/conformance.test.ts) · [Solver properties](./__tests__/unit/solvers.test.ts)
 
 ## Benchmarks
 
@@ -143,6 +186,35 @@ of stochastic greedy's, and was faster up to budget 150. When ten channels share
 many cached bounds. Lazy greedy then made 5,125 evaluations at budget 300, against stochastic greedy's fixed 900, and
 took 5.1 times as long. Stochastic greedy stayed within 0.55% of greedy's value on every seed.
 
+### Distance from the optimum
+
+The relaxation bound shows that greedy is close to optimal on both instances, much closer than its worst-case guarantee
+of `1 − (1 − 1/r)^r`, about 63%. After 2,000 Frank–Wolfe iterations, which take about one second per row:
+
+| Instance       | Budget | Greedy value | Relaxation bound | Greedy / bound |
+| -------------- | -----: | -----------: | ---------------: | -------------: |
+| `low-overlap`  |     75 |      312.230 |          314.162 |         0.9938 |
+| `low-overlap`  |    150 |      564.750 |          567.352 |         0.9954 |
+| `low-overlap`  |    300 |      979.616 |          982.466 |         0.9971 |
+| `high-overlap` |     75 |      797.563 |          799.701 |         0.9973 |
+| `high-overlap` |    150 |    1,125.928 |        1,127.054 |         0.9990 |
+| `high-overlap` |    300 |    1,370.387 |        1,370.852 |         0.9997 |
+
+Greedy / bound is a lower bound on greedy's true ratio. The gap left over mixes greedy's loss with the relaxation's own
+slack. Branch and bound is not run at this size: on exploratory instances with 48 and 64 channels and these low
+probabilities, one search took 7 to 84 seconds.
+
+The `saturating` family is small enough to search. It has 16 channels each reaching 3 to 15 of 160 customers, bounds
+from 1 to 3, and upstream's unscaled probabilities from 0.1 to 1. Branch and bound proved the optimum on all ten
+instances at both budgets, and greedy reached it every time. High probabilities loosen the relaxation, so the optimum
+was between 91% and 99% of the bound. The search needed a median of 200 nodes at budget 8 and 257 at budget 16, with at
+most 1,123. On `saturating-0`, greedy took 0.012 ms at budget 8 and 0.017 ms at budget 16, and branch and bound took
+190.5 ms and 761.7 ms, as the median p50 of three processes with 10 measured runs each. In exploratory runs outside the
+fixture, the search finished on 58 of 60 instances of this shape at 16 and 20 channels, and greedy fell short of the
+optimum on 2 of them, by at most 0.13%.
+
+### Layout sensitivity
+
 The heap and the graph layout barely matter here. At budget 300, the binary heap took 0.798 ms on `low-overlap` and
 5.296 ms on `high-overlap`. The k-ary heaps at arities 2, 4, and 8 were within 7% of it, because the heap never holds
 more than 300 entries. Gain evaluations dominate. Compressed sparse rows and adjacency lists were within 3% of each
@@ -151,8 +223,9 @@ other under full-scan greedy at budget 75 on both instances.
 ## Layout
 
 `src/` holds the instance builder and objective, the shared gain oracle, the three solvers, the injected contracts, and
-the one module naming knotkit structures. `fixtures/` records the simulation parameters. `__tests__/` holds the instance
-simulator, the exact references, unit and dataset tests, and the benchmarks.
+the one module naming knotkit structures. `src/internal/frank-wolfe.ts` holds the relaxation that the bound and branch
+and bound share. `fixtures/` records the simulation parameters. `__tests__/` holds the instance simulator, the exact
+references, unit and dataset tests, and the benchmarks.
 
 ## License
 

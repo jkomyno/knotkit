@@ -4,11 +4,12 @@ import { test } from 'vitest'
 import {
   type AllocationSolver,
   GAIN_HEAP_PRESETS,
+  branchAndBoundAllocation,
   greedyAllocation,
   lazyGreedyAllocation,
   stochasticGreedyAllocation,
 } from 'src'
-import { budgets, loadFixtures } from '../support/instances'
+import { budgets, exactBudgets, loadExactFixtures, loadFixtures } from '../support/instances'
 
 const sink = benchmarkSink()
 const iterations = { iterations: 30, time: 0, warmupIterations: 5, warmupTime: 0 }
@@ -51,5 +52,26 @@ for (const fixture of fixtures) {
       })
     })
     await bench.compare(...rows, iterations)
+  })
+}
+
+const [saturating] = loadExactFixtures()
+const exactInstance = saturating.load()
+const searchIterations = { iterations: 10, time: 0, warmupIterations: 2, warmupTime: 0 }
+
+for (const budget of exactBudgets) {
+  test(`exact search (instance = ${saturating.name}, budget = ${budget})`, async ({ bench }) => {
+    const solvers: [string, AllocationSolver][] = [
+      ['greedy', greedyAllocation],
+      ['lazy-greedy', lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)],
+      ['branch-and-bound', branchAndBoundAllocation()],
+    ]
+    const rows = solvers.map(([name, solve]) => {
+      const { evaluations } = solve(exactInstance, budget)
+      return bench(`${name} (${evaluations} evaluations)`, () => {
+        sink[0] = solve(exactInstance, budget).value
+      })
+    })
+    await bench.compare(...rows, searchIterations)
   })
 }

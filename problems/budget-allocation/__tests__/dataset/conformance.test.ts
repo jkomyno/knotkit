@@ -3,11 +3,13 @@ import { splitmix32 } from '@knotkit/prng'
 import {
   GAIN_HEAP_PRESETS,
   INSTANCE_GRAPH_PRESETS,
+  branchAndBoundAllocation,
   greedyAllocation,
   lazyGreedyAllocation,
+  relaxationBound,
   stochasticGreedyAllocation,
 } from 'src'
-import { budgets, loadFixtures } from '../support/instances'
+import { budgets, exactBudgets, loadExactFixtures, loadFixtures } from '../support/instances'
 import { referenceValue } from '../support/oracle'
 
 const fixtures = loadFixtures()
@@ -76,6 +78,47 @@ describe.each(fixtures)('$name', (fixture) => {
         (_, seed) => stochasticGreedyAllocation(splitmix32(seed))(instance, budget).value / greedy,
       )
       expect(Math.min(...ratios)).toBeGreaterThan(0.99)
+    }
+  })
+})
+
+const relaxationBounds: Record<string, readonly number[]> = {
+  'low-overlap': [314.1623468159264, 567.352038801788, 982.4664024887495],
+  'high-overlap': [799.7008906123064, 1127.054495320641, 1370.8520520615627],
+}
+
+describe.each(fixtures)('$name relaxation bound', (fixture) => {
+  it('certifies greedy within 0.7% of the optimum at every budget', () => {
+    const instance = fixture.load()
+    budgets.forEach((budget, i) => {
+      const { upperBound, iterations } = relaxationBound(instance, budget, { iterations: 2000 })
+      expect([iterations, upperBound]).toEqual([2000, expect.closeTo(relaxationBounds[fixture.name][i], 6)])
+      expect(greedyAllocation(instance, budget).value / upperBound).toBeGreaterThan(0.993)
+    })
+  })
+})
+
+describe('saturating family', () => {
+  const exactFixtures = loadExactFixtures()
+  it('replays the pinned instance inventory', () => {
+    const specs = exactFixtures.map((fixture) => {
+      const spec = fixture.spec()
+      return { ...spec, edges: [...spec.edges] }
+    })
+    expect(createHash('sha256').update(JSON.stringify(specs)).digest('hex')).toBe(
+      '44833a9cb1c1515a4832ef57c22e0c43f9b275af35457e8e93402c9dd0363b30',
+    )
+    expect(specs.map((spec) => spec.edges.length)).toEqual([129, 133, 168, 162, 181, 124, 138, 158, 151, 110])
+  })
+
+  it.each(exactBudgets)('proves greedy optimal on every instance at budget %i', (budget) => {
+    const solve = branchAndBoundAllocation()
+    for (const fixture of exactFixtures) {
+      const instance = fixture.load()
+      const result = solve(instance, budget)
+      expect(result.optimal).toBe(true)
+      expect(result.value).toBeCloseTo(greedyAllocation(instance, budget).value, 9)
+      expect(result.upperBound).toBeLessThanOrEqual(result.value * (1 + 1e-9) + 1e-9)
     }
   })
 })

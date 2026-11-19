@@ -16,4 +16,10 @@ export { adjacencyListInstanceGraph, binaryGainHeap, compressedSparseRowInstance
 export type { GainBound, GainHeapFactory, InstanceGraphFactory } from './injection'
 export { GAIN_HEAP_PRESETS, INSTANCE_GRAPH_PRESETS } from './layouts'
 export { GAIN_ORDER, lazyGreedyAllocation } from './lazy-greedy-allocation'
+export {
+  type BranchAndBoundAllocation,
+  type BranchAndBoundOptions,
+  branchAndBoundAllocation,
+} from './branch-and-bound-allocation'
+export { type RelaxationBound, type RelaxationBoundOptions, relaxationBound } from './relaxation-bound'
 export { stochasticGreedyAllocation, stochasticGreedySampleSize } from './stochastic-greedy-allocation'

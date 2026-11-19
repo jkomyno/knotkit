@@ -51,6 +51,25 @@ export interface Fixture {
 
 export const budgets: readonly number[] = spec.budgets
 
+/**
+ * The family the exact search is checked and timed on: small instances with upstream's unscaled probabilities, from
+ * 0.1 to 1, so customers saturate and greedy can fall short of the optimum.
+ */
+export const exactBudgets: readonly number[] = spec.exact.budgets
+
+export function loadExactFixtures(): readonly Fixture[] {
+  const { name, seed, count, instance, probability } = spec.exact
+  return Array.from({ length: count }, (_, index) => {
+    const description = (): BudgetAllocationSpec => simulateInstance({ name, ...instance }, probability, seed + index)
+    return {
+      name: `${name}-${index}`,
+      spec: description,
+      load: (layout = 'compressed-sparse-row') =>
+        budgetAllocationInstance(description(), INSTANCE_GRAPH_PRESETS[layout]),
+    }
+  })
+}
+
 export function loadFixtures(): readonly Fixture[] {
   return spec.instances.map((parameters, index) => {
     const description = (): BudgetAllocationSpec => simulateInstance(parameters, spec.probability, spec.seed + index)

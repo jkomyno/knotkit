@@ -6,41 +6,20 @@ import {
   GAIN_HEAP_PRESETS,
   INSTANCE_GRAPH_PRESETS,
   allocationValue,
+  branchAndBoundAllocation,
   budgetAllocationInstance,
   greedyAllocation,
   lazyGreedyAllocation,
+  relaxationBound,
   stochasticGreedyAllocation,
   stochasticGreedySampleSize,
 } from 'src'
 import { greedyGuarantee, referenceOptimum, referenceStochasticGreedy, referenceValue } from '../support/oracle'
+import { tinySpec } from '../support/specs'
 
 const csr = INSTANCE_GRAPH_PRESETS['compressed-sparse-row']
 const graphs = Object.entries(INSTANCE_GRAPH_PRESETS)
 const heaps = Object.entries(GAIN_HEAP_PRESETS)
-
-/** Tiny instances with dyadic probabilities, so ties between channels are exact. */
-const tinySpec: fc.Arbitrary<BudgetAllocationSpec> = fc
-  .record({ channelCount: fc.integer({ min: 1, max: 4 }), customerCount: fc.integer({ min: 0, max: 4 }) })
-  .chain(({ channelCount, customerCount }) =>
-    fc.record({
-      channelCount: fc.constant(channelCount),
-      customerCount: fc.constant(customerCount),
-      bounds: fc.array(fc.integer({ min: 0, max: 3 }), { minLength: channelCount, maxLength: channelCount }),
-      edges: fc
-        .uniqueArray(
-          fc.tuple(
-            fc.integer({ min: 0, max: channelCount - 1 }),
-            fc.integer({ min: 0, max: Math.max(customerCount - 1, 0) }),
-          ),
-          { selector: ([s, t]) => `${s}:${t}`, maxLength: customerCount === 0 ? 0 : channelCount * customerCount },
-        )
-        .chain((pairs) =>
-          fc.tuple(
-            ...pairs.map(([s, t]) => fc.integer({ min: 1, max: 8 }).map((eighths) => [s, t, eighths / 8] as const)),
-          ),
-        ),
-    }),
-  )
 
 describe('allocationValue', () => {
   it('sums each customer’s activation probability under the allocation', () => {
@@ -208,9 +187,22 @@ describe('input validation', () => {
       greedyAllocation,
       lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary),
       stochasticGreedyAllocation(splitmix32(1)),
+      branchAndBoundAllocation(),
+      (stored: typeof instance, units: number) => relaxationBound(stored, units),
     ]) {
       expect(() => solve(instance, budget)).toThrowError(code('INVALID_BUDGET'))
     }
+  })
+
+  it.each([0, 1.5, -1, Number.NaN])('rejects node limit and iteration count %s', (limit) => {
+    expect(() => branchAndBoundAllocation({ nodeLimit: limit })).toThrowError(code('INVALID_OPTIONS'))
+    expect(() => branchAndBoundAllocation({ iterations: limit })).toThrowError(code('INVALID_OPTIONS'))
+    expect(() => relaxationBound(instance, 1, { iterations: limit })).toThrowError(code('INVALID_OPTIONS'))
+  })
+
+  it.each([-0.1, 1, Number.NaN])('rejects tolerance %s', (tolerance) => {
+    expect(() => branchAndBoundAllocation({ tolerance })).toThrowError(code('INVALID_OPTIONS'))
+    expect(() => relaxationBound(instance, 1, { tolerance })).toThrowError(code('INVALID_OPTIONS'))
   })
 
   it.each([0, 1, -0.5, Number.NaN])('rejects epsilon %s', (epsilon) => {

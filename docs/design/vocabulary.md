@@ -423,11 +423,16 @@ the name.
 | `gain`        | the value of one more unit on an element, `f(x + 1ₑ) − f(x)`                               | `marginal`, `delta`, `increment`       |
 | `evaluations` | marginal-gain computations a solver made, the oracle cost that does not depend on hardware | `oracleCalls`, `calls`, `queries`      |
 | `channel`     | a budget-allocation element; `customer` is what a channel reaches                          | `source`/`target`, `advertiser`/`user` |
+| `upperBound`  | a certified value no feasible allocation exceeds                                           | `ub`, `dualBound`, `ceiling`           |
+| `optimal`     | true when a search closed every node, so its value is optimal up to `tolerance`            | `proven`, `exact`, `solved`            |
+| `nodes`       | search nodes whose relaxation was solved; `nodeLimit` caps them                            | `explored`, `expansions`               |
+| `tolerance`   | the relative gap below which a bound counts as no better than the incumbent                | `epsilon`, `gap`, `slack`              |
 
 `budget` rather than `capacity`, because `capacity` already means the bound a container keeps itself within, and a
 solver may spend less than its budget only when every bound is full. A solver is named for its rule and the problem it
-allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocation`. The paper names SGL-I and lazy
-greedy appear in documentation, not in exports.
+allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocation`, `branchAndBoundAllocation`. The
+paper names SGL-I and lazy greedy appear in documentation, not in exports. A bound that is not a solver is named for
+what it bounds with: `relaxationBound`. `tolerance` is not `epsilon`, which stays the stochastic-greedy error threshold.
 
 ## Iteration
 
