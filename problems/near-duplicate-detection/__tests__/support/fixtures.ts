@@ -5,7 +5,6 @@ import { simulateCorpus } from './corpus'
 export interface Corpus {
   readonly text: string
   readonly digest: string
-  readonly names: readonly string[]
   readonly documents: readonly string[]
   readonly plantedPairs: readonly (readonly [left: number, right: number])[]
 }
@@ -17,14 +16,12 @@ export interface Fixture {
 
 function load(): Corpus {
   const text = simulateCorpus(spec)
-  const names: string[] = []
   const documents: string[] = []
   const plantedPairs: [left: number, right: number][] = []
   const bases = new Map<string, number>()
   for (const line of text.trimEnd().split('\n')) {
     const [name, document] = line.split('\t')
     const index = documents.length
-    names.push(name)
     documents.push(document)
 
     const cluster = name.slice(0, name.lastIndexOf('-'))
@@ -37,7 +34,7 @@ function load(): Corpus {
     }
   }
   const hash = xxh64()
-  return { text, digest: hash.encodeHex(hash.string(text)), names, documents, plantedPairs }
+  return { text, digest: hash.encodeHex(hash.string(text)), documents, plantedPairs }
 }
 
 export function loadFixtures(): readonly Fixture[] {

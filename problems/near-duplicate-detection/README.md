@@ -41,13 +41,7 @@ Documents use ASCII whitespace and preserve case. A document with fewer than `sh
 `intersection / union >= similarityThreshold`. A group is a connected component of qualifying pairs, so two members can
 be connected through a third document. Singleton indices are omitted.
 
-```sh
-bun --bun run --filter @knotkit/problem-near-duplicate-detection demo:bundle
-```
-
-Open `build/demo/index.html` inside the problem directory. The page computes signatures and the exhaustive reference
-once for the fixed corpus, then re-bands the stored signature prefix as the controls change. The measured rates use all
-pairs in each Jaccard bin as the denominator. Expected rates average the curve over their exact similarities.
+The detector, seeded corpus generator, and quality measurements use browser-compatible APIs for future demos.
 
 ## Candidate generation and injected layouts
 
@@ -70,7 +64,7 @@ The project vocabulary defines a shingle, a band key, a candidate pair, and a ne
 The property tests compare exhaustive detection with an independent set intersection and graph traversal oracle and
 check that permuting the corpus only changes result indices. They compare the banded detector's verified pairs and
 counts against exhaustive results. Dataset checks replay the generated text's XXH64 digest `72f55be3f475821f` and the
-pinned candidate totals. Bun and WebView compare exact pair counts, groups, and bin totals.
+pinned candidate totals under Bun and Node.
 
 The model assumes independent MinHash coordinates. At similarity `s`, with `b` bands and `r` coordinates per band, the
 probability of at least one matching band is `1 − (1 − s^r)^b`. A set-level binomial check uses 512 constructed pairs at
@@ -80,7 +74,6 @@ model. Recall on other corpora depends on their similarities and the band settin
 
 ```sh
 bun --bun run --filter @knotkit/problem-near-duplicate-detection test
-bun --bun run --filter @knotkit/problem-near-duplicate-detection test:runtime
 ```
 
 ## Benchmarks
@@ -112,7 +105,6 @@ work. The benefit of banding depends on the size and similarity distribution of 
 - `fixtures/corpus.json` pins generation parameters. `__tests__/support/` generates the corpus, builds the oracle, and
   measures quality.
 - `__tests__/dataset/` checks the fixture and curve. `__tests__/bench/` reports work and measures latency.
-- `__tests__/demo/` bundles the browser page. `__tests__/runtime/` checks browser parity and offline interaction.
 
 ## License
 

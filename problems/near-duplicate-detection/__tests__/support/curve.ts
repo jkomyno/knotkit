@@ -30,14 +30,6 @@ export const BAND_SETTINGS: readonly BandingOptions[] = [
 
 const BIN_COUNT = 10
 
-export function formatPercent(rate: number): string {
-  return `${(100 * rate).toFixed(2)}%`
-}
-
-export function binLabel({ minimum, maximum }: SimilarityBin): string {
-  return `[${minimum.toFixed(1)}, ${maximum.toFixed(1)}${maximum === 1 ? ']' : ')'}`
-}
-
 export function candidateProbability(similarity: number, { bandCount, rowsPerBand }: BandingOptions): number {
   return 1 - (1 - similarity ** rowsPerBand) ** bandCount
 }
@@ -50,12 +42,11 @@ interface Evaluation {
   readonly similarities: readonly ReadonlyMap<number, number>[]
 }
 
-export interface SimilarityBin {
+interface SimilarityBin {
   readonly minimum: number
   readonly maximum: number
   readonly total: number
   readonly candidates: number
-  readonly meanSimilarity: number
   readonly expectedRate: number
 }
 
@@ -102,11 +93,9 @@ export function measureBanding(
 
   const bins = similarities.map((counts, bin) => {
     let total = 0
-    let sum = 0
     let expected = 0
     for (const [similarity, count] of counts) {
       total += count
-      sum += similarity * count
       expected += candidateProbability(similarity, options) * count
     }
     return {
@@ -114,7 +103,6 @@ export function measureBanding(
       maximum: (bin + 1) / BIN_COUNT,
       total,
       candidates: totals[bin],
-      meanSimilarity: total === 0 ? 0 : sum / total,
       expectedRate: total === 0 ? 0 : expected / total,
     }
   })
