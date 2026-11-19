@@ -1,3 +1,4 @@
+import type { NeighborCount } from './neighbor-count'
 import { invalidOptions } from './errors'
 import { compareNeighbors, nearestNeighborHeap, neighborHeap, seededIntegers, visitedPositions } from './injectables'
 import {
@@ -8,7 +9,7 @@ import {
   snapshotCoordinates,
   squaredDistance,
 } from './search'
-import { assertK, assertVector, corpusDimensions, defaultSearchWidth, isSeed, minimumSearchWidth } from './validation'
+import { assertVector, corpusDimensions, defaultSearchWidth, isSeed, minimumSearchWidth } from './validation'
 
 export interface HnswOptions {
   /** Connections M selected on insertion. Existing lists allow 2M connections at level zero and M above. Defaults to 16. */
@@ -20,7 +21,7 @@ export interface HnswOptions {
 }
 
 export interface HnswSearchOptions {
-  readonly k: number
+  readonly k: NeighborCount
   /** efSearch. Must cover the requested neighbors up to corpus size. Defaults to at least 32. */
   readonly searchWidth?: number
 }
@@ -233,7 +234,6 @@ export function hnsw(vectors: readonly Vector[], options: HnswOptions = {}): Hns
 
   function search(query: Vector, { k, searchWidth = defaultSearchWidth(k, size) }: HnswSearchOptions): SearchResult {
     assertVector(query, dimensions, 'INVALID_QUERY')
-    assertK(k)
     if (!Number.isSafeInteger(searchWidth) || searchWidth < minimumSearchWidth(k, size)) {
       throw invalidOptions('searchWidth must be a positive integer covering k up to the corpus size')
     }

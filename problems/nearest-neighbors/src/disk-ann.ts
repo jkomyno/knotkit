@@ -1,9 +1,10 @@
+import type { NeighborCount } from './neighbor-count'
 import { resolveIterations } from './coarse'
 import { invalidOptions } from './errors'
 import { trainProductCodes } from './product-codes'
 import { type DiskOptions, type RecordFile, assertResidentBudget, recordCoordinates, recordFile } from './record-file'
 import { ENTRY_ID_BYTES, snapshotCoordinates, squaredDistance, topK, type Neighbor, type Vector } from './search'
-import { assertK, assertVector, corpusDimensions, defaultSearchWidth, minimumSearchWidth } from './validation'
+import { assertVector, corpusDimensions, defaultSearchWidth, minimumSearchWidth } from './validation'
 import { assertVamanaOptions, buildVamana, frontier, type VamanaOptions } from './vamana'
 
 const COORDINATE_BYTES = Float64Array.BYTES_PER_ELEMENT
@@ -16,7 +17,7 @@ export interface DiskAnnOptions extends DiskOptions, Partial<VamanaOptions> {
 }
 
 export interface DiskAnnSearchOptions {
-  readonly k: number
+  readonly k: NeighborCount
   /** Maximum PQ-ranked frontier size L. Must cover the requested result count (up to corpus size). */
   readonly searchWidth?: number
   /** Up to this many unexpanded candidates selected from each frontier. */
@@ -83,7 +84,6 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
   ): Promise<DiskSearchResult> {
     return file.read(async (reader) => {
       assertVector(query, dimensions, 'INVALID_QUERY')
-      assertK(k)
       if (
         !Number.isSafeInteger(searchWidth) ||
         searchWidth < minimumSearchWidth(k, size) ||
