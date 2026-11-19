@@ -16,6 +16,7 @@
   "license": "MIT",
   "dependencies": {
     "@knotkit/errors": "workspace:*",
+    "@knotkit/frequency-table": "workspace:*",
     "@knotkit/ordered-map": "workspace:*"
   },
   "scripts": {
@@ -25,11 +26,14 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project dataset",
     "bench": "vitest bench --run",
+    "bench:bounded:build": "bun __tests__/wasm/build.ts",
+    "bench:bounded": "bun run bench:bounded:build && bun build/bounded-median/bounded-median.js",
     "bench:watch": "vitest bench"
   },
   "devDependencies": {
     "@knotkit/prng": "workspace:*",
     "@knotkit/testing": "workspace:*",
-    "fast-check": "catalog:"
+    "fast-check": "catalog:",
+    "wabt": "1.0.39"
   }
 }

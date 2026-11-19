@@ -7,4 +7,4 @@ export {
 export { type MedianScan, orderedMapMedians, sortWindowMedians, sortedArrayMedians } from './sliding-window-median'
 
 export type { PositionMapFactory } from './injection'
-export { ORDERED_MAP_KINDS, POSITION_MAP_PRESETS } from './injectables'
+export { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_PRESETS, ORDERED_MAP_KINDS, POSITION_MAP_PRESETS } from './injectables'
