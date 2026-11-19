@@ -3,12 +3,12 @@ import type { RandomSource } from '@knotkit/prng'
 import { shuffled } from '@knotkit/sampling'
 import { type AllocationSolver, finishAllocation } from './greedy-allocation'
 import { gainState } from './internal/gains'
-import { assertEpsilon } from './internal/validation'
+import { Epsilon } from './solver-options'
 
 /**
  * The batch size SGL-I evaluates per spent unit: `max(⌊ln(1/ε) · n / r⌋, 1)` for n channels and a budget of r.
  */
-export function stochasticGreedySampleSize(channelCount: number, budget: Budget, epsilon: number): number {
+export function stochasticGreedySampleSize(channelCount: number, budget: Budget, epsilon: Epsilon): number {
   return Math.max(Math.floor((-Math.log(epsilon) * channelCount) / budget), 1)
 }
 
@@ -22,19 +22,18 @@ export function stochasticGreedySampleSize(channelCount: number, budget: Budget,
  * batch is clamped to one, against `r · n` for {@link greedyAllocation}. The upstream default `ε = 1/(4n)` applies
  * when `epsilon` is omitted.
  *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_OPTIONS` unless `epsilon` is in (0, 1).
  * @throws {PrngInvalidInputError} From `@knotkit/prng`, when `random` returns a value outside [0, 1).
  */
-export function stochasticGreedyAllocation(random: RandomSource, epsilon?: number): AllocationSolver {
-  if (epsilon !== undefined) {
-    assertEpsilon(epsilon)
-  }
+export function stochasticGreedyAllocation(random: RandomSource, epsilon?: Epsilon): AllocationSolver {
   return (instance, budget) => {
     const { channelCount, bounds } = instance
     const state = gainState(instance)
     const units = new Int32Array(channelCount)
     const picks: number[] = []
-    const batch = budget === 0 ? 1 : stochasticGreedySampleSize(channelCount, budget, epsilon ?? 1 / (4 * channelCount))
+    const batch =
+      budget === 0
+        ? 1
+        : stochasticGreedySampleSize(channelCount, budget, epsilon ?? Epsilon.make(1 / (4 * channelCount)))
     while (picks.length < budget) {
       const open: number[] = []
       for (let channel = 0; channel < channelCount; channel += 1) {

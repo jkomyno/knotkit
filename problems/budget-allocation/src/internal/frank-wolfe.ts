@@ -1,3 +1,4 @@
+import type { IterationLimit, RelativeTolerance } from '../solver-options'
 import type { Budget } from '../budget'
 import type { BudgetAllocationInstance } from '../instance'
 
@@ -21,8 +22,8 @@ export interface RelaxedSolution {
 }
 
 export interface FrankWolfeLimits {
-  readonly iterations: number
-  readonly tolerance: number
+  readonly iterations: IterationLimit
+  readonly tolerance: RelativeTolerance
   /** Stop once the bound reaches this value; the caller only needs to know that it is no larger. */
   readonly stopAt: number
 }

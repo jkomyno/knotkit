@@ -76,11 +76,16 @@ const { upperBound } = relaxationBound(instance, budget)
 
 Every solver returns the units per channel, the channel of each spent unit in order, the value from the definition, and
 the number of marginal-gain evaluations. Solvers spend the whole budget unless every channel reaches its bound.
-`budgetAllocationInstance` throws `BudgetAllocationInvalidInputError` with `INVALID_INSTANCE` for a count, bound,
-endpoint, or probability outside `(0, 1]`. `Budget.make` throws it with `INVALID_BUDGET` unless its input is a
-nonnegative safe integer. `stochasticGreedyAllocation` throws it with `INVALID_OPTIONS` for an `epsilon` outside
-`(0, 1)`, and `branchAndBoundAllocation` and `relaxationBound` throw it with `INVALID_OPTIONS` for a node limit or
-iteration count that is not a positive integer or a `tolerance` outside `[0, 1)`.
+`budgetAllocationInstance` throws `BudgetAllocationInvalidInputError` with `INVALID_INSTANCE` for invalid counts,
+bounds, endpoints, or edge probabilities. Construct a budget once with `Budget.make`. It accepts nonnegative safe
+integers and throws the same error with `INVALID_BUDGET` otherwise.
+
+Construct optional solver settings at the caller's input boundary, for example
+`relaxationBound(instance, budget, { iterations: IterationLimit.make(2000) })`. Both bound solvers accept
+`IterationLimit` and `RelativeTolerance`. Branch and bound also accepts `NodeLimit`, and stochastic greedy accepts
+`Epsilon`. The limit constructors require positive safe integers, relative tolerance accepts `[0, 1)`, and epsilon
+accepts `(0, 1)`. Each constructor throws `BudgetAllocationInvalidInputError` with `INVALID_OPTIONS` for an invalid
+value. Omit an option to use the solver's default.
 
 ## Solvers
 

@@ -3,7 +3,10 @@ import { type Allocation, finishAllocation, greedyAllocation, spendGreedily } fr
 import { type BudgetAllocationInstance, allocationValue } from './instance'
 import { type Box, bestVertex, frankWolfe } from './internal/frank-wolfe'
 import { gainState } from './internal/gains'
-import { assertLimit, assertTolerance } from './internal/validation'
+import { DEFAULT_RELATIVE_TOLERANCE, IterationLimit, NodeLimit, type RelativeTolerance } from './solver-options'
+
+const DEFAULT_ITERATIONS = IterationLimit.make(50)
+const DEFAULT_NODE_LIMIT = NodeLimit.make(100_000)
 
 /**
  * A branch-and-bound run: the best allocation found and how far from optimal it can be. Its `picks` are the order the
@@ -21,11 +24,11 @@ export interface BranchAndBoundAllocation extends Allocation {
 
 export interface BranchAndBoundOptions {
   /** Stop after solving this many nodes and report the open bound. Defaults to 100000. */
-  readonly nodeLimit?: number
+  readonly nodeLimit?: NodeLimit
   /** Frank–Wolfe iterations per node. Defaults to 50. */
-  readonly iterations?: number
+  readonly iterations?: IterationLimit
   /** Prune a node whose bound exceeds the incumbent's value by at most this fraction of it. Defaults to `1e-9`. */
-  readonly tolerance?: number
+  readonly tolerance?: RelativeTolerance
 }
 
 interface SearchNode {
@@ -42,17 +45,15 @@ interface SearchNode {
  * incumbent, and splits the most fractional channel's range in two. Nodes are explored depth first, and the search
  * starts from {@link greedyAllocation}'s allocation. Budget allocation is NP-hard, so the node count can grow
  * exponentially; `nodeLimit` caps it and the result then reports the largest open bound.
- *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_OPTIONS` for a node limit or iteration count that is not
- * a positive integer or a tolerance outside [0, 1).
  */
 export function branchAndBoundAllocation(
   options: BranchAndBoundOptions = {},
 ): (instance: BudgetAllocationInstance, budget: Budget) => BranchAndBoundAllocation {
-  const { nodeLimit = 100_000, iterations = 50, tolerance = 1e-9 } = options
-  assertLimit('nodeLimit', nodeLimit)
-  assertLimit('iterations', iterations)
-  assertTolerance(tolerance)
+  const {
+    nodeLimit = DEFAULT_NODE_LIMIT,
+    iterations = DEFAULT_ITERATIONS,
+    tolerance = DEFAULT_RELATIVE_TOLERANCE,
+  } = options
   return (instance, budget) => {
     const { channelCount, bounds } = instance
     const greedy = greedyAllocation(instance, budget)

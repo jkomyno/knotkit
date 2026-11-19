@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { splitmix32 } from '@knotkit/prng'
 import {
   GAIN_HEAP_PRESETS,
+  IterationLimit,
   INSTANCE_GRAPH_PRESETS,
   branchAndBoundAllocation,
   greedyAllocation,
@@ -92,7 +93,7 @@ describe.each(fixtures)('$name relaxation bound', (fixture) => {
   it('certifies greedy within 0.7% of the optimum at every budget', () => {
     const instance = fixture.load()
     budgets.forEach((budget, i) => {
-      const { upperBound, iterations } = relaxationBound(instance, budget, { iterations: 2000 })
+      const { upperBound, iterations } = relaxationBound(instance, budget, { iterations: IterationLimit.make(2000) })
       expect([iterations, upperBound]).toEqual([2000, expect.closeTo(relaxationBounds[fixture.name][i], 6)])
       expect(greedyAllocation(instance, budget).value / upperBound).toBeGreaterThan(0.993)
     })

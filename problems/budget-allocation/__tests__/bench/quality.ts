@@ -1,6 +1,7 @@
 import { splitmix32 } from '@knotkit/prng'
 import {
   GAIN_HEAP_PRESETS,
+  IterationLimit,
   branchAndBoundAllocation,
   greedyAllocation,
   lazyGreedyAllocation,
@@ -13,6 +14,7 @@ import { budgets, exactBudgets, loadExactFixtures, loadFixtures } from '../suppo
  * Value and oracle cost of each solver on every fixture, with stochastic greedy over 20 seeds and greedy divided by
  * the relaxation bound; then the exact search on the saturating family.
  */
+const iterations = IterationLimit.make(2000)
 const seeds = 20
 const rows = loadFixtures().flatMap((fixture) => {
   const instance = fixture.load()
@@ -23,7 +25,7 @@ const rows = loadFixtures().flatMap((fixture) => {
       stochasticGreedyAllocation(splitmix32(seed))(instance, budget),
     )
     const ratios = stochastic.map((run) => run.value / greedy.value)
-    const bound = relaxationBound(instance, budget, { iterations: 2000 })
+    const bound = relaxationBound(instance, budget, { iterations })
     return {
       instance: fixture.name,
       budget,
@@ -55,7 +57,7 @@ console.table(
       return {
         exact,
         greedy: greedyAllocation(instance, budget).value,
-        bound: relaxationBound(instance, budget, { iterations: 2000 }).upperBound,
+        bound: relaxationBound(instance, budget, { iterations }).upperBound,
       }
     })
     const nodes = runs.map((run) => run.exact.nodes)

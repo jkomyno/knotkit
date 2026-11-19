@@ -4,6 +4,10 @@ import fc from 'fast-check'
 import { expectTypeOf } from 'vitest'
 import {
   Budget,
+  Epsilon,
+  IterationLimit,
+  NodeLimit,
+  RelativeTolerance,
   type BudgetAllocationSpec,
   GAIN_HEAP_PRESETS,
   INSTANCE_GRAPH_PRESETS,
@@ -115,8 +119,8 @@ describe.each(heaps)('lazyGreedyAllocation (%s)', (_name, createHeap) => {
 
 describe('stochasticGreedyAllocation', () => {
   it('derives the batch size from the channel count, budget, and threshold', () => {
-    expect(stochasticGreedySampleSize(150, Budget.make(75), 1 / 600)).toBe(12)
-    expect(stochasticGreedySampleSize(4, Budget.make(1000), 0.5)).toBe(1)
+    expect(stochasticGreedySampleSize(150, Budget.make(75), Epsilon.make(1 / 600))).toBe(12)
+    expect(stochasticGreedySampleSize(4, Budget.make(1000), Epsilon.make(0.5))).toBe(1)
   })
 
   it('stays within the bounds and spends the whole budget it can', () => {
@@ -147,7 +151,7 @@ describe('stochasticGreedyAllocation', () => {
           fc.integer({ min: 1, max: 3 }),
           fc.integer({ min: 0, max: 0xffff_ffff }),
           (spec, budget, batch, seed) => {
-            const epsilon = Math.exp((-(batch + 0.5) * budget) / spec.channelCount)
+            const epsilon = Epsilon.make(Math.exp((-(batch + 0.5) * budget) / spec.channelCount))
             expect(stochasticGreedySampleSize(spec.channelCount, budget, epsilon)).toBe(batch)
             const result = stochasticGreedyAllocation(splitmix32(seed), epsilon)(
               budgetAllocationInstance(spec, createGraph),
@@ -181,8 +185,6 @@ const code = (expected: string) =>
   expect.objectContaining({ packageName: '@knotkit/problem-budget-allocation', code: expected })
 
 describe('input validation', () => {
-  const instance = budgetAllocationInstance({ channelCount: 1, customerCount: 1, bounds: [1], edges: [[0, 0, 1]] }, csr)
-
   it('accepts a constructed budget at the solver boundary', () => {
     expectTypeOf<number>().not.toExtend<Parameters<typeof greedyAllocation>[1]>()
     expect(Budget.make(0)).toBe(0)
@@ -192,19 +194,32 @@ describe('input validation', () => {
     expect(() => Budget.make(budget)).toThrowError(code('INVALID_BUDGET'))
   })
 
-  it.each([0, 1.5, -1, Number.NaN])('rejects node limit and iteration count %s', (limit) => {
-    expect(() => branchAndBoundAllocation({ nodeLimit: limit })).toThrowError(code('INVALID_OPTIONS'))
-    expect(() => branchAndBoundAllocation({ iterations: limit })).toThrowError(code('INVALID_OPTIONS'))
-    expect(() => relaxationBound(instance, Budget.make(1), { iterations: limit })).toThrowError(code('INVALID_OPTIONS'))
+  it('requires constructed options in the public solver signatures', () => {
+    type Search = NonNullable<Parameters<typeof branchAndBoundAllocation>[0]>
+    type Relaxation = NonNullable<Parameters<typeof relaxationBound>[2]>
+    expectTypeOf<Search['nodeLimit']>().toEqualTypeOf<NodeLimit | undefined>()
+    expectTypeOf<Search['iterations']>().toEqualTypeOf<IterationLimit | undefined>()
+    expectTypeOf<Search['tolerance']>().toEqualTypeOf<RelativeTolerance | undefined>()
+    expectTypeOf<Relaxation['iterations']>().toEqualTypeOf<IterationLimit | undefined>()
+    expectTypeOf<Relaxation['tolerance']>().toEqualTypeOf<RelativeTolerance | undefined>()
+    expectTypeOf<Parameters<typeof stochasticGreedyAllocation>[1]>().toEqualTypeOf<Epsilon | undefined>()
+    expectTypeOf<Parameters<typeof stochasticGreedySampleSize>[2]>().toEqualTypeOf<Epsilon>()
+    expectTypeOf<NodeLimit>().not.toExtend<IterationLimit>()
+    expectTypeOf<RelativeTolerance>().not.toExtend<Epsilon>()
+    expect(RelativeTolerance.make(0)).toBe(0)
   })
 
-  it.each([-0.1, 1, Number.NaN])('rejects tolerance %s', (tolerance) => {
-    expect(() => branchAndBoundAllocation({ tolerance })).toThrowError(code('INVALID_OPTIONS'))
-    expect(() => relaxationBound(instance, Budget.make(1), { tolerance })).toThrowError(code('INVALID_OPTIONS'))
+  it.each([0, 1.5, -1, Number.NaN, 2 ** 53])('rejects node and iteration limits of %s at construction', (limit) => {
+    expect(() => NodeLimit.make(limit)).toThrowError(code('INVALID_OPTIONS'))
+    expect(() => IterationLimit.make(limit)).toThrowError(code('INVALID_OPTIONS'))
   })
 
-  it.each([0, 1, -0.5, Number.NaN])('rejects epsilon %s', (epsilon) => {
-    expect(() => stochasticGreedyAllocation(splitmix32(1), epsilon)).toThrowError(code('INVALID_OPTIONS'))
+  it.each([-0.1, 1, Number.NaN])('rejects tolerance %s at construction', (tolerance) => {
+    expect(() => RelativeTolerance.make(tolerance)).toThrowError(code('INVALID_OPTIONS'))
+  })
+
+  it.each([0, 1, -0.5, Number.NaN])('rejects epsilon %s at construction', (epsilon) => {
+    expect(() => Epsilon.make(epsilon)).toThrowError(code('INVALID_OPTIONS'))
   })
 
   it.each<[string, BudgetAllocationSpec]>([

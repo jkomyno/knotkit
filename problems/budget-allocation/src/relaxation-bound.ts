@@ -1,7 +1,9 @@
 import type { Budget } from './budget'
 import type { BudgetAllocationInstance } from './instance'
 import { frankWolfe } from './internal/frank-wolfe'
-import { assertLimit, assertTolerance } from './internal/validation'
+import { DEFAULT_RELATIVE_TOLERANCE, IterationLimit, type RelativeTolerance } from './solver-options'
+
+const DEFAULT_ITERATIONS = IterationLimit.make(1000)
 
 /** A certified upper bound on the optimum, from the concave relaxation. */
 export interface RelaxationBound {
@@ -18,9 +20,9 @@ export interface RelaxationBound {
 
 export interface RelaxationBoundOptions {
   /** Frank–Wolfe iterations before stopping. Defaults to 1000. */
-  readonly iterations?: number
+  readonly iterations?: IterationLimit
   /** Stop once the certified gap is at most this fraction of the relaxed value. Defaults to `1e-9`. */
-  readonly tolerance?: number
+  readonly tolerance?: RelativeTolerance
 }
 
 /**
@@ -29,17 +31,13 @@ export interface RelaxationBoundOptions {
  * solver's value divided by `upperBound` is a lower bound on its true approximation ratio on this instance.
  *
  * O(n + m + T + n log n) per iteration for n channels, m edges, and T customers.
- *
- * @throws {BudgetAllocationInvalidInputError} With `INVALID_OPTIONS` for an iteration count that is not a positive integer or a tolerance outside [0, 1).
  */
 export function relaxationBound(
   instance: BudgetAllocationInstance,
   budget: Budget,
   options: RelaxationBoundOptions = {},
 ): RelaxationBound {
-  const { iterations = 1000, tolerance = 1e-9 } = options
-  assertLimit('iterations', iterations)
-  assertTolerance(tolerance)
+  const { iterations = DEFAULT_ITERATIONS, tolerance = DEFAULT_RELATIVE_TOLERANCE } = options
   const { channelCount, bounds } = instance
   const box = {
     lower: new Int32Array(channelCount),

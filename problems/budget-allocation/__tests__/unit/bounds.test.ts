@@ -1,6 +1,9 @@
 import fc from 'fast-check'
 import {
   Budget,
+  IterationLimit,
+  NodeLimit,
+  RelativeTolerance,
   type BudgetAllocationSpec,
   INSTANCE_GRAPH_PRESETS,
   allocationValue,
@@ -47,7 +50,7 @@ describe('relaxationBound', () => {
       fc.property(
         tinySpec,
         fc.integer({ min: 0, max: 6 }).map(Budget.make),
-        fc.integer({ min: 1, max: 40 }),
+        fc.integer({ min: 1, max: 40 }).map(IterationLimit.make),
         (spec, budget, iterations) => {
           const bound = relaxationBound(budgetAllocationInstance(spec, createGraph), budget, { iterations })
           expect(bound.upperBound).toBeGreaterThanOrEqual(referenceOptimum(spec, budget) * (1 - 1e-12))
@@ -148,7 +151,10 @@ describe('branchAndBoundAllocation', () => {
         [2, 1, 0.199],
       ],
     }
-    const result = branchAndBoundAllocation({ tolerance: 0.02 })(budgetAllocationInstance(spec, csr), Budget.make(2))
+    const result = branchAndBoundAllocation({ tolerance: RelativeTolerance.make(0.02) })(
+      budgetAllocationInstance(spec, csr),
+      Budget.make(2),
+    )
     expect(result.value).toBeGreaterThanOrEqual(referenceOptimum(spec, 2) / 1.02)
     expect(result.upperBound).toBeLessThanOrEqual(result.value * 1.02)
   })
@@ -165,8 +171,11 @@ describe('branchAndBoundAllocation', () => {
       ],
     }
     const instance = budgetAllocationInstance(spec, csr)
+    const iterations = IterationLimit.make(1)
+    const budget = Budget.make(4)
     const bounds = [1, 2, 3, 4].map(
-      (nodeLimit) => branchAndBoundAllocation({ nodeLimit, iterations: 1 })(instance, Budget.make(4)).upperBound,
+      (limit) =>
+        branchAndBoundAllocation({ nodeLimit: NodeLimit.make(limit), iterations })(instance, budget).upperBound,
     )
     expect(bounds).toEqual(bounds.toSorted((a, b) => b - a))
     expect(bounds.at(-1)).toBeGreaterThanOrEqual(referenceOptimum(spec, 4) - 1e-12)
@@ -207,7 +216,7 @@ describe('branchAndBoundAllocation', () => {
     )
     const budget = Budget.make(8)
     const instance = budgetAllocationInstance(spec, csr)
-    const limited = branchAndBoundAllocation({ nodeLimit: 3 })(instance, budget)
+    const limited = branchAndBoundAllocation({ nodeLimit: NodeLimit.make(3) })(instance, budget)
     const full = exact(instance, budget)
     expect([limited.optimal, limited.nodes, full.optimal]).toEqual([false, 3, true])
     expect(limited.value).toBeGreaterThanOrEqual(greedyAllocation(instance, budget).value)

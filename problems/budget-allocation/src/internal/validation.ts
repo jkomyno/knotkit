@@ -55,28 +55,3 @@ export function graphEdge(
   }
   return [channel, channelCount + customer, probability]
 }
-
-function invalidOptions(message: string): BudgetAllocationInvalidInputError {
-  return new BudgetAllocationInvalidInputError('INVALID_OPTIONS', message)
-}
-
-/** Reject an iteration or node limit that is not a positive safe integer. */
-export function assertLimit(name: string, limit: number): void {
-  if (!isCount(limit, 1)) {
-    throw invalidOptions(`${name} must be a positive integer, received ${String(limit)}`)
-  }
-}
-
-/** Reject a relative tolerance outside [0, 1). */
-export function assertTolerance(tolerance: number): void {
-  if (typeof tolerance !== 'number' || !(tolerance >= 0 && tolerance < 1)) {
-    throw invalidOptions(`tolerance must be a number in [0, 1), received ${String(tolerance)}`)
-  }
-}
-
-/** Reject a stochastic-greedy error threshold outside the open unit interval. */
-export function assertEpsilon(epsilon: number): void {
-  if (typeof epsilon !== 'number' || !(epsilon > 0 && epsilon < 1)) {
-    throw invalidOptions(`epsilon must be a number in the open interval (0, 1), received ${String(epsilon)}`)
-  }
-}

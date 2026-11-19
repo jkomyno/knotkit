@@ -1,4 +1,5 @@
 export { Budget } from './budget'
+export { Epsilon, IterationLimit, NodeLimit, RelativeTolerance } from './solver-options'
 export {
   BUDGET_ALLOCATION_ERROR_CODES,
   BUDGET_ALLOCATION_INVALID_INPUT_ERROR_CODES,
