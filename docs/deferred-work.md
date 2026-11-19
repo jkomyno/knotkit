@@ -28,6 +28,17 @@ This file is scoped to packages that exist. A structure the tree has not started
   union and estimates set size directly. Trigger: an influence-maximization or coverage workload that measures it
   against reverse-reachable sampling. [Survey](./research/monotone-submodular-maximization.md)
 
+## `@knotkit/inverted-index`
+
+- **A layout that grows between queries.** The index is built once, so a caller that adds records between queries
+  rebuilds it. In [`problems/read-clustering`](../problems/read-clustering/README.md#benchmarks), rebuilding by doubling
+  replays the index calls 2.7 to 2.8 times slower than a map of arrays, and keeps a copy of every record's keys. A map
+  that stores a lone id inline holds 33% fewer bytes than a map of arrays at the same speed. 73.4% of that workload's
+  keys hold one id. Trigger: a second workload that adds records between queries, which makes the mutable contract
+  shared rather than one problem's.
+- **A single-key visitor.** `postings(key)` allocates an iterator per lookup, which the read-clustering replay pays
+  612,230 times. Trigger: a profile where that allocation shows, measured against `forEachAny([key], visit)`.
+
 ## `@knotkit/bitset`
 
 - **Run containers in the `roaring` layout.** The published format's third container form compresses long contiguous

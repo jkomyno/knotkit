@@ -437,6 +437,29 @@ allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocati
 paper names SGL-I and lazy greedy appear in documentation, not in exports. A bound that is not a solver is named for
 what it bounds with: `relaxationBound`. `tolerance` is not `epsilon`, which stays the stochastic-greedy error threshold.
 
+## Read clustering vocabulary
+
+`problems/read-clustering` adds the words a long-read clustering needs. A posting still means the inverted-index word:
+here it is the id of a representative holding a minimizer.
+
+| Name                    | Means                                                                                      | Never spelled                   |
+| ----------------------- | ------------------------------------------------------------------------------------------ | ------------------------------- |
+| `read`                  | one sequenced molecule: `name`, `sequence`, and Phred+33 `quality`                         | `record`, `entry`               |
+| `kmerLength`            | bases per k-mer                                                                            | `k`, `kSize`, `k_size`          |
+| `windowLength`          | bases per minimizer window, as isONclust's `--w` counts them                               | `w`, `wSize`, `width`           |
+| minimizer               | the leftmost smallest k-mer of a window; its `key` is the k-mer's two-bit code             | `seed`, `anchor`                |
+| representative          | the read a cluster is compared through; its id is the cluster id                           | `center`, `origin`, `medoid`    |
+| `forEachPosting`        | visit every representative holding one minimizer key, in ascending id order                | `lookup`, `get`, `hits`         |
+| `representativeCount`   | representatives an index holds, including those with no minimizer                          | `clusterCount`, `recordCount`   |
+| `mappedFraction`        | the share of a compressed read that hits and plausible gaps must exceed for it to join     | `mappedThreshold`, `coverage`   |
+| `minimumGapProbability` | the least probability, under a shared origin, of a run of unshared minimizers still mapped | `minProbNoHits`, `gapThreshold` |
+
+`windowLength` rather than the sliding-window problems' `width`, because isONclust counts a window in bases and those
+problems count it in items; a window of `windowLength` bases holds `windowLength - kmerLength + 1` k-mers. The index
+kinds name what stores the postings: `inline-singleton`, `map-of-sets`, `map-of-arrays`, and `rebuilt-inverted-index`,
+the last for `@knotkit/inverted-index` rebuilt as representatives arrive. `MINIMIZER_INDEX_LAYOUTS` constructs the
+indexes; `READ_CLUSTERING_PRESETS` pairs each with the scan's deque, keyed by the same kinds.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy

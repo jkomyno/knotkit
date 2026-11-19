@@ -1,0 +1,26 @@
+{
+  "seed": 20261119,
+  "readCount": 4000,
+  "geneCount": 120,
+  "paralogFraction": 0.25,
+  "paralogDivergence": 0.08,
+  "exonCount": {
+    "min": 3,
+    "max": 9
+  },
+  "exonLength": {
+    "min": 60,
+    "max": 320
+  },
+  "maxIsoforms": 3,
+  "exonRetention": 0.7,
+  "abundanceExponent": 1,
+  "truncationProbability": 0.3,
+  "maxTruncation": 0.3,
+  "errorRate": {
+    "min": 0.02,
+    "max": 0.12
+  },
+  "substitutionShare": 0.4,
+  "insertionShare": 0.3
+}
