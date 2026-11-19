@@ -13,6 +13,10 @@ describe('normalDistribution', () => {
     expect(continuousQuantileError(distribution, row)).toBeLessThanOrEqual(1)
   })
 
+  it('returns ln √(2π) correctly rounded as the log density at the mean', () => {
+    expect(normalDistribution({ mean: 0, standardDeviation: 1 }).logDensity(0)).toBe(-Number('0.91893853320467274178'))
+  })
+
   it('rejects a zero standard deviation and names the field', () => {
     expect(() => normalDistribution({ mean: 0, standardDeviation: 0 })).toThrowError(
       expect.objectContaining({ code: 'INVALID_PARAMETER', message: expect.stringContaining('standardDeviation') }),

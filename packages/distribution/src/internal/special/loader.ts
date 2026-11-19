@@ -1,7 +1,7 @@
 import { logGammaOnePlus } from './log-gamma'
 import { polynomial } from './polynomial'
 
-/** Natural logarithm of the standard normal's normalization constant. */
+/** ln √(2π), the standard normal's log normalization constant, correctly rounded. */
 export const LOG_SQRT_TWO_PI = 0.9189385332046728
 
 // Bernoulli-number terms of the Stirling series through x^-17.

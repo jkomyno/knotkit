@@ -44,6 +44,7 @@ const STIRLING_COEFFICIENTS = [
 
 const MINIMUM = 1.4616321449683622
 const VALUE_AT_MINIMUM = -0.12148629053584961
+// fdlibm e_lgamma_r.c w0: ln √(2π) − 1/2 correctly rounded; LOG_SQRT_TWO_PI − 0.5 is one ULP higher.
 const STIRLING_OFFSET = 0.4189385332046727
 
 function nearOne(offset: number): number {

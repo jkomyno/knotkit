@@ -1,5 +1,5 @@
-const HALF_LOG_TWO_PI = 0.9189385332046727
+import { LOG_SQRT_TWO_PI } from './special/loader'
 
 export function standardNormalLogDensity(x: number): number {
-  return -(0.5 * x) * x - HALF_LOG_TWO_PI
+  return -(0.5 * x) * x - LOG_SQRT_TWO_PI
 }

@@ -1,6 +1,7 @@
 import { binomialCoefficient } from '@knotkit/combinatorics'
 import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
 import {
+  LOG_SQRT_TWO_PI,
   asymptoticSurvival,
   oneSampleExactSurvival,
   twoSampleExactSurvival,
@@ -13,6 +14,18 @@ describe('oneSampleExactSurvival', () => {
     const expected = Number(row.pValue)
     const actual = oneSampleExactSurvival(row.n, row.statistic, row.alternative as HypothesisTestAlternative)
     expect(Math.abs(actual - expected)).toBeLessThanOrEqual(kolmogorovPValueTolerance(expected, true))
+  })
+})
+
+describe('oneSampleExactSurvival beyond the support of the statistic', () => {
+  it.each(['two-sided', 'less', 'greater'] as const)('returns zero for a %s statistic above one', (alternative) => {
+    expect(oneSampleExactSurvival(5, 1.5, alternative)).toBe(0)
+  })
+})
+
+describe('LOG_SQRT_TWO_PI', () => {
+  it('is ln √(2π) correctly rounded', () => {
+    expect(LOG_SQRT_TWO_PI).toBe(Number('0.91893853320467274178'))
   })
 })
 

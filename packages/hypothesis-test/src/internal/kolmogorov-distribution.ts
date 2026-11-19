@@ -2,6 +2,9 @@ import type { Probability } from '@knotkit/distribution'
 import type { HypothesisTestAlternative, HypothesisTestMethod } from '../hypothesis-test-result'
 import { clampPValue } from './validation'
 
+/** ln √(2π), correctly rounded. */
+export const LOG_SQRT_TWO_PI = 0.9189385332046728
+
 const ONE_SAMPLE_EXACT_SIZE_LIMIT = 100
 const TWO_SAMPLE_EXACT_PAIR_LIMIT = 10_000
 
@@ -128,6 +131,9 @@ export function selectStatistic(greater: number, less: number, alternative: Hypo
 }
 
 export function oneSampleExactSurvival(n: number, statistic: number, alternative: HypothesisTestAlternative): number {
+  if (statistic >= 1) {
+    return 0
+  }
   if (alternative !== 'two-sided') {
     return oneSidedExactSurvival(n, statistic)
   }
@@ -188,7 +194,7 @@ export function asymptoticSurvival(scaledStatistic: number, alternative: Hypothe
 
   if (scaledStatistic < 0.82) {
     const exponent = -(Math.PI ** 2) / (8 * scaledStatistic ** 2)
-    const logFactor = 0.5 * Math.log(2 * Math.PI) - Math.log(scaledStatistic)
+    const logFactor = LOG_SQRT_TWO_PI - Math.log(scaledStatistic)
     let cumulative = Math.exp(exponent + logFactor)
     for (let odd = 3; odd <= 15; odd += 2) {
       const term = Math.exp(odd ** 2 * exponent + logFactor)
