@@ -171,6 +171,10 @@ and advances once per consumed draw, including any rejection draws performed by 
 source state and inputs to replay a result; different calls sharing one stateful source consume the sequence in call
 order.
 
+Seeded integration tests compare shuffles with the exact permutation and cycle-count distributions, subset draws with
+the hypergeometric distribution, and weighted choices with occupancy and frequency distributions. Run
+`bun --bun run --filter @knotkit/sampling test:integration`. [Statistical suites](./__tests__/integration)
+
 ## References
 
 - [The source sampling implementation at commit `76c13d207cb52e7a3d2dfb1a90d490deb38856d5`](https://github.com/jkomyno/combinatorial-optimization-tsp/blob/76c13d207cb52e7a3d2dfb1a90d490deb38856d5/ex2-metaheuristic/sampling.h),

@@ -1,0 +1,85 @@
+{
+  "package": "@knotkit/hypothesis-test",
+  "layer": "policy",
+  "oneLiner": "Computes goodness-of-fit and exact-test p-values for counts, samples, and contingency tables",
+  "entrypoint": "@knotkit/hypothesis-test",
+  "solves": [
+    "compute a chi-square p-value for observed counts against category probabilities",
+    "test whether draws fit a continuous distribution with Kolmogorov-Smirnov",
+    "compare the distributions of two samples",
+    "test an observed success count using an exact binomial p-value",
+    "calculate a two-sided or directional Fisher exact p-value for a 2-by-2 table"
+  ],
+  "notFor": [
+    { "need": "evaluate a probability or draw from a named distribution", "use": "@knotkit/distribution" },
+    { "need": "analyze regression, ANOVA, t-tests, or F-tests", "use": "SciPy or R" },
+    { "need": "test chi-squared independence or Fisher exact on a larger contingency table", "use": "SciPy or R" }
+  ],
+  "factories": [
+    {
+      "name": "chiSquaredGoodnessOfFitTest",
+      "returns": "ChiSquaredGoodnessOfFitTestResult",
+      "summary": "Pearson goodness of fit with optional adjacent pooling. Construct category probabilities with Probability.make. Degrees of freedom above CHI_SQUARED_MAX_DEGREES_OF_FREEDOM surface DistributionInvalidInputError.",
+      "mutates": false,
+      "throws": [
+        "INVALID_COUNT",
+        "INVALID_PROBABILITIES",
+        "LENGTH_MISMATCH",
+        "TOO_FEW_CATEGORIES",
+        "INVALID_DEGREES_OF_FREEDOM",
+        "ZERO_TOTAL_COUNT",
+        "INVALID_OPTION",
+        "INVALID_PARAMETER"
+      ]
+    },
+    {
+      "name": "kolmogorovSmirnovTest",
+      "returns": "KolmogorovSmirnovTestResult",
+      "summary": "Compare a sample with a continuous distribution, using the exact null distribution at fewer than 100 observations without repeated values.",
+      "mutates": false,
+      "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
+    },
+    {
+      "name": "twoSampleKolmogorovSmirnovTest",
+      "returns": "TwoSampleKolmogorovSmirnovTestResult",
+      "summary": "Compare two samples, using the exact null distribution below 10,000 pairs without repeated pooled values.",
+      "mutates": false,
+      "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
+    },
+    {
+      "name": "binomialTest",
+      "returns": "BinomialTestResult",
+      "summary": "Test a success count under a binomial null. Construct the null successProbability with Probability.make. Trial counts above BINOMIAL_MAX_TRIALS surface DistributionInvalidInputError.",
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "SUCCESSES_EXCEED_TRIALS", "INVALID_OPTION", "INVALID_PARAMETER"]
+    },
+    {
+      "name": "fisherExactTest",
+      "returns": "FisherExactTestResult",
+      "summary": "Test the top-left count of a 2-by-2 table under its fixed margins. Tables above HYPERGEOMETRIC_MAX_POPULATION_SIZE surface DistributionInvalidInputError.",
+      "mutates": false,
+      "throws": ["INVALID_TABLE", "INVALID_COUNT", "INVALID_OPTION", "INVALID_PARAMETER"]
+    }
+  ],
+  "kinds": [],
+  "injects": [],
+  "serialization": null,
+  "errors": {
+    "classes": ["HypothesisTestInvalidInputError"],
+    "codes": [
+      "EMPTY_SAMPLE",
+      "NON_FINITE_SAMPLE",
+      "INVALID_COUNT",
+      "INVALID_PROBABILITIES",
+      "LENGTH_MISMATCH",
+      "TOO_FEW_CATEGORIES",
+      "INVALID_TABLE",
+      "SUCCESSES_EXCEED_TRIALS",
+      "INVALID_DEGREES_OF_FREEDOM",
+      "ZERO_TOTAL_COUNT",
+      "INVALID_OPTION"
+    ]
+  },
+  "evidence": { "bench": "packages/hypothesis-test/__tests__/bench", "evaluations": null },
+  "since": "0.1.0"
+}

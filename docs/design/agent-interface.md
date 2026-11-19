@@ -41,24 +41,24 @@ with `heap` within L2.
 
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
-L3  policy       sampling, evolution, cas
+L3  policy       sampling, evolution, cas, distribution, hypothesis-test
 L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset, graph, inverted-index, ordered-map, frequency-table
-L1  substrate    errors, prng, hash, wire, testing
+L1  substrate    errors, prng, hash, wire, testing, combinatorics
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```
 
 - **L0 vocabulary** is not code. It is the closed set of words the tree is allowed to use — verbs, accessor names, kind
   spellings, error categories, test grammar. It is the reason an agent can guess `size`, `has`, `add`, `delete`,
   `serialize*`, and `*_ERROR_CODES` correctly in a package it has never opened.
-- **L1 substrate** owns the four things every other package would otherwise reinvent incompatibly: a failure vocabulary,
-  a source of randomness, a source of identity, and a binary wire vocabulary. Nothing at L1 depends on anything else in
-  the tree except `@knotkit/errors`. `testing` sits here too: it ships no capability of its own, and it depends on
-  `@knotkit/errors` for the shape a captured failure is asserted against.
+- **L1 substrate** owns the primitives shared by higher layers: a failure vocabulary, a source of randomness, a source
+  of identity, a binary wire vocabulary, and exact counting. Nothing at L1 depends on anything else in the tree except
+  `@knotkit/errors`. `testing` depends on `@knotkit/errors` for the shape a captured failure is asserted against.
 - **L2 structure** holds state. Each package defines a structure contract and a closed error-code list. Interchangeable
   layouts carry a `kind`. Packages with a persistence contract provide a serialization pair.
 - **L3 policy** holds no state that outlives a call, or holds it explicitly (`reservoirSampler`, `evolution`), and
   consumes L1 randomness through injected parameters rather than owning it. `cas` is the storage-side member: it owns no
-  bytes itself, and injects both the hash that names an artifact and the backend that keeps it.
+  bytes itself, and injects both the hash that names an artifact and the backend that keeps it. A distribution receives
+  its source on every draw. Hypothesis tests use distributions to evaluate null probabilities.
 - **L4 evidence** is where the interchangeability claimed at L2 and L3 is proven. `problems/*` exists so that a layout
   swap is a table entry rather than an edit, and so the benchmark measures the layouts against a workload nobody tuned
   them for.

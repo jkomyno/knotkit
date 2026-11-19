@@ -133,6 +133,10 @@ fits; the remainder of an accepted draw is then exactly uniform. `uniformInt64` 
 arithmetic and no floating-point step in between, which is why bounds above 2^32 stay exact. The rejected region is
 always smaller than the bound, so the expected draw count per call stays below two.
 
+The hypothesis-test integration suite checks the high and low bytes, consecutive pairs, and floating-point outputs of
+both generators at fixed seeds. Its broken-low-byte control preserves the high-byte result and is detected by the
+low-byte test. [Generator tests](../hypothesis-test/__tests__/integration/prng.test.ts)
+
 ## References
 
 - [Fast Splittable Pseudorandom Number Generators](https://dl.acm.org/doi/10.1145/2660193.2660195), the 2014 paper by

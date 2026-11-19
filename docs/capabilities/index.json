@@ -498,6 +498,163 @@
       "version": "0.1.0"
     },
     {
+      "package": "@knotkit/combinatorics",
+      "layer": "substrate",
+      "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space",
+      "entrypoint": "@knotkit/combinatorics",
+      "solves": [
+        "count permutations or unordered combinations exactly",
+        "compute Stirling numbers for permutations by cycle count and partitions by block count",
+        "compute Bell numbers to count all set partitions",
+        "evaluate log-factorials and log binomial coefficients for large inputs"
+      ],
+      "notFor": [
+        {
+          "need": "list the permutations or combinations themselves",
+          "use": "a generator that enumerates permutations or combinations"
+        },
+        {
+          "need": "simulate selecting items without replacement",
+          "use": "@knotkit/sampling"
+        }
+      ],
+      "factories": [
+        {
+          "name": "factorial",
+          "returns": "bigint",
+          "summary": "Permutations of all n items.",
+          "complexity": {
+            "compute": "O(n) multiplications"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "logFactorial",
+          "returns": "number",
+          "summary": "Natural logarithm of n factorial for any non-negative safe integer n.",
+          "complexity": {
+            "compute": "O(1)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT"]
+        },
+        {
+          "name": "binomialCoefficient",
+          "returns": "bigint",
+          "summary": "Combinations of k from n items.",
+          "complexity": {
+            "compute": "O(min(k, n - k)) arithmetic operations for k <= n"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "logBinomialCoefficient",
+          "returns": "number",
+          "summary": "Natural logarithm of the number of combinations of k from n items, including when n is far larger than k.",
+          "complexity": {
+            "compute": "O(1)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT"]
+        },
+        {
+          "name": "stirlingFirstKind",
+          "returns": "bigint",
+          "summary": "Permutations of n items with k cycles, the unsigned Stirling number of the first kind.",
+          "complexity": {
+            "compute": "O(nk) arithmetic operations for k <= n"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "stirlingFirstKindRow",
+          "returns": "readonly bigint[]",
+          "summary": "Permutations of n items for each cycle count from 0 to n.",
+          "complexity": {
+            "compute": "O(n²) arithmetic operations and O(n) bigint storage"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "logStirlingFirstKind",
+          "returns": "number",
+          "summary": "Natural logarithm of the number of permutations with k cycles.",
+          "complexity": {
+            "compute": "O(nk) arithmetic operations for k <= n"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "stirlingSecondKind",
+          "returns": "bigint",
+          "summary": "Partitions of n items into k non-empty blocks.",
+          "complexity": {
+            "compute": "O(nk) arithmetic operations for k <= n"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "stirlingSecondKindRow",
+          "returns": "readonly bigint[]",
+          "summary": "Partitions of n items for each non-empty block count from 0 to n.",
+          "complexity": {
+            "compute": "O(n²) arithmetic operations and O(n) bigint storage"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "logStirlingSecondKind",
+          "returns": "number",
+          "summary": "Natural logarithm of the number of partitions into k non-empty blocks.",
+          "complexity": {
+            "compute": "O(nk) arithmetic operations for k <= n"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "bellNumber",
+          "returns": "bigint",
+          "summary": "Set partitions across all block counts.",
+          "complexity": {
+            "compute": "O(n²) additions and O(n) bigint storage"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        },
+        {
+          "name": "logBellNumber",
+          "returns": "number",
+          "summary": "Natural logarithm of the number of set partitions across all block counts.",
+          "complexity": {
+            "compute": "O(n²) additions and O(n) bigint storage"
+          },
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+        }
+      ],
+      "kinds": [],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["CombinatoricsInvalidInputError"],
+        "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+      },
+      "evidence": {
+        "bench": "packages/combinatorics/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
       "package": "@knotkit/deque",
       "layer": "structure",
       "oneLiner": "Queues elements at both ends in O(1) amortized time, over array and Float64Array ring buffers, with an optional fixed capacity that turns the queue into a sliding window",
@@ -797,6 +954,266 @@
       },
       "evidence": {
         "bench": "packages/disjoint-set/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
+      "package": "@knotkit/distribution",
+      "layer": "policy",
+      "oneLiner": "Computes probabilities, quantiles, moments, and seeded draws for named and caller-defined distributions",
+      "entrypoint": "@knotkit/distribution",
+      "solves": [
+        "compute probability below a threshold in a named distribution",
+        "find a quantile for a distribution",
+        "draw values from an injected source according to a distribution"
+      ],
+      "notFor": [
+        {
+          "need": "shuffle or sample from an array",
+          "use": "@knotkit/sampling"
+        },
+        {
+          "need": "fit a distribution's parameters to data",
+          "use": "SciPy or R"
+        },
+        {
+          "need": "test whether draws fit a distribution",
+          "use": "@knotkit/hypothesis-test"
+        },
+        {
+          "need": "evaluate Student’s t, F, or multivariate distributions",
+          "use": "SciPy or R"
+        }
+      ],
+      "factories": [
+        {
+          "name": "poissonDistribution",
+          "returns": "PoissonDistribution",
+          "kind": "poisson",
+          "summary": "A nonnegative finite mean defines the distribution.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "binomialDistribution",
+          "returns": "BinomialDistribution",
+          "kind": "binomial",
+          "summary": "Construct successProbability with Probability.make.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "geometricDistribution",
+          "returns": "GeometricDistribution",
+          "kind": "geometric",
+          "summary": "Construct successProbability with Probability.make.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "hypergeometricDistribution",
+          "returns": "HypergeometricDistribution",
+          "kind": "hypergeometric",
+          "summary": "Population, success count and sample size fix the distribution.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "normalDistribution",
+          "returns": "NormalDistribution",
+          "kind": "normal",
+          "summary": "Location and standard deviation define the real-valued distribution.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "logNormalDistribution",
+          "returns": "LogNormalDistribution",
+          "kind": "log-normal",
+          "summary": "Parameters describe the natural logarithm of the quantity.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "gammaDistribution",
+          "returns": "GammaDistribution",
+          "kind": "gamma",
+          "summary": "Rate is the reciprocal of scale.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "exponentialDistribution",
+          "returns": "ExponentialDistribution",
+          "kind": "exponential",
+          "summary": "Rate is the reciprocal of the mean.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "chiSquaredDistribution",
+          "returns": "ChiSquaredDistribution",
+          "kind": "chi-squared",
+          "summary": "Degrees of freedom determine the shape.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "betaDistribution",
+          "returns": "BetaDistribution",
+          "kind": "beta",
+          "summary": "Alpha and beta define the bounded distribution.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "uniformDistribution",
+          "returns": "UniformDistribution",
+          "kind": "uniform",
+          "summary": "Two ordered finite bounds define the interval.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "probabilityTableDistribution",
+          "returns": "ProbabilityTableDistribution",
+          "kind": "probability-table",
+          "summary": "Construct the probability array with Probability.make.",
+          "mutates": false,
+          "throws": ["INVALID_TABLE"]
+        },
+        {
+          "name": "customDiscreteDistribution",
+          "returns": "CustomDiscreteDistribution",
+          "kind": "custom-discrete",
+          "summary": "Evaluates a caller-provided mass function.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "customContinuousDistribution",
+          "returns": "CustomContinuousDistribution",
+          "kind": "custom-continuous",
+          "summary": "Uses an optional caller-supplied survival function and quantile.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "poisson",
+          "factory": "poissonDistribution",
+          "chooseWhen": "The quantity is a count of independent events at a known mean rate.",
+          "cost": "Probability tails use a regularized incomplete gamma function."
+        },
+        {
+          "value": "binomial",
+          "factory": "binomialDistribution",
+          "chooseWhen": "The quantity is successes in a fixed number of independent trials with one success probability.",
+          "cost": "Probability tails use a regularized incomplete beta function."
+        },
+        {
+          "value": "geometric",
+          "factory": "geometricDistribution",
+          "chooseWhen": "The quantity is failures before the first success in independent trials.",
+          "cost": "Mass, tails and a quantile estimate have closed forms."
+        },
+        {
+          "value": "hypergeometric",
+          "factory": "hypergeometricDistribution",
+          "chooseWhen": "The quantity is successes in a sample drawn without replacement from a finite population.",
+          "cost": "Tail evaluation sums ratios of adjacent masses."
+        },
+        {
+          "value": "normal",
+          "factory": "normalDistribution",
+          "chooseWhen": "The quantity is modeled as a symmetric bell-shaped real value.",
+          "cost": "Direct normal tails and inverse transform."
+        },
+        {
+          "value": "log-normal",
+          "factory": "logNormalDistribution",
+          "chooseWhen": "The quantity is positive and its natural logarithm follows a normal distribution.",
+          "cost": "Normal tails in logarithmic coordinates."
+        },
+        {
+          "value": "gamma",
+          "factory": "gammaDistribution",
+          "chooseWhen": "The quantity is a positive waiting time with a known gamma shape and rate.",
+          "cost": "Incomplete-gamma tails and a bracketed quantile."
+        },
+        {
+          "value": "exponential",
+          "factory": "exponentialDistribution",
+          "chooseWhen": "The quantity is a memoryless waiting time at a known rate.",
+          "cost": "Closed-form tails and quantile."
+        },
+        {
+          "value": "chi-squared",
+          "factory": "chiSquaredDistribution",
+          "chooseWhen": "The quantity is a sum of squared standard normals or a chi-squared test statistic.",
+          "cost": "Gamma with rate one half."
+        },
+        {
+          "value": "beta",
+          "factory": "betaDistribution",
+          "chooseWhen": "The quantity is a continuous proportion on the unit interval with two shape parameters.",
+          "cost": "Incomplete-beta tails and a bracketed quantile."
+        },
+        {
+          "value": "uniform",
+          "factory": "uniformDistribution",
+          "chooseWhen": "The quantity is equally dense throughout a finite interval.",
+          "cost": "Closed-form tails and quantile."
+        },
+        {
+          "value": "probability-table",
+          "factory": "probabilityTableDistribution",
+          "chooseWhen": "The caller has an ordered table of finite values with explicit masses.",
+          "cost": "O(n) preprocessing and O(log n) lookup and draw."
+        },
+        {
+          "value": "custom-discrete",
+          "factory": "customDiscreteDistribution",
+          "chooseWhen": "The caller supplies a mass function over integer outcomes and a CDF for unbounded upper support.",
+          "cost": "Finite tails sum masses; inversion brackets and searches integers."
+        },
+        {
+          "value": "custom-continuous",
+          "factory": "customContinuousDistribution",
+          "chooseWhen": "The caller supplies the density and CDF for a continuous distribution over an interval.",
+          "cost": "Uses the supplied quantile or solves the bracketed inverse."
+        }
+      ],
+      "injects": [
+        {
+          "what": "randomness per draw",
+          "as": "RandomSource",
+          "from": "@knotkit/prng"
+        },
+        {
+          "what": "probability callbacks for custom distributions",
+          "as": "CustomDiscreteDistributionParameters or CustomContinuousDistributionParameters",
+          "from": "caller"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["DistributionInvalidInputError"],
+        "codes": [
+          "INVALID_PARAMETER",
+          "INVALID_ARGUMENT",
+          "INVALID_PROBABILITY",
+          "INVALID_MOMENT_ORDER",
+          "INVALID_TABLE",
+          "INVALID_CALLBACK_VALUE",
+          "QUANTILE_NOT_BRACKETED"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/distribution/__tests__/bench",
         "evaluations": null
       },
       "since": "0.1.0",
@@ -1828,6 +2245,104 @@
       "version": "0.1.0"
     },
     {
+      "package": "@knotkit/hypothesis-test",
+      "layer": "policy",
+      "oneLiner": "Computes goodness-of-fit and exact-test p-values for counts, samples, and contingency tables",
+      "entrypoint": "@knotkit/hypothesis-test",
+      "solves": [
+        "compute a chi-square p-value for observed counts against category probabilities",
+        "test whether draws fit a continuous distribution with Kolmogorov-Smirnov",
+        "compare the distributions of two samples",
+        "test an observed success count using an exact binomial p-value",
+        "calculate a two-sided or directional Fisher exact p-value for a 2-by-2 table"
+      ],
+      "notFor": [
+        {
+          "need": "evaluate a probability or draw from a named distribution",
+          "use": "@knotkit/distribution"
+        },
+        {
+          "need": "analyze regression, ANOVA, t-tests, or F-tests",
+          "use": "SciPy or R"
+        },
+        {
+          "need": "test chi-squared independence or Fisher exact on a larger contingency table",
+          "use": "SciPy or R"
+        }
+      ],
+      "factories": [
+        {
+          "name": "chiSquaredGoodnessOfFitTest",
+          "returns": "ChiSquaredGoodnessOfFitTestResult",
+          "summary": "Pearson goodness of fit with optional adjacent pooling. Construct category probabilities with Probability.make. Degrees of freedom above CHI_SQUARED_MAX_DEGREES_OF_FREEDOM surface DistributionInvalidInputError.",
+          "mutates": false,
+          "throws": [
+            "INVALID_COUNT",
+            "INVALID_PROBABILITIES",
+            "LENGTH_MISMATCH",
+            "TOO_FEW_CATEGORIES",
+            "INVALID_DEGREES_OF_FREEDOM",
+            "ZERO_TOTAL_COUNT",
+            "INVALID_OPTION",
+            "INVALID_PARAMETER"
+          ]
+        },
+        {
+          "name": "kolmogorovSmirnovTest",
+          "returns": "KolmogorovSmirnovTestResult",
+          "summary": "Compare a sample with a continuous distribution, using the exact null distribution at fewer than 100 observations without repeated values.",
+          "mutates": false,
+          "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
+        },
+        {
+          "name": "twoSampleKolmogorovSmirnovTest",
+          "returns": "TwoSampleKolmogorovSmirnovTestResult",
+          "summary": "Compare two samples, using the exact null distribution below 10,000 pairs without repeated pooled values.",
+          "mutates": false,
+          "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
+        },
+        {
+          "name": "binomialTest",
+          "returns": "BinomialTestResult",
+          "summary": "Test a success count under a binomial null. Construct the null successProbability with Probability.make. Trial counts above BINOMIAL_MAX_TRIALS surface DistributionInvalidInputError.",
+          "mutates": false,
+          "throws": ["INVALID_COUNT", "SUCCESSES_EXCEED_TRIALS", "INVALID_OPTION", "INVALID_PARAMETER"]
+        },
+        {
+          "name": "fisherExactTest",
+          "returns": "FisherExactTestResult",
+          "summary": "Test the top-left count of a 2-by-2 table under its fixed margins. Tables above HYPERGEOMETRIC_MAX_POPULATION_SIZE surface DistributionInvalidInputError.",
+          "mutates": false,
+          "throws": ["INVALID_TABLE", "INVALID_COUNT", "INVALID_OPTION", "INVALID_PARAMETER"]
+        }
+      ],
+      "kinds": [],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["HypothesisTestInvalidInputError"],
+        "codes": [
+          "EMPTY_SAMPLE",
+          "NON_FINITE_SAMPLE",
+          "INVALID_COUNT",
+          "INVALID_PROBABILITIES",
+          "LENGTH_MISMATCH",
+          "TOO_FEW_CATEGORIES",
+          "INVALID_TABLE",
+          "SUCCESSES_EXCEED_TRIALS",
+          "INVALID_DEGREES_OF_FREEDOM",
+          "ZERO_TOTAL_COUNT",
+          "INVALID_OPTION"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/hypothesis-test/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
       "package": "@knotkit/inverted-index",
       "layer": "structure",
       "oneLiner": "Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting lists",
@@ -1992,6 +2507,14 @@
         {
           "need": "derive a fingerprint or a shard key from bytes or text",
           "use": "@knotkit/hash"
+        },
+        {
+          "need": "draw from a named distribution",
+          "use": "@knotkit/distribution"
+        },
+        {
+          "need": "test whether draws fit a distribution",
+          "use": "@knotkit/hypothesis-test"
         }
       ],
       "factories": [
@@ -2082,6 +2605,14 @@
         {
           "need": "estimate how many distinct values a stream held, or how often one occurred",
           "use": "@knotkit/scalar-sketch"
+        },
+        {
+          "need": "draw from a named distribution",
+          "use": "@knotkit/distribution"
+        },
+        {
+          "need": "test whether draws fit a distribution",
+          "use": "@knotkit/hypothesis-test"
         }
       ],
       "factories": [

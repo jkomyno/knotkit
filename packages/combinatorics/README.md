@@ -1,0 +1,114 @@
+# `@knotkit/combinatorics`
+
+Count combinations, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
+functions to work with counts beyond the floating-point range, including factorials and binomial coefficients whose
+inputs reach `Number.MAX_SAFE_INTEGER`.
+
+## Install
+
+```bash
+npm install @knotkit/combinatorics
+```
+
+`@knotkit/combinatorics` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+
+## Use
+
+```ts
+import { logBinomialCoefficient, stirlingFirstKindRow, stirlingSecondKind } from '@knotkit/combinatorics'
+
+stirlingFirstKindRow(4) // [0n, 6n, 11n, 6n, 1n]
+stirlingSecondKind(4, 2) // 7n partitions into two blocks
+logBinomialCoefficient(1e15, 1) // 34.538776394910684
+```
+
+## Terms
+
+- n is the number of items, and k is the number of cycles, blocks, or chosen items.
+- `factorial(n)` counts the permutations of n items.
+- `binomialCoefficient(n, k)` counts the combinations of k from n items: unordered selections of k distinct items.
+- `stirlingFirstKind(n, k)` counts the permutations of n items with exactly k cycles. These are the unsigned Stirling
+  numbers of the first kind; the signed numbers differ by a factor of (−1)^(n − k).
+- `stirlingSecondKind(n, k)` counts the partitions of n items into exactly k non-empty blocks, and `bellNumber(n)`
+  counts the partitions across every block count.
+- "First kind" and "second kind" are the literature's numbering of the two Stirling families. They are unrelated to the
+  `kind` discriminant that other Knotkit packages use to name layouts.
+
+## API
+
+| Export                                                                          | Returns             | Counts or evaluates                                        |
+| ------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------- |
+| `factorial(n)`                                                                  | `bigint`            | Permutations of all n items                                |
+| `binomialCoefficient(n, k)`                                                     | `bigint`            | Combinations of k from n items                             |
+| `stirlingFirstKind(n, k)`                                                       | `bigint`            | Permutations of n items with k cycles                      |
+| `stirlingFirstKindRow(n)`                                                       | `readonly bigint[]` | Unsigned first-kind counts for k from 0 through n          |
+| `stirlingSecondKind(n, k)`                                                      | `bigint`            | Partitions of n items into k non-empty blocks              |
+| `stirlingSecondKindRow(n)`                                                      | `readonly bigint[]` | Second-kind counts for k from 0 through n                  |
+| `bellNumber(n)`                                                                 | `bigint`            | Set partitions of n items across all block counts          |
+| `logFactorial(n)`, `logBinomialCoefficient(n, k)`                               | `number`            | Natural logarithms for any non-negative safe integer input |
+| `logStirlingFirstKind(n, k)`, `logStirlingSecondKind(n, k)`, `logBellNumber(n)` | `number`            | Natural logarithms within the exact count limit            |
+
+Every count argument is a non-negative safe integer. `COMBINATORICS_MAX_COUNT` is the maximum n for the exact functions
+and the Stirling and Bell logarithms. A request with k > n within a function's input domain returns `0n`, or `-Infinity`
+in log space. Each count at n = k = 0 is one.
+
+## Errors
+
+`CombinatoricsInvalidInputError` extends `InvalidInputError` from
+[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors). Its `packageName` is `'@knotkit/combinatorics'` and
+its codes appear in `COMBINATORICS_INVALID_INPUT_ERROR_CODES` and `COMBINATORICS_ERROR_CODES`.
+
+| Code              | When it is thrown                                                 |
+| ----------------- | ----------------------------------------------------------------- |
+| `INVALID_COUNT`   | n or k is negative, fractional, or outside the safe integer range |
+| `COUNT_TOO_LARGE` | n exceeds `COMBINATORICS_MAX_COUNT` for a bounded function        |
+
+## Performance
+
+The full Stirling rows and the Bell triangle use O(n²) arithmetic operations and O(n) stored bigints. A single Stirling
+number computes only the columns through k, using O(nk) operations and O(k) stored bigints. Factorial uses O(n)
+multiplications. The exact binomial coefficient uses O(min(k, n − k)) multiplications and divisions. `logFactorial` and
+`logBinomialCoefficient` have constant-time paths for large inputs. The cost of a bigint operation grows with the number
+of bits it processes.
+
+At `COMBINATORICS_MAX_COUNT = 2048`, median full-row times on an Apple M1 Pro with Bun 1.4.4 were 680 ms for the first
+kind and 585 ms for the second, over seven measured runs per kind.
+
+Run `bun --bun run --filter @knotkit/combinatorics bench` to measure the full rows at the exported limit, exact counts,
+and the large-input log paths. [Benchmark suite](./__tests__/bench/combinatorics.bench.ts)
+
+## How it works
+
+A new item either starts a singleton or joins an existing group. In the first kind, it can join a cycle after any of the
+n − 1 existing items. In the second kind, it can join any of the k existing blocks. Both recurrences start with one
+empty arrangement. Updating a row from right to left preserves the previous row's two inputs until they have both been
+consumed.
+
+```text
+           k →    0  1  2  3  4     0  1  2  3  4
+                  first kind        second kind
+           n = 0  1                 1
+               1  0  1              0  1
+               2  0  1  1           0  1  1
+               3  0  2  3  1        0  1  3  1
+               4  0  6 11  6  1     0  1  7  6  1
+```
+
+In the Bell triangle, each row starts with the last value of the previous row. A subsequent column adds the value to its
+left to the previous row's preceding column. The first value of row n is the Bell number.
+
+For Stirling and Bell logarithms, retaining the top 53 bits of a large count and adding the shift times ln 2 keeps the
+result finite. `logFactorial` uses exact factorials through 170 and a Stirling expansion above that. For large binomial
+coefficients, the factored logarithmic ratio uses `Math.log1p(-k / n)` after taking the smaller of k and n − k. This
+keeps the low-order terms that would otherwise be lost by subtracting log-factorials of close arguments.
+
+## References
+
+- [NIST DLMF §26.8](https://dlmf.nist.gov/26.8) for Stirling numbers and their recurrences.
+- [NIST DLMF §26.7](https://dlmf.nist.gov/26.7) for Bell numbers.
+- [NIST DLMF §5.11](https://dlmf.nist.gov/5.11) for the Stirling expansion.
+- [Reference fixtures](./__tests__/fixtures/PROVENANCE.md) for exact Python arithmetic and high-precision mpmath checks.
+
+## License
+
+`@knotkit/combinatorics` is available under the [MIT License](./LICENSE).

@@ -1,0 +1,156 @@
+{
+  "package": "@knotkit/combinatorics",
+  "layer": "substrate",
+  "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space",
+  "entrypoint": "@knotkit/combinatorics",
+  "solves": [
+    "count permutations or unordered combinations exactly",
+    "compute Stirling numbers for permutations by cycle count and partitions by block count",
+    "compute Bell numbers to count all set partitions",
+    "evaluate log-factorials and log binomial coefficients for large inputs"
+  ],
+  "notFor": [
+    {
+      "need": "list the permutations or combinations themselves",
+      "use": "a generator that enumerates permutations or combinations"
+    },
+    {
+      "need": "simulate selecting items without replacement",
+      "use": "@knotkit/sampling"
+    }
+  ],
+  "factories": [
+    {
+      "name": "factorial",
+      "returns": "bigint",
+      "summary": "Permutations of all n items.",
+      "complexity": {
+        "compute": "O(n) multiplications"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "logFactorial",
+      "returns": "number",
+      "summary": "Natural logarithm of n factorial for any non-negative safe integer n.",
+      "complexity": {
+        "compute": "O(1)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT"]
+    },
+    {
+      "name": "binomialCoefficient",
+      "returns": "bigint",
+      "summary": "Combinations of k from n items.",
+      "complexity": {
+        "compute": "O(min(k, n - k)) arithmetic operations for k <= n"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "logBinomialCoefficient",
+      "returns": "number",
+      "summary": "Natural logarithm of the number of combinations of k from n items, including when n is far larger than k.",
+      "complexity": {
+        "compute": "O(1)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT"]
+    },
+    {
+      "name": "stirlingFirstKind",
+      "returns": "bigint",
+      "summary": "Permutations of n items with k cycles, the unsigned Stirling number of the first kind.",
+      "complexity": {
+        "compute": "O(nk) arithmetic operations for k <= n"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "stirlingFirstKindRow",
+      "returns": "readonly bigint[]",
+      "summary": "Permutations of n items for each cycle count from 0 to n.",
+      "complexity": {
+        "compute": "O(n²) arithmetic operations and O(n) bigint storage"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "logStirlingFirstKind",
+      "returns": "number",
+      "summary": "Natural logarithm of the number of permutations with k cycles.",
+      "complexity": {
+        "compute": "O(nk) arithmetic operations for k <= n"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "stirlingSecondKind",
+      "returns": "bigint",
+      "summary": "Partitions of n items into k non-empty blocks.",
+      "complexity": {
+        "compute": "O(nk) arithmetic operations for k <= n"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "stirlingSecondKindRow",
+      "returns": "readonly bigint[]",
+      "summary": "Partitions of n items for each non-empty block count from 0 to n.",
+      "complexity": {
+        "compute": "O(n²) arithmetic operations and O(n) bigint storage"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "logStirlingSecondKind",
+      "returns": "number",
+      "summary": "Natural logarithm of the number of partitions into k non-empty blocks.",
+      "complexity": {
+        "compute": "O(nk) arithmetic operations for k <= n"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "bellNumber",
+      "returns": "bigint",
+      "summary": "Set partitions across all block counts.",
+      "complexity": {
+        "compute": "O(n²) additions and O(n) bigint storage"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    },
+    {
+      "name": "logBellNumber",
+      "returns": "number",
+      "summary": "Natural logarithm of the number of set partitions across all block counts.",
+      "complexity": {
+        "compute": "O(n²) additions and O(n) bigint storage"
+      },
+      "mutates": false,
+      "throws": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+    }
+  ],
+  "kinds": [],
+  "injects": [],
+  "serialization": null,
+  "errors": {
+    "classes": ["CombinatoricsInvalidInputError"],
+    "codes": ["INVALID_COUNT", "COUNT_TOO_LARGE"]
+  },
+  "evidence": {
+    "bench": "packages/combinatorics/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

@@ -15,6 +15,20 @@ const explorer = await modelText('Explore')
 // Capability records include algorithms and support functions in "factories".
 // Classify each explicitly so adding an untagged factory also needs review.
 const otherFactories = {
+  combinatorics: [
+    'factorial',
+    'logFactorial',
+    'binomialCoefficient',
+    'logBinomialCoefficient',
+    'stirlingFirstKind',
+    'stirlingFirstKindRow',
+    'logStirlingFirstKind',
+    'stirlingSecondKind',
+    'stirlingSecondKindRow',
+    'logStirlingSecondKind',
+    'bellNumber',
+    'logBellNumber',
+  ],
   errors: ['safeString'],
   evolution: [
     'evolution',
@@ -30,6 +44,13 @@ const otherFactories = {
   ],
   graph: ['breadthFirstSearch', 'dijkstra', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
   hash: ['xxh64', 'hashFromIdentity'],
+  'hypothesis-test': [
+    'chiSquaredGoodnessOfFitTest',
+    'kolmogorovSmirnovTest',
+    'twoSampleKolmogorovSmirnovTest',
+    'binomialTest',
+    'fisherExactTest',
+  ],
   heap: ['makeOrder', 'reverseOrder', 'mapInputOrder'],
   prng: ['splitmix32', 'xoroshiro128StarStar', 'uniformInt', 'uniformInt64'],
   sampling: [
@@ -55,24 +76,54 @@ const otherFactories = {
   ],
 }
 
-for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
-  const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
-  const { kinds, factories } = await Bun.file(record).json()
-  const covered = plans.filter((plan) => plan.pkg === pkg)
-  assert.ok(covered.length || Object.hasOwn(otherFactories, pkg), `Classify new package ${pkg}`)
+// Distribution values hold parameters but have no operation history. Their
+// numerical behavior is checked against reference fixtures and sampler-fit tests.
+const statelessPackages = new Set(['distribution'])
 
-  for (const { value } of kinds) {
-    assert.ok(
-      covered.some((plan) => plan.kinds.includes(value)),
-      `Missing ${pkg}/${value}`,
-    )
+function checkInventory(records, models, utilities, stateless) {
+  for (const [pkg, { kinds, factories }] of records) {
+    const covered = models.filter((plan) => plan.pkg === pkg)
+    const isStateless = stateless.has(pkg)
+    assert.ok(covered.length || Object.hasOwn(utilities, pkg) || isStateless, `Classify new package ${pkg}`)
+
+    const modeled = new Set(covered.flatMap((plan) => plan.kinds))
+    if (!isStateless) {
+      for (const { value } of kinds) {
+        assert.ok(modeled.has(value), `Missing ${pkg}/${value}`)
+      }
+    }
+
+    const enrolled = isStateless ? kinds.map(({ factory }) => factory) : covered.map((plan) => plan.factory)
+    const classified = [...new Set(enrolled), ...(utilities[pkg] ?? [])].toSorted()
+    const declared = factories.map((factory) => factory.name).toSorted()
+    assert.deepEqual(classified, declared, `Factory inventory drift in ${pkg}`)
   }
 
-  const enrolled = new Set(covered.map((plan) => plan.factory))
-  const classified = [...enrolled, ...(otherFactories[pkg] ?? [])].toSorted()
-  const declared = factories.map((factory) => factory.name).toSorted()
-  assert.deepEqual(classified, declared, `Factory inventory drift in ${pkg}`)
+  for (const pkg of stateless) {
+    assert.ok(records.has(pkg), `Stateless package ${pkg} has no capability record`)
+  }
 }
+
+function selfTest() {
+  const kinds = [{ value: 'example', factory: 'exampleDistribution' }]
+  const records = new Map([['example', { kinds, factories: [{ name: 'exampleDistribution' }] }]])
+  const utilities = { example: [] }
+
+  checkInventory(records, [], utilities, new Set(['example']))
+  assert.throws(() => checkInventory(records, [], utilities, new Set()), /Missing example\/example/)
+  assert.throws(
+    () => checkInventory(records, [], utilities, new Set(['example', 'misplaced'])),
+    /misplaced has no capability record/,
+  )
+}
+
+selfTest()
+const records = new Map()
+for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
+  const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
+  records.set(pkg, await Bun.file(record).json())
+}
+checkInventory(records, plans, otherFactories, statelessPackages)
 
 // Keep histories distinct even when a public observation hides internal state.
 // JsonDeserialize reads these observations through tla-ts's virtual file API.

@@ -12,10 +12,16 @@
       "path": "packages/cas"
     },
     {
+      "path": "packages/combinatorics"
+    },
+    {
       "path": "packages/deque"
     },
     {
       "path": "packages/disjoint-set"
+    },
+    {
+      "path": "packages/distribution"
     },
     {
       "path": "packages/errors"
@@ -34,6 +40,9 @@
     },
     {
       "path": "packages/heap"
+    },
+    {
+      "path": "packages/hypothesis-test"
     },
     {
       "path": "packages/inverted-index"
