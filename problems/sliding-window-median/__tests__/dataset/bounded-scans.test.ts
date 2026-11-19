@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { sortedArrayMedians, sortWindowMedians } from 'src'
+import { WindowWidth, sortedArrayMedians, sortWindowMedians } from 'src'
 import spec from '../../fixtures/workloads.json'
 import { boundedScans, boundedWindow } from '../support/bounded-scans'
 import { boundedFixtures } from '../support/fixtures'
@@ -10,7 +10,7 @@ const module = new WebAssembly.Module(await assembleMedian())
 
 function check(values: number[], keyCount: number, width: number, reference = sortWindowMedians): void {
   const sample = boundedWindow(Uint32Array.from(values), keyCount, width)
-  const expected = Uint32Array.from(collect(reference, values, width))
+  const expected = Uint32Array.from(collect(reference, values, WindowWidth.make(width)))
   expect(sample.output.length).toBe(expected.length)
   for (const [algorithm, create] of boundedScans(module, sample)) {
     const scan = create()

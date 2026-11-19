@@ -8,3 +8,4 @@ export { type MedianScan, orderedMapMedians, sortWindowMedians, sortedArrayMedia
 
 export type { PositionMapFactory } from './injection'
 export { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_PRESETS, ORDERED_MAP_KINDS, POSITION_MAP_PRESETS } from './injectables'
+export { WindowWidth } from './window-width'
