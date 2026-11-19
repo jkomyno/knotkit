@@ -41,6 +41,11 @@ are in `verification/models`. Exact actions, observations and bounds live beside
 | snapshot-set, snapshotSet                                          | Every minted identity keeps the set membership it had at creation after subsequent mutations. The model copies a membership bit while the implementation looks up toggle history.                                                                                                                                                                                                                                                                                                                    | One value, add/delete/createSnapshot through depth seven. Every minted ID is queried through both historical readers.                                    |
 | trie, SEGMENTED_TRIE_LAYOUTS                                       | Shared prefixes survive insert, split, delete and prune. Exact and longest-prefix queries agree with the stored keys. [Morrison](https://doi.org/10.1145/321439.321447)                                                                                                                                                                                                                                                                                                                              | Keys a/b, a/c and a. Six operations through depth four, including queries extending each key.                                                            |
 
+For the private budget-allocation workload, run `bun run check:structures budget-allocation` after changing search,
+pruning, or upper-bound reporting. Its
+[coverage record](../../../problems/budget-allocation/README.md#formal-verification) gives the finite instance family,
+exact score scale, and the early-stop counterexample.
+
 The private nearest-neighbor workload also has a verification target. Run `bun run check:structures nearest-neighbors`
 for the ranked-query replays against HNSW, DiskANN, both IVF-Flat layouts and IVF-PQ. The
 [workload coverage record](../../../problems/nearest-neighbors/README.md#formal-verification) names the bounds, datasets

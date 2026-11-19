@@ -166,6 +166,25 @@ on 10 seeds. It pins the relaxation bound after 2,000 iterations and requires gr
 Node counts are not pinned, because Bun and Node round `exp` and `log1p` differently and the search branches on those
 values. [Conformance](./__tests__/dataset/conformance.test.ts) · [Solver properties](./__tests__/unit/solvers.test.ts)
 
+### Formal verification
+
+Run `bun run check:structures budget-allocation` from the repository root to check the branch-and-bound certificate. One
+broad channel reaches every customer with probability 1/2. Each of two specialist channels reaches its own customers
+with probability 7/8. The channels can receive 2, 1, and 1 units respectively. Starting with one customer per
+specialist, the checker explores every history of adding up to two more customers to either specialist.
+
+For each history the replay calls the public solver on both graph layouts with budgets 0 through 4, node limits 1, 3,
+and 32, one Frank–Wolfe iteration per node, and zero relative tolerance. TLA+ enumerates all feasible allocations and
+evaluates them independently in integer multiples of 1/32. It checks the returned units and value, that the upper bound
+covers every feasible score, and that a run reporting optimality attained the best score. A run that stops early must
+have spent its node limit. A limit of 32 must finish the search.
+
+The initial two-customer instance already distinguishes an incumbent from a certificate. At budget 2 and node limit 1,
+the solver returns 1.5, while allocating one unit to each specialist yields 1.75. Replacing the reported upper bound
+with the incumbent in a scratch checkout fails the model on this empty history. The check covers these finite inputs and
+the public result. A general proof of the floating-point relaxation would require different evidence.
+[Model](../../verification/models/BudgetAllocation.tla) · [Solver replay](../../verification/budget-allocation.mjs)
+
 ## Benchmarks
 
 These figures are historical. Re-run the benchmark on the target hardware before using them for a runtime decision.
