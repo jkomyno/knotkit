@@ -69,8 +69,9 @@ and why breaking one is more expensive than it looks.
   `*_ERROR_CODES` list. Never throw bare `Error`, `RangeError`, or `TypeError`; when a throw would guard an unreachable
   state, restructure the code so the state cannot occur instead.
 - When multiple solvers consume the same constrained primitive, construct it at the input boundary with
-  `Domain.make(value)`. The constructor returns a branded primitive and owns the package error. Keep bounds that depend
-  on an instance, collection, or another argument with the operation that knows both values.
+  `Domain.make(value)`. Require that type in solver parameters and option fields. The constructor owns the package
+  error. Keep bounds that depend on an instance, collection, or another argument with the operation that knows both
+  values.
 - Keep each validation rule in one module per package. Do not restate a bound, constant, or error message at a second
   call site; extract a shared internal assertion instead.
 - Prefix a package's error constants and error classes with the package's own name, not with the name of the structure
