@@ -37,17 +37,14 @@ function assertTableShape(table: FisherExactTestTable): void {
  * @throws {HypothesisTestInvalidInputError} With `INVALID_TABLE`, `INVALID_COUNT`, or `INVALID_OPTION`.
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` outside the supported hypergeometric parameter domain.
  */
-export function fisherExactTest(
-  table: FisherExactTestTable,
-  options: FisherExactTestOptions = {},
-): FisherExactTestResult {
+export function fisherExactTest(table: FisherExactTestTable, options?: FisherExactTestOptions): FisherExactTestResult {
   assertTableShape(table)
   const [[topLeft, topRight], [bottomLeft, bottomRight]] = table
   assertCount(topLeft, 'table[0][0]')
   assertCount(topRight, 'table[0][1]')
   assertCount(bottomLeft, 'table[1][0]')
   assertCount(bottomRight, 'table[1][1]')
-  const alternative = normalizeAlternative(options.alternative)
+  const alternative = normalizeAlternative(options?.alternative)
   const distribution = hypergeometricDistribution({
     populationSize: topLeft + topRight + bottomLeft + bottomRight,
     successCount: topLeft + bottomLeft,

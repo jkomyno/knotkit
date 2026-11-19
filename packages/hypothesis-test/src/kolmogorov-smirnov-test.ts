@@ -26,10 +26,10 @@ export interface KolmogorovSmirnovTestResult extends AlternativeHypothesisTestRe
 export function kolmogorovSmirnovTest(
   sample: ArrayLike<number>,
   distribution: ContinuousDistribution,
-  options: KolmogorovSmirnovTestOptions = {},
+  options?: KolmogorovSmirnovTestOptions,
 ): KolmogorovSmirnovTestResult {
   const sorted = copySortedSample(sample, 'sample')
-  const alternative = normalizeAlternative(options.alternative)
+  const alternative = normalizeAlternative(options?.alternative)
   const n = sorted.length
   let greater = 0
   let less = 0

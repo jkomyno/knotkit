@@ -23,11 +23,11 @@ export interface TwoSampleKolmogorovSmirnovTestResult extends AlternativeHypothe
 export function twoSampleKolmogorovSmirnovTest(
   first: ArrayLike<number>,
   second: ArrayLike<number>,
-  options: TwoSampleKolmogorovSmirnovTestOptions = {},
+  options?: TwoSampleKolmogorovSmirnovTestOptions,
 ): TwoSampleKolmogorovSmirnovTestResult {
   const sortedFirst = copySortedSample(first, 'first')
   const sortedSecond = copySortedSample(second, 'second')
-  const alternative = normalizeAlternative(options.alternative)
+  const alternative = normalizeAlternative(options?.alternative)
   const firstSize = sortedFirst.length
   const secondSize = sortedSecond.length
   let i = 0

@@ -25,14 +25,14 @@ export interface BinomialTestResult extends AlternativeHypothesisTestResult {
  * @throws {HypothesisTestInvalidInputError} With `INVALID_COUNT`, `SUCCESSES_EXCEED_TRIALS`, or `INVALID_OPTION`.
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` outside the supported binomial parameter domain.
  */
-export function binomialTest(successes: number, trials: number, options: BinomialTestOptions = {}): BinomialTestResult {
-  const { successProbability = FAIR_PROBABILITY } = options
+export function binomialTest(successes: number, trials: number, options?: BinomialTestOptions): BinomialTestResult {
+  const { successProbability = FAIR_PROBABILITY } = options ?? {}
   assertCount(successes, 'successes')
   assertCount(trials, 'trials')
   if (successes > trials) {
     throw new HypothesisTestInvalidInputError('SUCCESSES_EXCEED_TRIALS', 'successes must be at most trials')
   }
-  const alternative = normalizeAlternative(options.alternative)
+  const alternative = normalizeAlternative(options?.alternative)
   const distribution = binomialDistribution({ trials, successProbability })
   return {
     statistic: successes,

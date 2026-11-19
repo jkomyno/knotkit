@@ -39,9 +39,9 @@ export interface ChiSquaredGoodnessOfFitTestResult extends HypothesisTestResult 
 export function chiSquaredGoodnessOfFitTest(
   observed: ArrayLike<number>,
   probabilities: ArrayLike<Probability>,
-  options: ChiSquaredGoodnessOfFitTestOptions = {},
+  options?: ChiSquaredGoodnessOfFitTestOptions,
 ): ChiSquaredGoodnessOfFitTestResult {
-  const { estimatedParameterCount = 0, minimumExpectedCount = 0 } = options
+  const { estimatedParameterCount = 0, minimumExpectedCount = 0 } = options ?? {}
   const length = observed.length
   if (length !== probabilities.length) {
     throw new HypothesisTestInvalidInputError('LENGTH_MISMATCH', 'observed and probabilities must have the same length')

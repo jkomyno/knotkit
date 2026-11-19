@@ -1,6 +1,11 @@
 import { type DiscreteDistribution, type Probability, uniformDistribution } from '@knotkit/distribution'
 import { captureError } from '@knotkit/testing'
-import { type HypothesisTestAlternative, HypothesisTestInvalidInputError, kolmogorovSmirnovTest } from 'src'
+import {
+  type HypothesisTestAlternative,
+  HypothesisTestInvalidInputError,
+  kolmogorovSmirnovTest,
+  twoSampleKolmogorovSmirnovTest,
+} from 'src'
 import fixtures from '../fixtures/reference-values.json'
 import { kolmogorovPValueTolerance } from '../support/reference-p-value'
 
@@ -15,6 +20,14 @@ describe('kolmogorovSmirnovTest', () => {
     expect(result.statistic).toBeCloseTo(Number(row.statistic), 15)
     expect(Math.abs(result.pValue - expected)).toBeLessThanOrEqual(
       kolmogorovPValueTolerance(expected, row.method === 'exact'),
+    )
+  })
+
+  it('treats null options as the two-sided default', () => {
+    const sample = [0.25, 0.125]
+    expect(kolmogorovSmirnovTest(sample, uniform, null as never)).toEqual(kolmogorovSmirnovTest(sample, uniform))
+    expect(twoSampleKolmogorovSmirnovTest(sample, [0.5], null as never)).toEqual(
+      twoSampleKolmogorovSmirnovTest(sample, [0.5]),
     )
   })
 
