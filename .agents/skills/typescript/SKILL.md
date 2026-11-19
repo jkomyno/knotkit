@@ -30,6 +30,9 @@ change as the export it describes; see `docs/design/capability-records.md`. Use 
 contracts and type aliases for unions, intersections, and mapped types. Prefer `as const satisfies` for checked
 literals. Use a reasoned `@ts-expect-error` only when the incompatibility cannot be expressed safely.
 
+Keep clocks, randomness, networks, filesystems, environment values, and process state behind explicit boundaries when
+tests need control. Apply the `testing` skill for behavior changes.
+
 ## Opaque scalar inputs
 
 Use a package-local branded primitive when a caller can establish a domain invariant once and reuse the value across
@@ -41,6 +44,3 @@ Construct values when loading fixtures, generating test inputs, or reading optio
 keep construction outside timed benchmark bodies. Arithmetic returns an ordinary number. Construct a new domain value
 when that result crosses the boundary again. For a constraint involving two inputs, such as an endpoint belonging to a
 particular graph, check the relationship while constructing the owning structure.
-
-Keep clocks, randomness, networks, filesystems, environment values, and process state behind explicit boundaries when
-tests need control. Apply the `testing` skill for behavior changes.

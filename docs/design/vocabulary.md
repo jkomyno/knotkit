@@ -527,13 +527,14 @@ values the caller treats as distinct).
 
 ## Enforcement
 
-Five of the rules above are enforced mechanically by `oxlint-plugins/knotkit-vocabulary.mjs`, which is wired into
+The following rules are enforced mechanically by `oxlint-plugins/knotkit-vocabulary.mjs`, which is wired into
 `.oxlintrc.jsonc` for `**/src/**` only — the vocabulary governs what a package ships, not what a test or a benchmark
 calls while proving it. `src/internal/` is exempt from the accessor rule, because a module the entrypoint cannot reach
 is not surface.
 
 | Rule                  | What it rejects                                                                              |
 | --------------------- | -------------------------------------------------------------------------------------------- |
+| `scalar-constructor`  | a same-named object literal for a branded primitive that omits `make`                        |
 | `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates      |
 | `banned-member`       | a member named for a banned verb spelling, including the past-tense `inserted` and `removed` |
 | `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                      |

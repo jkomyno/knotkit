@@ -4,6 +4,7 @@
   "plugins": ["typescript"],
   "rules": {
     "knotkit/kind-spelling": "error",
+    "knotkit/scalar-constructor": "error",
     "knotkit/banned-member": "error",
     "knotkit/no-bare-error": "error",
     "knotkit/package-error-name": "error",
