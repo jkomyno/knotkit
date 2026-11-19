@@ -48,11 +48,17 @@ export function continuousQuantileError(distribution: ContinuousDistribution, ro
   const probability = Probability.make(row.probability)
   const quantile = distribution.quantile(probability)
   const reference = Number(row.value)
+  const lowerTail = probability <= 0.5
+  const expectedTail = lowerTail ? probability : 1 - probability
+  const actualTail = lowerTail
+    ? distribution.cumulativeProbability(quantile)
+    : distribution.survivalProbability(quantile)
   const scale = distribution.density(quantile) * Math.abs(quantile)
-  const residual = Math.abs(distribution.cumulativeProbability(quantile) - probability)
-  const inverseError =
-    quantile !== reference && scale >= 0.01 * probability ? Math.abs(quantile / reference - 1) / 1e-10 : 0
-  return Math.max(residual / (1e-12 * Math.max(probability, scale)), inverseError)
+  const referenceScale = distribution.density(reference) * (Math.abs(reference) || 1)
+  const inverseDifference = reference === 0 ? Math.abs(quantile) : Math.abs(quantile / reference - 1)
+  const inverseError = referenceScale >= 0.01 * expectedTail ? inverseDifference / 1e-10 : 0
+  const residual = Math.abs(actualTail - expectedTail)
+  return Math.max(residual / (1e-12 * Math.max(expectedTail, scale)), inverseError)
 }
 
 export const invalidArgument: Readonly<{ code: 'INVALID_ARGUMENT' }> = { code: 'INVALID_ARGUMENT' }
