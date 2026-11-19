@@ -17,7 +17,6 @@ interface RuntimeRecord {
     })[]
 }
 
-/** Project the fixture result onto exact records for cross-engine comparison. */
 export function runtimeRecord(): RuntimeRecord {
   const { digest, documents, plantedPairs } = loadFixtures()[0].load()
   const prepared = prepareEvaluation(documents)

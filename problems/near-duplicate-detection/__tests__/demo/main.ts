@@ -5,7 +5,9 @@ import type { BandingOptions } from '../../src/options'
 import {
   type BandMeasurement,
   PINNED_OPTIONS,
+  binLabel,
   candidateProbability,
+  formatPercent,
   measureBanding,
   prepareEvaluation,
 } from '../support/curve'
@@ -23,10 +25,6 @@ const integer = new Intl.NumberFormat('en')
 
 function show(id: string, text: string | number): void {
   document.getElementById(id)!.textContent = String(text)
-}
-
-function percent(rate: number): string {
-  return `${(100 * rate).toFixed(2)}%`
 }
 
 function drawCurve(options: BandingOptions, measured: BandMeasurement['bins']): void {
@@ -80,13 +78,14 @@ function drawCurve(options: BandingOptions, measured: BandMeasurement['bins']): 
 
 function showBins(measured: BandMeasurement['bins']): void {
   bins.replaceChildren(
-    ...measured.map(({ minimum, maximum, total, candidates, expectedRate }) => {
+    ...measured.map((bin) => {
       const row = document.createElement('tr')
+      const { total, candidates, expectedRate } = bin
       const values = [
-        `[${minimum.toFixed(1)}, ${maximum.toFixed(1)}${maximum === 1 ? ']' : ')'}`,
+        binLabel(bin),
         integer.format(total),
-        total === 0 ? '—' : percent(candidates / total),
-        total === 0 ? '—' : percent(expectedRate),
+        total === 0 ? '—' : formatPercent(candidates / total),
+        total === 0 ? '—' : formatPercent(expectedRate),
       ]
       for (const value of values) {
         row.insertCell().textContent = value
@@ -143,6 +142,12 @@ function showError(error: unknown): void {
   errorPanel.hidden = false
 }
 
+function afterNextPaint(callback: () => void): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(callback)
+  })
+}
+
 function start(): void {
   try {
     const corpus = loadFixtures()[0].load()
@@ -159,7 +164,7 @@ function start(): void {
         const measured = measureBanding(evaluation, options)
         configureSliders(options)
         show('verified-count', integer.format(measured.pairs.length))
-        show('recall', percent(measured.recall))
+        show('recall', formatPercent(measured.recall))
         drawCurve(options, measured.bins)
         showBins(measured.bins)
         groups = measured.groups
@@ -187,7 +192,4 @@ show('signature-size', PINNED_OPTIONS.signatureSize)
 show('threshold', PINNED_OPTIONS.similarityThreshold)
 show('shingle-length', PINNED_OPTIONS.shingleLength)
 configureSliders(PINNED_OPTIONS)
-// Leave one paint for the computing state before generating the corpus and signing it.
-requestAnimationFrame(() => {
-  requestAnimationFrame(start)
-})
+afterNextPaint(start)

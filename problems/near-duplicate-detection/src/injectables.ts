@@ -15,7 +15,6 @@ function* indices(count: number): IterableIterator<number> {
   }
 }
 
-/** Disjoint set layouts used for grouping, keyed by their package kinds. */
 export const DISJOINT_SET_PRESETS: Readonly<Record<DisjointSetKind, DisjointSetFactory>> = Object.freeze({
   indexed: indexedDisjointSet,
   object: (count: number) => objectDisjointSet(indices(count)),

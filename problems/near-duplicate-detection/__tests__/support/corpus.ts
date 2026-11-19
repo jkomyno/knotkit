@@ -10,7 +10,6 @@ export interface CorpusSpec {
   readonly editLevels: readonly { readonly substitutions: number; readonly deletions: number }[]
 }
 
-/** Generate named tab-separated records. The two records in a cluster share an edit level and origin. */
 export function simulateCorpus(spec: CorpusSpec): string {
   const random = splitmix32(spec.seed)
   const weights = Array.from({ length: spec.vocabularySize }, (_, rank) => 1 / (rank + 1))

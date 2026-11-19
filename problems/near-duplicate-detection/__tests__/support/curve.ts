@@ -30,7 +30,14 @@ export const BAND_SETTINGS: readonly BandingOptions[] = [
 
 const BIN_COUNT = 10
 
-/** Model probability of at least one matching band for two sets with Jaccard similarity `similarity`. */
+export function formatPercent(rate: number): string {
+  return `${(100 * rate).toFixed(2)}%`
+}
+
+export function binLabel({ minimum, maximum }: SimilarityBin): string {
+  return `[${minimum.toFixed(1)}, ${maximum.toFixed(1)}${maximum === 1 ? ']' : ')'}`
+}
+
 export function candidateProbability(similarity: number, { bandCount, rowsPerBand }: BandingOptions): number {
   return 1 - (1 - similarity ** rowsPerBand) ** bandCount
 }
@@ -43,7 +50,7 @@ interface Evaluation {
   readonly similarities: readonly ReadonlyMap<number, number>[]
 }
 
-interface SimilarityBin {
+export interface SimilarityBin {
   readonly minimum: number
   readonly maximum: number
   readonly total: number
@@ -58,7 +65,6 @@ export interface BandMeasurement extends VerifiedCandidates {
   readonly bins: readonly SimilarityBin[]
 }
 
-/** Prepare the shared signatures and exhaustive reference once for a fixed corpus. */
 export function prepareEvaluation(documents: readonly string[]): Evaluation {
   const { shingleLength, similarityThreshold } = PINNED_OPTIONS
   const shingles = shingleDocuments(documents, shingleLength)
@@ -78,7 +84,6 @@ export function prepareEvaluation(documents: readonly string[]): Evaluation {
   return { shingles, signatures, baseline, pairBins, similarities }
 }
 
-/** Re-band the stored signatures, verify candidates, and compare empirical and expected bin rates. */
 export function measureBanding(
   { shingles, signatures, baseline, pairBins, similarities }: Evaluation,
   options: BandingOptions,

@@ -15,12 +15,12 @@ export interface DocumentSignatures {
  * @throws {HashInvalidInputError} With `INVALID_SEED` for an invalid seed.
  */
 export function signDocuments(shingles: readonly Uint32Array[], options: SignatureOptions): DocumentSignatures {
-  const first = createSignature(options)
-  const { signatureSize } = first
+  const empty = createSignature(options)
+  const { signatureSize } = empty
   const wordsPerDocument = 2 * signatureSize
   const words = new Uint32Array(shingles.length * wordsPerDocument)
   for (let document = 0; document < shingles.length; document += 1) {
-    const signature = document === 0 ? first : createSignature(options)
+    const signature = empty.reduce(signatureSize)
     for (const shingle of shingles[document]) {
       signature.update(shingle)
     }

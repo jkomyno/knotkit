@@ -1,9 +1,15 @@
-import { BAND_SETTINGS, measureBanding, PINNED_OPTIONS, prepareEvaluation } from '../support/curve'
+import {
+  BAND_SETTINGS,
+  binLabel,
+  formatPercent,
+  measureBanding,
+  PINNED_OPTIONS,
+  prepareEvaluation,
+} from '../support/curve'
 import { loadFixtures } from '../support/fixtures'
 
 const { documents, plantedPairs, digest } = loadFixtures()[0].load()
 const prepared = prepareEvaluation(documents)
-const percent = (fraction: number): string => (100 * fraction).toFixed(2) + '%'
 
 console.log(`${documents.length} documents, ${plantedPairs.length} planted pairs, XXH64 ${digest}`)
 console.log(
@@ -19,7 +25,7 @@ console.table(
     setting,
     candidates: candidateCount,
     verified: pairs.length,
-    recall: percent(recall),
+    recall: formatPercent(recall),
   })),
 )
 
@@ -28,13 +34,13 @@ console.table(
   measurements.flatMap(({ setting, bins }) =>
     bins
       .filter(({ total }) => total > 0)
-      .map(({ minimum, maximum, total, candidates, expectedRate }) => ({
+      .map((bin) => ({
         setting,
-        Jaccard: `[${minimum.toFixed(1)}, ${maximum.toFixed(1)}${maximum === 1 ? ']' : ')'}`,
-        pairs: total,
-        candidates,
-        measured: percent(candidates / total),
-        expected: percent(expectedRate),
+        Jaccard: binLabel(bin),
+        pairs: bin.total,
+        candidates: bin.candidates,
+        measured: formatPercent(bin.candidates / bin.total),
+        expected: formatPercent(bin.expectedRate),
       })),
   ),
 )
