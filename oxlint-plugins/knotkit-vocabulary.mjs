@@ -462,10 +462,56 @@ const errorCodeSpelling = {
   },
 }
 
+/** A branded scalar's constructor object spells the checked conversion `make`. */
+const scalarConstructor = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Use Domain.make for constructing a branded primitive (vocabulary.md).' },
+    schema: [],
+    messages: { spelling: 'Expose the scalar constructor as {{name}}.make; see docs/design/vocabulary.md' },
+  },
+  create(context) {
+    let declarations
+    return {
+      Program(node) {
+        declarations = collectDeclarations(node)
+      },
+      'ExportNamedDeclaration > TSTypeAliasDeclaration'(node) {
+        const type = node.typeAnnotation
+        if (
+          type.type !== 'TSIntersectionType' ||
+          !type.types.some((part) => ['TSNumberKeyword', 'TSStringKeyword', 'TSBigIntKeyword'].includes(part.type)) ||
+          !type.types.some(
+            (part) =>
+              part.type === 'TSTypeLiteral' &&
+              part.members.some(
+                (member) => member.type === 'TSPropertySignature' && member.readonly && member.computed,
+              ),
+          )
+        ) {
+          return
+        }
+
+        const name = node.id.name
+        const object = unwrapExpression(declarations.get(name), declarations)
+        if (
+          object?.type === 'ObjectExpression' &&
+          object.properties.every(
+            (prop) => prop.type === 'Property' && !prop.computed && propertyNameOf(prop) !== 'make',
+          )
+        ) {
+          context.report({ node: object, messageId: 'spelling', data: { name } })
+        }
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'knotkit' },
   rules: {
     'kind-spelling': kindSpelling,
+    'scalar-constructor': scalarConstructor,
     'banned-member': bannedMember,
     'no-bare-error': noBareError,
     'package-error-name': packageErrorName,

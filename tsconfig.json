@@ -72,6 +72,9 @@
       "path": "problems/mst"
     },
     {
+      "path": "problems/budget-allocation"
+    },
+    {
       "path": "problems/nearest-neighbors"
     },
     {

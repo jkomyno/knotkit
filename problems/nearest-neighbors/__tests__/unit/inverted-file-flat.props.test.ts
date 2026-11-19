@@ -1,3 +1,4 @@
+import { NeighborCount } from 'src'
 import fc from 'fast-check'
 import { invertedFileFlat, invertedFileFlatClustered } from 'src/inverted-file-flat'
 import { exactNeighbors } from '../support/exact-neighbors'
@@ -11,7 +12,7 @@ describe('invertedFileFlatClustered', () => {
         fc.array(vector, { minLength: 1, maxLength: 24 }),
         vector,
         fc.integer({ min: 1, max: 5 }),
-        fc.integer({ min: 1, max: 24 }),
+        fc.integer({ min: 1, max: 24 }).map(NeighborCount.make),
         (vectors, query, requestedClusters, k) => {
           const clusters = Math.min(requestedClusters, vectors.length)
           const flat = invertedFileFlat(vectors, { clusters })

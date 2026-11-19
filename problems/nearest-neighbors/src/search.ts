@@ -1,3 +1,4 @@
+import type { NeighborCount } from './neighbor-count'
 import { neighborHeap } from './injectables'
 
 /** Coordinates in dimension order. Plain arrays and numerical typed arrays both work. */
@@ -14,7 +15,7 @@ export interface Neighbor {
 
 export interface SearchOptions {
   /** Maximum number of neighbors to return. Zero requests an empty result. */
-  readonly k: number
+  readonly k: NeighborCount
   /** Number of closest coarse centroids to visit, from one through the configured cluster count. */
   readonly probes: number
 }

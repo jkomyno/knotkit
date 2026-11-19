@@ -1,24 +1,21 @@
-import { assertWidth } from './errors'
+import type { WindowWidth } from './window-width'
 import type { PositionDequeFactory } from './injection'
 
 /**
  * Visit the first full window's leftmost minimum, then each change of its position.
  * Positions are zero-based. A width larger than the input yields no visits.
  * Supply a total order and keep the input stable throughout the scan.
- * @throws {SlidingWindowMinimumInvalidInputError} With INVALID_WIDTH unless width is a positive safe integer.
  */
 export type MinimumScan = <T>(
   values: readonly T[],
-  width: number,
+  width: WindowWidth,
   compare: (a: T, b: T) => number,
   visit: (value: T, position: number) => void,
 ) => void
 
 /** Rescan only when the minimum expires. O(n × width) worst-case comparisons and O(1) extra space.
- * @throws {SlidingWindowMinimumInvalidInputError} With INVALID_WIDTH unless width is a positive safe integer.
  */
 export const rescanMinima: MinimumScan = (values, width, compare, visit) => {
-  assertWidth(width)
   if (width > values.length) {
     return
   }
@@ -50,7 +47,6 @@ export const rescanMinima: MinimumScan = (values, width, compare, visit) => {
 /** Create a scan that uses O(n) comparisons and O(width) candidate positions. */
 export function monotonicDequeMinima(createDeque: PositionDequeFactory): MinimumScan {
   return (values, width, compare, visit) => {
-    assertWidth(width)
     if (width > values.length) {
       return
     }

@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { benchmarkSink } from '@knotkit/testing'
+import { WindowWidth } from '../../src/window-width'
 import { sortedArrayMedians } from '../../src/sliding-window-median'
 import spec from '../../fixtures/workloads.json'
 import { boundedScans, boundedWindow } from '../support/bounded-scans'
@@ -31,8 +32,8 @@ function median(samples: readonly number[]): number {
 
 for (const { load, keyCount } of boundedFixtures()) {
   const keys = Uint32Array.from(load())
-  const cases = spec.boundedScanLengths.map((length) => ({ length, width: spec.boundedScanWidth }))
-  cases.push({ length: keys.length, width: spec.boundedWideWidth })
+  const cases = spec.boundedScanLengths.map((length) => ({ length, width: WindowWidth.make(spec.boundedScanWidth) }))
+  cases.push({ length: keys.length, width: WindowWidth.make(spec.boundedWideWidth) })
   for (const { length, width } of cases) {
     const sample = boundedWindow(keys.subarray(0, length), keyCount, width)
     const expected: number[] = []

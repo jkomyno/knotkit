@@ -50,6 +50,9 @@ A qualifier that appears in a name must also appear in the `kind`, and vice vers
 abbreviation was unguessable from the discriminant, and the discriminant was unguessable from the export. It is
 `structOfArraysDisjointSet`, in `struct-of-arrays-disjoint-set.ts`.
 
+A caller-constructed opaque scalar has a PascalCase type and a same-named value with a checked `.make` constructor. For
+example, `Budget.make(75)` returns a branded number representing a nonnegative safe integer.
+
 ### Verbs
 
 The tree has one verb per operation. Adding a synonym is the most expensive kind of drift because it silently doubles
@@ -410,6 +413,30 @@ the two problems that ship them start differently: `problems/metric-tsp` draws t
 farthest pair and is deterministic. The seeded start is part of the caller's contract, so read the package rather than
 the name.
 
+## Submodular maximization vocabulary
+
+`problems/budget-allocation` adds the words a budgeted maximization needs.
+
+| Name          | Means                                                                                      | Never spelled                          |
+| ------------- | ------------------------------------------------------------------------------------------ | -------------------------------------- |
+| `budget`      | the total units a solver may spend; the cardinality constraint `r`                         | `r`, `k`, `cardinality`, `limit`       |
+| `bounds`      | the most units each element of the lattice may receive                                     | `B`, `caps`, `upperBounds`, `capacity` |
+| `units`       | an allocation: how many units each element received                                        | `x`, `vector`, `solution`              |
+| `picks`       | the element that received each spent unit, in spending order                               | `order`, `trace`, `history`            |
+| `gain`        | the value of one more unit on an element, `f(x + 1ₑ) − f(x)`                               | `marginal`, `delta`, `increment`       |
+| `evaluations` | marginal-gain computations a solver made, the oracle cost that does not depend on hardware | `oracleCalls`, `calls`, `queries`      |
+| `channel`     | a budget-allocation element; `customer` is what a channel reaches                          | `source`/`target`, `advertiser`/`user` |
+| `upperBound`  | a certified value no feasible allocation exceeds                                           | `ub`, `dualBound`, `ceiling`           |
+| `optimal`     | true when a search closed every node, so its value is optimal up to `tolerance`            | `proven`, `exact`, `solved`            |
+| `nodes`       | search nodes whose relaxation was solved; `nodeLimit` caps them                            | `explored`, `expansions`               |
+| `tolerance`   | the relative gap below which a bound counts as no better than the incumbent                | `epsilon`, `gap`, `slack`              |
+
+`budget` rather than `capacity`, because `capacity` already means the bound a container keeps itself within, and a
+solver may spend less than its budget only when every bound is full. A solver is named for its rule and the problem it
+allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocation`, `branchAndBoundAllocation`. The
+paper names SGL-I and lazy greedy appear in documentation, not in exports. A bound that is not a solver is named for
+what it bounds with: `relaxationBound`. `tolerance` is not `epsilon`, which stays the stochastic-greedy error threshold.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
@@ -500,13 +527,14 @@ values the caller treats as distinct).
 
 ## Enforcement
 
-Five of the rules above are enforced mechanically by `oxlint-plugins/knotkit-vocabulary.mjs`, which is wired into
+The following rules are enforced mechanically by `oxlint-plugins/knotkit-vocabulary.mjs`, which is wired into
 `.oxlintrc.jsonc` for `**/src/**` only — the vocabulary governs what a package ships, not what a test or a benchmark
 calls while proving it. `src/internal/` is exempt from the accessor rule, because a module the entrypoint cannot reach
 is not surface.
 
 | Rule                  | What it rejects                                                                              |
 | --------------------- | -------------------------------------------------------------------------------------------- |
+| `scalar-constructor`  | a same-named object literal for a branded primitive that omits `make`                        |
 | `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates      |
 | `banned-member`       | a member named for a banned verb spelling, including the past-tense `inserted` and `removed` |
 | `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                      |

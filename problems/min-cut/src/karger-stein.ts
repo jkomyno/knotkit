@@ -1,3 +1,4 @@
+import type { TrialCount } from './trial-count'
 import type { RandomSource } from '@knotkit/prng'
 import type { Graph } from './graph'
 import type { DisjointSetFactory } from './injection'
@@ -10,7 +11,7 @@ import {
   type ContractedGraph,
   type CutCandidate,
 } from './internal/contraction'
-import { assertSolvableGraph, assertTrialCount } from './internal/validation'
+import { assertSolvableGraph } from './internal/validation'
 import type { MinCutResult } from './min-cut-result'
 
 const EXACT_ENUMERATION_THRESHOLD = 6
@@ -18,7 +19,7 @@ const EXACT_ENUMERATION_THRESHOLD = 6
 /** Caller-controlled dependencies and budget for Karger-Stein. */
 export interface KargerSteinOptions {
   /** Number of independent recursive searches to execute. */
-  readonly trials: number
+  readonly trials: TrialCount
   /** Random source consumed by uniform edge sampling. */
   readonly random: RandomSource
   /** Disjoint-set layout used during contraction. Defaults to indexed storage. */
@@ -94,12 +95,10 @@ function recursiveMinCut(graph: ContractedGraph, random: RandomSource, disjointS
  *
  * @throws {MinCutInvalidInputError} With code `INVALID_GRAPH`,
  * `TOO_FEW_VERTICES`, or `DISCONNECTED_GRAPH` for a graph no global cut is
- * defined over, or `INVALID_TRIAL_COUNT` when `options.trials` is not a
- * positive safe integer.
+ * defined over.
  */
 export function kargerStein(graph: Graph, options: KargerSteinOptions): MinCutResult {
   assertSolvableGraph(graph)
-  assertTrialCount(options.trials)
 
   const disjointSet = options.disjointSet ?? indexedDisjointSetFactory
   const initial = initialContractedGraph(graph)

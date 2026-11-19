@@ -17,7 +17,7 @@ top-k selection. The coarse inverted file and residual encoding follow the algor
 From a test or workload in this directory:
 
 ```ts
-import { exhaustiveFlat, invertedFileFlat, invertedFileProductQuantization } from 'src'
+import { NeighborCount, exhaustiveFlat, invertedFileFlat, invertedFileProductQuantization } from 'src'
 
 const vectors = [
   [0, 0],
@@ -28,11 +28,12 @@ const vectors = [
 const flat = invertedFileFlat(vectors, { clusters: 2 })
 const pq = invertedFileProductQuantization(vectors, { clusters: 2, subquantizers: 2, codewords: 2 })
 
-flat.search([1, 0], { k: 2, probes: 1 })
+const k = NeighborCount.make(2)
+flat.search([1, 0], { k, probes: 1 })
 // { neighbors: [{ id: 2, squaredDistance: 0 }, { id: 0, squaredDistance: 1 }], candidates: 2 }
 
-pq.search([1, 0], { k: 2, probes: 1 })
-exhaustiveFlat(vectors).search([1, 0], 2)
+pq.search([1, 0], { k, probes: 1 })
+exhaustiveFlat(vectors).search([1, 0], k)
 ```
 
 Every hit carries its zero-based position in the build input. Results sort by ascending squared distance, then position.
@@ -72,10 +73,10 @@ preparation.
 ## HNSW
 
 ```ts
-import { hnsw } from 'src'
+import { NeighborCount, hnsw } from 'src'
 
 const index = hnsw(vectors)
-const { neighbors, candidates } = index.search(query, { k: 10 })
+const { neighbors, candidates } = index.search(query, { k: NeighborCount.make(10) })
 ```
 
 HNSW inserts vectors in input order and samples their maximum levels using a seed. Queries descend greedily through the
@@ -96,10 +97,10 @@ base entry, even at width 12. Callers that need exactly k neighbors for every va
 ## DiskANN
 
 ```ts
-import { diskAnn } from 'src'
+import { NeighborCount, diskAnn } from 'src'
 
 await using index = await diskAnn(vectors, { ramBudgetBytes: 512 * 1024 })
-const { neighbors, pageReads } = await index.search(query, { k: 10 })
+const { neighbors, pageReads } = await index.search(query, { k: NeighborCount.make(10) })
 ```
 
 The builder creates a seeded directed graph, visits vertices in shuffled order, and prunes outgoing and reverse edges in

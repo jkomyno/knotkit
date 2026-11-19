@@ -1,3 +1,4 @@
+import { NeighborCount } from 'src'
 import { invertedFileFlat, invertedFileFlatClustered } from 'src/inverted-file-flat'
 
 describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) => {
@@ -11,7 +12,7 @@ describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) =>
     ]
     const index = build(vectors, { clusters: 2 })
 
-    expect(index.search([0, 0], { k: 5, probes: 1 })).toEqual({
+    expect(index.search([0, 0], { k: NeighborCount.make(5), probes: 1 })).toEqual({
       neighbors: [
         { id: 0, squaredDistance: 0 },
         { id: 4, squaredDistance: 0 },
@@ -27,7 +28,7 @@ describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) =>
     vectors[0][0] = 200
     vectors.reverse()
 
-    expect(index.search([0], { k: 1, probes: 2 })).toEqual({
+    expect(index.search([0], { k: NeighborCount.make(1), probes: 2 })).toEqual({
       neighbors: [{ id: 0, squaredDistance: 0 }],
       candidates: 3,
     })
@@ -35,6 +36,6 @@ describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) =>
 
   it('scores zero candidates when k is zero', () => {
     const index = build([[0, 0]], { clusters: 1 })
-    expect(index.search([0, 0], { k: 0, probes: 1 })).toEqual({ neighbors: [], candidates: 0 })
+    expect(index.search([0, 0], { k: NeighborCount.make(0), probes: 1 })).toEqual({ neighbors: [], candidates: 0 })
   })
 })

@@ -28,7 +28,7 @@ and seed replays the same generations.
 
 ```ts
 import { splitmix32 } from '@knotkit/prng'
-import { tspEvolution, tspInstance } from '@knotkit/problem-tsp'
+import { LocalSearchAttempts, tspEvolution, tspInstance } from '@knotkit/problem-tsp'
 
 const instance = tspInstance('square', [
   { x: 0, y: 0 },
@@ -47,7 +47,7 @@ const solver = tspEvolution(instance, {
   maxGenerations: 200,
   maxGenerationsWithoutImprovement: 50,
   localSearchInterval: 5,
-  localSearchAttempts: 8,
+  localSearchAttempts: LocalSearchAttempts.make(8),
 })
 
 const result = solver.run()

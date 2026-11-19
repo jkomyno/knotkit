@@ -1,4 +1,4 @@
-import { NearestNeighborsInvalidInputError, invalidOptions } from './errors'
+import { NearestNeighborsInvalidInputError } from './errors'
 import type { Vector } from './search'
 
 const MAX_UINT32 = 0xffff_ffff
@@ -33,12 +33,6 @@ export function corpusDimensions(vectors: readonly Vector[]): number {
     assertVector(vector, dimensions, 'INVALID_VECTORS')
   }
   return dimensions
-}
-
-export function assertK(k: number): void {
-  if (!Number.isSafeInteger(k) || k < 0) {
-    throw invalidOptions('k must be a nonnegative safe integer')
-  }
 }
 
 export function isSeed(seed: number): boolean {

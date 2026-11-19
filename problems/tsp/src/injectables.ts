@@ -11,7 +11,6 @@ import {
 import type { RandomSource } from '@knotkit/prng'
 import { samplePair, weightedSampleFromLogWeights } from '@knotkit/sampling'
 import { inversionDelta, rotateLeftDelta, rotateRightDelta, swapDelta } from './internal/tour-math'
-import { assertLocalSearchAttempts } from './internal/validation'
 import type { LocalSearch, LocalSearchResult, ParentSelectionFactory, TourMutation } from './injection'
 import { canonicalTour } from './tour'
 import type { Tour } from './tour'
@@ -43,11 +42,9 @@ export const inversionTourMutation: TourMutation = (tour, first, second) =>
 /**
  * Leave a tour unchanged without consuming randomness.
  *
- * @throws {TspInvalidInputError} With code `INVALID_LOCAL_SEARCH_ATTEMPTS` for a negative or unsafe attempt count,
- * or with `INVALID_INSTANCE`, `TOO_FEW_POINTS`, or `INVALID_TOUR` from {@link canonicalTour}.
+ * @throws {TspInvalidInputError} With `INVALID_INSTANCE`, `TOO_FEW_POINTS`, or `INVALID_TOUR` from {@link canonicalTour}.
  */
-export const disabledLocalSearch: LocalSearch = (instance, tour, _random, attempts): LocalSearchResult => {
-  assertLocalSearchAttempts(attempts)
+export const disabledLocalSearch: LocalSearch = (instance, tour): LocalSearchResult => {
   return Object.freeze({ tour: canonicalTour(instance, tour), improvements: 0 })
 }
 
@@ -72,11 +69,10 @@ const BEST_OF_FOUR_MOVES = [
  * attempt is O(1) and only an accepted move allocates. Comparing deltas against zero orders the candidates exactly
  * as comparing their full costs against the current cost, so the accepted move is unchanged.
  *
- * @throws {TspInvalidInputError} With an instance, tour, or local-search option code when an input is invalid.
+ * @throws {TspInvalidInputError} With an instance or tour code when an input is invalid.
  * @throws {PrngInvalidInputError} With code `INVALID_SOURCE_VALUE` when the random source leaves `[0, 1)`.
  */
 export const sampledBestOfFourLocalSearch: LocalSearch = (instance, tour, random, attempts): LocalSearchResult => {
-  assertLocalSearchAttempts(attempts)
   let current = canonicalTour(instance, tour)
   let improvements = 0
 

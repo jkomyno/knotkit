@@ -21,6 +21,13 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.
 - **Subpath exports.** Only with bundle-size evidence that `sideEffects: false` tree-shaking is insufficient.
 
+## `@knotkit/scalar-sketch`
+
+- **A bottom-k MinHash.** `minhash` keeps one minimum per hash function. Sketch-based influence maximization (Cohen et
+  al., CIKM 2014) keeps the k smallest values of one hash for each node's combined reachability set, which merges by
+  union and estimates set size directly. Trigger: an influence-maximization or coverage workload that measures it
+  against reverse-reachable sampling. [Survey](./research/monotone-submodular-maximization.md)
+
 ## `@knotkit/bitset`
 
 - **Run containers in the `roaring` layout.** The published format's third container form compresses long contiguous

@@ -13,10 +13,10 @@ skip list on the same updates. [Minimum workload](../sliding-window-minimum/READ
 ## Usage
 
 ```ts
-import { sortedArrayMedians } from 'src'
+import { WindowWidth, sortedArrayMedians } from 'src'
 
 const medians: number[] = []
-sortedArrayMedians([8, 1, 6, 2, 4], 4, (median) => medians.push(median))
+sortedArrayMedians([8, 1, 6, 2, 4], WindowWidth.make(4), (median) => medians.push(median))
 // medians is [2, 2]
 ```
 
@@ -24,8 +24,9 @@ A width of four selects the second item in sorted order. Width one emits every i
 yields no visits. Equal values keep their input order, which matters for signed zeros. All scans accept infinities and
 leave the input untouched. Supply a dense array and keep it stable during the scan.
 
-An invalid width throws `SlidingWindowMedianInvalidInputError` with code `INVALID_WIDTH`. A width must be a positive
-safe integer. A `NaN` anywhere in the input throws the same error with code `NAN_VALUE` before the first visit.
+`WindowWidth.make` rejects an invalid width with `SlidingWindowMedianInvalidInputError` with code `INVALID_WIDTH`. A
+width must be a positive safe integer. A `NaN` anywhere in the input throws the same error with code `NAN_VALUE` before
+the first visit.
 
 ## Algorithms
 

@@ -15,13 +15,13 @@ finds the value and position in one pass.
 ## Usage
 
 ```ts
-import { monotonicDequeMinima, POSITION_DEQUE_PRESETS } from 'src'
+import { WindowWidth, monotonicDequeMinima, POSITION_DEQUE_PRESETS } from 'src'
 
 const scan = monotonicDequeMinima(POSITION_DEQUE_PRESETS.array)
 const minima: [number, number][] = []
 scan(
   [4, 1, 1, 3, 2],
-  3,
+  WindowWidth.make(3),
   (a, b) => a - b,
   (value, position) => minima.push([value, position]),
 )
@@ -29,8 +29,9 @@ scan(
 ```
 
 The two equal values produce separate events when the older position expires. A width of one emits every input position.
-A width larger than the sequence emits nothing. An invalid width throws `SlidingWindowMinimumInvalidInputError` with
-code `INVALID_WIDTH`. Keep the input stable during the scan and supply a comparator that defines a total order.
+A width larger than the sequence emits nothing. `WindowWidth.make` rejects an invalid width with
+`SlidingWindowMinimumInvalidInputError` with code `INVALID_WIDTH`. Keep the input stable during the scan and supply a
+comparator that defines a total order.
 
 ## Injected layouts
 

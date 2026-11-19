@@ -1,3 +1,4 @@
+import { NeighborCount } from 'src'
 import { captureError } from '@knotkit/testing'
 import fc from 'fast-check'
 import { invertedFileProductQuantization } from 'src/inverted-file-product-quantization'
@@ -32,7 +33,7 @@ describe('invertedFileProductQuantization', () => {
       fc.property(
         fc.integer({ min: -50, max: 150 }),
         fc.integer({ min: -50, max: 250 }),
-        fc.integer({ min: 1, max: 8 }),
+        fc.integer({ min: 1, max: 8 }).map(NeighborCount.make),
         (x, y, k) => {
           expect(index.search([x, y], { k, probes: 2 })).toEqual({
             neighbors: exactNeighbors(reconstructions, [x, y], k),
@@ -49,7 +50,7 @@ describe('invertedFileProductQuantization', () => {
     for (const v of input) {
       v.fill(0)
     }
-    expect(index.search([92, 196], { k: 2, probes: 1 })).toEqual({
+    expect(index.search([92, 196], { k: NeighborCount.make(2), probes: 1 })).toEqual({
       neighbors: [
         { id: 4, squaredDistance: 0 },
         { id: 5, squaredDistance: 64 },
@@ -70,7 +71,7 @@ describe('invertedFileProductQuantization', () => {
         codewords: 1,
       },
     )
-    expect(index.search([1, 4, 5, 5], { k: 2, probes: 1 })).toEqual({
+    expect(index.search([1, 4, 5, 5], { k: NeighborCount.make(2), probes: 1 })).toEqual({
       neighbors: [
         { id: 0, squaredDistance: 9 },
         { id: 1, squaredDistance: 9 },
@@ -96,7 +97,9 @@ describe('invertedFileProductQuantization', () => {
     const training = Array.from({ length: 257 }, (_, i) => [i % 256])
     const quantizer = { clusters: 1, subquantizers: 1, codewords: 256 }
     const index = invertedFileProductQuantization(training, quantizer)
-    expect(index.search([255], { probes: 1, k: 1 }).neighbors).toEqual([{ id: 255, squaredDistance: 0 }])
+    expect(index.search([255], { probes: 1, k: NeighborCount.make(1) }).neighbors).toEqual([
+      { id: 255, squaredDistance: 0 },
+    ])
     expect(
       captureError(() => invertedFileProductQuantization(training, { ...quantizer, codewords: 257 })),
     ).toMatchObject({ code: 'INVALID_OPTIONS' })

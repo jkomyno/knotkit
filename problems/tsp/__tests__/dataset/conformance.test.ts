@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { disabledLocalSearch, tspEvolution } from 'src'
+import { LocalSearchAttempts, disabledLocalSearch, tspEvolution } from 'src'
 import type { TspGeneration } from 'src'
 import { loadTspFixtures } from '../support/fixtures'
 import { heldKarpOptimalCost, oracleTourCost } from '../support/oracles'
@@ -36,7 +36,7 @@ describe('small exact optima', () => {
       maxGenerations: 200,
       maxGenerationsWithoutImprovement: 50,
       localSearchInterval: 5,
-      localSearchAttempts: 8,
+      localSearchAttempts: LocalSearchAttempts.make(8),
     }).run()
 
     expect(heldKarpOptimalCost(instance)).toBe(3_533)
@@ -59,7 +59,7 @@ describe('bounded fixture conformance', () => {
         maxGenerations: 3,
         maxGenerationsWithoutImprovement: 3,
         localSearchInterval: undefined,
-        localSearchAttempts: 0,
+        localSearchAttempts: LocalSearchAttempts.make(0),
         localSearch: disabledLocalSearch,
       })
       const generations = [solver.snapshot()]

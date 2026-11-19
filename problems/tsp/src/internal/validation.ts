@@ -165,16 +165,6 @@ export function assertLocalSearchInterval(value: number | undefined): void {
   }
 }
 
-/** Validate a non-negative local-search attempt count. */
-export function assertLocalSearchAttempts(value: number): void {
-  if (!Number.isSafeInteger(value) || value < 0) {
-    throw new TspInvalidInputError(
-      'INVALID_LOCAL_SEARCH_ATTEMPTS',
-      'localSearchAttempts must be a non-negative safe integer',
-    )
-  }
-}
-
 /** Validate the injected source before any option-dependent setup consumes it. */
 export function assertRandomSource(value: unknown): asserts value is () => number {
   if (typeof value !== 'function') {

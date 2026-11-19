@@ -1,5 +1,5 @@
 import { fstatSync, ftruncateSync } from 'node:fs'
-import { diskAnn } from 'src'
+import { NeighborCount, diskAnn } from 'src'
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { exactNeighbors } from '../support/exact-neighbors'
@@ -14,12 +14,12 @@ const options = {
   codewords: 1,
   ramBudgetBytes: 4096,
 }
-const query = { k: 2, searchWidth: 16, beamWidth: 3 }
+const query = { k: NeighborCount.make(2), searchWidth: 16, beamWidth: 3 }
 
 describe('diskAnn', () => {
   it('builds and searches with only a resident budget and k', async () => {
     await using index = await diskAnn([[0], [1], [3]], { ramBudgetBytes: 8192 })
-    expect((await index.search([2], { k: 2 })).neighbors).toEqual([
+    expect((await index.search([2], { k: NeighborCount.make(2) })).neighbors).toEqual([
       { id: 1, squaredDistance: 1 },
       { id: 2, squaredDistance: 1 },
     ])
@@ -42,7 +42,7 @@ describe('diskAnn', () => {
   it('reaches all duplicate records at full search width after pruning equal distances', async () => {
     const vectors = Array.from({ length: 12 }, () => [0])
     await using index = await diskAnn(vectors, { ...options, degree: 3, buildWidth: 12 })
-    const result = await index.search([0], { k: 12, searchWidth: 12, beamWidth: 2 })
+    const result = await index.search([0], { k: NeighborCount.make(12), searchWidth: 12, beamWidth: 2 })
     expect(result.neighbors.map((hit) => hit.id)).toEqual(vectors.map((_, id) => id))
   })
 
@@ -87,7 +87,11 @@ describe('diskAnn', () => {
       candidates: 1,
     })
     expect((await index.search(row, query)).pageReads).toBe(0)
-    expect(await index.search(row, { ...query, k: 0 })).toEqual({ neighbors: [], pageReads: 0, candidates: 0 })
+    expect(await index.search(row, { ...query, k: NeighborCount.make(0) })).toEqual({
+      neighbors: [],
+      pageReads: 0,
+      candidates: 0,
+    })
   })
 
   it('validates the resident budget, graph parameters, beam bounds and query dimensions', async () => {
@@ -95,10 +99,12 @@ describe('diskAnn', () => {
       await expect(diskAnn([[1]], { ...options, ...update })).rejects.toMatchObject({ code: 'INVALID_OPTIONS' })
     }
     await using index = await diskAnn([[1], [2]], options)
-    for (const update of [{ k: -1 }, { beamWidth: 0 }, { searchWidth: 1 }, { beamWidth: 17 }]) {
+    for (const update of [{ beamWidth: 0 }, { searchWidth: 1 }, { beamWidth: 17 }]) {
       await expect(index.search([1], { ...query, ...update })).rejects.toMatchObject({ code: 'INVALID_OPTIONS' })
     }
-    await expect(index.search([], { ...query, k: 0 })).rejects.toMatchObject({ code: 'INVALID_QUERY' })
+    await expect(index.search([], { ...query, k: NeighborCount.make(0) })).rejects.toMatchObject({
+      code: 'INVALID_QUERY',
+    })
   })
 
   it('returns exact distances and stable ties on generated one-dimensional corpora with full traversal', async () => {
@@ -112,7 +118,7 @@ describe('diskAnn', () => {
             values.map((v) => [v]),
             { ...options, degree: n, buildWidth: n },
           )
-          const observed = await index.search([q], { k: n, searchWidth: n, beamWidth: 1 })
+          const observed = await index.search([q], { k: NeighborCount.make(n), searchWidth: n, beamWidth: 1 })
           expect(observed.neighbors).toEqual(
             exactNeighbors(
               values.map((v) => [v]),

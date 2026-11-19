@@ -1,9 +1,10 @@
+import type { NeighborCount } from './neighbor-count'
 import { type SearchResult, type Vector, snapshotCoordinates, squaredDistance, topK } from './search'
-import { assertK, assertVector, corpusDimensions } from './validation'
+import { assertVector, corpusDimensions } from './validation'
 
 export interface ExhaustiveFlat {
-  /** Score every row. @throws {NearestNeighborsInvalidInputError} With INVALID_OPTIONS or INVALID_QUERY. */
-  readonly search: (query: Vector, k: number) => SearchResult
+  /** Score every row. @throws {NearestNeighborsInvalidInputError} With INVALID_QUERY. */
+  readonly search: (query: Vector, k: NeighborCount) => SearchResult
 }
 
 /**
@@ -14,9 +15,8 @@ export function exhaustiveFlat(vectors: readonly Vector[]): ExhaustiveFlat {
   const dimensions = corpusDimensions(vectors)
   const coordinates = snapshotCoordinates(vectors, dimensions)
   const size = vectors.length
-  function search(query: Vector, k: number): SearchResult {
+  function search(query: Vector, k: NeighborCount): SearchResult {
     assertVector(query, dimensions, 'INVALID_QUERY')
-    assertK(k)
     if (k === 0) {
       return { neighbors: [], candidates: 0 }
     }

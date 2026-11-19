@@ -1,22 +1,22 @@
+import type { WindowWidth } from './window-width'
 import type { PositionMapFactory } from './injection'
-import { assertMedianInput } from './errors'
+import { assertOrderedValues } from './errors'
 
 /** Visit the lower median of each full window in input order. Equal values retain their input order.
  * Supply a dense numeric array and keep it stable during the scan.
- * @throws {SlidingWindowMedianInvalidInputError} With INVALID_WIDTH unless width is a positive safe integer,
- * or NAN_VALUE if the input contains NaN.
+ * @throws {SlidingWindowMedianInvalidInputError} With NAN_VALUE if the input contains NaN.
  */
-export type MedianScan = (values: readonly number[], width: number, visit: (median: number) => void) => void
+export type MedianScan = (values: readonly number[], width: WindowWidth, visit: (median: number) => void) => void
 
 function ascending(a: number, b: number): number {
   return a - b
 }
 
 /** Sort a copy of each full window. O(n × width × log(width + 1)) time and O(width) auxiliary space.
- * @throws {SlidingWindowMedianInvalidInputError} With INVALID_WIDTH or NAN_VALUE for invalid inputs.
+ * @throws {SlidingWindowMedianInvalidInputError} With NAN_VALUE if the input contains NaN.
  */
 export const sortWindowMedians: MedianScan = (values, width, visit) => {
-  assertMedianInput(values, width)
+  assertOrderedValues(values)
   const rank = Math.floor((width - 1) / 2)
   for (let end = width; end <= values.length; end++) {
     const window = values.slice(end - width, end)
@@ -41,10 +41,10 @@ function bound(sorted: readonly number[], value: number, afterEqual: boolean): n
 
 /** Maintain a sorted window. Each slide takes O(log(width + 1)) comparisons and moves O(width) items.
  * Uses O(width) auxiliary space.
- * @throws {SlidingWindowMedianInvalidInputError} With INVALID_WIDTH or NAN_VALUE for invalid inputs.
+ * @throws {SlidingWindowMedianInvalidInputError} With NAN_VALUE if the input contains NaN.
  */
 export const sortedArrayMedians: MedianScan = (values, width, visit) => {
-  assertMedianInput(values, width)
+  assertOrderedValues(values)
   if (width > values.length) {
     return
   }
@@ -67,7 +67,7 @@ export const sortedArrayMedians: MedianScan = (values, width, visit) => {
  */
 export function orderedMapMedians(createMap: PositionMapFactory): MedianScan {
   return (values, width, visit) => {
-    assertMedianInput(values, width)
+    assertOrderedValues(values)
     if (width > values.length) {
       return
     }

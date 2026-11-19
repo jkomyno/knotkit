@@ -1,3 +1,4 @@
+import type { LocalSearchAttempts } from './local-search-attempts'
 import { evolution } from '@knotkit/evolution'
 import type { EvolutionContext } from '@knotkit/evolution'
 import type { RandomSource } from '@knotkit/prng'
@@ -14,7 +15,6 @@ import {
 import type { LocalSearch, LocalSearchResult, ParentSelectionFactory, TourMutation } from './injection'
 import {
   assertGenerationBudget,
-  assertLocalSearchAttempts,
   assertLocalSearchInterval,
   assertLocalSearchResult,
   assertOffspringSize,
@@ -49,7 +49,7 @@ export interface TspEvolutionOptions {
   readonly maxGenerations: number
   readonly maxGenerationsWithoutImprovement: number
   readonly localSearchInterval: number | undefined
-  readonly localSearchAttempts: number
+  readonly localSearchAttempts: LocalSearchAttempts
   readonly parentSelection?: ParentSelectionFactory
   readonly mutation?: TourMutation
   readonly localSearch?: LocalSearch
@@ -128,7 +128,7 @@ interface ReproductionOptions {
   readonly crossoverRate: number
   readonly mutationRate: number
   readonly localSearchInterval: number | undefined
-  readonly localSearchAttempts: number
+  readonly localSearchAttempts: LocalSearchAttempts
   readonly selectParents: ReturnType<ParentSelectionFactory>
   readonly mutation: TourMutation
   readonly localSearch: LocalSearch
@@ -269,7 +269,6 @@ export function tspEvolution(instance: TspInstance, options: TspEvolutionOptions
   assertGenerationBudget(options.maxGenerations, 'maxGenerations')
   assertGenerationBudget(options.maxGenerationsWithoutImprovement, 'maxGenerationsWithoutImprovement')
   assertLocalSearchInterval(options.localSearchInterval)
-  assertLocalSearchAttempts(options.localSearchAttempts)
 
   const parentSelection = options.parentSelection === undefined ? tournamentParentSelection : options.parentSelection
   const mutation = options.mutation === undefined ? inversionTourMutation : options.mutation

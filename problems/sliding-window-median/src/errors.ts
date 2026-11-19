@@ -10,10 +10,7 @@ export class SlidingWindowMedianInvalidInputError extends InvalidInputError<Slid
   readonly packageName = '@knotkit/problem-sliding-window-median' as const
 }
 
-export function assertMedianInput(values: readonly number[], width: number): void {
-  if (!Number.isSafeInteger(width) || width < 1) {
-    throw new SlidingWindowMedianInvalidInputError('INVALID_WIDTH', 'width must be a positive safe integer')
-  }
+export function assertOrderedValues(values: readonly number[]): void {
   if (values.includes(NaN)) {
     throw new SlidingWindowMedianInvalidInputError('NAN_VALUE', 'values must be ordered numbers')
   }

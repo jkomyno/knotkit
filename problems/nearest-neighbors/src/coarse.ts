@@ -1,7 +1,7 @@
 import type { ClusterPostings } from './injection'
 import { invalidOptions } from './errors'
 import { type CoarseOptions, type SearchOptions, type Vector, squaredDistance, topK } from './search'
-import { assertK, assertVector, corpusDimensions } from './validation'
+import { assertVector, corpusDimensions } from './validation'
 
 const DEFAULT_ITERATIONS = 12
 
@@ -122,7 +122,6 @@ export function clusterOrder(
 
 export function probeClusters(centroids: readonly Vector[], query: Vector, options: SearchOptions): number[] {
   assertVector(query, centroids[0].length, 'INVALID_QUERY')
-  assertK(options.k)
   const { probes } = options
   if (!Number.isSafeInteger(probes) || probes < 1 || probes > centroids.length) {
     throw invalidOptions('probes must be an integer between one and the cluster count')

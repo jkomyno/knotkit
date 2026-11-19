@@ -24,7 +24,7 @@ Randomness and the top-level trial budget are mandatory. Reusing a seed replays 
 
 ```ts
 import { splitmix32 } from '@knotkit/prng'
-import { estimateKargerSteinTrials, graphFromEdges, kargerStein } from '@knotkit/problem-min-cut'
+import { FailureProbability, estimateKargerSteinTrials, graphFromEdges, kargerStein } from '@knotkit/problem-min-cut'
 
 const graph = graphFromEdges(4, [
   [0, 1],
@@ -32,7 +32,7 @@ const graph = graphFromEdges(4, [
   [2, 3],
   [3, 0],
 ])
-const trials = estimateKargerSteinTrials(graph.vertexCount, 0.001)
+const trials = estimateKargerSteinTrials(graph.vertexCount, FailureProbability.make(0.001))
 const result = kargerStein(graph, { trials, random: splitmix32(42) })
 
 result.cutSize // 2
@@ -72,10 +72,10 @@ Both solvers default to `indexedDisjointSetFactory`. Pass `objectDisjointSetFact
 over another storage layout.
 
 ```ts
-import { DISJOINT_SET_PRESETS, karger } from '@knotkit/problem-min-cut'
+import { DISJOINT_SET_PRESETS, TrialCount, karger } from '@knotkit/problem-min-cut'
 
 const result = karger(graph, {
-  trials: 100,
+  trials: TrialCount.make(100),
   random: splitmix32(42),
   disjointSet: DISJOINT_SET_PRESETS['struct-of-arrays'],
 })

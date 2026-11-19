@@ -1,5 +1,6 @@
 import { layoutRows } from '@knotkit/testing'
 import {
+  NeighborCount,
   NEAREST_NEIGHBOR_KINDS,
   NEAREST_NEIGHBOR_LAYOUTS,
   type SearchResult,
@@ -7,7 +8,7 @@ import {
   exhaustiveFlat,
 } from '../../src/index'
 
-export const K = 10
+export const K: NeighborCount = NeighborCount.make(10)
 export const TRAINING = { clusters: 16, iterations: 6, subquantizers: 4, codewords: 16 } as const
 export const PROBES: readonly number[] = [1, 4, TRAINING.clusters]
 

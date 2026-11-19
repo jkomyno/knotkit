@@ -18,3 +18,4 @@ export {
   type DiskSearchResult,
 } from './disk-ann'
 export { hnsw, type HnswIndex, type HnswOptions, type HnswSearchOptions } from './hnsw'
+export { NeighborCount } from './neighbor-count'

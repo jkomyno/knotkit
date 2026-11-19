@@ -32,3 +32,17 @@ literals. Use a reasoned `@ts-expect-error` only when the incompatibility cannot
 
 Keep clocks, randomness, networks, filesystems, environment values, and process state behind explicit boundaries when
 tests need control. Apply the `testing` skill for behavior changes.
+
+## Opaque scalar inputs
+
+Use a package-local branded primitive when a caller can establish a domain invariant once and reuse the value across
+operations. Export the type and a frozen, same-named constructor value from the public entrypoint. See
+`problems/budget-allocation/src/budget.ts` for `Budget.make`. Keep the unique symbol private, check the input before
+casting, and document the constructor’s package error. The returned value keeps its primitive runtime representation.
+
+Declare solver parameters and option fields with the opaque type. Check the public signature in a type test so that
+widening a parameter to `number` fails typecheck. Construct values when loading fixtures, generating test inputs, or
+reading options. Pass them through to solvers and keep construction outside timed benchmark bodies. Arithmetic returns
+an ordinary number. Construct a new domain value when that result crosses the boundary again. For a constraint involving
+two inputs, such as an endpoint belonging to a particular graph, check the relationship while constructing the owning
+structure.
