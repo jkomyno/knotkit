@@ -288,5 +288,6 @@ docs/evaluations/
 # Build cache manifests
 *.tsbuildinfo
 
-# Local planning notes
+# Local planning notes and research surveys
 docs/plans/
+docs/research/

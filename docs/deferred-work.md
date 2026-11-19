@@ -26,7 +26,7 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **A bottom-k MinHash.** `minhash` keeps one minimum per hash function. Sketch-based influence maximization (Cohen et
   al., CIKM 2014) keeps the k smallest values of one hash for each node's combined reachability set, which merges by
   union and estimates set size directly. Trigger: an influence-maximization or coverage workload that measures it
-  against reverse-reachable sampling. [Survey](./research/monotone-submodular-maximization.md)
+  against reverse-reachable sampling.
 
 ## `@knotkit/inverted-index`
 
