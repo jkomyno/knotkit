@@ -9,12 +9,82 @@
     "draw values from an injected source according to a distribution"
   ],
   "notFor": [
-    { "need": "shuffle or sample from an array", "use": "@knotkit/sampling" },
-    { "need": "fit a distribution's parameters to data", "use": "SciPy or R" }
+    {
+      "need": "shuffle or sample from an array",
+      "use": "@knotkit/sampling"
+    },
+    {
+      "need": "fit a distribution's parameters to data",
+      "use": "SciPy or R"
+    }
   ],
-  "factories": [],
-  "kinds": [],
-  "injects": [{ "what": "randomness per draw", "as": "RandomSource", "from": "@knotkit/prng" }],
+  "factories": [
+    {
+      "name": "poissonDistribution",
+      "returns": "PoissonDistribution",
+      "kind": "poisson",
+      "summary": "A nonnegative finite mean defines the law.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
+    },
+    {
+      "name": "binomialDistribution",
+      "returns": "BinomialDistribution",
+      "kind": "binomial",
+      "summary": "Construct successProbability with Probability.make.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
+    },
+    {
+      "name": "geometricDistribution",
+      "returns": "GeometricDistribution",
+      "kind": "geometric",
+      "summary": "Construct successProbability with Probability.make.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
+    },
+    {
+      "name": "hypergeometricDistribution",
+      "returns": "HypergeometricDistribution",
+      "kind": "hypergeometric",
+      "summary": "Population, success count and sample size fix the law.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
+    }
+  ],
+  "kinds": [
+    {
+      "value": "poisson",
+      "factory": "poissonDistribution",
+      "chooseWhen": "The quantity is a count of independent events at a known mean rate.",
+      "cost": "Probability tails use a regularized incomplete gamma function."
+    },
+    {
+      "value": "binomial",
+      "factory": "binomialDistribution",
+      "chooseWhen": "The quantity is successes in a fixed number of independent trials with one success probability.",
+      "cost": "Probability tails use a regularized incomplete beta function."
+    },
+    {
+      "value": "geometric",
+      "factory": "geometricDistribution",
+      "chooseWhen": "The quantity is failures before the first success in independent trials.",
+      "cost": "Mass, tails and a quantile estimate have closed forms."
+    },
+    {
+      "value": "hypergeometric",
+      "factory": "hypergeometricDistribution",
+      "chooseWhen": "The quantity is successes in a sample drawn without replacement from a finite population.",
+      "cost": "Tail evaluation sums ratios of adjacent masses."
+    }
+  ],
+  "injects": [
+    {
+      "what": "randomness per draw",
+      "as": "RandomSource",
+      "from": "@knotkit/prng"
+    }
+  ],
   "serialization": null,
   "errors": {
     "classes": ["DistributionInvalidInputError"],
@@ -28,6 +98,9 @@
       "QUANTILE_NOT_BRACKETED"
     ]
   },
-  "evidence": { "bench": "packages/distribution/__tests__/bench", "evaluations": null },
+  "evidence": {
+    "bench": "packages/distribution/__tests__/bench",
+    "evaluations": null
+  },
   "since": "0.1.0"
 }

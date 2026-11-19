@@ -72,7 +72,12 @@ const otherFactories = {
 // Distribution values hold parameters but have no operation history. Their
 // numerical behavior is checked against reference fixtures and sampler-fit tests.
 const statelessKinds = {
-  distribution: {},
+  distribution: {
+    poisson: 'poissonDistribution',
+    binomial: 'binomialDistribution',
+    geometric: 'geometricDistribution',
+    hypergeometric: 'hypergeometricDistribution',
+  },
 }
 
 function checkInventory(records, models, utilities, stateless) {
