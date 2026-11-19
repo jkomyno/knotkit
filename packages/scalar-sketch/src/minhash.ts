@@ -29,6 +29,14 @@ export interface MinHashMetadata {
 
 interface MinHashOperations<Value, Sketch> {
   /**
+   * Return a fresh copy of the signature in O(signatureSize).
+   *
+   * The array holds two Uint32 words per coordinate, low word first, in the
+   * same order as the serialized signature. Every word is `0xffff_ffff` when
+   * the sketch is empty. Mutating the copy leaves the sketch unchanged.
+   */
+  readonly snapshot: () => Uint32Array
+  /**
    * Add one value to the set summary. Repeated values are idempotent. O(signatureSize).
    *
    * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid scalar value.

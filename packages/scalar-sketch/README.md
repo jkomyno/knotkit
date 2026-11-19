@@ -161,6 +161,7 @@ identity and seed, seed schedule where applicable, and effective parameters.
 | Count-Min   | `merge(other)`                     | Counter-wise addition; mutates the receiver               | O(width · d)                                            |
 | Count-Min   | `reduce(targetWidth, targetDepth)` | New sketch, congruent columns summed, row prefix kept     | O(width · d)                                            |
 | MinHash     | `update(value)`                    | Lowers each coordinate minimum; idempotent; mutates       | O(k · n)                                                |
+| MinHash     | `snapshot()`                       | Copies signature words, low word first per coordinate     | O(k)                                                    |
 | MinHash     | `similarity(other)`                | Fraction of equal coordinates, the Jaccard estimate       | O(k)                                                    |
 | MinHash     | `merge(other)`                     | Coordinate-wise minimum, summarizing the union; mutates   | O(k)                                                    |
 | MinHash     | `reduce(targetSignatureSize)`      | New signature holding an ordered coordinate prefix        | O(k)                                                    |

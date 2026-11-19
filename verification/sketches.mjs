@@ -91,10 +91,8 @@ for (const [kind, suffix] of Object.entries(families)) {
           'count-min-sketch': [small.width, small.depth],
           'split-block-bloom-filter': [small.blockCount],
         }
-        assert.deepEqual(
-          sketchesApi.serializeScalarSketchJson(sketch.reduce(...targets[kind])),
-          sketchesApi.serializeScalarSketchJson(small),
-        )
+        const reduced = sketch.reduce(...targets[kind])
+        assert.deepEqual(sketchesApi.serializeScalarSketchJson(reduced), sketchesApi.serializeScalarSketchJson(small))
 
         if (kind === 'minhash') {
           const ref = mh.minHashModel(options.signatureSize)
@@ -102,6 +100,13 @@ for (const [kind, suffix] of Object.entries(families)) {
             updateMin(ref, value, 0n)
           }
           assert.deepEqual(state, { observed: ref.observed, signatureWords: ref.signatureWords })
+          const signature = Uint32Array.from(ref.signatureWords)
+          const copy = sketch.snapshot()
+          assert.deepEqual(copy, signature)
+          copy[0] ^= 1
+          assert.deepEqual(sketch.snapshot(), signature)
+          assert.deepEqual(left.snapshot(), signature)
+          assert.deepEqual(reduced.snapshot(), signature.slice(0, 2 * small.signatureSize))
 
           const probe = make(options)
           const probeRef = mh.minHashModel(options.signatureSize)

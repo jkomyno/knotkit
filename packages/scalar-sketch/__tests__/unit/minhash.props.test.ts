@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { uint32MinHash } from 'src'
+import { type Uint32MinHash, uint32MinHash } from 'src'
 import type { MinHashData } from 'src/internal/minhash'
 import { readInternalState } from 'src/internal/state'
 import {
@@ -18,11 +18,12 @@ function data(sketch: object): MinHashData {
   return readInternalState<'minhash', MinHashData>(sketch, 'minhash').data
 }
 
-function matchesModel(sketch: object, model: ReturnType<typeof minHashModel>): boolean {
-  const sketchData = data(sketch)
+function matchesModel(sketch: Uint32MinHash, model: ReturnType<typeof minHashModel>): boolean {
+  const words = sketch.snapshot()
   return (
-    sketchData.observed === model.observed &&
-    sketchData.signatureWords.every((word, index) => word === model.signatureWords[index])
+    data(sketch).observed === model.observed &&
+    words.length === model.signatureWords.length &&
+    words.every((word, index) => word === model.signatureWords[index])
   )
 }
 

@@ -39,6 +39,7 @@ interface BoundMinHash<Value, Kind extends ScalarKind> {
 
 interface InternalMinHash<Value, Kind extends ScalarKind> extends MinHashMetadata {
   readonly scalarKind: Kind
+  readonly snapshot: () => Uint32Array
   update: (value: Value) => void
   similarity: (other: InternalMinHash<Value, Kind>) => number
   merge: (other: InternalMinHash<Value, Kind>) => void
@@ -102,6 +103,7 @@ export function createMinHash<Value, Kind extends ScalarKind>(
     maximumStandardError: MAXIMUM_STANDARD_ERROR_FACTOR / Math.sqrt(signatureSize),
     seed: baseHash.identity.seed,
     seedSchedule: SPLITMIX64_SEED_SCHEDULE,
+    snapshot: () => data.signatureWords.slice(),
 
     update(value): void {
       for (let coordinate = 0; coordinate < signatureSize; coordinate += 1) {
