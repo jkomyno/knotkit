@@ -1,0 +1,55 @@
+import { splitmix32 } from '@knotkit/prng'
+import { benchmarkSink } from '@knotkit/testing'
+import { test } from 'vitest'
+import {
+  type AllocationSolver,
+  GAIN_HEAP_PRESETS,
+  greedyAllocation,
+  lazyGreedyAllocation,
+  stochasticGreedyAllocation,
+} from 'src'
+import { budgets, loadFixtures } from '../support/instances'
+
+const sink = benchmarkSink()
+const iterations = { iterations: 30, time: 0, warmupIterations: 5, warmupTime: 0 }
+const fixtures = loadFixtures()
+
+for (const fixture of fixtures) {
+  const instance = fixture.load()
+  for (const budget of budgets) {
+    test(`solvers (instance = ${fixture.name}, budget = ${budget})`, async ({ bench }) => {
+      const solvers: [string, () => AllocationSolver][] = [
+        ['greedy', () => greedyAllocation],
+        ['lazy-greedy', () => lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)],
+        ['stochastic-greedy', () => stochasticGreedyAllocation(splitmix32(20261119))],
+      ]
+      const rows = solvers.map(([name, create]) => {
+        const { evaluations } = create()(instance, budget)
+        return bench(`${name} (${evaluations} evaluations)`, () => {
+          sink[0] = create()(instance, budget).value
+        })
+      })
+      await bench.compare(...rows, iterations)
+    })
+  }
+
+  test(`lazyGreedyAllocation heaps (instance = ${fixture.name}, budget = 300)`, async ({ bench }) => {
+    const rows = Object.entries(GAIN_HEAP_PRESETS).map(([name, createHeap]) => {
+      const solve = lazyGreedyAllocation(createHeap)
+      return bench(name, () => {
+        sink[0] = solve(instance, 300).value
+      })
+    })
+    await bench.compare(...rows, iterations)
+  })
+
+  test(`greedyAllocation graph layouts (instance = ${fixture.name}, budget = 75)`, async ({ bench }) => {
+    const rows = (['compressed-sparse-row', 'adjacency-list'] as const).map((layout) => {
+      const stored = fixture.load(layout)
+      return bench(layout, () => {
+        sink[0] = greedyAllocation(stored, 75).value
+      })
+    })
+    await bench.compare(...rows, iterations)
+  })
+}

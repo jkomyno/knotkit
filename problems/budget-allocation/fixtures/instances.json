@@ -1,0 +1,36 @@
+{
+  "seed": 20261119,
+  "budgets": [75, 150, 300],
+  "instances": [
+    {
+      "name": "low-overlap",
+      "channelCount": 300,
+      "customerCount": 6000,
+      "degree": {
+        "min": 10,
+        "max": 40
+      },
+      "bound": {
+        "min": 10,
+        "max": 50
+      }
+    },
+    {
+      "name": "high-overlap",
+      "channelCount": 150,
+      "customerCount": 1500,
+      "degree": {
+        "min": 40,
+        "max": 160
+      },
+      "bound": {
+        "min": 10,
+        "max": 50
+      }
+    }
+  ],
+  "probability": {
+    "steps": 10,
+    "denominator": 50
+  }
+}

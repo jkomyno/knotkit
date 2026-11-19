@@ -410,6 +410,25 @@ the two problems that ship them start differently: `problems/metric-tsp` draws t
 farthest pair and is deterministic. The seeded start is part of the caller's contract, so read the package rather than
 the name.
 
+## Submodular maximization vocabulary
+
+`problems/budget-allocation` adds the words a budgeted maximization needs.
+
+| Name          | Means                                                                                      | Never spelled                          |
+| ------------- | ------------------------------------------------------------------------------------------ | -------------------------------------- |
+| `budget`      | the total units a solver may spend; the cardinality constraint `r`                         | `r`, `k`, `cardinality`, `limit`       |
+| `bounds`      | the most units each element of the lattice may receive                                     | `B`, `caps`, `upperBounds`, `capacity` |
+| `units`       | an allocation: how many units each element received                                        | `x`, `vector`, `solution`              |
+| `picks`       | the element that received each spent unit, in spending order                               | `order`, `trace`, `history`            |
+| `gain`        | the value of one more unit on an element, `f(x + 1ₑ) − f(x)`                               | `marginal`, `delta`, `increment`       |
+| `evaluations` | marginal-gain computations a solver made, the oracle cost that does not depend on hardware | `oracleCalls`, `calls`, `queries`      |
+| `channel`     | a budget-allocation element; `customer` is what a channel reaches                          | `source`/`target`, `advertiser`/`user` |
+
+`budget` rather than `capacity`, because `capacity` already means the bound a container keeps itself within, and a
+solver may spend less than its budget only when every bound is full. A solver is named for its rule and the problem it
+allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocation`. The paper names SGL-I and lazy
+greedy appear in documentation, not in exports.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy

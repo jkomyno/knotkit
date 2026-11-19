@@ -1,0 +1,81 @@
+import { createHash } from 'node:crypto'
+import { splitmix32 } from '@knotkit/prng'
+import {
+  GAIN_HEAP_PRESETS,
+  INSTANCE_GRAPH_PRESETS,
+  greedyAllocation,
+  lazyGreedyAllocation,
+  stochasticGreedyAllocation,
+} from 'src'
+import { budgets, loadFixtures } from '../support/instances'
+import { referenceValue } from '../support/oracle'
+
+const fixtures = loadFixtures()
+
+it('replays the pinned instance inventory', () => {
+  expect(
+    fixtures.map((fixture) => {
+      const spec = fixture.spec()
+      const edges = [...spec.edges]
+      return [
+        fixture.name,
+        edges.length,
+        spec.bounds.reduce((sum, bound) => sum + bound, 0),
+        createHash('sha256')
+          .update(JSON.stringify({ ...spec, edges }))
+          .digest('hex'),
+      ]
+    }),
+  ).toEqual([
+    ['low-overlap', 7763, 9290, '8bc1b3342775c1ab5b594648bbc60aa35a69905edd4ac2f93156298b2918cfa9'],
+    ['high-overlap', 14918, 4527, '63734dce9d5fcc90a31972bb7b5b9cfaa41ca21f531d4ba29316269b1fed3785'],
+  ])
+})
+
+const pinned: Record<string, readonly (readonly [number, number, number])[]> = {
+  'low-overlap': [
+    [312.2297444246843, 22_500, 576],
+    [564.7500446506097, 45_000, 956],
+    [979.6160749812828, 90_000, 1768],
+  ],
+  'high-overlap': [
+    [797.5631246688491, 11_250, 1176],
+    [1125.9275077915952, 22_500, 2484],
+    [1370.3870028397196, 45_000, 5125],
+  ],
+}
+
+describe.each(fixtures)('$name', (fixture) => {
+  const spec = { ...fixture.spec(), edges: [...fixture.spec().edges] }
+
+  it.each(Object.keys(INSTANCE_GRAPH_PRESETS) as (keyof typeof INSTANCE_GRAPH_PRESETS)[])(
+    'lazy greedy over every heap spends exactly greedy’s units, at the pinned cost (%s)',
+    (layout) => {
+      const instance = fixture.load(layout)
+      budgets.forEach((budget, i) => {
+        const eager = greedyAllocation(instance, budget)
+        const [value, evaluations, lazyEvaluations] = pinned[fixture.name][i]
+        expect(eager.evaluations).toBe(evaluations)
+        expect(eager.value).toBeCloseTo(value, 9)
+        expect(eager.value).toBeCloseTo(referenceValue(spec, eager.units), 9)
+        for (const createHeap of Object.values(GAIN_HEAP_PRESETS)) {
+          const lazy = lazyGreedyAllocation(createHeap)(instance, budget)
+          expect(Array.from(lazy.picks)).toEqual(Array.from(eager.picks))
+          expect(lazy.evaluations).toBe(lazyEvaluations)
+        }
+      })
+    },
+  )
+
+  it('keeps stochastic greedy within 1% of greedy on every one of 10 seeds', () => {
+    const instance = fixture.load()
+    for (const budget of budgets) {
+      const greedy = greedyAllocation(instance, budget).value
+      const ratios = Array.from(
+        { length: 10 },
+        (_, seed) => stochasticGreedyAllocation(splitmix32(seed))(instance, budget).value / greedy,
+      )
+      expect(Math.min(...ratios)).toBeGreaterThan(0.99)
+    }
+  })
+})
