@@ -18,12 +18,14 @@ import {
 type HeapFactoryRow = readonly [string, (values: readonly number[]) => Heap<number>]
 
 const heapFactories: readonly HeapFactoryRow[] = [
-  ...Object.entries(BINARY_HEAP_LAYOUTS).map(
-    ([kind, create]): HeapFactoryRow => [kind, (values: readonly number[]) => create(numberOrder, values)],
-  ),
-  ...Object.entries(K_HEAP_LAYOUTS).map(
-    ([kind, create]): HeapFactoryRow => [kind, (values: readonly number[]) => create(4, numberOrder, values)],
-  ),
+  ...Object.entries(BINARY_HEAP_LAYOUTS).map(([kind, create]): HeapFactoryRow => [
+    kind,
+    (values: readonly number[]) => create(numberOrder, values),
+  ]),
+  ...Object.entries(K_HEAP_LAYOUTS).map(([kind, create]): HeapFactoryRow => [
+    kind,
+    (values: readonly number[]) => create(4, numberOrder, values),
+  ]),
 ]
 
 type PriorityQueueFactoryRow = readonly [
@@ -32,18 +34,14 @@ type PriorityQueueFactoryRow = readonly [
 ]
 
 const priorityQueueFactories: readonly PriorityQueueFactoryRow[] = [
-  ...Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS).map(
-    ([kind, create]): PriorityQueueFactoryRow => [
-      kind,
-      (entries: readonly (readonly [number, string])[]) => create(numberOrder, entries),
-    ],
-  ),
-  ...Object.entries(K_PRIORITY_QUEUE_LAYOUTS).map(
-    ([kind, create]): PriorityQueueFactoryRow => [
-      kind,
-      (entries: readonly (readonly [number, string])[]) => create(4, numberOrder, entries),
-    ],
-  ),
+  ...Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]): PriorityQueueFactoryRow => [
+    kind,
+    (entries: readonly (readonly [number, string])[]) => create(numberOrder, entries),
+  ]),
+  ...Object.entries(K_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]): PriorityQueueFactoryRow => [
+    kind,
+    (entries: readonly (readonly [number, string])[]) => create(4, numberOrder, entries),
+  ]),
 ]
 
 const valuesArbitrary = fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { maxLength: 100 })

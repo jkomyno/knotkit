@@ -48,6 +48,20 @@
     "suspicious": "error",
   },
   "rules": {
+    "vitest/expect-expect": [
+      "error",
+      {
+        "assertFunctionNames": [
+          "expect",
+          "expectTypeOf",
+          "fc.assert",
+          "assert*",
+          "expectInvalidInput",
+          "expectParseError",
+          "expectSameGraph",
+        ],
+      },
+    ],
     "constructor-super": "error",
     "curly": ["error", "all"],
     "for-direction": "error",

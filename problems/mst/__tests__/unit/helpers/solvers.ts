@@ -18,12 +18,14 @@ export type Solver = readonly [label: string, solve: (graph: Graph) => MstResult
  * enrolls it in every suite that iterates this list.
  */
 export const SOLVERS: readonly Solver[] = [
-  ...Object.entries(PRIORITY_QUEUE_PRESETS).map(
-    ([label, priorityQueue]): Solver => [`prim/${label}`, (graph) => prim(graph, { priorityQueue })],
-  ),
-  ...Object.entries(DISJOINT_SET_PRESETS).map(
-    ([label, disjointSet]): Solver => [`kruskal/${label}`, (graph) => kruskal(graph, { disjointSet })],
-  ),
+  ...Object.entries(PRIORITY_QUEUE_PRESETS).map(([label, priorityQueue]): Solver => [
+    `prim/${label}`,
+    (graph) => prim(graph, { priorityQueue }),
+  ]),
+  ...Object.entries(DISJOINT_SET_PRESETS).map(([label, disjointSet]): Solver => [
+    `kruskal/${label}`,
+    (graph) => kruskal(graph, { disjointSet }),
+  ]),
 ]
 
 /** The naive baseline, kept separate because it is the reference model rather than a variant. */

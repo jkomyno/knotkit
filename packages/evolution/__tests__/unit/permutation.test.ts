@@ -26,13 +26,11 @@ const crossoverCaseArb = fc
       cutEnd: fc.integer({ min: 0, max: first.length - 1 }),
     }),
   )
-  .map(
-    ({ first, seed, cutStart, cutEnd }): CrossoverCase => ({
-      first,
-      second: shuffled(splitmix32(seed), first),
-      cut: [Math.min(cutStart, cutEnd), Math.max(cutStart, cutEnd)],
-    }),
-  )
+  .map(({ first, seed, cutStart, cutEnd }): CrossoverCase => ({
+    first,
+    second: shuffled(splitmix32(seed), first),
+    cut: [Math.min(cutStart, cutEnd), Math.max(cutStart, cutEnd)],
+  }))
 
 const mutationCaseArb = fc.array(fc.integer(), { minLength: 1, maxLength: 64 }).chain((values) =>
   fc.record({

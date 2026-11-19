@@ -54,6 +54,7 @@ function agreesWithModel<Value>(
 }
 
 const seed = 0x0123_4567_89ab_cdefn
+const create = (): TestFilter<string> => stringSplitBlockBloomFilter({ expectedEntries: 500, seed })
 const hash = xxh64(seed)
 const testOptions = { numRuns: 80 } as const
 
@@ -183,7 +184,6 @@ describe('split-block Bloom filter properties', () => {
         fc.array(fc.string({ maxLength: 24 }), { maxLength: 40 }),
         fc.array(fc.string({ maxLength: 24 }), { maxLength: 40 }),
         (leftValues, rightValues) => {
-          const create = (): TestFilter<string> => stringSplitBlockBloomFilter({ expectedEntries: 500, seed })
           const left = create()
           const right = create()
           const fresh = create()

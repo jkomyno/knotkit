@@ -42,8 +42,7 @@ const courses = compressedSparseRowGraph({
 })
 
 const result = topologicalOrder(courses)
-if (result.acyclic)
-  result.order // Int32Array [0, 1, 2, 3]
+if (result.acyclic) result.order // Int32Array [0, 1, 2, 3]
 else result.cycle // the courses that wait on each other
 ```
 
