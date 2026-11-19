@@ -126,8 +126,10 @@ second kind.
 Two 32-bit words produce an open uniform with 52 bits of precision for inversion. Larger discrete samplers use
 transformed rejection or ratio of uniforms. Gamma and chi-squared use Marsaglia–Tsang rejection, and beta draws from two
 gammas. Small-shape draws operate in log space where exponentiating an intermediate gamma could underflow.
-High-precision references cover masses, densities, tails, and quantiles. Sampler-fit tests live in the hypothesis-test
-integration suite. [Reference fixture provenance](./__tests__/fixtures/PROVENANCE.md)
+High-precision references cover masses, densities, tails, and quantiles. The hypothesis-test integration suite checks
+seeded draws against their laws and tests shifted-parameter controls.
+[Reference fixture provenance](./__tests__/fixtures/PROVENANCE.md) ·
+[Sampler-fit tests](../hypothesis-test/__tests__/integration/distribution-samplers.test.ts)
 
 ## References
 
