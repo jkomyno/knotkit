@@ -1,7 +1,8 @@
+import { WindowWidth } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import spec from '../../fixtures/workloads.json'
 
-export const widths: readonly number[] = spec.widths
+export const widths: readonly WindowWidth[] = spec.widths.map(WindowWidth.make)
 
 function randomValues(keyCount: number): number[] {
   const random = splitmix32(spec.seed)

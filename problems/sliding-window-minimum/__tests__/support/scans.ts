@@ -1,5 +1,12 @@
 import { layoutRows } from '@knotkit/testing'
-import { DEQUE_KINDS, POSITION_DEQUE_PRESETS, type MinimumScan, monotonicDequeMinima, rescanMinima } from 'src'
+import {
+  type WindowWidth,
+  DEQUE_KINDS,
+  POSITION_DEQUE_PRESETS,
+  type MinimumScan,
+  monotonicDequeMinima,
+  rescanMinima,
+} from 'src'
 
 export const scans: ReadonlyArray<readonly [string, MinimumScan]> = [
   ['rescan', rescanMinima],
@@ -11,7 +18,7 @@ export const scans: ReadonlyArray<readonly [string, MinimumScan]> = [
 export function collect<T>(
   scan: MinimumScan,
   values: readonly T[],
-  width: number,
+  width: WindowWidth,
   compare: (a: T, b: T) => number,
 ): [T, number][] {
   const output: [T, number][] = []

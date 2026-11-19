@@ -9,9 +9,3 @@ export const SLIDING_WINDOW_MINIMUM_ERROR_CODES: readonly SlidingWindowMinimumEr
 export class SlidingWindowMinimumInvalidInputError extends InvalidInputError<SlidingWindowMinimumErrorCode> {
   readonly packageName = '@knotkit/problem-sliding-window-minimum' as const
 }
-
-export function assertWidth(width: number): void {
-  if (!Number.isSafeInteger(width) || width < 1) {
-    throw new SlidingWindowMinimumInvalidInputError('INVALID_WIDTH', 'width must be a positive safe integer')
-  }
-}
