@@ -1,12 +1,12 @@
 # Near-duplicate detection
 
-Find repeated text in a retrieval corpus with MinHash banding, exact shingle-set Jaccard verification, and connected
+Find repeated text in a retrieval corpus with MinHash banding, exact Jaccard similarity over word windows, and connected
 groups. On the pinned 400-document corpus, 16 bands of 4 coordinates score 77 candidates out of 79,800 possible pairs
 and recover all 62 pairs above the inclusive 0.6 threshold.
 
 ## Origin
 
-The problem follows Broder's use of shingle sets to measure document resemblance and the banding construction in _Mining
+The problem follows Broder's set-based method for measuring document resemblance and the banding construction in _Mining
 of Massive Datasets_, §3.4. It uses synthetic retrieval chunks with planted copies, substitutions, and deletions.
 [On the Resemblance and Containment of Documents](https://doi.org/10.1109/SEQUEN.1997.666900),
 [Mining of Massive Datasets](https://infolab.stanford.edu/~ullman/mmds/book.pdf).
@@ -22,7 +22,7 @@ import { detectNearDuplicates } from './src/index.ts'
 const documents = ['the same paragraph', 'the same paragraph', 'another short paragraph']
 const result = detectNearDuplicates(documents, {
   kind: 'locality-sensitive-hashing',
-  shingleLength: 2,
+  wordWindowLength: 2,
   similarityThreshold: 0.6,
   signatureSize: 128,
   seed: 42n,
@@ -36,8 +36,9 @@ result.candidateCount // 1
 result.possiblePairCount // 3
 ```
 
-Documents use ASCII whitespace and preserve case. A document with fewer than `shingleLength` words fails with
-`DOCUMENT_TOO_SHORT` and its zero-based index. Each shingle is counted once. Pair membership uses the inclusive ratio
+The detector splits documents on ASCII whitespace and preserves case. It takes every overlapping run of
+`wordWindowLength` consecutive words and counts each distinct window once per document. A document with too few words
+fails with `DOCUMENT_TOO_SHORT` and its zero-based index. Pair membership uses the inclusive ratio
 `intersection / union >= similarityThreshold`. A group is a connected component of qualifying pairs, so two members can
 be connected through a third document. Singleton indices are omitted.
 
@@ -45,7 +46,7 @@ The detector, seeded corpus generator, and quality measurements use browser-comp
 
 ## Candidate generation and injected layouts
 
-- `exhaustive` verifies all unordered pairs. It takes `shingleLength` and `similarityThreshold`.
+- `exhaustive` verifies all unordered pairs. It takes `wordWindowLength` and `similarityThreshold`.
 - `locality-sensitive-hashing` verifies pairs sharing at least one band key. It also takes `signatureSize`, `seed`,
   `bandCount`, and `rowsPerBand`. The product of the band dimensions must fit the signature. The exact verifier rejects
   non-matches, and the candidate filter can miss qualifying pairs.
@@ -56,7 +57,7 @@ the default.
 
 ## Terms
 
-The project vocabulary defines a shingle, a band key, a candidate pair, and a near-duplicate group.
+The project vocabulary defines a word window, a band key, a candidate pair, and a near-duplicate group.
 [Near-duplicate detection vocabulary](../../docs/design/vocabulary.md#near-duplicate-detection-vocabulary).
 
 ## Correctness
@@ -85,7 +86,7 @@ bun --bun run --filter @knotkit/problem-near-duplicate-detection quality
 bun --bun run --filter @knotkit/problem-near-duplicate-detection bench
 ```
 
-The report uses corpus seed 38025, MinHash seed 42, 128 signature coordinates, three-word shingles, and similarity
+The report uses corpus seed 38025, MinHash seed 42, 128 signature coordinates, three-word windows, and similarity
 threshold 0.6. An Apple M1 Pro with Bun 1.4.4 produced the following work counts.
 
 | Bands × rows | Candidate pairs scored | Verified pairs | Recall |
@@ -96,8 +97,9 @@ threshold 0.6. An Apple M1 Pro with Bun 1.4.4 produced the following work counts
 | 48 × 2       |                    153 |             62 |   100% |
 
 Benchmark rows cover both complete detectors and isolate signing, band indexing and enumeration, exact verification, and
-grouping. MinHash signing costs grow with the number of shingles times the signature size. End-to-end time includes that
-work. The benefit of banding depends on the size and similarity distribution of the corpus.
+grouping. Signing each document takes time proportional to its number of distinct word windows times the signature size.
+End-to-end time includes that work. The benefit of banding depends on the size and similarity distribution of the
+corpus.
 
 ## Layout
 

@@ -2,10 +2,10 @@ import { expect, test } from 'vitest'
 import { localitySensitiveHashing } from 'src'
 import { bandCandidates } from 'src/bands'
 import { signDocuments } from 'src/signatures'
-import { shingleDocuments } from 'src/shingles'
+import { wordWindowIds } from 'src/word-windows'
 
 const options = {
-  shingleLength: 1,
+  wordWindowLength: 1,
   similarityThreshold: 1,
   signatureSize: 64,
   seed: 42n,
@@ -21,7 +21,7 @@ test('visits identical documents once and skips disjoint sets for the pinned see
 })
 
 test('a larger signature can be re-banded from the same prefix', () => {
-  const documents = shingleDocuments(['a b c', 'a b c', 'a b d', 'a b e', 'f g h'], 1)
+  const documents = wordWindowIds(['a b c', 'a b c', 'a b d', 'a b e', 'f g h'], 1)
   const small = signDocuments(documents, options)
   const large = signDocuments(documents, { ...options, signatureSize: 128 })
   const collect = (signatures: typeof small): readonly number[][] => {

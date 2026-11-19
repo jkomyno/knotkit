@@ -6,7 +6,7 @@ test('constructs each kind through its frozen layout table', () => {
   expect(Object.isFrozen(CANDIDATE_GENERATION_LAYOUTS)).toBe(true)
   expect(Object.keys(CANDIDATE_GENERATION_LAYOUTS)).toEqual(CANDIDATE_GENERATION_KINDS)
   const options = {
-    shingleLength: 1,
+    wordWindowLength: 1,
     similarityThreshold: 0.5,
     signatureSize: 16,
     seed: 0n,

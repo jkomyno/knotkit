@@ -1,7 +1,7 @@
 /** Set-based verification and graph traversal independent of the packed scoring and grouping code. */
 export function oracle(
   documents: readonly string[],
-  shingleLength: number,
+  wordWindowLength: number,
   similarityThreshold: number,
 ): {
   readonly pairs: readonly {
@@ -15,7 +15,7 @@ export function oracle(
   const sets = documents.map((document) => {
     const words = document.match(/[^ \t\n\v\f\r]+/g) ?? []
     return new Set(
-      words.slice(shingleLength - 1).map((_, start) => words.slice(start, start + shingleLength).join(' ')),
+      words.slice(wordWindowLength - 1).map((_, start) => words.slice(start, start + wordWindowLength).join(' ')),
     )
   })
   const neighbors: number[][] = sets.map(() => [])

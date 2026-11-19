@@ -1,7 +1,7 @@
 /** Visit candidate document pairs exactly once in lexicographic index order, with left < right. */
 export type CandidatePairs = (visit: (left: number, right: number) => void) => void
 
-/** Exact shingle-set sizes for a verified pair of documents. */
+/** Exact intersection and union sizes for a verified pair of documents. */
 export interface VerifiedPair {
   readonly left: number
   readonly right: number
@@ -14,7 +14,7 @@ export interface VerifiedCandidates {
   readonly pairs: readonly VerifiedPair[]
 }
 
-/** Count the intersection and union of two sorted, distinct shingle ID rows in linear time. */
+/** Count the intersection and union of two sorted rows of distinct word-window IDs in linear time. */
 export function scorePair(left: Uint32Array, right: Uint32Array): Pick<VerifiedPair, 'intersection' | 'union'> {
   let intersection = 0
   let i = 0
@@ -37,7 +37,7 @@ export function scorePair(left: Uint32Array, right: Uint32Array): Pick<VerifiedP
 
 /** Score only the supplied candidates and retain pairs that meet the inclusive Jaccard threshold. */
 export function verifyCandidates(
-  shingles: readonly Uint32Array[],
+  windowIds: readonly Uint32Array[],
   candidates: CandidatePairs,
   similarityThreshold: number,
 ): VerifiedCandidates {
@@ -45,7 +45,7 @@ export function verifyCandidates(
   const pairs: VerifiedPair[] = []
   candidates((left, right) => {
     candidateCount += 1
-    const counts = scorePair(shingles[left], shingles[right])
+    const counts = scorePair(windowIds[left], windowIds[right])
     if (counts.intersection / counts.union >= similarityThreshold) {
       pairs.push({ left, right, ...counts })
     }

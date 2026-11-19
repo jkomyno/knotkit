@@ -7,18 +7,18 @@ function assertPositiveInteger(value: number, name: string): void {
   }
 }
 
-export function assertDetectionOptions({ shingleLength, similarityThreshold }: DetectionOptions): void {
-  assertPositiveInteger(shingleLength, 'shingleLength')
+export function assertDetectionOptions({ wordWindowLength, similarityThreshold }: DetectionOptions): void {
+  assertPositiveInteger(wordWindowLength, 'wordWindowLength')
   if (!Number.isFinite(similarityThreshold) || similarityThreshold < 0 || similarityThreshold > 1) {
     throw new NearDuplicateDetectionInvalidInputError('INVALID_OPTIONS', 'similarityThreshold must be in [0, 1]')
   }
 }
 
-export function assertDocumentLength(wordCount: number, shingleLength: number, document: number): void {
-  if (wordCount < shingleLength) {
+export function assertDocumentLength(wordCount: number, wordWindowLength: number, document: number): void {
+  if (wordCount < wordWindowLength) {
     throw new NearDuplicateDetectionInvalidInputError(
       'DOCUMENT_TOO_SHORT',
-      `Document ${document} has ${wordCount} words, fewer than shingleLength ${shingleLength}`,
+      `Document ${document} has ${wordCount} words, but needs at least ${wordWindowLength} for one word window`,
     )
   }
 }

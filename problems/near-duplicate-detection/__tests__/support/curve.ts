@@ -2,21 +2,21 @@ import { bandCandidates } from '../../src/bands'
 import { exhaustiveCandidates, groupPairs } from '../../src/detect'
 import { DISJOINT_SET_PRESETS } from '../../src/injectables'
 import type { BandingOptions } from '../../src/options'
-import { shingleDocuments } from '../../src/shingles'
+import { wordWindowIds } from '../../src/word-windows'
 import { type DocumentSignatures, signDocuments } from '../../src/signatures'
 import { type VerifiedCandidates, scorePair, verifyCandidates } from '../../src/verify'
 
 export const PINNED_OPTIONS: {
   readonly bandCount: number
   readonly rowsPerBand: number
-  readonly shingleLength: number
+  readonly wordWindowLength: number
   readonly similarityThreshold: number
   readonly signatureSize: number
   readonly seed: bigint
 } = {
   bandCount: 16,
   rowsPerBand: 4,
-  shingleLength: 3,
+  wordWindowLength: 3,
   similarityThreshold: 0.6,
   signatureSize: 128,
   seed: 42n,
@@ -35,7 +35,7 @@ export function candidateProbability(similarity: number, { bandCount, rowsPerBan
 }
 
 interface Evaluation {
-  readonly shingles: readonly Uint32Array[]
+  readonly windowIds: readonly Uint32Array[]
   readonly signatures: DocumentSignatures
   readonly baseline: VerifiedCandidates
   readonly pairBins: Uint8Array
@@ -57,35 +57,35 @@ export interface BandMeasurement extends VerifiedCandidates {
 }
 
 export function prepareEvaluation(documents: readonly string[]): Evaluation {
-  const { shingleLength, similarityThreshold } = PINNED_OPTIONS
-  const shingles = shingleDocuments(documents, shingleLength)
-  const signatures = signDocuments(shingles, PINNED_OPTIONS)
+  const { wordWindowLength, similarityThreshold } = PINNED_OPTIONS
+  const windowIds = wordWindowIds(documents, wordWindowLength)
+  const signatures = signDocuments(windowIds, PINNED_OPTIONS)
   const exhaustive = exhaustiveCandidates(documents.length)
-  const baseline = verifyCandidates(shingles, exhaustive, similarityThreshold)
+  const baseline = verifyCandidates(windowIds, exhaustive, similarityThreshold)
   const similarities = Array.from({ length: BIN_COUNT }, () => new Map<number, number>())
   const pairBins = new Uint8Array(documents.length * documents.length)
   exhaustive((left, right) => {
-    const { intersection, union } = scorePair(shingles[left], shingles[right])
+    const { intersection, union } = scorePair(windowIds[left], windowIds[right])
     const similarity = intersection / union
     const bin = Math.min(BIN_COUNT - 1, Math.floor(similarity * BIN_COUNT))
     pairBins[left * documents.length + right] = bin
     const counts = similarities[bin]
     counts.set(similarity, (counts.get(similarity) ?? 0) + 1)
   })
-  return { shingles, signatures, baseline, pairBins, similarities }
+  return { windowIds, signatures, baseline, pairBins, similarities }
 }
 
 export function measureBanding(
-  { shingles, signatures, baseline, pairBins, similarities }: Evaluation,
+  { windowIds, signatures, baseline, pairBins, similarities }: Evaluation,
   options: BandingOptions,
 ): BandMeasurement {
   const banded = bandCandidates(signatures, options)
   const totals = new Uint32Array(BIN_COUNT)
   const verified = verifyCandidates(
-    shingles,
+    windowIds,
     (visit) =>
       banded((left, right) => {
-        totals[pairBins[left * shingles.length + right]] += 1
+        totals[pairBins[left * windowIds.length + right]] += 1
         visit(left, right)
       }),
     PINNED_OPTIONS.similarityThreshold,
@@ -108,7 +108,7 @@ export function measureBanding(
   })
   return {
     ...verified,
-    groups: groupPairs(shingles.length, verified.pairs, DISJOINT_SET_PRESETS.indexed),
+    groups: groupPairs(windowIds.length, verified.pairs, DISJOINT_SET_PRESETS.indexed),
     recall: baseline.pairs.length === 0 ? 1 : verified.pairs.length / baseline.pairs.length,
     bins,
   }

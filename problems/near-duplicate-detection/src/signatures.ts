@@ -9,22 +9,23 @@ export interface DocumentSignatures {
 }
 
 /**
- * Sign each shingle row using the same MinHash coordinates and seed. Time is O(total shingles × signatureSize).
+ * Sign each document's word-window IDs using the same MinHash coordinates and seed.
+ * Time is O(total window IDs × signatureSize).
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_SIGNATURE_SIZE` or `STATE_TOO_LARGE` for invalid geometry.
  * @throws {HashInvalidInputError} With `INVALID_SEED` for an invalid seed.
  */
-export function signDocuments(shingles: readonly Uint32Array[], options: SignatureOptions): DocumentSignatures {
+export function signDocuments(windowIds: readonly Uint32Array[], options: SignatureOptions): DocumentSignatures {
   const empty = createSignature(options)
   const { signatureSize } = empty
   const wordsPerDocument = 2 * signatureSize
-  const words = new Uint32Array(shingles.length * wordsPerDocument)
-  for (let document = 0; document < shingles.length; document += 1) {
+  const words = new Uint32Array(windowIds.length * wordsPerDocument)
+  for (let document = 0; document < windowIds.length; document += 1) {
     const signature = empty.reduce(signatureSize)
-    for (const shingle of shingles[document]) {
-      signature.update(shingle)
+    for (const id of windowIds[document]) {
+      signature.update(id)
     }
     words.set(signature.snapshot(), document * wordsPerDocument)
   }
-  return { documentCount: shingles.length, signatureSize, words }
+  return { documentCount: windowIds.length, signatureSize, words }
 }

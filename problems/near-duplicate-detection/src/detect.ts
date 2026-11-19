@@ -3,7 +3,7 @@ import { createSignature, DISJOINT_SET_PRESETS } from './injectables'
 import type { DisjointSetFactory } from './injection'
 import { assertBanding, assertDetectionOptions } from './internal/validation'
 import type { BandingOptions, DetectionOptions, NearDuplicateDetectionOptions, SignatureOptions } from './options'
-import { shingleDocuments } from './shingles'
+import { wordWindowIds } from './word-windows'
 import { signDocuments } from './signatures'
 import { type CandidatePairs, type VerifiedCandidates, type VerifiedPair, verifyCandidates } from './verify'
 
@@ -65,12 +65,12 @@ export function groupPairs(
 
 function detect(
   documents: readonly string[],
-  { shingleLength, similarityThreshold }: DetectionOptions,
-  candidatesFor: (shingles: readonly Uint32Array[]) => CandidatePairs,
+  { wordWindowLength, similarityThreshold }: DetectionOptions,
+  candidatesFor: (windowIds: readonly Uint32Array[]) => CandidatePairs,
   createDisjointSet: DisjointSetFactory,
 ): NearDuplicateDetectionResult {
-  const shingles = shingleDocuments(documents, shingleLength)
-  const verified = verifyCandidates(shingles, candidatesFor(shingles), similarityThreshold)
+  const windowIds = wordWindowIds(documents, wordWindowLength)
+  const verified = verifyCandidates(windowIds, candidatesFor(windowIds), similarityThreshold)
   return {
     ...verified,
     groups: groupPairs(documents.length, verified.pairs, createDisjointSet),
@@ -84,15 +84,15 @@ function detect(
  * @throws {NearDuplicateDetectionInvalidInputError} With `INVALID_OPTIONS` for invalid detection options.
  */
 export function exhaustive(
-  { shingleLength, similarityThreshold }: DetectionOptions,
+  { wordWindowLength, similarityThreshold }: DetectionOptions,
   createDisjointSet: DisjointSetFactory = DISJOINT_SET_PRESETS.indexed,
 ): CandidateGeneration<'exhaustive'> {
-  const options = { shingleLength, similarityThreshold }
+  const options = { wordWindowLength, similarityThreshold }
   assertDetectionOptions(options)
   return {
     kind: 'exhaustive',
     detect: (documents) =>
-      detect(documents, options, (shingles) => exhaustiveCandidates(shingles.length), createDisjointSet),
+      detect(documents, options, (windowIds) => exhaustiveCandidates(windowIds.length), createDisjointSet),
   }
 }
 
@@ -105,7 +105,7 @@ export function exhaustive(
  */
 export function localitySensitiveHashing(
   {
-    shingleLength,
+    wordWindowLength,
     similarityThreshold,
     signatureSize,
     seed,
@@ -114,7 +114,7 @@ export function localitySensitiveHashing(
   }: DetectionOptions & SignatureOptions & BandingOptions,
   createDisjointSet: DisjointSetFactory = DISJOINT_SET_PRESETS.indexed,
 ): CandidateGeneration<'locality-sensitive-hashing'> {
-  const options = { shingleLength, similarityThreshold }
+  const options = { wordWindowLength, similarityThreshold }
   const signatureOptions = { signatureSize, seed }
   const banding = { bandCount, rowsPerBand }
   assertDetectionOptions(options)
@@ -126,7 +126,7 @@ export function localitySensitiveHashing(
       detect(
         documents,
         options,
-        (shingles) => bandCandidates(signDocuments(shingles, signatureOptions), banding),
+        (windowIds) => bandCandidates(signDocuments(windowIds, signatureOptions), banding),
         createDisjointSet,
       ),
   }

@@ -1,7 +1,7 @@
-/** How to form shingle sets and which exact Jaccard similarities qualify. */
+/** How to form sets of word windows and which exact Jaccard similarities qualify. */
 export interface DetectionOptions {
-  /** Consecutive words per shingle, a positive safe integer. */
-  readonly shingleLength: number
+  /** Consecutive words per window, a positive safe integer. */
+  readonly wordWindowLength: number
   /** Inclusive Jaccard threshold in [0, 1]. */
   readonly similarityThreshold: number
 }

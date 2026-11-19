@@ -3,7 +3,7 @@ import { test } from 'vitest'
 import { DISJOINT_SET_PRESETS, exhaustive, localitySensitiveHashing } from 'src'
 import { bandCandidates } from 'src/bands'
 import { groupPairs } from 'src/detect'
-import { shingleDocuments } from 'src/shingles'
+import { wordWindowIds } from 'src/word-windows'
 import { signDocuments } from 'src/signatures'
 import { verifyCandidates } from 'src/verify'
 import { PINNED_OPTIONS } from '../support/curve'
@@ -12,14 +12,14 @@ import { loadFixtures } from '../support/fixtures'
 const sink = benchmarkSink()
 const iterations = { iterations: 15, time: 0, warmupIterations: 3, warmupTime: 0 }
 const { documents } = loadFixtures()[0].load()
-const { shingleLength, similarityThreshold } = PINNED_OPTIONS
-const shingles = shingleDocuments(documents, shingleLength)
-const signatures = signDocuments(shingles, PINNED_OPTIONS)
+const { wordWindowLength, similarityThreshold } = PINNED_OPTIONS
+const windowIds = wordWindowIds(documents, wordWindowLength)
+const signatures = signDocuments(windowIds, PINNED_OPTIONS)
 const candidates: [left: number, right: number][] = []
 bandCandidates(signatures, PINNED_OPTIONS)((left, right) => candidates.push([left, right]))
 const verify = () =>
   verifyCandidates(
-    shingles,
+    windowIds,
     (visit) => {
       for (const [left, right] of candidates) {
         visit(left, right)
@@ -43,9 +43,9 @@ test('pinned retrieval corpus end to end', async ({ bench }) => {
   )
 })
 
-test('sign shingles', async ({ bench }) => {
+test('sign word windows', async ({ bench }) => {
   await bench('MinHash', () => {
-    sink[0] = signDocuments(shingles, PINNED_OPTIONS).words[0]
+    sink[0] = signDocuments(windowIds, PINNED_OPTIONS).words[0]
   }).run(iterations)
 })
 

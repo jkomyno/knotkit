@@ -8,7 +8,7 @@ const document = fc
   .map((words) => words.join(' '))
 const corpus = fc.array(document, { maxLength: 8 })
 const detectionOptions = fc.record({
-  shingleLength: fc.integer({ min: 1, max: 3 }),
+  wordWindowLength: fc.integer({ min: 1, max: 3 }),
   similarityThreshold: fc.constantFrom(0, 0.25, 0.5, 0.75, 1),
 })
 
@@ -18,7 +18,7 @@ describe.each(Object.entries(DISJOINT_SET_PRESETS))('%s disjoint set', (_, creat
       fc.property(corpus, detectionOptions, (documents, options) => {
         const result = exhaustive(options, createDisjointSet).detect(documents)
         expect({ pairs: result.pairs, groups: result.groups }).toEqual(
-          oracle(documents, options.shingleLength, options.similarityThreshold),
+          oracle(documents, options.wordWindowLength, options.similarityThreshold),
         )
         expect(result.candidateCount).toBe((documents.length * Math.max(0, documents.length - 1)) / 2)
         expect(result.possiblePairCount).toBe(result.candidateCount)

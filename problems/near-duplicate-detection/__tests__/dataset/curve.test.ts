@@ -39,13 +39,13 @@ test('set-level pairs at Jaccard 1/2 agree with the independent-band model at al
 
 test('planted-pair candidacy is within four standard deviations of the Poisson-binomial mean', () => {
   const corpus = loadFixtures()[0].load()
-  const { shingles, signatures } = prepareEvaluation(corpus.documents)
+  const { windowIds, signatures } = prepareEvaluation(corpus.documents)
   const setting = { bandCount: 16, rowsPerBand: 4 }
   const mates = new Map(corpus.plantedPairs)
   let expected = 0
   let variance = 0
   for (const [left, right] of corpus.plantedPairs) {
-    const { intersection, union } = scorePair(shingles[left], shingles[right])
+    const { intersection, union } = scorePair(windowIds[left], windowIds[right])
     const probability = candidateProbability(intersection / union, setting)
     expected += probability
     variance += probability * (1 - probability)
