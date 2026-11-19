@@ -1,8 +1,16 @@
 import { logGamma, logGammaOnePlus } from './log-gamma'
 import { logBinomialParts, stirlingError } from './loader'
 
+const MIN_NORMAL = 2 ** -1022
+
 /** log(x^a (1 - x)^b / B(a, b)), shared by the incomplete beta and its derivative. */
 export function logBetaPrefix(a: number, b: number, x: number): number {
+  if ((a + b) * x < MIN_NORMAL) {
+    const small = Math.min(a, b)
+    const large = Math.max(a, b)
+    const logBeta = logGamma(small) + logGammaRatio(large, small)
+    return a * Math.log(x) + b * Math.log1p(-x) - logBeta
+  }
   return logBinomialParts(a, b, x) + Math.log((a / (a + b)) * b)
 }
 

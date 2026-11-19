@@ -1,7 +1,14 @@
-import { regularizedBetaLower, regularizedBetaUpper } from '../../src/internal/special/incomplete-beta'
+import { logBetaPrefix, regularizedBetaLower, regularizedBetaUpper } from '../../src/internal/special/incomplete-beta'
 import fixtures from '../fixtures/reference-values.json'
 
 import { tailError } from '../support/accuracy'
+
+describe('logBetaPrefix', () => {
+  it('preserves the smallest positive argument under subnormal products', () => {
+    // mpmath 1.3.0, 80 digits, x = 2⁻¹⁰⁷⁴.
+    expect(logBetaPrefix(0.25, 0.25, Number.MIN_VALUE)).toBeCloseTo(Number('-188.1136980868167704061963318163'), 12)
+  })
+})
 
 describe('regularizedBetaLower', () => {
   it.each(fixtures.kernel.incompleteBeta)('preserves the lower tail for shapes %s and %s at %s', (a, b, x, lower) => {
