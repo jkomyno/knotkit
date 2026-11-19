@@ -1,0 +1,14 @@
+{
+  "seed": 38025,
+  "vocabularySize": 256,
+  "wordsPerDocument": 72,
+  "clusterCount": 120,
+  "backgroundCount": 160,
+  "editLevels": [
+    { "substitutions": 0, "deletions": 0 },
+    { "substitutions": 2, "deletions": 1 },
+    { "substitutions": 5, "deletions": 2 },
+    { "substitutions": 9, "deletions": 4 },
+    { "substitutions": 15, "deletions": 7 }
+  ]
+}

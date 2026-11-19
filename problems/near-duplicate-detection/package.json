@@ -1,0 +1,42 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-near-duplicate-detection",
+  "version": "0.0.0",
+  "description": "Near-duplicate text detection with MinHash banding and exact Jaccard verification",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/near-duplicate-detection"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/disjoint-set": "workspace:*",
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/inverted-index": "workspace:*",
+    "@knotkit/scalar-sketch": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench",
+    "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts"
+  },
+  "devDependencies": {
+    "@knotkit/distribution": "workspace:*",
+    "@knotkit/hypothesis-test": "workspace:*",
+    "@knotkit/hash": "workspace:*",
+    "@knotkit/prng": "workspace:*",
+    "@knotkit/sampling": "workspace:*",
+    "@knotkit/testing": "workspace:*",
+    "fast-check": "catalog:"
+  }
+}

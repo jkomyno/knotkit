@@ -87,6 +87,9 @@
       "path": "problems/nearest-neighbors"
     },
     {
+      "path": "problems/near-duplicate-detection"
+    },
+    {
       "path": "problems/read-clustering"
     },
     {
