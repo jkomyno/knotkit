@@ -34,6 +34,14 @@ const BANNED_KIND_SEGMENTS = [
   'geo',
   'att',
   'ceil2d',
+  'chisq',
+  'lnorm',
+  'norm',
+  'pois',
+  'binom',
+  'geom',
+  'hyper',
+  'unif',
 ]
 
 /** Verbs and accessors the vocabulary settles on one spelling for. */
@@ -81,6 +89,15 @@ const BANNED_MEMBERS = [
   'successor',
   'predecessor',
   'rangeCardinality',
+  // Distribution members use the spelled-out probability and density names.
+  'rvs',
+  'variate',
+  'pmf',
+  'pdf',
+  'cdf',
+  'sf',
+  'ppf',
+  'isf',
 ]
 
 // Data-record keys such as `length` and `count` are deliberately not policed: a

@@ -22,12 +22,12 @@ const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace
 /** Fixture file -> rule -> how many violations that rule must report for it. */
 const EXPECTED = {
   'scalar-constructor.ts': { 'scalar-constructor': 1 },
-  'kind-spelling.ts': { 'kind-spelling': 3 },
+  'kind-spelling.ts': { 'kind-spelling': 11 },
   'kind-array.ts': { 'kind-spelling': 1 },
   'indirect-kinds.ts': { 'kind-spelling': 2 },
   'graph-kinds.ts': { 'kind-spelling': 4 },
   'distance-kinds.ts': { 'kind-spelling': 4 },
-  'banned-member.ts': { 'banned-member': 9 },
+  'banned-member.ts': { 'banned-member': 17 },
   'bare-error.ts': { 'no-bare-error': 2 },
   'package-name.ts': { 'package-error-name': 2 },
   'error-code.ts': { 'error-code-spelling': 1 },

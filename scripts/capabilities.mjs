@@ -58,6 +58,9 @@ const EXPECTED_LAYER = {
   '@knotkit/scalar-sketch': 'structure',
   '@knotkit/sampling': 'policy',
   '@knotkit/evolution': 'policy',
+  '@knotkit/combinatorics': 'substrate',
+  '@knotkit/distribution': 'policy',
+  '@knotkit/hypothesis-test': 'policy',
 }
 
 const LAYERS = ['vocabulary', 'substrate', 'structure', 'policy']

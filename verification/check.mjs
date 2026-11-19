@@ -55,24 +55,67 @@ const otherFactories = {
   ],
 }
 
-for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
-  const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
-  const { kinds, factories } = await Bun.file(record).json()
-  const covered = plans.filter((plan) => plan.pkg === pkg)
-  assert.ok(covered.length || Object.hasOwn(otherFactories, pkg), `Classify new package ${pkg}`)
+// Distribution values hold parameters but have no operation history. Their
+// numerical behavior is checked against reference fixtures and sampler-fit tests.
+const statelessKinds = {}
 
-  for (const { value } of kinds) {
+function checkInventory(records, models, utilities, stateless) {
+  for (const [pkg, { kinds, factories }] of records) {
+    const covered = models.filter((plan) => plan.pkg === pkg)
+    const kindFactories = Object.hasOwn(stateless, pkg) ? stateless[pkg] : {}
     assert.ok(
-      covered.some((plan) => plan.kinds.includes(value)),
-      `Missing ${pkg}/${value}`,
+      covered.length || Object.hasOwn(utilities, pkg) || Object.hasOwn(stateless, pkg),
+      `Classify new package ${pkg}`,
     )
+
+    const modeled = new Set(covered.flatMap((plan) => plan.kinds))
+    const unreportedStatelessKinds = new Set(Object.keys(kindFactories))
+    for (const { value, factory } of kinds) {
+      assert.ok(modeled.has(value) || unreportedStatelessKinds.delete(value), `Missing ${pkg}/${value}`)
+      if (Object.hasOwn(kindFactories, value)) {
+        assert.ok(!modeled.has(value), `Modeled kind is also stateless: ${pkg}/${value}`)
+        assert.equal(kindFactories[value], factory, `Stateless factory drift for ${pkg}/${value}`)
+      }
+    }
+    assert.deepEqual([...unreportedStatelessKinds], [], `Undeclared stateless kinds in ${pkg}`)
+
+    const enrolled = new Set([...covered.map((plan) => plan.factory), ...Object.values(kindFactories)])
+    const classified = [...enrolled, ...(utilities[pkg] ?? [])].toSorted()
+    const declared = factories.map((factory) => factory.name).toSorted()
+    assert.deepEqual(classified, declared, `Factory inventory drift in ${pkg}`)
   }
 
-  const enrolled = new Set(covered.map((plan) => plan.factory))
-  const classified = [...enrolled, ...(otherFactories[pkg] ?? [])].toSorted()
-  const declared = factories.map((factory) => factory.name).toSorted()
-  assert.deepEqual(classified, declared, `Factory inventory drift in ${pkg}`)
+  for (const pkg of Object.keys(stateless)) {
+    assert.ok(records.has(pkg), `Stateless kinds classified for unknown package ${pkg}`)
+  }
 }
+
+function selfTest() {
+  const kinds = [{ value: 'example', factory: 'exampleDistribution' }]
+  const records = new Map([['example', { kinds, factories: [{ name: 'exampleDistribution' }] }]])
+  const utilities = { example: [] }
+  const example = { example: 'exampleDistribution' }
+
+  checkInventory(records, [], utilities, { example })
+  assert.throws(() => checkInventory(records, [], utilities, {}), /Missing example\/example/)
+  assert.throws(
+    () => checkInventory(records, [], utilities, { example: { ...example, stale: 'staleDistribution' } }),
+    /Undeclared stateless kinds in example/,
+  )
+  assert.throws(() => checkInventory(records, [], utilities, { misplaced: example }), /Missing example\/example/)
+  assert.throws(
+    () => checkInventory(records, [], utilities, { example, misplaced: example }),
+    /unknown package misplaced/,
+  )
+}
+
+selfTest()
+const records = new Map()
+for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
+  const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
+  records.set(pkg, await Bun.file(record).json())
+}
+checkInventory(records, plans, otherFactories, statelessKinds)
 
 // Keep histories distinct even when a public observation hides internal state.
 // JsonDeserialize reads these observations through tla-ts's virtual file API.

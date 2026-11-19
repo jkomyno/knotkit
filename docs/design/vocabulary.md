@@ -109,6 +109,10 @@ what it evicts next.
   need a signature that fits none of its sixteen factories. It exports `SKETCH_KINDS` and `SCALAR_KINDS`, and derives
   the factory names from those two axes instead.
 
+  When a factory's parameter type varies by kind, define a `*ParametersByKind` type and map over its keys. Each row
+  takes `ParametersByKind[K]` and returns the specific instance type for `K`. A generic caller can pass a preset typed
+  by the same map and retain the relationship between the kind and the parameter type.
+
 ### Verification plane
 
 - `__tests__/unit/<module>.test.ts` holds example-based tests, `<module>.props.test.ts` holds `fast-check` properties,
@@ -436,6 +440,84 @@ solver may spend less than its budget only when every bound is full. A solver is
 allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocation`, `branchAndBoundAllocation`. The
 paper names SGL-I and lazy greedy appear in documentation, not in exports. A bound that is not a solver is named for
 what it bounds with: `relaxationBound`. `tolerance` is not `epsilon`, which stays the stochastic-greedy error threshold.
+
+## Distribution vocabulary
+
+`Probability` is the first opaque scalar under `packages/`. `Probability.make` checks a number in [0, 1]. It is the type
+for probability-valued inputs and outputs, including the argument to `quantile` and the result `pValue`.
+
+| Name                    | Means                                             | Never spelled              |
+| ----------------------- | ------------------------------------------------- | -------------------------- |
+| `draw(random)`          | one variate from an injected random source        | `sample`, `rvs`, `variate` |
+| `probability`           | discrete probability mass                         | `pmf`                      |
+| `density`               | continuous probability density                    | `pdf`                      |
+| `cumulativeProbability` | probability at or below the argument              | `cdf`                      |
+| `survivalProbability`   | probability strictly above the argument           | `sf`, `tail`               |
+| `quantile`              | first value that reaches a cumulative probability | `ppf`, `isf`, `inverseCdf` |
+| `logProbability`        | natural logarithm of the discrete mass            | `logPmf`                   |
+| `logDensity`            | natural logarithm of the continuous density       | `logPdf`                   |
+| `rawMoment(order)`      | expected value of the variate raised to `order`   | `moment`, `nthMoment`      |
+| `parameters`, `support` | frozen factory inputs and bounds                  | `params`, `domain`         |
+
+`random` keeps its meaning as a supplied `RandomSource`. Kind strings spell out `normal`, `log-normal`, `poisson`,
+`binomial`, `geometric`, `hypergeometric`, `chi-squared`, and `uniform`; `norm`, `lnorm`, `pois`, `binom`, `geom`,
+`hyper`, `chisq`, and `unif` are banned kind segments. The caller-defined kinds are `probability-table`,
+`custom-discrete`, and `custom-continuous`.
+
+| Factory family    | Parameters                                                                                                    | Never spelled                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Poisson           | `mean`                                                                                                        | `lambda`, `mu`                          |
+| Binomial          | `trials`, `successProbability`                                                                                | `n`, `p`                                |
+| Geometric         | `successProbability`                                                                                          | `p`                                     |
+| Hypergeometric    | `populationSize`, `successCount`, `sampleSize`                                                                | `N`, `K`, `n`                           |
+| Normal            | `mean`, `standardDeviation`                                                                                   | `mu`, `sigma`                           |
+| Log-normal        | `logMean`, `logStandardDeviation`                                                                             | `mu`, `sigma`                           |
+| Gamma             | `shape`, `rate`                                                                                               | `k`, `scale`                            |
+| Exponential       | `rate`                                                                                                        | `lambda`, `scale`                       |
+| Chi-squared       | `degreesOfFreedom`                                                                                            | `df`, `dof`                             |
+| Beta              | `alpha`, `beta`                                                                                               | `a`, `b`                                |
+| Uniform           | `lowerBound`, `upperBound`                                                                                    | `min`, `max`, `a`, `b`                  |
+| Probability table | `values`, `probabilities`                                                                                     | `x`, `weights`                          |
+| Custom discrete   | `lowerBound`, `upperBound`, `probability`, optional `cumulativeProbability`                                   | `min`, `max`, `pmf`, `cdf`              |
+| Custom continuous | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, optional `survivalProbability` and `quantile` | `min`, `max`, `cdf`, `pdf`, `sf`, `ppf` |
+
+`DistributionInvalidInputError` carries `INVALID_PARAMETER` for a factory parameter, `INVALID_ARGUMENT` for an invalid
+evaluation point, `INVALID_PROBABILITY` for `Probability.make`, `INVALID_MOMENT_ORDER` for a moment order,
+`INVALID_TABLE` for an invalid table, `INVALID_CALLBACK_VALUE` for a custom callback result, and
+`QUANTILE_NOT_BRACKETED` for an unsuccessful custom quantile bracket search.
+
+## Combinatorics vocabulary
+
+| Name                                          | Means                                             | Never spelled     |
+| --------------------------------------------- | ------------------------------------------------- | ----------------- |
+| `factorial`                                   | ordered permutations of all items                 | `fact`            |
+| `binomialCoefficient`                         | unordered choices without replacement             | `choose`, `nCr`   |
+| `stirlingFirstKind`, `stirlingFirstKindRow`   | permutations by cycle count, unsigned             | `stirling1`, `s1` |
+| `stirlingSecondKind`, `stirlingSecondKindRow` | partitions by block count                         | `stirling2`, `s2` |
+| `bellNumber`                                  | all partitions of the items                       | `bell`, `B`       |
+| `log` prefix                                  | natural logarithm of the count                    | `ln` prefix       |
+| `COMBINATORICS_MAX_COUNT`                     | maximum input size for bounded counting functions | `MAX_N`           |
+
+`CombinatoricsInvalidInputError` carries `INVALID_COUNT` for an input outside the nonnegative safe integers and
+`COUNT_TOO_LARGE` for an input above the bounded function's supported count.
+
+## Hypothesis test vocabulary
+
+| Name                                              | Means                                                         | Never spelled               |
+| ------------------------------------------------- | ------------------------------------------------------------- | --------------------------- |
+| `chiSquaredGoodnessOfFitTest`                     | observed category counts against specified probabilities      | `chisq`, `chiSquareTest`    |
+| `kolmogorovSmirnovTest`                           | one sample against a continuous distribution                  | `ksTest`, `oneSampleKsTest` |
+| `twoSampleKolmogorovSmirnovTest`                  | two unpaired samples against one another                      | `ks2Test`                   |
+| `binomialTest`, `fisherExactTest`                 | exact tests of a success count or a 2×2 table                 | `binomTest`, `fisherTest`   |
+| `statistic`, `pValue`, `method`                   | measured statistic, null tail probability, calculation method | `score`, `p`, `mode`        |
+| `alternative`                                     | `two-sided`, `less`, or `greater`                             | `tail`, `two-tailed`        |
+| `minimumExpectedCount`, `estimatedParameterCount` | pooling threshold and count of fitted parameters              | `minExpected`, `ddof`       |
+
+`HypothesisTestInvalidInputError` uses `EMPTY_SAMPLE`, `NON_FINITE_SAMPLE`, `INVALID_COUNT`, `INVALID_PROBABILITIES`,
+`LENGTH_MISMATCH`, `TOO_FEW_CATEGORIES`, `INVALID_TABLE`, `SUCCESSES_EXCEED_TRIALS`, `INVALID_DEGREES_OF_FREEDOM`,
+`ZERO_TOTAL_COUNT`, and `INVALID_OPTION` for invalid test inputs. `method` is `exact` or `asymptotic`. Two-sided exact
+tests use the documented relative allowance when comparing outcome probabilities. A caller supplies no convergence or
+comparison allowance.
 
 ## Read clustering vocabulary
 
