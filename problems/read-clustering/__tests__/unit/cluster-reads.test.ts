@@ -4,8 +4,8 @@ import {
   type ClusterOptions,
   ISOSEQ_CLUSTER_OPTIONS,
   MINIMIZER_INDEX_KINDS,
+  MINIMIZER_INDEX_LAYOUTS,
   NANOPORE_CLUSTER_OPTIONS,
-  READ_CLUSTERING_PRESETS,
   type SequencingRead,
   clusterReads,
   expectedErrorFreeKmers,
@@ -15,7 +15,7 @@ import { simulateCorpus } from '../support/corpus'
 import { referenceClusters, referenceScore } from '../support/oracle'
 import spec from '../../fixtures/corpus.json'
 
-const presets = layoutRows(MINIMIZER_INDEX_KINDS, READ_CLUSTERING_PRESETS)
+const layouts = layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS)
 
 function randomBases(seed: number, length: number): string {
   let state = seed
@@ -31,36 +31,38 @@ const read = (name: string, sequence: string, quality = 'I'): SequencingRead => 
   quality: quality.repeat(sequence.length),
 })
 
-describe.each(presets)('clusterReads (%s)', (_kind, layout) => {
+describe.each(layouts)('clusterReads (%s)', (_kind, createIndex) => {
   it('puts copies of one transcript together and keeps unrelated transcripts apart', () => {
     const first = randomBases(1, 600)
     const second = randomBases(2, 600)
     const result = clusterReads(
       [read('a1', first), read('b1', second), read('a2', first, '5'), read('b2', second)],
-      layout,
+      createIndex,
     )
 
     expect(Array.from(result.clusters)).toEqual([0, 1, 0, 1])
     expect(Array.from(result.representatives)).toEqual([0, 1])
-    expect(result.index.representativeCount).toBe(2)
   })
 
   it('makes the read with the most expected error-free k-mers the first representative', () => {
     const bases = randomBases(3, 400)
-    const result = clusterReads([read('noisy', bases, '+'), read('clean', bases, 'I')], layout)
+    const result = clusterReads([read('noisy', bases, '+'), read('clean', bases, 'I')], createIndex)
 
-    expect(Array.from(result.order)).toEqual([1, 0])
     expect(Array.from(result.representatives)).toEqual([1])
   })
 
   it('gives a read with no k-mer after compression a cluster of its own and no posting', () => {
-    const result = clusterReads([read('short', 'AAAACCCCGGGGTTTT'), read('empty-ish', 'ACGTACGT')], layout)
+    const result = clusterReads([read('short', 'AAAACCCCGGGGTTTT'), read('empty-ish', 'ACGTACGT')], createIndex)
 
     expect(Array.from(result.clusters)).toEqual([0, 1])
     expect(result.index.postingCount).toBe(0)
   })
+})
 
-  it('agrees with the independent reference on generated corpora under both presets', () => {
+describe('clusterReads', () => {
+  const createIndex = MINIMIZER_INDEX_LAYOUTS['inline-singleton']
+
+  it('agrees with the independent reference on generated corpora, under both option presets and every layout', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 0xffff_ffff }),
@@ -69,33 +71,32 @@ describe.each(presets)('clusterReads (%s)', (_kind, layout) => {
           const reads = parseFastq(
             simulateCorpus({ ...spec, seed, readCount: 40, geneCount: 6, exonLength: { min: 40, max: 160 } }),
           )
-          expect(Array.from(clusterReads(reads, layout, options).clusters)).toEqual(referenceClusters(reads, options))
+          const expected = referenceClusters(reads, options)
+          for (const [, create] of layouts) {
+            expect(Array.from(clusterReads(reads, create, options).clusters)).toEqual(expected)
+          }
         },
       ),
       { seed: 20261119, numRuns: 40 },
     )
   })
-})
-
-describe('clusterReads', () => {
-  const layout = READ_CLUSTERING_PRESETS['inline-singleton']
 
   it.each<[string, Partial<ClusterOptions>]>([
     ['kmerLength above 15', { kmerLength: 16 }],
     ['windowLength below kmerLength', { windowLength: 12 }],
     ['a zero minimumSharedMinimizers', { minimumSharedMinimizers: 0 }],
-    ['a minimumHitFraction above one', { minimumHitFraction: 1.5 }],
+    ['a minimumSharedFraction above one', { minimumSharedFraction: 1.5 }],
     ['a NaN mappedFraction', { mappedFraction: Number.NaN }],
     ['a negative minimumGapProbability', { minimumGapProbability: -0.1 }],
   ])('rejects %s', (_name, override) => {
-    expect(() => clusterReads([], layout, { ...NANOPORE_CLUSTER_OPTIONS, ...override })).toThrowError(
+    expect(() => clusterReads([], createIndex, { ...NANOPORE_CLUSTER_OPTIONS, ...override })).toThrowError(
       expect.objectContaining({ packageName: '@knotkit/problem-read-clustering', code: 'INVALID_OPTIONS' }),
     )
   })
 
   it('rejects a hand-built read, naming its position', () => {
     expect(() =>
-      clusterReads([read('ok', 'ACGT'), { name: 'bad', sequence: 'acgt', quality: 'IIII' }], layout),
+      clusterReads([read('ok', 'ACGT'), { name: 'bad', sequence: 'acgt', quality: 'IIII' }], createIndex),
     ).toThrowError(expect.objectContaining({ code: 'INVALID_READ', message: expect.stringMatching(/^Read 1 /) }))
   })
 })

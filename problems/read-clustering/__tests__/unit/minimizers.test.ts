@@ -1,8 +1,8 @@
 import fc from 'fast-check'
-import { compressHomopolymers, minimizerScan, minimizerWindow } from 'src'
+import { compressHomopolymers, minimizerScan, positionDeque } from 'src'
 import { referenceCompression, referenceMinimizers } from '../support/oracle'
 
-const scan = minimizerScan(minimizerWindow)
+const scan = minimizerScan(positionDeque)
 const decode = (code: number, kmerLength: number): string =>
   Array.from({ length: kmerLength }, (_, i) => 'ACGT'[Math.floor(code / 4 ** (kmerLength - 1 - i)) % 4]).join('')
 const dna = (maxLength: number) => fc.string({ unit: fc.constantFrom('A', 'C', 'G', 'T'), maxLength })

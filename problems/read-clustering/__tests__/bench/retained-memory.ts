@@ -1,10 +1,4 @@
-import {
-  MINIMIZER_INDEX_KINDS,
-  MINIMIZER_INDEX_LAYOUTS,
-  type MinimizerIndexKind,
-  READ_CLUSTERING_PRESETS,
-  clusterReads,
-} from '../../src/index'
+import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS, type MinimizerIndexKind, clusterReads } from '../../src/index'
 import { loadFixtures } from '../support/fixtures'
 import { recordIndexCalls } from '../support/index-trace'
 
@@ -18,8 +12,8 @@ if (!MINIMIZER_INDEX_KINDS.includes(kind)) {
   process.exit(1)
 }
 
-const traced = recordIndexCalls(READ_CLUSTERING_PRESETS['map-of-arrays'])
-clusterReads(loadFixtures()[0].load().reads, traced.layout)
+const traced = recordIndexCalls(MINIMIZER_INDEX_LAYOUTS['map-of-arrays'])
+clusterReads(loadFixtures()[0].load().reads, traced.createIndex)
 const additions = traced.calls.filter(([operation]) => operation === 'add').map(([, keys]) => keys)
 const copies = 16
 

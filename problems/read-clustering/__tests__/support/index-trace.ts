@@ -1,33 +1,30 @@
-import type { MinimizerIndex, MinimizerIndexFactory, ReadClusteringLayout } from '../../src/index'
+import type { MinimizerIndex, MinimizerIndexFactory } from '../../src/index'
 
-/** One index call made by a clustering run: an added representative's keys, or a read's looked-up keys. */
-export type IndexCall = readonly ['add' | 'lookup', readonly number[]]
+/** One index call made by a clustering run: an added representative's keys, or the keys one read looked up. */
+export type IndexCall = readonly ['add' | 'forEachPosting', readonly number[]]
 
 /**
  * Record every index call a clustering run makes, so a benchmark can replay the same calls against each layout with
  * the scan, scoring, and mapping removed.
  */
-export function recordIndexCalls(layout: ReadClusteringLayout): {
-  readonly layout: ReadClusteringLayout
+export function recordIndexCalls(create: MinimizerIndexFactory): {
+  readonly createIndex: MinimizerIndexFactory
   readonly calls: IndexCall[]
 } {
   const calls: IndexCall[] = []
   const createIndex: MinimizerIndexFactory = () => {
-    const inner = layout.createIndex()
-    let lookup: number[] = []
+    const inner = create()
+    let queried: number[] = []
     const flush = (): void => {
-      if (lookup.length > 0) {
-        calls.push(['lookup', lookup])
-        lookup = []
+      if (queried.length > 0) {
+        calls.push(['forEachPosting', queried])
+        queried = []
       }
     }
     const traced: MinimizerIndex = {
       kind: inner.kind,
       get size() {
         return inner.size
-      },
-      get representativeCount() {
-        return inner.representativeCount
       },
       get postingCount() {
         return inner.postingCount
@@ -38,13 +35,13 @@ export function recordIndexCalls(layout: ReadClusteringLayout): {
         return inner.add(keys)
       },
       forEachPosting: (key, visit) => {
-        lookup.push(key)
+        queried.push(key)
         inner.forEachPosting(key, visit)
       },
     }
     return traced
   }
-  return { layout: { ...layout, createIndex }, calls }
+  return { createIndex, calls }
 }
 
 /** Replay recorded calls into a fresh index and return a checksum of every visited posting. */
@@ -66,8 +63,12 @@ export function replayIndexCalls(create: MinimizerIndexFactory, calls: readonly 
   return checksum
 }
 
-/** How many minimizers hold one, two, and more representatives, from the keys each representative was added with. */
-export function postingLengths(calls: readonly IndexCall[]): { keys: number; single: number; double: number } {
+/** How many minimizer keys hold exactly one and exactly two representatives, from the recorded `add` calls. */
+export function postingLengths(calls: readonly IndexCall[]): {
+  readonly minimizers: number
+  readonly withOnePosting: number
+  readonly withTwoPostings: number
+} {
   const lengths = new Map<number, number>()
   for (const [operation, keys] of calls) {
     if (operation === 'add') {
@@ -76,11 +77,11 @@ export function postingLengths(calls: readonly IndexCall[]): { keys: number; sin
       }
     }
   }
-  let single = 0
-  let double = 0
+  let withOnePosting = 0
+  let withTwoPostings = 0
   for (const length of lengths.values()) {
-    single += length === 1 ? 1 : 0
-    double += length === 2 ? 1 : 0
+    withOnePosting += length === 1 ? 1 : 0
+    withTwoPostings += length === 2 ? 1 : 0
   }
-  return { keys: lengths.size, single, double }
+  return { minimizers: lengths.size, withOnePosting, withTwoPostings }
 }

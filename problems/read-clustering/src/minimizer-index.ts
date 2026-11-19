@@ -11,11 +11,11 @@ export const MINIMIZER_INDEX_KINDS: readonly [
   'rebuilt-inverted-index',
 ] = Object.freeze(['inline-singleton', 'map-of-sets', 'map-of-arrays', 'rebuilt-inverted-index'] as const)
 
-/** The discriminant of a {@link MinimizerIndex} layout. */
 export type MinimizerIndexKind = (typeof MINIMIZER_INDEX_KINDS)[number]
 
 /**
- * A growing map from minimizer to the cluster representatives that hold it.
+ * A growing map from a minimizer's key to the cluster representatives that hold it. Each (key, representative) pair is
+ * one posting.
  *
  * Representatives receive dense ids `0, 1, 2, …` in the order `add` sees them, so every posting list is ascending
  * and a repeated minimizer within one representative contributes one posting. Nothing is ever deleted: a greedy
@@ -25,11 +25,9 @@ export interface MinimizerIndex {
   readonly kind: MinimizerIndexKind
   /** Distinct minimizers held. */
   readonly size: number
-  /** Representatives added so far, including those with no minimizer. */
-  readonly representativeCount: number
-  /** Distinct (minimizer, representative) associations. */
+  /** Distinct (key, representative) pairs. */
   readonly postingCount: number
-  /** Add one representative holding `keys` and return its id. Amortized cost is per layout. */
+  /** Add one representative holding `keys` and return its id. */
   readonly add: (keys: readonly number[]) => number
   /** Visit every representative holding `key`, in ascending id order. */
   readonly forEachPosting: (key: number, visit: (representative: number) => void) => void
@@ -42,22 +40,19 @@ export interface MinimizerIndex {
  */
 export function mapOfSetsMinimizerIndex(): MinimizerIndex {
   const postings = new Map<number, Set<number>>()
-  let representativeCount = 0
+  let nextId = 0
   let postingCount = 0
   return Object.freeze({
     kind: 'map-of-sets',
     get size() {
       return postings.size
     },
-    get representativeCount() {
-      return representativeCount
-    },
     get postingCount() {
       return postingCount
     },
     add: (keys: readonly number[]) => {
-      const id = representativeCount
-      representativeCount += 1
+      const id = nextId
+      nextId += 1
       for (const key of keys) {
         let representatives = postings.get(key)
         if (representatives === undefined) {
@@ -88,22 +83,19 @@ export function mapOfSetsMinimizerIndex(): MinimizerIndex {
  */
 export function mapOfArraysMinimizerIndex(): MinimizerIndex {
   const postings = new Map<number, number[]>()
-  let representativeCount = 0
+  let nextId = 0
   let postingCount = 0
   return Object.freeze({
     kind: 'map-of-arrays',
     get size() {
       return postings.size
     },
-    get representativeCount() {
-      return representativeCount
-    },
     get postingCount() {
       return postingCount
     },
     add: (keys: readonly number[]) => {
-      const id = representativeCount
-      representativeCount += 1
+      const id = nextId
+      nextId += 1
       for (const key of keys) {
         const representatives = postings.get(key)
         if (representatives === undefined) {
@@ -136,22 +128,19 @@ export function mapOfArraysMinimizerIndex(): MinimizerIndex {
  */
 export function inlineSingletonMinimizerIndex(): MinimizerIndex {
   const postings = new Map<number, number | number[]>()
-  let representativeCount = 0
+  let nextId = 0
   let postingCount = 0
   return Object.freeze({
     kind: 'inline-singleton',
     get size() {
       return postings.size
     },
-    get representativeCount() {
-      return representativeCount
-    },
     get postingCount() {
       return postingCount
     },
     add: (keys: readonly number[]) => {
-      const id = representativeCount
-      representativeCount += 1
+      const id = nextId
+      nextId += 1
       for (const key of keys) {
         const representatives = postings.get(key)
         if (representatives === undefined) {

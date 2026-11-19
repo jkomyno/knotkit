@@ -30,22 +30,18 @@ export function parseFastq(text: string): SequencingRead[] {
       line += 1
       continue
     }
-    const name = /^@(\S+)/.exec(lines[line])?.[1]
-    const separator = lines[line + 2]
+    const [header, sequence, separator, quality] = lines.slice(line, line + 4)
+    const name = /^@(\S+)/.exec(header)?.[1]
     if (name === undefined) {
       throw new ReadClusteringParseError('PARSE_ERROR', `Line ${line + 1} must start a record with @name`)
     }
-    if (separator === undefined || lines[line + 3] === undefined) {
+    if (quality === undefined) {
       throw new ReadClusteringParseError('PARSE_ERROR', `The record starting on line ${line + 1} is not four lines`)
     }
     if (!separator.startsWith('+')) {
       throw new ReadClusteringParseError('PARSE_ERROR', `Line ${line + 3} must be the + separator`)
     }
-    const read: SequencingRead = {
-      name,
-      sequence: lines[line + 1],
-      quality: lines[line + 3],
-    }
+    const read: SequencingRead = { name, sequence, quality }
     assertParsedRead(read, line + 1)
     reads.push(read)
     line += 4

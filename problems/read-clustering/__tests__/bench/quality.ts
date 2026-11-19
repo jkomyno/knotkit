@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import {
   ISOSEQ_CLUSTER_OPTIONS,
   MINIMIZER_INDEX_KINDS,
+  MINIMIZER_INDEX_LAYOUTS,
   NANOPORE_CLUSTER_OPTIONS,
-  READ_CLUSTERING_PRESETS,
   type SequencingRead,
   clusterReads,
   parseFastq,
@@ -31,18 +31,25 @@ if (fastqPath === undefined) {
 } else {
   reads = parseFastq(readFileSync(fastqPath, 'utf8'))
   const labels = reads.map((read) => /_from_(\S+)$/.exec(read.name)?.[1])
-  if (labels.every((label) => label !== undefined)) {
+  if (labels.every((label): label is string => label !== undefined)) {
     const ids = new Map<string, number>()
-    truth = labels.map((label) => ids.get(label!) ?? ids.set(label!, ids.size).get(label!)!)
+    for (const label of labels) {
+      if (!ids.has(label)) {
+        ids.set(label, ids.size)
+      }
+    }
+    truth = labels.map((label) => ids.get(label)!)
   }
 }
 
+const traced = recordIndexCalls(MINIMIZER_INDEX_LAYOUTS['map-of-arrays'])
+clusterReads(reads, traced.createIndex, options)
+const lengths = postingLengths(traced.calls)
+
 const rows = MINIMIZER_INDEX_KINDS.map((kind) => {
-  const traced = recordIndexCalls(READ_CLUSTERING_PRESETS[kind])
   const started = performance.now()
-  const result = clusterReads(reads, traced.layout, options)
+  const result = clusterReads(reads, MINIMIZER_INDEX_LAYOUTS[kind], options)
   const milliseconds = performance.now() - started
-  const lengths = postingLengths(traced.calls)
   const score = truth === undefined ? undefined : agreement(result.clusters, truth)
   return {
     kind,
@@ -50,8 +57,8 @@ const rows = MINIMIZER_INDEX_KINDS.map((kind) => {
     clusters: result.representatives.length,
     minimizers: result.index.size,
     postings: result.index.postingCount,
-    'one posting': (lengths.single / lengths.keys).toFixed(3),
-    'at most two': ((lengths.single + lengths.double) / lengths.keys).toFixed(3),
+    'one posting': (lengths.withOnePosting / lengths.minimizers).toFixed(3),
+    'at most two': ((lengths.withOnePosting + lengths.withTwoPostings) / lengths.minimizers).toFixed(3),
     ...(score === undefined
       ? {}
       : {

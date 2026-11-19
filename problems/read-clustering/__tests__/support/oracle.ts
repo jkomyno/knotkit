@@ -103,7 +103,7 @@ export function referenceClusters(reads: readonly SequencingRead[], options: Clu
     if (top >= options.minimumSharedMinimizers) {
       for (const representative of ranked) {
         const indices = hits.get(representative)!
-        if (indices.length < options.minimumHitFraction * top || indices.length < options.minimumSharedMinimizers) {
+        if (indices.length < options.minimumSharedFraction * top || indices.length < options.minimumSharedMinimizers) {
           break
         }
         const shared = ((1 - errorRate) * (1 - errorRates[representative])) ** k

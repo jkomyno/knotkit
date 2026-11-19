@@ -1,6 +1,6 @@
 /** Agreement between a predicted clustering and the true labels, as isONclust's benchmark reports it. */
 export interface Agreement {
-  readonly clusters: number
+  readonly clusterCount: number
   readonly homogeneity: number
   readonly completeness: number
   readonly vMeasure: number
@@ -66,7 +66,7 @@ export function agreement(predicted: ArrayLike<number>, truth: ArrayLike<number>
   const adjustedRand = maximum === expected ? 1 : (index - expected) / (maximum - expected)
 
   return {
-    clusters: byCluster.size,
+    clusterCount: byCluster.size,
     homogeneity,
     completeness,
     vMeasure,

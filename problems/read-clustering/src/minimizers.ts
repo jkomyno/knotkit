@@ -1,18 +1,19 @@
-import type { MinimizerWindowFactory } from './injection'
+import type { PositionDequeFactory } from './injection'
 import { assertWindow } from './internal/validation'
 import type { SequencingRead } from './reads'
 
-/** A read's minimizers in sequence order: two-bit k-mer codes and the k-mer start offsets they were found at. */
+/** A read's minimizers in sequence order: each one's key and the position of the k-mer it was found at. */
 export interface Minimizers {
-  /** Two-bit codes, `A` = 0 through `T` = 3, most significant base first, so numeric order is lexicographic order. */
+  /** Two-bit k-mer codes, `A` = 0 through `T` = 3, most significant base first, so numeric order is lexicographic order. */
   readonly keys: readonly number[]
-  /** Zero-based k-mer start offsets, strictly increasing. */
+  /** Zero-based k-mer start positions, strictly increasing. */
   readonly positions: readonly number[]
 }
 
 /**
- * Select the leftmost smallest k-mer of every window of `windowLength` bases, emitting it again only when its
- * position changes. A sequence shorter than one window yields the smallest of its k-mers; one shorter than
+ * Select the minimizer of every window of `windowLength` bases: the smallest of the window's
+ * `windowLength - kmerLength + 1` k-mers, the leftmost on ties. Consecutive windows that select the same k-mer emit it
+ * once. A sequence shorter than one window yields the smallest of its k-mers; one shorter than
  * `kmerLength` yields none.
  *
  * @throws {ReadClusteringInvalidInputError} With `INVALID_OPTIONS` unless `kmerLength` is an integer in 1 … 15 and
@@ -55,10 +56,10 @@ export function compressHomopolymers(read: Pick<SequencingRead, 'sequence' | 'qu
 }
 
 /**
- * Create a scan that keeps up to one window of candidate offsets in a monotonic deque: O(n) comparisons for n bases,
+ * Create a scan that keeps up to one window of candidate positions in a monotonic deque: O(n) comparisons for n bases,
  * O(n) for the k-mer codes, and O(window) deque slots.
  */
-export function minimizerScan(createWindow: MinimizerWindowFactory): MinimizerScan {
+export function minimizerScan(createDeque: PositionDequeFactory): MinimizerScan {
   return (sequence, kmerLength, windowLength) => {
     assertWindow(kmerLength, windowLength)
     const keys: number[] = []
@@ -78,18 +79,18 @@ export function minimizerScan(createWindow: MinimizerWindowFactory): MinimizerSc
       }
     }
 
-    const span = Math.min(windowLength - kmerLength + 1, kmerCount)
-    const candidates = createWindow()
+    const kmersPerWindow = Math.min(windowLength - kmerLength + 1, kmerCount)
+    const candidates = createDeque()
     let previous = -1
     for (let i = 0; i < kmerCount; i += 1) {
-      if (candidates.size && candidates.peekFront() === i - span) {
+      if (candidates.size && candidates.peekFront() === i - kmersPerWindow) {
         candidates.popFront()
       }
       while (candidates.size && codes[i] < codes[candidates.peekBack()]) {
         candidates.popBack()
       }
       candidates.pushBack(i)
-      if (i < span - 1) {
+      if (i < kmersPerWindow - 1) {
         continue
       }
       const minimum = candidates.peekFront()

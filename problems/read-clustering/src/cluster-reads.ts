@@ -1,5 +1,6 @@
-import type { MinimizerIndexFactory, MinimizerWindowFactory } from './injection'
-import { assertFraction, assertMinimumShared, assertReads, assertWindow } from './internal/validation'
+import { positionDeque } from './injectables'
+import type { MinimizerIndexFactory } from './injection'
+import { FIRST_PHRED, LAST_PHRED, assertClusterOptions, assertReads } from './internal/validation'
 import type { MinimizerIndex } from './minimizer-index'
 import { compressHomopolymers, minimizerScan } from './minimizers'
 import type { SequencingRead } from './reads'
@@ -10,10 +11,10 @@ export interface ClusterOptions {
   readonly kmerLength: number
   /** Bases per minimizer window, at least `kmerLength`. */
   readonly windowLength: number
-  /** Shared minimizers the best representative needs before any is considered. */
+  /** Minimizers the best representative must share with a read before any representative is tried. */
   readonly minimumSharedMinimizers: number
-  /** A representative is tried only while its shared count is at least this fraction of the best one's. */
-  readonly minimumHitFraction: number
+  /** A representative is tried only while it shares at least this fraction of the best representative's count. */
+  readonly minimumSharedFraction: number
   /** A read joins a representative when more than this fraction of its compressed length is mapped. */
   readonly mappedFraction: number
   /** A run of unshared minimizers still counts as mapped while its probability under a shared origin stays at least this. */
@@ -25,7 +26,7 @@ export const NANOPORE_CLUSTER_OPTIONS: ClusterOptions = Object.freeze({
   kmerLength: 13,
   windowLength: 20,
   minimumSharedMinimizers: 5,
-  minimumHitFraction: 0.8,
+  minimumSharedFraction: 0.8,
   mappedFraction: 0.7,
   minimumGapProbability: 0.1,
 })
@@ -37,20 +38,11 @@ export const ISOSEQ_CLUSTER_OPTIONS: ClusterOptions = Object.freeze({
   windowLength: 50,
 })
 
-/** The two injected structures one clustering run builds. */
-export interface ReadClusteringLayout {
-  readonly createIndex: MinimizerIndexFactory
-  readonly createWindow: MinimizerWindowFactory
-}
-
-/** The outcome of one clustering run. */
 export interface ReadClusters {
   /** Cluster id of each read, in input order. */
   readonly clusters: Uint32Array
   /** Input position of each cluster's representative, by cluster id. */
   readonly representatives: Uint32Array
-  /** Input positions in the order they were clustered: descending expected error-free k-mers, ties by position. */
-  readonly order: Uint32Array
   /** The index the run grew, holding one representative per cluster. */
   readonly index: MinimizerIndex
 }
@@ -60,10 +52,10 @@ const MAX_ERROR_PROBABILITY = 0.79433
 const MIN_ERROR_RATE = 0.01
 const MAX_ERROR_RATE = 0.15
 
-const ERROR_PROBABILITY = new Float64Array(127)
-const LOG_CORRECT_PROBABILITY = new Float64Array(127)
-for (let code = 33; code < 127; code += 1) {
-  ERROR_PROBABILITY[code] = Math.min(10 ** (-(code - 33) / 10), MAX_ERROR_PROBABILITY)
+const ERROR_PROBABILITY = new Float64Array(LAST_PHRED + 1)
+const LOG_CORRECT_PROBABILITY = new Float64Array(LAST_PHRED + 1)
+for (let code = FIRST_PHRED; code <= LAST_PHRED; code += 1) {
+  ERROR_PROBABILITY[code] = Math.min(10 ** (-(code - FIRST_PHRED) / 10), MAX_ERROR_PROBABILITY)
   LOG_CORRECT_PROBABILITY[code] = Math.log1p(-ERROR_PROBABILITY[code])
 }
 
@@ -77,37 +69,26 @@ export function expectedErrorFreeKmers(quality: string, kmerLength: number): num
   if (quality.length < kmerLength) {
     return 0
   }
-  let window = 0
+  let kmerLogCorrect = 0
   for (let i = 0; i < kmerLength; i += 1) {
-    window += LOG_CORRECT_PROBABILITY[quality.charCodeAt(i)]
+    kmerLogCorrect += LOG_CORRECT_PROBABILITY[quality.charCodeAt(i)]
   }
-  let total = Math.exp(window)
+  let total = Math.exp(kmerLogCorrect)
   for (let i = kmerLength; i < quality.length; i += 1) {
-    window +=
+    kmerLogCorrect +=
       LOG_CORRECT_PROBABILITY[quality.charCodeAt(i)] - LOG_CORRECT_PROBABILITY[quality.charCodeAt(i - kmerLength)]
-    total += Math.exp(window)
+    total += Math.exp(kmerLogCorrect)
   }
   return total
 }
 
-function meanErrorRate(quality: string): number {
+/** The mean per-base error probability of a non-empty quality string, clamped as isONclust clamps its table lookup. */
+function readErrorRate(quality: string): number {
   let total = 0
   for (let i = 0; i < quality.length; i += 1) {
     total += ERROR_PROBABILITY[quality.charCodeAt(i)]
   }
-  return quality.length === 0 ? 0 : total / quality.length
-}
-
-function clampErrorRate(rate: number): number {
-  return Math.min(MAX_ERROR_RATE, Math.max(MIN_ERROR_RATE, rate))
-}
-
-function assertOptions(options: ClusterOptions): void {
-  assertWindow(options.kmerLength, options.windowLength)
-  assertMinimumShared(options.minimumSharedMinimizers)
-  assertFraction('minimumHitFraction', options.minimumHitFraction)
-  assertFraction('mappedFraction', options.mappedFraction)
-  assertFraction('minimumGapProbability', options.minimumGapProbability)
+  return Math.min(MAX_ERROR_RATE, Math.max(MIN_ERROR_RATE, total / quality.length))
 }
 
 /**
@@ -115,9 +96,9 @@ function assertOptions(options: ClusterOptions): void {
  *
  * Reads are visited by descending {@link expectedErrorFreeKmers}. Each is homopolymer-compressed, reduced to its
  * minimizers, and looked up in the index. Representatives sharing enough minimizers are tried in order of shared
- * count, then summed hit position, then id; the first under which more than `mappedFraction` of the read is covered
- * by hits and plausible gaps takes the read. Otherwise the read becomes a new representative and its minimizers enter
- * the index. isONclust's alignment fallback is not run.
+ * count, then summed shared position, then id; the first under which more than `mappedFraction` of the read is
+ * covered by shared minimizers and plausible gaps takes the read. Otherwise the read becomes a new representative and
+ * its minimizers enter the index. isONclust's alignment fallback is not run.
  *
  * O(n) per read for the scan plus the postings visited, and O(c log c) to order the c candidate representatives.
  *
@@ -126,88 +107,97 @@ function assertOptions(options: ClusterOptions): void {
  */
 export function clusterReads(
   reads: readonly SequencingRead[],
-  layout: ReadClusteringLayout,
+  createIndex: MinimizerIndexFactory,
   options: ClusterOptions = NANOPORE_CLUSTER_OPTIONS,
 ): ReadClusters {
-  assertOptions(options)
+  assertClusterOptions(options)
   assertReads(reads)
-  const { kmerLength, windowLength, minimumSharedMinimizers, minimumHitFraction, mappedFraction } = options
-  const { minimumGapProbability } = options
+  const {
+    kmerLength,
+    windowLength,
+    minimumSharedMinimizers,
+    minimumSharedFraction,
+    mappedFraction,
+    minimumGapProbability,
+  } = options
 
   const scores = Float64Array.from(reads, (read) => expectedErrorFreeKmers(read.quality, kmerLength))
   const order = Uint32Array.from(reads.keys()).toSorted((a, b) => scores[b] - scores[a] || a - b)
 
-  const scan = minimizerScan(layout.createWindow)
-  const index = layout.createIndex()
+  const scan = minimizerScan(positionDeque)
+  const index = createIndex()
   const clusters = new Uint32Array(reads.length)
   const representatives: number[] = []
   const representativeErrorRates: number[] = []
 
-  let hitCounts = new Int32Array(64)
-  let positionSums = new Float64Array(64)
-  let slots = new Int32Array(64).fill(-1)
-  let eventRepresentatives = new Int32Array(1024)
-  let eventMinimizers = new Int32Array(1024)
-  let grouped = new Int32Array(1024)
+  const sharedCounts = new Int32Array(reads.length)
+  const sharedPositionSums = new Float64Array(reads.length)
+  const slots = new Int32Array(reads.length)
   const touched: number[] = []
-  let eventCount = 0
-  let current = 0
+
+  // One match per (representative, minimizer ordinal) pair the read's lookups visit, in visit order.
+  let matchRepresentatives = new Int32Array(1024)
+  let matchOrdinals = new Int32Array(1024)
+  let groupedOrdinals = new Int32Array(1024)
+  let matchCount = 0
+  let currentOrdinal = 0
   let currentPosition = 0
 
   const visit = (representative: number): void => {
-    if (hitCounts[representative] === 0) {
+    if (sharedCounts[representative] === 0) {
       touched.push(representative)
     }
-    hitCounts[representative] += 1
-    positionSums[representative] += currentPosition
-    if (eventCount === eventRepresentatives.length) {
-      const nextRepresentatives = new Int32Array(eventCount * 2)
-      const nextMinimizers = new Int32Array(eventCount * 2)
-      nextRepresentatives.set(eventRepresentatives)
-      nextMinimizers.set(eventMinimizers)
-      eventRepresentatives = nextRepresentatives
-      eventMinimizers = nextMinimizers
-      grouped = new Int32Array(eventCount * 2)
+    sharedCounts[representative] += 1
+    sharedPositionSums[representative] += currentPosition
+    if (matchCount === matchRepresentatives.length) {
+      const nextRepresentatives = new Int32Array(matchCount * 2)
+      const nextOrdinals = new Int32Array(matchCount * 2)
+      nextRepresentatives.set(matchRepresentatives)
+      nextOrdinals.set(matchOrdinals)
+      matchRepresentatives = nextRepresentatives
+      matchOrdinals = nextOrdinals
+      groupedOrdinals = new Int32Array(matchCount * 2)
     }
-    eventRepresentatives[eventCount] = representative
-    eventMinimizers[eventCount] = current
-    eventCount += 1
+    matchRepresentatives[matchCount] = representative
+    matchOrdinals[matchCount] = currentOrdinal
+    matchCount += 1
   }
 
   const byStrength = (a: number, b: number): number =>
-    hitCounts[b] - hitCounts[a] || positionSums[b] - positionSums[a] || a - b
+    sharedCounts[b] - sharedCounts[a] || sharedPositionSums[b] - sharedPositionSums[a] || a - b
 
   for (const readIndex of order) {
     const compressed = compressHomopolymers(reads[readIndex])
     const { keys, positions } = scan(compressed.sequence, kmerLength, windowLength)
-    const errorRate = clampErrorRate(meanErrorRate(compressed.quality))
+    const errorRate = readErrorRate(compressed.quality)
 
-    eventCount = 0
+    matchCount = 0
     for (let i = 0; i < keys.length; i += 1) {
-      current = i
+      currentOrdinal = i
       currentPosition = positions[i]
       index.forEachPosting(keys[i], visit)
     }
 
     let best = 0
     for (const representative of touched) {
-      best = Math.max(best, hitCounts[representative])
+      best = Math.max(best, sharedCounts[representative])
     }
 
     let assigned = -1
     if (best >= minimumSharedMinimizers) {
-      const floor = Math.max(minimumSharedMinimizers, minimumHitFraction * best)
-      const candidates = touched.filter((representative) => hitCounts[representative] >= floor).toSorted(byStrength)
+      const floor = Math.max(minimumSharedMinimizers, minimumSharedFraction * best)
+      const candidates = touched.filter((representative) => sharedCounts[representative] >= floor).toSorted(byStrength)
 
+      // Counting sort: each candidate's ordinals land contiguously, still ascending, at slots[candidate].
       let offset = 0
       for (const representative of candidates) {
         slots[representative] = offset
-        offset += hitCounts[representative]
+        offset += sharedCounts[representative]
       }
-      for (let event = 0; event < eventCount; event += 1) {
-        const representative = eventRepresentatives[event]
-        if (slots[representative] >= 0) {
-          grouped[slots[representative]] = eventMinimizers[event]
+      for (let match = 0; match < matchCount; match += 1) {
+        const representative = matchRepresentatives[match]
+        if (sharedCounts[representative] >= floor) {
+          groupedOrdinals[slots[representative]] = matchOrdinals[match]
           slots[representative] += 1
         }
       }
@@ -215,21 +205,21 @@ export function clusterReads(
       const length = compressed.sequence.length
       for (const representative of candidates) {
         const end = slots[representative]
-        const start = end - hitCounts[representative]
-        const errorFree = (1 - errorRate) * (1 - representativeErrorRates[representative])
-        const missProbability = 1 - errorFree ** kmerLength
+        const start = end - sharedCounts[representative]
+        const bothCorrect = (1 - errorRate) * (1 - representativeErrorRates[representative])
+        const missProbability = 1 - bothCorrect ** kmerLength
         let mapped = 0
-        let previousMinimizer = -1
+        let previousOrdinal = -1
         let previousPosition = 0
-        for (let hit = start; hit < end; hit += 1) {
-          const minimizer = grouped[hit]
-          if (missProbability ** (minimizer - previousMinimizer - 1) >= minimumGapProbability) {
-            mapped += positions[minimizer] - previousPosition
+        for (let i = start; i < end; i += 1) {
+          const ordinal = groupedOrdinals[i]
+          if (missProbability ** (ordinal - previousOrdinal - 1) >= minimumGapProbability) {
+            mapped += positions[ordinal] - previousPosition
           }
-          previousMinimizer = minimizer
-          previousPosition = positions[minimizer]
+          previousOrdinal = ordinal
+          previousPosition = positions[ordinal]
         }
-        if (missProbability ** (keys.length - 1 - previousMinimizer) >= minimumGapProbability) {
+        if (missProbability ** (keys.length - 1 - previousOrdinal) >= minimumGapProbability) {
           mapped += length - previousPosition
         }
         if (mapped / length > mappedFraction) {
@@ -237,14 +227,11 @@ export function clusterReads(
           break
         }
       }
-      for (const representative of candidates) {
-        slots[representative] = -1
-      }
     }
 
     for (const representative of touched) {
-      hitCounts[representative] = 0
-      positionSums[representative] = 0
+      sharedCounts[representative] = 0
+      sharedPositionSums[representative] = 0
     }
     touched.length = 0
 
@@ -252,14 +239,9 @@ export function clusterReads(
       assigned = index.add(keys)
       representatives.push(readIndex)
       representativeErrorRates.push(errorRate)
-      if (assigned === hitCounts.length) {
-        hitCounts = new Int32Array(assigned * 2)
-        positionSums = new Float64Array(assigned * 2)
-        slots = new Int32Array(assigned * 2).fill(-1)
-      }
     }
     clusters[readIndex] = assigned
   }
 
-  return Object.freeze({ clusters, representatives: Uint32Array.from(representatives), order, index })
+  return Object.freeze({ clusters, representatives: Uint32Array.from(representatives), index })
 }

@@ -29,8 +29,8 @@ describe.each(layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS))('%s', 
               observed.push(visited)
               expected.push(model.filter(([k]) => k === key).map(([, r]) => r))
             }
-            observed.push([index.size, index.postingCount, index.representativeCount])
-            expected.push([new Set(model.map(([key]) => key)).size, model.length, id + 1])
+            observed.push([index.size, index.postingCount])
+            expected.push([new Set(model.map(([key]) => key)).size, model.length])
           }
           return returned
         })
@@ -41,14 +41,20 @@ describe.each(layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS))('%s', 
     )
   })
 
-  it('keeps no reference to the key list it was given', () => {
+  it('keeps no reference to the key list it was given, across a rebuild', () => {
     const index = create()
     const keys = [3, 1]
     index.add(keys)
     keys[0] = 7
-    const visited: number[] = []
-    index.forEachPosting(3, (representative) => visited.push(representative))
-    expect(visited).toEqual([0])
+    for (let i = 0; i < 64; i += 1) {
+      index.add([])
+    }
+    const holders = (key: number): number[] => {
+      const visited: number[] = []
+      index.forEachPosting(key, (representative) => visited.push(representative))
+      return visited
+    }
+    expect([holders(3), holders(7)]).toEqual([[0], []])
   })
 
   it('visits nothing for a key no representative holds, and counts a representative without keys', () => {
@@ -59,6 +65,6 @@ describe.each(layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS))('%s', 
       visits += 1
     })
     expect(visits).toBe(0)
-    expect([index.size, index.representativeCount, index.postingCount]).toEqual([0, 1, 0])
+    expect([index.size, index.postingCount, index.add([])]).toEqual([0, 0, 1])
   })
 })

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { layoutRows } from '@knotkit/testing'
-import { MINIMIZER_INDEX_KINDS, NANOPORE_CLUSTER_OPTIONS, READ_CLUSTERING_PRESETS, clusterReads } from 'src'
+import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads } from 'src'
 import { agreement } from '../support/agreement'
 import { loadFixtures } from '../support/fixtures'
 import { postingLengths, recordIndexCalls } from '../support/index-trace'
@@ -25,7 +25,7 @@ it('replays the pinned corpus inventory', () => {
 
 it('pins the reference clustering’s agreement with the true genes', () => {
   const result = agreement(expected, corpus.genes)
-  expect(result.clusters).toBe(910)
+  expect(result.clusterCount).toBe(910)
   expect(result.largestCluster).toBe(187)
   expect(result.homogeneity).toBeCloseTo(0.99974, 5)
   expect(result.completeness).toBeCloseTo(0.64981, 5)
@@ -33,15 +33,15 @@ it('pins the reference clustering’s agreement with the true genes', () => {
   expect(result.adjustedRand).toBeCloseTo(0.21664, 5)
 })
 
-it.each(layoutRows(MINIMIZER_INDEX_KINDS, READ_CLUSTERING_PRESETS))(
+it.each(layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS))(
   '%s assigns every read as the reference does and holds the same postings',
-  (_kind, layout) => {
-    const traced = recordIndexCalls(layout)
-    const result = clusterReads(corpus.reads, traced.layout)
+  (_kind, create) => {
+    const traced = recordIndexCalls(create)
+    const result = clusterReads(corpus.reads, traced.createIndex)
     expect(Array.from(result.clusters)).toEqual(expected)
-    expect([result.index.size, result.index.postingCount, result.index.representativeCount]).toEqual([
+    expect([result.index.size, result.index.postingCount, result.representatives.length]).toEqual([
       74_391, 145_064, 910,
     ])
-    expect(postingLengths(traced.calls)).toEqual({ keys: 74_391, single: 54_588, double: 9_005 })
+    expect(postingLengths(traced.calls)).toEqual({ minimizers: 74_391, withOnePosting: 54_588, withTwoPostings: 9_005 })
   },
 )

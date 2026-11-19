@@ -6,6 +6,25 @@ representative and adds its minimizers to the index. This private workload runs 
 index layouts, one of them built from `@knotkit/inverted-index`, and checks every assignment against an independent
 reference.
 
+## Terms
+
+[`docs/design/vocabulary.md`](../../docs/design/vocabulary.md#read-clustering-vocabulary) settles these names.
+
+- **Read**: one sequenced molecule, as a name, its bases (`A`, `C`, `G`, `T`), and one Phred+33 quality character per
+  base.
+- **k-mer**: `kmerLength` consecutive bases of a read. A read of n bases has n − `kmerLength` + 1 k-mers, one starting
+  at each position. `ACGTA` holds the 3-mers `ACG`, `CGT`, and `GTA`.
+- **Key**: a k-mer's two-bit code, `A` = 0 through `T` = 3 with the first base most significant, so comparing keys
+  compares k-mers lexicographically.
+- **Window**: `windowLength` consecutive bases, which hold `windowLength − kmerLength + 1` k-mers.
+- **Minimizer**: the smallest k-mer of a window, the leftmost on ties. Consecutive windows often select the same k-mer;
+  it is emitted once. Minimizers are a sparse, position-stable sample of a read's k-mers, so two reads of one transcript
+  select many of the same ones.
+- **Homopolymer**: a run of one repeated base, such as `AAAA`. Compression collapses each run to one base first.
+- **Representative**: the read a cluster is compared through. Its id is the cluster id.
+- **Posting**: one (minimizer key, representative id) pair in the index.
+- **Shared minimizer**: a minimizer of the read being clustered whose key a representative also holds.
+
 ## Origin
 
 The loop follows isONclust (Sahlin and Medvedev, _J. Comput. Biol._ 2020), at a pinned commit of its Python reference
@@ -28,12 +47,12 @@ the corpus is simulated here, and the upstream SIRV sample below was read from a
 ## Usage
 
 ```ts
-import { NANOPORE_CLUSTER_OPTIONS, READ_CLUSTERING_PRESETS, clusterReads, parseFastq } from 'src'
+import { MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads, parseFastq } from 'src'
 
 const reads = parseFastq(fastqText)
 const { clusters, representatives, index } = clusterReads(
   reads,
-  READ_CLUSTERING_PRESETS['inline-singleton'],
+  MINIMIZER_INDEX_LAYOUTS['inline-singleton'],
   NANOPORE_CLUSTER_OPTIONS,
 )
 // clusters[i] is read i's cluster id, and representatives[c] is the read that represents cluster c
@@ -53,8 +72,8 @@ representative id.
   the read to it with parasail. This package stops at mapping. The index workload is unchanged, but clusters split more
   often. On the 120-read SIRV sample in the upstream repository, every read stays a singleton under both presets. The
   sample marks every base `I` (Q40), yet across its 109 same-transcript pairs a read shares only 11% to 36% of its
-  13-mer minimizers with the other, all in the forward orientation. The gaps between hits are too long for a read that
-  claims to be nearly error-free. The upstream golden output for that sample has 76 clusters.
+  13-mer minimizers with the other, all in the forward orientation. The gaps between shared minimizers are too long for
+  a read that claims to be nearly error-free. The upstream golden output for that sample has 76 clusters.
 - **An analytic shared-minimizer probability.** isONclust looks up the chance that a minimizer survives in both reads
   from an empirical table. Here it is `((1 − e₁)(1 − e₂))^k`, with each error rate clamped to 1% … 15% as upstream
   clamps its table lookup.
@@ -68,9 +87,10 @@ representative id.
 
 The index contract is `add(keys)`, which returns the next dense representative id, and `forEachPosting(key, visit)`,
 which visits holders in ascending id order. Ids only grow, so a repeated key within one representative is a comparison
-with the last stored id. Every preset scans with the `float64-array` layout of `@knotkit/deque`.
+with the last stored id. `clusterReads` takes one factory from `MINIMIZER_INDEX_LAYOUTS`; every run scans with the
+`float64-array` layout of `@knotkit/deque`, so a layout changes the index and nothing else.
 [Contract and map layouts](./src/minimizer-index.ts) · [Inverted-index layout](./src/injectables.ts) ·
-[Tables](./src/layouts.ts)
+[Table](./src/layouts.ts)
 
 | Kind                     | Postings for one minimizer                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -90,9 +110,9 @@ pending array.
 The reference clustering in [`__tests__/support/oracle.ts`](./__tests__/support/oracle.ts) shares no code with `src/`.
 It writes k-mers as strings, rescans every window, multiplies each window's probabilities directly, keeps a string-keyed
 map of representative lists, and computes the mapped region with the reference's slice products. Every layout assigns
-all 4,000 reads of the simulated corpus exactly as it does, and matches it on 40 generated small corpora per layout,
-each under a randomly chosen preset. Seeded properties check the scan against per-window string minima, compression
-against a run-by-run reference, the score against direct products, and each index against a list-of-pairs model over 300
+all 4,000 reads of the simulated corpus exactly as it does, and matches it on 40 generated small corpora, each under a
+randomly chosen option preset. Seeded properties check the scan against per-window string minima, compression against a
+run-by-run reference, the score against direct products, and each index against a list-of-pairs model over 300
 representatives, enough to cross several rebuilds. The dataset test pins the corpus SHA-256, the index shape, and the
 agreement scores below. [Conformance](./__tests__/dataset/conformance.test.ts) ·
 [Index properties](./__tests__/unit/minimizer-index.props.test.ts)

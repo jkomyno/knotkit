@@ -2,7 +2,6 @@ export {
   type ClusterOptions,
   ISOSEQ_CLUSTER_OPTIONS,
   NANOPORE_CLUSTER_OPTIONS,
-  type ReadClusteringLayout,
   type ReadClusters,
   clusterReads,
   expectedErrorFreeKmers,
@@ -17,9 +16,9 @@ export {
   type ReadClusteringInvalidInputErrorCode,
   type ReadClusteringParseErrorCode,
 } from './errors'
-export { minimizerWindow, rebuiltInvertedIndexMinimizerIndex } from './injectables'
-export type { MinimizerIndexFactory, MinimizerWindowFactory } from './injection'
-export { MINIMIZER_INDEX_LAYOUTS, READ_CLUSTERING_PRESETS } from './layouts'
+export { positionDeque, rebuiltInvertedIndexMinimizerIndex } from './injectables'
+export type { MinimizerIndexFactory, PositionDequeFactory } from './injection'
+export { MINIMIZER_INDEX_LAYOUTS } from './layouts'
 export {
   MINIMIZER_INDEX_KINDS,
   type MinimizerIndex,
