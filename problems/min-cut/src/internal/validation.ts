@@ -116,33 +116,3 @@ export function assertSolvableGraph(graph: Graph): void {
     )
   }
 }
-
-/**
- * Validate an explicit top-level trial budget.
- *
- * @throws {MinCutInvalidInputError} With code `INVALID_TRIAL_COUNT` unless
- * `trials` is a positive safe integer.
- */
-export function assertTrialCount(trials: number): void {
-  if (!Number.isSafeInteger(trials) || trials < 1) {
-    throw new MinCutInvalidInputError(
-      'INVALID_TRIAL_COUNT',
-      `trials must be a positive safe integer, found ${String(trials)}`,
-    )
-  }
-}
-
-/**
- * Validate a target failure probability for the trial estimators.
- *
- * @throws {MinCutInvalidInputError} With code `INVALID_FAILURE_PROBABILITY`
- * unless the value is a finite number strictly between 0 and 1.
- */
-export function assertFailureProbability(targetFailureProbability: number): void {
-  if (!Number.isFinite(targetFailureProbability) || targetFailureProbability <= 0 || targetFailureProbability >= 1) {
-    throw new MinCutInvalidInputError(
-      'INVALID_FAILURE_PROBABILITY',
-      `targetFailureProbability must be a finite number strictly between 0 and 1, found ${String(targetFailureProbability)}`,
-    )
-  }
-}

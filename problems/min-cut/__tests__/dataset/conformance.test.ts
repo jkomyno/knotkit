@@ -1,9 +1,9 @@
 import { splitmix32 } from '@knotkit/prng'
-import { kargerStein } from 'src'
+import { TrialCount, kargerStein } from 'src'
 import { loadFixtures } from '../support/fixtures'
 
 /** Fixed per-graph budget: conformance is reproducible and never runs until a timeout. */
-const CONFORMANCE_TRIALS = 1
+const CONFORMANCE_TRIALS = TrialCount.make(1)
 const CONFORMANCE_SEED = 0
 
 describe('seeded Karger-Stein conformance', () => {

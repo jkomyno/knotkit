@@ -1,13 +1,9 @@
-import { MinCutInvalidInputError } from './errors'
-import { assertFailureProbability, assertSolvableVertexCount } from './internal/validation'
+import type { FailureProbability } from './failure-probability'
+import { TrialCount } from './trial-count'
+import { assertSolvableVertexCount } from './internal/validation'
 
 const EULER_MASCHERONI = 0.577_215_664_901_532_9
 const DIRECT_HARMONIC_LIMIT = 100_000
-
-function assertEstimatorInputs(vertexCount: number, targetFailureProbability: number): void {
-  assertSolvableVertexCount(vertexCount)
-  assertFailureProbability(targetFailureProbability)
-}
 
 function harmonicNumber(n: number): number {
   if (n <= DIRECT_HARMONIC_LIMIT) {
@@ -27,21 +23,17 @@ function harmonicNumber(n: number): number {
   return Math.log(n) + EULER_MASCHERONI + inverse / 2 - inverseSquared / 12 + (inverseSquared * inverseSquared) / 120
 }
 
-function trialsForSuccessProbability(successProbability: number, targetFailureProbability: number): number {
+function trialsForSuccessProbability(
+  successProbability: number,
+  targetFailureProbability: FailureProbability,
+): TrialCount {
   if (successProbability === 1) {
-    return 1
+    return TrialCount.make(1)
   }
 
   const trials = Math.ceil(Math.log(targetFailureProbability) / Math.log1p(-successProbability))
 
-  if (!Number.isSafeInteger(trials)) {
-    throw new MinCutInvalidInputError(
-      'INVALID_TRIAL_COUNT',
-      'The requested failure probability requires more than Number.MAX_SAFE_INTEGER trials',
-    )
-  }
-
-  return Math.max(1, trials)
+  return TrialCount.make(Math.max(1, trials))
 }
 
 /**
@@ -53,13 +45,11 @@ function trialsForSuccessProbability(successProbability: number, targetFailurePr
  * graphs far fewer trials suffice. Runs in `O(1)`.
  *
  * @throws {MinCutInvalidInputError} With code `INVALID_GRAPH` or
- * `TOO_FEW_VERTICES` for an unusable vertex count,
- * `INVALID_FAILURE_PROBABILITY` when the target is not strictly between 0
- * and 1, or `INVALID_TRIAL_COUNT` when the budget overflows the safe integer
+ * `TOO_FEW_VERTICES` for an unusable vertex count, or `INVALID_TRIAL_COUNT` when the budget overflows the safe integer
  * range.
  */
-export function estimateKargerTrials(vertexCount: number, targetFailureProbability: number): number {
-  assertEstimatorInputs(vertexCount, targetFailureProbability)
+export function estimateKargerTrials(vertexCount: number, targetFailureProbability: FailureProbability): TrialCount {
+  assertSolvableVertexCount(vertexCount)
   const successProbability = 2 / (vertexCount * (vertexCount - 1))
   return trialsForSuccessProbability(successProbability, targetFailureProbability)
 }
@@ -75,8 +65,11 @@ export function estimateKargerTrials(vertexCount: number, targetFailureProbabili
  * @throws {MinCutInvalidInputError} With the same codes as
  * {@link estimateKargerTrials}.
  */
-export function estimateKargerSteinTrials(vertexCount: number, targetFailureProbability: number): number {
-  assertEstimatorInputs(vertexCount, targetFailureProbability)
+export function estimateKargerSteinTrials(
+  vertexCount: number,
+  targetFailureProbability: FailureProbability,
+): TrialCount {
+  assertSolvableVertexCount(vertexCount)
   const successProbability = 1 / (2 * harmonicNumber(vertexCount) - 2)
   return trialsForSuccessProbability(successProbability, targetFailureProbability)
 }

@@ -1,3 +1,4 @@
+import type { TrialCount } from './trial-count'
 /**
  * A bipartition of the original vertices whose first side always contains
  * vertex 0. Both sides are sorted ascending and frozen, so two results with
@@ -22,7 +23,7 @@ export interface MinCutResult {
   /** Canonical partition of every original vertex, with vertex 0 on the left. */
   readonly partitions: CutPartitions
   /** Number of independent top-level trials executed, equal to the requested budget. */
-  readonly trials: number
+  readonly trials: TrialCount
   /** 1-based trial on which the returned cut size first appeared. */
   readonly discoveryTrial: number
 }

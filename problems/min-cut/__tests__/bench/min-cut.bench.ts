@@ -1,11 +1,11 @@
 import { splitmix32 } from '@knotkit/prng'
 import { describe, test } from 'vitest'
-import { DISJOINT_SET_PRESETS, karger, kargerStein } from 'src'
+import { TrialCount, DISJOINT_SET_PRESETS, karger, kargerStein } from 'src'
 import { loadFixtures } from '../support/fixtures'
 
 const BENCH_FIXTURE_INDEX = 20
 const SEED = 20
-const TRIALS = 1
+const TRIALS = TrialCount.make(1)
 const fixture = loadFixtures().find((candidate) => candidate.index === BENCH_FIXTURE_INDEX)
 
 if (fixture === undefined) {

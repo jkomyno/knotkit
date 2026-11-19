@@ -1,5 +1,13 @@
 import { splitmix32 } from '@knotkit/prng'
-import { DISJOINT_SET_PRESETS, type Graph, graphFromEdges, karger, kargerStein, type MinCutResult } from 'src'
+import {
+  TrialCount,
+  DISJOINT_SET_PRESETS,
+  type Graph,
+  graphFromEdges,
+  karger,
+  kargerStein,
+  type MinCutResult,
+} from 'src'
 
 const TRIANGLE = graphFromEdges(3, [
   [0, 1],
@@ -49,7 +57,7 @@ describe('karger', () => {
       [0, 1],
     ])
 
-    expect(karger(graph, { trials: 3, random: splitmix32(1) })).toEqual({
+    expect(karger(graph, { trials: TrialCount.make(3), random: splitmix32(1) })).toEqual({
       cutSize: 3,
       partitions: [[0], [1]],
       trials: 3,
@@ -60,7 +68,7 @@ describe('karger', () => {
   it('finds and materializes a valid cut without mutating the source graph', () => {
     const beforeU = TRIANGLE.edgeU.slice()
     const beforeV = TRIANGLE.edgeV.slice()
-    const result = karger(TRIANGLE, { trials: 8, random: splitmix32(42) })
+    const result = karger(TRIANGLE, { trials: TrialCount.make(8), random: splitmix32(42) })
 
     expect(result.cutSize).toBe(2)
     expectValidCut(TRIANGLE, result)
@@ -78,7 +86,7 @@ describe('karger', () => {
     const edgeDraws = [3, 0, 0, 1, 2, 1]
     let drawIndex = 0
     const random = (): number => edgeDraws[drawIndex++] / 0x1_0000_0000
-    const result = karger(graph, { trials: 3, random })
+    const result = karger(graph, { trials: TrialCount.make(3), random })
 
     expect(result.cutSize).toBe(1)
     expect(result.partitions).toEqual([[0, 1, 2], [3]])
@@ -97,7 +105,7 @@ describe('kargerStein', () => {
       [5, 3],
       [2, 3],
     ])
-    const result = kargerStein(graph, { trials: 4, random: splitmix32(7) })
+    const result = kargerStein(graph, { trials: TrialCount.make(4), random: splitmix32(7) })
 
     expect(result).toEqual({
       cutSize: 1,
@@ -112,8 +120,8 @@ describe('kargerStein', () => {
   })
 
   it('replays recursive contractions from the same seed', () => {
-    const first = kargerStein(CYCLE_SEVEN, { trials: 5, random: splitmix32(1234) })
-    const replay = kargerStein(CYCLE_SEVEN, { trials: 5, random: splitmix32(1234) })
+    const first = kargerStein(CYCLE_SEVEN, { trials: TrialCount.make(5), random: splitmix32(1234) })
+    const replay = kargerStein(CYCLE_SEVEN, { trials: TrialCount.make(5), random: splitmix32(1234) })
 
     expect(replay).toEqual(first)
     expectValidCut(CYCLE_SEVEN, first)
@@ -125,7 +133,7 @@ describe('solver validation and injection', () => {
     ['karger', karger],
     ['kargerStein', kargerStein],
   ] as const)('%s rejects graphs with fewer than two vertices', (_name, solve) => {
-    expect(() => solve(graphFromEdges(1, []), { trials: 1, random: splitmix32(0) })).toThrowError(
+    expect(() => solve(graphFromEdges(1, []), { trials: TrialCount.make(1), random: splitmix32(0) })).toThrowError(
       expect.objectContaining({ _tag: 'InvalidInputError', code: 'TOO_FEW_VERTICES' }),
     )
   })
@@ -139,16 +147,13 @@ describe('solver validation and injection', () => {
       [2, 3],
     ])
 
-    expect(() => solve(disconnected, { trials: 1, random: splitmix32(0) })).toThrowError(
+    expect(() => solve(disconnected, { trials: TrialCount.make(1), random: splitmix32(0) })).toThrowError(
       expect.objectContaining({ _tag: 'InvalidInputError', code: 'DISCONNECTED_GRAPH' }),
     )
   })
 
-  it.each([
-    ['karger', karger],
-    ['kargerStein', kargerStein],
-  ] as const)('%s rejects invalid trial budgets', (_name, solve) => {
-    expect(() => solve(TRIANGLE, { trials: 0, random: splitmix32(0) })).toThrowError(
+  it.each([0, 1.5, 2 ** 53])('rejects invalid trial count %s at construction', (value) => {
+    expect(() => TrialCount.make(value)).toThrowError(
       expect.objectContaining({ _tag: 'InvalidInputError', code: 'INVALID_TRIAL_COUNT' }),
     )
   })
@@ -161,7 +166,7 @@ describe('solver validation and injection', () => {
       edgeV: Int32Array.of(2),
     }
 
-    expect(() => karger(invalid, { trials: 1, random: splitmix32(0) })).toThrowError(
+    expect(() => karger(invalid, { trials: TrialCount.make(1), random: splitmix32(0) })).toThrowError(
       expect.objectContaining({ code: 'INVALID_GRAPH' }),
     )
   })
@@ -169,8 +174,10 @@ describe('solver validation and injection', () => {
   it.each(Object.entries(DISJOINT_SET_PRESETS))(
     'runs both algorithms over the %s disjoint set',
     (_name, disjointSet) => {
-      expect(karger(TRIANGLE, { trials: 3, random: splitmix32(9), disjointSet }).cutSize).toBe(2)
-      expect(kargerStein(CYCLE_SEVEN, { trials: 2, random: splitmix32(9), disjointSet }).cutSize).toBe(2)
+      expect(karger(TRIANGLE, { trials: TrialCount.make(3), random: splitmix32(9), disjointSet }).cutSize).toBe(2)
+      expect(kargerStein(CYCLE_SEVEN, { trials: TrialCount.make(2), random: splitmix32(9), disjointSet }).cutSize).toBe(
+        2,
+      )
     },
   )
 })

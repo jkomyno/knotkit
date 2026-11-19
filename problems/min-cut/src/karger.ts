@@ -1,15 +1,16 @@
+import type { TrialCount } from './trial-count'
 import type { RandomSource } from '@knotkit/prng'
 import type { Graph } from './graph'
 import type { DisjointSetFactory } from './injection'
 import { indexedDisjointSetFactory } from './injectables'
 import { contractTo, initialContractedGraph, remainingCut } from './internal/contraction'
-import { assertSolvableGraph, assertTrialCount } from './internal/validation'
+import { assertSolvableGraph } from './internal/validation'
 import type { MinCutResult } from './min-cut-result'
 
 /** Caller-controlled dependencies and budget for classic Karger. */
 export interface KargerOptions {
   /** Number of independent full contractions to execute. */
-  readonly trials: number
+  readonly trials: TrialCount
   /** Random source consumed by uniform edge sampling. */
   readonly random: RandomSource
   /** Disjoint-set layout used during contraction. Defaults to indexed storage. */
@@ -34,12 +35,10 @@ export interface KargerOptions {
  *
  * @throws {MinCutInvalidInputError} With code `INVALID_GRAPH`,
  * `TOO_FEW_VERTICES`, or `DISCONNECTED_GRAPH` for a graph no global cut is
- * defined over, or `INVALID_TRIAL_COUNT` when `options.trials` is not a
- * positive safe integer.
+ * defined over.
  */
 export function karger(graph: Graph, options: KargerOptions): MinCutResult {
   assertSolvableGraph(graph)
-  assertTrialCount(options.trials)
 
   const disjointSet = options.disjointSet ?? indexedDisjointSetFactory
   const initial = initialContractedGraph(graph)
