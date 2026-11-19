@@ -20,6 +20,7 @@ const BANNED_KIND_SEGMENTS = [
   'pq',
   'hll',
   'cms',
+  'lsh',
   'uf',
   'ds',
   'idx',
