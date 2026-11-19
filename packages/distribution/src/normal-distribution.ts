@@ -34,7 +34,7 @@ export function normalDistribution(parameters: NormalDistributionParameters): No
   assertParameter(
     'standardDeviation',
     standardDeviation,
-    standardDeviation > 0 && standardDeviation <= NORMAL_MAX_STANDARD_DEVIATION,
+    Number.isFinite(standardDeviation) && standardDeviation > 0 && standardDeviation <= NORMAL_MAX_STANDARD_DEVIATION,
   )
   const variance = standardDeviation * standardDeviation
   const logDeviation = Math.log(standardDeviation)

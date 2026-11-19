@@ -33,8 +33,8 @@ function endpointDensity(shape: number, other: number): number {
  */
 export function betaDistribution(parameters: BetaDistributionParameters): BetaDistribution {
   const { alpha, beta } = parameters
-  assertParameter('alpha', alpha, alpha >= BETA_MIN_SHAPE && alpha <= BETA_MAX_SHAPE)
-  assertParameter('beta', beta, beta >= BETA_MIN_SHAPE && beta <= BETA_MAX_SHAPE)
+  assertParameter('alpha', alpha, Number.isFinite(alpha) && alpha >= BETA_MIN_SHAPE && alpha <= BETA_MAX_SHAPE)
+  assertParameter('beta', beta, Number.isFinite(beta) && beta >= BETA_MIN_SHAPE && beta <= BETA_MAX_SHAPE)
   const total = alpha + beta
   const mean = alpha / total
   const variance = (mean * (beta / total)) / (total + 1)

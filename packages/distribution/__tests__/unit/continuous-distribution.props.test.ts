@@ -28,6 +28,22 @@ const cases = [
 ] as const
 
 describe('continuous distributions', () => {
+  const numericString = '2' as unknown as number
+  it.each([
+    ['standardDeviation', () => normalDistribution({ mean: 0, standardDeviation: numericString })],
+    ['logStandardDeviation', () => logNormalDistribution({ logMean: 0, logStandardDeviation: numericString })],
+    ['shape', () => gammaDistribution({ shape: numericString, rate: 1 })],
+    ['rate', () => exponentialDistribution({ rate: numericString })],
+    ['degreesOfFreedom', () => chiSquaredDistribution({ degreesOfFreedom: numericString })],
+    ['alpha', () => betaDistribution({ alpha: numericString, beta: 3 })],
+    ['beta', () => betaDistribution({ alpha: 3, beta: numericString })],
+  ] as const)('rejects a numeric string for %s', (field, create) => {
+    expect(create).toThrowError(
+      expect.objectContaining({ packageName: '@knotkit/distribution', code: 'INVALID_PARAMETER' }),
+    )
+    expect(create).toThrowError(field)
+  })
+
   it.each(cases)('keeps the probability residual and first moments consistent for %s', (_name, create) => {
     fc.assert(
       fc.property(

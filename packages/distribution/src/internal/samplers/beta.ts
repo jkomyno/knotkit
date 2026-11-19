@@ -9,7 +9,8 @@ export function drawBeta(alpha: number, beta: number, random: RandomSource): num
   if (alpha < 1 && beta < 1) {
     const first = drawLogUnitGamma(alpha, random)
     const second = drawLogUnitGamma(beta, random)
-    draw = 1 / (1 + Math.exp(second - first))
+    const inverseOdds = Math.exp(second - first)
+    draw = Number.isFinite(inverseOdds) ? 1 / (1 + inverseOdds) : Math.exp(first - second)
   } else {
     const first = drawGamma(alpha, 1, random)
     const second = drawGamma(beta, 1, random)

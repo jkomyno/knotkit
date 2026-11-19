@@ -34,7 +34,9 @@ export function logNormalDistribution(parameters: LogNormalDistributionParameter
   assertParameter(
     'logStandardDeviation',
     logStandardDeviation,
-    logStandardDeviation > 0 && logStandardDeviation <= LOG_NORMAL_MAX_LOG_STANDARD_DEVIATION,
+    Number.isFinite(logStandardDeviation) &&
+      logStandardDeviation > 0 &&
+      logStandardDeviation <= LOG_NORMAL_MAX_LOG_STANDARD_DEVIATION,
   )
   const logVariance = logStandardDeviation * logStandardDeviation
   const mean = Math.exp(logMean + logVariance / 2)

@@ -2,6 +2,7 @@ import type { RandomSource } from '@knotkit/prng'
 import type { DiscreteDistribution, DistributionMoments } from './distribution'
 import { DistributionInvalidInputError } from './errors'
 import { compensatedSum } from './internal/compensated-sum'
+import { exactWeightedMoment } from './internal/exact-weighted-moment'
 import { clampProbability } from './internal/probability-clamp'
 import { openUnitUniform } from './internal/uniform'
 import { assertEvaluationPoint, assertMomentOrder } from './internal/validation'
@@ -43,24 +44,17 @@ function weightedMoment(
   center: number,
   scale: number,
 ): number {
+  if (!Number.isFinite((2 * scale) ** order)) {
+    return exactWeightedMoment(values, probabilities, order, center)
+  }
   const add = compensatedSum()
   let result = 0
-  const needsScaling = !Number.isFinite((2 * scale) ** order)
   for (let i = 0; i < values.length; i += 1) {
-    if (probabilities[i] === 0) {
-      continue
+    if (probabilities[i] > 0) {
+      result = add(probabilities[i] * (values[i] - center) ** order)
     }
-    const offset = values[i] - center
-    const base = needsScaling ? (Number.isFinite(offset) ? offset / scale : values[i] / scale - center / scale) : offset
-    result = add(probabilities[i] * base ** order)
   }
-  if (!needsScaling || result === 0) {
-    return result
-  }
-  const poweredScale = scale ** order
-  return Number.isFinite(poweredScale)
-    ? poweredScale * result
-    : Math.sign(result) * Math.exp(order * Math.log(scale) + Math.log(Math.abs(result)))
+  return result
 }
 
 /**

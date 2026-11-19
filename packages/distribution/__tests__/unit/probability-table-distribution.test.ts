@@ -100,4 +100,12 @@ describe('probabilityTableDistribution', () => {
     expect(law.cumulativeProbability(2)).toBe(1)
     expect(() => law.logProbability(NaN)).toThrowError(invalidArgument)
   })
+
+  it('retains a finite odd moment when individually overflowing terms cancel', () => {
+    const law = probabilityTableDistribution({
+      values: [-1e150, 1e40, 1e150],
+      probabilities: [0.25, 0.5, 0.25].map(probability),
+    })
+    expect(law.rawMoment(3) / 5e119).toBeCloseTo(1, 14)
+  })
 })

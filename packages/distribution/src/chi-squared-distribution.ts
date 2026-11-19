@@ -28,7 +28,9 @@ export function chiSquaredDistribution(parameters: ChiSquaredDistributionParamet
   assertParameter(
     'degreesOfFreedom',
     degreesOfFreedom,
-    degreesOfFreedom >= CHI_SQUARED_MIN_DEGREES_OF_FREEDOM && degreesOfFreedom <= CHI_SQUARED_MAX_DEGREES_OF_FREEDOM,
+    Number.isFinite(degreesOfFreedom) &&
+      degreesOfFreedom >= CHI_SQUARED_MIN_DEGREES_OF_FREEDOM &&
+      degreesOfFreedom <= CHI_SQUARED_MAX_DEGREES_OF_FREEDOM,
   )
   return {
     kind: 'chi-squared',

@@ -120,7 +120,7 @@ export function gammaMembers(shape: number, rate: number): GammaMembers {
  */
 export function gammaDistribution(parameters: GammaDistributionParameters): GammaDistribution {
   const { shape, rate } = parameters
-  assertParameter('shape', shape, shape >= GAMMA_MIN_SHAPE && shape <= GAMMA_MAX_SHAPE)
+  assertParameter('shape', shape, Number.isFinite(shape) && shape >= GAMMA_MIN_SHAPE && shape <= GAMMA_MAX_SHAPE)
   assertRate(rate)
   return { kind: 'gamma', parameters: Object.freeze({ shape, rate }), ...gammaMembers(shape, rate) }
 }

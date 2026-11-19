@@ -1,4 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
+import { scriptedRandomSource } from '@knotkit/testing'
 import { betaDistribution } from '../../src/beta-distribution'
 import { Probability } from '../../src/probability'
 import fixtures from '../fixtures/reference-values.json'
@@ -36,6 +37,16 @@ describe('betaDistribution', () => {
     const distribution = betaDistribution({ alpha: 2, beta: 3 })
     expect(distribution.quantile(Probability.make(0))).toBe(0)
     expect(distribution.quantile(Probability.make(1))).toBe(1)
+  })
+
+  it('preserves a representable subnormal ratio of two boosted gamma draws', () => {
+    const law = betaDistribution({ alpha: 0.001, beta: 0.001 })
+    const random = scriptedRandomSource([
+      0x80000000, 0, 0x80000000, 0, 0x40000000, 0, 0x80000000, 0, 0x80000000, 0, 0x84000000, 0,
+    ])
+    // The shared gamma factors cancel, leaving the ratio of the boost uniforms raised to 1 / 0.001.
+    const expected = Number('4.03685154e-315')
+    expect(Math.abs(law.draw(random.source) - expected)).toBeLessThanOrEqual(2 * Number.MIN_VALUE)
   })
 
   it('rejects NaN evaluations', () => {
