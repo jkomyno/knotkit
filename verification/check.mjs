@@ -71,7 +71,9 @@ const otherFactories = {
 
 // Distribution values hold parameters but have no operation history. Their
 // numerical behavior is checked against reference fixtures and sampler-fit tests.
-const statelessKinds = {}
+const statelessKinds = {
+  distribution: {},
+}
 
 function checkInventory(records, models, utilities, stateless) {
   for (const [pkg, { kinds, factories }] of records) {

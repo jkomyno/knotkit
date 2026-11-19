@@ -960,6 +960,55 @@
       "version": "0.1.0"
     },
     {
+      "package": "@knotkit/distribution",
+      "layer": "policy",
+      "oneLiner": "Computes probabilities, quantiles, moments, and seeded draws for named and caller-defined distributions",
+      "entrypoint": "@knotkit/distribution",
+      "solves": [
+        "compute probability below a threshold in a named distribution",
+        "find a quantile for a distribution",
+        "draw values from an injected source according to a distribution"
+      ],
+      "notFor": [
+        {
+          "need": "shuffle or sample from an array",
+          "use": "@knotkit/sampling"
+        },
+        {
+          "need": "fit a distribution's parameters to data",
+          "use": "SciPy or R"
+        }
+      ],
+      "factories": [],
+      "kinds": [],
+      "injects": [
+        {
+          "what": "randomness per draw",
+          "as": "RandomSource",
+          "from": "@knotkit/prng"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["DistributionInvalidInputError"],
+        "codes": [
+          "INVALID_PARAMETER",
+          "INVALID_ARGUMENT",
+          "INVALID_PROBABILITY",
+          "INVALID_MOMENT_ORDER",
+          "INVALID_TABLE",
+          "INVALID_CALLBACK_VALUE",
+          "QUANTILE_NOT_BRACKETED"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/distribution/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
       "package": "@knotkit/errors",
       "layer": "substrate",
       "oneLiner": "Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause",

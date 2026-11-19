@@ -21,6 +21,9 @@
       "path": "packages/disjoint-set"
     },
     {
+      "path": "packages/distribution"
+    },
+    {
       "path": "packages/errors"
     },
     {
