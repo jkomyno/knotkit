@@ -78,6 +78,9 @@
       "path": "problems/nearest-neighbors"
     },
     {
+      "path": "problems/read-clustering"
+    },
+    {
       "path": "problems/road-network"
     },
     {

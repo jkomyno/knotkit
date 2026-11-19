@@ -437,6 +437,35 @@ allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocati
 paper names SGL-I and lazy greedy appear in documentation, not in exports. A bound that is not a solver is named for
 what it bounds with: `relaxationBound`. `tolerance` is not `epsilon`, which stays the stochastic-greedy error threshold.
 
+## Read clustering vocabulary
+
+`problems/read-clustering` adds the words a long-read clustering needs. A posting still means the inverted-index word:
+here it is one (minimizer key, representative id) pair.
+
+| Name                      | Means                                                                                                     | Never spelled                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `read`                    | one sequenced molecule: `name`, `sequence`, and Phred+33 `quality`                                        | `record`, `entry`               |
+| k-mer                     | `kmerLength` consecutive bases of a read; a read of n bases has n − `kmerLength` + 1, one per start       | `kmer` in prose, `gram`, `word` |
+| `kmerLength`              | bases per k-mer, isONclust's `k`                                                                          | `k`, `kSize`, `k_size`          |
+| `key`                     | a k-mer's two-bit code, `A` = 0 … `T` = 3, first base most significant, so numeric order is lexicographic | `hash`, `code` in exports       |
+| `windowLength`            | bases per minimizer window, as isONclust's `--w` counts them                                              | `w`, `wSize`, `width`           |
+| minimizer                 | the smallest k-mer of a window, leftmost on ties; emitted once while consecutive windows select it        | `seed`, `anchor`                |
+| representative            | the read a cluster is compared through; its id is the cluster id                                          | `center`, `origin`, `medoid`    |
+| shared minimizer          | a minimizer of the read being clustered whose key a representative also holds                             | `hit`                           |
+| `forEachPosting`          | visit every representative holding one minimizer key, in ascending id order                               | `lookup`, `get`, `hits`         |
+| `minimumSharedMinimizers` | the shared minimizers the best representative needs before any representative is tried                    | `minShared`, `minimumHits`      |
+| `minimumSharedFraction`   | a representative is tried only while its shared count is at least this fraction of the best one's         | `minFraction`, `hitFraction`    |
+| `mappedFraction`          | the share of a compressed read that shared minimizers and plausible gaps must exceed for it to join       | `mappedThreshold`, `coverage`   |
+| `minimumGapProbability`   | the least probability, under a shared origin, of a run of unshared minimizers still mapped                | `minProbNoHits`, `gapThreshold` |
+
+`windowLength` rather than the sliding-window problems' `width`, because isONclust counts a window in bases and those
+problems count it in items; a window of `windowLength` bases holds `windowLength - kmerLength + 1` k-mers. The deque the
+scan keeps candidates in is a `PositionDequeFactory`, as in `problems/sliding-window-minimum`, never a "window". The
+index kinds name what stores the postings: `inline-singleton`, `map-of-sets`, `map-of-arrays`, and
+`rebuilt-inverted-index`, the last for `@knotkit/inverted-index` rebuilt as representatives arrive.
+`MINIMIZER_INDEX_LAYOUTS` constructs them, and `clusterReads` takes one of its factories. "Preset" names an option
+record such as `NANOPORE_CLUSTER_OPTIONS`, never an index layout.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy

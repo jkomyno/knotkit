@@ -1,0 +1,39 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-read-clustering",
+  "version": "0.0.0",
+  "description": "Greedy minimizer clustering of long transcriptome reads, after isONclust, over injected mutable minimizer indexes",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/read-clustering"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/deque": "workspace:*",
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/inverted-index": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench",
+    "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts",
+    "memory": "bun --conditions=@knotkit/source __tests__/bench/retained-memory.ts"
+  },
+  "devDependencies": {
+    "@knotkit/prng": "workspace:*",
+    "@knotkit/sampling": "workspace:*",
+    "@knotkit/testing": "workspace:*",
+    "fast-check": "catalog:"
+  }
+}

@@ -91,10 +91,10 @@ repositories that consume `@knotkit/*` without cloning this one.
 
 The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. Most port an assignment or
 project the author wrote as a university student; `word-ladder` ports Knuth's Stanford GraphBase, and `road-network` the
-9th DIMACS Implementation Challenge road networks. The nearest-neighbor workload uses a seeded synthetic corpus, and
-budget allocation uses seeded synthetic instances shaped like the KONECT ratings its upstream used. These packages
-consume `@knotkit/*` through its public entrypoints and are private, never published, and never built. They exist to
-measure the shipped structures inside a real workload rather than a micro-benchmark.
+9th DIMACS Implementation Challenge road networks. The nearest-neighbor and read-clustering workloads use seeded
+synthetic corpora, and budget allocation uses seeded synthetic instances shaped like the KONECT ratings its upstream
+used. These packages consume `@knotkit/*` through its public entrypoints and are private, never published, and never
+built. They exist to measure the shipped structures inside a real workload rather than a micro-benchmark.
 
 - [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from
   [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `@knotkit/heap` priority-queue
@@ -131,6 +131,9 @@ measure the shipped structures inside a real workload rather than a micro-benchm
   [`jkomyno/lattice-submodular-maximization`](https://github.com/jkomyno/lattice-submodular-maximization/tree/e03c8bcc5fcf5bf79a6ae81f145757cf3fdff7cb),
   comparing full-scan greedy, lazy greedy over each `@knotkit/heap` max-heap, and stochastic greedy against an
   enumerated optimum.
+- [`problems/read-clustering`](./problems/read-clustering) clusters simulated long transcriptome reads with isONclust's
+  greedy minimizer mapping, injecting four growing minimizer indexes, one rebuilt from `@knotkit/inverted-index`, and
+  checking every assignment against an independent string-based reference.
 
 ## Development
 

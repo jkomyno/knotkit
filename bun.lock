@@ -348,6 +348,21 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/read-clustering": {
+      "name": "@knotkit/problem-read-clustering",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/deque": "workspace:*",
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/inverted-index": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/prng": "workspace:*",
+        "@knotkit/sampling": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/road-network": {
       "name": "@knotkit/problem-road-network",
       "version": "0.0.0",
@@ -537,6 +552,8 @@
     "@knotkit/problem-mst": ["@knotkit/problem-mst@workspace:problems/mst"],
 
     "@knotkit/problem-nearest-neighbors": ["@knotkit/problem-nearest-neighbors@workspace:problems/nearest-neighbors"],
+
+    "@knotkit/problem-read-clustering": ["@knotkit/problem-read-clustering@workspace:problems/read-clustering"],
 
     "@knotkit/problem-road-network": ["@knotkit/problem-road-network@workspace:problems/road-network"],
 
