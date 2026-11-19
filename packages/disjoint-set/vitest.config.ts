@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config'
-import { baseBenchmarkConfig, baseResolveConfig, baseTestConfig, srcAlias } from '../../vitest.config.base'
+import { baseBenchmarkConfig, baseResolveConfig, baseTestConfig, srcAlias } from '../../vitest.config.base.ts'
 
 export default defineConfig({
   test: {

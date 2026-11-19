@@ -81,38 +81,35 @@
   "engines": {
     "bun": ">=1.4.0"
   },
-  "packageManager": "bun@1.4.0",
+  "packageManager": "bun@1.4.4",
   "workspaces": {
     "packages": [
       "packages/*",
       "problems/*"
     ],
     "catalog": {
-      "@arethetypeswrong/cli": "^0.18.2",
-      "@changesets/cli": "^3.0.1",
-      "@types/bun": "1.4.0",
-      "fast-check": "^4.9.0",
-      "lefthook": "^2.1.10",
-      "lint-staged": "^16.2.7",
-      "oxfmt": "0.51.0",
-      "oxlint": "1.66.0",
-      "pkg-pr-new": "0.0.65",
-      "publint": "^0.3.16",
-      "rimraf": "^6.1.2",
-      "tsdown": "0.22.5",
+      "@arethetypeswrong/cli": "^0.18.5",
+      "@changesets/cli": "^3.0.3",
+      "@types/bun": "1.4.4",
+      "fast-check": "^4.10.3",
+      "lefthook": "^2.2.2",
+      "lint-staged": "^17.6.1",
+      "oxfmt": "0.79.0",
+      "oxlint": "1.94.0",
+      "pkg-pr-new": "0.0.94",
+      "publint": "^0.3.25",
+      "rimraf": "^6.1.4",
+      "tsdown": "0.23.7",
       "typescript": "^7.0.2",
-      "vite": "^8.1.4",
-      "vitest": "^5.0.0"
+      "vite": "^8.3.8",
+      "vitest": "^5.1.1"
     }
   },
   "overrides": {
     "@isaacs/brace-expansion": "^5.0.1",
-    "defu": "^6.1.5",
-    "minimatch": "^10.2.3",
-    "picomatch": "^4.0.4",
-    "rolldown-plugin-dts": "0.27.6",
-    "yaml": "^2.8.3",
-    "yuku-codegen": "0.5.48",
-    "yuku-parser": "0.5.48"
+    "defu": "^6.1.7",
+    "minimatch": "^11.0.9",
+    "picomatch": "^4.0.7",
+    "yaml": "^2.9.1"
   }
 }

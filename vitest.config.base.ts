@@ -7,6 +7,8 @@ import { defineConfig } from 'vitest/config'
  */
 export const baseTestConfig = {
   globals: true,
+  // Vitest fork workers require IPC channel methods Bun does not provide.
+  pool: process.versions.bun ? 'threads' : 'forks',
 } as const
 
 /**

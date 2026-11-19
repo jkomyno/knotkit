@@ -63,12 +63,10 @@ export function networkCaseArbitrary(): fc.Arbitrary<NetworkCase> {
         sources: fc.uniqueArray(fc.integer({ min: 1, max: vertexTotal }), { minLength: 1, maxLength: 3 }),
         target: fc.integer({ min: 1, max: vertexTotal }),
       })
-      .map(
-        ({ edges, sources, target }): NetworkCase => ({
-          spec: { vertexTotal, edges: edges.filter(([source, to]) => source !== to) },
-          sources,
-          target,
-        }),
-      ),
+      .map(({ edges, sources, target }): NetworkCase => ({
+        spec: { vertexTotal, edges: edges.filter(([source, to]) => source !== to) },
+        sources,
+        target,
+      })),
   )
 }

@@ -87,13 +87,11 @@ function parsedFixture(fileName: string): ParsedFixture {
 
 /** Every vendored network, in ascending vertex count. */
 export function loadFixtures(): readonly RoadNetworkFixture[] {
-  return SOURCES.map(
-    (source): RoadNetworkFixture => ({
-      fileName: source.fileName,
-      hasParallelEdges: source.hasParallelEdges,
-      load: () => parsedFixture(source.fileName).network,
-    }),
-  )
+  return SOURCES.map((source): RoadNetworkFixture => ({
+    fileName: source.fileName,
+    hasParallelEdges: source.hasParallelEdges,
+    load: () => parsedFixture(source.fileName).network,
+  }))
 }
 
 /** The fixture named `fileName`, or a failure naming the file, so three suites can look one up the same way. */
