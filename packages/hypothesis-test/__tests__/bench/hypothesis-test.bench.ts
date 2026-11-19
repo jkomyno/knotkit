@@ -1,0 +1,63 @@
+import { uniformDistribution } from '@knotkit/distribution'
+import { splitmix32 } from '@knotkit/prng'
+import { benchmarkSink } from '@knotkit/testing'
+import { test } from 'vitest'
+import {
+  Probability,
+  binomialTest,
+  chiSquaredGoodnessOfFitTest,
+  fisherExactTest,
+  kolmogorovSmirnovTest,
+  twoSampleKolmogorovSmirnovTest,
+} from 'src'
+
+const sink = benchmarkSink()
+const law = uniformDistribution({ lowerBound: 0, upperBound: 1 })
+const random = splitmix32(20261119)
+const sample = Float64Array.from({ length: 2048 }, random)
+const small = sample.subarray(0, 50)
+const other = sample.subarray(50, 100)
+const observed = [98, 101, 88, 113]
+const probabilities = [0.25, 0.25, 0.25, 0.25].map(Probability.make)
+const options = { iterations: 100, time: 0, warmupIterations: 5, warmupTime: 0 }
+
+test('chiSquaredGoodnessOfFitTest (categories = 4, total = 400)', async ({ bench }) => {
+  await bench('chi-squared goodness of fit', () => {
+    sink[0] = chiSquaredGoodnessOfFitTest(observed, probabilities).pValue
+  }).run(options)
+})
+
+test('kolmogorovSmirnovTest (size = 50, method = exact)', async ({ bench }) => {
+  await bench('one-sample exact', () => {
+    sink[0] = kolmogorovSmirnovTest(small, law).pValue
+  }).run(options)
+})
+
+test('kolmogorovSmirnovTest (size = 2048, method = asymptotic)', async ({ bench }) => {
+  await bench('one-sample asymptotic', () => {
+    sink[0] = kolmogorovSmirnovTest(sample, law).pValue
+  }).run(options)
+})
+
+test('twoSampleKolmogorovSmirnovTest (first size = 50, second size = 50)', async ({ bench }) => {
+  await bench('two-sample exact', () => {
+    sink[0] = twoSampleKolmogorovSmirnovTest(small, other).pValue
+  }).run(options)
+})
+
+test('binomialTest (successes = 682, trials = 925)', async ({ bench }) => {
+  const binomialOptions = { probability: Probability.make(0.75) }
+  await bench('binomial exact', () => {
+    sink[0] = binomialTest(682, 925, binomialOptions).pValue
+  }).run(options)
+})
+
+test('fisherExactTest (table = tea tasting)', async ({ bench }) => {
+  const table = [
+    [3, 1],
+    [1, 3],
+  ] as const
+  await bench('Fisher exact', () => {
+    sink[0] = fisherExactTest(table).pValue
+  }).run(options)
+})

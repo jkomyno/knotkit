@@ -44,6 +44,13 @@ const otherFactories = {
   ],
   graph: ['breadthFirstSearch', 'dijkstra', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
   hash: ['xxh64', 'hashFromIdentity'],
+  'hypothesis-test': [
+    'chiSquaredGoodnessOfFitTest',
+    'kolmogorovSmirnovTest',
+    'twoSampleKolmogorovSmirnovTest',
+    'binomialTest',
+    'fisherExactTest',
+  ],
   heap: ['makeOrder', 'reverseOrder', 'mapInputOrder'],
   prng: ['splitmix32', 'xoroshiro128StarStar', 'uniformInt', 'uniformInt64'],
   sampling: [

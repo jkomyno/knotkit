@@ -189,6 +189,19 @@
         "heap-js": "^2.7.1",
       },
     },
+    "packages/hypothesis-test": {
+      "name": "@knotkit/hypothesis-test",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/distribution": "workspace:*",
+        "@knotkit/errors": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/combinatorics": "workspace:*",
+        "@knotkit/prng": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+      },
+    },
     "packages/inverted-index": {
       "name": "@knotkit/inverted-index",
       "version": "0.1.0",
@@ -564,6 +577,8 @@
     "@knotkit/hash": ["@knotkit/hash@workspace:packages/hash"],
 
     "@knotkit/heap": ["@knotkit/heap@workspace:packages/heap"],
+
+    "@knotkit/hypothesis-test": ["@knotkit/hypothesis-test@workspace:packages/hypothesis-test"],
 
     "@knotkit/inverted-index": ["@knotkit/inverted-index@workspace:packages/inverted-index"],
 

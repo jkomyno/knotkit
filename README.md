@@ -70,6 +70,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   exactly or in log space
 - [`@knotkit/distribution`](./packages/distribution): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
+- [`@knotkit/hypothesis-test`](./packages/hypothesis-test): Computes goodness-of-fit and exact-test p-values for counts,
+  samples, and contingency tables
 - [`@knotkit/sampling`](./packages/sampling): Draws unbiased subsets, pairs, shuffles, and weighted samples over
   injected randomness
 - [`@knotkit/scalar-sketch`](./packages/scalar-sketch): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,

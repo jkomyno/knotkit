@@ -42,6 +42,9 @@
       "path": "packages/heap"
     },
     {
+      "path": "packages/hypothesis-test"
+    },
+    {
       "path": "packages/inverted-index"
     },
     {
