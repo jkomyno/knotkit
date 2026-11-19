@@ -2,6 +2,7 @@
   "length": 16384,
   "seed": 20261119,
   "widths": [8, 32, 128],
+  "wideWidths": [1024, 4096],
   "randomKeyCount": 1000,
   "duplicateKeyCount": 4
 }

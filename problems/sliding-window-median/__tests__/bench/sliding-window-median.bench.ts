@@ -1,14 +1,15 @@
 import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
-import { loadFixtures, widths } from '../support/fixtures'
-import { scans } from '../support/scans'
+import { loadFixtures, wideWidths, widths } from '../support/fixtures'
+import { maintainedScans, scans } from '../support/scans'
 
 const sink = benchmarkSink()
 for (const { name, load } of loadFixtures()) {
   const values = load()
   for (const width of widths) {
     test(`sliding-window median (input = ${name}, width = ${width})`, async ({ bench }) => {
-      const rows = scans.map(([algorithm, scan]) =>
+      const algorithms = wideWidths.includes(width) ? maintainedScans : scans
+      const rows = algorithms.map(([algorithm, scan]) =>
         bench(algorithm, () => {
           let checksum = 0
           scan(values, width, (median) => {

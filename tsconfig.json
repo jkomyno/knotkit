@@ -36,6 +36,9 @@
       "path": "packages/inverted-index"
     },
     {
+      "path": "packages/ordered-map"
+    },
+    {
       "path": "packages/prng"
     },
     {

@@ -130,3 +130,19 @@ hashing or HNSW candidate admission and pruning, review the linked source and pr
 `bun --bun run --filter @knotkit/deque test`. The deque test measures slot accesses on the actual array ring across
 wrapped growth and eviction. The bounded reservoir replay checks real draws including a rejected word. Neither check
 establishes a general TypeScript-to-Dafny refinement theorem.
+
+## Indexed skip list
+
+Positions count base-level entries from the head (zero). A missing forward link ends at the current size, so the last
+node may have a zero terminal span. `SplitSpan` checks the two assignments in `set` against the inserted and shifted
+destination positions. `JoinSpans` checks the deletion splice, including a terminal destination. `BypassSpan` checks
+levels crossing an inserted or deleted node, and `Select` models the complete top-down walk in `at`. For any nonempty
+height and valid index it proves the returned entry has one-based position `index + 1`. It assumes forward links
+advance, their spans equal position differences, and level zero visits consecutive entries.
+
+These arithmetic lemmas assume correct starting positions and spans. The separate TLA+ replay exercises the actual
+public operations after insertion, replacement and deletion, across three bounded tower schedules. In a mutation check,
+omitting the increment on a bypassed level failed after `set(2, 2)` then `set(1, 1)` under the shrinking-towers
+schedule. The expected time bounds depend on the distribution of tower heights. [Dafny lemmas](./IndexedSkipList.dfy) ·
+[Implementation](../../packages/ordered-map/src/indexed-skip-list-ordered-map.ts) ·
+[TLA+ model](../models/OrderedMap.tla)

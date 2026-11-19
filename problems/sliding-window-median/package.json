@@ -2,7 +2,7 @@
   "private": true,
   "name": "@knotkit/problem-sliding-window-median",
   "version": "0.0.0",
-  "description": "Compare sorting windows and updating a sorted array for sliding-window lower medians",
+  "description": "Compare window sorting, sorted arrays and indexed skip lists for sliding-window lower medians",
   "type": "module",
   "repository": {
     "type": "git",
@@ -15,7 +15,8 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@knotkit/errors": "workspace:*"
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/ordered-map": "workspace:*"
   },
   "scripts": {
     "clean": "rimraf build",

@@ -16,6 +16,7 @@
         "@knotkit/hash": "workspace:*",
         "@knotkit/heap": "workspace:*",
         "@knotkit/inverted-index": "workspace:*",
+        "@knotkit/ordered-map": "workspace:*",
         "@knotkit/sampling": "workspace:*",
         "@knotkit/scalar-sketch": "workspace:*",
         "@knotkit/snapshot-set": "workspace:*",
@@ -157,6 +158,19 @@
       "version": "0.1.0",
       "dependencies": {
         "@knotkit/errors": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
+    "packages/ordered-map": {
+      "name": "@knotkit/ordered-map",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/heap": "workspace:*",
+        "@knotkit/prng": "workspace:*",
       },
       "devDependencies": {
         "@knotkit/testing": "workspace:*",
@@ -325,6 +339,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@knotkit/errors": "workspace:*",
+        "@knotkit/ordered-map": "workspace:*",
       },
       "devDependencies": {
         "@knotkit/prng": "workspace:*",
@@ -488,6 +503,8 @@
     "@knotkit/heap": ["@knotkit/heap@workspace:packages/heap"],
 
     "@knotkit/inverted-index": ["@knotkit/inverted-index@workspace:packages/inverted-index"],
+
+    "@knotkit/ordered-map": ["@knotkit/ordered-map@workspace:packages/ordered-map"],
 
     "@knotkit/prng": ["@knotkit/prng@workspace:packages/prng"],
 

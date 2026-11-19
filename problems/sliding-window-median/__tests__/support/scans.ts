@@ -1,9 +1,21 @@
-import { type MedianScan, sortedArrayMedians, sortWindowMedians } from 'src'
+import { layoutRows } from '@knotkit/testing'
+import {
+  ORDERED_MAP_KINDS,
+  POSITION_MAP_PRESETS,
+  orderedMapMedians,
+  type MedianScan,
+  sortedArrayMedians,
+  sortWindowMedians,
+} from 'src'
 
-export const scans: ReadonlyArray<readonly [string, MedianScan]> = [
-  ['sortWindowMedians', sortWindowMedians],
+export const maintainedScans: ReadonlyArray<readonly [string, MedianScan]> = [
   ['sortedArrayMedians', sortedArrayMedians],
+  ...layoutRows(ORDERED_MAP_KINDS, POSITION_MAP_PRESETS).map(
+    ([kind, create]) => [kind, orderedMapMedians(create)] as const,
+  ),
 ]
+
+export const scans: typeof maintainedScans = [['sortWindowMedians', sortWindowMedians], ...maintainedScans]
 
 export function collect(scan: MedianScan, values: readonly number[], width: number): number[] {
   const medians: number[] = []

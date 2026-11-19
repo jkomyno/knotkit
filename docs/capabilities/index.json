@@ -1776,6 +1776,82 @@
       "version": "0.1.0"
     },
     {
+      "package": "@knotkit/ordered-map",
+      "layer": "structure",
+      "oneLiner": "Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans",
+      "entrypoint": "@knotkit/ordered-map",
+      "solves": [
+        "read the k-th smallest key while keys enter and leave",
+        "count keys at or below a bound",
+        "iterate key-value entries in a sorted range"
+      ],
+      "notFor": [
+        {
+          "need": "only keyed lookup with identity equality",
+          "use": "Map"
+        },
+        {
+          "need": "rank and selection over bounded unsigned integer IDs without payloads",
+          "use": "@knotkit/bitset"
+        },
+        {
+          "need": "only the smallest or largest element of a changing queue",
+          "use": "@knotkit/heap"
+        }
+      ],
+      "factories": [
+        {
+          "name": "indexedSkipListOrderedMap",
+          "returns": "OrderedMap<K, V>",
+          "kind": "indexed-skip-list",
+          "summary": "Comparator-keyed skip list with a span on each forward link.",
+          "complexity": {
+            "set": "expected O(log n)",
+            "get": "expected O(log n)",
+            "has": "expected O(log n)",
+            "delete": "expected O(log n)",
+            "at": "expected O(log n)",
+            "rank": "expected O(log n)",
+            "entries": "O(n) full, expected O(log n + k) bounded",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_INDEX", "INVALID_SOURCE_VALUE", "MODIFIED_DURING_ITERATION"]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "indexed-skip-list",
+          "factory": "indexedSkipListOrderedMap",
+          "chooseWhen": "keys change between rank, selection or range queries and a comparator defines key equality",
+          "cost": "one forward link and span per tower level; worst-case linear search"
+        }
+      ],
+      "injects": [
+        {
+          "what": "key order",
+          "as": "Order<K>",
+          "from": "@knotkit/heap"
+        },
+        {
+          "what": "tower heights",
+          "as": "RandomSource",
+          "from": "@knotkit/prng"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["OrderedMapInvalidInputError"],
+        "codes": ["INVALID_INDEX", "INVALID_SOURCE_VALUE", "MODIFIED_DURING_ITERATION"]
+      },
+      "evidence": {
+        "bench": "packages/ordered-map/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
       "package": "@knotkit/prng",
       "layer": "substrate",
       "oneLiner": "Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests",

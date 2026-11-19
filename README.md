@@ -60,6 +60,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   caller-supplied comparators
 - [`@knotkit/inverted-index`](./packages/inverted-index): Indexes records by exact keys and scans sorted record IDs for
   one key or the union of several, using packed posting lists
+- [`@knotkit/ordered-map`](./packages/ordered-map): Stores keys in comparator order with indexed skip-list insertion,
+  deletion, rank, selection, and range scans
 - [`@knotkit/prng`](./packages/prng): Generates seeded pseudorandom numbers and unbiased integers for reproducible
   simulations and tests
 - [`@knotkit/sampling`](./packages/sampling): Draws unbiased subsets, pairs, shuffles, and weighted samples over
@@ -120,7 +122,7 @@ exist to measure the shipped structures inside a real workload rather than a mic
 - [`problems/sliding-window-minimum`](./problems/sliding-window-minimum) compares rescanning a window with maintaining
   its leftmost minimum using the array and Float64 layouts of `@knotkit/deque`.
 - [`problems/sliding-window-median`](./problems/sliding-window-median) finds the lower median of each full window by
-  sorting each window or updating a sorted array as items enter and expire.
+  sorting each window or maintaining a sorted array or indexed skip list as items enter and expire.
 
 ## Development
 

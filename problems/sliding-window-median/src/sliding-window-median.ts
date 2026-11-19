@@ -1,3 +1,4 @@
+import type { PositionMapFactory } from './injection'
 import { assertMedianInput } from './errors'
 
 /** Visit the lower median of each full window in input order. Equal values retain their input order.
@@ -58,5 +59,28 @@ export const sortedArrayMedians: MedianScan = (values, width, visit) => {
     const incoming = bound(sorted, values[end], true)
     sorted.splice(incoming, 0, values[end])
     visit(sorted[rank])
+  }
+}
+
+/** Create a scan that maintains one ordered entry per active input position. Each slide deletes,
+ * inserts and selects once, taking expected O(log(width + 1)) time with an indexed skip list.
+ */
+export function orderedMapMedians(createMap: PositionMapFactory): MedianScan {
+  return (values, width, visit) => {
+    assertMedianInput(values, width)
+    if (width > values.length) {
+      return
+    }
+    const active = createMap((a, b) => values[a] - values[b] || a - b)
+    const rank = Math.floor((width - 1) / 2)
+    for (let i = 0; i < values.length; i++) {
+      if (i >= width) {
+        active.delete(i - width)
+      }
+      active.set(i, values[i])
+      if (i >= width - 1) {
+        visit(active.at(rank)[1])
+      }
+    }
   }
 }

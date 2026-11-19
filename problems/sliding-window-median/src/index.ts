@@ -4,4 +4,7 @@ export {
   SlidingWindowMedianInvalidInputError,
   type SlidingWindowMedianErrorCode,
 } from './errors'
-export { type MedianScan, sortWindowMedians, sortedArrayMedians } from './sliding-window-median'
+export { type MedianScan, orderedMapMedians, sortWindowMedians, sortedArrayMedians } from './sliding-window-median'
+
+export type { PositionMapFactory } from './injection'
+export { ORDERED_MAP_KINDS, POSITION_MAP_PRESETS } from './injectables'

@@ -186,6 +186,13 @@ zero-based index in the original input. Equal minima select the oldest position 
 In `problems/sliding-window-median`, the _lower median_ is the item at zero-based rank `floor((width - 1) / 2)` in each
 complete window sorted by value. Among equal values, the older item has the lower rank.
 
+## Ordered map vocabulary
+
+`rank(key)` counts comparator-ordered keys up to and including the argument. `at(position)` selects a key-value entry,
+and negative positions count from the largest. `entries(start, end)` walks a half-open key range. Comparator equality
+identifies the existing entry on `set`, which preserves the stored key. The `indexed-skip-list` layout indexes by
+position through forward spans.
+
 ## Bitset vocabulary
 
 A bitset is a set over a _closed_ id domain, which is the whole reason it is not `Set`: the domain is what lets one bit

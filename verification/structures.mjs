@@ -12,6 +12,7 @@ import {
   numberOrder,
 } from '@knotkit/heap'
 import { invertedIndex } from '@knotkit/inverted-index'
+import { ORDERED_MAP_LAYOUTS } from '@knotkit/ordered-map'
 import { reservoirSampler } from '@knotkit/sampling'
 import { SNAPSHOT_SET_LAYOUTS } from '@knotkit/snapshot-set'
 import { SEGMENTED_TRIE_LAYOUTS } from '@knotkit/trie'
@@ -29,6 +30,46 @@ function register(pkg, layouts, spec, replay) {
       replay: (history) => replay(factory, history, kind),
     })
   }
+}
+
+for (const [scenario, draws] of [
+  ['growing-towers', [0.75, 0.375, 0]],
+  ['shrinking-towers', [0, 0.375, 0.75]],
+  ['equal-towers', [0.375, 0.375, 0.75]],
+]) {
+  register(
+    'ordered-map',
+    ORDERED_MAP_LAYOUTS,
+    {
+      model: 'OrderedMap',
+      actions: ['set(1,1)', 'set(2,2)', 'set(3,3)', 'set(2,9)', 'delete(1)', 'delete(2)', 'delete(3)'],
+      depth: 4,
+      scenario,
+    },
+    (factory, history) => {
+      let draw = 0
+      const map = factory(numberOrder, () => draws[draw++ % draws.length])
+      for (const op of history) {
+        if (op <= 3) {
+          map.set(op, op)
+        } else if (op === 4) {
+          map.set(2, 9)
+        } else {
+          map.delete(op - 4)
+        }
+      }
+      const keys = [1, 2, 3]
+      const positions = Array.from({ length: map.size }, (_, i) => map.at(i))
+      return [
+        map.size,
+        keys.map((k) => map.get(k) ?? 0),
+        keys.map((k) => map.rank(k)),
+        positions,
+        [...map],
+        [...map.entries(1, 3)],
+      ]
+    },
+  )
 }
 
 function membership(keys, depth, insertOnly = false) {
