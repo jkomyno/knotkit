@@ -246,6 +246,9 @@
         "@knotkit/prng": "workspace:*",
       },
       "devDependencies": {
+        "@knotkit/combinatorics": "workspace:*",
+        "@knotkit/distribution": "workspace:*",
+        "@knotkit/hypothesis-test": "workspace:*",
         "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
