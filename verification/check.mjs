@@ -15,6 +15,20 @@ const explorer = await modelText('Explore')
 // Capability records include algorithms and support functions in "factories".
 // Classify each explicitly so adding an untagged factory also needs review.
 const otherFactories = {
+  combinatorics: [
+    'factorial',
+    'logFactorial',
+    'binomialCoefficient',
+    'logBinomialCoefficient',
+    'stirlingFirstKind',
+    'stirlingFirstKindRow',
+    'logStirlingFirstKind',
+    'stirlingSecondKind',
+    'stirlingSecondKindRow',
+    'logStirlingSecondKind',
+    'bellNumber',
+    'logBellNumber',
+  ],
   errors: ['safeString'],
   evolution: [
     'evolution',

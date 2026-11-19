@@ -12,6 +12,9 @@
       "path": "packages/cas"
     },
     {
+      "path": "packages/combinatorics"
+    },
+    {
       "path": "packages/deque"
     },
     {

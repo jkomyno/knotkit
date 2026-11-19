@@ -74,6 +74,17 @@
         "fast-check": "catalog:",
       },
     },
+    "packages/combinatorics": {
+      "name": "@knotkit/combinatorics",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "packages/deque": {
       "name": "@knotkit/deque",
       "version": "0.1.0",
@@ -520,6 +531,8 @@
     "@knotkit/cache": ["@knotkit/cache@workspace:packages/cache"],
 
     "@knotkit/cas": ["@knotkit/cas@workspace:packages/cas"],
+
+    "@knotkit/combinatorics": ["@knotkit/combinatorics@workspace:packages/combinatorics"],
 
     "@knotkit/deque": ["@knotkit/deque@workspace:packages/deque"],
 
