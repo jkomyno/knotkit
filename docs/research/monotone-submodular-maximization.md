@@ -49,6 +49,28 @@ against the publisher, arXiv, PMLR, NeurIPS, or ACL Anthology record. Statements
 Summarization and exemplar clustering were set aside. The DUC corpora require a NIST agreement, and exemplar clustering
 spends its time in floating-point distances, not in data structures.
 
+## Variations and exact methods for budget allocation
+
+Most budget allocation papers date from 2014 to 2019. Later work is mostly theory for related lattice problems. Each
+variation below is a realistic feature the fixtures lack.
+
+| Variation                                    | Papers                                                     | What changes                                                                                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a price per unit, with the budget as money   | Avigdor-Elgrabli et al. [24]; Chen, Liu, and Du, 2023 [25] | a lattice knapsack; a benefit-per-cost greedy alone has no guarantee, so the standard fix keeps the better of it and the unit greedy                                                   |
+| a probability that falls with each unit      | Soma et al., 2014 [15]                                     | the generalized model of that paper: repeated exposure wears off                                                                                                                       |
+| slot limits per channel, several advertisers | Hatano et al., 2015 [26]; Maehara et al., 2015 [27]        | advertisers compete for the same customers and slots; [27] treats it as a game                                                                                                         |
+| uncertain probabilities                      | Staib and Jegelka, 2017 [28]                               | maximize the worst case over a confidence set                                                                                                                                          |
+| spending in rounds                           | Hatano et al., 2016 [29]                                   | adaptive allocation that observes which customers activated                                                                                                                            |
+| spend subtracted from reach                  | Tran and Pham, 2025 [30]                                   | the objective is no longer monotone, so greedy loses its guarantee                                                                                                                     |
+| practice                                     | Gangopadhyay et al., 2025 [31]                             | saturating response curves, non-stationary markets, and bandit exploration; one multiple-choice knapsack over budget levels, shared by every channel and solved by dynamic programming |
+
+Exact solvers for submodular maximization pair a search with an upper bound: constraint generation inside branch and cut
+[21], best-first search with greedy-time upper bounds [22], and branch and bound for the knapsack version [23].
+`problems/budget-allocation` takes a route specific to this objective. With `a_st = −ln(1 − p_st)`, it is a sum of
+concave functions of linear forms, so its relaxation over fractional allocations is a concave maximization. Frank–Wolfe
+ascends it with a sort as its linear step and certifies a bound at every iteration through its duality gap [20]. That
+bound drives the problem's branch and bound.
+
 ## Data
 
 Vendor nothing these papers measured on. KONECT's WikiLens and MovieLens ratings are third-party data. The SNAP networks
@@ -103,3 +125,27 @@ every fixture reproducible and MIT-compatible.
     Lattice. arXiv:2111.10175, 2021. https://arxiv.org/abs/2111.10175
 19. Lin, Bilmes. A Class of Submodular Functions for Document Summarization. ACL-HLT 2011.
     https://aclanthology.org/P11-1052/
+20. Jaggi. Revisiting Frank-Wolfe: Projection-Free Sparse Convex Optimization. ICML 2013.
+    https://proceedings.mlr.press/v28/jaggi13.html
+21. Uematsu, Umetani, Kawahara. An efficient branch-and-cut algorithm for submodular function maximization. _J. Oper.
+    Res. Soc. Japan_ 63(2), 2020. Preprint of the branch-and-bound version: https://arxiv.org/abs/1811.04177
+22. Sakaue, Ishihata. Accelerated Best-First Search With Upper-Bound Computation for Submodular Function Maximization.
+    AAAI 2018. https://ojs.aaai.org/index.php/AAAI/article/view/11521
+23. Münch, Raach. An Exact Solver for Submodular Knapsack Problems. arXiv:2507.16149, 2025.
+    https://arxiv.org/abs/2507.16149
+24. Avigdor-Elgrabli, Blocq, Gamzu, Orda. Offline and Online Models of Budget Allocation for Maximizing Influence
+    Spread. arXiv:1508.01059, revised 2018. https://arxiv.org/abs/1508.01059
+25. Chen, Liu, Du. Streaming submodular maximization under d-knapsack constraints. _J. Comb. Optim._ 45, 2023.
+    https://doi.org/10.1007/s10878-022-00951-1
+26. Hatano, Fukunaga, Maehara, Kawarabayashi. Lagrangian Decomposition Algorithm for Allocating Marketing Channels.
+    AAAI 2015. https://doi.org/10.1609/aaai.v29i1.9358
+27. Maehara, Yabe, Kawarabayashi. Budget Allocation Problem with Multiple Advertisers: A Game Theoretic View. ICML 2015.
+    https://proceedings.mlr.press/v37/maehara15.html
+28. Staib, Jegelka. Robust Budget Allocation via Continuous Submodular Functions. ICML 2017.
+    https://proceedings.mlr.press/v70/staib17a.html
+29. Hatano, Fukunaga, Kawarabayashi. Adaptive Budget Allocation for Maximizing Influence of Advertisements. IJCAI 2016.
+    https://www.ijcai.org/proceedings/2016/507
+30. Tran, Pham. Fast Approximation Algorithm for Non-Monotone DR-submodular Maximization under Size Constraint.
+    arXiv:2511.02254, 2025. https://arxiv.org/abs/2511.02254
+31. Gangopadhyay, Wang, Chiappa, Takamatsu. Adaptive Budget Optimization for Multichannel Advertising Using
+    Combinatorial Bandits. arXiv:2502.02920, 2025. https://arxiv.org/abs/2502.02920
