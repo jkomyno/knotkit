@@ -1,0 +1,119 @@
+# Near-duplicate detection
+
+Find repeated text in a retrieval corpus with MinHash banding, exact shingle-set Jaccard verification, and connected
+groups. On the pinned 400-document corpus, 16 bands of 4 coordinates score 77 candidates out of 79,800 possible pairs
+and recover all 62 pairs above the inclusive 0.6 threshold.
+
+## Origin
+
+The problem follows Broder's use of shingle sets to measure document resemblance and the banding construction in _Mining
+of Massive Datasets_, §3.4. It uses synthetic retrieval chunks with planted copies, substitutions, and deletions.
+[On the Resemblance and Containment of Documents](https://doi.org/10.1109/SEQUEN.1997.666900),
+[Mining of Massive Datasets](https://infolab.stanford.edu/~ullman/mmds/book.pdf).
+
+## Usage
+
+Run from the repository root after `bun install`. The problem is private. Inside the problem directory, import the
+detector and layouts from `./src/index.ts`.
+
+```ts
+import { detectNearDuplicates } from './src/index.ts'
+
+const documents = ['the same paragraph', 'the same paragraph', 'another short paragraph']
+const result = detectNearDuplicates(documents, {
+  kind: 'locality-sensitive-hashing',
+  shingleLength: 2,
+  similarityThreshold: 0.6,
+  signatureSize: 128,
+  seed: 42n,
+  bandCount: 16,
+  rowsPerBand: 4,
+})
+
+result.groups // [[0, 1]]
+result.pairs // [{ left: 0, right: 1, intersection: 2, union: 2 }]
+result.candidateCount // 1
+result.possiblePairCount // 3
+```
+
+Documents use ASCII whitespace and preserve case. A document with fewer than `shingleLength` words fails with
+`DOCUMENT_TOO_SHORT` and its zero-based index. Each shingle is counted once. Pair membership uses the inclusive ratio
+`intersection / union >= similarityThreshold`. A group is a connected component of qualifying pairs, so two members can
+be connected through a third document. Singleton indices are omitted.
+
+```sh
+bun --bun run --filter @knotkit/problem-near-duplicate-detection demo:bundle
+```
+
+Open `build/demo/index.html` inside the problem directory. The page computes signatures and the exhaustive reference
+once for the fixed corpus, then re-bands the stored signature prefix as the controls change. The measured rates use all
+pairs in each Jaccard bin as the denominator. Expected rates average the curve over their exact similarities.
+
+## Candidate generation and injected layouts
+
+- `exhaustive` verifies all unordered pairs. It takes `shingleLength` and `similarityThreshold`.
+- `locality-sensitive-hashing` verifies pairs sharing at least one band key. It also takes `signatureSize`, `seed`,
+  `bandCount`, and `rowsPerBand`. The product of the band dimensions must fit the signature. The exact verifier rejects
+  non-matches, and the candidate filter can miss qualifying pairs.
+
+`CANDIDATE_GENERATION_LAYOUTS` exposes both factories for repeated calls with the same configuration.
+`DISJOINT_SET_PRESETS` exposes the indexed, object, and struct-of-arrays grouping implementations. The indexed layout is
+the default.
+
+## Terms
+
+The project vocabulary defines a shingle, a band key, a candidate pair, and a near-duplicate group.
+[Near-duplicate detection vocabulary](../../docs/design/vocabulary.md#near-duplicate-detection-vocabulary).
+
+## Correctness
+
+The property tests compare exhaustive detection with an independent set intersection and graph traversal oracle and
+check that permuting the corpus only changes result indices. They compare the banded detector's verified pairs and
+counts against exhaustive results. Dataset checks replay the generated text's XXH64 digest `72f55be3f475821f` and the
+pinned candidate totals. Bun and WebView compare exact pair counts, groups, and bin totals.
+
+The model assumes independent MinHash coordinates. At similarity `s`, with `b` bands and `r` coordinates per band, the
+probability of at least one matching band is `1 − (1 − s^r)^b`. A set-level binomial check uses 512 constructed pairs at
+Jaccard 0.5 and alpha 0.01. A separate planted-pair check uses one pair from each text cluster and compares the observed
+count with the Poisson-binomial mean within four standard deviations. These seeded checks measure agreement with the
+model. Recall on other corpora depends on their similarities and the band settings.
+
+```sh
+bun --bun run --filter @knotkit/problem-near-duplicate-detection test
+bun --bun run --filter @knotkit/problem-near-duplicate-detection test:runtime
+```
+
+## Benchmarks
+
+These figures are historical. Re-run the benchmark on the target hardware before using them for a runtime decision.
+
+```sh
+bun --bun run --filter @knotkit/problem-near-duplicate-detection quality
+bun --bun run --filter @knotkit/problem-near-duplicate-detection bench
+```
+
+The report uses corpus seed 38025, MinHash seed 42, 128 signature coordinates, three-word shingles, and similarity
+threshold 0.6. An Apple M1 Pro with Bun 1.4.4 produced the following work counts.
+
+| Bands × rows | Candidate pairs scored | Verified pairs | Recall |
+| ------------ | ---------------------: | -------------: | -----: |
+| Exhaustive   |                 79,800 |             62 |   100% |
+| 16 × 4       |                     77 |             62 |   100% |
+| 24 × 3       |                    101 |             62 |   100% |
+| 48 × 2       |                    153 |             62 |   100% |
+
+Benchmark rows cover both complete detectors and isolate signing, band indexing and enumeration, exact verification, and
+grouping. MinHash signing costs grow with the number of shingles times the signature size. End-to-end time includes that
+work. The benefit of banding depends on the size and similarity distribution of the corpus.
+
+## Layout
+
+- `src/` contains tokenization, signing, inverted-index banding, exact verification, and grouping.
+- `fixtures/corpus.json` pins generation parameters. `__tests__/support/` generates the corpus, builds the oracle, and
+  measures quality.
+- `__tests__/dataset/` checks the fixture and curve. `__tests__/bench/` reports work and measures latency.
+- `__tests__/demo/` bundles the browser page. `__tests__/runtime/` checks browser parity and offline interaction.
+
+## License
+
+[MIT](../../LICENSE)

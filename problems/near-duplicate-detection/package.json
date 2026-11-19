@@ -28,7 +28,11 @@
     "test:integration": "vitest run --project dataset",
     "bench": "vitest bench --run",
     "bench:watch": "vitest bench",
-    "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts"
+    "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts",
+    "demo:bundle": "bun __tests__/demo/build.ts",
+    "test:runtime": "bun run test:runtime:bun && bun run test:runtime:webview",
+    "test:runtime:bun": "bun test --conditions=@knotkit/source __tests__/runtime/bun.test.ts",
+    "test:runtime:webview": "bun run demo:bundle && bun test --conditions=@knotkit/source __tests__/runtime/webview.test.ts"
   },
   "devDependencies": {
     "@knotkit/distribution": "workspace:*",
