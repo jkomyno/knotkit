@@ -106,7 +106,6 @@ export function continuousQuantile(
     Math.min(upper, estimate !== undefined && Number.isFinite(estimate) ? estimate : initial),
   )
 
-  // Search only the unbounded end that could still contain the crossing.
   if (residual(origin) >= 0) {
     upper = origin
     if (lower === -Infinity) {
@@ -145,7 +144,6 @@ export function continuousQuantile(
       upper = point
     }
 
-    const middle = midpoint(lower, upper)
     if (i < 32 && difference !== 0) {
       const step = difference / density(point)
       const correction = logDensityDerivative === undefined ? 1 : 1 - 0.5 * step * logDensityDerivative(point)
@@ -155,7 +153,7 @@ export function continuousQuantile(
         continue
       }
     }
-    point = middle
+    point = midpoint(lower, upper)
   }
   return upper
 }
