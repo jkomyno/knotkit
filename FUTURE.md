@@ -21,10 +21,10 @@ The first is **breadth of the shipped contracts**. The candidates below are orde
 and by how cheaply they fit the existing layers. Each is a column in the L2 structure row of the tower, not a new
 concept.
 
-| Need                                  | Shape it would take                                                               | Trigger                                                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| ordered set over comparator keys      | a set view of the indexed ordered map                                             | a caller needs ordered set operations over noninteger keys and carries a dummy value in the map |
-| range aggregates over a mutable array | `@knotkit/fenwick` and `@knotkit/segment-tree` — one contract, two prefix layouts | a benchmarked problem arrives whose naive scan dominates its profile                            |
+| Need                                        | Shape it would take                                                                                                | Trigger                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| ordered set over comparator keys            | a set view of the indexed ordered map                                                                              | a caller needs ordered set operations over noninteger keys and carries a dummy value in the map |
+| range minima or maxima over a mutable array | `@knotkit/segment-tree` for aggregates beyond the frequency sums in [frequency tables](./packages/frequency-table) | a benchmarked workload needs range minima or maxima after point updates                         |
 
 The second is **density inside the packages that do ship**. `@knotkit/heap` has no `delete`, so a scheduler can lower a
 key but cannot cancel an entry, and it exposes no iterator, so the first line a caller writes —

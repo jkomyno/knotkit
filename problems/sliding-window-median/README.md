@@ -90,6 +90,49 @@ increasing input. On the four-key input the ranges were 9.28–9.76 ms and 9.86�
 On increasing input, each window is already sorted. The maintained array removes the first item and appends the new
 maximum. The two random streams replay the same draws, mapping them to 1,000 or four possible values.
 
+### Bounded integer keys and WebAssembly SIMD
+
+When the keys are integers in a known range, a median scan can maintain counts per key. The flat histogram searches the
+counts in order. The Fenwick tree updates partial sums and selects by binary lifting. The handwritten WebAssembly tree
+stores four cumulative child counts in each 128-bit vector. An update adds to a suffix of its lanes. A rank lookup
+counts the lanes at or below the remaining rank to choose the next child. Each Wasm call scans the whole input.
+[Scalar scans and memory layout](./__tests__/support/bounded-scans.ts) · [WAT kernel](./__tests__/wasm/median.wat)
+
+From this directory run `bun run bench:bounded` for Bun. For a browser, run `bun run bench:bounded:build` and open
+`build/bounded-median/index.html`. Both run the same bundle and emit JSON with milliseconds per scan. WABT assembles the
+module at build time. Each runtime checks every output against the sorted-array scan outside the timer.
+[Benchmark](./__tests__/bench/bounded-median.ts) ·
+[Dataset and property checks](./__tests__/dataset/bounded-scans.test.ts)
+
+The runner also measures the validated `@knotkit/frequency-table` factories under `public-fenwick` and `public-flat`.
+The historical Fenwick column uses the private unchecked baseline.
+
+The table shows microseconds per scan of 16,384 items with width 32 on an Apple M1 Pro. Each cell is the median of three
+fresh process medians under Bun 1.4.0 or headless Chrome 157.0.8103.79. Each process calibrates batches, rotates the
+contenders, warms up for three rounds and measures nine. All contenders write to preallocated output. **Reuse** keeps
+the scratch arrays or Wasm instance between scans. **Fresh** allocates those arrays or creates a Wasm instance and its
+memory per scan. Both modes include reset and the Wasm input and output copies. Module construction from embedded bytes
+is timed separately as `compileMs`.
+
+| Runtime |  Keys | Storage | Histogram (µs) | Fenwick (µs) | Wasm SIMD (µs) |
+| ------- | ----: | ------- | -------------: | -----------: | -------------: |
+| Bun     | 1,000 | Reuse   |         10,204 |        2,291 |          1,355 |
+| Bun     | 1,000 | Fresh   |          7,173 |        1,459 |          1,371 |
+| Chrome  | 1,000 | Reuse   |          7,700 |        1,450 |            725 |
+| Chrome  | 1,000 | Fresh   |          7,700 |        1,500 |            775 |
+| Bun     |     4 | Reuse   |            123 |          436 |            129 |
+| Bun     |     4 | Fresh   |            129 |          520 |          1,273 |
+| Chrome  |     4 | Reuse   |            138 |          438 |            125 |
+| Chrome  |     4 | Fresh   |            138 |          438 |            150 |
+
+At width 32 the sweep tests 32, 64, 256, 1,024, 4,096 and 16,384 input items. With 1,000 possible keys, a reused Wasm
+instance beat Fenwick in every process at every tested length from 1,024 on Bun and 4,096 on Chrome. With fresh storage,
+that held from 16,384 on Bun and 4,096 on Chrome. Shorter results did not establish a consistent crossover. At width
+4,096 on the full 1,000-key stream, the reused tree took 403 µs on Bun and 400 µs on Chrome, versus 888 µs and 775 µs
+for Fenwick. Four keys favored the flat histogram across fresh scans on both engines. These comparisons measure the
+complete layout and implementation together. Isolating the contribution of vector instructions would require a scalar
+Wasm implementation of the same four-way tree.
+
 ## Layout
 
 `src/` holds the scans and input validation. `fixtures/` records the input parameters. `__tests__/` contains the fixture

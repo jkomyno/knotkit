@@ -21,6 +21,9 @@
       "path": "packages/errors"
     },
     {
+      "path": "packages/frequency-table"
+    },
+    {
       "path": "packages/graph"
     },
     {
