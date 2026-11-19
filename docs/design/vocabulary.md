@@ -186,6 +186,13 @@ zero-based index in the original input. Equal minima select the oldest position 
 In `problems/sliding-window-median`, the _lower median_ is the item at zero-based rank `floor((width - 1) / 2)` in each
 complete window sorted by value. Among equal values, the older item has the lower rank.
 
+## Frequency table vocabulary
+
+`capacity` counts the addressable keys and `size` counts occurrences. `add(key, delta)` changes a single frequency and
+`count(key)` reads it. `prefixSum(end)` sums frequencies below the exclusive bound and `rangeSum(start, end)` sums a
+half-open range. `at(position)` counts duplicates when selecting by position. Negative positions count from the largest
+key.
+
 ## Ordered map vocabulary
 
 `rank(key)` counts comparator-ordered keys up to and including the argument. `at(position)` selects a key-value entry,

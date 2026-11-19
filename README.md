@@ -60,6 +60,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   caller-supplied comparators
 - [`@knotkit/inverted-index`](./packages/inverted-index): Indexes records by exact keys and scans sorted record IDs for
   one key or the union of several, using packed posting lists
+- [`@knotkit/frequency-table`](./packages/frequency-table): Maintains exact counts, prefix sums, range sums, and rank
+  selection over a fixed integer domain
 - [`@knotkit/ordered-map`](./packages/ordered-map): Stores keys in comparator order with indexed skip-list insertion,
   deletion, rank, selection, and range scans
 - [`@knotkit/prng`](./packages/prng): Generates seeded pseudorandom numbers and unbiased integers for reproducible

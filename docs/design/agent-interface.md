@@ -42,7 +42,7 @@ with `heap` within L2.
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution, cas
-L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset, graph, inverted-index, ordered-map
+L2  structure    heap, disjoint-set, trie, snapshot-set, scalar-sketch, cache, deque, bitset, graph, inverted-index, ordered-map, frequency-table
 L1  substrate    errors, prng, hash, wire, testing
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```

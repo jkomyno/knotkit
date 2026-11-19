@@ -47,6 +47,7 @@
     "@knotkit/cas": "workspace:*",
     "@knotkit/deque": "workspace:*",
     "@knotkit/disjoint-set": "workspace:*",
+    "@knotkit/frequency-table": "workspace:*",
     "@knotkit/graph": "workspace:*",
     "@knotkit/hash": "workspace:*",
     "@knotkit/heap": "workspace:*",

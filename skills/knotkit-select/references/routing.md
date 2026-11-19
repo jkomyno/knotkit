@@ -12,6 +12,7 @@ themselves travel inside each published tarball, and `docs/capabilities/index.js
 | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | test membership, count, and combine sets of non-negative integer ids, or read one by order               | [`@knotkit/bitset`](https://github.com/jkomyno/knotkit/tree/main/packages/bitset)               | `roaringBitset`, `denseBitset`                               |
 | find the records carrying a tag, or visit records carrying any of several tags once in input order       | [`@knotkit/inverted-index`][inverted-index]                                                     | `invertedIndex`                                              |
+| sum changing frequencies over a bounded integer range or select a key by cumulative count                | [`@knotkit/frequency-table`][frequency-table]                                                   | `fenwickFrequencyTable`, `flatFrequencyTable`                |
 | select the k-th key, count keys up to a bound, or scan sorted key-value pairs as keys change             | [`@knotkit/ordered-map`](https://github.com/jkomyno/knotkit/tree/main/packages/ordered-map)     | `indexedSkipListOrderedMap`                                  |
 | repeatedly take the smallest or largest item from a changing collection                                  | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minBinaryHeap`, `maxBinaryHeap`                             |
 | run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                                            | [`@knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                   | `minPriorityQueue`                                           |
@@ -37,6 +38,7 @@ themselves travel inside each published tarball, and `docs/capabilities/index.js
 | bound an in-memory store by entry count or total weight, evicting what traffic stops using               | [`@knotkit/cache`](https://github.com/jkomyno/knotkit/tree/main/packages/cache)                 | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache`        |
 | keep a queue you add to and take from at both ends, or a sliding window over a stream                    | [`@knotkit/deque`](https://github.com/jkomyno/knotkit/tree/main/packages/deque)                 | `arrayDeque`, `float64ArrayDeque`                            |
 
+[frequency-table]: https://github.com/jkomyno/knotkit/tree/main/packages/frequency-table
 [inverted-index]: https://github.com/jkomyno/knotkit/tree/main/packages/inverted-index
 
 ### Not here

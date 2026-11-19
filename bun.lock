@@ -12,6 +12,7 @@
         "@knotkit/cas": "workspace:*",
         "@knotkit/deque": "workspace:*",
         "@knotkit/disjoint-set": "workspace:*",
+        "@knotkit/frequency-table": "workspace:*",
         "@knotkit/graph": "workspace:*",
         "@knotkit/hash": "workspace:*",
         "@knotkit/heap": "workspace:*",
@@ -108,6 +109,17 @@
         "@knotkit/errors": "workspace:*",
         "@knotkit/prng": "workspace:*",
         "@knotkit/sampling": "workspace:*",
+      },
+      "devDependencies": {
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
+    "packages/frequency-table": {
+      "name": "@knotkit/frequency-table",
+      "version": "0.1.0",
+      "dependencies": {
+        "@knotkit/errors": "workspace:*",
       },
       "devDependencies": {
         "@knotkit/testing": "workspace:*",
@@ -495,6 +507,8 @@
     "@knotkit/errors": ["@knotkit/errors@workspace:packages/errors"],
 
     "@knotkit/evolution": ["@knotkit/evolution@workspace:packages/evolution"],
+
+    "@knotkit/frequency-table": ["@knotkit/frequency-table@workspace:packages/frequency-table"],
 
     "@knotkit/graph": ["@knotkit/graph@workspace:packages/graph"],
 

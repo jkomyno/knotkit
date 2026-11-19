@@ -3,6 +3,7 @@ import { BITSET_LAYOUTS } from '@knotkit/bitset'
 import { contentAddressedStore } from '@knotkit/cas'
 import { DEQUE_LAYOUTS } from '@knotkit/deque'
 import { GROWABLE_DISJOINT_SET_LAYOUTS, indexedDisjointSet } from '@knotkit/disjoint-set'
+import { FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from '@knotkit/frequency-table'
 import { GRAPH_LAYOUTS, gridAdjacency } from '@knotkit/graph'
 import {
   BINARY_HEAP_LAYOUTS,
@@ -71,6 +72,42 @@ for (const [scenario, draws] of [
     },
   )
 }
+
+register(
+  'frequency-table',
+  FREQUENCY_TABLE_LAYOUTS,
+  {
+    model: 'FrequencyTable',
+    actions: ['add(0)', 'add(3)', 'add(4)', 'add(0,-1)', 'add(3,-1)', 'add(4,-1)', 'clear()'],
+    depth: 4,
+  },
+  (factory, history) => {
+    const table = factory(5)
+    const keys = [0, 3, 4]
+    let rejected = false
+    for (const op of history) {
+      rejected = false
+      if (op === 7) {
+        table.clear()
+      } else {
+        try {
+          table.add(keys[(op - 1) % 3], op <= 3 ? 1 : -1)
+        } catch (error) {
+          assert.ok(error instanceof FrequencyTableInvalidInputError && error.code === 'COUNT_UNDERFLOW')
+          rejected = true
+        }
+      }
+    }
+    return [
+      rejected,
+      table.size,
+      Array.from({ length: table.capacity }, (_, key) => table.count(key)),
+      Array.from({ length: 6 }, (_, end) => table.prefixSum(end)),
+      table.rangeSum(3, 5),
+      Array.from({ length: table.size }, (_, i) => table.at(i)),
+    ]
+  },
+)
 
 function membership(keys, depth, insertOnly = false) {
   const insert = keys.map((key) => `add(${key})`)

@@ -1031,6 +1031,119 @@
       "version": "0.1.0"
     },
     {
+      "package": "@knotkit/frequency-table",
+      "layer": "structure",
+      "oneLiner": "Maintains exact counts, prefix sums, range sums, and rank selection over a fixed integer domain",
+      "entrypoint": "@knotkit/frequency-table",
+      "solves": [
+        "read the exact number of occurrences of a key",
+        "track repeated integer observations as items enter and leave",
+        "sum frequencies between two bounds after updates",
+        "read a median or quantile by its position among all observations"
+      ],
+      "notFor": [
+        {
+          "need": "rank keys under a custom comparator or store payloads",
+          "use": "@knotkit/ordered-map"
+        },
+        {
+          "need": "membership and set algebra on unique unsigned IDs",
+          "use": "@knotkit/bitset"
+        },
+        {
+          "need": "prefix sums over immutable signed values",
+          "use": "a prefix-sum array"
+        },
+        {
+          "need": "estimate per-key frequencies in a stream with bounded memory",
+          "use": "@knotkit/scalar-sketch"
+        }
+      ],
+      "factories": [
+        {
+          "name": "fenwickFrequencyTable",
+          "returns": "FrequencyTable",
+          "kind": "fenwick",
+          "summary": "Binary indexed tree of exact nonnegative integer frequencies.",
+          "complexity": {
+            "add": "O(log C)",
+            "prefixSum": "O(log C)",
+            "rangeSum": "O(log C)",
+            "at": "O(log C)",
+            "clear": "O(C)",
+            "size": "O(1)",
+            "count": "O(log C)"
+          },
+          "mutates": true,
+          "throws": [
+            "INVALID_CAPACITY",
+            "INVALID_INDEX",
+            "INVALID_RANGE",
+            "INVALID_DELTA",
+            "COUNT_UNDERFLOW",
+            "COUNT_OVERFLOW"
+          ]
+        },
+        {
+          "name": "flatFrequencyTable",
+          "returns": "FrequencyTable",
+          "kind": "flat",
+          "summary": "One unsigned counter per key. Range sums and rank selection scan counters.",
+          "complexity": {
+            "add": "O(1)",
+            "prefixSum": "O(end + 1)",
+            "rangeSum": "O(end - start + 1)",
+            "at": "O(C)",
+            "clear": "O(C)",
+            "size": "O(1)",
+            "count": "O(1)"
+          },
+          "mutates": true,
+          "throws": [
+            "INVALID_CAPACITY",
+            "INVALID_INDEX",
+            "INVALID_RANGE",
+            "INVALID_DELTA",
+            "COUNT_UNDERFLOW",
+            "COUNT_OVERFLOW"
+          ]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "fenwick",
+          "factory": "fenwickFrequencyTable",
+          "chooseWhen": "prefix sums or rank selections repeatedly span many keys between updates",
+          "cost": "four bytes per addressable key and one sentinel counter, with at most 2^32 - 1 occurrences"
+        },
+        {
+          "value": "flat",
+          "factory": "flatFrequencyTable",
+          "chooseWhen": "the domain has few keys or the workload primarily updates and reads individual counts",
+          "cost": "four bytes per addressable key; selection scans from zero to the selected key"
+        }
+      ],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["FrequencyTableInvalidInputError"],
+        "codes": [
+          "INVALID_CAPACITY",
+          "INVALID_INDEX",
+          "INVALID_RANGE",
+          "INVALID_DELTA",
+          "COUNT_UNDERFLOW",
+          "COUNT_OVERFLOW"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/frequency-table/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0",
+      "version": "0.1.0"
+    },
+    {
       "package": "@knotkit/graph",
       "layer": "structure",
       "oneLiner": "Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix",
