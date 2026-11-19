@@ -52,7 +52,7 @@ export function hypergeometricInversionDraw(
 }
 
 /**
- * Stadlober's ratio of uniforms envelope for the hypergeometric law (HRUA).
+ * Stadlober's ratio of uniforms envelope for the hypergeometric distribution (HRUA).
  * Uses its full support and Loader's log-mass ratio about the mode.
  * https://www.sciencedirect.com/science/article/pii/0377042790903495
  */

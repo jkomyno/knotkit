@@ -4,7 +4,6 @@ import { DistributionInvalidInputError } from '../errors'
 /** The maximum order accepted by distribution moment calculations. */
 export const DISTRIBUTION_MAX_MOMENT_ORDER = 64
 
-/** Reject a parameter outside its family's domain. */
 export function assertParameter(name: string, value: unknown, valid: boolean): void {
   if (!valid) {
     throw new DistributionInvalidInputError(
@@ -14,14 +13,20 @@ export function assertParameter(name: string, value: unknown, valid: boolean): v
   }
 }
 
-/** Reject a `NaN` evaluation point while allowing the support limits at infinity. */
+export function assertFiniteRange(name: string, value: number, min: number, max: number): void {
+  assertParameter(name, value, Number.isFinite(value) && value >= min && value <= max)
+}
+
+export function assertIntegerRange(name: string, value: number, min: number, max: number): void {
+  assertParameter(name, value, Number.isSafeInteger(value) && value >= min && value <= max)
+}
+
 export function assertEvaluationPoint(value: number): void {
   if (Number.isNaN(value)) {
     throw new DistributionInvalidInputError('INVALID_ARGUMENT', 'the evaluation point cannot be NaN')
   }
 }
 
-/** Reject a moment order outside the supported integer range. */
 export function assertMomentOrder(order: number): void {
   if (!Number.isInteger(order) || order < 0 || order > DISTRIBUTION_MAX_MOMENT_ORDER) {
     throw new DistributionInvalidInputError(

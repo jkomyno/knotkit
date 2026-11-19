@@ -1,8 +1,7 @@
 import { splitmix32 } from '@knotkit/prng'
 import { Probability, exponentialDistribution } from 'src'
 import { customContinuousDistribution } from '../../src/custom-continuous-distribution'
-
-const failure = (code: string) => expect.objectContaining({ packageName: '@knotkit/distribution', code })
+import { invalidInput } from '../support/errors'
 
 describe('customContinuousDistribution', () => {
   it('rebuilds the exponential law for quantiles and draws', () => {
@@ -37,10 +36,10 @@ describe('customContinuousDistribution', () => {
     expect(law.cumulativeProbability(-1)).toBe(0)
     expect(law.cumulativeProbability(Infinity)).toBe(1)
     expect(law.quantile(Probability.make(0))).toBe(0)
-    expect(() => law.cumulativeProbability(0.5)).toThrowError(failure('INVALID_CALLBACK_VALUE'))
-    expect(() => law.logDensity(0.5)).toThrowError(failure('INVALID_CALLBACK_VALUE'))
-    expect(() => law.quantile(Probability.make(0.5))).toThrowError(failure('INVALID_CALLBACK_VALUE'))
-    expect(() => law.density(NaN)).toThrowError(failure('INVALID_ARGUMENT'))
+    expect(() => law.cumulativeProbability(0.5)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
+    expect(() => law.logDensity(0.5)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
+    expect(() => law.quantile(Probability.make(0.5))).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
+    expect(() => law.density(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
   })
 
   it('rejects an unbounded CDF that never brackets the requested probability', () => {
@@ -50,6 +49,6 @@ describe('customContinuousDistribution', () => {
       cumulativeProbability: () => 0.25,
       density: () => 0,
     })
-    expect(() => law.quantile(Probability.make(0.5))).toThrowError(failure('QUANTILE_NOT_BRACKETED'))
+    expect(() => law.quantile(Probability.make(0.5))).toThrowError(invalidInput('QUANTILE_NOT_BRACKETED'))
   })
 })

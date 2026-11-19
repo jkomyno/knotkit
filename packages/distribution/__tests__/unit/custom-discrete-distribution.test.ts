@@ -1,7 +1,6 @@
 import { Probability, poissonDistribution } from 'src'
 import { customDiscreteDistribution } from '../../src/custom-discrete-distribution'
-
-const failure = (code: string) => expect.objectContaining({ packageName: '@knotkit/distribution', code })
+import { invalidInput } from '../support/errors'
 
 describe('customDiscreteDistribution', () => {
   it('rebuilds a Poisson law from its mass function', () => {
@@ -33,7 +32,7 @@ describe('customDiscreteDistribution', () => {
   it('requires a CDF for infinite support', () => {
     expect(() =>
       customDiscreteDistribution({ lowerBound: 0, upperBound: Infinity, probability: () => 0 }),
-    ).toThrowError(failure('INVALID_PARAMETER'))
+    ).toThrowError(invalidInput('INVALID_PARAMETER'))
     const poisson = poissonDistribution({ mean: 2 })
     const law = customDiscreteDistribution({
       lowerBound: 0,
@@ -54,8 +53,8 @@ describe('customDiscreteDistribution', () => {
     })
     expect(law.probability(-1)).toBe(0)
     expect(law.cumulativeProbability(Infinity)).toBe(1)
-    expect(() => law.probability(2)).toThrowError(failure('INVALID_CALLBACK_VALUE'))
-    expect(() => law.cumulativeProbability(1.5)).toThrowError(failure('INVALID_CALLBACK_VALUE'))
-    expect(() => law.survivalProbability(NaN)).toThrowError(failure('INVALID_ARGUMENT'))
+    expect(() => law.probability(2)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
+    expect(() => law.cumulativeProbability(1.5)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
+    expect(() => law.survivalProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
   })
 })

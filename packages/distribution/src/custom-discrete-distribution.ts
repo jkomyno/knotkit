@@ -2,7 +2,7 @@ import type { RandomSource } from '@knotkit/prng'
 import type { DiscreteDistribution } from './distribution'
 import { callbackProbability } from './internal/callback-value'
 import { compensatedSum } from './internal/compensated-sum'
-import { clampProbability } from './internal/probability-clamp'
+import { clampProbability, ONE_PROBABILITY, ZERO_PROBABILITY } from './internal/probability-clamp'
 import { discreteQuantile } from './internal/quantile-search'
 import { openUnitUniform } from './internal/uniform'
 import { assertEvaluationPoint, assertParameter } from './internal/validation'
@@ -24,14 +24,13 @@ export interface CustomDiscreteDistribution extends DiscreteDistribution<
 }
 
 /**
- * Build a law over integer outcomes. Infinite upper support requires the cumulative callback.
+ * Build a distribution over integer outcomes. Infinite upper support requires the cumulative callback.
  * Finite tails sum the supplied masses on their own side. Infinite survival uses the complement of the CDF.
  *
- * Draws consume two 32-bit words. The same seed replays on the same engine build and platform.
- * A difference in one callback result or comparison on another engine can change subsequent draws.
+ * Draws consume two 32-bit words and replay only when the callbacks are deterministic.
  *
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for invalid bounds or missing callbacks.
- * Calls to the returned law throw `INVALID_CALLBACK_VALUE` when a consumed callback result is outside [0, 1].
+ * Calls to the returned distribution throw `INVALID_CALLBACK_VALUE` when a consumed callback result is outside [0, 1].
  */
 export function customDiscreteDistribution(
   parameters: CustomDiscreteDistributionParameters,
@@ -62,10 +61,10 @@ export function customDiscreteDistribution(
   const cumulativeProbability = (x: number): Probability => {
     assertEvaluationPoint(x)
     if (x < lowerBound) {
-      return clampProbability(0)
+      return ZERO_PROBABILITY
     }
     if (x >= upperBound) {
-      return clampProbability(1)
+      return ONE_PROBABILITY
     }
     const k = Math.floor(x)
     return clampProbability(
@@ -90,10 +89,10 @@ export function customDiscreteDistribution(
     survivalProbability: (x: number) => {
       assertEvaluationPoint(x)
       if (x < lowerBound) {
-        return clampProbability(1)
+        return ONE_PROBABILITY
       }
       if (x >= upperBound) {
-        return clampProbability(0)
+        return ZERO_PROBABILITY
       }
       return clampProbability(
         upperBound === Infinity ? 1 - cumulativeProbability(x) : rangeMass(Math.floor(x) + 1, upperBound),

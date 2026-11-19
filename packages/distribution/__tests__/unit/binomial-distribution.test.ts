@@ -41,7 +41,7 @@ describe('binomialDistribution', () => {
     },
   )
 
-  it('gives no mass to non-integer counts and floors the CDF argument (AE3)', () => {
+  it('gives no mass to non-integer counts and floors the CDF argument', () => {
     const distribution = binomialDistribution({ trials: 10, successProbability: Probability.make(0.3) })
     expect(distribution.probability(2.5)).toBe(0)
     expect(distribution.cumulativeProbability(2.5)).toBe(distribution.cumulativeProbability(2))

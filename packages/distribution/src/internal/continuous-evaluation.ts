@@ -12,7 +12,6 @@ type Evaluation = Pick<
 >
 type Evaluate = (value: number) => number
 
-/** Apply the common evaluation boundaries before calling a family's numerical functions. */
 export function continuousEvaluation(
   { lowerBound, upperBound }: DistributionSupport,
   logDensityAt: Evaluate,

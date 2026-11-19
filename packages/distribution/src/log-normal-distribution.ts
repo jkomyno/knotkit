@@ -1,15 +1,15 @@
 import type { ContinuousDistribution, DistributionMoments } from './distribution'
 import { continuousEvaluation, NONNEGATIVE_SUPPORT } from './internal/continuous-evaluation'
+import { inverseTransform } from './internal/inverse-transform'
 import { standardNormalLogDensity } from './internal/normal-density'
 import { standardNormalLower, standardNormalUpper } from './internal/special/error-function'
 import { inverseNormal } from './internal/special/inverse-normal'
-import { openUnitUniform } from './internal/uniform'
-import { assertEvaluationPoint, assertMomentOrder, assertParameter } from './internal/validation'
+import { assertFiniteRange, assertMomentOrder, assertParameter } from './internal/validation'
 
-/** The maximum absolute mean of the underlying normal law. */
+/** The maximum absolute mean of the underlying normal distribution. */
 export const LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN = 100
 
-/** The maximum standard deviation of the underlying normal law. */
+/** The maximum standard deviation of the underlying normal distribution. */
 export const LOG_NORMAL_MAX_LOG_STANDARD_DEVIATION = 10
 
 /** Location and positive scale after taking the natural logarithm. */
@@ -18,19 +18,18 @@ export interface LogNormalDistributionParameters {
   readonly logStandardDeviation: number
 }
 
-/** A log-normal law on the positive real line. */
+/** A log-normal distribution on the positive real line. */
 export interface LogNormalDistribution
   extends ContinuousDistribution<'log-normal', LogNormalDistributionParameters>, DistributionMoments {}
 
 /**
- * Create a log-normal law from the parameters of its underlying normal law.
- * Each draw uses two 32-bit words and replays with the same seed on the same engine build and platform.
- * Draw sequences on a different engine can diverge after a single differing calculation.
+ * Create a log-normal distribution from the parameters of its underlying normal distribution.
+ * Each draw uses two 32-bit words.
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported log mean or log standard deviation.
  */
 export function logNormalDistribution(parameters: LogNormalDistributionParameters): LogNormalDistribution {
   const { logMean, logStandardDeviation } = parameters
-  assertParameter('logMean', logMean, Number.isFinite(logMean) && Math.abs(logMean) <= LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN)
+  assertFiniteRange('logMean', logMean, -LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN, LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN)
   assertParameter(
     'logStandardDeviation',
     logStandardDeviation,
@@ -80,10 +79,6 @@ export function logNormalDistribution(parameters: LogNormalDistributionParameter
       assertMomentOrder(order)
       return Math.exp(order * (logMean + (order * logVariance) / 2))
     },
-    quantile: (p) => {
-      assertEvaluationPoint(p)
-      return inverse(p)
-    },
-    draw: (random) => inverse(openUnitUniform(random)),
+    ...inverseTransform(inverse),
   }
 }

@@ -1,26 +1,25 @@
 import type { ContinuousDistribution, DistributionMoments } from './distribution'
 import { continuousEvaluation, NONNEGATIVE_SUPPORT } from './internal/continuous-evaluation'
+import { inverseTransform } from './internal/inverse-transform'
 import { assertRate, MAX_RATE, MIN_RATE } from './internal/rate-parameter'
-import { openUnitUniform } from './internal/uniform'
-import { assertEvaluationPoint, assertMomentOrder } from './internal/validation'
+import { assertMomentOrder } from './internal/validation'
 
 /** The supported positive rates. */
 export const EXPONENTIAL_MIN_RATE: number = MIN_RATE
 export const EXPONENTIAL_MAX_RATE: number = MAX_RATE
 
-/** The positive rate of an exponential law. */
+/** The positive rate of an exponential distribution. */
 export interface ExponentialDistributionParameters {
   readonly rate: number
 }
 
-/** An exponential law on the nonnegative real line. */
+/** An exponential distribution on the nonnegative real line. */
 export interface ExponentialDistribution
   extends ContinuousDistribution<'exponential', ExponentialDistributionParameters>, DistributionMoments {}
 
 /**
- * Create an exponential law with mean equal to the reciprocal of the rate.
- * Each draw uses two 32-bit words and replays with the same seed on the same engine build and platform.
- * Draw sequences on a different engine can diverge after a single differing calculation.
+ * Create an exponential distribution with mean equal to the reciprocal of the rate.
+ * Each draw uses two 32-bit words.
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported rate.
  */
 export function exponentialDistribution(parameters: ExponentialDistributionParameters): ExponentialDistribution {
@@ -51,10 +50,6 @@ export function exponentialDistribution(parameters: ExponentialDistributionParam
       }
       return moment
     },
-    quantile: (p) => {
-      assertEvaluationPoint(p)
-      return inverse(p)
-    },
-    draw: (random) => inverse(openUnitUniform(random)),
+    ...inverseTransform(inverse),
   }
 }

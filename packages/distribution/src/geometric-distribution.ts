@@ -1,8 +1,8 @@
 import type { RandomSource } from '@knotkit/prng'
 import type { DiscreteDistribution, DistributionMoments } from './distribution'
-import { discreteMembers, pointMassDraw, rawDiscreteMoment } from './internal/discrete-members'
+import { discreteMembers, rawDiscreteMoment } from './internal/discrete-members'
 import { openUnitUniform } from './internal/uniform'
-import { assertParameter } from './internal/validation'
+import { assertFiniteRange } from './internal/validation'
 import type { Probability } from './probability'
 
 /** The smallest supported geometric success probability. */
@@ -18,23 +18,16 @@ export interface GeometricDistribution
   extends DiscreteDistribution<'geometric', GeometricDistributionParameters>, DistributionMoments {}
 
 /**
- * Construct the law of failures before the first success. A success probability
- * of one gives a point mass at zero.
+ * Construct the distribution of failures before the first success. A success
+ * probability of one gives a point mass at zero.
  *
  * Draws consume two 32-bit words for closed-form inversion, including point
- * masses. The same seed replays on the same engine build and platform. A different
- * engine can round an inversion differently.
+ * masses.
  *
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported success probability.
  */
 export function geometricDistribution({ successProbability }: GeometricDistributionParameters): GeometricDistribution {
-  assertParameter(
-    'successProbability',
-    successProbability,
-    Number.isFinite(successProbability) &&
-      successProbability >= GEOMETRIC_MIN_SUCCESS_PROBABILITY &&
-      successProbability <= 1,
-  )
+  assertFiniteRange('successProbability', successProbability, GEOMETRIC_MIN_SUCCESS_PROBABILITY, 1)
   const mean = (1 - successProbability) / successProbability
   const pointMass = successProbability === 1 ? 0 : undefined
   const logSuccess = Math.log(successProbability)
@@ -55,7 +48,6 @@ export function geometricDistribution({ successProbability }: GeometricDistribut
     mean,
     variance: mean / successProbability,
     rawMoment: (order: number) => rawDiscreteMoment(order, mean, pointMass, (k) => k * mean),
-    draw:
-      pointMass === undefined ? (random: RandomSource) => inversion(openUnitUniform(random)) : pointMassDraw(pointMass),
+    draw: (random: RandomSource) => inversion(openUnitUniform(random)),
   })
 }

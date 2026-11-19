@@ -9,7 +9,7 @@ import {
 } from './internal/samplers/hypergeometric'
 import { inverseNormal } from './internal/special/inverse-normal'
 import { logHypergeometricMass } from './internal/special/loader'
-import { assertParameter } from './internal/validation'
+import { assertIntegerRange } from './internal/validation'
 
 /** The largest supported hypergeometric population size. */
 export const HYPERGEOMETRIC_MAX_POPULATION_SIZE = 100_000
@@ -57,13 +57,11 @@ function sumTail(
 }
 
 /**
- * Construct the count law for draws without replacement.
+ * Construct the count distribution for draws without replacement.
  *
  * Draws consume two 32-bit words for a point mass or when the sample
  * or its complement has fewer than 10 items. The wider case uses ratio-of-
- * uniforms rejection and a variable number of words. The same seed replays
- * on the same engine build and platform. One differing comparison on
- * another engine can change every subsequent draw.
+ * uniforms rejection and a variable number of words.
  *
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported count.
  */
@@ -72,21 +70,9 @@ export function hypergeometricDistribution({
   successCount,
   sampleSize,
 }: HypergeometricDistributionParameters): HypergeometricDistribution {
-  assertParameter(
-    'populationSize',
-    populationSize,
-    Number.isSafeInteger(populationSize) && populationSize >= 0 && populationSize <= HYPERGEOMETRIC_MAX_POPULATION_SIZE,
-  )
-  assertParameter(
-    'successCount',
-    successCount,
-    Number.isSafeInteger(successCount) && successCount >= 0 && successCount <= populationSize,
-  )
-  assertParameter(
-    'sampleSize',
-    sampleSize,
-    Number.isSafeInteger(sampleSize) && sampleSize >= 0 && sampleSize <= populationSize,
-  )
+  assertIntegerRange('populationSize', populationSize, 0, HYPERGEOMETRIC_MAX_POPULATION_SIZE)
+  assertIntegerRange('successCount', successCount, 0, populationSize)
+  assertIntegerRange('sampleSize', sampleSize, 0, populationSize)
 
   const lower = Math.max(0, sampleSize - (populationSize - successCount))
   const upper = Math.min(sampleSize, successCount)

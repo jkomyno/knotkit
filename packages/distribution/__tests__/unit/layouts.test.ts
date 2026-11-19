@@ -1,5 +1,5 @@
 import { splitmix32 } from '@knotkit/prng'
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows, scriptedRandomSource } from '@knotkit/testing'
 import {
   CONTINUOUS_DISTRIBUTION_KINDS,
   CONTINUOUS_DISTRIBUTION_LAYOUTS,
@@ -19,11 +19,13 @@ import {
   type PoissonDistribution,
   Probability,
 } from 'src'
+import { invalidInput } from '../support/errors'
 import { continuousPresets, customPresets, discretePresets } from './helpers/presets'
 
 const namedSeeds = 20261119
 const probes = [-10, -0.25, 0, 1, 10]
 const probabilities = [0, 0.1, 0.5, 0.9, 1].map(Probability.make)
+const inversionKinds = ['normal', 'log-normal', 'exponential', 'uniform'] as const
 
 function observe(law: (DiscreteDistribution | ContinuousDistribution) & DistributionMoments) {
   return {
@@ -109,6 +111,52 @@ describe('distribution layouts', () => {
       expect(drawSequence(rebuilt)).toEqual(drawSequence(original))
     },
   )
+
+  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS))(
+    '%s uses the support limits at both infinities',
+    (kind) => {
+      const law = continuousPreset(kind)
+      for (const [x, cumulative] of [
+        [-Infinity, 0],
+        [Infinity, 1],
+      ] as const) {
+        expect(law.density(x)).toBe(0)
+        expect(law.logDensity(x)).toBe(-Infinity)
+        expect(law.cumulativeProbability(x)).toBe(cumulative)
+        expect(law.survivalProbability(x)).toBe(1 - cumulative)
+      }
+    },
+  )
+
+  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS))(
+    '%s returns the support ends at probabilities zero and one',
+    (kind) => {
+      const law = continuousPreset(kind)
+      expect(law.quantile(Probability.make(0))).toBe(law.support.lowerBound)
+      expect(law.quantile(Probability.make(1))).toBe(law.support.upperBound)
+    },
+  )
+
+  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS))(
+    '%s rejects NaN evaluations',
+    (kind) => {
+      const law = continuousPreset(kind)
+      expect(() => law.density(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
+      expect(() => law.logDensity(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
+      expect(() => law.cumulativeProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
+      expect(() => law.survivalProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
+      expect(() => law.quantile(NaN as Probability)).toThrowError(invalidInput('INVALID_ARGUMENT'))
+    },
+  )
+
+  it.each(inversionKinds)('%s draws inside the support from two words', (kind) => {
+    const random = scriptedRandomSource([0x8000_0000, 0x8000_0000])
+    const law = continuousPreset(kind)
+    const value = law.draw(random.source)
+    expect(value).toBeGreaterThanOrEqual(law.support.lowerBound)
+    expect(value).toBeLessThan(law.support.upperBound)
+    expect(random.drawsConsumed()).toBe(2)
+  })
 
   it.each(layoutRows(CUSTOM_DISTRIBUTION_KINDS, CUSTOM_DISTRIBUTION_LAYOUTS))(
     '%s captures the expected kind and replays deterministic callbacks',

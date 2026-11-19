@@ -32,6 +32,8 @@ export interface CumulativeDistribution<K extends string = string, P extends obj
   readonly quantile: (p: Probability) => number
   /**
    * Draw one value from the supplied source. There is no state between draws besides the caller's source.
+   * The same seed replays on the same engine build and platform. One differing comparison or rounding on another
+   * engine can change that draw and every later one, including how many words a rejection sampler consumes.
    * @throws {PrngInvalidInputError} With `INVALID_SOURCE_VALUE` for an invalid value from the source.
    */
   readonly draw: (random: RandomSource) => number

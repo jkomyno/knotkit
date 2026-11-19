@@ -3,13 +3,13 @@ import { continuousEvaluation } from './internal/continuous-evaluation'
 import { openUnitUniform } from './internal/uniform'
 import { assertEvaluationPoint, assertMomentOrder, assertParameter } from './internal/validation'
 
-/** The ordered finite endpoints of a uniform law. */
+/** The ordered finite endpoints of a uniform distribution. */
 export interface UniformDistributionParameters {
   readonly lowerBound: number
   readonly upperBound: number
 }
 
-/** A uniform law on a nonempty finite interval. */
+/** A uniform distribution on a nonempty finite interval. */
 export interface UniformDistribution
   extends ContinuousDistribution<'uniform', UniformDistributionParameters>, DistributionMoments {}
 
@@ -25,9 +25,7 @@ function previousFloat(value: number): number {
 }
 
 /**
- * Create a uniform law on a finite interval. Draws use two 32-bit words and exclude the upper bound.
- * The same seed replays on the same engine build and platform. Draw sequences on a different engine
- * can diverge after a single differing calculation.
+ * Create a uniform distribution on a finite interval. Draws use two 32-bit words and exclude the upper bound.
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for non-finite or unordered bounds.
  */
 export function uniformDistribution(parameters: UniformDistributionParameters): UniformDistribution {

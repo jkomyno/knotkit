@@ -7,7 +7,6 @@ import { discreteQuantile } from './quantile-search'
 import { openUnitUniform } from './uniform'
 import { assertEvaluationPoint, assertMomentOrder } from './validation'
 
-/** Common integer-support evaluation and public-CDF inversion. */
 export function discreteMembers(
   lowerBound: number,
   upperBound: number,
@@ -76,7 +75,6 @@ export function rawDiscreteMoment(
   return result
 }
 
-/** Consume the inversion uniform and return the only supported value. */
 export function pointMassDraw(value: number): (random: RandomSource) => number {
   return (random) => {
     openUnitUniform(random)

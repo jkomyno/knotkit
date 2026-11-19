@@ -1,8 +1,6 @@
-import { scriptedRandomSource } from '@knotkit/testing'
 import { exponentialDistribution } from '../../src/exponential-distribution'
-import { Probability } from '../../src/probability'
 import fixtures from '../fixtures/reference-values.json'
-import { continuousEvaluationError, continuousQuantileError, invalidArgument } from '../support/continuous-accuracy'
+import { continuousEvaluationError, continuousQuantileError } from '../support/continuous-accuracy'
 
 describe('exponentialDistribution', () => {
   it.each(fixtures.families.exponential.evaluation)('matches independent density and tail references at $x', (row) => {
@@ -13,40 +11,6 @@ describe('exponentialDistribution', () => {
   it.each(fixtures.families.exponential.quantiles)('inverts the cumulative probability $probability', (row) => {
     const distribution = exponentialDistribution(row.parameters)
     expect(continuousQuantileError(distribution, row)).toBeLessThanOrEqual(1)
-  })
-
-  it.each([
-    [Number.NEGATIVE_INFINITY, 0, 0, 1],
-    [Number.POSITIVE_INFINITY, 0, 1, 0],
-  ] as const)('uses the support limits at %s', (x, density, cumulative, survival) => {
-    const distribution = exponentialDistribution({ rate: 4 })
-    expect(distribution.density(x)).toBe(density)
-    expect(distribution.logDensity(x)).toBe(Number.NEGATIVE_INFINITY)
-    expect(distribution.cumulativeProbability(x)).toBe(cumulative)
-    expect(distribution.survivalProbability(x)).toBe(survival)
-  })
-
-  it('returns the support ends for probability endpoints', () => {
-    const distribution = exponentialDistribution({ rate: 4 })
-    expect(distribution.quantile(Probability.make(0))).toBe(0)
-    expect(distribution.quantile(Probability.make(1))).toBe(Infinity)
-  })
-
-  it('rejects NaN evaluations', () => {
-    const distribution = exponentialDistribution({ rate: 4 })
-    expect(() => distribution.density(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.logDensity(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.cumulativeProbability(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.survivalProbability(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.quantile(NaN as Probability)).toThrowError(expect.objectContaining(invalidArgument))
-  })
-
-  it('uses two words per draw', () => {
-    const random = scriptedRandomSource([0x8000_0000, 0x8000_0000])
-    const value = exponentialDistribution({ rate: 4 }).draw(random.source)
-    expect(value).toBeGreaterThanOrEqual(0)
-    expect(value).toBeLessThan(Infinity)
-    expect(random.drawsConsumed()).toBe(2)
   })
 
   it('rejects an infinite rate and names the field', () => {

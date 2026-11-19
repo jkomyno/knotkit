@@ -25,14 +25,13 @@ export interface CustomContinuousDistribution extends ContinuousDistribution<
 }
 
 /**
- * Build a law with a monotone CDF and a nonnegative density. Omitted survival and quantile functions are derived
- * from the CDF. The quantile of a non-monotone CDF is unspecified.
+ * Build a distribution with a monotone CDF and a nonnegative density. Omitted survival and quantile functions are
+ * derived from the CDF. The quantile of a non-monotone CDF is unspecified.
  *
- * Draws consume two 32-bit words. The same seed replays on the same engine build and platform for deterministic
- * callbacks. A difference in one callback result or comparison on another engine can change subsequent draws.
+ * Draws consume two 32-bit words and replay only when the callbacks are deterministic.
  *
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for a disordered support or invalid callback.
- * Calls to the returned law throw `INVALID_CALLBACK_VALUE` when a consumed callback result is outside its range.
+ * Calls to the returned distribution throw `INVALID_CALLBACK_VALUE` when a consumed callback result is outside its range.
  */
 export function customContinuousDistribution(
   parameters: CustomContinuousDistributionParameters,

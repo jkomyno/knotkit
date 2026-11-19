@@ -1,5 +1,6 @@
 import { safeString } from '@knotkit/errors'
 import { DistributionInvalidInputError } from '../errors'
+import { isProbability } from '../probability'
 
 export function callbackValue(name: string, value: number, valid: boolean): number {
   if (!valid) {
@@ -12,5 +13,5 @@ export function callbackValue(name: string, value: number, valid: boolean): numb
 }
 
 export function callbackProbability(name: string, value: number): number {
-  return callbackValue(name, value, Number.isFinite(value) && value >= 0 && value <= 1)
+  return callbackValue(name, value, isProbability(value))
 }

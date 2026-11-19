@@ -1,4 +1,4 @@
-/** Accumulate finite summands and retain the low-order part lost on addition. */
+/** Neumaier's improved Kahan–Babuška summation. https://doi.org/10.1002/zamm.19740540106 */
 export function compensatedSum(): (value: number) => number {
   let sum = 0
   let correction = 0

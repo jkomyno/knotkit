@@ -7,6 +7,7 @@ import { logNormalDistribution } from '../../src/log-normal-distribution'
 import { normalDistribution } from '../../src/normal-distribution'
 import { Probability } from '../../src/probability'
 import { uniformDistribution } from '../../src/uniform-distribution'
+import { invalidInput } from '../support/errors'
 
 const cases = [
   ['normal', (offset: number, scale: number) => normalDistribution({ mean: offset, standardDeviation: scale })],
@@ -38,9 +39,7 @@ describe('continuous distributions', () => {
     ['alpha', () => betaDistribution({ alpha: numericString, beta: 3 })],
     ['beta', () => betaDistribution({ alpha: 3, beta: numericString })],
   ] as const)('rejects a numeric string for %s', (field, create) => {
-    expect(create).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/distribution', code: 'INVALID_PARAMETER' }),
-    )
+    expect(create).toThrowError(invalidInput('INVALID_PARAMETER'))
     expect(create).toThrowError(field)
   })
 

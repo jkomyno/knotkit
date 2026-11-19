@@ -1,10 +1,11 @@
 import type { ContinuousDistribution, DistributionMoments } from './distribution'
+import { MIN_NORMAL } from './internal/binary64'
 import { continuousEvaluation, REAL_SUPPORT } from './internal/continuous-evaluation'
+import { inverseTransform } from './internal/inverse-transform'
 import { standardNormalLogDensity } from './internal/normal-density'
 import { standardNormalLower, standardNormalUpper } from './internal/special/error-function'
 import { inverseNormal } from './internal/special/inverse-normal'
-import { openUnitUniform } from './internal/uniform'
-import { assertEvaluationPoint, assertMomentOrder, assertParameter } from './internal/validation'
+import { assertFiniteRange, assertMomentOrder, assertParameter } from './internal/validation'
 
 /** The maximum absolute normal mean. */
 export const NORMAL_MAX_ABSOLUTE_MEAN = 1e6
@@ -12,25 +13,24 @@ export const NORMAL_MAX_ABSOLUTE_MEAN = 1e6
 /** The maximum normal standard deviation. */
 export const NORMAL_MAX_STANDARD_DEVIATION = 1e6
 
-/** Location and positive scale of a normal law. */
+/** Location and positive scale of a normal distribution. */
 export interface NormalDistributionParameters {
   readonly mean: number
   readonly standardDeviation: number
 }
 
-/** A normal law on the real line. */
+/** A normal distribution on the real line. */
 export interface NormalDistribution
   extends ContinuousDistribution<'normal', NormalDistributionParameters>, DistributionMoments {}
 
 /**
- * Create a normal law with finite location and positive scale within the exported bounds.
- * Each draw uses two 32-bit words and replays with the same seed on the same engine build and platform.
- * Draw sequences on a different engine can diverge after a single differing calculation.
+ * Create a normal distribution with finite location and positive scale within the exported bounds.
+ * Each draw uses two 32-bit words.
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported mean or standard deviation.
  */
 export function normalDistribution(parameters: NormalDistributionParameters): NormalDistribution {
   const { mean, standardDeviation } = parameters
-  assertParameter('mean', mean, Number.isFinite(mean) && Math.abs(mean) <= NORMAL_MAX_ABSOLUTE_MEAN)
+  assertFiniteRange('mean', mean, -NORMAL_MAX_ABSOLUTE_MEAN, NORMAL_MAX_ABSOLUTE_MEAN)
   assertParameter(
     'standardDeviation',
     standardDeviation,
@@ -84,15 +84,11 @@ export function normalDistribution(parameters: NormalDistributionParameters): No
       const power = oddOrder ? order - 1 : order
       const scalePower = scale ** power
       const magnitude =
-        scalePower >= 2 ** -1022 && Number.isFinite(scalePower)
+        scalePower >= MIN_NORMAL && Number.isFinite(scalePower)
           ? factor * scalePower
           : Math.exp(Math.log(factor) + power * Math.log(scale))
       return oddOrder && mean < 0 ? -magnitude : magnitude
     },
-    quantile: (p) => {
-      assertEvaluationPoint(p)
-      return inverse(p)
-    },
-    draw: (random) => inverse(openUnitUniform(random)),
+    ...inverseTransform(inverse),
   }
 }

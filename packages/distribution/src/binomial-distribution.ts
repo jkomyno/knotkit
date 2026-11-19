@@ -4,8 +4,8 @@ import { binomialDraw } from './internal/samplers/binomial'
 import { regularizedBetaLower, regularizedBetaUpper } from './internal/special/incomplete-beta'
 import { inverseNormal } from './internal/special/inverse-normal'
 import { logBinomialMass } from './internal/special/loader'
-import { assertParameter } from './internal/validation'
-import type { Probability } from './probability'
+import { assertIntegerRange, assertParameter } from './internal/validation'
+import { isProbability, type Probability } from './probability'
 
 /** The largest supported binomial trial count. */
 export const BINOMIAL_MAX_TRIALS = 200_000
@@ -22,13 +22,11 @@ export interface BinomialDistribution
   extends DiscreteDistribution<'binomial', BinomialDistributionParameters>, DistributionMoments {}
 
 /**
- * Construct a binomial count law. Zero trials or a success probability of
+ * Construct a binomial count distribution. Zero trials or a success probability of
  * zero or one give a point mass.
  *
  * Draws consume two 32-bit words for a point mass or when the expected
  * smaller outcome count is below 10, and a variable number otherwise.
- * The same seed replays on the same engine build and platform. One differing
- * comparison on another engine can change every subsequent draw.
  *
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for unsupported trials or success probability.
  */
@@ -36,12 +34,8 @@ export function binomialDistribution({
   trials,
   successProbability,
 }: BinomialDistributionParameters): BinomialDistribution {
-  assertParameter('trials', trials, Number.isSafeInteger(trials) && trials >= 0 && trials <= BINOMIAL_MAX_TRIALS)
-  assertParameter(
-    'successProbability',
-    successProbability,
-    Number.isFinite(successProbability) && successProbability >= 0 && successProbability <= 1,
-  )
+  assertIntegerRange('trials', trials, 0, BINOMIAL_MAX_TRIALS)
+  assertParameter('successProbability', successProbability, isProbability(successProbability))
   const mean = trials * successProbability
   const variance = mean * (1 - successProbability)
   const pointMass = trials === 0 || successProbability === 0 || successProbability === 1 ? mean : undefined

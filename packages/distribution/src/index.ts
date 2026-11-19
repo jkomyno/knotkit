@@ -15,6 +15,20 @@ export {
 export { DISTRIBUTION_MAX_MOMENT_ORDER } from './internal/validation'
 export { Probability } from './probability'
 export {
+  CONTINUOUS_DISTRIBUTION_KINDS,
+  CONTINUOUS_DISTRIBUTION_LAYOUTS,
+  CUSTOM_DISTRIBUTION_KINDS,
+  CUSTOM_DISTRIBUTION_LAYOUTS,
+  DISCRETE_DISTRIBUTION_KINDS,
+  DISCRETE_DISTRIBUTION_LAYOUTS,
+  type ContinuousDistributionKind,
+  type ContinuousDistributionParametersByKind,
+  type CustomDistributionKind,
+  type CustomDistributionParametersByKind,
+  type DiscreteDistributionKind,
+  type DiscreteDistributionParametersByKind,
+} from './layouts'
+export {
   BINOMIAL_MAX_TRIALS,
   type BinomialDistribution,
   type BinomialDistributionParameters,
@@ -32,12 +46,6 @@ export {
   type HypergeometricDistributionParameters,
   hypergeometricDistribution,
 } from './hypergeometric-distribution'
-export {
-  DISCRETE_DISTRIBUTION_KINDS,
-  DISCRETE_DISTRIBUTION_LAYOUTS,
-  type DiscreteDistributionKind,
-  type DiscreteDistributionParametersByKind,
-} from './layouts'
 export {
   POISSON_MAX_MEAN,
   type PoissonDistribution,
@@ -94,12 +102,6 @@ export {
   uniformDistribution,
 } from './uniform-distribution'
 export {
-  CONTINUOUS_DISTRIBUTION_KINDS,
-  CONTINUOUS_DISTRIBUTION_LAYOUTS,
-  type ContinuousDistributionKind,
-  type ContinuousDistributionParametersByKind,
-} from './layouts'
-export {
   PROBABILITY_TABLE_SUM_TOLERANCE,
   type ProbabilityTableDistribution,
   type ProbabilityTableDistributionParameters,
@@ -115,9 +117,3 @@ export {
   type CustomContinuousDistributionParameters,
   customContinuousDistribution,
 } from './custom-continuous-distribution'
-export {
-  CUSTOM_DISTRIBUTION_KINDS,
-  CUSTOM_DISTRIBUTION_LAYOUTS,
-  type CustomDistributionKind,
-  type CustomDistributionParametersByKind,
-} from './layouts'

@@ -11,7 +11,6 @@ function notBracketed(probability: Probability): DistributionInvalidInputError {
   )
 }
 
-/** Find the first integer whose public cumulative probability is at least the original probability. */
 export function discreteQuantile(
   probability: Probability,
   lowerBound: number,

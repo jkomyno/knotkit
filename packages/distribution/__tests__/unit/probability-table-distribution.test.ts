@@ -2,10 +2,9 @@ import { scriptedRandomSource } from '@knotkit/testing'
 import { Probability } from 'src'
 import { probabilityTableDistribution } from '../../src/probability-table-distribution'
 import fixtures from '../fixtures/reference-values.json'
+import { invalidInput } from '../support/errors'
 
 const probability = Probability.make
-const invalidTable = expect.objectContaining({ packageName: '@knotkit/distribution', code: 'INVALID_TABLE' })
-const invalidArgument = expect.objectContaining({ packageName: '@knotkit/distribution', code: 'INVALID_ARGUMENT' })
 
 describe('probabilityTableDistribution', () => {
   it.each(fixtures.families.probabilityTable.evaluation)('evaluates the table at $x', (row) => {
@@ -27,10 +26,10 @@ describe('probabilityTableDistribution', () => {
     expect(law.quantile(probability(row.probability))).toBe(Number(row.value))
   })
 
-  it('rejects a table whose probabilities total 0.9 (AE9)', () => {
+  it('rejects a table whose probabilities total 0.9', () => {
     expect(() =>
       probabilityTableDistribution({ values: [1, 2], probabilities: [probability(0.4), probability(0.5)] }),
-    ).toThrowError(invalidTable)
+    ).toThrowError(invalidInput('INVALID_TABLE'))
   })
 
   it.each([
@@ -62,7 +61,7 @@ describe('probabilityTableDistribution', () => {
         values,
         probabilities: probabilities.map((value) => value as Probability),
       }),
-    ).toThrowError(invalidTable)
+    ).toThrowError(invalidInput('INVALID_TABLE'))
   })
 
   it('captures immutable parameters, computes moments, and draws from the captured table', () => {
@@ -98,7 +97,7 @@ describe('probabilityTableDistribution', () => {
     expect(law.probability(2)).toBe(1e-40)
     expect(law.survivalProbability(1)).toBe(1e-40)
     expect(law.cumulativeProbability(2)).toBe(1)
-    expect(() => law.logProbability(NaN)).toThrowError(invalidArgument)
+    expect(() => law.logProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
   })
 
   it('retains a finite odd moment when individually overflowing terms cancel', () => {

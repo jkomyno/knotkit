@@ -1,9 +1,8 @@
 import { splitmix32 } from '@knotkit/prng'
 import { scriptedRandomSource } from '@knotkit/testing'
 import { betaDistribution } from '../../src/beta-distribution'
-import { Probability } from '../../src/probability'
 import fixtures from '../fixtures/reference-values.json'
-import { continuousEvaluationError, continuousQuantileError, invalidArgument } from '../support/continuous-accuracy'
+import { continuousEvaluationError, continuousQuantileError } from '../support/continuous-accuracy'
 
 describe('betaDistribution', () => {
   it.each(fixtures.families.beta.evaluation)('matches independent density and tail references at $x', (row) => {
@@ -22,23 +21,6 @@ describe('betaDistribution', () => {
     expect(continuousQuantileError(distribution, row)).toBeLessThanOrEqual(1)
   })
 
-  it.each([
-    [Number.NEGATIVE_INFINITY, 0, 0, 1],
-    [Number.POSITIVE_INFINITY, 0, 1, 0],
-  ] as const)('uses the support limits at %s', (x, density, cumulative, survival) => {
-    const distribution = betaDistribution({ alpha: 2, beta: 3 })
-    expect(distribution.density(x)).toBe(density)
-    expect(distribution.logDensity(x)).toBe(Number.NEGATIVE_INFINITY)
-    expect(distribution.cumulativeProbability(x)).toBe(cumulative)
-    expect(distribution.survivalProbability(x)).toBe(survival)
-  })
-
-  it('returns the support ends for probability endpoints', () => {
-    const distribution = betaDistribution({ alpha: 2, beta: 3 })
-    expect(distribution.quantile(Probability.make(0))).toBe(0)
-    expect(distribution.quantile(Probability.make(1))).toBe(1)
-  })
-
   it('preserves a representable subnormal ratio of two boosted gamma draws', () => {
     const law = betaDistribution({ alpha: 0.001, beta: 0.001 })
     const random = scriptedRandomSource([
@@ -47,24 +29,6 @@ describe('betaDistribution', () => {
     // The shared gamma factors cancel, leaving the ratio of the boost uniforms raised to 1 / 0.001.
     const expected = Number('4.03685154e-315')
     expect(Math.abs(law.draw(random.source) - expected)).toBeLessThanOrEqual(2 * Number.MIN_VALUE)
-  })
-
-  it('rejects NaN evaluations', () => {
-    const distribution = betaDistribution({ alpha: 2, beta: 3 })
-    expect(() => distribution.density(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.logDensity(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.cumulativeProbability(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.survivalProbability(NaN)).toThrowError(expect.objectContaining(invalidArgument))
-    expect(() => distribution.quantile(NaN as Probability)).toThrowError(expect.objectContaining(invalidArgument))
-  })
-
-  it('replays a seeded draw sequence', () => {
-    const distribution = betaDistribution({ alpha: 2, beta: 3 })
-    const first = splitmix32(20261119)
-    const second = splitmix32(20261119)
-    expect(Array.from({ length: 64 }, () => distribution.draw(first))).toEqual(
-      Array.from({ length: 64 }, () => distribution.draw(second)),
-    )
   })
 
   it.each([

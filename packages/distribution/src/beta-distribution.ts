@@ -4,19 +4,19 @@ import { continuousQuantile } from './internal/quantile-search'
 import { drawBeta } from './internal/samplers/beta'
 import { logBetaPrefix, regularizedBetaLower, regularizedBetaUpper } from './internal/special/incomplete-beta'
 import { inverseNormal } from './internal/special/inverse-normal'
-import { assertMomentOrder, assertParameter } from './internal/validation'
+import { assertFiniteRange, assertMomentOrder } from './internal/validation'
 
 /** The supported range of each beta shape. */
 export const BETA_MIN_SHAPE = 0.001
 export const BETA_MAX_SHAPE = 1e5
 
-/** The two positive shapes of a beta law. */
+/** The two positive shapes of a beta distribution. */
 export interface BetaDistributionParameters {
   readonly alpha: number
   readonly beta: number
 }
 
-/** A beta law on the closed unit interval. */
+/** A beta distribution on the closed unit interval. */
 export interface BetaDistribution
   extends ContinuousDistribution<'beta', BetaDistributionParameters>, DistributionMoments {}
 
@@ -25,16 +25,15 @@ function endpointDensity(shape: number, other: number): number {
 }
 
 /**
- * Create a beta law with the given shapes.
+ * Create a beta distribution with the given shapes.
  * Each draw normalizes two gamma draws and consumes a variable number of 32-bit words. Small-shape pairs
- * use log-space normalization. Draws replay on the same engine build and platform with the same seed.
- * A different engine can diverge after a single comparison. Rounding at an endpoint keeps the result interior.
+ * use log-space normalization. Rounding at an endpoint keeps the result interior.
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported alpha or beta shape.
  */
 export function betaDistribution(parameters: BetaDistributionParameters): BetaDistribution {
   const { alpha, beta } = parameters
-  assertParameter('alpha', alpha, Number.isFinite(alpha) && alpha >= BETA_MIN_SHAPE && alpha <= BETA_MAX_SHAPE)
-  assertParameter('beta', beta, Number.isFinite(beta) && beta >= BETA_MIN_SHAPE && beta <= BETA_MAX_SHAPE)
+  assertFiniteRange('alpha', alpha, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
+  assertFiniteRange('beta', beta, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
   const total = alpha + beta
   const mean = alpha / total
   const variance = (mean * (beta / total)) / (total + 1)

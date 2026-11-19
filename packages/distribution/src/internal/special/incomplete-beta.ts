@@ -1,7 +1,6 @@
 import { logGamma, logGammaOnePlus } from './log-gamma'
+import { MIN_NORMAL } from '../binary64'
 import { logBinomialParts, stirlingError } from './loader'
-
-const MIN_NORMAL = 2 ** -1022
 
 /** log(x^a (1 - x)^b / B(a, b)), shared by the incomplete beta and its derivative. */
 export function logBetaPrefix(a: number, b: number, x: number): number {

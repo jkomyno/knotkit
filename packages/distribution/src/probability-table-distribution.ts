@@ -3,10 +3,10 @@ import type { DiscreteDistribution, DistributionMoments } from './distribution'
 import { DistributionInvalidInputError } from './errors'
 import { compensatedSum } from './internal/compensated-sum'
 import { exactWeightedMoment } from './internal/exact-weighted-moment'
-import { clampProbability } from './internal/probability-clamp'
+import { clampProbability, ZERO_PROBABILITY } from './internal/probability-clamp'
 import { openUnitUniform } from './internal/uniform'
 import { assertEvaluationPoint, assertMomentOrder } from './internal/validation'
-import type { Probability } from './probability'
+import { isProbability, type Probability } from './probability'
 
 /** Maximum absolute deviation of the supplied total mass from one. */
 export const PROBABILITY_TABLE_SUM_TOLERANCE = 1e-12
@@ -23,12 +23,26 @@ function invalidTable(message: string): DistributionInvalidInputError {
   return new DistributionInvalidInputError('INVALID_TABLE', message)
 }
 
-function firstAtLeast(values: ArrayLike<number>, target: number, strict = false): number {
+function firstAtLeast(values: ArrayLike<number>, target: number): number {
   let lower = 0
   let upper = values.length
   while (lower < upper) {
     const middle = lower + Math.floor((upper - lower) / 2)
-    if (values[middle] < target || (strict && values[middle] === target)) {
+    if (values[middle] < target) {
+      lower = middle + 1
+    } else {
+      upper = middle
+    }
+  }
+  return lower
+}
+
+function firstAbove(values: ArrayLike<number>, target: number): number {
+  let lower = 0
+  let upper = values.length
+  while (lower < upper) {
+    const middle = lower + Math.floor((upper - lower) / 2)
+    if (values[middle] <= target) {
       lower = middle + 1
     } else {
       upper = middle
@@ -58,12 +72,11 @@ function weightedMoment(
 }
 
 /**
- * Build a finite discrete law from strictly increasing finite values and the associated masses.
+ * Build a finite discrete distribution from strictly increasing finite values and the associated masses.
  * The masses are preserved. The cumulative array ends at one for the final positive mass.
  *
  * Construction takes O(n) time and space. Evaluation and quantiles take O(log n) time.
- * Draws consume two 32-bit words. The same seed replays on the same engine build and platform.
- * Another engine can produce a different sequence after a single differing calculation.
+ * Draws consume two 32-bit words.
  *
  * @throws {DistributionInvalidInputError} With `INVALID_TABLE` for invalid rows or total mass.
  */
@@ -93,7 +106,7 @@ export function probabilityTableDistribution({
       throw invalidTable(`values must be finite and strictly increasing, at index ${i}`)
     }
     const mass = probabilities[i]
-    if (!Number.isFinite(mass) || mass < 0 || mass > 1) {
+    if (!isProbability(mass)) {
       throw invalidTable(`probabilities must belong to [0, 1], at index ${i}`)
     }
     if (mass > 0) {
@@ -128,7 +141,7 @@ export function probabilityTableDistribution({
   const probability = (x: number): Probability => {
     assertEvaluationPoint(x)
     const index = firstAtLeast(values, x)
-    return values[index] === x ? probabilities[index] : clampProbability(0)
+    return values[index] === x ? probabilities[index] : ZERO_PROBABILITY
   }
   const quantile = (p: Probability): number => {
     assertEvaluationPoint(p)
@@ -142,11 +155,11 @@ export function probabilityTableDistribution({
     logProbability: (x: number) => Math.log(probability(x)),
     cumulativeProbability: (x: number) => {
       assertEvaluationPoint(x)
-      return clampProbability(cumulative[firstAtLeast(values, x, true) - 1] ?? 0)
+      return clampProbability(cumulative[firstAbove(values, x) - 1] ?? 0)
     },
     survivalProbability: (x: number) => {
       assertEvaluationPoint(x)
-      return clampProbability(x < lowerBound ? 1 : (survival[firstAtLeast(values, x, true)] ?? 0))
+      return clampProbability(x < lowerBound ? 1 : (survival[firstAbove(values, x)] ?? 0))
     },
     quantile,
     draw: (random: RandomSource) => quantile(openUnitUniform(random)),

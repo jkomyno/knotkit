@@ -35,7 +35,7 @@ describe('poissonDistribution', () => {
     },
   )
 
-  it('round-trips each increasing CDF cutoff through 20 (AE4)', () => {
+  it('round-trips each increasing CDF cutoff through 20', () => {
     const distribution = poissonDistribution({ mean: 3 })
     for (let k = 0; k <= 20; k += 1) {
       const cutoff = distribution.cumulativeProbability(k)
@@ -45,7 +45,7 @@ describe('poissonDistribution', () => {
     }
   })
 
-  it('computes the third Touchard moment (AE5)', () => {
+  it('computes the third Touchard moment', () => {
     const mean = 7
     expect(poissonDistribution({ mean }).rawMoment(3)).toBe(mean ** 3 + 3 * mean ** 2 + mean)
   })

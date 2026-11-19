@@ -60,5 +60,3 @@ export function continuousQuantileError(distribution: ContinuousDistribution, ro
   const residual = Math.abs(actualTail - expectedTail)
   return Math.max(residual / (1e-12 * Math.max(expectedTail, scale)), inverseError)
 }
-
-export const invalidArgument: Readonly<{ code: 'INVALID_ARGUMENT' }> = { code: 'INVALID_ARGUMENT' }

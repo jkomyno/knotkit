@@ -1,7 +1,7 @@
 # `@knotkit/distribution`
 
-Evaluate named probability laws, look up quantiles, calculate raw moments, and draw values with a seed you supply.
-Provide a probability table or your own callbacks to use the same operations with a caller-defined law.
+Evaluate named probability distributions, look up quantiles, calculate raw moments, and draw values with a seed you
+supply. Provide a probability table or your own callbacks to use the same operations with a caller-defined distribution.
 
 ## Install
 
@@ -27,6 +27,22 @@ const nextCount = calls.draw(splitmix32(20261119))
 Create a `Probability` at the input boundary with `Probability.make(p)`. Probability outputs carry that type and can
 flow directly into a quantile or any other probability input.
 
+## Terms
+
+- **Distribution**: a probability model over numeric outcomes, built by a factory such as `poissonDistribution`.
+- **Support**: the closed bounds `support.lowerBound` and `support.upperBound` that contain every possible outcome. An
+  unbounded end is infinite.
+- **Point mass**: a distribution whose support is a single value, such as a Poisson distribution with mean zero.
+- **Mass and density**: `probability(x)` is the probability of exactly `x` under a discrete distribution. `density(x)`
+  is the probability per unit length at `x` under a continuous distribution.
+- **Cumulative probability (CDF)**: `cumulativeProbability(x)`, the probability of an outcome at or below `x`.
+- **Survival probability**: `survivalProbability(x)`, the probability of an outcome strictly above `x`.
+- **Quantile**: `quantile(p)`, the first support value whose cumulative probability reaches `p`.
+- **Raw moment**: `rawMoment(order)`, the expected value of the outcome raised to `order`.
+- **`Probability`**: a number in [0, 1] branded by `Probability.make`, so an unchecked number cannot reach a probability
+  input.
+- **Layout**: one distribution family, selected by its `kind` from a `*_LAYOUTS` table.
+
 ## Choose an implementation
 
 | Factory                        | Use when                                                                  | Parameters                                                                                                        |
@@ -44,7 +60,7 @@ flow directly into a quantile or any other probability input.
 | `betaDistribution`             | You model a continuous quantity on [0, 1] with two shape parameters       | `alpha` and `beta` each in [0.001, 100,000]                                                                       |
 | `uniformDistribution`          | All values in a finite interval have equal density                        | Finite `lowerBound < upperBound`                                                                                  |
 | `customDiscreteDistribution`   | You have a mass function on integer outcomes                              | `lowerBound`, `upperBound`, `probability`, and `cumulativeProbability` for infinite upper support                 |
-| `customContinuousDistribution` | You have a CDF and density for a law on an interval                       | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, and optional `survivalProbability` and `quantile` |
+| `customContinuousDistribution` | You have a CDF and density for a distribution on an interval              | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, and optional `survivalProbability` and `quantile` |
 
 Gamma and exponential use rates. For SciPy's `scale`, pass its reciprocal. The geometric outcome matches R's count of
 failures and corresponds to SciPy's `geom` with `loc: -1`. The log-normal options apply to the logarithm of the value,
@@ -52,22 +68,23 @@ as with R's `meanlog` and `sdlog`. SciPy uses the log standard deviation as `s` 
 hypergeometric options map to SciPy's `M`, `n`, and `N`, in order.
 
 `DISCRETE_DISTRIBUTION_LAYOUTS`, `CONTINUOUS_DISTRIBUTION_LAYOUTS`, and `CUSTOM_DISTRIBUTION_LAYOUTS` pair each kind
-with its parameter type. The corresponding frozen `*_KINDS` arrays enumerate the tables. Named laws and probability
-tables can be reconstructed from their `kind` and `parameters`. Custom parameters carry function references and can be
-reused in memory.
+with its parameter type. The corresponding frozen `*_KINDS` arrays enumerate the tables. Named distributions and
+probability tables can be reconstructed from their `kind` and `parameters`. Custom parameters carry function references
+and can be reused in memory.
 
 ## API
 
-Every factory returns a `kind`, frozen `parameters`, and closed `support` bounds. Discrete laws expose `probability(x)`
-and `logProbability(x)`. Continuous laws expose `density(x)` and `logDensity(x)`. All expose `cumulativeProbability(x)`,
-`survivalProbability(x)`, `quantile(p)`, and `draw(random)`. Named laws and probability tables also expose `mean`,
-`variance`, and `rawMoment(order)` for integer orders from zero through `DISTRIBUTION_MAX_MOMENT_ORDER`. Moment zero is
-one. Moment one equals the mean. Values beyond binary64's magnitude range return an infinity.
+Every factory returns a `kind`, frozen `parameters`, and closed `support` bounds. Discrete distributions expose
+`probability(x)` and `logProbability(x)`. Continuous distributions expose `density(x)` and `logDensity(x)`. All expose
+`cumulativeProbability(x)`, `survivalProbability(x)`, `quantile(p)`, and `draw(random)`. Named distributions and
+probability tables also expose `mean`, `variance`, and `rawMoment(order)` for integer orders from zero through
+`DISTRIBUTION_MAX_MOMENT_ORDER`. Moment zero is one. Moment one equals the mean. Values beyond binary64's magnitude
+range return an infinity.
 
 Cumulative probability is P(X ≤ x), and survival probability is P(X > x). Off-support masses and densities are zero,
-with logarithm `-Infinity`. Integer-lattice laws evaluate the CDF at `Math.floor(x)` and return zero mass at fractional
-points. Probability tables accept noninteger outcome values. Continuous densities at finite endpoints take their
-interior limits, which can be infinite.
+with logarithm `-Infinity`. Integer-lattice distributions evaluate the CDF at `Math.floor(x)` and return zero mass at
+fractional points. Probability tables accept noninteger outcome values. Continuous densities at finite endpoints take
+their interior limits, which can be infinite.
 
 The endpoint probabilities zero and one select the support bounds. For probability tables the bounds are the first and
 last positive masses. In a discrete quantile search the first outcome whose public CDF reaches the original `p` wins.
@@ -103,13 +120,13 @@ All draws use the caller's source. Equal seeds replay on the same engine build a
 inversion result can change how much randomness rejection consumes, and sequences on another engine may diverge after
 that point.
 
-| Draw                                                                                    | 32-bit words                                                                   |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Normal, log-normal, exponential, uniform, geometric, probability table, and custom laws | Two                                                                            |
-| Poisson                                                                                 | Two below mean 10, variable at or above 10                                     |
-| Binomial                                                                                | Two below ten expected outcomes of the less likely outcome, variable otherwise |
-| Hypergeometric                                                                          | Two within nine draws of zero or the full population, variable otherwise       |
-| Gamma, chi-squared, and beta                                                            | Variable                                                                       |
+| Draw                                                                                             | 32-bit words                                                                   |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Normal, log-normal, exponential, uniform, geometric, probability table, and custom distributions | Two                                                                            |
+| Poisson                                                                                          | Two below mean 10, variable at or above 10                                     |
+| Binomial                                                                                         | Two below ten expected outcomes of the less likely outcome, variable otherwise |
+| Hypergeometric                                                                                   | Two within nine draws of zero or the full population, variable otherwise       |
+| Gamma, chi-squared, and beta                                                                     | Variable                                                                       |
 
 Discrete point masses use two words. Uniform draws include the lower bound and exclude the upper bound, including on an
 interval between adjacent floats. Run `bun --bun run --filter @knotkit/distribution bench` to exercise both sides of the
@@ -127,7 +144,7 @@ Two 32-bit words produce an open uniform with 52 bits of precision for inversion
 transformed rejection or ratio of uniforms. Gamma and chi-squared use Marsaglia–Tsang rejection, and beta draws from two
 gammas. Small-shape draws operate in log space where exponentiating an intermediate gamma could underflow.
 High-precision references cover masses, densities, tails, and quantiles. The hypothesis-test integration suite checks
-seeded draws against their laws and tests shifted-parameter controls.
+seeded draws against their distributions and tests shifted-parameter controls.
 [Reference fixture provenance](./__tests__/fixtures/PROVENANCE.md) ·
 [Sampler-fit tests](../hypothesis-test/__tests__/integration/distribution-samplers.test.ts)
 
