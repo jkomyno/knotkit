@@ -1,6 +1,7 @@
 # `@knotkit/distribution`
 
-Build distributions for probability calculations, quantiles, moments, and reproducible random draws.
+Evaluate named probability laws, look up quantiles, calculate raw moments, and draw values with a seed you supply.
+Provide a probability table or your own callbacks to use the same operations with a caller-defined law.
 
 ## Install
 
@@ -17,32 +18,127 @@ import { Probability, poissonDistribution } from '@knotkit/distribution'
 import { splitmix32 } from '@knotkit/prng'
 
 const calls = poissonDistribution({ mean: 3 })
-calls.cumulativeProbability(5)
-calls.quantile(Probability.make(0.95))
-calls.draw(splitmix32(20261119))
+const atMostFive = calls.cumulativeProbability(5)
+const firstCutoff = calls.quantile(atMostFive)
+const percentile95 = calls.quantile(Probability.make(0.95))
+const nextCount = calls.draw(splitmix32(20261119))
 ```
 
-Wrap a probability at the input boundary with `Probability.make(0.95)`. A distribution's probability outputs already
-have this type and can be passed directly to its quantile operation.
+Create a `Probability` at the input boundary with `Probability.make(p)`. Probability outputs carry that type and can
+flow directly into a quantile or any other probability input.
+
+## Choose an implementation
+
+| Factory                        | Use when                                                                  | Parameters                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `poissonDistribution`          | You count independent events in a fixed interval at a known rate          | `mean` in [0, 100,000]                                                                                            |
+| `binomialDistribution`         | You count successes in a fixed number of independent trials               | `trials` up to 200,000 and a branded `successProbability`                                                         |
+| `geometricDistribution`        | You count failures before the first success                               | Branded `successProbability` in [1e-8, 1]                                                                         |
+| `hypergeometricDistribution`   | You count successes in a sample drawn without replacement                 | Positive `populationSize` up to 100,000 and nonnegative `successCount` and `sampleSize` within it                 |
+| `probabilityTableDistribution` | You have an ordered list of finite outcome values and masses              | Strictly increasing `values` and branded `probabilities`                                                          |
+| `normalDistribution`           | A real-valued quantity is symmetric around its mean with normal tails     | `mean` in [−1e6, 1e6] and positive `standardDeviation` up to 1e6                                                  |
+| `logNormalDistribution`        | A positive quantity has a normal natural logarithm                        | `logMean` in [−100, 100] and positive `logStandardDeviation` up to 10                                             |
+| `gammaDistribution`            | You model a positive waiting time with a gamma shape and rate             | `shape` in [0.001, 100,000] and `rate` in [1e-300, 100,000]                                                       |
+| `exponentialDistribution`      | You model a memoryless waiting time                                       | `rate` in [1e-300, 100,000]                                                                                       |
+| `chiSquaredDistribution`       | You evaluate a sum of squared standard normals or a chi-squared statistic | `degreesOfFreedom` in [0.002, 200,000]                                                                            |
+| `betaDistribution`             | You model a continuous quantity on [0, 1] with two shape parameters       | `alpha` and `beta` each in [0.001, 100,000]                                                                       |
+| `uniformDistribution`          | All values in a finite interval have equal density                        | Finite `lowerBound < upperBound`                                                                                  |
+| `customDiscreteDistribution`   | You have a mass function on integer outcomes                              | `lowerBound`, `upperBound`, `probability`, and `cumulativeProbability` for infinite upper support                 |
+| `customContinuousDistribution` | You have a CDF and density for a law on an interval                       | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, and optional `survivalProbability` and `quantile` |
+
+Gamma and exponential use rates. For SciPy's `scale`, pass its reciprocal. The geometric outcome matches R's count of
+failures and corresponds to SciPy's `geom` with `loc: -1`. The log-normal options apply to the logarithm of the value,
+as with R's `meanlog` and `sdlog`. SciPy uses the log standard deviation as `s` and `Math.exp(logMean)` as `scale`. The
+hypergeometric options map to SciPy's `M`, `n`, and `N`, in order.
+
+`DISCRETE_DISTRIBUTION_LAYOUTS`, `CONTINUOUS_DISTRIBUTION_LAYOUTS`, and `CUSTOM_DISTRIBUTION_LAYOUTS` pair each kind
+with its parameter type. The corresponding frozen `*_KINDS` arrays enumerate the tables. Named laws and probability
+tables can be reconstructed from their `kind` and `parameters`. Custom parameters carry function references and can be
+reused in memory.
 
 ## API
 
-The shared `ContinuousDistribution` and `DiscreteDistribution` interfaces expose cumulative and survival probabilities,
-quantiles, and seeded draws. Discrete distributions expose probability mass, and continuous distributions expose
-density. The discrete families are Poisson, binomial, geometric, and hypergeometric. The geometric distribution counts
-failures before the first success. The continuous families are normal, log-normal, gamma, exponential, chi-squared,
-beta, and uniform. Gamma and exponential accept a rate, the reciprocal of scale.
+Every factory returns a `kind`, frozen `parameters`, and closed `support` bounds. Discrete laws expose `probability(x)`
+and `logProbability(x)`. Continuous laws expose `density(x)` and `logDensity(x)`. All expose `cumulativeProbability(x)`,
+`survivalProbability(x)`, `quantile(p)`, and `draw(random)`. Named laws and probability tables also expose `mean`,
+`variance`, and `rawMoment(order)` for integer orders from zero through `DISTRIBUTION_MAX_MOMENT_ORDER`. Moment zero is
+one. Moment one equals the mean. Values beyond binary64's magnitude range return an infinity.
+
+Cumulative probability is P(X ≤ x), and survival probability is P(X > x). Off-support masses and densities are zero,
+with logarithm `-Infinity`. Integer-lattice laws evaluate the CDF at `Math.floor(x)` and return zero mass at fractional
+points. Probability tables accept noninteger outcome values. Continuous densities at finite endpoints take their
+interior limits, which can be infinite.
+
+The endpoint probabilities zero and one select the support bounds. For probability tables the bounds are the first and
+last positive masses. In a discrete quantile search the first outcome whose public CDF reaches the original `p` wins.
+Equal rounded CDF values select the first outcome in that plateau, so a CDF-to-quantile round trip can return an earlier
+value. In binary64, `1 - 1e-20` rounds to one and selects the upper endpoint.
+
+Probability tables preserve the supplied masses. The compensated total must be within `PROBABILITY_TABLE_SUM_TOLERANCE`
+of one. The stored CDF reaches one at the final positive outcome, and survival uses its own tail sum. Custom discrete
+survival sums the upper side of a finite support. On infinite upper support it uses the complement of the supplied CDF.
+Custom continuous survival uses its callback when supplied and uses the complement of its CDF otherwise. The quantile of
+a non-monotone custom CDF is unspecified.
 
 ## Errors
 
-`Probability.make` throws `DistributionInvalidInputError` with code `INVALID_PROBABILITY` for values outside the closed
-unit interval. Distributions report errors using the closed `DISTRIBUTION_ERROR_CODES` list.
+Use the `code` on a `DistributionInvalidInputError` to distinguish these failures. Its `packageName` is
+`'@knotkit/distribution'`.
+
+| Code                     | Condition                                                            |
+| ------------------------ | -------------------------------------------------------------------- |
+| `INVALID_PARAMETER`      | A factory parameter lies outside its domain                          |
+| `INVALID_ARGUMENT`       | An evaluation point is `NaN`                                         |
+| `INVALID_PROBABILITY`    | `Probability.make` receives a value outside [0, 1]                   |
+| `INVALID_MOMENT_ORDER`   | A requested moment order is outside the supported integer range      |
+| `INVALID_TABLE`          | A probability table has invalid rows or total mass                   |
+| `INVALID_CALLBACK_VALUE` | A custom callback returns a value outside its range                  |
+| `QUANTILE_NOT_BRACKETED` | A custom CDF fails to reach the requested probability on its support |
+
+An invalid draw from `RandomSource` surfaces `PrngInvalidInputError` with `INVALID_SOURCE_VALUE`.
 
 ## Performance
 
-Run `bun --bun run --filter @knotkit/distribution bench` to compare draw rates across sampler regimes.
-[Benchmark cases](./__tests__/bench/distribution.bench.ts)
+All draws use the caller's source. Equal seeds replay on the same engine build and platform. One differing comparison or
+inversion result can change how much randomness rejection consumes, and sequences on another engine may diverge after
+that point.
+
+| Draw                                                                                    | 32-bit words                                                                   |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Normal, log-normal, exponential, uniform, geometric, probability table, and custom laws | Two                                                                            |
+| Poisson                                                                                 | Two below mean 10, variable at or above 10                                     |
+| Binomial                                                                                | Two below ten expected outcomes of the less likely outcome, variable otherwise |
+| Hypergeometric                                                                          | Two within nine draws of zero or the full population, variable otherwise       |
+| Gamma, chi-squared, and beta                                                            | Variable                                                                       |
+
+Discrete point masses use two words. Uniform draws include the lower bound and exclude the upper bound, including on an
+interval between adjacent floats. Run `bun --bun run --filter @knotkit/distribution bench` to exercise both sides of the
+rejection thresholds. [Benchmark cases](./__tests__/bench/distribution.bench.ts)
+
+## How it works
+
+Loader's saddle-point formula preserves log masses when large factorial terms would cancel. Incomplete-gamma and
+incomplete-beta routines evaluate the smaller tail by a series or continued fraction. Direct normal tail approximations
+preserve small probabilities. Continuous quantiles use closed forms, Wichura's inverse normal, or a bracketed solver
+with safeguarded derivative steps. Discrete factorial moments convert to raw moments with the Stirling numbers of the
+second kind.
+
+Two 32-bit words produce an open uniform with 52 bits of precision for inversion. Larger discrete samplers use
+transformed rejection or ratio of uniforms. Gamma and chi-squared use Marsaglia–Tsang rejection, and beta draws from two
+gammas. Small-shape draws operate in log space where exponentiating an intermediate gamma could underflow.
+High-precision references cover masses, densities, tails, and quantiles. Sampler-fit tests live in the hypothesis-test
+integration suite. [Reference fixture provenance](./__tests__/fixtures/PROVENANCE.md)
+
+## References
+
+- [Fast and Accurate Computation of Binomial Probabilities](https://www.r-project.org/doc/reports/CLoader-dbinom-2002.pdf)
+- [NIST DLMF, incomplete gamma and beta functions](https://dlmf.nist.gov/8)
+- [Wichura's AS241 inverse normal](https://doi.org/10.2307/2347330)
+- [Hörmann's Poisson rejection algorithm](<https://doi.org/10.1016/0167-6687(93)90997-4>)
+- [Hörmann's binomial rejection algorithm](https://doi.org/10.57938/79ec156b-9c3d-4b5d-a939-07a1846443fd)
+- [Stadlober's ratio of uniforms method](<https://doi.org/10.1016/0377-0427(90)90133-W>)
+- [Marsaglia and Tsang's gamma sampler](https://doi.org/10.1145/358407.358414)
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](./LICENSE).
