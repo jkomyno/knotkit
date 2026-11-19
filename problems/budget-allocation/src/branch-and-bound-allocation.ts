@@ -1,4 +1,4 @@
-import { type Allocation, finishAllocation, greedyAllocation } from './greedy-allocation'
+import { type Allocation, finishAllocation, greedyAllocation, spendGreedily } from './greedy-allocation'
 import { type BudgetAllocationInstance, allocationValue } from './instance'
 import { type Box, bestVertex, frankWolfe } from './internal/frank-wolfe'
 import { gainState } from './internal/gains'
@@ -58,7 +58,7 @@ export function branchAndBoundAllocation(
     const { channelCount, bounds } = instance
     const greedy = greedyAllocation(instance, budget)
     let best = greedy.units
-    let bestPicks: readonly number[] = Array.from(greedy.picks)
+    let bestPicks: Iterable<number> = greedy.picks
     let bestValue = greedy.value
     let evaluations = greedy.evaluations
     let closedBound = bestValue
@@ -163,35 +163,14 @@ function complete(
   const state = gainState(instance)
   const units = new Int32Array(channelCount)
   const picks: number[] = []
-  let remaining = box.budget
   for (let channel = 0; channel < channelCount; channel += 1) {
     const rounded = Math.min(Math.max(Math.floor(point[channel] + 1e-9), box.lower[channel]), box.upper[channel])
     units[channel] = rounded
-    remaining -= rounded
     for (let unit = 0; unit < rounded; unit += 1) {
       state.spend(channel)
       picks.push(channel)
     }
   }
-  while (remaining > 0) {
-    let pick = -1
-    let pickGain = Number.NEGATIVE_INFINITY
-    for (let channel = 0; channel < channelCount; channel += 1) {
-      if (units[channel] < box.upper[channel]) {
-        const gain = state.gain(channel)
-        if (gain > pickGain) {
-          pick = channel
-          pickGain = gain
-        }
-      }
-    }
-    if (pick < 0) {
-      break
-    }
-    state.spend(pick)
-    units[pick] += 1
-    picks.push(pick)
-    remaining -= 1
-  }
+  spendGreedily(state, units, picks, box.upper, box.budget)
   return { units, picks, value: allocationValue(instance, units), evaluations: state.evaluations() }
 }

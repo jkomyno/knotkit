@@ -48,7 +48,8 @@ const pinned: Record<string, readonly (readonly [number, number, number])[]> = {
 }
 
 describe.each(fixtures)('$name', (fixture) => {
-  const spec = { ...fixture.spec(), edges: [...fixture.spec().edges] }
+  const description = fixture.spec()
+  const spec = { ...description, edges: [...description.edges] }
 
   it.each(Object.keys(INSTANCE_GRAPH_PRESETS) as (keyof typeof INSTANCE_GRAPH_PRESETS)[])(
     'lazy greedy over every heap spends exactly greedy’s units, at the pinned cost (%s)',

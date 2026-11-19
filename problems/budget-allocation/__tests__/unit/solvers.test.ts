@@ -146,9 +146,7 @@ describe('stochasticGreedyAllocation', () => {
           fc.integer({ min: 0, max: 0xffff_ffff }),
           (spec, budget, batch, seed) => {
             const epsilon = Math.exp((-(batch + 0.5) * budget) / spec.channelCount)
-            fc.pre(
-              epsilon > 0 && epsilon < 1 && stochasticGreedySampleSize(spec.channelCount, budget, epsilon) === batch,
-            )
+            expect(stochasticGreedySampleSize(spec.channelCount, budget, epsilon)).toBe(batch)
             const result = stochasticGreedyAllocation(splitmix32(seed), epsilon)(
               budgetAllocationInstance(spec, createGraph),
               budget,

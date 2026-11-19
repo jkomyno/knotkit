@@ -1,5 +1,5 @@
 import { type BudgetAllocationInstance, allocationValue } from './instance'
-import { gainState } from './internal/gains'
+import { type GainState, gainState } from './internal/gains'
 import { assertBudget } from './internal/validation'
 
 /** One solver run: the units per channel, the order they were spent in, and what that cost. */
@@ -25,7 +25,7 @@ export type AllocationSolver = (instance: BudgetAllocationInstance, budget: numb
 export function finishAllocation(
   instance: BudgetAllocationInstance,
   units: Int32Array,
-  picks: readonly number[],
+  picks: Iterable<number>,
   evaluations: number,
 ): Allocation {
   return Object.freeze({ units, picks: Uint32Array.from(picks), value: allocationValue(instance, units), evaluations })
@@ -45,11 +45,22 @@ export const greedyAllocation: AllocationSolver = (instance, budget) => {
   const state = gainState(instance)
   const units = new Int32Array(channelCount)
   const picks: number[] = []
+  spendGreedily(state, units, picks, bounds, budget)
+  return finishAllocation(instance, units, picks, state.evaluations())
+}
+
+export function spendGreedily(
+  state: GainState,
+  units: Int32Array,
+  picks: number[],
+  upper: Int32Array,
+  budget: number,
+): void {
   while (picks.length < budget) {
     let best = -1
     let bestGain = Number.NEGATIVE_INFINITY
-    for (let channel = 0; channel < channelCount; channel += 1) {
-      if (units[channel] < bounds[channel]) {
+    for (let channel = 0; channel < units.length; channel += 1) {
+      if (units[channel] < upper[channel]) {
         const gain = state.gain(channel)
         if (gain > bestGain) {
           best = channel
@@ -64,5 +75,4 @@ export const greedyAllocation: AllocationSolver = (instance, budget) => {
     units[best] += 1
     picks.push(best)
   }
-  return finishAllocation(instance, units, picks, state.evaluations())
 }

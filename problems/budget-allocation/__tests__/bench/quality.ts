@@ -46,12 +46,11 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
-const exactFixtures = loadExactFixtures()
+const exactInstances = loadExactFixtures().map((fixture) => fixture.load())
 const solve = branchAndBoundAllocation()
 console.table(
   exactBudgets.map((budget) => {
-    const runs = exactFixtures.map((fixture) => {
-      const instance = fixture.load()
+    const runs = exactInstances.map((instance) => {
       const exact = solve(instance, budget)
       return {
         exact,

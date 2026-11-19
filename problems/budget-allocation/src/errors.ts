@@ -4,8 +4,8 @@ import { InvalidInputError } from '@knotkit/errors'
  * Codes carried by {@link BudgetAllocationInvalidInputError}.
  *
  * `INVALID_INSTANCE` is a channel count, customer count, bound, or influence edge outside its range. `INVALID_BUDGET`
- * is a budget that is not a nonnegative safe integer. `INVALID_OPTIONS` is a stochastic-greedy error threshold
- * outside the open unit interval.
+ * is a budget that is not a nonnegative safe integer. `INVALID_OPTIONS` covers an epsilon outside (0, 1), a node
+ * limit or iteration count that is not a positive safe integer, or a tolerance outside [0, 1).
  */
 export const BUDGET_ALLOCATION_INVALID_INPUT_ERROR_CODES = [
   'INVALID_INSTANCE',
