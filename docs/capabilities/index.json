@@ -1011,6 +1011,62 @@
           "summary": "Population, success count and sample size fix the law.",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "normalDistribution",
+          "returns": "NormalDistribution",
+          "kind": "normal",
+          "summary": "Location and standard deviation define the real-valued law.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "logNormalDistribution",
+          "returns": "LogNormalDistribution",
+          "kind": "log-normal",
+          "summary": "Parameters describe the natural logarithm of the quantity.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "gammaDistribution",
+          "returns": "GammaDistribution",
+          "kind": "gamma",
+          "summary": "Rate is the reciprocal of scale.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "exponentialDistribution",
+          "returns": "ExponentialDistribution",
+          "kind": "exponential",
+          "summary": "Rate is the reciprocal of the mean.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "chiSquaredDistribution",
+          "returns": "ChiSquaredDistribution",
+          "kind": "chi-squared",
+          "summary": "Degrees of freedom determine the shape.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "betaDistribution",
+          "returns": "BetaDistribution",
+          "kind": "beta",
+          "summary": "Alpha and beta define the bounded law.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "uniformDistribution",
+          "returns": "UniformDistribution",
+          "kind": "uniform",
+          "summary": "Two ordered finite bounds define the interval.",
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER"]
         }
       ],
       "kinds": [
@@ -1037,6 +1093,48 @@
           "factory": "hypergeometricDistribution",
           "chooseWhen": "The quantity is successes in a sample drawn without replacement from a finite population.",
           "cost": "Tail evaluation sums ratios of adjacent masses."
+        },
+        {
+          "value": "normal",
+          "factory": "normalDistribution",
+          "chooseWhen": "The quantity is modeled as a symmetric bell-shaped real value.",
+          "cost": "Direct normal tails and inverse transform."
+        },
+        {
+          "value": "log-normal",
+          "factory": "logNormalDistribution",
+          "chooseWhen": "The quantity is positive and its natural logarithm follows a normal law.",
+          "cost": "Normal tails in logarithmic coordinates."
+        },
+        {
+          "value": "gamma",
+          "factory": "gammaDistribution",
+          "chooseWhen": "The quantity is a positive waiting time with a known gamma shape and rate.",
+          "cost": "Incomplete-gamma tails and a bracketed quantile."
+        },
+        {
+          "value": "exponential",
+          "factory": "exponentialDistribution",
+          "chooseWhen": "The quantity is a memoryless waiting time at a known rate.",
+          "cost": "Closed-form tails and quantile."
+        },
+        {
+          "value": "chi-squared",
+          "factory": "chiSquaredDistribution",
+          "chooseWhen": "The quantity is a sum of squared standard normals or a chi-squared test statistic.",
+          "cost": "Gamma with rate one half."
+        },
+        {
+          "value": "beta",
+          "factory": "betaDistribution",
+          "chooseWhen": "The quantity is a continuous proportion on the unit interval with two shape parameters.",
+          "cost": "Incomplete-beta tails and a bracketed quantile."
+        },
+        {
+          "value": "uniform",
+          "factory": "uniformDistribution",
+          "chooseWhen": "The quantity is equally dense throughout a finite interval.",
+          "cost": "Closed-form tails and quantile."
         }
       ],
       "injects": [

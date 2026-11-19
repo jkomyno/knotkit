@@ -3,7 +3,9 @@ import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import {
   Probability,
+  betaDistribution,
   binomialDistribution,
+  gammaDistribution,
   geometricDistribution,
   hypergeometricDistribution,
   poissonDistribution,
@@ -32,6 +34,11 @@ const cases = [
         hypergeometricDistribution({ populationSize: 100, successCount: 40, sampleSize }),
       ] as const,
   ),
+  ...[0.5, 1, 50].map(
+    (shape) => [`gammaDistribution.draw (shape = ${shape}, rate = 1)`, gammaDistribution({ shape, rate: 1 })] as const,
+  ),
+  ['betaDistribution.draw (alpha = 0.5, beta = 0.5)', betaDistribution({ alpha: 0.5, beta: 0.5 })],
+  ['betaDistribution.draw (alpha = 2, beta = 3)', betaDistribution({ alpha: 2, beta: 3 })],
 ] as const
 
 for (const [name, distribution] of cases) {

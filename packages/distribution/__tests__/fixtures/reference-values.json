@@ -1095,6 +1095,70 @@
           "logValue": "-46.929108719192764109816312645774",
           "cumulativeProbability": "0.99999999999999999995483408508565",
           "survivalProbability": "4.5165914914354420874406708024146e-20"
+        },
+        {
+          "parameters": { "mean": 1000000, "standardDeviation": 1000000 },
+          "x": -1000000,
+          "value": "0.000000053990966513188051950564200410714",
+          "logValue": "-16.734449091168946845888278464512",
+          "cumulativeProbability": "0.022750131948179207200282637166533",
+          "survivalProbability": "0.97724986805182079279971736283347"
+        },
+        {
+          "parameters": { "mean": 1000000, "standardDeviation": 1000000 },
+          "x": 0,
+          "value": "0.00000024197072451914334979783019293556",
+          "logValue": "-15.234449091168946845888278464512",
+          "cumulativeProbability": "0.15865525393145705141476745436796",
+          "survivalProbability": "0.84134474606854294858523254563204"
+        },
+        {
+          "parameters": { "mean": 1000000, "standardDeviation": 1000000 },
+          "x": 1000000,
+          "value": "0.00000039894228040143267793994605993438",
+          "logValue": "-14.734449091168946845888278464512",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "mean": 1000000, "standardDeviation": 1000000 },
+          "x": 3000000,
+          "value": "0.000000053990966513188051950564200410714",
+          "logValue": "-16.734449091168946845888278464512",
+          "cumulativeProbability": "0.97724986805182079279971736283347",
+          "survivalProbability": "0.022750131948179207200282637166533"
+        },
+        {
+          "parameters": { "mean": -1000000, "standardDeviation": 1000000 },
+          "x": -3000000,
+          "value": "0.000000053990966513188051950564200410714",
+          "logValue": "-16.734449091168946845888278464512",
+          "cumulativeProbability": "0.022750131948179207200282637166533",
+          "survivalProbability": "0.97724986805182079279971736283347"
+        },
+        {
+          "parameters": { "mean": -1000000, "standardDeviation": 1000000 },
+          "x": -1000000,
+          "value": "0.00000039894228040143267793994605993438",
+          "logValue": "-14.734449091168946845888278464512",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "mean": -1000000, "standardDeviation": 1000000 },
+          "x": 0,
+          "value": "0.00000024197072451914334979783019293556",
+          "logValue": "-15.234449091168946845888278464512",
+          "cumulativeProbability": "0.84134474606854294858523254563204",
+          "survivalProbability": "0.15865525393145705141476745436796"
+        },
+        {
+          "parameters": { "mean": -1000000, "standardDeviation": 1000000 },
+          "x": 1000000,
+          "value": "0.000000053990966513188051950564200410714",
+          "logValue": "-16.734449091168946845888278464512",
+          "cumulativeProbability": "0.97724986805182079279971736283347",
+          "survivalProbability": "0.022750131948179207200282637166533"
         }
       ],
       "quantiles": [
@@ -1153,6 +1217,36 @@
           "parameters": { "mean": -10, "standardDeviation": 100 },
           "probability": 0.999,
           "value": "299.02323061678132777582023325602"
+        },
+        {
+          "parameters": { "mean": 1000000, "standardDeviation": 1000000 },
+          "probability": 1e-5,
+          "value": "-3264890.7939228246102337488665205"
+        },
+        {
+          "parameters": { "mean": 1000000, "standardDeviation": 1000000 },
+          "probability": 0.5,
+          "value": "1000000.0000000000000000000000000"
+        },
+        {
+          "parameters": { "mean": 1000000, "standardDeviation": 1000000 },
+          "probability": 0.99,
+          "value": "3326347.8740408407676371892368884"
+        },
+        {
+          "parameters": { "mean": -1000000, "standardDeviation": 1000000 },
+          "probability": 0.01,
+          "value": "-3326347.8740408410930750963916330"
+        },
+        {
+          "parameters": { "mean": -1000000, "standardDeviation": 1000000 },
+          "probability": 0.5,
+          "value": "-1000000.0000000000000000000000000"
+        },
+        {
+          "parameters": { "mean": -1000000, "standardDeviation": 1000000 },
+          "probability": 0.99999,
+          "value": "3264890.7939238407699478354085592"
         }
       ]
     },
@@ -1301,6 +1395,86 @@
           "logValue": "-431.33903242610224947788458855306",
           "cumulativeProbability": "1.0000000000000000000000000000000",
           "survivalProbability": "3.4387900241314874057449334617632e-164"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "x": 1e-30,
+          "value": "3.3462089169810933126559243552377e-34",
+          "logValue": "-77.080065123351509415759060001410",
+          "cumulativeProbability": "1.9722454812551823158787120064145e-64",
+          "survivalProbability": "1.0000000000000000000000000000000"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "x": 1e20,
+          "value": "1.9099226744880090035112153608981e-28",
+          "logValue": "-63.825319847155514446921653968278",
+          "cumulativeProbability": "0.000000034294265542664285059365351331453",
+          "survivalProbability": "0.99999996570573445733571494063465"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "x": 1e43,
+          "value": "3.9699659870176552702272733408139e-45",
+          "logValue": "-102.23757165757150804724032178590",
+          "cumulativeProbability": "0.46061514664473364631948077470674",
+          "survivalProbability": "0.53938485335526635368051922529326"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "x": 1e50,
+          "value": "1.2702005844508389669646791304676e-52",
+          "logValue": "-119.49525000717869364566012254388",
+          "cumulativeProbability": "0.93485070366200618758841501757280",
+          "survivalProbability": "0.065149296337993812411584982427199"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "x": 1e90,
+          "value": "4.2804527201229441793273117045061e-117",
+          "logValue": "-267.94839710057383778408994573329",
+          "cumulativeProbability": "0.99999999999999999999999999604210",
+          "survivalProbability": "3.9578977666440545826193887565438e-27"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "x": 1e-90,
+          "value": "4.2804527201229438804574690009548e+63",
+          "logValue": "146.51691963835438526932649908386",
+          "cumulativeProbability": "3.9578977666440544174864555445580e-27",
+          "survivalProbability": "0.99999999999999999999999999604210"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "x": 1e-50,
+          "value": "1.2702005844508390703298246957532e+48",
+          "logValue": "110.76325929222587483751604859328",
+          "cumulativeProbability": "0.065149296337993813477460111589160",
+          "survivalProbability": "0.93485070366200618652253988841084"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "x": 1e-43,
+          "value": "3.9699659870176550144943956395557e+41",
+          "logValue": "95.784746339916420713890049434855",
+          "cumulativeProbability": "0.53938485335526635730857740322804",
+          "survivalProbability": "0.46061514664473364269142259677196"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "x": 1e-20,
+          "value": "1909922674488.0091647766922316879",
+          "logValue": "28.278083872606312998233609400872",
+          "cumulativeProbability": "0.99999996570573445733571389310454",
+          "survivalProbability": "0.000000034294265542664286106895456042391"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "x": 1e30,
+          "value": "3.3462089169810929409864037034660e-94",
+          "logValue": "-215.23517070299425056791036911812",
+          "cumulativeProbability": "1.0000000000000000000000000000000",
+          "survivalProbability": "1.9722454812551819704795293140889e-64"
         }
       ],
       "quantiles": [
@@ -1353,6 +1527,36 @@
           "parameters": { "logMean": 3, "logStandardDeviation": 2 },
           "probability": 0.8,
           "value": "108.12008062917741599477873507526"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "probability": 0.001,
+          "value": "1020328004355752797080514678012.9"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "probability": 0.5,
+          "value": "2.6881171418161354484126255515800e+43"
+        },
+        {
+          "parameters": { "logMean": 100, "logStandardDeviation": 10 },
+          "probability": 0.999,
+          "value": "7.0820106252874007711577252861347e+56"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "probability": 0.001,
+          "value": "1.4120283813601530983752616186679e-57"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "probability": 0.5,
+          "value": "3.7200759760208359629596958038631e-44"
+        },
+        {
+          "parameters": { "logMean": -100, "logStandardDeviation": 10 },
+          "probability": 0.999,
+          "value": "9.8007699066479046988768611765598e-31"
         }
       ]
     },
@@ -1629,6 +1833,38 @@
           "logValue": "-25.739327927788052083082972364139",
           "cumulativeProbability": "0.99999999983493938640637166037067",
           "survivalProbability": "1.6506061359362833962933417364010e-10"
+        },
+        {
+          "parameters": { "shape": 2, "rate": 100000 },
+          "x": 9.5367431640625e-7,
+          "value": "8669.2701669394316581584908545762",
+          "logValue": "9.0675398871009256518352721176801",
+          "cumulativeProbability": "0.0042684348737375343798953208214325",
+          "survivalProbability": "0.99573156512626246562010467917857"
+        },
+        {
+          "parameters": { "shape": 2, "rate": 100000 },
+          "x": 7.62939453125e-6,
+          "value": "35575.390769982383820926876741579",
+          "logValue": "10.479409407296386580086968482055",
+          "cumulativeProbability": "0.17795233039986306057307847375698",
+          "survivalProbability": "0.82204766960013693942692152624302"
+        },
+        {
+          "parameters": { "shape": 2, "rate": 100000 },
+          "x": 1.52587890625e-5,
+          "value": "33177.165586417524093516487004897",
+          "logValue": "10.409617134731331889504200603513",
+          "cumulativeProbability": "0.45079847174867887316556548071574",
+          "survivalProbability": "0.54920152825132112683443451928426"
+        },
+        {
+          "parameters": { "shape": 2, "rate": 100000 },
+          "x": 0.0001220703125,
+          "value": "6.0976675710733631486764946486701",
+          "logValue": "1.8079063326611678177558969678873",
+          "cumulativeProbability": "0.99993402811501504306942183926910",
+          "survivalProbability": "0.000065971884984956930578160730902892"
         }
       ],
       "quantiles": [
@@ -1721,6 +1957,21 @@
           "parameters": { "shape": 100000, "rate": 2 },
           "probability": 0.8,
           "value": "50133.023156469907139697219859902"
+        },
+        {
+          "parameters": { "shape": 2, "rate": 100000 },
+          "probability": 0.001,
+          "value": "0.00000045402017769489557300512840218616"
+        },
+        {
+          "parameters": { "shape": 2, "rate": 100000 },
+          "probability": 0.5,
+          "value": "0.000016783469900166606534128845120945"
+        },
+        {
+          "parameters": { "shape": 2, "rate": 100000 },
+          "probability": 0.999,
+          "value": "0.000092334134764515847460611431454835"
         }
       ]
     },

@@ -29,8 +29,9 @@ have this type and can be passed directly to its quantile operation.
 
 The shared `ContinuousDistribution` and `DiscreteDistribution` interfaces expose cumulative and survival probabilities,
 quantiles, and seeded draws. Discrete distributions expose probability mass, and continuous distributions expose
-density. The discrete families shipped here are Poisson, binomial, geometric, and hypergeometric. The geometric
-distribution counts failures before the first success.
+density. The discrete families are Poisson, binomial, geometric, and hypergeometric. The geometric distribution counts
+failures before the first success. The continuous families are normal, log-normal, gamma, exponential, chi-squared,
+beta, and uniform. Gamma and exponential accept a rate, the reciprocal of scale.
 
 ## Errors
 

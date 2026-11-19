@@ -77,6 +77,13 @@ const statelessKinds = {
     binomial: 'binomialDistribution',
     geometric: 'geometricDistribution',
     hypergeometric: 'hypergeometricDistribution',
+    normal: 'normalDistribution',
+    'log-normal': 'logNormalDistribution',
+    gamma: 'gammaDistribution',
+    exponential: 'exponentialDistribution',
+    'chi-squared': 'chiSquaredDistribution',
+    beta: 'betaDistribution',
+    uniform: 'uniformDistribution',
   },
 }
 

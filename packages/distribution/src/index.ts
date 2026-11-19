@@ -44,3 +44,58 @@ export {
   type PoissonDistributionParameters,
   poissonDistribution,
 } from './poisson-distribution'
+export {
+  NORMAL_MAX_ABSOLUTE_MEAN,
+  NORMAL_MAX_STANDARD_DEVIATION,
+  type NormalDistribution,
+  type NormalDistributionParameters,
+  normalDistribution,
+} from './normal-distribution'
+export {
+  LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN,
+  LOG_NORMAL_MAX_LOG_STANDARD_DEVIATION,
+  type LogNormalDistribution,
+  type LogNormalDistributionParameters,
+  logNormalDistribution,
+} from './log-normal-distribution'
+export {
+  GAMMA_MIN_SHAPE,
+  GAMMA_MAX_SHAPE,
+  GAMMA_MIN_RATE,
+  GAMMA_MAX_RATE,
+  type GammaDistribution,
+  type GammaDistributionParameters,
+  gammaDistribution,
+} from './gamma-distribution'
+export {
+  EXPONENTIAL_MIN_RATE,
+  EXPONENTIAL_MAX_RATE,
+  type ExponentialDistribution,
+  type ExponentialDistributionParameters,
+  exponentialDistribution,
+} from './exponential-distribution'
+export {
+  CHI_SQUARED_MIN_DEGREES_OF_FREEDOM,
+  CHI_SQUARED_MAX_DEGREES_OF_FREEDOM,
+  type ChiSquaredDistribution,
+  type ChiSquaredDistributionParameters,
+  chiSquaredDistribution,
+} from './chi-squared-distribution'
+export {
+  BETA_MIN_SHAPE,
+  BETA_MAX_SHAPE,
+  type BetaDistribution,
+  type BetaDistributionParameters,
+  betaDistribution,
+} from './beta-distribution'
+export {
+  type UniformDistribution,
+  type UniformDistributionParameters,
+  uniformDistribution,
+} from './uniform-distribution'
+export {
+  CONTINUOUS_DISTRIBUTION_KINDS,
+  CONTINUOUS_DISTRIBUTION_LAYOUTS,
+  type ContinuousDistributionKind,
+  type ContinuousDistributionParametersByKind,
+} from './layouts'
