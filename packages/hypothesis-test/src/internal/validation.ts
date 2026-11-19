@@ -12,15 +12,20 @@ export function assertCount(value: number, field: string): void {
   }
 }
 
-export function assertSample(sample: ArrayLike<number>, field: string): void {
-  if (!Number.isSafeInteger(sample.length) || sample.length < 1) {
+export function copySample(sample: ArrayLike<number>, field: string): Float64Array {
+  const length = sample.length
+  if (!Number.isSafeInteger(length) || length < 1) {
     throw new HypothesisTestInvalidInputError('EMPTY_SAMPLE', `${field} must have a positive, safe integer length`)
   }
-  for (let i = 0; i < sample.length; i += 1) {
-    if (!Number.isFinite(sample[i])) {
+  const copy = new Float64Array(length)
+  for (let i = 0; i < length; i += 1) {
+    const value = sample[i]
+    if (!Number.isFinite(value)) {
       throw new HypothesisTestInvalidInputError('NON_FINITE_SAMPLE', `${field}[${i}] must be finite`)
     }
+    copy[i] = value
   }
+  return copy
 }
 
 export function normalizeAlternative(alternative?: HypothesisTestAlternative): HypothesisTestAlternative {

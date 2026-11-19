@@ -29,7 +29,10 @@ function multiplyRow(row: bigint[], matrix: bigint[][]): bigint[] {
       product[j] += weight * right[j]
     }
   }
-  return product.map((value) => value >> FRACTION_BITS)
+  for (let i = 0; i < product.length; i += 1) {
+    product[i] >>= FRACTION_BITS
+  }
+  return product
 }
 
 /** Marsaglia, Tsang, and Wang (2003), https://doi.org/10.18637/jss.v008.i18 */

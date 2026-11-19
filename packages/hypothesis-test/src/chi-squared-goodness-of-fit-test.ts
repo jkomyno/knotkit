@@ -44,11 +44,15 @@ export function chiSquaredGoodnessOfFitTest(
   probabilities: ArrayLike<Probability>,
   { estimatedParameterCount = 0, minimumExpectedCount = 0 }: ChiSquaredGoodnessOfFitTestOptions = {},
 ): ChiSquaredGoodnessOfFitTestResult {
-  if (observed.length !== probabilities.length) {
+  const length = observed.length
+  if (length !== probabilities.length) {
     throw new HypothesisTestInvalidInputError('LENGTH_MISMATCH', 'observed and probabilities must have the same length')
   }
-  if (observed.length < 2) {
-    throw new HypothesisTestInvalidInputError('TOO_FEW_CATEGORIES', 'at least two categories are required')
+  if (!Number.isSafeInteger(length) || length < 2) {
+    throw new HypothesisTestInvalidInputError(
+      'TOO_FEW_CATEGORIES',
+      'category length must be a safe integer of at least two',
+    )
   }
   assertCount(estimatedParameterCount, 'estimatedParameterCount')
   if (!Number.isFinite(minimumExpectedCount) || minimumExpectedCount < 0) {
@@ -60,7 +64,7 @@ export function chiSquaredGoodnessOfFitTest(
   let probabilityTotal = 0
   let correction = 0
   let impossibleObservation = false
-  for (let i = 0; i < observed.length; i += 1) {
+  for (let i = 0; i < length; i += 1) {
     const count = observed[i]
     const probability = probabilities[i]
     assertCount(count, `observed[${i}]`)

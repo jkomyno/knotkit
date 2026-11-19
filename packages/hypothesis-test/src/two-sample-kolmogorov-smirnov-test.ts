@@ -1,6 +1,6 @@
 import type { AlternativeHypothesisTestResult, HypothesisTestAlternative } from './hypothesis-test-result'
 import { asymptoticSurvival, selectDistance, twoSampleExactSurvival } from './internal/kolmogorov-distribution'
-import { assertSample, clampPValue, normalizeAlternative } from './internal/validation'
+import { clampPValue, copySample, normalizeAlternative } from './internal/validation'
 
 /** The alternative hypothesis for a two-sample Kolmogorov–Smirnov test. */
 export interface TwoSampleKolmogorovSmirnovTestOptions {
@@ -29,11 +29,11 @@ export function twoSampleKolmogorovSmirnovTest(
   second: ArrayLike<number>,
   options?: TwoSampleKolmogorovSmirnovTestOptions,
 ): TwoSampleKolmogorovSmirnovTestResult {
-  assertSample(first, 'first')
-  assertSample(second, 'second')
+  const sortedFirst = copySample(first, 'first')
+  const sortedSecond = copySample(second, 'second')
   const alternative = normalizeAlternative(options?.alternative)
-  const sortedFirst = Float64Array.from(first).toSorted()
-  const sortedSecond = Float64Array.from(second).toSorted()
+  sortedFirst.sort()
+  sortedSecond.sort()
   const firstSize = sortedFirst.length
   const secondSize = sortedSecond.length
   let i = 0

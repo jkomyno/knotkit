@@ -1,7 +1,7 @@
 import type { ContinuousDistribution } from '@knotkit/distribution'
 import type { AlternativeHypothesisTestResult, HypothesisTestAlternative } from './hypothesis-test-result'
 import { asymptoticSurvival, oneSampleExactSurvival, selectDistance } from './internal/kolmogorov-distribution'
-import { assertSample, clampPValue, normalizeAlternative } from './internal/validation'
+import { clampPValue, copySample, normalizeAlternative } from './internal/validation'
 
 /** The alternative hypothesis for a one-sample Kolmogorov–Smirnov test. */
 export interface KolmogorovSmirnovTestOptions {
@@ -32,9 +32,9 @@ export function kolmogorovSmirnovTest(
   distribution: ContinuousDistribution,
   options?: KolmogorovSmirnovTestOptions,
 ): KolmogorovSmirnovTestResult {
-  assertSample(sample, 'sample')
+  const sorted = copySample(sample, 'sample')
   const alternative = normalizeAlternative(options?.alternative)
-  const sorted = Float64Array.from(sample).toSorted()
+  sorted.sort()
   const n = sorted.length
   let greater = 0
   let less = 0
