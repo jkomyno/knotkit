@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'bun:test'
 import { runtimeRecord } from '../support/cases'
 
@@ -9,7 +10,7 @@ test(
   async () => {
     const expected = runtimeRecord()
     const bundle = await Bun.build({
-      entrypoints: [new URL('./webview-page.ts', import.meta.url).pathname],
+      entrypoints: [fileURLToPath(new URL('./webview-page.ts', import.meta.url))],
       target: 'browser',
       format: 'iife',
       conditions: ['@knotkit/source'],

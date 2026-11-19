@@ -132,7 +132,16 @@ export function localitySensitiveHashing(
   }
 }
 
-/** Detect near-duplicates using the candidate-generation kind selected by `options`. */
+/**
+ * Detect near-duplicates using the candidate-generation kind selected by `options`.
+ *
+ * @throws {NearDuplicateDetectionInvalidInputError} With `INVALID_OPTIONS`, `DOCUMENT_TOO_SHORT`, or
+ * `BANDING_EXCEEDS_SIGNATURE`.
+ * @throws {ScalarSketchInvalidInputError} With `INVALID_SIGNATURE_SIZE` or `STATE_TOO_LARGE` for invalid signature geometry.
+ * @throws {HashInvalidInputError} With `INVALID_SEED` for an invalid MinHash seed.
+ * @throws {InvertedIndexInvalidInputError} With `MAX_CAPACITY_EXCEEDED` when band postings exceed index capacity.
+ * @throws {DisjointSetInvalidInputError} With `SIZE_OUT_OF_RANGE` or `MAX_SIZE_EXCEEDED` for an unsupported document count.
+ */
 export function detectNearDuplicates(
   documents: readonly string[],
   options: NearDuplicateDetectionOptions,

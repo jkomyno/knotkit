@@ -1,5 +1,7 @@
+import { fileURLToPath } from 'node:url'
+
 const result = await Bun.build({
-  entrypoints: [new URL('./main.ts', import.meta.url).pathname],
+  entrypoints: [fileURLToPath(new URL('./main.ts', import.meta.url))],
   target: 'browser',
   format: 'iife',
   conditions: ['@knotkit/source'],
@@ -8,7 +10,7 @@ const result = await Bun.build({
 const script = (await result.outputs[0].text()).replaceAll(/<\/script/gi, '<\\/script')
 
 await Bun.write(
-  new URL('../../build/demo/index.html', import.meta.url).pathname,
+  fileURLToPath(new URL('../../build/demo/index.html', import.meta.url)),
   `<!doctype html>
 <html lang="en">
 <head>
