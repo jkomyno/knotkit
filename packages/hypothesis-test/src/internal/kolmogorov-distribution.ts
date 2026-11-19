@@ -1,10 +1,16 @@
-import type { HypothesisTestAlternative } from '../hypothesis-test-result'
+import type { Probability } from '@knotkit/distribution'
+import type { HypothesisTestAlternative, HypothesisTestMethod } from '../hypothesis-test-result'
+import { clampPValue } from './validation'
+
+const ONE_SAMPLE_EXACT_SIZE_LIMIT = 100
+const TWO_SAMPLE_EXACT_PAIR_LIMIT = 10_000
 
 /*
  * The finite-sample matrix is evaluated in fixed point to preserve the
  * complement when its cumulative probability is close to one. The exact
- * method is only used for n < 100, so both matrix dimension and exponent
- * are bounded. The input statistic is representable at this scale.
+ * method is only used below ONE_SAMPLE_EXACT_SIZE_LIMIT, so both matrix
+ * dimension and exponent are bounded. The input statistic is representable
+ * at this scale.
  */
 const FRACTION_BITS = 128n
 const ONE = 1n << FRACTION_BITS
@@ -111,8 +117,7 @@ function oneSidedExactSurvival(n: number, statistic: number): number {
   return sum
 }
 
-/** Select the empirical cumulative difference specified by the alternative. */
-export function selectDistance(greater: number, less: number, alternative: HypothesisTestAlternative): number {
+export function selectStatistic(greater: number, less: number, alternative: HypothesisTestAlternative): number {
   if (alternative === 'greater') {
     return greater
   }
@@ -123,12 +128,6 @@ export function selectDistance(greater: number, less: number, alternative: Hypot
 }
 
 export function oneSampleExactSurvival(n: number, statistic: number, alternative: HypothesisTestAlternative): number {
-  if (statistic === 0) {
-    return 1
-  }
-  if (statistic >= 1) {
-    return 0
-  }
   if (alternative !== 'two-sided') {
     return oneSidedExactSurvival(n, statistic)
   }
@@ -140,16 +139,16 @@ export function oneSampleExactSurvival(n: number, statistic: number, alternative
 }
 
 /**
- * Count paths that reach the integer distance threshold, using probabilities
+ * Count paths that reach the scaled distance threshold, using probabilities
  * for the path prefixes. Viehmann (2021), https://doi.org/10.48550/arXiv.2102.08037
  */
 export function twoSampleExactSurvival(
   firstSize: number,
   secondSize: number,
-  distance: number,
+  scaledDistance: number,
   alternative: HypothesisTestAlternative,
 ): number {
-  if (distance === 0) {
+  if (scaledDistance === 0) {
     return 1
   }
 
@@ -161,7 +160,7 @@ export function twoSampleExactSurvival(
         continue
       }
       const difference = first * secondSize - second * firstSize
-      if (selectDistance(difference, -difference, alternative) >= distance) {
+      if (selectStatistic(difference, -difference, alternative) >= scaledDistance) {
         crossings[second] = 1
         continue
       }
@@ -210,4 +209,39 @@ export function asymptoticSurvival(scaledStatistic: number, alternative: Hypothe
     }
   }
   return tail
+}
+
+export interface KolmogorovPValue {
+  readonly pValue: Probability
+  readonly method: HypothesisTestMethod
+}
+
+export function oneSampleKolmogorovPValue(
+  n: number,
+  statistic: number,
+  alternative: HypothesisTestAlternative,
+  hasRepeatedValues: boolean,
+): KolmogorovPValue {
+  if (n < ONE_SAMPLE_EXACT_SIZE_LIMIT && !hasRepeatedValues) {
+    return { pValue: clampPValue(oneSampleExactSurvival(n, statistic, alternative)), method: 'exact' }
+  }
+  return { pValue: clampPValue(asymptoticSurvival(Math.sqrt(n) * statistic, alternative)), method: 'asymptotic' }
+}
+
+export function twoSampleKolmogorovPValue(
+  firstSize: number,
+  secondSize: number,
+  scaledDistance: number,
+  alternative: HypothesisTestAlternative,
+  hasRepeatedValues: boolean,
+): KolmogorovPValue {
+  const pairCount = firstSize * secondSize
+  if (pairCount < TWO_SAMPLE_EXACT_PAIR_LIMIT && !hasRepeatedValues) {
+    return {
+      pValue: clampPValue(twoSampleExactSurvival(firstSize, secondSize, scaledDistance, alternative)),
+      method: 'exact',
+    }
+  }
+  const scaledStatistic = Math.sqrt(pairCount / (firstSize + secondSize)) * (scaledDistance / pairCount)
+  return { pValue: clampPValue(asymptoticSurvival(scaledStatistic, alternative)), method: 'asymptotic' }
 }

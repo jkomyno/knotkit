@@ -166,7 +166,7 @@ def chi_squared_references():
             "options": options,
             "statistic": decimal(statistic),
             "degreesOfFreedom": degrees,
-            "minimumExpectedCount": decimal(min(expected)),
+            "smallestExpectedCount": decimal(min(expected)),
             "pValue": decimal(probability),
         })
     return rows

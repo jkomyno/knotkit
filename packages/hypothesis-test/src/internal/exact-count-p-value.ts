@@ -1,5 +1,6 @@
-import type { DiscreteDistribution, Probability } from '@knotkit/distribution'
+import { type DiscreteDistribution, Probability } from '@knotkit/distribution'
 import type { HypothesisTestAlternative } from '../hypothesis-test-result'
+import { kahanSum } from './kahan-sum'
 import { clampPValue } from './validation'
 
 // R counts masses within this relative allowance as equally likely.
@@ -25,22 +26,18 @@ export function exactCountPValue(
     }
   }
   if (maximum === -Infinity) {
-    return clampPValue(0)
+    return Probability.make(0)
   }
   if (included === upperBound - lowerBound + 1) {
-    return clampPValue(1)
+    return Probability.make(1)
   }
 
-  let sum = 0
-  let correction = 0
+  const mass = kahanSum()
   for (let count = first; count <= last; count += 1) {
     const logMass = logProbability(count)
     if (logMass <= cutoff) {
-      const term = Math.exp(logMass - maximum) - correction
-      const next = sum + term
-      correction = next - sum - term
-      sum = next
+      mass.add(Math.exp(logMass - maximum))
     }
   }
-  return clampPValue(Math.exp(maximum + Math.log(sum)))
+  return clampPValue(Math.exp(maximum + Math.log(mass.total())))
 }

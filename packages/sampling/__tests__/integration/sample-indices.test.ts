@@ -36,7 +36,7 @@ describe('sampleIndices', () => {
     const fit = chiSquaredGoodnessOfFitTest(observed, probabilities, options)
     const bad = chiSquaredGoodnessOfFitTest(biased, probabilities, options)
 
-    expect(fit.minimumExpectedCount).toBeGreaterThanOrEqual(5)
+    expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
     assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('sampled subrange count', fit))
     assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('low-biased subrange count', bad))
   })

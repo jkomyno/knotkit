@@ -46,7 +46,7 @@ test('twoSampleKolmogorovSmirnovTest (first size = 50, second size = 50)', async
 })
 
 test('binomialTest (successes = 682, trials = 925)', async ({ bench }) => {
-  const binomialOptions = { probability: Probability.make(0.75) }
+  const binomialOptions = { successProbability: Probability.make(0.75) }
   await bench('binomial exact', () => {
     sink[0] = binomialTest(682, 925, binomialOptions).pValue
   }).run(options)

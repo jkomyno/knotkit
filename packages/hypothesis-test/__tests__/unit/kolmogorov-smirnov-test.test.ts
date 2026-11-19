@@ -2,6 +2,7 @@ import { type DiscreteDistribution, type Probability, uniformDistribution } from
 import { captureError } from '@knotkit/testing'
 import { type HypothesisTestAlternative, HypothesisTestInvalidInputError, kolmogorovSmirnovTest } from 'src'
 import fixtures from '../fixtures/reference-values.json'
+import { kolmogorovPValueTolerance } from '../support/reference-p-value'
 
 const uniform = uniformDistribution({ lowerBound: 0, upperBound: 1 })
 
@@ -10,10 +11,11 @@ describe('kolmogorovSmirnovTest', () => {
     const alternative = row.alternative as HypothesisTestAlternative
     const result = kolmogorovSmirnovTest(row.sample, uniform, { alternative })
     const expected = Number(row.pValue)
-    const allowedError = row.method === 'exact' && expected < 1e-5 ? 1e-15 : expected * 1e-10
     expect(result).toMatchObject({ method: row.method, alternative })
     expect(result.statistic).toBeCloseTo(Number(row.statistic), 15)
-    expect(Math.abs(result.pValue - expected)).toBeLessThanOrEqual(allowedError)
+    expect(Math.abs(result.pValue - expected)).toBeLessThanOrEqual(
+      kolmogorovPValueTolerance(expected, row.method === 'exact'),
+    )
   })
 
   it('computes the exact two-sided tail and leaves the supplied sample in order', () => {

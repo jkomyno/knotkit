@@ -4,7 +4,6 @@ import { type HypothesisTestResult, chiSquaredGoodnessOfFitTest, kolmogorovSmirn
 import type { DiscreteFitLaw } from './presets'
 
 export const SAMPLER_FIT_SEED = 2_026_111_903
-export const MAX_CONTROL_P_VALUE = 1e-9
 
 // Choose a power-of-two sample size from the mass or CDF gaps between the paired laws.
 // The power check in each case certifies this fixed size without looking at the observed draws.
@@ -89,9 +88,8 @@ function discreteControlPValueBound(
 
 function discreteFit(reference: DiscreteFitLaw, shifted: CumulativeDistribution) {
   const { cutoffs, probabilities } = discreteBins(reference)
-  const options = { minimumExpectedCount: MINIMUM_EXPECTED_COUNT }
   const fit = (law: CumulativeDistribution) =>
-    chiSquaredGoodnessOfFitTest(countsAtCutoffs(drawSample(law), cutoffs), probabilities, options)
+    chiSquaredGoodnessOfFitTest(countsAtCutoffs(drawSample(law), cutoffs), probabilities)
   return {
     actual: fit(reference),
     control: fit(shifted),

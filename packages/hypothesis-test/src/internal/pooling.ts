@@ -15,9 +15,6 @@ export function poolExpectedCounts(
   categories: readonly CountCategory[],
   minimumExpectedCount: number,
 ): readonly CountCategory[] {
-  if (categories.length < 2 || minimumExpectedCount === 0) {
-    return categories
-  }
   const pooled = categories.slice()
   let left = 0
   let right = pooled.length - 1

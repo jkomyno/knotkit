@@ -39,7 +39,7 @@ function permutationRank(permutation: readonly number[]): number {
 describe('shuffled', () => {
   // The unit suite enumerates three-element scripts. These studies exercise larger permutations
   // with a real generator and measure two different failure modes.
-  it('fits the ten-element cycle-count law and rejects Sattolo (AE8)', () => {
+  it('fits the ten-element cycle-count law and rejects Sattolo', () => {
     const size = 10
     const permutations = Number(factorial(size))
     const law = probabilityTableDistribution({
@@ -59,7 +59,7 @@ describe('shuffled', () => {
     const fit = chiSquaredGoodnessOfFitTest(observed, law.parameters.probabilities, options)
     const bad = chiSquaredGoodnessOfFitTest(biased, law.parameters.probabilities, options)
 
-    expect(fit.minimumExpectedCount).toBeGreaterThanOrEqual(5)
+    expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
     expect(fit.degreesOfFreedom).toBeLessThan(size - 1)
     expect(biased[0]).toBe(trials)
     assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('Fisher–Yates cycle count', fit))

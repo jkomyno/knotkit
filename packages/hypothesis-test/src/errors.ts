@@ -1,6 +1,5 @@
 import { InvalidInputError } from '@knotkit/errors'
 
-/** Input errors emitted by the hypothesis tests. */
 export const HYPOTHESIS_TEST_INVALID_INPUT_ERROR_CODES = [
   'EMPTY_SAMPLE',
   'NON_FINITE_SAMPLE',

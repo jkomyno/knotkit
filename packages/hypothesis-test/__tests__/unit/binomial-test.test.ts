@@ -9,15 +9,15 @@ describe('binomialTest', () => {
     'matches the exact $alternative p-value at $successes of $trials with probability $probability',
     (row) => {
       const result = binomialTest(row.successes, row.trials, {
-        probability: Probability.make(row.probability),
+        successProbability: Probability.make(row.probability),
         alternative: row.alternative as HypothesisTestAlternative,
       })
       expect(referencePValueError(result.pValue, row.pValue)).toBeLessThanOrEqual(1e-10)
     },
   )
 
-  it('matches R’s Mendel example to four places (AE6)', () => {
-    const result = binomialTest(682, 925, { probability: Probability.make(0.75) })
+  it('matches R’s Mendel example to four places', () => {
+    const result = binomialTest(682, 925, { successProbability: Probability.make(0.75) })
     expect(result).toMatchObject({ statistic: 682, method: 'exact', alternative: 'two-sided' })
     expect(result.pValue).toBeCloseTo(0.3825, 4)
     expectTypeOf(result.pValue).toEqualTypeOf<Probability>()
@@ -34,10 +34,10 @@ describe('binomialTest', () => {
   })
 
   it('handles impossible observations when the null is a point mass', () => {
-    const probability = Probability.make(0)
-    expect(binomialTest(1, 3, { probability }).pValue).toBe(0)
-    expect(binomialTest(1, 3, { probability, alternative: 'less' }).pValue).toBe(1)
-    expect(binomialTest(1, 3, { probability, alternative: 'greater' }).pValue).toBe(0)
+    const successProbability = Probability.make(0)
+    expect(binomialTest(1, 3, { successProbability }).pValue).toBe(0)
+    expect(binomialTest(1, 3, { successProbability, alternative: 'less' }).pValue).toBe(1)
+    expect(binomialTest(1, 3, { successProbability, alternative: 'greater' }).pValue).toBe(0)
   })
 
   it('keeps a tiny one-sided tail', () => {

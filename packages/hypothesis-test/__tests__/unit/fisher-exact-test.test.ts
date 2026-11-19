@@ -17,7 +17,7 @@ describe('fisherExactTest', () => {
     expect(referencePValueError(result.pValue, row.pValue)).toBeLessThanOrEqual(1e-10)
   })
 
-  it('matches R’s one-sided tea-tasting example to four places (AE7)', () => {
+  it('matches R’s one-sided tea-tasting example to four places', () => {
     const result = fisherExactTest(
       [
         [3, 1],

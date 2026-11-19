@@ -4,11 +4,11 @@ import { splitmix32, uniformInt } from '@knotkit/prng'
 import { binomialTest } from '../../src/binomial-test'
 import { chiSquaredGoodnessOfFitTest } from '../../src/chi-squared-goodness-of-fit-test'
 import { fisherExactTest } from '../../src/fisher-exact-test'
-import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
+import { HYPOTHESIS_TEST_ALTERNATIVES } from '../../src/hypothesis-test-result'
 import { kolmogorovSmirnovTest } from '../../src/kolmogorov-smirnov-test'
 import { twoSampleKolmogorovSmirnovTest } from '../../src/two-sample-kolmogorov-smirnov-test'
+import { ACCEPT_P_VALUE, REJECT_P_VALUE } from '../support/p-value-thresholds'
 
-const ALTERNATIVES = ['two-sided', 'less', 'greater'] as const satisfies readonly HypothesisTestAlternative[]
 const SIGNIFICANCE_PERCENTAGES = [1, 5, 10] as const
 const CALIBRATION_REPLICATES = 200
 const UNIFORM = uniformDistribution({ lowerBound: 0, upperBound: 1 })
@@ -47,8 +47,8 @@ describe('kolmogorovSmirnovTest', () => {
     })
 
     const { nullPValue, biasedPValue } = uniformityPValues(pValues)
-    expect(nullPValue, `null calibration seed ${seed}`).toBeGreaterThan(1e-3)
-    expect(biasedPValue, `negative control seed ${seed}`).toBeLessThan(1e-9)
+    expect(nullPValue, `null calibration seed ${seed}`).toBeGreaterThan(ACCEPT_P_VALUE)
+    expect(biasedPValue, `negative control seed ${seed}`).toBeLessThan(REJECT_P_VALUE)
   })
 })
 
@@ -68,8 +68,8 @@ describe('chiSquaredGoodnessOfFitTest', () => {
     })
 
     const { nullPValue, biasedPValue } = uniformityPValues(pValues)
-    expect(nullPValue, `null calibration seed ${seed}`).toBeGreaterThan(1e-3)
-    expect(biasedPValue, `negative control seed ${seed}`).toBeLessThan(1e-9)
+    expect(nullPValue, `null calibration seed ${seed}`).toBeGreaterThan(ACCEPT_P_VALUE)
+    expect(biasedPValue, `negative control seed ${seed}`).toBeLessThan(REJECT_P_VALUE)
   })
 })
 
@@ -80,10 +80,10 @@ describe('binomialTest', () => {
     [16, 3, 4],
     [22, 3, 8],
   ])('controls exact size at n=%i and probability=%i/%i', (trials, numerator, denominator) => {
-    const probability = Probability.make(numerator / denominator)
-    for (const alternative of ALTERNATIVES) {
+    const successProbability = Probability.make(numerator / denominator)
+    for (const alternative of HYPOTHESIS_TEST_ALTERNATIVES) {
       const outcomes = Array.from({ length: trials + 1 }, (_, successes): WeightedPValue => ({
-        pValue: binomialTest(successes, trials, { probability, alternative }).pValue,
+        pValue: binomialTest(successes, trials, { successProbability, alternative }).pValue,
         weight:
           binomialCoefficient(trials, successes) *
           BigInt(numerator) ** BigInt(successes) *
@@ -107,7 +107,7 @@ describe('fisherExactTest', () => {
   ])('controls exact size with population=%i, successes=%i and sample=%i', (population, successes, sample) => {
     const lower = Math.max(0, sample - (population - successes))
     const upper = Math.min(sample, successes)
-    for (const alternative of ALTERNATIVES) {
+    for (const alternative of HYPOTHESIS_TEST_ALTERNATIVES) {
       const outcomes = Array.from({ length: upper - lower + 1 }, (_, offset): WeightedPValue => {
         const a = lower + offset
         const b = sample - a
@@ -159,7 +159,7 @@ describe('twoSampleKolmogorovSmirnovTest', () => {
     [7, 7],
   ])('controls exact size over every rank allocation at sample lengths %i and %i', (firstLength, secondLength) => {
     const allocations = rankAllocations(firstLength, secondLength)
-    for (const alternative of ALTERNATIVES) {
+    for (const alternative of HYPOTHESIS_TEST_ALTERNATIVES) {
       const outcomes = allocations.map(([first, second]): WeightedPValue => ({
         pValue: twoSampleKolmogorovSmirnovTest(first, second, { alternative }).pValue,
         weight: 1n,

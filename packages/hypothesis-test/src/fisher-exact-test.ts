@@ -1,19 +1,14 @@
 import { hypergeometricDistribution } from '@knotkit/distribution'
 import { HypothesisTestInvalidInputError } from './errors'
-import type { AlternativeHypothesisTestResult, HypothesisTestAlternative } from './hypothesis-test-result'
+import type { AlternativeHypothesisTestResult, HypothesisTestAlternativeOptions } from './hypothesis-test-result'
 import { exactCountPValue } from './internal/exact-count-p-value'
 import { assertCount, normalizeAlternative } from './internal/validation'
 
 /** A 2×2 table of observed counts, in row order. */
 export type FisherExactTestTable = readonly [readonly [number, number], readonly [number, number]]
 
-/** The direction of the alternative to conditional independence. */
-export interface FisherExactTestOptions {
-  /** Defaults to `two-sided`. */
-  readonly alternative?: HypothesisTestAlternative
-}
+export interface FisherExactTestOptions extends HypothesisTestAlternativeOptions {}
 
-/** Fisher’s exact test result with margins fixed at their observed values. */
 export interface FisherExactTestResult extends AlternativeHypothesisTestResult {
   /** Observed count in the top-left cell. */
   readonly statistic: number
@@ -44,7 +39,7 @@ function assertTableShape(table: FisherExactTestTable): void {
  */
 export function fisherExactTest(
   table: FisherExactTestTable,
-  { alternative: direction }: FisherExactTestOptions = {},
+  options: FisherExactTestOptions = {},
 ): FisherExactTestResult {
   assertTableShape(table)
   const [[topLeft, topRight], [bottomLeft, bottomRight]] = table
@@ -52,7 +47,7 @@ export function fisherExactTest(
   assertCount(topRight, 'table[0][1]')
   assertCount(bottomLeft, 'table[1][0]')
   assertCount(bottomRight, 'table[1][1]')
-  const alternative = normalizeAlternative(direction)
+  const alternative = normalizeAlternative(options.alternative)
   const distribution = hypergeometricDistribution({
     populationSize: topLeft + topRight + bottomLeft + bottomRight,
     successCount: topLeft + bottomLeft,

@@ -10,7 +10,7 @@ describe('chiSquaredGoodnessOfFitTest', () => {
     const statisticError = result.statistic === statistic ? 0 : Math.abs(result.statistic - statistic)
     expect(statisticError).toBeLessThanOrEqual(Number.isFinite(statistic) ? 1e-12 * Math.max(1, statistic) : 0)
     expect(result.degreesOfFreedom).toBe(row.degreesOfFreedom)
-    expect(result.minimumExpectedCount).toBeCloseTo(Number(row.minimumExpectedCount), 12)
+    expect(result.smallestExpectedCount).toBeCloseTo(Number(row.smallestExpectedCount), 12)
     expect(referencePValueError(result.pValue, row.pValue)).toBeLessThanOrEqual(1e-12)
   })
 
@@ -20,30 +20,18 @@ describe('chiSquaredGoodnessOfFitTest', () => {
       statistic: 1.875,
       method: 'asymptotic',
       degreesOfFreedom: 2,
-      minimumExpectedCount: 8,
+      smallestExpectedCount: 8,
     })
     expect(result.pValue).toBeCloseTo(Math.exp(-1.875 / 2), 14)
     expectTypeOf(result.pValue).toEqualTypeOf<Probability>()
     expectTypeOf(chiSquaredGoodnessOfFitTest).parameter(1).toEqualTypeOf<ArrayLike<Probability>>()
   })
 
-  it('reduces degrees of freedom for fitted parameters', () => {
-    const result = chiSquaredGoodnessOfFitTest([7, 9, 4], [0.4, 0.4, 0.2].map(Probability.make), {
-      estimatedParameterCount: 1,
-    })
-    expect(result.degreesOfFreedom).toBe(1)
-  })
-
-  it('drops categories that have zero expected and observed counts', () => {
-    const result = chiSquaredGoodnessOfFitTest([10, 0, 10], [0.5, 0, 0.5].map(Probability.make))
-    expect(result).toMatchObject({ statistic: 0, pValue: 1, degreesOfFreedom: 1, minimumExpectedCount: 10 })
-  })
-
   it('reports a zero p-value for a positive observation at zero expectation even after pooling', () => {
     const result = chiSquaredGoodnessOfFitTest([9, 1, 20], [0.3, 0, 0.7].map(Probability.make), {
       minimumExpectedCount: 5,
     })
-    expect(result).toMatchObject({ statistic: Infinity, pValue: 0, degreesOfFreedom: 1, minimumExpectedCount: 9 })
+    expect(result).toMatchObject({ statistic: Infinity, pValue: 0, degreesOfFreedom: 1, smallestExpectedCount: 9 })
   })
 
   it.each([

@@ -1,13 +1,9 @@
 import type { ContinuousDistribution } from '@knotkit/distribution'
-import type { AlternativeHypothesisTestResult, HypothesisTestAlternative } from './hypothesis-test-result'
-import { asymptoticSurvival, oneSampleExactSurvival, selectDistance } from './internal/kolmogorov-distribution'
-import { clampPValue, copySample, normalizeAlternative } from './internal/validation'
+import type { AlternativeHypothesisTestResult, HypothesisTestAlternativeOptions } from './hypothesis-test-result'
+import { oneSampleKolmogorovPValue, selectStatistic } from './internal/kolmogorov-distribution'
+import { copySortedSample, normalizeAlternative } from './internal/validation'
 
-/** The alternative hypothesis for a one-sample Kolmogorov–Smirnov test. */
-export interface KolmogorovSmirnovTestOptions {
-  /** Use both distances by default, or select the lower or upper deviation. */
-  readonly alternative?: HypothesisTestAlternative
-}
+export interface KolmogorovSmirnovTestOptions extends HypothesisTestAlternativeOptions {}
 
 export interface KolmogorovSmirnovTestResult extends AlternativeHypothesisTestResult {
   /** Maximum distance between the empirical CDF and the supplied CDF in the selected direction. */
@@ -19,8 +15,8 @@ export interface KolmogorovSmirnovTestResult extends AlternativeHypothesisTestRe
  * of empirical CDF minus reference CDF. The less alternative reverses the subtraction. Two-sided uses the larger
  * of the two distances.
  *
- * The sample is copied before sorting. Samples with fewer than 100 observations and no ties use the exact null law.
- * The asymptotic law is used for larger samples and for samples with ties.
+ * The sample is copied before sorting. Samples with fewer than 100 observations and no repeated values use the exact
+ * null distribution. The asymptotic distribution is used for larger samples and for samples with repeated values.
  *
  * Sorting uses O(n log n) time and O(n) space. The exact two-sided matrix has dimension O(n·statistic) and uses
  * O(log n) matrix products. Other exact tails use O(n) terms.
@@ -30,27 +26,23 @@ export interface KolmogorovSmirnovTestResult extends AlternativeHypothesisTestRe
 export function kolmogorovSmirnovTest(
   sample: ArrayLike<number>,
   distribution: ContinuousDistribution,
-  options?: KolmogorovSmirnovTestOptions,
+  options: KolmogorovSmirnovTestOptions = {},
 ): KolmogorovSmirnovTestResult {
-  const sorted = copySample(sample, 'sample')
-  const alternative = normalizeAlternative(options?.alternative)
-  sorted.sort()
+  const sorted = copySortedSample(sample, 'sample')
+  const alternative = normalizeAlternative(options.alternative)
   const n = sorted.length
   let greater = 0
   let less = 0
-  let ties = false
+  let hasRepeatedValues = false
   for (let i = 0; i < n; i += 1) {
     const value = sorted[i]
     const cumulative = distribution.cumulativeProbability(value)
     greater = Math.max(greater, (i + 1) / n - cumulative)
     less = Math.max(less, cumulative - i / n)
-    ties ||= i > 0 && value === sorted[i - 1]
+    hasRepeatedValues ||= i > 0 && value === sorted[i - 1]
   }
 
-  const statistic = selectDistance(greater, less, alternative)
-  const exact = n < 100 && !ties
-  const survival = exact
-    ? oneSampleExactSurvival(n, statistic, alternative)
-    : asymptoticSurvival(Math.sqrt(n) * statistic, alternative)
-  return { statistic, pValue: clampPValue(survival), method: exact ? 'exact' : 'asymptotic', alternative }
+  const statistic = selectStatistic(greater, less, alternative)
+  const { pValue, method } = oneSampleKolmogorovPValue(n, statistic, alternative, hasRepeatedValues)
+  return { statistic, pValue, method, alternative }
 }

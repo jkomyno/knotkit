@@ -18,11 +18,13 @@ export {
   type FisherExactTestTable,
   fisherExactTest,
 } from './fisher-exact-test'
-export type {
-  AlternativeHypothesisTestResult,
-  HypothesisTestAlternative,
-  HypothesisTestMethod,
-  HypothesisTestResult,
+export {
+  type AlternativeHypothesisTestResult,
+  HYPOTHESIS_TEST_ALTERNATIVES,
+  type HypothesisTestAlternative,
+  type HypothesisTestAlternativeOptions,
+  type HypothesisTestMethod,
+  type HypothesisTestResult,
 } from './hypothesis-test-result'
 export {
   type KolmogorovSmirnovTestOptions,

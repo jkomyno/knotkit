@@ -1,12 +1,10 @@
-import { type Probability, chiSquaredDistribution } from '@knotkit/distribution'
+import { PROBABILITY_TABLE_SUM_TOLERANCE, type Probability, chiSquaredDistribution } from '@knotkit/distribution'
 import { HypothesisTestInvalidInputError } from './errors'
 import type { HypothesisTestResult } from './hypothesis-test-result'
+import { kahanSum } from './internal/kahan-sum'
 import { poolExpectedCounts } from './internal/pooling'
 import { assertCount } from './internal/validation'
 
-const PROBABILITY_SUM_TOLERANCE = 1e-12
-
-/** Degrees-of-freedom adjustment and optional pooling threshold. */
 export interface ChiSquaredGoodnessOfFitTestOptions {
   /** Number of fitted parameters deducted from the degrees of freedom. Defaults to zero. */
   readonly estimatedParameterCount?: number
@@ -14,7 +12,6 @@ export interface ChiSquaredGoodnessOfFitTestOptions {
   readonly minimumExpectedCount?: number
 }
 
-/** Pearson’s chi-squared goodness-of-fit result. */
 export interface ChiSquaredGoodnessOfFitTestResult extends HypothesisTestResult {
   /** Sum of squared observed-minus-expected count differences divided by the respective expectations. */
   readonly statistic: number
@@ -22,7 +19,7 @@ export interface ChiSquaredGoodnessOfFitTestResult extends HypothesisTestResult 
   /** Retained categories minus one minus the fitted parameter count. */
   readonly degreesOfFreedom: number
   /** Smallest expected count among retained categories after any pooling. */
-  readonly minimumExpectedCount: number
+  readonly smallestExpectedCount: number
 }
 
 /**
@@ -42,8 +39,9 @@ export interface ChiSquaredGoodnessOfFitTestResult extends HypothesisTestResult 
 export function chiSquaredGoodnessOfFitTest(
   observed: ArrayLike<number>,
   probabilities: ArrayLike<Probability>,
-  { estimatedParameterCount = 0, minimumExpectedCount = 0 }: ChiSquaredGoodnessOfFitTestOptions = {},
+  options: ChiSquaredGoodnessOfFitTestOptions = {},
 ): ChiSquaredGoodnessOfFitTestResult {
+  const { estimatedParameterCount = 0, minimumExpectedCount = 0 } = options
   const length = observed.length
   if (length !== probabilities.length) {
     throw new HypothesisTestInvalidInputError('LENGTH_MISMATCH', 'observed and probabilities must have the same length')
@@ -59,11 +57,9 @@ export function chiSquaredGoodnessOfFitTest(
     throw new HypothesisTestInvalidInputError('INVALID_OPTION', 'minimumExpectedCount must be finite and nonnegative')
   }
 
-  const inputs: { count: number; probability: number }[] = []
+  const categories: { observed: number; expected: number }[] = []
   let total = 0
-  let probabilityTotal = 0
-  let correction = 0
-  let impossibleObservation = false
+  const probabilityTotal = kahanSum()
   for (let i = 0; i < length; i += 1) {
     const count = observed[i]
     const probability = probabilities[i]
@@ -72,24 +68,23 @@ export function chiSquaredGoodnessOfFitTest(
       throw new HypothesisTestInvalidInputError('INVALID_PROBABILITIES', `probabilities[${i}] must lie in [0, 1]`)
     }
     total += count
-    const term = probability - correction
-    const next = probabilityTotal + term
-    correction = next - probabilityTotal - term
-    probabilityTotal = next
+    probabilityTotal.add(probability)
     if (count !== 0 || probability !== 0) {
-      impossibleObservation ||= probability === 0
-      inputs.push({ count, probability })
+      categories.push({ observed: count, expected: probability })
     }
   }
   assertCount(total, 'observed total')
   if (total === 0) {
     throw new HypothesisTestInvalidInputError('ZERO_TOTAL_COUNT', 'observations must have a positive total')
   }
-  if (Math.abs(probabilityTotal - 1) > PROBABILITY_SUM_TOLERANCE) {
+  if (Math.abs(probabilityTotal.total() - 1) > PROBABILITY_TABLE_SUM_TOLERANCE) {
     throw new HypothesisTestInvalidInputError('INVALID_PROBABILITIES', 'probabilities must sum to one')
   }
+  for (const category of categories) {
+    category.expected *= total
+  }
+  const impossibleObservation = categories.some(({ expected }) => expected === 0)
 
-  const categories = inputs.map(({ count, probability }) => ({ observed: count, expected: total * probability }))
   const pooled = poolExpectedCounts(categories, minimumExpectedCount)
   const degreesOfFreedom = pooled.length - 1 - estimatedParameterCount
   if (degreesOfFreedom < 1) {
@@ -101,19 +96,17 @@ export function chiSquaredGoodnessOfFitTest(
   const distribution = chiSquaredDistribution({ degreesOfFreedom })
 
   let statistic = impossibleObservation ? Infinity : 0
-  let smallestExpected = Infinity
+  let smallestExpectedCount = Infinity
   for (const category of pooled) {
-    if (category.expected > 0) {
-      const difference = category.observed - category.expected
-      statistic += difference * (difference / category.expected)
-    }
-    smallestExpected = Math.min(smallestExpected, category.expected)
+    const difference = category.observed - category.expected
+    statistic += difference * (difference / category.expected)
+    smallestExpectedCount = Math.min(smallestExpectedCount, category.expected)
   }
 
   return {
     statistic,
     degreesOfFreedom,
-    minimumExpectedCount: smallestExpected,
+    smallestExpectedCount,
     method: 'asymptotic',
     pValue: distribution.survivalProbability(statistic),
   }

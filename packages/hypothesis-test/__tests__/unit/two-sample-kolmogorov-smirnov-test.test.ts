@@ -1,16 +1,18 @@
 import { captureError } from '@knotkit/testing'
 import { type HypothesisTestAlternative, HypothesisTestInvalidInputError, twoSampleKolmogorovSmirnovTest } from 'src'
 import fixtures from '../fixtures/reference-values.json'
+import { kolmogorovPValueTolerance } from '../support/reference-p-value'
 
 describe('twoSampleKolmogorovSmirnovTest', () => {
   it.each(fixtures.twoSample)('matches the $method reference for the $alternative alternative at $statistic', (row) => {
     const alternative = row.alternative as HypothesisTestAlternative
     const result = twoSampleKolmogorovSmirnovTest(row.first, row.second, { alternative })
     const expected = Number(row.pValue)
-    const allowedError = row.method === 'exact' && expected < 1e-5 ? 1e-15 : expected * 1e-10
     expect(result).toMatchObject({ method: row.method, alternative })
     expect(result.statistic).toBeCloseTo(Number(row.statistic), 15)
-    expect(Math.abs(result.pValue - expected)).toBeLessThanOrEqual(allowedError)
+    expect(Math.abs(result.pValue - expected)).toBeLessThanOrEqual(
+      kolmogorovPValueTolerance(expected, row.method === 'exact'),
+    )
   })
 
   it.each([

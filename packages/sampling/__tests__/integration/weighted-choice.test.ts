@@ -41,7 +41,7 @@ describe('weightedChoice', () => {
     const fit = chiSquaredGoodnessOfFitTest(observed, law.parameters.probabilities, options)
     const bad = chiSquaredGoodnessOfFitTest(biased, law.parameters.probabilities, options)
 
-    expect(fit.minimumExpectedCount).toBeGreaterThanOrEqual(5)
+    expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
     assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('equal-weight occupancy', fit))
     assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('unreachable index occupancy', bad))
   })
@@ -59,7 +59,7 @@ describe('weightedChoice', () => {
     const fit = chiSquaredGoodnessOfFitTest(observed, probabilities, options)
     const bad = chiSquaredGoodnessOfFitTest(biased, probabilities, options)
 
-    expect(fit.minimumExpectedCount).toBeGreaterThanOrEqual(5)
+    expect(fit.smallestExpectedCount).toBeGreaterThanOrEqual(5)
     expect(fit.degreesOfFreedom).toBe(weights.length - 2)
     assert.isAbove(fit.pValue, ACCEPT_P_VALUE, fitEvidence('unequal-weight frequencies', fit))
     assert.isBelow(bad.pValue, REJECT_P_VALUE, fitEvidence('constant source frequencies', bad))

@@ -6,12 +6,13 @@ import {
   twoSampleExactSurvival,
 } from '../../src/internal/kolmogorov-distribution'
 import fixtures from '../fixtures/reference-values.json'
+import { kolmogorovPValueTolerance } from '../support/reference-p-value'
 
 describe('oneSampleExactSurvival', () => {
   it.each(fixtures.oneSampleExact)('matches the $alternative reference at n=$n and D=$statistic', (row) => {
     const expected = Number(row.pValue)
     const actual = oneSampleExactSurvival(row.n, row.statistic, row.alternative as HypothesisTestAlternative)
-    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(expected < 1e-5 ? 1e-15 : expected * 1e-10)
+    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(kolmogorovPValueTolerance(expected, true))
   })
 })
 
@@ -19,7 +20,7 @@ describe('asymptoticSurvival', () => {
   it.each(fixtures.oneSampleAsymptotic)('matches the $alternative reference at n=$n and D=$statistic', (row) => {
     const expected = Number(row.pValue)
     const actual = asymptoticSurvival(Math.sqrt(row.n) * row.statistic, row.alternative as HypothesisTestAlternative)
-    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(expected * 1e-10)
+    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(kolmogorovPValueTolerance(expected, false))
   })
 })
 

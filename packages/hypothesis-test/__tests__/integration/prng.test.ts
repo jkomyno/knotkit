@@ -1,17 +1,16 @@
 import { uniformDistribution } from '@knotkit/distribution'
 import { splitmix32, xoroshiro128StarStar } from '@knotkit/prng'
 import { Probability, chiSquaredGoodnessOfFitTest, kolmogorovSmirnovTest } from 'src'
+import { ACCEPT_P_VALUE, REJECT_P_VALUE } from '../support/p-value-thresholds'
 
 const BYTE_VALUES = 256
 const NIBBLE_VALUES = 16
 const COUNT_DRAWS = BYTE_VALUES * 16
 const FLOAT_DRAWS = 10_000
-const PASS = 1e-3
-const REJECT = 1e-9
 
 // Each count cell has expectation 16. A constant byte gives Pearson's statistic 255 × COUNT_DRAWS.
 // Repeated nibbles confine pairs to the diagonal and give at least 15 × COUNT_DRAWS. Both values put
-// the upper chi-squared tail below REJECT regardless of the sampled words.
+// the upper chi-squared tail below REJECT_P_VALUE regardless of the sampled words.
 const equalProbabilities = Array<Probability>(BYTE_VALUES).fill(Probability.make(1 / BYTE_VALUES))
 const uniform = uniformDistribution({ lowerBound: 0, upperBound: 1 })
 
@@ -82,10 +81,10 @@ describe.each(generators)('$name', ({ seed, start }) => {
     const low = chiSquaredGoodnessOfFitTest(bytes.low, equalProbabilities)
     const topControl = chiSquaredGoodnessOfFitTest(brokenTop.top, equalProbabilities)
     const lowControl = chiSquaredGoodnessOfFitTest(brokenLow.low, equalProbabilities)
-    expect(top.pValue, `top byte, ${diagnostic(seed, top)}`).toBeGreaterThan(PASS)
-    expect(low.pValue, `low byte, ${diagnostic(seed, low)}`).toBeGreaterThan(PASS)
-    expect(topControl.pValue, `constant top byte, ${diagnostic(seed, topControl)}`).toBeLessThan(REJECT)
-    expect(lowControl.pValue, `constant low byte, ${diagnostic(seed, lowControl)}`).toBeLessThan(REJECT)
+    expect(top.pValue, `top byte, ${diagnostic(seed, top)}`).toBeGreaterThan(ACCEPT_P_VALUE)
+    expect(low.pValue, `low byte, ${diagnostic(seed, low)}`).toBeGreaterThan(ACCEPT_P_VALUE)
+    expect(topControl.pValue, `constant top byte, ${diagnostic(seed, topControl)}`).toBeLessThan(REJECT_P_VALUE)
+    expect(lowControl.pValue, `constant low byte, ${diagnostic(seed, lowControl)}`).toBeLessThan(REJECT_P_VALUE)
     expect(brokenLow.top, `top byte with constant low byte, seed=${seed}`).toEqual(bytes.top)
   })
 
@@ -102,8 +101,8 @@ describe.each(generators)('$name', ({ seed, start }) => {
 
     const fit = chiSquaredGoodnessOfFitTest(pairs, equalProbabilities)
     const control = chiSquaredGoodnessOfFitTest(repeated, equalProbabilities)
-    expect(fit.pValue, `serial pairs, ${diagnostic(seed, fit)}`).toBeGreaterThan(PASS)
-    expect(control.pValue, `repeated serial pairs, ${diagnostic(seed, control)}`).toBeLessThan(REJECT)
+    expect(fit.pValue, `serial pairs, ${diagnostic(seed, fit)}`).toBeGreaterThan(ACCEPT_P_VALUE)
+    expect(control.pValue, `repeated serial pairs, ${diagnostic(seed, control)}`).toBeLessThan(REJECT_P_VALUE)
   })
 
   it('fills the unit interval with uniform floats', () => {
@@ -111,12 +110,12 @@ describe.each(generators)('$name', ({ seed, start }) => {
     const sample = Array.from({ length: FLOAT_DRAWS }, () => draw().fraction)
 
     const fit = kolmogorovSmirnovTest(sample, uniform)
-    // Truncation to [0, 0.75) guarantees D ≥ 0.25 and an asymptotic upper tail below REJECT.
+    // Truncation to [0, 0.75) guarantees D ≥ 0.25 and an asymptotic upper tail below REJECT_P_VALUE.
     const control = kolmogorovSmirnovTest(
       sample.map((value) => value * 0.75),
       uniform,
     )
-    expect(fit.pValue, `unit floats, ${diagnostic(seed, fit)}`).toBeGreaterThan(PASS)
-    expect(control.pValue, `truncated unit floats, ${diagnostic(seed, control)}`).toBeLessThan(REJECT)
+    expect(fit.pValue, `unit floats, ${diagnostic(seed, fit)}`).toBeGreaterThan(ACCEPT_P_VALUE)
+    expect(control.pValue, `truncated unit floats, ${diagnostic(seed, control)}`).toBeLessThan(REJECT_P_VALUE)
   })
 })

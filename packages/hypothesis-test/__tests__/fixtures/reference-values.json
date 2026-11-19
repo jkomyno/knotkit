@@ -6,7 +6,7 @@
       "options": {},
       "statistic": "2.0000000000000000000000000000000",
       "degreesOfFreedom": 2,
-      "minimumExpectedCount": "25.000000000000000000000000000000",
+      "smallestExpectedCount": "25.000000000000000000000000000000",
       "pValue": "0.36787944117144232159552377016146"
     },
     {
@@ -15,7 +15,7 @@
       "options": { "estimatedParameterCount": 1 },
       "statistic": "0.26400000000000000000000000000000",
       "degreesOfFreedom": 2,
-      "minimumExpectedCount": "250.00000000000000000000000000000",
+      "smallestExpectedCount": "250.00000000000000000000000000000",
       "pValue": "0.87634099507937329718736805950317"
     },
     {
@@ -24,7 +24,7 @@
       "options": {},
       "statistic": "1000.0000000000000000000000000000",
       "degreesOfFreedom": 1,
-      "minimumExpectedCount": "500.00000000000000000000000000000",
+      "smallestExpectedCount": "500.00000000000000000000000000000",
       "pValue": "1.7958327848007261945886023175562e-219"
     },
     {
@@ -33,7 +33,7 @@
       "options": {},
       "statistic": "Infinity",
       "degreesOfFreedom": 2,
-      "minimumExpectedCount": "0.0",
+      "smallestExpectedCount": "0.0",
       "pValue": "0.0"
     },
     {
@@ -42,7 +42,7 @@
       "options": {},
       "statistic": "1.3333333333333333333333333333333",
       "degreesOfFreedom": 1,
-      "minimumExpectedCount": "25.000000000000000000000000000000",
+      "smallestExpectedCount": "25.000000000000000000000000000000",
       "pValue": "0.24821307898992358347166368047572"
     },
     {
@@ -54,7 +54,7 @@
       "options": {},
       "statistic": "2.3705320616155296349150042537681",
       "degreesOfFreedom": 9,
-      "minimumExpectedCount": "0.00027557319223985888275785856998956",
+      "smallestExpectedCount": "0.00027557319223985888275785856998956",
       "pValue": "0.98416498485147481702333425263712"
     },
     {
@@ -66,7 +66,7 @@
       "options": { "minimumExpectedCount": 5 },
       "statistic": "2.2344535838492869492138071898568",
       "degreesOfFreedom": 5,
-      "minimumExpectedCount": "20.292934303350970836880392731381",
+      "smallestExpectedCount": "20.292934303350970836880392731381",
       "pValue": "0.81584404680658154406674876037674"
     },
     {
@@ -75,7 +75,7 @@
       "options": { "minimumExpectedCount": 5 },
       "statistic": "2.6601907356848693912769084816538e-31",
       "degreesOfFreedom": 2,
-      "minimumExpectedCount": "9.9999999999999996877497743241747",
+      "smallestExpectedCount": "9.9999999999999996877497743241747",
       "pValue": "0.99999999999999999999999999999987"
     }
   ],

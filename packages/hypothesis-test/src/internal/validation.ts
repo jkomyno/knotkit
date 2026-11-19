@@ -1,7 +1,7 @@
 import { Probability } from '@knotkit/distribution'
 import { safeString } from '@knotkit/errors'
 import { HypothesisTestInvalidInputError } from '../errors'
-import type { HypothesisTestAlternative } from '../hypothesis-test-result'
+import { HYPOTHESIS_TEST_ALTERNATIVES, type HypothesisTestAlternative } from '../hypothesis-test-result'
 
 export function assertCount(value: number, field: string): void {
   if (!Number.isSafeInteger(value) || value < 0) {
@@ -12,7 +12,7 @@ export function assertCount(value: number, field: string): void {
   }
 }
 
-export function copySample(sample: ArrayLike<number>, field: string): Float64Array {
+export function copySortedSample(sample: ArrayLike<number>, field: string): Float64Array {
   const length = sample.length
   if (!Number.isSafeInteger(length) || length < 1) {
     throw new HypothesisTestInvalidInputError('EMPTY_SAMPLE', `${field} must have a positive, safe integer length`)
@@ -25,14 +25,15 @@ export function copySample(sample: ArrayLike<number>, field: string): Float64Arr
     }
     copy[i] = value
   }
+  copy.sort()
   return copy
 }
 
-export function normalizeAlternative(alternative?: HypothesisTestAlternative): HypothesisTestAlternative {
+export function normalizeAlternative(alternative: HypothesisTestAlternative | undefined): HypothesisTestAlternative {
   if (alternative === undefined) {
     return 'two-sided'
   }
-  if (alternative !== 'two-sided' && alternative !== 'less' && alternative !== 'greater') {
+  if (!(HYPOTHESIS_TEST_ALTERNATIVES as readonly unknown[]).includes(alternative)) {
     throw new HypothesisTestInvalidInputError('INVALID_OPTION', `unknown alternative: ${safeString(alternative)}`)
   }
   return alternative
