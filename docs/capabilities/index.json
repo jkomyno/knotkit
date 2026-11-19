@@ -2274,7 +2274,7 @@
         {
           "name": "chiSquaredGoodnessOfFitTest",
           "returns": "ChiSquaredGoodnessOfFitTestResult",
-          "summary": "Pearson goodness of fit with optional adjacent pooling. Construct category probabilities with Probability.make.",
+          "summary": "Pearson goodness of fit with optional adjacent pooling. Construct category probabilities with Probability.make. Degrees of freedom above CHI_SQUARED_MAX_DEGREES_OF_FREEDOM surface DistributionInvalidInputError.",
           "mutates": false,
           "throws": [
             "INVALID_COUNT",
@@ -2283,7 +2283,8 @@
             "TOO_FEW_CATEGORIES",
             "INVALID_DEGREES_OF_FREEDOM",
             "ZERO_TOTAL_COUNT",
-            "INVALID_OPTION"
+            "INVALID_OPTION",
+            "INVALID_PARAMETER"
           ]
         },
         {
@@ -2303,16 +2304,16 @@
         {
           "name": "binomialTest",
           "returns": "BinomialTestResult",
-          "summary": "Test a success count under a binomial null. Construct the null probability with Probability.make.",
+          "summary": "Test a success count under a binomial null. Construct the null probability with Probability.make. Trial counts above BINOMIAL_MAX_TRIALS surface DistributionInvalidInputError.",
           "mutates": false,
-          "throws": ["INVALID_COUNT", "SUCCESSES_EXCEED_TRIALS", "INVALID_OPTION"]
+          "throws": ["INVALID_COUNT", "SUCCESSES_EXCEED_TRIALS", "INVALID_OPTION", "INVALID_PARAMETER"]
         },
         {
           "name": "fisherExactTest",
           "returns": "FisherExactTestResult",
-          "summary": "Test the top-left count of a 2-by-2 table under its fixed margins.",
+          "summary": "Test the top-left count of a 2-by-2 table under its fixed margins. Tables above HYPERGEOMETRIC_MAX_POPULATION_SIZE surface DistributionInvalidInputError.",
           "mutates": false,
-          "throws": ["INVALID_TABLE", "INVALID_COUNT", "INVALID_OPTION"]
+          "throws": ["INVALID_TABLE", "INVALID_COUNT", "INVALID_OPTION", "INVALID_PARAMETER"]
         }
       ],
       "kinds": [],
