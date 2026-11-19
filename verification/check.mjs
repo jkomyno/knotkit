@@ -84,6 +84,9 @@ const statelessKinds = {
     'chi-squared': 'chiSquaredDistribution',
     beta: 'betaDistribution',
     uniform: 'uniformDistribution',
+    'probability-table': 'probabilityTableDistribution',
+    'custom-discrete': 'customDiscreteDistribution',
+    'custom-continuous': 'customContinuousDistribution',
   },
 }
 

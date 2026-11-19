@@ -1,3 +1,18 @@
+import {
+  type ProbabilityTableDistribution,
+  type ProbabilityTableDistributionParameters,
+  probabilityTableDistribution,
+} from './probability-table-distribution'
+import {
+  type CustomDiscreteDistribution,
+  type CustomDiscreteDistributionParameters,
+  customDiscreteDistribution,
+} from './custom-discrete-distribution'
+import {
+  type CustomContinuousDistribution,
+  type CustomContinuousDistributionParameters,
+  customContinuousDistribution,
+} from './custom-continuous-distribution'
 import { type NormalDistribution, type NormalDistributionParameters, normalDistribution } from './normal-distribution'
 import {
   type LogNormalDistribution,
@@ -43,8 +58,13 @@ import {
 } from './poisson-distribution'
 
 /** The discrete distribution families in the order used by the construction table. */
-export const DISCRETE_DISTRIBUTION_KINDS: readonly ['poisson', 'binomial', 'geometric', 'hypergeometric'] =
-  Object.freeze(['poisson', 'binomial', 'geometric', 'hypergeometric'] as const)
+export const DISCRETE_DISTRIBUTION_KINDS: readonly [
+  'poisson',
+  'binomial',
+  'geometric',
+  'hypergeometric',
+  'probability-table',
+] = Object.freeze(['poisson', 'binomial', 'geometric', 'hypergeometric', 'probability-table'] as const)
 
 export type DiscreteDistributionKind = (typeof DISCRETE_DISTRIBUTION_KINDS)[number]
 
@@ -53,6 +73,7 @@ export interface DiscreteDistributionParametersByKind {
   readonly binomial: BinomialDistributionParameters
   readonly geometric: GeometricDistributionParameters
   readonly hypergeometric: HypergeometricDistributionParameters
+  readonly 'probability-table': ProbabilityTableDistributionParameters
 }
 
 interface DiscreteDistributionByKind {
@@ -60,6 +81,7 @@ interface DiscreteDistributionByKind {
   readonly binomial: BinomialDistribution
   readonly geometric: GeometricDistribution
   readonly hypergeometric: HypergeometricDistribution
+  readonly 'probability-table': ProbabilityTableDistribution
 }
 
 /** Construct each discrete family from the same parameter shape it returns. */
@@ -72,6 +94,7 @@ export const DISCRETE_DISTRIBUTION_LAYOUTS: {
   binomial: binomialDistribution,
   geometric: geometricDistribution,
   hypergeometric: hypergeometricDistribution,
+  'probability-table': probabilityTableDistribution,
 })
 
 /** The continuous distribution families in the order used by the construction table. */
@@ -120,4 +143,32 @@ export const CONTINUOUS_DISTRIBUTION_LAYOUTS: {
   'chi-squared': chiSquaredDistribution,
   beta: betaDistribution,
   uniform: uniformDistribution,
+})
+
+/** Families with callback parameters supplied by the caller. */
+export const CUSTOM_DISTRIBUTION_KINDS: readonly ['custom-discrete', 'custom-continuous'] = Object.freeze([
+  'custom-discrete',
+  'custom-continuous',
+] as const)
+
+export type CustomDistributionKind = (typeof CUSTOM_DISTRIBUTION_KINDS)[number]
+
+export interface CustomDistributionParametersByKind {
+  readonly 'custom-discrete': CustomDiscreteDistributionParameters
+  readonly 'custom-continuous': CustomContinuousDistributionParameters
+}
+
+interface CustomDistributionByKind {
+  readonly 'custom-discrete': CustomDiscreteDistribution
+  readonly 'custom-continuous': CustomContinuousDistribution
+}
+
+/** Construct a distribution from callback parameters in memory. */
+export const CUSTOM_DISTRIBUTION_LAYOUTS: {
+  readonly [Kind in CustomDistributionKind]: (
+    parameters: Readonly<CustomDistributionParametersByKind[Kind]>,
+  ) => CustomDistributionByKind[Kind]
+} = Object.freeze({
+  'custom-discrete': customDiscreteDistribution,
+  'custom-continuous': customContinuousDistribution,
 })

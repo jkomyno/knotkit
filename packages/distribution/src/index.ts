@@ -99,3 +99,25 @@ export {
   type ContinuousDistributionKind,
   type ContinuousDistributionParametersByKind,
 } from './layouts'
+export {
+  PROBABILITY_TABLE_SUM_TOLERANCE,
+  type ProbabilityTableDistribution,
+  type ProbabilityTableDistributionParameters,
+  probabilityTableDistribution,
+} from './probability-table-distribution'
+export {
+  type CustomDiscreteDistribution,
+  type CustomDiscreteDistributionParameters,
+  customDiscreteDistribution,
+} from './custom-discrete-distribution'
+export {
+  type CustomContinuousDistribution,
+  type CustomContinuousDistributionParameters,
+  customContinuousDistribution,
+} from './custom-continuous-distribution'
+export {
+  CUSTOM_DISTRIBUTION_KINDS,
+  CUSTOM_DISTRIBUTION_LAYOUTS,
+  type CustomDistributionKind,
+  type CustomDistributionParametersByKind,
+} from './layouts'

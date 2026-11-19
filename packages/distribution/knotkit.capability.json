@@ -106,6 +106,30 @@
       "summary": "Two ordered finite bounds define the interval.",
       "mutates": false,
       "throws": ["INVALID_PARAMETER"]
+    },
+    {
+      "name": "probabilityTableDistribution",
+      "returns": "ProbabilityTableDistribution",
+      "kind": "probability-table",
+      "summary": "Construct the probability array with Probability.make.",
+      "mutates": false,
+      "throws": ["INVALID_TABLE"]
+    },
+    {
+      "name": "customDiscreteDistribution",
+      "returns": "CustomDiscreteDistribution",
+      "kind": "custom-discrete",
+      "summary": "Evaluates a caller-provided mass function.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
+    },
+    {
+      "name": "customContinuousDistribution",
+      "returns": "CustomContinuousDistribution",
+      "kind": "custom-continuous",
+      "summary": "Uses an optional caller-supplied survival function and quantile.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
     }
   ],
   "kinds": [
@@ -174,6 +198,24 @@
       "factory": "uniformDistribution",
       "chooseWhen": "The quantity is equally dense throughout a finite interval.",
       "cost": "Closed-form tails and quantile."
+    },
+    {
+      "value": "probability-table",
+      "factory": "probabilityTableDistribution",
+      "chooseWhen": "The caller has an ordered table of finite values with explicit masses.",
+      "cost": "O(n) preprocessing and O(log n) lookup and draw."
+    },
+    {
+      "value": "custom-discrete",
+      "factory": "customDiscreteDistribution",
+      "chooseWhen": "The caller supplies a mass function over integer outcomes and a CDF for unbounded upper support.",
+      "cost": "Finite tails sum masses; inversion brackets and searches integers."
+    },
+    {
+      "value": "custom-continuous",
+      "factory": "customContinuousDistribution",
+      "chooseWhen": "The caller supplies the density and CDF for a continuous law over an interval.",
+      "cost": "Uses the supplied quantile or solves the bracketed inverse."
     }
   ],
   "injects": [
@@ -181,6 +223,11 @@
       "what": "randomness per draw",
       "as": "RandomSource",
       "from": "@knotkit/prng"
+    },
+    {
+      "what": "probability callbacks for custom laws",
+      "as": "CustomDiscreteDistributionParameters or CustomContinuousDistributionParameters",
+      "from": "caller"
     }
   ],
   "serialization": null,
