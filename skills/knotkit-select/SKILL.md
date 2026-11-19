@@ -4,8 +4,9 @@ description:
   Choose the right @knotkit/* module, factory, and layout for a task, and write the call correctly the first time. Use
   when picking a data structure or a sampling utility, when a task mentions heaps, priority queues, union-find, disjoint
   sets, tries, longest-prefix routing, snapshots of a set, Bloom filters, HyperLogLog, Count-Min Sketch, MinHash,
-  reservoir or weighted sampling, shuffles, seeded randomness, deterministic hashing, or evolutionary search, and when a
-  Knotkit call throws or a layout choice needs justifying. Do not use for changing Knotkit itself.
+  reservoir or weighted sampling, shuffles, seeded randomness, deterministic hashing, evolutionary search, Poisson CDF,
+  beta quantile, chi-square p-value, or Stirling numbers, and when a Knotkit call throws or a layout choice needs
+  justifying. Do not use for changing Knotkit itself.
 ---
 
 # Selecting a Knotkit module
@@ -47,6 +48,9 @@ call you can write for one you can write for all of them.
 - Membership, cardinality, frequency, or similarity in bounded memory → `@knotkit/scalar-sketch`.
 - Unbiased draws, shuffles, weighted or reservoir sampling → `@knotkit/sampling`.
 - Reproducible pseudorandom numbers → `@knotkit/prng`.
+- Poisson CDF, beta quantile, or a draw from a named or custom law → `@knotkit/distribution`.
+- Chi-square p-value, comparison of sample distributions, or an exact count test → `@knotkit/hypothesis-test`.
+- Factorials, binomial coefficients, Stirling numbers, or Bell numbers → `@knotkit/combinatorics`.
 - Cross-runtime non-cryptographic hashing → `@knotkit/hash`.
 - Search a combinatorial space with no exact method → `@knotkit/evolution`.
 - Build a bounded binary envelope inside a structure package → `@knotkit/wire`.
@@ -76,6 +80,8 @@ Treat bytes and projections as untrusted. Each owning package validates its form
 - **Do not let a structure own its randomness.** Every sampling function takes a `RandomSource` first. Passing
   `Math.random` is fine when reproducibility does not matter; say so explicitly when you do.
 - **Match the sampler to the generator's draw width.** `uniformInt` for 32-bit sources, `uniformInt64` for 64-bit ones.
+- **Construct probabilities at input boundaries.** Call `Probability.make` with a number from zero through one. The
+  probability values returned by distributions and hypothesis tests already carry that type.
 - **Merge only compatible sketches.** Identity covers kind, scalar, dimensions, hash, and seed. A mismatch throws; do
   not work around it by re-encoding.
 - **Treat every deserialized payload as untrusted.** `deserialize*` validates and throws a `ParseError` code; do not

@@ -459,6 +459,10 @@ for probability-valued inputs and outputs, including the argument to `quantile` 
 | `rawMoment(order)`      | expected value of the variate raised to `order`   | `moment`, `nthMoment`      |
 | `parameters`, `support` | frozen factory inputs and bounds                  | `params`, `domain`         |
 
+Parameter limits spell out the family and field, as in `POISSON_MAX_MEAN` and `BINOMIAL_MAX_TRIALS`. A shared operation
+uses a package prefix, as in `DISTRIBUTION_MAX_MOMENT_ORDER`. A probability table names the bound on its sum
+`PROBABILITY_TABLE_SUM_TOLERANCE`.
+
 `random` keeps its meaning as a supplied `RandomSource`. Kind strings spell out `normal`, `log-normal`, `poisson`,
 `binomial`, `geometric`, `hypergeometric`, `chi-squared`, and `uniform`; `norm`, `lnorm`, `pois`, `binom`, `geom`,
 `hyper`, `chisq`, and `unif` are banned kind segments. The caller-defined kinds are `probability-table`,

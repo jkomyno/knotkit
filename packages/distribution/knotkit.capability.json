@@ -16,6 +16,14 @@
     {
       "need": "fit a distribution's parameters to data",
       "use": "SciPy or R"
+    },
+    {
+      "need": "test whether draws fit a distribution",
+      "use": "@knotkit/hypothesis-test"
+    },
+    {
+      "need": "evaluate Student’s t, F, or multivariate distributions",
+      "use": "SciPy or R"
     }
   ],
   "factories": [

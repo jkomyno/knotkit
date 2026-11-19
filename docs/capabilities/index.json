@@ -977,6 +977,14 @@
         {
           "need": "fit a distribution's parameters to data",
           "use": "SciPy or R"
+        },
+        {
+          "need": "test whether draws fit a distribution",
+          "use": "@knotkit/hypothesis-test"
+        },
+        {
+          "need": "evaluate Student’s t, F, or multivariate distributions",
+          "use": "SciPy or R"
         }
       ],
       "factories": [
@@ -2498,6 +2506,14 @@
         {
           "need": "derive a fingerprint or a shard key from bytes or text",
           "use": "@knotkit/hash"
+        },
+        {
+          "need": "draw from a named distribution",
+          "use": "@knotkit/distribution"
+        },
+        {
+          "need": "test whether draws fit a distribution",
+          "use": "@knotkit/hypothesis-test"
         }
       ],
       "factories": [
@@ -2588,6 +2604,14 @@
         {
           "need": "estimate how many distinct values a stream held, or how often one occurred",
           "use": "@knotkit/scalar-sketch"
+        },
+        {
+          "need": "draw from a named distribution",
+          "use": "@knotkit/distribution"
+        },
+        {
+          "need": "test whether draws fit a distribution",
+          "use": "@knotkit/hypothesis-test"
         }
       ],
       "factories": [

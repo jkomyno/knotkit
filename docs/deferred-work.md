@@ -131,3 +131,28 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Fuzzy or bounded-edit-distance matching.** A character-level concern, orthogonal to segment keys, and available in
   dedicated search packages. Trigger: a caller needing typo-tolerant slug resolution, which would justify its own
   package rather than a `kind` here.
+
+## `@knotkit/combinatorics`
+
+- **Published accuracy comparison for log counts.** Compare log-factorials and log binomial coefficients where jStat or
+  stdlib-js provides the same operation. Start when a caller is choosing a library for those counts.
+
+## `@knotkit/distribution`
+
+- **Alias-table draws.** Start when a caller profile shows the O(log n) search in probability-table draws. Compare the
+  draw rate and construction cost with the existing cumulative table.
+- **Moments for custom laws.** Start when a caller needs a moment and lacks a closed form.
+- **Public special functions.** Start when a caller needs a kernel operation such as log-gamma or incomplete gamma
+  independently of a distribution.
+- **Published accuracy comparison for distributions.** Compare supported masses, densities, tails, and quantiles with
+  jStat and stdlib-js when a caller is choosing among them.
+
+## `@knotkit/hypothesis-test`
+
+- **Published accuracy comparison for p-values.** Compare p-values under matching null laws and two-sided conventions
+  where jStat or stdlib-js exposes the same test. Start when a caller is choosing a library for that test.
+
+## `@knotkit/sampling`
+
+- **Statistical inclusion test for `reservoirSampler`.** Add a seeded inclusion-frequency check when the replacement
+  rule changes.
