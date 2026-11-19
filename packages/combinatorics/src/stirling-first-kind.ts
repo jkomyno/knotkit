@@ -1,14 +1,13 @@
 import { logBigInt } from './internal/logarithm'
-import { stirlingCount, stirlingRow } from './internal/stirling-row'
-import { assertCount, assertSupportedCount } from './internal/validation'
+import { stirlingCount, stirlingTriangleRow } from './internal/stirling-row'
 
-/** The new item can enter an existing cycle after any earlier item. */
-function firstKindMultiplier(items: number): number {
+function existingCycleChoices(items: number): number {
   return items - 1
 }
 
 /**
- * Count permutations of n items with k cycles as a bigint. Returns 0n for k > n.
+ * Count permutations of n items with k cycles, the unsigned Stirling number of the first kind, as a bigint.
+ * Returns 0n for k > n.
  *
  * O(nk) arithmetic operations and O(k) bigint storage when k <= n.
  *
@@ -16,7 +15,7 @@ function firstKindMultiplier(items: number): number {
  * or `COUNT_TOO_LARGE` if n exceeds `COMBINATORICS_MAX_COUNT`.
  */
 export function stirlingFirstKind(n: number, k: number): bigint {
-  return stirlingCount(n, k, firstKindMultiplier)
+  return stirlingCount(n, k, existingCycleChoices)
 }
 
 /**
@@ -28,9 +27,7 @@ export function stirlingFirstKind(n: number, k: number): bigint {
  * or `COUNT_TOO_LARGE` if n exceeds `COMBINATORICS_MAX_COUNT`.
  */
 export function stirlingFirstKindRow(n: number): readonly bigint[] {
-  assertCount(n, 'n')
-  assertSupportedCount(n)
-  return stirlingRow(n, n, firstKindMultiplier)
+  return stirlingTriangleRow(n, existingCycleChoices)
 }
 
 /**

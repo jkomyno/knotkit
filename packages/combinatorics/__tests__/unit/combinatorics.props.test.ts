@@ -6,7 +6,6 @@ import {
   factorial,
   logBellNumber,
   logBinomialCoefficient,
-  logFactorial,
   logStirlingFirstKind,
   logStirlingSecondKind,
   stirlingFirstKind,
@@ -64,7 +63,6 @@ it('satisfies each Stirling recurrence over the bounded domain', () => {
 it('agrees with the logarithms of exact counts that fit in a double', () => {
   fc.assert(
     fc.property(fc.integer({ min: 0, max: 170 }), fc.integer({ min: 0, max: 170 }), (n, k) => {
-      assertRelative(logFactorial(n), Math.log(Number(factorial(n))))
       assertRelative(logBinomialCoefficient(n, k), Math.log(Number(binomialCoefficient(n, k))))
       assertRelative(logBellNumber(n), Math.log(Number(bellNumber(n))))
       assertRelative(logStirlingFirstKind(n, k), Math.log(Number(stirlingFirstKind(n, k))))

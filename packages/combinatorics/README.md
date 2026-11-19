@@ -1,6 +1,6 @@
 # `@knotkit/combinatorics`
 
-Count choices, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
+Count combinations, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
 functions to work with counts beyond the floating-point range, including factorials and binomial coefficients whose
 inputs reach `Number.MAX_SAFE_INTEGER`.
 
@@ -22,14 +22,26 @@ stirlingSecondKind(4, 2) // 7n partitions into two blocks
 logBinomialCoefficient(1e15, 1) // 34.538776394910684
 ```
 
+## Terms
+
+- n is the number of items, and k is the number of cycles, blocks, or chosen items.
+- `factorial(n)` counts the permutations of n items.
+- `binomialCoefficient(n, k)` counts the combinations of k from n items: unordered selections of k distinct items.
+- `stirlingFirstKind(n, k)` counts the permutations of n items with exactly k cycles. These are the unsigned Stirling
+  numbers of the first kind; the signed numbers differ by a factor of (−1)^(n − k).
+- `stirlingSecondKind(n, k)` counts the partitions of n items into exactly k non-empty blocks, and `bellNumber(n)`
+  counts the partitions across every block count.
+- "First kind" and "second kind" are the literature's numbering of the two Stirling families. They are unrelated to the
+  `kind` discriminant that other Knotkit packages use to name layouts.
+
 ## API
 
 | Export                                                                          | Returns             | Counts or evaluates                                        |
 | ------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------- |
 | `factorial(n)`                                                                  | `bigint`            | Permutations of all n items                                |
-| `binomialCoefficient(n, k)`                                                     | `bigint`            | Unordered choices of k of n items                          |
+| `binomialCoefficient(n, k)`                                                     | `bigint`            | Combinations of k from n items                             |
 | `stirlingFirstKind(n, k)`                                                       | `bigint`            | Permutations of n items with k cycles                      |
-| `stirlingFirstKindRow(n)`                                                       | `readonly bigint[]` | First-kind counts for k from 0 through n                   |
+| `stirlingFirstKindRow(n)`                                                       | `readonly bigint[]` | Unsigned first-kind counts for k from 0 through n          |
 | `stirlingSecondKind(n, k)`                                                      | `bigint`            | Partitions of n items into k non-empty blocks              |
 | `stirlingSecondKindRow(n)`                                                      | `readonly bigint[]` | Second-kind counts for k from 0 through n                  |
 | `bellNumber(n)`                                                                 | `bigint`            | Set partitions of n items across all block counts          |

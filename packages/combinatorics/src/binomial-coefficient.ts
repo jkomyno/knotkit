@@ -1,5 +1,5 @@
 import { logBigInt } from './internal/logarithm'
-import { HALF_LOG_TWO_PI, stirlingCorrection } from './internal/stirling-series'
+import { HALF_LOG_TWO_PI, STIRLING_SERIES_MIN_ARGUMENT, stirlingCorrection } from './internal/stirling-series'
 import { assertCount, assertSupportedCount } from './internal/validation'
 
 function exactBinomial(n: number, k: number): bigint {
@@ -13,7 +13,7 @@ function exactBinomial(n: number, k: number): bigint {
 }
 
 /**
- * Count the unordered choices of k among n items as a bigint. Returns 0n for k > n.
+ * Count the combinations of k from n items as a bigint. Returns 0n for k > n.
  *
  * O(min(k, n - k)) arithmetic operations when k <= n.
  *
@@ -28,7 +28,7 @@ export function binomialCoefficient(n: number, k: number): bigint {
 }
 
 /**
- * Take the natural logarithm of the number of unordered choices for any non-negative safe integer counts.
+ * Take the natural logarithm of the number of combinations of k from n items for any non-negative safe integer counts.
  * Returns -Infinity for k > n.
  *
  * O(1) time. Evaluates the logarithmic ratio without subtracting two large log-factorials.
@@ -43,7 +43,7 @@ export function logBinomialCoefficient(n: number, k: number): number {
   }
 
   const chosen = Math.min(k, n - k)
-  if (chosen <= 8) {
+  if (chosen < STIRLING_SERIES_MIN_ARGUMENT) {
     return logBigInt(exactBinomial(n, chosen))
   }
 

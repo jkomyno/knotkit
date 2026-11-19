@@ -3,7 +3,7 @@ import fixtures from '../fixtures/reference-values.json'
 import { assertRelative } from '../support/accuracy'
 
 describe('stirlingFirstKind', () => {
-  it('counts the permutations of four items with two cycles (AE1)', () => {
+  it('counts the permutations of four items with two cycles', () => {
     expect(stirlingFirstKind(4, 2)).toBe(11n)
   })
 

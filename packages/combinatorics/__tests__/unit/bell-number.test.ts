@@ -3,7 +3,7 @@ import fixtures from '../fixtures/reference-values.json'
 import { assertRelative } from '../support/accuracy'
 
 describe('bellNumber', () => {
-  it('counts the partitions of four items (AE1)', () => {
+  it('counts the partitions of four items', () => {
     expect(bellNumber(4)).toBe(15n)
   })
 

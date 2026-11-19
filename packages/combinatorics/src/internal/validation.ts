@@ -14,3 +14,8 @@ export function assertSupportedCount(n: number): void {
     throw new CombinatoricsInvalidInputError('COUNT_TOO_LARGE', `n must not exceed ${COMBINATORICS_MAX_COUNT}`)
   }
 }
+
+export function assertBoundedCount(n: number): void {
+  assertCount(n, 'n')
+  assertSupportedCount(n)
+}

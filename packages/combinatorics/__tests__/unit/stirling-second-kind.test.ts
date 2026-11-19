@@ -3,7 +3,7 @@ import fixtures from '../fixtures/reference-values.json'
 import { assertRelative } from '../support/accuracy'
 
 describe('stirlingSecondKind', () => {
-  it('counts the partitions of four items into two blocks (AE1)', () => {
+  it('counts the partitions of four items into two blocks', () => {
     expect(stirlingSecondKind(4, 2)).toBe(7n)
   })
 
@@ -17,7 +17,7 @@ describe('stirlingSecondKind', () => {
 })
 
 describe('stirlingSecondKindRow', () => {
-  it('returns every block count for four items (AE1)', () => {
+  it('returns every block count for four items', () => {
     expect(stirlingSecondKindRow(4)).toEqual([0n, 1n, 7n, 6n, 1n])
   })
 

@@ -1,5 +1,5 @@
 import { logBigInt } from './internal/logarithm'
-import { assertCount, assertSupportedCount } from './internal/validation'
+import { assertBoundedCount } from './internal/validation'
 
 /**
  * Count all set partitions of n items as a bigint, with bellNumber(0) = 1n.
@@ -10,15 +10,10 @@ import { assertCount, assertSupportedCount } from './internal/validation'
  * or `COUNT_TOO_LARGE` if n exceeds `COMBINATORICS_MAX_COUNT`.
  */
 export function bellNumber(n: number): bigint {
-  assertCount(n, 'n')
-  assertSupportedCount(n)
-  if (n === 0) {
-    return 1n
-  }
-
-  const row = Array<bigint>(n).fill(0n)
+  assertBoundedCount(n)
+  const row = Array<bigint>(n + 1).fill(0n)
   row[0] = 1n
-  for (let items = 1; items < n; items += 1) {
+  for (let items = 1; items <= n; items += 1) {
     let previous = row[0]
     row[0] = row[items - 1]
     for (let column = 1; column <= items; column += 1) {
@@ -27,7 +22,7 @@ export function bellNumber(n: number): bigint {
       previous = next
     }
   }
-  return row[n - 1]
+  return row[0]
 }
 
 /**

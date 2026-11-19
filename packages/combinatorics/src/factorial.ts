@@ -1,8 +1,9 @@
 import { HALF_LOG_TWO_PI, stirlingCorrection } from './internal/stirling-series'
-import { assertCount, assertSupportedCount } from './internal/validation'
+import { assertBoundedCount, assertCount } from './internal/validation'
 
-/** Largest n whose factorial is finite after conversion to a double. */
 const FINITE_FACTORIAL_LIMIT = 170
+
+let exactLogFactorials: Float64Array | undefined
 
 function exactFactorial(n: number): bigint {
   const limit = BigInt(n)
@@ -11,6 +12,16 @@ function exactFactorial(n: number): bigint {
     product *= value
   }
   return product
+}
+
+function buildExactLogFactorials(): Float64Array {
+  const logs = new Float64Array(FINITE_FACTORIAL_LIMIT + 1)
+  let product = 1n
+  for (let value = 1; value <= FINITE_FACTORIAL_LIMIT; value += 1) {
+    product *= BigInt(value)
+    logs[value] = Math.log(Number(product))
+  }
+  return logs
 }
 
 /**
@@ -22,22 +33,22 @@ function exactFactorial(n: number): bigint {
  * or `COUNT_TOO_LARGE` if n exceeds `COMBINATORICS_MAX_COUNT`.
  */
 export function factorial(n: number): bigint {
-  assertCount(n, 'n')
-  assertSupportedCount(n)
+  assertBoundedCount(n)
   return exactFactorial(n)
 }
 
 /**
  * Take the natural logarithm of n! for any non-negative safe integer n.
  *
- * O(1) time, using exact factorials up to 170 and a Stirling expansion thereafter.
+ * O(1) time, using a once-built table of exact log-factorials up to 170 and a Stirling expansion thereafter.
  *
  * @throws {CombinatoricsInvalidInputError} With `INVALID_COUNT` for an invalid count.
  */
 export function logFactorial(n: number): number {
   assertCount(n, 'n')
   if (n <= FINITE_FACTORIAL_LIMIT) {
-    return Math.log(Number(exactFactorial(n)))
+    exactLogFactorials ??= buildExactLogFactorials()
+    return exactLogFactorials[n]
   }
   return (n + 0.5) * Math.log(n) - n + HALF_LOG_TWO_PI + stirlingCorrection(n)
 }

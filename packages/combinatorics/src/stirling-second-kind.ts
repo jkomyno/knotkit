@@ -1,9 +1,7 @@
 import { logBigInt } from './internal/logarithm'
-import { stirlingCount, stirlingRow } from './internal/stirling-row'
-import { assertCount, assertSupportedCount } from './internal/validation'
+import { stirlingCount, stirlingTriangleRow } from './internal/stirling-row'
 
-/** The new item can enter any existing block. */
-function secondKindMultiplier(_items: number, groups: number): number {
+function existingBlockChoices(_items: number, groups: number): number {
   return groups
 }
 
@@ -16,7 +14,7 @@ function secondKindMultiplier(_items: number, groups: number): number {
  * or `COUNT_TOO_LARGE` if n exceeds `COMBINATORICS_MAX_COUNT`.
  */
 export function stirlingSecondKind(n: number, k: number): bigint {
-  return stirlingCount(n, k, secondKindMultiplier)
+  return stirlingCount(n, k, existingBlockChoices)
 }
 
 /**
@@ -28,9 +26,7 @@ export function stirlingSecondKind(n: number, k: number): bigint {
  * or `COUNT_TOO_LARGE` if n exceeds `COMBINATORICS_MAX_COUNT`.
  */
 export function stirlingSecondKindRow(n: number): readonly bigint[] {
-  assertCount(n, 'n')
-  assertSupportedCount(n)
-  return stirlingRow(n, n, secondKindMultiplier)
+  return stirlingTriangleRow(n, existingBlockChoices)
 }
 
 /**
