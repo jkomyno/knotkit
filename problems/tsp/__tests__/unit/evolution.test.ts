@@ -2,6 +2,7 @@ import fc from 'fast-check'
 import { test } from 'vitest'
 import { splitmix32 } from '@knotkit/prng'
 import {
+  LocalSearchAttempts,
   type LocalSearch,
   type ParentSelectionFactory,
   type TourMutation,
@@ -36,7 +37,7 @@ function options(random: () => number, overrides: Partial<TspEvolutionOptions> =
     maxGenerations: 5,
     maxGenerationsWithoutImprovement: 5,
     localSearchInterval: 2,
-    localSearchAttempts: 2,
+    localSearchAttempts: LocalSearchAttempts.make(2),
     ...overrides,
   }
 }
@@ -123,7 +124,7 @@ describe('tspEvolution', () => {
           maxGenerations: 1,
           maxGenerationsWithoutImprovement: 2,
           localSearchInterval: undefined,
-          localSearchAttempts: 0,
+          localSearchAttempts: LocalSearchAttempts.make(0),
           parentSelection: sequentialParents,
           mutation,
         },
@@ -163,7 +164,7 @@ describe('tspEvolution', () => {
         maxGenerations: 2,
         maxGenerationsWithoutImprovement: 3,
         localSearchInterval: undefined,
-        localSearchAttempts: 0,
+        localSearchAttempts: LocalSearchAttempts.make(0),
         parentSelection: parents,
         mutation: () => badTour,
       }),
@@ -187,7 +188,7 @@ describe('tspEvolution', () => {
         crossoverRate: 0,
         mutationRate: 0,
         localSearchInterval: 1,
-        localSearchAttempts: 3,
+        localSearchAttempts: LocalSearchAttempts.make(3),
         parentSelection: sequentialParents,
         localSearch: everyGeneration,
       }),
@@ -202,7 +203,7 @@ describe('tspEvolution', () => {
         crossoverRate: 0,
         mutationRate: 0,
         localSearchInterval: 2,
-        localSearchAttempts: 2,
+        localSearchAttempts: LocalSearchAttempts.make(2),
         parentSelection: sequentialParents,
         localSearch: regular,
       }),
@@ -290,7 +291,6 @@ describe('tspEvolution', () => {
       expectedCode: 'INVALID_GENERATION_BUDGET',
     },
     { override: { localSearchInterval: 0 }, expectedCode: 'INVALID_LOCAL_SEARCH_INTERVAL' },
-    { override: { localSearchAttempts: -1 }, expectedCode: 'INVALID_LOCAL_SEARCH_ATTEMPTS' },
     { override: { random: 'not-a-function' }, expectedCode: 'INVALID_RANDOM_SOURCE' },
     { override: { parentSelection: 1 }, expectedCode: 'INVALID_POLICY' },
     { override: { mutation: null }, expectedCode: 'INVALID_POLICY' },
@@ -465,7 +465,7 @@ describe('tspEvolution', () => {
                 maxGenerations: 3,
                 maxGenerationsWithoutImprovement: 3,
                 localSearchInterval: 1,
-                localSearchAttempts: 1,
+                localSearchAttempts: LocalSearchAttempts.make(1),
                 parentSelection: parents,
               }),
             )

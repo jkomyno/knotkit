@@ -1,9 +1,11 @@
 import { splitmix32 } from '@knotkit/prng'
 import { describe, test } from 'vitest'
-import { MUTATION_PRESETS, PARENT_SELECTION_PRESETS, disabledLocalSearch, tspEvolution } from 'src'
+import { LocalSearchAttempts, MUTATION_PRESETS, PARENT_SELECTION_PRESETS, disabledLocalSearch, tspEvolution } from 'src'
 import type { TspEvolutionOptions, TspInstance } from 'src'
 import { loadTspFixtures } from '../support/fixtures'
 
+const attempts = LocalSearchAttempts.make(4)
+const noAttempts = LocalSearchAttempts.make(0)
 const SEED = 0x5eed
 const POPULATION_SIZE = 20
 const OFFSPRING_SIZE = 40
@@ -36,7 +38,7 @@ function baseOptions(): TspEvolutionOptions {
     maxGenerations: GENERATION_BUDGET,
     maxGenerationsWithoutImprovement: STAGNATION_BUDGET,
     localSearchInterval: 5,
-    localSearchAttempts: 4,
+    localSearchAttempts: attempts,
   }
 }
 
@@ -67,7 +69,7 @@ describe('One-generation policy cost on sim-grid-B-050, including population con
           maxGenerations: 1,
           maxGenerationsWithoutImprovement: 1,
           localSearchInterval: undefined,
-          localSearchAttempts: 0,
+          localSearchAttempts: noAttempts,
           localSearch: disabledLocalSearch,
           parentSelection,
         })
@@ -81,7 +83,7 @@ describe('One-generation policy cost on sim-grid-B-050, including population con
           maxGenerations: 1,
           maxGenerationsWithoutImprovement: 1,
           localSearchInterval: undefined,
-          localSearchAttempts: 0,
+          localSearchAttempts: noAttempts,
           localSearch: disabledLocalSearch,
           mutation,
         })

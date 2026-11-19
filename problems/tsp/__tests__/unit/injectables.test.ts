@@ -1,5 +1,6 @@
 import { splitmix32 } from '@knotkit/prng'
 import {
+  LocalSearchAttempts,
   LOCAL_SEARCH_PRESETS,
   MUTATION_PRESETS,
   PARENT_SELECTION_PRESETS,
@@ -62,7 +63,7 @@ describe('local-search presets', () => {
   it.each(Object.entries(LOCAL_SEARCH_PRESETS))(
     '%s preserves validity and never worsens cost',
     (_name, localSearch) => {
-      const result = localSearch(instance, sourceTour, splitmix32(7), 6)
+      const result = localSearch(instance, sourceTour, splitmix32(7), LocalSearchAttempts.make(6))
 
       expectCanonicalPermutation(result.tour)
       expect(tourCost(instance, result.tour)).toBeLessThanOrEqual(tourCost(instance, sourceTour))
@@ -82,7 +83,7 @@ describe('local-search presets', () => {
         calls += 1
         return 0
       },
-      20,
+      LocalSearchAttempts.make(20),
     )
 
     expect(result).toEqual({ tour: sourceTour, improvements: 0 })
@@ -91,7 +92,7 @@ describe('local-search presets', () => {
 
   it('sampled best-of-four search uses exactly one sampled pair per attempt', () => {
     let calls = 0
-    const attempts = 7
+    const attempts = LocalSearchAttempts.make(7)
     const result = sampledBestOfFourLocalSearch(
       instance,
       sourceTour,

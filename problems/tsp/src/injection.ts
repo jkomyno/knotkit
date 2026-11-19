@@ -1,3 +1,4 @@
+import type { LocalSearchAttempts } from './local-search-attempts'
 import type { RandomSource } from '@knotkit/prng'
 import type { Tour } from './tour'
 import type { TspInstance } from './tsp-instance'
@@ -26,5 +27,5 @@ export type LocalSearch = (
   instance: TspInstance,
   tour: Tour,
   random: RandomSource,
-  attempts: number,
+  attempts: LocalSearchAttempts,
 ) => LocalSearchResult
