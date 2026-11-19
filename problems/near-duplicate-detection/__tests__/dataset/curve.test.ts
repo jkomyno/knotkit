@@ -2,9 +2,11 @@ import { binomialDistribution, Probability } from '@knotkit/distribution'
 import { binomialTest } from '@knotkit/hypothesis-test'
 import { expect, test } from 'vitest'
 import { bandCandidates } from 'src/bands'
+import { createSignature } from 'src/injectables'
 import { signDocuments } from 'src/signatures'
 import { scorePair } from 'src/verify'
-import { BAND_SETTINGS, candidateProbability, PINNED_OPTIONS, prepareEvaluation } from '../support/curve'
+import { wordWindowIds } from 'src/word-windows'
+import { BAND_SETTINGS, candidateProbability, PINNED_OPTIONS } from '../support/curve'
 import { loadFixtures } from '../support/fixtures'
 
 test.each(BAND_SETTINGS)('the curve has exact endpoints for $bandCount × $rowsPerBand', (setting) => {
@@ -15,12 +17,14 @@ test.each(BAND_SETTINGS)('the curve has exact endpoints for $bandCount × $rowsP
 test('set-level pairs at Jaccard 1/2 agree with the independent-band model at alpha 0.01', () => {
   const setting = { bandCount: 16, rowsPerBand: 4 }
   const trials = 512
-  // Each set has 12 IDs, shares 8 with its mate, and shares none with any other pair.
+  const setSize = 12
+  const mateOffset = 4
+  const pairStride = setSize + mateOffset
   const rows = Array.from({ length: trials * 2 }, (_, document) => {
-    const start = (document >>> 1) * 16 + (document % 2) * 4
-    return Uint32Array.from({ length: 12 }, (_element, offset) => start + offset)
+    const start = (document >>> 1) * pairStride + (document % 2) * mateOffset
+    return Uint32Array.from({ length: setSize }, (_element, offset) => start + offset)
   })
-  const signatures = signDocuments(rows, { signatureSize: 64, seed: PINNED_OPTIONS.seed })
+  const signatures = signDocuments(rows, createSignature({ signatureSize: 64, seed: PINNED_OPTIONS.seed }))
   let successes = 0
   bandCandidates(
     signatures,
@@ -39,7 +43,8 @@ test('set-level pairs at Jaccard 1/2 agree with the independent-band model at al
 
 test('planted-pair candidacy is within four standard deviations of the Poisson-binomial mean', () => {
   const corpus = loadFixtures()[0].load()
-  const { windowIds, signatures } = prepareEvaluation(corpus.documents)
+  const windowIds = wordWindowIds(corpus.documents, PINNED_OPTIONS.wordWindowLength)
+  const signatures = signDocuments(windowIds, createSignature(PINNED_OPTIONS))
   const setting = { bandCount: 16, rowsPerBand: 4 }
   const mates = new Map(corpus.plantedPairs)
   let expected = 0

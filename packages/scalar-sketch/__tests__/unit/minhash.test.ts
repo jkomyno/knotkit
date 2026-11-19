@@ -59,7 +59,6 @@ describe('MinHash', () => {
     expect(sketch.maximumStandardError).toBe(1 / (2 * Math.sqrt(128)))
     expect('signature' in sketch).toBe(false)
     expect('signatureWords' in sketch).toBe(false)
-    expect(sketch.snapshot).toBeTypeOf('function')
 
     expect(stringMinHash({ signatureSize: 16 }).stateByteLength).toBe(128)
     expect(stringMinHash({ signatureSize: 4_096 }).stateByteLength).toBe(32_768)

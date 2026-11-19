@@ -1,8 +1,10 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { DISJOINT_SET_KINDS } from '@knotkit/disjoint-set'
+import { benchmarkSink, layoutRows } from '@knotkit/testing'
 import { test } from 'vitest'
 import { DISJOINT_SET_PRESETS, exhaustive, localitySensitiveHashing } from 'src'
 import { bandCandidates } from 'src/bands'
 import { groupPairs } from 'src/detect'
+import { createSignature } from 'src/injectables'
 import { wordWindowIds } from 'src/word-windows'
 import { signDocuments } from 'src/signatures'
 import { verifyCandidates } from 'src/verify'
@@ -14,7 +16,7 @@ const iterations = { iterations: 15, time: 0, warmupIterations: 3, warmupTime: 0
 const { documents } = loadFixtures()[0].load()
 const { wordWindowLength, similarityThreshold } = PINNED_OPTIONS
 const windowIds = wordWindowIds(documents, wordWindowLength)
-const signatures = signDocuments(windowIds, PINNED_OPTIONS)
+const signatures = signDocuments(windowIds, createSignature(PINNED_OPTIONS))
 const candidates: [left: number, right: number][] = []
 bandCandidates(signatures, PINNED_OPTIONS)((left, right) => candidates.push([left, right]))
 const verify = () =>
@@ -45,7 +47,7 @@ test('pinned retrieval corpus end to end', async ({ bench }) => {
 
 test('sign word windows', async ({ bench }) => {
   await bench('MinHash', () => {
-    sink[0] = signDocuments(windowIds, PINNED_OPTIONS).words[0]
+    sink[0] = signDocuments(windowIds, createSignature(PINNED_OPTIONS)).words[0]
   }).run(iterations)
 })
 
@@ -69,7 +71,7 @@ test('verify precomputed candidates', async ({ bench }) => {
 })
 
 test('group verified pairs', async ({ bench }) => {
-  const rows = Object.entries(DISJOINT_SET_PRESETS).map(([kind, createDisjointSet]) =>
+  const rows = layoutRows(DISJOINT_SET_KINDS, DISJOINT_SET_PRESETS).map(([kind, createDisjointSet]) =>
     bench(kind, () => {
       sink[0] = groupPairs(documents.length, pairs, createDisjointSet).length
     }),

@@ -10,7 +10,7 @@ const prepared = prepareEvaluation(documents)
 
 console.log(`${documents.length} documents, ${plantedPairs.length} planted pairs, XXH64 ${digest}`)
 console.log(
-  `Exhaustive scores ${prepared.baseline.candidateCount} pairs and verifies ${prepared.baseline.pairs.length} at Jaccard ≥ ${PINNED_OPTIONS.similarityThreshold}.`,
+  `Exhaustive scores ${prepared.baseline.candidateCount} pairs and verifies ${prepared.baseline.verifiedCount} at Jaccard ≥ ${PINNED_OPTIONS.similarityThreshold}.`,
 )
 
 const measurements = BAND_SETTINGS.map((settings) => ({

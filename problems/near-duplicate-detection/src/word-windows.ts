@@ -20,7 +20,9 @@ export function wordWindowIds(documents: readonly string[], wordWindowLength: nu
     }
     return row
   })
-  const ids = new Map([...allWindows].toSorted().map((wordWindow, id) => [wordWindow, id] as const))
+  // oxlint-disable-next-line unicorn/no-array-sort -- The spread creates a private sorting buffer.
+  const ids = new Map([...allWindows].sort().map((wordWindow, id) => [wordWindow, id] as const))
 
-  return windowsByDocument.map((row) => Uint32Array.from(row, (wordWindow) => ids.get(wordWindow)!).toSorted())
+  // oxlint-disable-next-line unicorn/no-array-sort -- Each typed array is newly allocated.
+  return windowsByDocument.map((row) => Uint32Array.from(row, (wordWindow) => ids.get(wordWindow)!).sort())
 }

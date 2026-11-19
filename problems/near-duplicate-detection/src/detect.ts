@@ -115,18 +115,17 @@ export function localitySensitiveHashing(
   createDisjointSet: DisjointSetFactory = DISJOINT_SET_PRESETS.indexed,
 ): CandidateGeneration<'locality-sensitive-hashing'> {
   const options = { wordWindowLength, similarityThreshold }
-  const signatureOptions = { signatureSize, seed }
   const banding = { bandCount, rowsPerBand }
   assertDetectionOptions(options)
-  const signature = createSignature(signatureOptions)
-  assertBanding(banding, signature.signatureSize)
+  const emptySignature = createSignature({ signatureSize, seed })
+  assertBanding(banding, emptySignature.signatureSize)
   return {
     kind: 'locality-sensitive-hashing',
     detect: (documents) =>
       detect(
         documents,
         options,
-        (windowIds) => bandCandidates(signDocuments(windowIds, signatureOptions), banding),
+        (windowIds) => bandCandidates(signDocuments(windowIds, emptySignature), banding),
         createDisjointSet,
       ),
   }

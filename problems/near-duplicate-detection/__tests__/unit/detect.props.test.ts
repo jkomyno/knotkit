@@ -1,3 +1,5 @@
+import { DISJOINT_SET_KINDS } from '@knotkit/disjoint-set'
+import { layoutRows } from '@knotkit/testing'
 import fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { DISJOINT_SET_PRESETS, exhaustive, localitySensitiveHashing } from 'src'
@@ -12,7 +14,7 @@ const detectionOptions = fc.record({
   similarityThreshold: fc.constantFrom(0, 0.25, 0.5, 0.75, 1),
 })
 
-describe.each(Object.entries(DISJOINT_SET_PRESETS))('%s disjoint set', (_, createDisjointSet) => {
+describe.each(layoutRows(DISJOINT_SET_KINDS, DISJOINT_SET_PRESETS))('%s disjoint set', (_, createDisjointSet) => {
   test('exhaustive pairs and groups agree with the set oracle', () => {
     fc.assert(
       fc.property(corpus, detectionOptions, (documents, options) => {

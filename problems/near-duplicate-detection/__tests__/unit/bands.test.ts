@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { localitySensitiveHashing } from 'src'
 import { bandCandidates } from 'src/bands'
+import { createSignature } from 'src/injectables'
 import { signDocuments } from 'src/signatures'
 import { wordWindowIds } from 'src/word-windows'
 
@@ -22,8 +23,8 @@ test('visits identical documents once and skips disjoint sets for the pinned see
 
 test('a larger signature can be re-banded from the same prefix', () => {
   const documents = wordWindowIds(['a b c', 'a b c', 'a b d', 'a b e', 'f g h'], 1)
-  const small = signDocuments(documents, options)
-  const large = signDocuments(documents, { ...options, signatureSize: 128 })
+  const small = signDocuments(documents, createSignature(options))
+  const large = signDocuments(documents, createSignature({ ...options, signatureSize: 128 }))
   const collect = (signatures: typeof small): readonly number[][] => {
     const pairs: number[][] = []
     bandCandidates(signatures, options)((left, right) => pairs.push([left, right]))

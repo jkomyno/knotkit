@@ -1,3 +1,4 @@
+import { layoutRows } from '@knotkit/testing'
 import { expect, test } from 'vitest'
 import { CANDIDATE_GENERATION_KINDS, CANDIDATE_GENERATION_LAYOUTS } from 'src'
 
@@ -13,7 +14,7 @@ test('constructs each kind through its frozen layout table', () => {
     bandCount: 4,
     rowsPerBand: 4,
   }
-  for (const kind of CANDIDATE_GENERATION_KINDS) {
-    expect(CANDIDATE_GENERATION_LAYOUTS[kind](options).kind).toBe(kind)
+  for (const [kind, createDetector] of layoutRows(CANDIDATE_GENERATION_KINDS, CANDIDATE_GENERATION_LAYOUTS)) {
+    expect(createDetector(options).kind).toBe(kind)
   }
 })

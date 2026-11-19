@@ -1,4 +1,3 @@
-/** Set-based verification and graph traversal independent of the packed scoring and grouping code. */
 export function oracle(
   documents: readonly string[],
   wordWindowLength: number,
@@ -22,8 +21,8 @@ export function oracle(
   const pairs = []
   for (let left = 0; left < sets.length; left += 1) {
     for (let right = left + 1; right < sets.length; right += 1) {
-      const intersection = [...sets[left]].filter((value) => sets[right].has(value)).length
-      const union = new Set([...sets[left], ...sets[right]]).size
+      const intersection = sets[left].intersection(sets[right]).size
+      const union = sets[left].union(sets[right]).size
       if (intersection / union >= similarityThreshold) {
         pairs.push({ left, right, intersection, union })
         neighbors[left].push(right)
