@@ -18,7 +18,8 @@
     "@knotkit/errors": "workspace:*",
     "@knotkit/evolution": "workspace:*",
     "@knotkit/prng": "workspace:*",
-    "@knotkit/sampling": "workspace:*"
+    "@knotkit/sampling": "workspace:*",
+    "zod": "catalog:"
   },
   "scripts": {
     "clean": "rimraf build",

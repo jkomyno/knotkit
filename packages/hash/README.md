@@ -100,7 +100,8 @@ input, or invalid output leaves a valid incremental state unchanged.
 Persist the algorithm, package version, and seed when another process or a later run must reproduce hashes:
 
 ```ts
-import { deserializeHashIdentity, hashFromIdentity, serializeHashIdentity, xxh64 } from '@knotkit/hash'
+import { hashFromIdentity, xxh64 } from '@knotkit/hash'
+import { deserializeHashIdentity, serializeHashIdentity } from '@knotkit/hash/wire'
 
 const original = xxh64(7n)
 const serialized = serializeHashIdentity(original)
@@ -113,9 +114,10 @@ restored.string('hello') === original.string('hello') // true
 `serializeHashIdentity` returns the canonical JSON value — a parsed record, not JSON text — with the fixed field order
 `kind`, `version`, `seed`; the seed is an unsigned decimal string because JSON cannot represent a 64-bit integer
 exactly. Call `JSON.stringify` on it for the canonical text, or embed it directly in a larger payload, which is what
-`@knotkit/scalar-sketch` does. `deserializeHashIdentity` accepts `unknown` and requires exactly those fields, a
-supported algorithm kind and package version, and a canonical seed in the unsigned 64-bit domain. `hashFromIdentity`
-restores the current implementation matching that validated identity.
+`@knotkit/scalar-sketch` does. Serialization lives in the `@knotkit/hash/wire` subpath, which parses with
+[zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it. `deserializeHashIdentity` parses
+`unknown` and requires exactly those fields, a supported algorithm kind and package version, and a canonical seed in the
+unsigned 64-bit domain. `hashFromIdentity` restores the current implementation matching that validated identity.
 
 The identity does not contain a digest, input, or in-progress incremental state. It records only the information needed
 to reproduce the same mapping from canonical inputs to digests. Persist it beside any data whose hashes will be

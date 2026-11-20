@@ -2,6 +2,7 @@ import { SnapshotSetParseError } from '../errors'
 import { type ValueRegistry, createValueRegistry } from '../internal/value-registry'
 import type { InternalState, SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { getInternalState, restoreSnapshotSet } from '../snapshot-set'
+import { parseArray, summarizeIssues } from './schemas'
 
 export interface SnapshotSetState<T> {
   readonly values: readonly T[]
@@ -32,7 +33,7 @@ export interface ValidatedSnapshotSetState<T> {
   readonly size: number
 }
 
-interface UnknownSnapshotSetState<T = unknown> {
+export interface UnknownSnapshotSetState<T = unknown> {
   readonly values: readonly T[]
   readonly history: readonly unknown[]
   readonly snapshots: readonly unknown[]
@@ -70,13 +71,6 @@ export function restoreSnapshotSetState<T>(
     )
   }
 
-  if (value.values.length !== value.history.length) {
-    throw new SnapshotSetParseError(
-      'VALUES_HISTORY_LENGTH_MISMATCH',
-      `A serialized snapshot set must carry one history entry per value, but value count ${value.values.length} and history count ${value.history.length} differ`,
-    )
-  }
-
   const snapshots = preallocateArray<number>(value.snapshots.length)
   for (let index = 0; index < value.snapshots.length; index += 1) {
     const id = value.snapshots[index]
@@ -99,13 +93,14 @@ export function restoreSnapshotSetState<T>(
   let size = 0
   let previousFirstToggle = -1
   for (let index = 0; index < value.history.length; index += 1) {
-    const entries = value.history[index]
-    if (!Array.isArray(entries)) {
+    const parsedEntries = parseArray(value.history[index])
+    if (!parsedEntries.success) {
       throw new SnapshotSetParseError(
         'INVALID_HISTORY_ENTRY',
-        `Serialized history entry at index ${index} must be an array of non-negative safe integers`,
+        `Serialized history entry at index ${index} must be an array of non-negative safe integers: ${summarizeIssues(parsedEntries.error)}`,
       )
     }
+    const entries = parsedEntries.data
     if (entries.length === 0) {
       throw new SnapshotSetParseError(
         'EMPTY_HISTORY_ENTRY',

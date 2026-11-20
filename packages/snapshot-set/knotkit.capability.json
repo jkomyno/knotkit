@@ -73,6 +73,7 @@
     }
   ],
   "serialization": {
+    "entrypoint": "@knotkit/snapshot-set/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeSnapshotSet",

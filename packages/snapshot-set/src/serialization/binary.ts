@@ -19,6 +19,7 @@ import {
 import { type SnapshotSetInvalidInputErrorCode, SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { SNAPSHOT_SET_PACKAGE_VERSION } from '../version'
+import { isJsonProjection } from './schemas'
 import { captureSnapshotSet, restoreValidatedSnapshotSetState } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x53)
@@ -474,8 +475,4 @@ function kindFromTag(tag: number): SnapshotSetKind | undefined {
 
 function isIntegerWidth(value: number): value is IntegerWidth {
   return value === 1 || value === 2 || value === 4 || value === 8
-}
-
-function isJsonProjection(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'schemaVersion' in value
 }

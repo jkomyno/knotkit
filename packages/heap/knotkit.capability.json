@@ -241,6 +241,7 @@
     }
   ],
   "serialization": {
+    "entrypoint": "@knotkit/heap/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeHeap",

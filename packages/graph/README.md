@@ -258,11 +258,13 @@ returns. The same holds for a `cost` callback that mutates the graph `dijkstra` 
 ## Save and restore
 
 ```ts
-import { deserializeGraph, serializeGraph } from '@knotkit/graph'
+import { deserializeGraph, serializeGraph } from '@knotkit/graph/wire'
 
 const bytes = serializeGraph(graph) // Uint8Array
 const restored = deserializeGraph(bytes) // same kind, flags, vertexCount, and edges()
 ```
+
+Serialization lives in the `@knotkit/graph/wire` subpath; the main entrypoint does not load it.
 
 The artifact is the graph's `edges()` columns inside a `@knotkit/wire` envelope: sources delta-coded, targets at the
 smallest width that holds a vertex, and weights as little-endian `float64`, with the kind and the four flags in the

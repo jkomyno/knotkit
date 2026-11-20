@@ -17,15 +17,8 @@ import {
   restoreBinaryPriorityQueue,
   restoreKPriorityQueue,
 } from '../../priority-queue'
-import {
-  SERIALIZED_SCHEMA_VERSION,
-  asRecord,
-  assertSerializedPriorityQueueInvariant,
-  isSafeArity,
-  preallocateArray,
-  requireArray,
-  safeString,
-} from './support'
+import { SERIALIZED_SCHEMA_VERSION, assertSerializedPriorityQueueInvariant, preallocateArray } from './support'
+import { parseArity, parseEntries, parseEntryPair, parsePayloadFields, parsePriorityQueueKind } from './payload'
 import { capturePriorityQueueEntries } from '../support'
 
 /**
@@ -78,35 +71,20 @@ type PriorityQueueLayout =
   | { readonly kind: KPriorityQueueKind; readonly arity: number; readonly entries: readonly unknown[] }
 
 /**
- * Validate the untyped shape of a priority-queue payload: object,
- * priority-queue-family kind, array `entries`, and — for the k-ary kinds
- * only — a safe arity. Extra fields are ignored.
+ * Parse the untyped shape of a priority-queue payload in stages: object and
+ * schema version, priority-queue-family kind, array `entries`, and — for the
+ * k-ary kinds only — a safe arity. Extra fields are ignored.
  */
-function validatePriorityQueuePayload(value: unknown): PriorityQueueLayout {
-  const candidate = asRecord(value, 'priority queue')
-  const { kind } = candidate
+function parsePriorityQueueLayout(value: unknown): PriorityQueueLayout {
+  const fields = parsePayloadFields(value, 'priority queue')
+  const kind = parsePriorityQueueKind(fields.kind)
+  const entries = parseEntries(fields.entries, kind)
 
   if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
-    const entries = requireArray(candidate, 'entries', kind, 'MISSING_ENTRIES', 'priority queue')
-
     return { kind, entries }
   }
 
-  if (kind === 'k-priority-queue-min' || kind === 'k-priority-queue-max') {
-    const entries = requireArray(candidate, 'entries', kind, 'MISSING_ENTRIES', 'priority queue')
-    const { arity } = candidate
-
-    if (!isSafeArity(arity)) {
-      throw new HeapParseError(
-        'INVALID_ARITY',
-        `Serialized k-ary priority-queue arity must be a safe integer >= 2, got ${safeString(arity)}`,
-      )
-    }
-
-    return { kind, arity, entries }
-  }
-
-  throw new HeapParseError('UNKNOWN_KIND', `Unknown priority-queue kind: ${safeString(kind)}`)
+  return { kind, arity: parseArity(fields.arity, 'k-ary priority-queue'), entries }
 }
 
 /**
@@ -184,7 +162,7 @@ export function deserializePriorityQueueJson<K, V>(
   keyOrder: Order<K>,
   options?: DeserializePriorityQueueJsonOptions<K, V>,
 ): PriorityQueue<K, V> {
-  const layout = validatePriorityQueuePayload(payload)
+  const layout = parsePriorityQueueLayout(payload)
 
   // Pair shape is structural, so it is validated even on the guard-less
   // path: JSON transport can smuggle in a non-pair entry the static type
@@ -194,12 +172,9 @@ export function deserializePriorityQueueJson<K, V>(
   const seen = new Set<unknown>()
 
   for (let index = 0; index < layout.entries.length; index += 1) {
-    const entry = layout.entries[index]
-    if (!Array.isArray(entry) || entry.length !== 2) {
-      throw new HeapParseError('INVALID_SHAPE', `Serialized entry at entry index ${index} must be a [key, value] pair`)
-    }
-    const key = entry[0]
-    const value = entry[1]
+    const pair = parseEntryPair(layout.entries[index], index)
+    const key = pair[0]
+    const value = pair[1]
 
     if (options !== undefined && !options.isKey(key)) {
       throw new HeapParseError('INVALID_KEY', `Serialized key at entry index ${index} failed validation`)

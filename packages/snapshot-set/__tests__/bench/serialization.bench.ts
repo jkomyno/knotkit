@@ -2,15 +2,13 @@ import { splitmix32 } from '@knotkit/prng'
 import { benchmarkSink } from '@knotkit/testing'
 import { uint32Codec } from '@knotkit/wire'
 import { assert, test } from 'vitest'
+import { type SnapshotSet, SNAPSHOT_SET_KINDS, snapshotSet } from 'src'
 import {
-  type SnapshotSet,
-  SNAPSHOT_SET_KINDS,
   deserializeSnapshotSet,
   deserializeSnapshotSetJson,
   serializeSnapshotSet,
   serializeSnapshotSetJson,
-  snapshotSet,
-} from 'src'
+} from 'src/wire'
 
 const sink = benchmarkSink()
 const utf8 = new TextEncoder()

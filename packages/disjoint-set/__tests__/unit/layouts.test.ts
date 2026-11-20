@@ -7,10 +7,9 @@ import {
   DisjointSetParseError,
   GROWABLE_DISJOINT_SET_KINDS,
   GROWABLE_DISJOINT_SET_LAYOUTS,
-  deserializeDisjointSet,
   indexedDisjointSet,
-  serializeDisjointSet,
 } from 'src'
+import { deserializeDisjointSet, serializeDisjointSet } from 'src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
   'INVALID_MAGIC',

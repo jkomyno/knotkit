@@ -11,6 +11,4 @@ export {
 } from './errors'
 export { BITSET_LAYOUTS } from './layouts'
 export { roaringBitset } from './roaring-bitset'
-export { BITSET_MAX_DECODE_DENSE_BYTES, deserializeBitset, serializeBitset } from './serialization'
-export type { SerializeBitsetOptions } from './serialization'
 export { BITSET_PACKAGE_VERSION } from './version'

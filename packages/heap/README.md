@@ -150,11 +150,12 @@ The unsuffixed pairs are canonical binary: `serializeHeap`/`deserializeHeap` and
 `serializePriorityQueue`/`deserializePriorityQueue`. The `Json` pairs, `serializeHeapJson`/`deserializeHeapJson` and
 `serializePriorityQueueJson`/`deserializePriorityQueueJson`, produce inspectable plain objects. Binary uses the
 [`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope) and accepts
-`{ integrity: true }` for an optional CRC-32 section.
+`{ integrity: true }` for an optional CRC-32 section. Serialization lives in the `@knotkit/heap/wire` subpath, which
+parses JSON payloads with [zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it.
 
 ```ts
-import { deserializeHeap, deserializeHeapJson, maxBinaryHeap, numberOrder } from '@knotkit/heap'
-import { serializeHeap, serializeHeapJson } from '@knotkit/heap'
+import { maxBinaryHeap, numberOrder } from '@knotkit/heap'
+import { deserializeHeap, deserializeHeapJson, serializeHeap, serializeHeapJson } from '@knotkit/heap/wire'
 import { uint32Codec } from '@knotkit/wire'
 
 const heap = maxBinaryHeap(numberOrder, [3, 1, 2])

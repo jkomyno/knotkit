@@ -30,7 +30,20 @@ and why breaking one is more expensive than it looks.
   and preset-table structure, test-support helpers, README sections, and documentation depth. Diverge only for a reason
   the code or README states.
 - Keep browser-compatible packages free of runtime-specific APIs unless their contract requires them. Avoid runtime
-  dependencies when a small local implementation is clearer.
+  dependencies when a small local implementation is clearer. `zod/mini` is the settled exception for parsing untrusted
+  data, under the two rules below.
+- Parse untrusted data; never validate it. A value that enters as `unknown` from outside the program — a JSON
+  projection, a payload handed to `deserialize*`, a file, a process's output — is parsed by a `zod/mini` schema into its
+  typed form, and the code after the parse works with that type. Import `zod/mini` only; the classic `zod` API and other
+  schema libraries are banned. Hand-written shape checks (`typeof value === 'object'`, `'key' in value`, `isRecord`) are
+  banned wherever such input is parsed. An argument check on a typed public API is not parsing and stays hand-written.
+  Build schemas inside the function that needs them and memoize them in a module-level `let` with `??=`. When failures
+  carry different error codes, parse in stages so each keeps its code.
+- Ship a package's serialization from `src/wire.ts`, exported as the `./wire` subpath (`@knotkit/<package>/wire`), never
+  from `src/index.ts`. Only `src/wire.ts` and `src/serialization*` may import `zod/mini`, so a caller that never
+  serializes never loads a parser. `@knotkit/wire` is the exception: its main entrypoint is the wire format.
+  `knotkit/wire-entrypoint`, `knotkit/parser-boundary`, `knotkit/parse-unknown`, and `check:capabilities` enforce both
+  rules.
 - Expose a stateful data structure as a factory function returning a documented interface, not a class. Keep state and
   helpers in closure scope, so the declaration emit carries the contract and nothing else, and so a factory stays a
   value that callers, tests, and deserializers can pass around.

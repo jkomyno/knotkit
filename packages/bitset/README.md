@@ -191,10 +191,12 @@ side is smaller, and its entries that are not ids are ignored.
 `serializeBitset` writes one canonical binary artifact and `deserializeBitset` restores the layout it was written from,
 so a `roaring` set decodes as `roaring` and a `dense` set as `dense`. The payload is the Roaring format's no-run layout
 — sorted 16-bit chunk keys, a cardinality per chunk, then each chunk as a sorted id run or an 8 KB bitmap — inside a
-`@knotkit/wire` envelope with a producer version.
+`@knotkit/wire` envelope with a producer version. Serialization lives in the `@knotkit/bitset/wire` subpath; the main
+entrypoint does not load it.
 
 ```ts
-import { deserializeBitset, roaringBitset, serializeBitset } from '@knotkit/bitset'
+import { roaringBitset } from '@knotkit/bitset'
+import { deserializeBitset, serializeBitset } from '@knotkit/bitset/wire'
 
 const bytes = serializeBitset(roaringBitset({ items: [7, 2 ** 31] }), { integrity: true })
 const restored = deserializeBitset(bytes)

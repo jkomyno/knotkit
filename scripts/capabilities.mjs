@@ -94,7 +94,11 @@ const FACTORY_REQUIRED = ['name', 'returns', 'summary', 'mutates', 'throws']
 const KIND_KEYS = ['value', 'factory', 'chooseWhen', 'cost']
 const NOT_FOR_KEYS = ['need', 'use']
 const INJECT_KEYS = ['what', 'as', 'from']
-const SERIALIZATION_KEYS = ['formats', 'functions', 'wireVersion', 'stability']
+const SERIALIZATION_KEYS = ['entrypoint', 'formats', 'functions', 'wireVersion', 'stability']
+const SERIALIZATION_REQUIRED = ['formats', 'functions', 'wireVersion', 'stability']
+
+/** The package whose main entrypoint is itself the wire format; every other package serializes through `./wire`. */
+const WIRE_PACKAGE = '@knotkit/wire'
 const ERRORS_KEYS = ['classes', 'codes']
 const EVIDENCE_KEYS = ['bench', 'evaluations']
 
@@ -142,11 +146,11 @@ async function listPackages() {
 }
 
 /** The runtime surface a record is checked against: the built entrypoint, not the sources. */
-async function loadSurface(workspace) {
-  const entry = workspace.manifest.exports?.['.']
+async function loadSurface(workspace, subpath = '.') {
+  const entry = workspace.manifest.exports?.[subpath]
   const buildPath = entry?.import ?? entry?.default
   if (typeof buildPath !== 'string') {
-    throw new Error(`${workspace.manifest.name} has no built ESM entrypoint in its export map`)
+    throw new Error(`${workspace.manifest.name} has no built ESM entrypoint for "${subpath}" in its export map`)
   }
 
   const module = await import(Bun.pathToFileURL(`${workspace.path}/${buildPath}`).href)
@@ -380,7 +384,7 @@ function validateRecordShape(record, label) {
       problem(`${label}.serialization: expected an object or null`)
     } else {
       assertKeys(record.serialization, SERIALIZATION_KEYS, `${label}.serialization`)
-      requireKeys(record.serialization, SERIALIZATION_KEYS, `${label}.serialization`)
+      requireKeys(record.serialization, SERIALIZATION_REQUIRED, `${label}.serialization`)
       requireStringArray(record.serialization.formats, `${label}.serialization.formats`)
       requireStringArray(record.serialization.functions, `${label}.serialization.functions`)
       requireString(record.serialization.stability, `${label}.serialization.stability`)
@@ -531,6 +535,56 @@ function validateRecordAgainstSurface(record, surface, label) {
       if (!['binary', 'json'].includes(format)) {
         problem(`${label}.serialization.formats: "${format}" is not a format`)
       }
+    }
+  }
+}
+
+/**
+ * Serialization parses untrusted input with zod/mini, so it lives behind the
+ * `./wire` subpath and the main entrypoint never loads it.
+ */
+function validateWireSplit(record, manifest, surface, wireSurface, label) {
+  if (manifest.name === WIRE_PACKAGE) {
+    return
+  }
+  const mainSerialization = exportedNames(surface).filter((name) => /^(serialize|deserialize)/.test(name))
+  for (const name of mainSerialization) {
+    problem(`${label}: the main entrypoint exports ${name}; serialization belongs in "${manifest.name}/wire"`)
+  }
+  if (record.serialization === null) {
+    return
+  }
+  const expected = `${manifest.name}/wire`
+  if (wireSurface === undefined) {
+    problem(`${label}.serialization: ${manifest.name} declares serialization but has no "./wire" export`)
+  }
+  if (record.serialization?.entrypoint !== expected) {
+    problem(`${label}.serialization.entrypoint: expected "${expected}"`)
+  }
+}
+
+/** Follow the built main entrypoint's relative imports and fail if any module in that graph imports a parser library. */
+function validateMainLoadsNoArktype(workspace, label) {
+  const entry = workspace.manifest.exports?.['.']
+  const start = entry?.import ?? entry?.default
+  if (typeof start !== 'string') {
+    return
+  }
+  const pending = [`${workspace.path}/${start}`]
+  const seen = new Set()
+  while (pending.length > 0) {
+    const path = pending.pop()
+    if (seen.has(path)) {
+      continue
+    }
+    seen.add(path)
+    const source = readFileSync(path, 'utf8')
+    if (/from\s*["'](arktype|zod(\/[\w-]+)?)["']|import\s*\(\s*["'](arktype|zod(\/[\w-]+)?)["']\s*\)/.test(source)) {
+      problem(`${label}: the main entrypoint loads a parser through ${path.slice(workspace.path.length + 1)}`)
+      return
+    }
+    for (const match of source.matchAll(/from\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+      pending.push(new URL(match[1], `file://${path}`).pathname)
     }
   }
 }
@@ -878,7 +932,11 @@ async function main() {
     await validateRecordAgainstPackage(record, workspace, label)
 
     const surface = await loadSurface(workspace)
-    validateRecordAgainstSurface(record, surface, label)
+    const wireSurface =
+      workspace.manifest.exports?.['./wire'] === undefined ? undefined : await loadSurface(workspace, './wire')
+    validateRecordAgainstSurface(record, wireSurface === undefined ? surface : { ...surface, ...wireSurface }, label)
+    validateWireSplit(record, workspace.manifest, surface, wireSurface, label)
+    validateMainLoadsNoArktype(workspace, label)
 
     records.push(record)
   }

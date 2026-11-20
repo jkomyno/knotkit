@@ -17,6 +17,7 @@ import {
   writeIntegerRun,
   writeSemver,
 } from '@knotkit/wire'
+import * as z from 'zod/mini'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
 import { type DisjointSetInvalidInputErrorCode, DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
 import type { IndexedDisjointSet } from '../indexed-disjoint-set'
@@ -48,6 +49,16 @@ export interface DeserializeDisjointSetOptions<T> {
   readonly isElement?: (value: unknown) => value is T
   /** Restore into a growable layout other than the artifact's recorded kind. */
   readonly create?: GrowableDisjointSetFactory
+}
+
+let jsonProjectionSchema: ReturnType<typeof jsonProjectionSchemaOf> | undefined
+
+function jsonProjectionSchemaOf() {
+  return z.looseObject({ schemaVersion: z.unknown() })
+}
+
+function isJsonProjection(value: unknown): boolean {
+  return (jsonProjectionSchema ??= jsonProjectionSchemaOf()).safeParse(value).success
 }
 
 const wireFailures = wireFailureFactories((code, detail) => new DisjointSetParseError(code, detail))
@@ -353,8 +364,4 @@ function kindFromTag(tag: number): DisjointSetKind | undefined {
 
 function isIntegerWidth(value: number): value is IntegerWidth {
   return value === 1 || value === 2 || value === 4
-}
-
-function isJsonProjection(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'schemaVersion' in value
 }

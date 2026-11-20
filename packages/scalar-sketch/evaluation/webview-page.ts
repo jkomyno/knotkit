@@ -1,4 +1,5 @@
-import * as knotkit from '@knotkit/scalar-sketch'
+import * as main from '@knotkit/scalar-sketch'
+import * as wire from '@knotkit/scalar-sketch/wire'
 import { BLOOM_FILTERS_API } from './competitor.ts'
 import { collectRuntimeEvaluation } from './runner.ts'
 import type { RuntimeEvaluationOptions } from './runner.ts'
@@ -18,7 +19,7 @@ const records = collectRuntimeEvaluation({
     runtimeVersion: navigator.userAgent,
     engine: navigator.userAgent,
   },
-  knotkit: knotkit as unknown as RuntimeEvaluationOptions['knotkit'],
+  knotkit: { ...main, ...wire } as unknown as RuntimeEvaluationOptions['knotkit'],
   bloomFilters: BLOOM_FILTERS_API,
   bundleBytes: {
     knotkit: KNOTKIT_BUNDLE_BYTES,

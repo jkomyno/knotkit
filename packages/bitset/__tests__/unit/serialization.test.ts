@@ -1,14 +1,7 @@
 import { serializeEnvelope, writeSemver } from '@knotkit/wire'
 import { describe, expect, it } from 'vitest'
-import {
-  BITSET_MAX_DECODE_DENSE_BYTES,
-  BITSET_MAX_ID,
-  BITSET_PACKAGE_VERSION,
-  denseBitset,
-  deserializeBitset,
-  roaringBitset,
-  serializeBitset,
-} from 'src'
+import { BITSET_MAX_ID, BITSET_PACKAGE_VERSION, denseBitset, roaringBitset } from 'src'
+import { BITSET_MAX_DECODE_DENSE_BYTES, deserializeBitset, serializeBitset } from 'src/wire'
 import { captureError, factories, invalidInput, parseFailure, sortedIds } from './helpers/harness'
 
 const IDS_PER_CHUNK = 65_536

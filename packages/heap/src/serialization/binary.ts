@@ -26,8 +26,10 @@ import {
   restoreBinaryPriorityQueue,
   restoreKPriorityQueue,
 } from '../priority-queue'
+import { isSafeArity } from '../internal/heap-kernel'
 import { HEAP_PACKAGE_VERSION } from '../version'
-import { assertSerializedEntryInvariant, assertSerializedHeapInvariant, isSafeArity } from './families/support'
+import { isJsonProjection } from './families/payload'
+import { assertSerializedEntryInvariant, assertSerializedHeapInvariant } from './families/support'
 import { captureHeap, capturePriorityQueue } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x48, 0x50)
@@ -450,8 +452,4 @@ function isPriorityQueueKind(kind: HeapArtifactKind): kind is BinaryPriorityQueu
     kind === 'k-priority-queue-min' ||
     kind === 'k-priority-queue-max'
   )
-}
-
-function isJsonProjection(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'schemaVersion' in value
 }

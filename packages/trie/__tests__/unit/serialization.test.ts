@@ -1,11 +1,5 @@
-import {
-  type SegmentedTrie,
-  TrieParseError,
-  deserializeSegmentedTrieJson,
-  segmentedTrie,
-  segmentedTrieCompressed,
-  serializeSegmentedTrieJson,
-} from 'src'
+import { type SegmentedTrie, TrieParseError, segmentedTrie, segmentedTrieCompressed } from 'src'
+import { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from 'src/wire'
 import { captureError, entry, factories, throughJson } from './helpers/harness'
 
 describe.each(factories)('serialization of %s', (_name, create) => {

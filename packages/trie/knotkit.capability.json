@@ -101,6 +101,7 @@
     }
   ],
   "serialization": {
+    "entrypoint": "@knotkit/trie/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeSegmentedTrie",

@@ -42,7 +42,8 @@ filter.blockCount // 512 — a power of two, chosen by the model
 Sketches built with the same options merge, reduce, and round-trip through canonical binary:
 
 ```ts
-import { deserializeScalarSketch, serializeScalarSketch, stringSplitBlockBloomFilter } from '@knotkit/scalar-sketch'
+import { stringSplitBlockBloomFilter } from '@knotkit/scalar-sketch'
+import { deserializeScalarSketch, serializeScalarSketch } from '@knotkit/scalar-sketch/wire'
 
 const options = { expectedEntries: 10_000, seed: 7n }
 const shard = stringSplitBlockBloomFilter(options)
@@ -185,6 +186,9 @@ and additive for Count-Min.
 
 ## Save and restore
 
+Serialization lives in the `@knotkit/scalar-sketch/wire` subpath, which parses untrusted input with
+[zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it.
+
 The unsuffixed pair is canonical binary: `serializeScalarSketch` emits a `Uint8Array`, and `deserializeScalarSketch`
 validates and restores it. The `Json` pair — `serializeScalarSketchJson` and `deserializeScalarSketchJson` — produces
 and accepts the inspectable projection, typed as `ScalarSketchJson` (a union of `SplitBlockBloomJson`,
@@ -192,13 +196,13 @@ and accepts the inspectable projection, typed as `ScalarSketchJson` (a union of 
 exact integer state, compatibility identity, and future update, merge, and reduction behavior.
 
 ```ts
+import { uint32HyperLogLog } from '@knotkit/scalar-sketch'
 import {
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
   serializeScalarSketchJson,
-  uint32HyperLogLog,
-} from '@knotkit/scalar-sketch'
+} from '@knotkit/scalar-sketch/wire'
 
 const sketch = uint32HyperLogLog({ precision: 12, seed: 7n })
 sketch.update(42)

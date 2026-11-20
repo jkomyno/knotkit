@@ -3,14 +3,16 @@ import {
   ScalarSketchInvalidInputError,
   bytesHyperLogLog,
   bytesMinHash,
-  deserializeScalarSketch,
-  deserializeScalarSketchJson,
-  serializeScalarSketch,
-  serializeScalarSketchJson,
   stringMinHash,
   uint32MinHash,
   uint64MinHash,
 } from 'src'
+import {
+  deserializeScalarSketch,
+  deserializeScalarSketchJson,
+  serializeScalarSketch,
+  serializeScalarSketchJson,
+} from 'src/wire'
 import type { MinHashData } from 'src/internal/minhash'
 import { readInternalState } from 'src/internal/state'
 import {

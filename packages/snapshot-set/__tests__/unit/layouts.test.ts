@@ -6,11 +6,9 @@ import {
   SNAPSHOT_SET_LAYOUTS,
   SNAPSHOT_SET_PARSE_ERROR_CODES,
   SnapshotSetParseError,
-  deserializeSnapshotSet,
-  serializeSnapshotSet,
-  serializeSnapshotSetJson,
   snapshotSet,
 } from 'src'
+import { deserializeSnapshotSet, serializeSnapshotSet, serializeSnapshotSetJson } from 'src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
   'INVALID_MAGIC',

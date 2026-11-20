@@ -1,8 +1,9 @@
 import { HashParseError } from '@knotkit/hash'
-import { deserializeDisjointSet } from '@knotkit/disjoint-set'
-import { deserializeHeap, numberOrder } from '@knotkit/heap'
-import { deserializeSnapshotSet } from '@knotkit/snapshot-set'
-import { deserializeSegmentedTrie } from '@knotkit/trie'
+import { deserializeDisjointSet } from '@knotkit/disjoint-set/wire'
+import { numberOrder } from '@knotkit/heap'
+import { deserializeHeap } from '@knotkit/heap/wire'
+import { deserializeSnapshotSet } from '@knotkit/snapshot-set/wire'
+import { deserializeSegmentedTrie } from '@knotkit/trie/wire'
 import { serializeEnvelope, uint32Codec } from '@knotkit/wire'
 import {
   SCALAR_SKETCH_PACKAGE_VERSION,
@@ -11,12 +12,14 @@ import {
   stringCountMinSketch,
   stringHyperLogLog,
   stringMinHash,
+  stringSplitBlockBloomFilter,
+} from 'src'
+import {
   serializeScalarSketchJson,
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
-  stringSplitBlockBloomFilter,
-} from 'src'
+} from 'src/wire'
 import type {
   ScalarSketch,
   StringCountMinSketch,

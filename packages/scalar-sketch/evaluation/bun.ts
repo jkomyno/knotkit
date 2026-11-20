@@ -1,4 +1,5 @@
-import * as knotkit from '@knotkit/scalar-sketch'
+import * as main from '@knotkit/scalar-sketch'
+import * as wire from '@knotkit/scalar-sketch/wire'
 import { $ } from 'bun'
 import { BLOOM_FILTERS_API } from './competitor.ts'
 import { EVALUATION_OUTPUT_RELATIVE, stableJson } from './protocol.ts'
@@ -21,7 +22,7 @@ const environment = {
 const records = collectRuntimeEvaluation({
   runtime: 'bun',
   environment,
-  knotkit: knotkit as unknown as RuntimeEvaluationOptions['knotkit'],
+  knotkit: { ...main, ...wire } as unknown as RuntimeEvaluationOptions['knotkit'],
   bloomFilters: BLOOM_FILTERS_API,
   bundleBytes: await measureProductionBundleBytes(),
 })

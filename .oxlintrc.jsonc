@@ -33,6 +33,17 @@
         "knotkit/no-bare-error": "error",
         "knotkit/package-error-name": "error",
         "knotkit/error-code-spelling": "error",
+        "knotkit/wire-entrypoint": "error",
+        "knotkit/parser-boundary": "error",
+        "knotkit/parse-unknown": "error",
+      },
+    },
+    {
+      // Problems parse recorded runs and fixtures outside `src/` too.
+      "files": ["problems/*/analysis/**/*.ts"],
+      "rules": {
+        "knotkit/parse-unknown": "error",
+        "knotkit/parser-boundary": "error",
       },
     },
     {

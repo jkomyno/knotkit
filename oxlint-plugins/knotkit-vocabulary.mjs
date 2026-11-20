@@ -525,9 +525,167 @@ const scalarConstructor = {
   },
 }
 
+const SERIALIZATION_EXPORT = /^(serialize|deserialize)[A-Z]|^Serialized[A-Z]|_MAX_DECODE_/
+const SERIALIZATION_MODULE = /\/src\/(wire\.ts$|serialization\.ts$|serialization\/)/
+const PROBLEM_PARSER = /\/problems\/[^/]+\/(src|analysis)\//
+const RECORD_GUARD = /^is(Record|Object|PlainObject)$/
+
+function normalizedFilename(context) {
+  return String(context.filename ?? '').replaceAll('\\', '/')
+}
+
+/** Serialization ships from `src/wire.ts`, so the main entrypoint never loads the zod/mini parsers behind it. */
+const wireEntrypoint = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Export serialization from src/wire.ts, never from src/index.ts (AGENTS.md).' },
+    schema: [],
+    messages: {
+      moved:
+        '{{name}} is serialization; export it from src/wire.ts so the main entrypoint never loads its parser (AGENTS.md)',
+    },
+  },
+  create(context) {
+    const filename = normalizedFilename(context)
+    if (!filename.endsWith('/src/index.ts') || packageDirectoryOf(filename) === 'wire') {
+      return {}
+    }
+    const check = (node, name) => {
+      if (typeof name === 'string' && SERIALIZATION_EXPORT.test(name)) {
+        context.report({ node, messageId: 'moved', data: { name } })
+      }
+    }
+    return {
+      ExportSpecifier(node) {
+        check(node, node.exported?.name ?? node.exported?.value)
+      },
+      'ExportNamedDeclaration > FunctionDeclaration'(node) {
+        check(node, node.id?.name)
+      },
+      'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator'(node) {
+        check(node, node.id?.type === 'Identifier' ? node.id.name : undefined)
+      },
+    }
+  },
+}
+
+const BANNED_PARSERS = ['arktype', 'zod']
+const PARSER = 'zod/mini'
+
+/** Untrusted data is parsed with zod/mini, which a published package imports only from its serialization modules. */
+const parserBoundary = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Parse with zod/mini, imported only from src/wire.ts or src/serialization in a package.' },
+    schema: [],
+    messages: {
+      library: '{{source}} is not the parser this tree uses; import zod/mini (AGENTS.md)',
+      boundary:
+        'zod/mini must not load from the main entrypoint; import it only from src/wire.ts or src/serialization (AGENTS.md)',
+    },
+  },
+  create(context) {
+    const filename = normalizedFilename(context)
+    const isPackageMain = packageDirectoryOf(filename) !== undefined && !SERIALIZATION_MODULE.test(filename)
+    return {
+      ImportDeclaration(node) {
+        const source = node.source?.value
+        if (BANNED_PARSERS.includes(source)) {
+          context.report({ node, messageId: 'library', data: { source } })
+        } else if (source === PARSER && isPackageMain) {
+          context.report({ node, messageId: 'boundary' })
+        }
+      },
+    }
+  },
+}
+
+function isTypeofObjectComparison(node) {
+  if (!['===', '!==', '==', '!='].includes(node.operator)) {
+    return false
+  }
+  const sides = [node.left, node.right]
+  return (
+    sides.some((side) => side?.type === 'UnaryExpression' && side.operator === 'typeof') &&
+    sides.some((side) => side?.type === 'Literal' && side.value === 'object')
+  )
+}
+
+const FUNCTION_TYPES = ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']
+
+function rootIdentifier(node) {
+  let current = node
+  while (
+    current?.type === 'MemberExpression' ||
+    current?.type === 'TSNonNullExpression' ||
+    current?.type === 'ChainExpression'
+  ) {
+    current = current.type === 'MemberExpression' ? current.object : current.expression
+  }
+  return current?.type === 'Identifier' ? current.name : undefined
+}
+
+/** Whether `name` is a parameter declared `unknown` in a function enclosing `node`. */
+function isUnknownParameter(node, name) {
+  for (let current = node.parent; current !== undefined && current !== null; current = current.parent) {
+    if (!FUNCTION_TYPES.includes(current.type)) {
+      continue
+    }
+    for (const param of current.params ?? []) {
+      const target = param.type === 'AssignmentPattern' ? param.left : param
+      if (target?.type === 'Identifier' && target.name === name) {
+        return target.typeAnnotation?.typeAnnotation?.type === 'TSUnknownKeyword'
+      }
+    }
+  }
+  return false
+}
+
+/** Untrusted input is parsed by a zod/mini schema, not probed field by field. */
+const parseUnknown = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Parse untrusted input with a zod/mini schema instead of hand-written shape checks.' },
+    schema: [],
+    messages: {
+      shape: 'hand-written shape check on untrusted input; parse it with a zod/mini schema (AGENTS.md)',
+      guard: '{{name}} hand-validates untrusted input; parse it with a zod/mini schema (AGENTS.md)',
+    },
+  },
+  create(context) {
+    const filename = normalizedFilename(context)
+    if (!SERIALIZATION_MODULE.test(filename) && !PROBLEM_PARSER.test(filename)) {
+      return {}
+    }
+    return {
+      BinaryExpression(node) {
+        let subject
+        if (isTypeofObjectComparison(node)) {
+          const operand = [node.left, node.right].find((side) => side?.type === 'UnaryExpression')
+          subject = rootIdentifier(operand?.argument)
+        } else if (node.operator === 'in' && node.left?.type === 'Literal' && typeof node.left.value === 'string') {
+          subject = rootIdentifier(node.right)
+        }
+        if (subject !== undefined && isUnknownParameter(node, subject)) {
+          context.report({ node, messageId: 'shape' })
+        }
+      },
+      FunctionDeclaration(node) {
+        const name = node.id?.name
+        if (typeof name === 'string' && RECORD_GUARD.test(name)) {
+          context.report({ node, messageId: 'guard', data: { name } })
+        }
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: 'knotkit' },
   rules: {
+    'wire-entrypoint': wireEntrypoint,
+    'parser-boundary': parserBoundary,
+    'parse-unknown': parseUnknown,
     'kind-spelling': kindSpelling,
     'scalar-constructor': scalarConstructor,
     'banned-member': bannedMember,

@@ -4,13 +4,12 @@ import { test } from 'vitest'
 import {
   type ScalarSketch,
   SKETCH_KINDS,
-  deserializeScalarSketchJson,
-  serializeScalarSketchJson,
   uint32CountMinSketch,
   uint32HyperLogLog,
   uint32MinHash,
   uint32SplitBlockBloomFilter,
 } from 'src'
+import { deserializeScalarSketchJson, serializeScalarSketchJson } from 'src/wire'
 
 const sink = benchmarkSink()
 const INPUT_COUNT = 4

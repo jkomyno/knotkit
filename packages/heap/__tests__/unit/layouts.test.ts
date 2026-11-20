@@ -14,14 +14,16 @@ import {
   HeapParseError,
   type Heap,
   type PriorityQueue,
+  numberOrder,
+} from 'src'
+import {
   deserializeHeap,
   deserializePriorityQueue,
-  numberOrder,
   serializeHeap,
   serializeHeapJson,
   serializePriorityQueue,
   serializePriorityQueueJson,
-} from 'src'
+} from 'src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
   'INVALID_MAGIC',

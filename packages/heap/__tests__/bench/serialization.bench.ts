@@ -9,16 +9,18 @@ import {
   K_PRIORITY_QUEUE_LAYOUTS,
   type Heap,
   type PriorityQueue,
+  numberOrder,
+} from 'src'
+import {
   deserializeHeap,
   deserializeHeapJson,
   deserializePriorityQueue,
   deserializePriorityQueueJson,
-  numberOrder,
   serializeHeap,
   serializeHeapJson,
   serializePriorityQueue,
   serializePriorityQueueJson,
-} from 'src'
+} from 'src/wire'
 
 const sink = benchmarkSink()
 const utf8 = new TextEncoder()

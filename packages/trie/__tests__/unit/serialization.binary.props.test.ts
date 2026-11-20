@@ -1,7 +1,8 @@
 import { test } from 'vitest'
 import { encodeStringTable, serializeEnvelope, uint32Codec } from '@knotkit/wire'
 import fc from 'fast-check'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, deserializeSegmentedTrie, serializeSegmentedTrie } from 'src'
+import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS } from 'src'
+import { deserializeSegmentedTrie, serializeSegmentedTrie } from 'src/wire'
 
 const keysArbitrary = fc.uniqueArray(fc.array(fc.string({ maxLength: 8 }), { maxLength: 5 }), {
   maxLength: 50,

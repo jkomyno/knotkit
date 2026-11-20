@@ -1,10 +1,5 @@
-import {
-  type SnapshotSet,
-  SnapshotSetParseError,
-  deserializeSnapshotSetJson,
-  serializeSnapshotSetJson,
-  snapshotSet,
-} from 'src'
+import { type SnapshotSet, SnapshotSetParseError, snapshotSet } from 'src'
+import { deserializeSnapshotSetJson, serializeSnapshotSetJson } from 'src/wire'
 import { captureError, throughJson } from './helpers/harness'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
@@ -140,7 +135,7 @@ describe('round trip', () => {
 describe('duplicate module copies', () => {
   it('serializes a set through a separately re-evaluated copy of the module', async () => {
     vi.resetModules()
-    const duplicate: typeof import('src') = await import('src')
+    const duplicate: typeof import('src/wire') = await import('src/wire')
 
     const set = snapshotSet(['a'])
     set.createSnapshot()

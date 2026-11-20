@@ -1,13 +1,12 @@
 import { ScalarSketchParseError } from '../../errors'
 import { HYPERLOGLOG_MAX_PRECISION, HYPERLOGLOG_MIN_PRECISION } from '../../internal/validation'
-import { MAX_UINT32, checkedStateByteLength, requireUnsignedInteger } from '../support'
+import { checkedStateByteLength } from '../support'
 
 /** Validate a persisted precision and derive the register count its state must carry. */
-export function validateHyperLogLogDimensions(precisionValue: unknown): {
+export function validateHyperLogLogDimensions(precision: number): {
   readonly precision: number
   readonly registerCount: number
 } {
-  const precision = requireUnsignedInteger(precisionValue, MAX_UINT32, 'HyperLogLog precision')
   if (precision < HYPERLOGLOG_MIN_PRECISION || precision > HYPERLOGLOG_MAX_PRECISION) {
     throw new ScalarSketchParseError(
       'INVALID_STATE',

@@ -1,15 +1,12 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
+import { uint32CountMinSketch, uint32HyperLogLog, uint32MinHash, uint32SplitBlockBloomFilter } from 'src'
 import {
   serializeScalarSketchJson,
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
-  uint32CountMinSketch,
-  uint32HyperLogLog,
-  uint32MinHash,
-  uint32SplitBlockBloomFilter,
-} from 'src'
+} from 'src/wire'
 import type {
   ScalarSketch,
   Uint32CountMinSketch,

@@ -7,24 +7,26 @@ import {
   HeapInvalidInputError,
   K_HEAP_LAYOUTS,
   K_PRIORITY_QUEUE_LAYOUTS,
-  type DeserializeHeapOptions,
-  type DeserializePriorityQueueOptions,
   type Heap,
   type PriorityQueue,
-  deserializeHeap,
-  deserializeHeapJson,
-  deserializePriorityQueue,
-  deserializePriorityQueueJson,
   minBinaryHeap,
   minKHeap,
   minPriorityQueue,
   numberOrder,
+  stringOrder,
+} from 'src'
+import {
+  type DeserializeHeapOptions,
+  type DeserializePriorityQueueOptions,
+  deserializeHeap,
+  deserializeHeapJson,
+  deserializePriorityQueue,
+  deserializePriorityQueueJson,
   serializeHeap,
   serializeHeapJson,
   serializePriorityQueue,
   serializePriorityQueueJson,
-  stringOrder,
-} from 'src'
+} from 'src/wire'
 
 const isNumber = (value: unknown): value is number => typeof value === 'number'
 const isString = (value: unknown): value is string => typeof value === 'string'

@@ -4,8 +4,6 @@ import {
   type Heap,
   type Order,
   type PriorityQueue,
-  deserializeHeapJson,
-  deserializePriorityQueueJson,
   makeOrder,
   mapInputOrder,
   maxBinaryHeap,
@@ -18,10 +16,14 @@ import {
   minPriorityQueue,
   numberOrder,
   reverseOrder,
-  serializeHeapJson,
-  serializePriorityQueueJson,
   stringOrder,
 } from 'src'
+import {
+  deserializeHeapJson,
+  deserializePriorityQueueJson,
+  serializeHeapJson,
+  serializePriorityQueueJson,
+} from 'src/wire'
 import { expectTypeOf } from 'vitest'
 import { captureError, throughJson } from './helpers/harness'
 

@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { type IndexedDisjointSet, deserializeDisjointSetJson, indexedDisjointSet, serializeDisjointSetJson } from 'src'
+import { type IndexedDisjointSet, indexedDisjointSet } from 'src'
+import { deserializeDisjointSetJson, serializeDisjointSetJson } from 'src/wire'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
 const sizeArb = fc.integer({ min: 1, max: 64 })

@@ -91,6 +91,9 @@ only `'version-chain'` exists today.
 
 ## Save and restore
 
+Serialization lives in the `@knotkit/snapshot-set/wire` subpath, whose JSON deserializer parses with
+[zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it.
+
 The unsuffixed pair uses binary: `serializeSnapshotSet` returns a `Uint8Array` and `deserializeSnapshotSet` validates
 and restores it. Structural work is O(k + m + s) in registered values `k`, effective mutations `m`, and minted snapshots
 `s`, plus the cost of encoding or decoding the values and processing their bytes. The `Json` pair —
@@ -100,13 +103,13 @@ each value's toggle history, and every minted snapshot id, so a round trip prese
 and every `hasAt`/`valuesAt` answer for every id minted before serialization.
 
 ```ts
+import { snapshotSet } from '@knotkit/snapshot-set'
 import {
   deserializeSnapshotSet,
   deserializeSnapshotSetJson,
   serializeSnapshotSet,
   serializeSnapshotSetJson,
-  snapshotSet,
-} from '@knotkit/snapshot-set'
+} from '@knotkit/snapshot-set/wire'
 import { stringCodec } from '@knotkit/wire'
 
 const set = snapshotSet(['a', 'b'])

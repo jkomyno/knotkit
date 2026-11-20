@@ -1,11 +1,4 @@
-import {
-  assertInstanceName,
-  assertPoint,
-  assertPointsShape,
-  MAX_DIMENSION,
-  MINIMUM_POINTS,
-  parseFailure,
-} from './internal/validation'
+import { MAX_DIMENSION, MINIMUM_POINTS, parseFailure, parseInstanceName, parsePoints } from './internal/validation'
 
 /** One point in a Euclidean two-dimensional instance. */
 export interface Point {
@@ -29,15 +22,10 @@ export interface TspInstance {
  * when fewer than three points are supplied.
  */
 export function tspInstance(name: string, points: readonly Point[]): TspInstance {
-  assertInstanceName(name)
-  assertPointsShape(points)
+  const parsedName = parseInstanceName(name)
+  const copiedPoints = parsePoints(points).map((point): Point => Object.freeze({ x: point.x, y: point.y }))
 
-  const copiedPoints = points.map((point, index): Point => {
-    assertPoint(point, index)
-    return Object.freeze({ x: point.x, y: point.y })
-  })
-
-  return Object.freeze({ kind: 'tsp-euc-2d', name, points: Object.freeze(copiedPoints) })
+  return Object.freeze({ kind: 'tsp-euc-2d', name: parsedName, points: Object.freeze(copiedPoints) })
 }
 
 const REQUIRED_HEADERS = ['NAME', 'TYPE', 'DIMENSION', 'EDGE_WEIGHT_TYPE'] as const

@@ -9,4 +9,3 @@ export type {
   SplitBlockBloomJson,
 } from './serialization/json'
 export { deserializeScalarSketchJson, serializeScalarSketchJson } from './serialization/json'
-export type { ScalarSketch } from './serialization/support'

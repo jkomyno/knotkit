@@ -7,12 +7,14 @@ import {
   type GrowableDisjointSet,
   type GrowableDisjointSetFactory,
   type IndexedDisjointSet,
+  indexedDisjointSet,
+} from 'src'
+import {
   deserializeDisjointSet,
   deserializeDisjointSetJson,
-  indexedDisjointSet,
   serializeDisjointSet,
   serializeDisjointSetJson,
-} from 'src'
+} from 'src/wire'
 
 const sink = benchmarkSink()
 const utf8 = new TextEncoder()

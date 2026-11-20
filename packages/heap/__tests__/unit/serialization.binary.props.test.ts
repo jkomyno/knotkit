@@ -8,12 +8,9 @@ import {
   K_PRIORITY_QUEUE_LAYOUTS,
   type Heap,
   type PriorityQueue,
-  deserializeHeap,
-  deserializePriorityQueue,
   numberOrder,
-  serializeHeap,
-  serializePriorityQueue,
 } from 'src'
+import { deserializeHeap, deserializePriorityQueue, serializeHeap, serializePriorityQueue } from 'src/wire'
 
 type HeapFactoryRow = readonly [string, (values: readonly number[]) => Heap<number>]
 

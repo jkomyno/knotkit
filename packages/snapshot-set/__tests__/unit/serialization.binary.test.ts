@@ -4,12 +4,14 @@ import {
   SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES,
   SNAPSHOT_SET_PARSE_ERROR_CODES,
   SnapshotSetInvalidInputError,
+  snapshotSet,
+} from 'src'
+import {
   deserializeSnapshotSet,
   deserializeSnapshotSetJson,
   serializeSnapshotSet,
   serializeSnapshotSetJson,
-  snapshotSet,
-} from 'src'
+} from 'src/wire'
 
 describe('binary round trip', () => {
   it('preserves current and historical membership for every minted snapshot', () => {

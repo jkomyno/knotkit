@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { denseBitset, deserializeBitset, roaringBitset, serializeBitset } from 'src'
+import { denseBitset, roaringBitset } from 'src'
+import { deserializeBitset, serializeBitset } from 'src/wire'
 
 describe('denseBitset', () => {
   it('masks the head and tail of a range that starts mid-word', () => {

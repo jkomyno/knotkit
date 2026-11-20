@@ -1,15 +1,14 @@
 import { ScalarSketchParseError } from '../../errors'
 import { MINHASH_MAX_SIGNATURE_SIZE, MINHASH_MIN_SIGNATURE_SIZE } from '../../internal/validation'
-import { MAX_UINT32, checkedProductStateByteLength, isPowerOfTwo, requireUnsignedInteger } from '../support'
+import { MAX_UINT32, checkedProductStateByteLength, isPowerOfTwo } from '../support'
 
 const MINHASH_WORDS_PER_COORDINATE = 2
 
 /** Validate a persisted signature size and derive the word count its state must carry. */
-export function validateMinHashDimensions(signatureSizeValue: unknown): {
+export function validateMinHashDimensions(signatureSize: number): {
   readonly signatureSize: number
   readonly wordCount: number
 } {
-  const signatureSize = requireUnsignedInteger(signatureSizeValue, MAX_UINT32, 'MinHash signatureSize')
   if (
     signatureSize < MINHASH_MIN_SIGNATURE_SIZE ||
     signatureSize > MINHASH_MAX_SIGNATURE_SIZE ||
