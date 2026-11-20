@@ -1,5 +1,4 @@
-import { createSplitBlockBloomFilter, resolveSplitBlockBloomFilterOptions } from './internal/split-block-bloom-filter'
-import { bindScalarHash } from './internal/hash'
+import { buildSplitBlockBloomFilter, resolveSplitBlockBloomFilterOptions } from './internal/split-block-bloom-filter'
 
 /** Construction options shared by the four scalar-specialized Bloom factories. */
 export interface SplitBlockBloomFilterOptions {
@@ -167,7 +166,7 @@ export interface Uint64SplitBlockBloomFilter extends SplitBlockBloomFilterMetada
  */
 export function stringSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): StringSplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
-  return createSplitBlockBloomFilter(bindScalarHash('string', resolved.seed), resolved.blockCount)
+  return buildSplitBlockBloomFilter('string', resolved)
 }
 
 /**
@@ -179,7 +178,7 @@ export function stringSplitBlockBloomFilter(options: SplitBlockBloomFilterOption
  */
 export function bytesSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): BytesSplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
-  return createSplitBlockBloomFilter(bindScalarHash('bytes', resolved.seed), resolved.blockCount)
+  return buildSplitBlockBloomFilter('bytes', resolved)
 }
 
 /**
@@ -191,7 +190,7 @@ export function bytesSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions
  */
 export function uint32SplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): Uint32SplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
-  return createSplitBlockBloomFilter(bindScalarHash('uint32', resolved.seed), resolved.blockCount)
+  return buildSplitBlockBloomFilter('uint32', resolved)
 }
 
 /**
@@ -203,5 +202,5 @@ export function uint32SplitBlockBloomFilter(options: SplitBlockBloomFilterOption
  */
 export function uint64SplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): Uint64SplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
-  return createSplitBlockBloomFilter(bindScalarHash('uint64', resolved.seed), resolved.blockCount)
+  return buildSplitBlockBloomFilter('uint64', resolved)
 }

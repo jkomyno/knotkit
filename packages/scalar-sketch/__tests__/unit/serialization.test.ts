@@ -243,6 +243,30 @@ describe('reduction, merge, and derived metadata after restoration', () => {
     }
   })
 
+  it('rejects invalid MinHash observation flags in binary and JSON', () => {
+    const sketch = stringMinHash({ signatureSize: 16 })
+    const binary = editArtifact(serializeScalarSketch(sketch), {
+      header: (header) => header.setUint32(36, 2, true),
+    })
+    const json = cloneJson(sketch)
+    mutableRecord(json.state).observed = 1
+
+    expectParseError(() => deserializeScalarSketch(binary), 'INVALID_STATE')
+    expectParseError(() => deserializeScalarSketchJson(json), 'INVALID_STATE')
+  })
+
+  it('rejects unsupported HyperLogLog bit allocations in binary and JSON', () => {
+    const sketch = stringHyperLogLog({ precision: 4 })
+    const binary = editArtifact(serializeScalarSketch(sketch), {
+      header: (header) => header.setUint32(36, 2, true),
+    })
+    const json = cloneJson(sketch)
+    mutableRecord(json.config).indexBits = 'low'
+
+    expectParseError(() => deserializeScalarSketch(binary), 'INVALID_STATE')
+    expectParseError(() => deserializeScalarSketchJson(json), 'INVALID_STATE')
+  })
+
   it('makes compatibility and capacity rejections byte-atomic after restoration', () => {
     const bloomLeft = stringSplitBlockBloomFilter({ expectedEntries: 8, seed: 1n })
     const bloomRight = stringSplitBlockBloomFilter({ expectedEntries: 8, seed: 2n })
@@ -335,6 +359,17 @@ describe('binary defensive decoding', () => {
 
     expectParseError(() => deserializeScalarSketch(withHeaderByte(3, 0xff)), 'UNSUPPORTED_SCHEDULE')
     expectParseError(() => deserializeScalarSketch(withHeaderByte(3, 2)), 'INVALID_STATE')
+  })
+
+  it('rejects reserved Count-Min metadata before checking oversized dimensions', () => {
+    const sketch = stringCountMinSketch({ epsilon: 0.9, confidence: 0.5 })
+    const malformed = editArtifact(serializeScalarSketch(sketch), {
+      header: (header) => {
+        header.setUint32(32, 2 ** 31, true)
+        header.setUint8(38, 1)
+      },
+    })
+    expectParseError(() => deserializeScalarSketch(malformed), 'INVALID_PACKAGE_HEADER')
   })
 
   it('rejects oversized declarations and impossible family states', () => {
@@ -517,6 +552,13 @@ describe('logical JSON defensive decoding', () => {
 
     expect(registers).toHaveLength(2 ** 18)
     expectParseError(() => deserializeScalarSketchJson(hll), 'INVALID_STATE')
+  })
+
+  it('rejects a malformed Count-Min state record before checking oversized dimensions', () => {
+    const sketch = stringCountMinSketch({ epsilon: 0.9, confidence: 0.5 })
+    const json = serializeScalarSketchJson(sketch)
+    const malformed = { ...json, config: { width: 2 ** 31, depth: 1, counterBits: 32 }, state: { counters: [] } }
+    expectParseError(() => deserializeScalarSketchJson(malformed), 'INVALID_SHAPE')
   })
 
   it('rejects noncanonical decimals, oversized products, and impossible family states', () => {

@@ -3,7 +3,7 @@ import type { HyperLogLogMetadata, HyperLogLogOptions } from '../hyperloglog'
 import { ScalarSketchInvalidInputError } from '../errors'
 import { assertSketchesCompatible, SINGLE_SEED_SCHEDULE } from './compatibility'
 import type { ScalarKind, SketchCompatibilityIdentity } from './compatibility'
-import type { BoundBytesHash, BoundStringHash, BoundUint32Hash, BoundUint64Hash } from './hash'
+import { bindScalarHash } from './hash'
 import { attachInternalState, readInternalState } from './state'
 import {
   DEFAULT_HASH_SEED,
@@ -52,16 +52,36 @@ export function resolveHyperLogLogOptions(options: HyperLogLogOptions): Resolved
   return { precision, seed: options.seed ?? DEFAULT_HASH_SEED }
 }
 
-export function createHyperLogLog(hash: BoundStringHash, precision: number): InternalHyperLogLog<string, 'string'>
-export function createHyperLogLog(hash: BoundBytesHash, precision: number): InternalHyperLogLog<Uint8Array, 'bytes'>
-export function createHyperLogLog(hash: BoundUint32Hash, precision: number): InternalHyperLogLog<number, 'uint32'>
-export function createHyperLogLog(hash: BoundUint64Hash, precision: number): InternalHyperLogLog<bigint, 'uint64'>
-export function createHyperLogLog<Value, Kind extends ScalarKind>(
-  hash: BoundHyperLogLogHash<Value, Kind>,
-  precision: number,
+type HyperLogLogByScalarKind = {
+  readonly string: InternalHyperLogLog<string, 'string'>
+  readonly bytes: InternalHyperLogLog<Uint8Array, 'bytes'>
+  readonly uint32: InternalHyperLogLog<number, 'uint32'>
+  readonly uint64: InternalHyperLogLog<bigint, 'uint64'>
+}
+
+export function buildHyperLogLog<Kind extends ScalarKind>(
+  scalarKind: Kind,
+  options: ResolvedHyperLogLogOptions,
   initialData?: HyperLogLogData,
-): InternalHyperLogLog<Value, Kind>
-export function createHyperLogLog<Value, Kind extends ScalarKind>(
+): HyperLogLogByScalarKind[Kind]
+export function buildHyperLogLog(
+  scalarKind: ScalarKind,
+  { precision, seed }: ResolvedHyperLogLogOptions,
+  initialData?: HyperLogLogData,
+): HyperLogLogByScalarKind[ScalarKind] {
+  switch (scalarKind) {
+    case 'string':
+      return createHyperLogLog(bindScalarHash('string', seed), precision, initialData)
+    case 'bytes':
+      return createHyperLogLog(bindScalarHash('bytes', seed), precision, initialData)
+    case 'uint32':
+      return createHyperLogLog(bindScalarHash('uint32', seed), precision, initialData)
+    case 'uint64':
+      return createHyperLogLog(bindScalarHash('uint64', seed), precision, initialData)
+  }
+}
+
+function createHyperLogLog<Value, Kind extends ScalarKind>(
   hash: BoundHyperLogLogHash<Value, Kind>,
   precision: number,
   initialData?: HyperLogLogData,
