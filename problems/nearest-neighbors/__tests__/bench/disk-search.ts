@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { diskAnn, type DiskSearchResult, type Vector } from '../../src/index'
-import { clusterIvf, diskIvf } from '../support/disk-ivf'
+import { diskAnn, diskInvertedFileProductQuantization, type DiskSearchResult, type Vector } from '../../src/index'
+import { diskIvfFlat } from '../support/disk-ivf'
 import { RECALL_TARGET, countHits, p95 } from '../support/measurement'
 import { searchDataset, siftDirectory } from '../support/search-datasets'
 import { K, TRAINING } from '../support/workloads'
@@ -29,9 +29,8 @@ console.log(
   `dataset=${sift ? 'SIFT10K' : 'mixture'}, k=10, resident index cap=${options.ramBudgetBytes} bytes, I/O=${uncached ? 'F_NOCACHE' : 'OS-buffered'}, Bun ${Bun.version}/${process.platform}/${process.arch}`,
 )
 await using graph = await diskAnn(vectors, { ...options, degree: 16, buildWidth: 48, alpha: 1.2, seed: 20_261_118 })
-const clusters = clusterIvf(vectors, options)
-await using flat = await diskIvf(vectors, options, 'inverted-file-flat', clusters)
-await using pq = await diskIvf(vectors, options, 'inverted-file-product-quantization', clusters)
+await using flat = await diskIvfFlat(vectors, options)
+await using pq = await diskInvertedFileProductQuantization(vectors, options)
 
 interface Layout {
   readonly residentBytes: number
@@ -83,7 +82,7 @@ for (const probes of sift ? [1, 2, 4, 8, 16, 32] : [1, 2, 4, 8, 16]) {
       name: 'IVF-PQ',
       layout: pq,
       settings: `probes=${probes},rerank=${rerank}`,
-      search: (q) => pq.search(q, K, probes, rerank),
+      search: (q) => pq.search(q, { k: K, probes, rerank }),
     })
   }
 }

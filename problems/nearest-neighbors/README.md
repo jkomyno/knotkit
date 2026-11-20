@@ -2,8 +2,9 @@
 
 Find the nearest vectors by squared Euclidean distance. Two IVF-Flat layouts isolate the cost of gathering coordinates
 by record position versus scanning a cluster contiguously. Residual IVF-PQ searches the same clusters using compressed
-vector codes. HNSW searches a hierarchy of in-memory proximity graphs. DiskANN traverses a disk-backed Vamana graph,
-scoring its frontier with PQ. An exhaustive scan supplies the exact answer.
+vector codes. Disk-backed IVF-PQ can search a supplied set of eligible IDs. HNSW searches a hierarchy of in-memory
+proximity graphs. DiskANN traverses a disk-backed Vamana graph, scoring its frontier with PQ. An exhaustive scan
+supplies the exact answer.
 
 ## Origin
 
@@ -123,6 +124,39 @@ This is a single-partition, in-memory build for a static workload. The returned 
 `await index.close()` or use `await using`. Closing waits for outstanding queries and removes the file. Searches issued
 after close reject with `INDEX_CLOSED`. Short files reject with `INCOMPLETE_IO`. Native filesystem failures propagate.
 
+## Filtered disk IVF-PQ
+
+```ts
+import { NeighborCount, diskInvertedFileProductQuantization } from 'src'
+
+await using index = await diskInvertedFileProductQuantization(vectors, {
+  clusters: 16,
+  subquantizers: 4,
+  codewords: 16,
+  ramBudgetBytes: 512 * 1024,
+})
+const { neighbors, candidates, quantizedCandidates, pageReads } = await index.search(query, {
+  k: NeighborCount.make(10),
+  eligibleIds: matchingIds,
+  rerank: 256,
+})
+```
+
+Supply an iterable of original input IDs, such as Knotkit's bitmap or the result of a postings query. IDs start at zero,
+and duplicates count once. The index reads every eligible row exactly when the unique set fits the rerank budget.
+Otherwise it scores only eligible codes, using each row's cluster for its residual lookup table, and reads the best
+`rerank` rows at full precision. Final ties favor lower input IDs. An empty filter returns an empty result.
+
+Filtered searches default to a rerank budget of at least 64, raised to cover `k` up to the corpus size. An explicit
+budget must cover the smaller of `k` and the eligible count. For unfiltered search, supply `probes` in place of
+`eligibleIds`. The unfiltered budget must cover the smaller of `k` and the corpus size. It defaults to that count, with
+a minimum of one. The returned counters distinguish exact scores, PQ scores, and 4 KiB page requests. The resident byte
+budget covers the packed numerical index and file cache. The query uses scratch space for its unique IDs and one PQ
+lookup table per eligible cluster when quantized scoring is needed.
+
+The index owns a temporary file until `close()` or async disposal. See the
+[filtered-search experiment](./research/filter-aware-vector-search.md) for the recall and read-work tradeoffs.
+
 ## Correctness
 
 The dataset suite generates 2,048 eight-dimensional corpus vectors and 64 held-out queries from independently seeded
@@ -155,11 +189,12 @@ directed-reachability case above. [HNSW tests](./__tests__/unit/hnsw.test.ts).
 ## Formal verification
 
 Run `bun run check:structures nearest-neighbors` from the repository root. TLA+ checks ordered IDs, scores, and
-candidate counts from the public search APIs over 171 build histories across nine scenarios.
+candidate counts from the public search APIs over 192 build histories across ten scenarios.
 
 | Index                            | Finite domain and property                                                                                                                                                                                                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Both IVF-Flat layouts and IVF-PQ | Start with two pairs of 2D points. Append up to two pairs in either cluster and either order. The cluster means stay fixed. Compare one- and two-probe rankings, including a centroid tie. One codeword per subspace reconstructs each list's center. Two represent both residuals exactly. |
+| Filtered disk IVF-PQ             | On the same 21 corpora, compare exact and PQ shortlist rankings under far-cluster, alternating-ID, all-match, and empty filters. Check tie order, zero and oversized requests, and counts in both scoring stages.                                                                           |
 | DiskANN and dense HNSW           | Search the same 21 corpora per layout at full width. DiskANN traverses a degree-two graph with a single PQ codeword and reranks exact records. HNSW has enough links for every vertex. Both agree with independently ranked input coordinates.                                              |
 | Width-one HNSW                   | On a line of up to seven vertices with degree two, each new point links to its two predecessors once both exist. Four queries check nearest IDs, midpoint ties and distinct IDs scored. One seed gives a single layer. Another routes between IDs 0 and 4 above the base.                   |
 | Pruned HNSW                      | Four to ten coincident vertices share a single layer. With degree two, at most the first five vertices are reachable from ID zero. Width one and full width both check the scored count and the reachable result IDs.                                                                       |
@@ -171,7 +206,9 @@ data still come from the held-out benchmarks. Run `bun run check:proofs` with Da
 [Implementation replay](../../verification/nearest-neighbors.mjs)
 
 As a negative control, changing the HNSW early-stop comparison from `>` to `>=` failed on the initial four-point corpus.
-Skipping upper-layer descent failed after appending the first gap of one to the line corpus.
+Skipping upper-layer descent failed after appending the first gap of one to the line corpus. For filtered disk IVF-PQ,
+skipping the exact path failed on the initial corpus. Scoring against the wrong centroid failed after appending one pair
+in each cluster.
 
 ## Benchmarks
 
@@ -282,6 +319,7 @@ overhead. Neither experiment measures billion-vector scaling or concurrent servi
 - `src/coarse.ts` trains and probes centroids. `src/search.ts` defines the query contract, distance, and top-k
   selection.
 - `src/inverted-file-flat.ts` and `src/inverted-file-product-quantization.ts` implement the three layouts.
+- `src/disk-inverted-file-product-quantization.ts` searches disk-backed IVF-PQ with optional eligible IDs.
 - `src/hnsw.ts` builds and searches the packed hierarchical graph in memory.
 - `src/vamana.ts`, `src/disk-ann.ts`, and `src/record-file.ts` build the graph, search it, and manage paged file I/O.
 - `src/injectables.ts` selects Knotkit's membership index and bounded-search heap. `src/layouts.ts` enumerates the IVF

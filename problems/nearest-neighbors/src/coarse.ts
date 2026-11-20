@@ -1,5 +1,6 @@
 import type { ClusterPostings } from './injection'
 import { invalidOptions } from './errors'
+import { packedPostings } from './injectables'
 import { type CoarseOptions, type SearchOptions, type Vector, squaredDistance, topK } from './search'
 import { assertVector, corpusDimensions } from './validation'
 
@@ -118,6 +119,20 @@ export function clusterOrder(
     offsets[cluster + 1] = row
   }
   return { ids, offsets }
+}
+
+interface ClusterRows extends CoarseSettings {
+  readonly assignments: readonly number[]
+  readonly centroids: readonly Float64Array[]
+  readonly ids: Uint32Array
+  readonly offsets: Uint32Array
+}
+
+export function clusterRows(vectors: readonly Vector[], options: CoarseOptions): ClusterRows {
+  const coarse = trainCoarse(vectors, options)
+  const centroids = coarse.centroids.map((center) => Float64Array.from(center))
+  const { ids, offsets } = clusterOrder(packedPostings(coarse.assignments), centroids.length, vectors.length)
+  return { ...coarse, centroids, ids, offsets }
 }
 
 export function probeClusters(centroids: readonly Vector[], query: Vector, options: SearchOptions): number[] {

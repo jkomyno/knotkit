@@ -1,9 +1,11 @@
 import {
   diskAnn,
+  diskInvertedFileProductQuantization,
   hnsw,
   invertedFileFlat,
   invertedFileFlatClustered,
   invertedFileProductQuantization,
+  NeighborCount,
 } from '../problems/nearest-neighbors/src/index.ts'
 
 const points = [
@@ -40,7 +42,7 @@ function ranking(scenario, build, probeLists, quantized = false) {
     model: 'NearestNeighbors',
     actions: pairs.map((pair) => `append points ${pair.join(', ')}`),
     depth: 2,
-    constants: `ProbeLists = ${probeLists ? 'TRUE' : 'FALSE'} Quantized = ${quantized ? 'TRUE' : 'FALSE'}`,
+    constants: `ProbeLists = ${probeLists ? 'TRUE' : 'FALSE'} Quantized = ${quantized ? 'TRUE' : 'FALSE'} Filtered = FALSE`,
     async replay(history) {
       const vectors = [...points, ...history.flatMap((op) => pairs[op - 1].map((id) => points[id]))]
       const index = await build(vectors)
@@ -58,6 +60,15 @@ function ranking(scenario, build, probeLists, quantized = false) {
   }
 }
 
+const filteredQueries = [
+  [[0, 0], 0, 1, (point) => point[0] >= 10],
+  [[0, 0], 3, 4, (point) => point[0] >= 10],
+  [[11, 2], 2, 3, (_, id) => id % 2 === 0],
+  [[6, 1], 2, 2, () => true],
+  [[0, 1], 3, 1, () => false],
+  [[11, 2], 12, 8, () => true],
+]
+
 export const nearestNeighbors = [
   ranking('hnsw/full-width', (v) => hnsw(v, { degree: v.length, seed: 0 }), false),
   ranking('diskann/full-width', (v) => diskAnn(v, { ramBudgetBytes: 4096, degree: 2, codewords: 1 }), false),
@@ -71,6 +82,31 @@ export const nearestNeighbors = [
       codewords === 1,
     ),
   ),
+  {
+    ...PLAN,
+    scenario: 'disk-inverted-file-product-quantization/eligible-ids',
+    model: 'NearestNeighbors',
+    actions: pairs.map((pair) => `append points ${pair.join(', ')}`),
+    depth: 2,
+    constants: 'ProbeLists = FALSE Quantized = TRUE Filtered = TRUE',
+    async replay(history) {
+      const vectors = [...points, ...history.flatMap((op) => pairs[op - 1].map((id) => points[id]))]
+      await using index = await diskInvertedFileProductQuantization(vectors, {
+        clusters: 2,
+        subquantizers: 2,
+        codewords: 1,
+        ramBudgetBytes: 4096,
+      })
+      const results = []
+      for (const [query, k, rerank, eligible] of filteredQueries) {
+        const ids = vectors.flatMap((point, id) => (eligible(point, id) ? [id] : []))
+        const result = await index.search(query, { k: NeighborCount.make(k), eligibleIds: ids, rerank })
+        const [candidates, hits] = observation(result)
+        results.push([candidates, result.quantizedCandidates, hits])
+      }
+      return results
+    },
+  },
   ...[false, true].map((upperLayer) => ({
     ...PLAN,
     scenario: upperLayer ? 'hnsw/upper-layer-routing' : 'hnsw/width-one',
