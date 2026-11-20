@@ -13,7 +13,8 @@ export {
   type DistributionInvalidInputErrorCode,
 } from './errors'
 export { DISTRIBUTION_MAX_MOMENT_ORDER } from './internal/validation'
-export { Probability } from './probability'
+export { Probability, isProbability } from './probability'
+export { PROBABILITY_TABLE_SUM_TOLERANCE, isProbabilityVector } from './probability-vector'
 export {
   CONTINUOUS_DISTRIBUTION_KINDS,
   CONTINUOUS_DISTRIBUTION_LAYOUTS,
@@ -102,7 +103,6 @@ export {
   uniformDistribution,
 } from './uniform-distribution'
 export {
-  PROBABILITY_TABLE_SUM_TOLERANCE,
   type ProbabilityTableDistribution,
   type ProbabilityTableDistributionParameters,
   probabilityTableDistribution,

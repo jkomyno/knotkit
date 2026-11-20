@@ -25,7 +25,8 @@ const nextCount = calls.draw(splitmix32(20261119))
 ```
 
 Create a `Probability` at the input boundary with `Probability.make(p)`. Probability outputs carry that type and can
-flow directly into a quantile or any other probability input.
+flow directly into a quantile or any other probability input. `isProbabilityVector(values)` applies the probability
+table's mass rule without building a distribution, so a caller can reject a row with its own error.
 
 ## Terms
 

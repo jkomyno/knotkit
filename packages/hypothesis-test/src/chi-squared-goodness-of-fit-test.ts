@@ -1,7 +1,6 @@
-import { PROBABILITY_TABLE_SUM_TOLERANCE, type Probability, chiSquaredDistribution } from '@knotkit/distribution'
+import { type Probability, chiSquaredDistribution, isProbability, isProbabilityVector } from '@knotkit/distribution'
 import { HypothesisTestInvalidInputError } from './errors'
 import type { HypothesisTestResult } from './hypothesis-test-result'
-import { kahanSum } from './internal/kahan-sum'
 import { poolExpectedCounts } from './internal/pooling'
 import { assertCount } from './internal/validation'
 
@@ -59,16 +58,14 @@ export function chiSquaredGoodnessOfFitTest(
 
   const categories: { observed: number; expected: number }[] = []
   let total = 0
-  const probabilityTotal = kahanSum()
   for (let i = 0; i < length; i += 1) {
     const count = observed[i]
     const probability = probabilities[i]
     assertCount(count, `observed[${i}]`)
-    if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
+    if (!isProbability(probability)) {
       throw new HypothesisTestInvalidInputError('INVALID_PROBABILITIES', `probabilities[${i}] must lie in [0, 1]`)
     }
     total += count
-    probabilityTotal.add(probability)
     if (count !== 0 || probability !== 0) {
       categories.push({ observed: count, expected: probability })
     }
@@ -77,7 +74,7 @@ export function chiSquaredGoodnessOfFitTest(
   if (total === 0) {
     throw new HypothesisTestInvalidInputError('ZERO_TOTAL_COUNT', 'observations must have a positive total')
   }
-  if (Math.abs(probabilityTotal.total() - 1) > PROBABILITY_TABLE_SUM_TOLERANCE) {
+  if (!isProbabilityVector(probabilities)) {
     throw new HypothesisTestInvalidInputError('INVALID_PROBABILITIES', 'probabilities must sum to one')
   }
   for (const category of categories) {
