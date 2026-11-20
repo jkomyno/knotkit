@@ -20,7 +20,7 @@
     },
     {
       "need": "shuffle an array or pick a weighted choice",
-      "use": "a Fisher-Yates shuffle or weighted pick built on uniformInt"
+      "use": "knotkit/sampling"
     },
     {
       "need": "derive a fingerprint or a shard key from bytes or text",

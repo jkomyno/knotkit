@@ -14,11 +14,13 @@ mirror it; every convention below is already implemented somewhere in the tree.
   versions pinned in `.mise.toml`).
 - `bun --bun run bench`: run package benchmarks.
 - `bun --bun run check:exports`: validate the packed export map of `knotkit`.
-- `bun --bun run check:packed`: pack and install `knotkit`, then verify that it declares no dependencies, that every
-  subpath resolves to packed files, and its ESM runtime under Bun and Node.js and their type resolution.
-- `bun --bun run capabilities:build`: regenerate `packages/capabilities.json` from every module's capability record.
+- `bun --bun run check:packed`: pack and install `knotkit`, then verify that it declares no dependencies, that every ESM
+  subpath imports in Bun and Node.js and resolves its TypeScript declarations, and that the installed capability index
+  has the expected schema and package version.
+- `bun --bun run capabilities:build`: regenerate `packages/capabilities.json` and the selection skill's preinstall
+  routing guide from the module capability records.
 - `bun --bun run check:capabilities`: verify every record against its package's built entrypoint, and fail when the
-  index is stale. Runs inside `verify` and in CI, after `build`.
+  index or preinstall guide is stale. Runs inside `verify` and in CI, after `build`.
 - `bun --bun run changeset`: record a consumer-visible package change.
 
 The root test commands run one workspace at a time. Vitest parallelizes test files within that workspace. Starting a
@@ -61,9 +63,8 @@ files pick it up from the export map and from its directory layout. Model it on 
 - carry a `knotkit.capability.json` at its root, following
   [`docs/design/capability-records.md`](./docs/design/capability-records.md). `solves` is written in the caller's
   vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the caller has.
-- appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md) and in
-  [`skills/knotkit-select/references/routing.md`](./skills/knotkit-select/references/routing.md); `check:capabilities`
-  fails when either file does not mention the module's address.
+- appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md). Run `capabilities:build` to add the module's record to the
+  generated index and [preinstall routing guide](./skills/knotkit-select/references/routing.md).
 - include a changeset naming `knotkit` for consumer-visible changes once it is published on npm, and not before. See
   [`RELEASING.md`](./RELEASING.md).
 

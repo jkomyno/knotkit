@@ -15,7 +15,7 @@
     },
     {
       "need": "an artifact that must be readable without the hash that produced its key",
-      "use": "a caller-chosen storage key plus serializeEnvelope from knotkit/wire"
+      "use": "a caller-chosen storage key and an envelope from knotkit/wire"
     },
     {
       "need": "cryptographic collision resistance or signed artifacts",

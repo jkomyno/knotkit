@@ -136,6 +136,17 @@ async function verifyInstalledConsumer(manifest, tarball, temporaryRoot) {
     `Installing ${manifest.name} must add no other package`,
   )
 
+  const indexSpecifier = JSON.stringify(`${manifest.name}/capabilities.json`)
+  const indexPath = (await run(['node', '-p', `require.resolve(${indexSpecifier})`], consumerDirectory)).trim()
+  const capabilities = await readJson(indexPath)
+  equal(capabilities.schemaVersion, 1, 'The selection skill expects capability index schema version 1')
+  equal(capabilities.package, manifest.name, 'The installed capability index must name the installed package')
+  equal(
+    capabilities.version,
+    manifest.version,
+    'The installed capability index must match the installed package version',
+  )
+
   const specifiers = moduleSubpaths(manifest).map(([subpath]) => `${manifest.name}${subpath.slice(1)}`)
   await Bun.write(`${consumerDirectory}/runtime.mjs`, consumerSource(specifiers))
   await Bun.write(`${consumerDirectory}/types.mts`, consumerSource(specifiers))

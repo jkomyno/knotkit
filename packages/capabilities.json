@@ -420,7 +420,7 @@
         },
         {
           "need": "an artifact that must be readable without the hash that produced its key",
-          "use": "a caller-chosen storage key plus serializeEnvelope from knotkit/wire"
+          "use": "a caller-chosen storage key and an envelope from knotkit/wire"
         },
         {
           "need": "cryptographic collision resistance or signed artifacts",
@@ -2477,7 +2477,7 @@
         },
         {
           "need": "shuffle an array or pick a weighted choice",
-          "use": "a Fisher-Yates shuffle or weighted pick built on uniformInt"
+          "use": "knotkit/sampling"
         },
         {
           "need": "derive a fingerprint or a shard key from bytes or text",
@@ -2569,7 +2569,7 @@
         },
         {
           "need": "sample with replacement",
-          "use": "one `weightedChoice` call per item over a shared source"
+          "use": "one weighted draw per item over a shared random source"
         },
         {
           "need": "keep the drawn items ordered, or evict the weakest of them as more arrive",

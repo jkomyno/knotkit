@@ -88,11 +88,10 @@ full API with complexities, save and restore, error codes, performance evidence,
 [`docs/CHOOSING.md`](./docs/CHOOSING.md) routes from a problem statement to a package, an entry point, and a layout. It
 is the first thing to read when you know the problem and not the structure.
 
-[`packages/capabilities.json`](./packages/capabilities.json) is the same information as one machine-readable file,
-generated from the `knotkit.capability.json` of every module. It ships in the tarball, so
-`node_modules/knotkit/capabilities.json` describes the installed version.
-[`skills/knotkit-select`](./skills/knotkit-select) carries the same routing as a harness-neutral agent skill, for use in
-repositories that consume `knotkit` without cloning this one.
+[`packages/capabilities.json`](./packages/capabilities.json) combines the machine-readable capability records for all
+modules. It ships in the tarball so `node_modules/knotkit/capabilities.json` describes the installed version. The
+harness-neutral [`knotkit-select` skill](./skills/knotkit-select) uses that index for API details and includes a
+generated routing guide for choosing a module before installation.
 
 ## Problems
 

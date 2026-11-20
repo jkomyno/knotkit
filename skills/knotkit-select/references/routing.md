@@ -1,237 +1,438 @@
-# Routing reference
+# Preinstall routing
 
-This file mirrors the router and layout predicates from Knotkit's `docs/CHOOSING.md` so the skill works without access
-to the Knotkit repository. It is hand-written because a routing row carries a judgment the records cannot hold, and
-`check:capabilities` keeps it honest: every package's entrypoint must appear here, and every route must resolve. When a
-row disagrees with a package's `knotkit.capability.json`, the record is right and the row is a bug. The records
-themselves travel inside the published tarball, and `node_modules/knotkit/capabilities.json` aggregates them at the
-installed version.
+Generated from the capability records for `knotkit@0.1.0`. Match the task to a module here. Use the installed capability
+index for API details.
 
-## Router
+## `knotkit/bitset`
 
-| You need to…                                                                                             | Use                                                                                                | Entry point                                                                                                                 |
-| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| test membership, count, and combine sets of non-negative integer ids, or read one by order               | [`knotkit/bitset`](https://github.com/jkomyno/knotkit/tree/main/packages/bitset)                   | `roaringBitset`, `denseBitset`                                                                                              |
-| find the records carrying a tag, or visit records carrying any of several tags once in input order       | [`knotkit/inverted-index`][inverted-index]                                                         | `invertedIndex`                                                                                                             |
-| sum changing frequencies over a bounded integer range or select a key by cumulative count                | [`knotkit/frequency-table`][frequency-table]                                                       | `fenwickFrequencyTable`, `flatFrequencyTable`                                                                               |
-| select the k-th key, count keys up to a bound, or scan sorted key-value pairs as keys change             | [`knotkit/ordered-map`](https://github.com/jkomyno/knotkit/tree/main/packages/ordered-map)         | `indexedSkipListOrderedMap`                                                                                                 |
-| repeatedly take the smallest or largest item from a changing collection                                  | [`knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                       | `minBinaryHeap`, `maxBinaryHeap`                                                                                            |
-| run Dijkstra, Prim, or A\* with decrease-key on a keyed queue                                            | [`knotkit/heap`](https://github.com/jkomyno/knotkit/tree/main/packages/heap)                       | `minPriorityQueue`                                                                                                          |
-| track which elements are connected, and merge groups                                                     | [`knotkit/disjoint-set`](https://github.com/jkomyno/knotkit/tree/main/packages/disjoint-set)       | `indexedDisjointSet`                                                                                                        |
-| find the fewest hops or the cheapest route, order tasks by their dependencies, or count connected pieces | [`knotkit/graph`](https://github.com/jkomyno/knotkit/tree/main/packages/graph)                     | `compressedSparseRowGraph`, `breadthFirstSearch`, `dijkstra`                                                                |
-| walk a grid of cells as a graph without storing it                                                       | [`knotkit/graph`](https://github.com/jkomyno/knotkit/tree/main/packages/graph)                     | `gridAdjacency`                                                                                                             |
-| resolve a delimiter-separated key by its longest matching prefix                                         | [`knotkit/trie`](https://github.com/jkomyno/knotkit/tree/main/packages/trie)                       | `segmentedTrie`                                                                                                             |
-| read a set as it was at an earlier point, while it keeps changing                                        | [`knotkit/snapshot-set`](https://github.com/jkomyno/knotkit/tree/main/packages/snapshot-set)       | `snapshotSet`                                                                                                               |
-| test membership over a huge set in bounded memory, tolerating false positives                            | [`knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch)     | `*SplitBlockBloomFilter`                                                                                                    |
-| count distinct values in bounded memory                                                                  | [`knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch)     | `*HyperLogLog`                                                                                                              |
-| estimate how often values occur in a stream, in bounded memory                                           | [`knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch)     | `*CountMinSketch`                                                                                                           |
-| estimate how similar two large sets are                                                                  | [`knotkit/scalar-sketch`](https://github.com/jkomyno/knotkit/tree/main/packages/scalar-sketch)     | `*MinHash`                                                                                                                  |
-| draw random items, pairs, subsets, or shuffles without bias                                              | [`knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)               | `shuffled`, `sampleIndices`                                                                                                 |
-| draw by weight, with or without replacement                                                              | [`knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)               | `weightedChoice`, `weightedSample`                                                                                          |
-| keep a uniform sample of a stream whose length you do not know                                           | [`knotkit/sampling`](https://github.com/jkomyno/knotkit/tree/main/packages/sampling)               | `reservoirSampler`                                                                                                          |
-| reproduce a random result exactly, in a browser, Node.js, and Bun                                        | [`knotkit/prng`](https://github.com/jkomyno/knotkit/tree/main/packages/prng)                       | `splitmix32`, `xoroshiro128StarStar`                                                                                        |
-| find a Poisson CDF, a count probability, or draw from a discrete distribution                            | [`knotkit/distribution`](https://github.com/jkomyno/knotkit/tree/main/packages/distribution)       | `poissonDistribution`, `binomialDistribution`, `geometricDistribution`, `hypergeometricDistribution`                        |
-| find a beta quantile, normal tail, or draw from a named continuous distribution                          | [`knotkit/distribution`](https://github.com/jkomyno/knotkit/tree/main/packages/distribution)       | `betaDistribution`, `normalDistribution`, `gammaDistribution`, `__CONTINUOUS_DISTRIBUTION_LAYOUTS`                          |
-| draw from a probability table or invert a caller-defined CDF                                             | [`knotkit/distribution`](https://github.com/jkomyno/knotkit/tree/main/packages/distribution)       | `probabilityTableDistribution`, `customDiscreteDistribution`, `customContinuousDistribution`                                |
-| find a chi-square p-value, compare sample distributions, or run an exact count test                      | [`knotkit/hypothesis-test`](https://github.com/jkomyno/knotkit/tree/main/packages/hypothesis-test) | `chiSquaredGoodnessOfFitTest`, `kolmogorovSmirnovTest`, `twoSampleKolmogorovSmirnovTest`, `binomialTest`, `fisherExactTest` |
-| compute factorials, combinations, Stirling numbers, or Bell numbers exactly or in log space              | [`knotkit/combinatorics`](https://github.com/jkomyno/knotkit/tree/main/packages/combinatorics)     | `factorial`, `binomialCoefficient`, `stirlingFirstKind`, `stirlingSecondKind`, `bellNumber`                                 |
-| hash values identically across runtimes, without cryptographic guarantees                                | [`knotkit/hash`](https://github.com/jkomyno/knotkit/tree/main/packages/hash)                       | `xxh64`                                                                                                                     |
-| search a large combinatorial space when exact optimization is out of reach                               | [`knotkit/evolution`](https://github.com/jkomyno/knotkit/tree/main/packages/evolution)             | `evolution`                                                                                                                 |
-| branch on a Knotkit failure structurally                                                                 | [`knotkit/errors`](https://github.com/jkomyno/knotkit/tree/main/packages/errors)                   | `KnotkitError`                                                                                                              |
-| sweep every layout of a structure in one suite                                                           | [`knotkit/testing`](https://github.com/jkomyno/knotkit/tree/main/packages/testing)                 | `layoutRows`                                                                                                                |
-| encode a bounded binary envelope inside a structure package                                              | [`knotkit/wire`](https://github.com/jkomyno/knotkit/tree/main/packages/wire)                       | `serializeEnvelope`                                                                                                         |
-| store serialized artifacts once and prove what a key returns                                             | [`knotkit/cas`](https://github.com/jkomyno/knotkit/tree/main/packages/cas)                         | `contentAddressedStore`                                                                                                     |
-| bound an in-memory store by entry count or total weight, evicting what traffic stops using               | [`knotkit/cache`](https://github.com/jkomyno/knotkit/tree/main/packages/cache)                     | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache`                                                                       |
-| keep a queue you add to and take from at both ends, or a sliding window over a stream                    | [`knotkit/deque`](https://github.com/jkomyno/knotkit/tree/main/packages/deque)                     | `arrayDeque`, `float64ArrayDeque`                                                                                           |
+Provides exact membership, cardinality, set algebra, and order statistics over unsigned 32-bit ids, in one flat bitmap
+or 65,536-id chunks
 
-[frequency-table]: https://github.com/jkomyno/knotkit/tree/main/packages/frequency-table
-[inverted-index]: https://github.com/jkomyno/knotkit/tree/main/packages/inverted-index
+- filter membership over millions of non-negative integer ids without paying a byte per possible id
+- combine two id sets by union, intersection, or difference without allocating a third set
+- ask how many ids are at or below a value or inside a range, which id is the k-th smallest, or which id comes next or
+  before
+- walk a set of ids in ascending order without sorting them
+- hold ids scattered across a wide range, such as row or document ids, without allocating the whole range
 
-### Not here
+Use another option for these cases.
 
-| You need to…                                                                  | Use instead                                            |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------ |
-| sort a fixed array once                                                       | `Array.prototype.sort` with a comparator               |
-| an exact set or map with no snapshots                                         | `Set`, `Map`                                           |
-| exact counts you can afford to store                                          | `Map<K, number>` — reach for a sketch at memory limits |
-| cryptographic hashing, signing, or password work                              | `crypto.subtle` — `knotkit/hash` is non-cryptographic  |
-| a string-keyed graph with attributes on nodes and edges, or flow and matching | graphology, or Effect's `Graph` module                 |
-| a forward-only queue whose maximum size you know                              | a pre-sized typed array with head and tail cursors     |
+- a plain set over arbitrary keys, or over ids beyond 2^32 - 1 → Set or Map
+- membership over unbounded values where a small false-positive rate is acceptable → knotkit/scalar-sketch
+- read a set as it was at an earlier point while it keeps changing → knotkit/snapshot-set
+- a boolean flag per vertex you already index by number, where membership is the only question → a pre-sized Uint8Array,
+  as problems/mst and problems/tsp do
+- track which elements are connected and merge groups → knotkit/disjoint-set
+- persist the set in a format another implementation reads → your own encoder: the binary artifact is Knotkit's own and
+  is not RoaringFormatSpec-compatible
 
-## Discriminating within a package
+## `knotkit/cache`
 
-### Ordering — `knotkit/heap`
+Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, S3-FIFO, or
+caller-supplied eviction and optional expiry
 
-| Situation                                                      | Choose                                                                                       |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| you only push and pop values                                   | `minBinaryHeap` / `maxBinaryHeap`                                                            |
-| you must lower a key already in the queue (Dijkstra, Prim)     | `minPriorityQueue` / `maxPriorityQueue`                                                      |
-| decrease-key outnumbers pop, and the queue is large            | `minKPriorityQueue(4, …)` — flatter tree, fewer sift-down levels, more comparisons per level |
-| you need an ordering other than natural number or string order | build it with `makeOrder`, `mapInputOrder`, `reverseOrder`                                   |
+- keep the results of repeated lookups in memory without letting them grow past a fixed size
+- bound a store by total byte size or cost instead of by number of entries
+- let stored results expire after a fixed time while the clock stays under test control
+- find out which entries were pushed out to make room, so they can be flushed or logged
+- switch the eviction policy for a given traffic shape without changing any call site
+- evict in an order of my own, such as by recompute cost or an assigned priority, while the cache keeps handling
+  weights, expiry, and iteration
 
-Every heap and queue takes its `Order` as a parameter. That is invariant 4: the ordering is injected, never inferred.
+Use another option for these cases.
 
-### Connectivity — `knotkit/disjoint-set`
+- deduplicate concurrent asynchronous lookups, or compute a missing value on demand → a Map<K, Promise<V>> next to a
+  Cache, because the cache is synchronous and stores no promises for you
+- a map that must never drop an entry → Map
+- store artifacts by the hash of their content and prove what a key returns → knotkit/cas
+- give different entries different lifetimes inside one cache → one cache per lifetime, each built with its own
+  timeToLive
+- count how often keys occur in a stream without keeping the keys → knotkit/scalar-sketch
 
-| Situation                                                   | Choose                                                               |
-| ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| elements are already the dense range `0 … n - 1`            | `indexedDisjointSet`                                                 |
-| elements are arbitrary values, and the set grows as you go  | `objectDisjointSet`                                                  |
-| elements are arbitrary but the working set is large and hot | `structOfArraysDisjointSet` — parallel typed arrays, better locality |
+## `knotkit/cas`
 
-### Graphs — `knotkit/graph`
+Addresses wire-envelope artifacts by content hash and stores them through an injected backend
 
-Pick the layout on two facts you have: whether edges arrive after construction, and how dense the graph is.
+- store the same artifact once no matter how many callers write it
+- prove that the bytes a store returned are the content a key names
+- share artifacts between processes that do not share a filesystem
+- keep serialized structures in an object store, a browser cache, or a Map behind one interface
 
-| Situation                                                                       | Choose                            |
-| ------------------------------------------------------------------------------- | --------------------------------- |
-| the edge set is known when you build the graph                                  | `compressedSparseRowGraph`        |
-| edges or vertices arrive after construction                                     | `adjacencyListGraph`              |
-| no pair repeats, at least 5% of vertex pairs are edges, and you probe `hasEdge` | `adjacencyMatrixGraph`            |
-| the graph is a board of cells                                                   | `gridAdjacency`, no stored layout |
+Use another option for these cases.
 
-Every algorithm but `floydWarshall` takes any `Adjacency`: `breadthFirstSearch` for fewest hops, `dijkstra` for the
-cheapest route with non-negative costs, `topologicalOrder` for a build order or the cycle that prevents one, and
-`connectedComponents` for undirected pieces. `floydWarshall` runs on every layout and allocates its own `8n²`-byte
-distance matrix, so an all-pairs question does not pick the layout: pick the layout by the rows above. Vertices are
-dense integers; intern string keys with a `Map` first.
+- persist a structure to local disk in one process → the structure package's serialize function and the platform file
+  API
+- an artifact that must be readable without the hash that produced its key → a caller-chosen storage key and an envelope
+  from knotkit/wire
+- cryptographic collision resistance or signed artifacts → crypto.subtle with SHA-256, or signature verification over
+  the envelope bytes
+- a cache with eviction, expiry, or least-recently-used ordering → knotkit/cache
+- mutable blobs whose key stays stable as content changes → a plain key-value backend; a content address changes with
+  the content
 
-### Id membership — `knotkit/bitset`
+## `knotkit/combinatorics`
 
-Pick on two facts you have: whether you can name the largest id, and how much of that range holds an id.
+Counts permutations, combinations, cycles, and set partitions exactly or in log space
 
-| Situation                                                                                 | Choose          |
-| ----------------------------------------------------------------------------------------- | --------------- |
-| the largest id is unknown, or fewer than one id in 64 of the range you can name holds one | `roaringBitset` |
-| the largest id is known, and per-id `has`/`add` traffic dominates the operation mix       | `denseBitset`   |
+- count permutations or unordered combinations exactly
+- compute Stirling numbers for permutations by cycle count and partitions by block count
+- compute Bell numbers to count all set partitions
+- evaluate log-factorials and log binomial coefficients for large inputs
 
-A range that a `dense` bitset is asked to span is a range it pays for, so one far id is the case `roaring` exists for.
+Use another option for these cases.
 
-### Prefix resolution — `knotkit/trie`
+- list the permutations or combinations themselves → a generator that enumerates permutations or combinations
+- simulate selecting items without replacement → knotkit/sampling
 
-| Situation                                           | Choose                    |
-| --------------------------------------------------- | ------------------------- |
-| keys are inserted and looked up in a mixed workload | `segmentedTrie`           |
-| the key set is mostly static and memory matters     | `segmentedTrieCompressed` |
+## `knotkit/deque`
 
-### Sketches — `knotkit/scalar-sketch`
+Queues elements at both ends in O(1) amortized time, over array and Float64Array ring buffers, with an optional fixed
+capacity that turns the queue into a sliding window
 
-Pick the family by the question, then the factory by the scalar domain. Every family ships `string`, `Uint8Array`,
-`uint32`, and `uint64` factories; numeric factories reject values outside their stated domain.
+- take items out in the order they arrived without Array.prototype.shift turning the loop quadratic
+- add and remove items at both ends of a sequence, such as a breadth-first and depth-first hybrid
+- keep only the last N values of a stream and learn which value just fell out, for a running sum or moving average
+- hold a long numeric buffer in eight bytes per value with no per-element allocation
+- read the k-th item from either end of a queue without removing anything
 
-| Question                                | Family                   | Error direction                             |
-| --------------------------------------- | ------------------------ | ------------------------------------------- |
-| "have I seen this before?"              | split-block Bloom filter | false positives only, never false negatives |
-| "how many distinct things have I seen?" | HyperLogLog              | relative error set by precision             |
-| "how often did I see this?"             | Count-Min Sketch         | overestimates only                          |
-| "how much do these two sets overlap?"   | MinHash                  | two-sided, set by signature size            |
+Use another option for these cases.
 
-| Domain                   | Factory prefix |
-| ------------------------ | -------------- |
-| `string`                 | `string*`      |
-| `Uint8Array`             | `bytes*`       |
-| unsigned 32-bit `number` | `uint32*`      |
-| unsigned 64-bit `bigint` | `uint64*`      |
+- always take the smallest or largest item rather than the oldest or newest → knotkit/heap
+- evict entries by key, recency of use, or total weight → knotkit/cache
+- insert or remove items in the middle, or overwrite an item by index → Array with splice, or a linked list
+- a stack used at one end only → Array push and pop, which are already O(1)
+- a bounded forward-only scan whose maximum size is known, such as a breadth-first walk over n vertices → a pre-sized
+  Int32Array or Float64Array with head and tail cursors, indexed by two integers that only move forward; it never wraps
+  or grows, so a deque only adds cost
 
-Sketches merge only with a compatible identity — same kind, scalar, dimensions, hash, and seed. Merging is checked, not
-assumed; a mismatch throws rather than producing a quietly wrong estimate.
+## `knotkit/disjoint-set`
 
-### Random draws — `knotkit/sampling`
+Tracks which elements belong to the same set, with dense-index, object, and struct-of-arrays layouts
 
-Every function takes a `RandomSource` as its first parameter. Supply one from `knotkit/prng` for reproducibility, or
-`Math.random` when reproducibility does not matter.
+- tell whether two items are already connected, while connections keep arriving one at a time
+- merge two groups of items into one, pair by pair, and count how many groups remain
+- run Kruskal's minimum spanning tree, or detect a cycle in an undirected graph
+- group a large collection of items into its connected components
+- drive percolation, image segmentation, or any equivalence relation that only ever grows by merging
 
-| Situation                                                  | Choose                                |
-| ---------------------------------------------------------- | ------------------------------------- |
-| shuffle a whole array                                      | `shuffled`                            |
-| take `k` distinct positions out of `n`                     | `sampleIndices`                       |
-| take two distinct positions, optionally under a constraint | `samplePair`, `sampleConstrainedPair` |
-| take one index proportional to weight, with replacement    | `weightedChoice`                      |
-| take `k` distinct indices proportional to weight           | `weightedSample`                      |
-| the weights underflow or overflow as plain numbers         | `weightedSampleFromLogWeights`        |
-| sample a stream whose length is unknown, in one pass       | `reservoirSampler`                    |
+Use another option for these cases.
 
-### Reproducible randomness — `knotkit/prng`
+- look up a value by key, or check whether a single value is present → Set, Map
+- sort edges by weight before merging them one by one → Array.prototype.sort with a comparator
+- read membership as it was at an earlier moment while the set keeps changing → knotkit/snapshot-set
+- split a group apart, or undo a merge → rebuild the structure from the unions you kept, because a merge is never undone
+- walk a graph's adjacency, or find the shortest path → knotkit/graph
 
-| Situation                                               | Choose                 |
-| ------------------------------------------------------- | ---------------------- |
-| you need one seeded stream of 32-bit draws              | `splitmix32`           |
-| you need a longer period and better statistical quality | `xoroshiro128StarStar` |
-| you need an unbiased integer below a bound              | `uniformInt`           |
-| the bound exceeds 2^32                                  | `uniformInt64`         |
+## `knotkit/distribution`
 
-Match the sampler to the generator's draw width: `uniformInt` for 32-bit sources, `uniformInt64` for 64-bit ones.
+Computes probabilities, quantiles, moments, and seeded draws for named and caller-defined distributions
 
-### Search — `knotkit/evolution`
+- compute probability below a threshold in a named distribution
+- find a quantile for a distribution
+- draw values from an injected source according to a distribution
 
-Reach for `evolution` only when the space is too large to enumerate and no exact method applies. It selects parents by
-index (`tournamentSelection`, `rankSelection`) and recombines with immutable permutation operators (`orderCrossover`,
-`swapMutation`, `inversionMutation`, `rotateLeftMutation`, `rotateRightMutation`) over randomness you inject. See
-[`problems/tsp`](https://github.com/jkomyno/knotkit/tree/main/problems/tsp) for a complete, benchmarked use.
+Use another option for these cases.
 
-### Bounded caching — `knotkit/cache`
+- shuffle or sample from an array → knotkit/sampling
+- fit a distribution's parameters to data → SciPy or R
+- test whether draws fit a distribution → knotkit/hypothesis-test
+- evaluate Student’s t, F, or multivariate distributions → SciPy or R
 
-| Situation                                                                                  | Choose                   |
-| ------------------------------------------------------------------------------------------ | ------------------------ |
-| recently read keys are read next, and eviction must follow strict recency order            | `leastRecentlyUsedCache` |
-| a minority of keys takes most reads, and a scan leaves more than one slot free of hot keys | `sieveCache`             |
-| one-pass scans or keys requested once are common, and hot keys fit in 90% of capacity      | `s3FifoCache`            |
-| eviction must follow a fact none of the three reads, such as recompute cost or a priority  | `customCache`            |
+## `knotkit/errors`
 
-Every policy takes the same options: `capacity`, an optional `weigh` that makes capacity a total weight, and an optional
-`timeToLive` with an injected `clock`. Switching policy changes the factory name and nothing else. When no built-in
-policy provides the order you need, `customCache` takes the same options plus a `policy` you write; it runs slower than
-the built-ins.
+Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause
 
-### Queues and windows — `knotkit/deque`
+- catch a failure from any Knotkit package without importing each package's own error classes
+- read which package failed, which category, and the exact code from a caught error
+- recognize a Knotkit error that crossed a realm or came from a duplicate copy of a package, where instanceof reports a
+  false negative
+- format an unknown thrown value into a message without a hostile toString replacing the caller's error
+- fail a decode on the first invalid element using the throwing package's own error class and code
 
-| Situation                                                       | Choose                                |
-| --------------------------------------------------------------- | ------------------------------------- |
-| every element is a number                                       | `float64ArrayDeque`                   |
-| any element is an object, a string, or null                     | `arrayDeque`                          |
-| only the last N elements matter, and you need the one that left | either factory with `{ capacity: N }` |
+Use another option for these cases.
 
-Both ends use the queue verbs with the end named: `pushBack`/`popFront` for a first-in first-out queue,
-`pushBack`/`popBack` for a stack. A push onto a full bounded deque returns the element it evicted.
+- throw or catch errors in an application that depends on no Knotkit package → the platform Error class or a
+  project-local subclass with its own codes
+- throw a concrete error from your own Knotkit package → extend InvalidInputError or ParseError with a package-scoped
+  subclass and a closed code list
+- carry an error's package name, category, and code across a process or JSON boundary → an explicit error envelope
+  marshalled by the caller, because no class here serializes
+- validate caller input or decode a payload for a structure that is not a Knotkit package → a schema validator such as
+  Zod, or a project-local error class
 
-## Choosing a persistence format
+## `knotkit/evolution`
 
-- If storage or transport accepts `Uint8Array` and compact canonical bytes matter, use the unsuffixed
-  `serialize*`/`deserialize*` pair.
-- `knotkit/snapshot-set` binary bytes are deterministic for the same history but are not canonical across equivalent
-  current sets; do not use them for content addressing, deduplication, or equality.
-- If a human, JSON-only system, or schema-free inspection step must read or edit the projection, use
-  `serialize*Json`/`deserialize*Json`.
-- If binary stores generic values, supply the same injective `ElementCodec<T>` on both sides. A non-injective codec
-  voids the structure's round-trip contract.
-- If a heap or priority queue is restored, re-supply the original semantic order and persist an application-level
-  comparator identifier when more than one order can reach that restore site.
+Runs deterministic population evolution with index-based parent selection and immutable permutation operators
 
-Treat bytes and projections as untrusted. Each owning package validates its format and throws a package-scoped
-`ParseError`; passing one format to the other format's deserializer raises `WRONG_FORMAT`.
+- find a good route or schedule where improving one position at a time gets stuck
+- keep the best candidate seen across generations while a whole population changes
+- select parents in proportion to rank, then recombine two orderings into one child ordering
+- run an optimizer deterministically from a seed so a recorded run replays exactly
+- decide when to stop from a stagnation count instead of a fixed generation budget
+- mutate or cross a permutation without touching the array the caller handed in
 
-## Handling failures
+Use another option for these cases.
 
-Every Knotkit throw is a `KnotkitError` subclass with a stable `moduleName`, a `_tag` of `InvalidInputError` or
-`ParseError`, and a `code` from that package's closed exported list. Branch through the structural guards
-`isKnotkitError`, `isInvalidInputError`, and `isParseError` rather than on class identity, which does not survive
-serialization, realms, or duplicate bundle copies:
+- a seeded random source, or control over the draw sequence → knotkit/prng
+- draw a sample, a pair, or a weighted selection outside a population → knotkit/sampling
+- a stopping rule, a checkpoint schedule, or a per-generation trace → caller code around bounded `run` calls; the engine
+  retains only the current generation
+- optimize real-valued parameters where a gradient exists → a derivative-based optimizer, since the shipped operators
+  act on permutations
+- order the population by score → Array.prototype.sort over `snapshot().population`
 
-```ts
-import { isParseError } from 'knotkit/errors'
+## `knotkit/frequency-table`
 
-try {
-  // …
-} catch (error) {
-  if (isParseError(error)) {
-    // error.code is one of the owning package's *_PARSE_ERROR_CODES
-  }
-}
-```
+Maintains exact counts, prefix sums, range sums, and rank selection over a fixed integer domain
 
-## Working reproducibly
+- read the exact number of occurrences of a key
+- track repeated integer observations as items enter and leave
+- sum frequencies between two bounds after updates
+- read a median or quantile by its position among all observations
 
-1. Seed a generator from `knotkit/prng` and record the seed alongside any result you report.
-2. Pass that generator into every sampling, evolution, or sketch call rather than letting a structure own it.
-3. Serialize with the package's `serialize*` function when a result must outlive the process; restore with
-   `deserialize*` and treat the payload as untrusted.
+Use another option for these cases.
+
+- rank keys under a custom comparator or store payloads → knotkit/ordered-map
+- membership and set algebra on unique unsigned IDs → knotkit/bitset
+- prefix sums over immutable signed values → a prefix-sum array
+- estimate per-key frequencies in a stream with bounded memory → knotkit/scalar-sketch
+
+## `knotkit/graph`
+
+Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored
+as adjacency lists, compressed sparse rows, or an adjacency matrix
+
+- find the cheapest or fewest-hops route between two points, from several starting points to everything, or between
+  every pair of points on a small graph
+- order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible
+- count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in
+- decide whether one item can reach another, and list the steps of the path between them
+- ask who depends on an item and what it depends on, with in-degree and out-degree
+- store a graph from an edge list as compact typed arrays, and persist it as bytes
+
+Use another option for these cases.
+
+- merge groups and ask whether two items are connected, without keeping the edges → knotkit/disjoint-set
+- a visited flag per vertex you already index by number → a pre-sized Uint8Array
+- a graph keyed by strings with attributes on every node and edge, or a format such as GraphML → graphology
+- maximum flow, matching, minimum spanning trees, or strongly connected components → Effect's Graph module, until a
+  caller moves one of them here
+- an ordered frontier of your own, such as A* with a heuristic → knotkit/heap
+
+## `knotkit/hash`
+
+Computes deterministic non-cryptographic XXH64 hashes, identical across browsers, Node.js, and Bun
+
+- fingerprint bytes, text, or an unsigned integer the same way in every browser, Node.js, and Bun runtime
+- shard keys across buckets or deduplicate records by a cheap fingerprint
+- hash table keys without allocating or retaining a copy of the input
+- reproduce earlier digests in a later process from a persisted algorithm version and seed
+- hash a large payload chunk by chunk without holding it all in memory
+
+Use another option for these cases.
+
+- hash a password, sign a message, or authenticate data with a secret → crypto.subtle from Web Crypto
+- resist collisions from an adversary who chooses the input → SHA-256 through crypto.subtle in Web Crypto
+- count distinct values, or estimate their frequencies, in bounded memory → knotkit/scalar-sketch
+- checksum a large artifact at maximum throughput → the xxhash-wasm package, which runs the same algorithm in
+  WebAssembly
+- persist a whole data structure and re-read it later → the structure package's serialize function
+
+## `knotkit/heap`
+
+Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators
+
+- repeatedly take the smallest or largest item from a changing collection
+- run Dijkstra, Prim, or A* with decrease-key on a keyed queue
+- keep a running top-k over a stream, evicting the worst entry as it arrives
+- schedule tasks by priority and re-prioritize work that is already queued
+- drain a set in sorted order without sorting all of it first
+
+Use another option for these cases.
+
+- sort a fixed array once → Array.prototype.sort with a comparator
+- an exact set or map, with no ordering → Set, Map
+- remove an arbitrary resident entry, or cancel a queued task → a Map plus a heap of stale entries re-checked on pop;
+  delete is not implemented
+- track which elements are connected, and merge groups → knotkit/disjoint-set
+- count distinct values or estimate frequencies in bounded memory → knotkit/scalar-sketch
+
+## `knotkit/hypothesis-test`
+
+Computes goodness-of-fit and exact-test p-values for counts, samples, and contingency tables
+
+- compute a chi-square p-value for observed counts against category probabilities
+- test whether draws fit a continuous distribution with Kolmogorov-Smirnov
+- compare the distributions of two samples
+- test an observed success count using an exact binomial p-value
+- calculate a two-sided or directional Fisher exact p-value for a 2-by-2 table
+
+Use another option for these cases.
+
+- evaluate a probability or draw from a named distribution → knotkit/distribution
+- analyze regression, ANOVA, t-tests, or F-tests → SciPy or R
+- test chi-squared independence or Fisher exact on a larger contingency table → SciPy or R
+
+## `knotkit/inverted-index`
+
+Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting
+lists
+
+- look up all records tagged with an exact key after reading the input once
+- visit records carrying any requested tag once, in their original order
+- group record positions by feature when a record can supply several features or repeat one
+
+Use another option for these cases.
+
+- add or remove associations between queries → Map<K, Set<number>>
+- match a delimiter-separated key by longest prefix → knotkit/trie
+- combine mutable sets of integer IDs → knotkit/bitset
+
+## `knotkit/ordered-map`
+
+Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans
+
+- read the k-th smallest key while keys enter and leave
+- count keys at or below a bound
+- iterate key-value entries in a sorted range
+
+Use another option for these cases.
+
+- only keyed lookup with identity equality → Map
+- rank and selection over bounded unsigned integer IDs without payloads → knotkit/bitset
+- only the smallest or largest element of a changing queue → knotkit/heap
+
+## `knotkit/prng`
+
+Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests
+
+- replay the same random sequence from a seed in tests, simulations, or procedural generation
+- roll an unbiased integer in 1..n without modulo bias
+- draw unsigned 64-bit values larger than 2^53 without losing precision or capping the bound
+- give parallel workers non-overlapping subsequences of one sequence
+- produce the same random values in a browser, in Node.js, and in Bun
+
+Use another option for these cases.
+
+- generate tokens, passwords, keys, or nonces an attacker cannot predict → crypto.getRandomValues from Web Crypto
+- one throwaway random number with no reproducibility requirement → the platform Math.random function
+- shuffle an array or pick a weighted choice → knotkit/sampling
+- derive a fingerprint or a shard key from bytes or text → knotkit/hash
+- draw from a named distribution → knotkit/distribution
+- test whether draws fit a distribution → knotkit/hypothesis-test
+
+## `knotkit/sampling`
+
+Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness
+
+- pick k distinct items from a population or an index range without shuffling the whole population
+- shuffle a copy of a list reproducibly, so a rerun from the same seed yields the same order
+- pick one item in proportion to its weight, or k items in proportion to their weights without replacement
+- keep a bounded uniform sample of a stream whose length is not known in advance
+- pick two distinct items, optionally at least a minimum number of positions apart
+- replay a simulation or a generated test fixture exactly from a recorded seed
+
+Use another option for these cases.
+
+- a seeded random source of your own, or the sequence the draws come from → knotkit/prng
+- randomness an attacker must not be able to predict → crypto.getRandomValues
+- sample with replacement → one weighted draw per item over a shared random source
+- keep the drawn items ordered, or evict the weakest of them as more arrive → knotkit/heap
+- estimate how many distinct values a stream held, or how often one occurred → knotkit/scalar-sketch
+- draw from a named distribution → knotkit/distribution
+- test whether draws fit a distribution → knotkit/hypothesis-test
+
+## `knotkit/scalar-sketch`
+
+Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains
+
+- count distinct visitors without storing every visitor
+- check whether an id or URL was already processed, with a small false-positive rate and no false negatives
+- find the heavy hitters of a stream without keeping a counter per key
+- estimate how much two large sets overlap without holding both of them
+- answer those questions per partition and merge the answers afterwards
+- keep the answer in a fixed-size summary that is serialized now and queried later
+
+Use another option for these cases.
+
+- an exact set, where a false positive is unacceptable → Set, Map
+- the exact count of a value, or a count that never exaggerates → Map<K, number>
+- read back the values that were observed → knotkit/snapshot-set
+- keep a bounded random sample of the stream instead of a summary of it → knotkit/sampling
+
+## `knotkit/snapshot-set`
+
+Keeps every snapshot readable for the lifetime of the set, at O(1) mutation and snapshot cost
+
+- read a set as it was at an earlier point, while it keeps changing
+- answer whether a value was present at a given moment, for an audit trail or a change log
+- serve MVCC reads: older readers keep their view while a writer mutates
+- keep an undo stack over membership, or time-travel debug a collection, without cloning it per step
+- report when each value joined and left a live set, as of any snapshot taken earlier
+
+Use another option for these cases.
+
+- a plain set with no history → Set
+- keep every version of a keyed value, not just membership → a persistent data-structure library such as immutable.js,
+  or structuredClone per version
+- record which elements belong to the same group, and merge groups → knotkit/disjoint-set
+- reclaim the memory a snapshot holds once nobody reads it → drop the id and rebuild the set from your own change log,
+  because a snapshot lives for the set's lifetime
+- serialize identically-behaving sets to identical bytes → your own canonical projection, because a snapshot-set
+  artifact records the mutation path it took
+
+## `knotkit/testing`
+
+Provides the layout sweeps, model oracles, and scripted sources that keep Knotkit's Vitest and fast-check suites uniform
+
+- sweep every layout a package ships without listing them in the test
+- assert on a thrown error's package, category, and code without a conditional expect
+- prove a structure's serialization holds: a projection survives a JSON round trip, and a binary decoder raises every
+  wire failure reason
+- drive a sampler from an exact list of draws and assert how many it consumed
+- keep a benchmark body's work observable to the optimizer
+- pin a fixture file or generated input to a SHA-256 digest in any runtime
+
+Use another option for these cases.
+
+- an assertion library or a test runner → vitest 5, or the runner the repository already uses
+- randomized input generation → fast-check
+- a seeded generator for production code → knotkit/prng
+- module mocks or a fake clock → vitest vi
+- shared fixtures or golden files → a fixture directory loaded by the test, as problems/* do
+
+## `knotkit/trie`
+
+Resolves delimiter-separated token keys by longest prefix in a single walk
+
+- find the longest known key that prefixes a query, such as a tool slug or a route segment
+- resolve a dotted path, package name, or header name against a catalog built once
+- fall back from a specific entry to a broader one, including an empty default key
+- look up a known set of token sequences by prefix without slicing and re-joining candidates
+
+Use another option for these cases.
+
+- look up a value by an exact key only, never by a prefix → Map
+- decide the delimiter, or normalize case and Unicode before matching → String.prototype.split and
+  String.prototype.toLowerCase before building or querying keys
+- match a string against wildcards, character classes, or a range → RegExp
+- iterate stored keys in sorted order → Array.prototype.sort over Map.keys()
+- find keys sharing a suffix, or containing a substring → a scan over Map.keys() with String.prototype.includes, or a
+  suffix automaton
+
+## `knotkit/wire`
+
+Encodes bounded binary envelopes and element codecs for Knotkit structures
+
+- encode a package-identified binary artifact with validated section geometry
+- declare a module's binary artifact once so every decoder runs the same prelude and raises the same codes
+- encode generic values with an injected byte codec
+- prove an element codec injective over a run before emitting an artifact
+- share bounded little-endian wire primitives across data-structure packages
+- hand closure state to a package serializer without widening its public interface
+
+Use another option for these cases.
+
+- persist a Knotkit data structure directly → the structure package's serialize function
+- produce a human-readable persistence artifact → the structure package's Json serializer
+- compress a binary artifact → CompressionStream

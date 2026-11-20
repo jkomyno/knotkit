@@ -21,7 +21,7 @@
     },
     {
       "need": "sample with replacement",
-      "use": "one `weightedChoice` call per item over a shared source"
+      "use": "one weighted draw per item over a shared random source"
     },
     {
       "need": "keep the drawn items ordered, or evict the weakest of them as more arrive",

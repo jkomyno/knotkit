@@ -117,9 +117,8 @@ Accretive means each addition makes the next agent's job easier rather than addi
   table, one capability record, one `*_KINDS` array, and one error-code list. If it needs a word the tree does not have,
   the word is added to [`vocabulary.md`](./vocabulary.md) first and used second — never settled locally and
   back-propagated later.
-- **Generated beats written.** The capability index, the router table's export column, and the skills' inventory are
-  derived from the source of truth and checked for drift in CI. A document an agent can silently outgrow is worse than
-  no document, because it converts a cheap tier-0 read into a wrong answer.
+- **Generated beats written.** The capability index and the skill's preinstall guide are generated from the capability
+  records and checked for drift in CI. CI also checks that the hand-written router covers every module.
 - **Every variant is reachable without naming it.** `__*_LAYOUTS` tables mean a caller — a benchmark, a property test, a
   third-party sweep — can cover every layout by iterating, so adding a layout enrolls it everywhere at once. This is the
   single highest-leverage ergonomic in the tree: `problems/*` proved it privately, three times over, before the packages

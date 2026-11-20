@@ -17,8 +17,8 @@
  * - a `chooseWhen` is advice rather than a predicate, or a `notFor` entry does
  *   not route;
  * - the record is not listed in the package's `files`, or its bench path is gone;
- * - `packages/capabilities.json` is stale;
- * - `docs/CHOOSING.md` or the selection skill does not mention every package.
+ * - the capability index or the selection skill's preinstall routing guide is stale;
+ * - `docs/CHOOSING.md` does not mention every package.
  *
  * Usage:
  *   bun scripts/capabilities.mjs build [--package=<name>]
@@ -648,24 +648,41 @@ async function validateRecordAgainstPackage(record, workspace, label) {
   }
 }
 
-/**
- * The index is the aggregate, so it is the one place a current version appears:
- * the record carries `since` (when the package first shipped) and the manifest
- * carries the version, so a release bump cannot leave a record stale.
- */
-function renderIndex(records, manifest) {
-  const modules = records.toSorted((left, right) => left.module.localeCompare(right.module))
+function renderIndex(modules, manifest) {
   return `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, package: manifest.name, version: manifest.version, modules }, null, 2)}\n`
 }
 
+/** Preinstall guidance only. API details come from the installed capability index. */
+function renderSkillRouting(modules, manifest) {
+  const header = [
+    '# Preinstall routing',
+    '',
+    `Generated from the capability records for \`${manifest.name}@${manifest.version}\`.`,
+    'Match the task to a module here. Use the installed capability index for API details.',
+  ].join('\n')
+  const sections = modules.map(({ module, oneLiner, solves, notFor }) =>
+    [
+      `## \`${module}\``,
+      '',
+      oneLiner,
+      '',
+      ...solves.map((need) => `- ${need}`),
+      '',
+      'Use another option for these cases.',
+      '',
+      ...notFor.map(({ need, use }) => `- ${need} → ${use}`),
+    ].join('\n'),
+  )
+  return `${[header, ...sections].join('\n\n')}\n`
+}
+
 /**
- * The index ships formatted, and the repository's formatter is the only thing
- * that decides what formatted means, so both the writer and the staleness check
- * go through it rather than guessing at its layout decisions.
+ * Run the repository's formatter so generation and the byte-for-byte CI check
+ * agree with the formatting enforced elsewhere in the repository.
  */
-function formatIndexText(text) {
+function formatGeneratedText(text, filename) {
   const scratchDirectory = mkdtempSync(`${tmpdir()}/knotkit-capabilities-`)
-  const scratch = `${scratchDirectory}/index.json`
+  const scratch = `${scratchDirectory}/${filename}`
 
   try {
     writeFileSync(scratch, text)
@@ -676,7 +693,7 @@ function formatIndexText(text) {
       stderr: 'pipe',
     })
     if (formatter.exitCode !== 0) {
-      throw new Error('oxfmt failed on the capability index')
+      throw new Error(`oxfmt failed on generated ${filename}`)
     }
 
     return readFileSync(scratch, 'utf8')
@@ -685,18 +702,20 @@ function formatIndexText(text) {
   }
 }
 
-async function buildIndex(records, manifest) {
-  await Bun.write(indexPath, formatIndexText(renderIndex(records, manifest)))
+function generatedFiles(records, manifest) {
+  const modules = records.toSorted((left, right) => left.module.localeCompare(right.module))
+  return [
+    { path: indexPath, text: formatGeneratedText(renderIndex(modules, manifest), 'capabilities.json') },
+    { path: skillRoutingPath, text: formatGeneratedText(renderSkillRouting(modules, manifest), 'routing.md') },
+  ]
 }
 
 /**
- * The router files carry judgment the record cannot express (which package, not
- * which of its exports), so they stay hand-written and are checked for coverage
- * instead. A package an agent cannot route to from tier 0 is an unshipped package.
+ * The human router stays hand-written so its rows can select particular exports
+ * for a task. Check that it covers the published modules.
  */
 async function checkRoutingCoverage(records) {
   const choosing = await Bun.file(choosingPath).text()
-  const skill = await Bun.file(skillRoutingPath).text()
   const readmes = await Promise.all(
     readmePaths.map(async (path) => ({
       name: path.slice(repositoryRoot.length + 1),
@@ -707,9 +726,6 @@ async function checkRoutingCoverage(records) {
   for (const record of records) {
     if (!choosing.includes(record.module)) {
       problem(`docs/CHOOSING.md: does not mention ${record.module}`)
-    }
-    if (!skill.includes(record.module)) {
-      problem(`skills/knotkit-select/references/routing.md: does not mention ${record.module}`)
     }
     for (const readme of readmes) {
       if (!readme.text.includes(`\`${record.module}\``) || !readme.text.includes(record.oneLiner)) {
@@ -1031,19 +1047,14 @@ async function main() {
 
   if (command === 'build') {
     if (packageFilter !== undefined) {
-      console.log(`Validated ${records.length} record(s); index unchanged (partial run)`)
+      console.log(`Validated ${records.length} record(s); generated files unchanged (partial run)`)
       return
     }
 
-    const allRecords = []
-    for (const workspace of workspaces) {
-      if (workspace.manifest.private === true) {
-        continue
-      }
-      allRecords.push(await readJson(workspace.recordPath))
+    for (const { path, text } of generatedFiles(records, packageManifest)) {
+      await Bun.write(path, text)
+      console.log(`Wrote ${path.slice(repositoryRoot.length + 1)} with ${records.length} records`)
     }
-    await buildIndex(allRecords, packageManifest)
-    console.log(`Wrote packages/capabilities.json with ${allRecords.length} records`)
     return
   }
 
@@ -1051,14 +1062,13 @@ async function main() {
     await checkRoutingCoverage(records)
     await checkTower(records)
 
-    const expected = formatIndexText(renderIndex(records, packageManifest))
-    const exists = await Bun.file(indexPath).exists()
-    if (!exists) {
-      problem('packages/capabilities.json: missing; run bun scripts/capabilities.mjs build')
-    } else {
-      const actual = await Bun.file(indexPath).text()
-      if (actual !== expected) {
-        problem('packages/capabilities.json: stale; run bun scripts/capabilities.mjs build')
+    for (const { path, text } of generatedFiles(records, packageManifest)) {
+      const file = Bun.file(path)
+      const label = path.slice(repositoryRoot.length + 1)
+      if (!(await file.exists())) {
+        problem(`${label}: missing; run bun run capabilities:build`)
+      } else if ((await file.text()) !== text) {
+        problem(`${label}: stale; run bun run capabilities:build`)
       }
     }
 

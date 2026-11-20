@@ -75,9 +75,10 @@ and why breaking one is more expensive than it looks.
   schema in `docs/design/capability-records.md`. Write `solves` in the caller's vocabulary, make `notFor` route
   somewhere for every entry, and write each `chooseWhen` as a predicate over facts the caller has — never "prefer",
   "consider", or "usually".
-- Treat code as upstream of the capability record and the record as upstream of every routing document. Regenerate
-  `packages/capabilities.json` with `capabilities:build` in the same change that edits a record; a stale tier-0 answer
-  converts a cheap read into a wrong one. `check:capabilities` verifies both directions and runs in CI.
+- Treat code as upstream of the capability record and the record as upstream of every routing document. Run
+  `capabilities:build` whenever a capability record changes to regenerate `packages/capabilities.json` and
+  `skills/knotkit-select/references/routing.md`. CI runs `check:capabilities` to verify the records against the built
+  exports and check both generated files for drift.
 - Settle a name the tree has not used in `docs/design/vocabulary.md`, in the same change that introduces it. A name
   settled locally and generalized later is already in someone's tarball by the time the second package needs it. The
   mechanically checkable half of that document is enforced by `oxlint-plugins/knotkit-vocabulary.mjs`; when a rule in
