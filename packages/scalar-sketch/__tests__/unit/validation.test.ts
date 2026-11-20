@@ -11,7 +11,7 @@ import {
   assertPositiveSafeInteger,
   assertProbability,
   checkedStateByteLength,
-} from 'src/internal/validation'
+} from '../../src/internal/validation'
 
 describe('scalar-sketch validation', () => {
   it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -0.1, 0, 1, 1.1])(

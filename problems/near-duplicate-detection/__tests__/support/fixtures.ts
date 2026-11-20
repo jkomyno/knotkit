@@ -1,4 +1,4 @@
-import { xxh64 } from '@knotkit/hash'
+import { xxh64 } from 'knotkit/hash'
 import spec from '../../fixtures/corpus.json'
 import { simulateCorpus } from './corpus'
 

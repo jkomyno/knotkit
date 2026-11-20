@@ -159,3 +159,42 @@ cmp build/replay/report.json build/replay/recomputed.json
 ```
 
 The tested result applies to this pair, accelerator, float32 configuration, prompt corpus and 64-token budget.
+
+## Decode arithmetic
+
+Leviathan, Kalman and Matias model each proposal as accepted independently with rate α. With draft length γ, one target
+call then commits (1 − α^(γ+1)) / (1 − α) tokens on average. If one draft call costs c target calls, the latency ratio
+against target-only decoding is (γc + 1) divided by that yield.
+[Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192)
+
+Each Qwen round commits its accepted proposals plus one target token. Dividing the 6,144 holdout tokens by the target
+calls therefore gives the yield, and solving the yield for α at each draft length gives nearly the same rate.
+
+| Draft length | Target calls | Tokens per target call | Fitted α | Calls predicted from α = 0.754 |
+| -----------: | -----------: | ---------------------: | -------: | -----------------------------: |
+|            2 |        2,645 |                   2.32 |    0.754 |                          2,645 |
+|            4 |        2,045 |                   3.00 |    0.742 |                          1,998 |
+|            6 |        1,750 |                   3.51 |    0.755 |                          1,754 |
+
+The rate fitted at draft length 2 predicts the other two call counts within 2.3%, although the model ignores proposals
+cut short by the 64-token budget. The accepted-over-proposed column in the holdout sweep reads lower, 67.5% at length 2,
+because it counts every proposal after the first rejection as rejected.
+
+The draft's cost decides the result. The preflight measured the draft at 1.170× the target's token rate, so c ≈ 0.855.
+Speculative decoding breaks even at draft length 2 only when c is below 0.66, and the threshold falls to 0.52 at length
+4 and 0.42 at length 6. With c = 0.855 the model predicts latency ratios of 1.17, 1.44 and 1.75. The ratios of holdout
+p50 latencies were 1.38, 1.62 and 1.77. The model ranks the lengths correctly but leaves out the per-round overhead of
+the assisted runner, which weighs most at length 2.
+
+Weight bytes do not explain c. A batch-one forward pass reads every weight once, so memory bandwidth sets a floor on its
+time. In float32 the 1.54-billion-parameter target holds about 6.2 GB and the 0.49-billion-parameter draft about 2.0 GB.
+At the A10G's 600 GB/s, the floors are about 10 ms and 3.3 ms per call. Measured decode took about 27 ms per target call
+and 25 ms per draft call. A draft with a third of the weights cost almost as much per call, which points to fixed
+per-call overhead, such as eager PyTorch launching one kernel at a time, rather than bandwidth. The study did not
+measure launch overhead, so that cause is unconfirmed. gpt-fast removes such overhead with `torch.compile` and CUDA
+graphs. [Transformer inference arithmetic](https://kipp.ly/transformer-inference-arithmetic/) ·
+[gpt-fast](https://pytorch.org/blog/accelerating-generative-ai-2/)
+
+TinyStories fits the same model with c near zero, because the n-gram draft runs no forward pass. The yield was 3,200 /
+1,761 = 1.82 tokens per target call, which predicts a latency ratio of 0.55. The measured ratio was 0.61, a 39.1%
+reduction. The yield model leaves out prompt prefill and per-round overhead.

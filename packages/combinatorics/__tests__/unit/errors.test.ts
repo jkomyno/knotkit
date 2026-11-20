@@ -1,4 +1,4 @@
-import { captureError } from '@knotkit/testing'
+import { captureError } from 'knotkit/testing'
 import {
   COMBINATORICS_MAX_COUNT,
   CombinatoricsInvalidInputError,
@@ -14,11 +14,11 @@ import {
   stirlingFirstKindRow,
   stirlingSecondKind,
   stirlingSecondKindRow,
-} from 'src'
+} from '../../src'
 
-const packageName = '@knotkit/combinatorics'
-const invalidCount = expect.objectContaining({ packageName, _tag: 'InvalidInputError', code: 'INVALID_COUNT' })
-const countTooLarge = expect.objectContaining({ packageName, _tag: 'InvalidInputError', code: 'COUNT_TOO_LARGE' })
+const moduleName = 'knotkit/combinatorics'
+const invalidCount = expect.objectContaining({ moduleName, _tag: 'InvalidInputError', code: 'INVALID_COUNT' })
+const countTooLarge = expect.objectContaining({ moduleName, _tag: 'InvalidInputError', code: 'COUNT_TOO_LARGE' })
 const boundedSingleCounts = { factorial, bellNumber, logBellNumber, stirlingFirstKindRow, stirlingSecondKindRow }
 const boundedPairCounts = {
   binomialCoefficient,

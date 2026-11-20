@@ -1,4 +1,4 @@
-import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS } from 'src'
+import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS } from '../../src'
 
 describe('FREQUENCY_TABLE_LAYOUTS', () => {
   it('holds one factory per kind, in FREQUENCY_TABLE_KINDS order', () => {

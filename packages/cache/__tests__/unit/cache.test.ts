@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import {
   CACHE_ERROR_CODES,
   CACHE_INVALID_INPUT_ERROR_CODES,
@@ -9,7 +9,7 @@ import {
   CUSTOM_CACHE_LAYOUTS,
   type CacheFactory,
   type CacheOptions,
-} from 'src'
+} from '../../src'
 import {
   assertClockReading,
   assertEntryWeight,
@@ -17,7 +17,7 @@ import {
   assertValue,
   assertVictimSlot,
   resolveCacheOptions,
-} from 'src/internal/validation'
+} from '../../src/internal/validation'
 import { factories, invalidInput, manualClock, weighValue } from './helpers/harness'
 import { leastRecentlyUsedPolicy } from './helpers/policies'
 

@@ -1,8 +1,8 @@
-import { xxh64 } from '@knotkit/hash'
-import { serializeEnvelope } from '@knotkit/wire'
+import { xxh64 } from 'knotkit/hash'
+import { serializeEnvelope } from 'knotkit/wire'
 import { describe, test } from 'vitest'
-import { type Artifact, contentAddressedStore } from 'src'
-import { benchmarkSink } from '@knotkit/testing'
+import { type Artifact, contentAddressedStore } from '../../src'
+import { benchmarkSink } from 'knotkit/testing'
 import { inMemoryBackend } from '../unit/helpers/in-memory-backend'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x43, 0x53)

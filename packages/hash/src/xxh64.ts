@@ -2,7 +2,7 @@ import { HashInvalidInputError } from './errors'
 import { createScalarHash } from './internal/scalar-hash'
 import type { DigestProjection, ScalarHash, ScalarKernel } from './internal/scalar-hash'
 import { assertSeed64 } from './internal/scalar'
-import { HASH_PACKAGE_VERSION } from './version'
+import { HASH_IDENTITY_VERSION } from './version'
 
 const PRIME1_LOW = 0x85eb_ca87
 const PRIME1_HIGH = 0x9e37_79b1
@@ -57,7 +57,7 @@ export function xxh64(seed: bigint = 0n): ScalarHash<'xxh64', bigint, bigint> {
   const seedHigh = Number((seed >> 32n) & 0xffff_ffffn)
 
   return createScalarHash({
-    identity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed },
+    identity: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed },
     kernel: createKernel(seedLow, seedHigh),
     projection,
   })

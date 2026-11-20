@@ -13,6 +13,10 @@ result is the target conditional law at each prefix. After full acceptance, a bo
 the new prefix.
 [Fast Inference from Transformers via Speculative Decoding](https://proceedings.mlr.press/v202/leviathan23a.html)
 
+The same paper predicts the speedup. If each proposal is accepted with rate α, draft length γ commits (1 − α^(γ+1)) / (1
+− α) tokens per target call. Both studies fit that model once the draft's cost per call is included.
+[Decode arithmetic](./docs/RESULTS.md#decode-arithmetic)
+
 The study builds on Knotkit revision `3808d9de815f709262cc6766b8b0724f2f83c855`.
 [Statistics workspace merge](https://github.com/jkomyno/knotkit/pull/49)
 
@@ -24,7 +28,7 @@ caller. The return value includes continuation tokens and the proposals, accepta
 each round.
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { sampleSpeculative } from './src/index'
 
 const sample = sampleSpeculative({

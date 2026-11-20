@@ -17,13 +17,13 @@ import {
   numberOrder,
   reverseOrder,
   stringOrder,
-} from 'src'
+} from '../../src'
 import {
   deserializeHeapJson,
   deserializePriorityQueueJson,
   serializeHeapJson,
   serializePriorityQueueJson,
-} from 'src/wire'
+} from '../../src/wire'
 import { expectTypeOf } from 'vitest'
 import { captureError, throughJson } from './helpers/harness'
 
@@ -87,14 +87,14 @@ function expectParseError(fn: () => void, code: string, pattern: RegExp): void {
   const error = captureError(fn)
 
   expect(error).toBeInstanceOf(HeapParseError)
-  expect(error).toMatchObject({ packageName: '@knotkit/heap', code, message: expect.stringMatching(pattern) })
+  expect(error).toMatchObject({ moduleName: 'knotkit/heap', code, message: expect.stringMatching(pattern) })
 }
 
 function expectInvalidInput(fn: () => void, code: string): void {
   const error = captureError(fn)
 
   expect(error).toBeInstanceOf(HeapInvalidInputError)
-  expect(error).toMatchObject({ packageName: '@knotkit/heap', code })
+  expect(error).toMatchObject({ moduleName: 'knotkit/heap', code })
 }
 
 function disagreeingProxy(indexValues: readonly unknown[], iteratorValues: readonly unknown[]): unknown[] {

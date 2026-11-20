@@ -1,6 +1,6 @@
-import { type LayoutRows, layoutRows } from '@knotkit/testing'
+import { type LayoutRows, layoutRows } from 'knotkit/testing'
 import { expect } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS, type CacheFactory, type CacheKind, type Clock } from 'src'
+import { CACHE_KINDS, CACHE_LAYOUTS, type CacheFactory, type CacheKind, type Clock } from '../../../src'
 
 export const factories: LayoutRows<CacheKind, CacheFactory> = layoutRows(CACHE_KINDS, CACHE_LAYOUTS)
 
@@ -20,9 +20,9 @@ export function manualClock(start = 0): ManualClock {
 }
 
 export function invalidInput(code: string): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/cache', _tag: 'InvalidInputError', code })
+  return expect.objectContaining({ moduleName: 'knotkit/cache', _tag: 'InvalidInputError', code })
 }
 
 export const weighValue = (_key: unknown, value: number): number => value
 
-export { captureError } from '@knotkit/testing'
+export { captureError } from 'knotkit/testing'

@@ -1,4 +1,4 @@
-# `@knotkit/inverted-index`
+# `knotkit/inverted-index`
 
 Build an index over a collection once, then find the records that carry a particular tag, token, or other exact key.
 Each result is the record's position in the original input. You can also query several keys together and visit each
@@ -7,15 +7,15 @@ matching record once in input order.
 ## Install
 
 ```bash
-npm install @knotkit/inverted-index
+npm install knotkit
 ```
 
-`@knotkit/inverted-index` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/inverted-index` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { invertedIndex } from '@knotkit/inverted-index'
+import { invertedIndex } from 'knotkit/inverted-index'
 
 const issues = [
   { title: 'Fix login', labels: ['open', 'urgent'] },
@@ -86,7 +86,7 @@ ordered visit with collecting IDs in a set and sorting the result. The input has
 and two shared keys. Reads use indexes built before timing. [Benchmark cases](./__tests__/bench/inverted-index.bench.ts)
 
 ```bash
-bun --bun run --filter @knotkit/inverted-index bench
+bun --bun run --filter knotkit bench inverted-index/
 ```
 
 ## How it works

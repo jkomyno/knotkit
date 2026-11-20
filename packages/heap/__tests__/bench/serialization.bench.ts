@@ -1,6 +1,6 @@
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
-import { uint32Codec } from '@knotkit/wire'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
+import { uint32Codec } from 'knotkit/wire'
 import { assert, test } from 'vitest'
 import {
   BINARY_HEAP_LAYOUTS,
@@ -10,7 +10,7 @@ import {
   type Heap,
   type PriorityQueue,
   numberOrder,
-} from 'src'
+} from '../../src'
 import {
   deserializeHeap,
   deserializeHeapJson,
@@ -20,7 +20,7 @@ import {
   serializeHeapJson,
   serializePriorityQueue,
   serializePriorityQueueJson,
-} from 'src/wire'
+} from '../../src/wire'
 
 const sink = benchmarkSink()
 const utf8 = new TextEncoder()

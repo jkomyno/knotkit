@@ -1,4 +1,4 @@
-import { sampleIndices, shuffled } from '@knotkit/sampling'
+import { sampleIndices, shuffled } from 'knotkit/sampling'
 import { invalidOptions } from './errors'
 import { compareNeighbors, seededRandom, visitedPositions } from './injectables'
 import { squaredDistance, type Vector } from './search'

@@ -1,4 +1,4 @@
-import type { Adjacency, GraphEdgeTuple } from '@knotkit/graph'
+import type { Adjacency, GraphEdgeTuple } from 'knotkit/graph'
 import type { InstanceGraphFactory } from './injection'
 import { assertShape, graphEdge } from './internal/validation'
 
@@ -33,7 +33,7 @@ export interface BudgetAllocationSpec {
  *
  * @throws {BudgetAllocationInvalidInputError} With `INVALID_INSTANCE` for a count, bound, endpoint, or probability
  * outside its range.
- * @throws {GraphInvalidInputError} From `@knotkit/graph`, for a repeated edge with a different probability.
+ * @throws {GraphInvalidInputError} From `knotkit/graph`, for a repeated edge with a different probability.
  */
 export function budgetAllocationInstance(
   spec: BudgetAllocationSpec,

@@ -5,7 +5,7 @@ test('identifies the index of a short document and accepts documents with a sing
   const detector = exhaustive({ wordWindowLength: 2, similarityThreshold: 1 })
   expect(() => detector.detect(['a b', '  a\t'])).toThrow(
     expect.objectContaining({
-      packageName: '@knotkit/problem-near-duplicate-detection',
+      moduleName: '@knotkit/problem-near-duplicate-detection',
       _tag: 'InvalidInputError',
       code: 'DOCUMENT_TOO_SHORT',
       message: expect.stringContaining('Document 1'),

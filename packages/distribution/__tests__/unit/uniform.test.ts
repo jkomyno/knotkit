@@ -1,4 +1,4 @@
-import { scriptedRandomSource } from '@knotkit/testing'
+import { scriptedRandomSource } from 'knotkit/testing'
 import { openUnitUniform } from '../../src/internal/uniform'
 
 describe('openUnitUniform', () => {
@@ -13,7 +13,7 @@ describe('openUnitUniform', () => {
 
   it('surfaces PRNG source validation on the word that fails', () => {
     expect(() => openUnitUniform(() => 1)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
+      expect.objectContaining({ moduleName: 'knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
     )
   })
 })

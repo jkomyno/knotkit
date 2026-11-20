@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/heap",
+  "module": "knotkit/heap",
   "layer": "structure",
   "oneLiner": "Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators",
-  "entrypoint": "@knotkit/heap",
   "solves": [
     "repeatedly take the smallest or largest item from a changing collection",
     "run Dijkstra, Prim, or A* with decrease-key on a keyed queue",
@@ -25,11 +24,11 @@
     },
     {
       "need": "track which elements are connected, and merge groups",
-      "use": "@knotkit/disjoint-set"
+      "use": "knotkit/disjoint-set"
     },
     {
       "need": "count distinct values or estimate frequencies in bounded memory",
-      "use": "@knotkit/scalar-sketch"
+      "use": "knotkit/scalar-sketch"
     }
   ],
   "factories": [
@@ -232,16 +231,16 @@
     {
       "what": "ordering",
       "as": "Order<A>",
-      "from": "@knotkit/heap"
+      "from": "knotkit/heap"
     },
     {
       "what": "ordering on restore, which no artifact carries",
       "as": "Order<A>",
-      "from": "@knotkit/heap"
+      "from": "knotkit/heap"
     }
   ],
   "serialization": {
-    "entrypoint": "@knotkit/heap/wire",
+    "entrypoint": "knotkit/heap/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeHeap",

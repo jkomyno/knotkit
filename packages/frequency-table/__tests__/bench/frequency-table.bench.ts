@@ -1,5 +1,5 @@
-import { benchmarkSink, layoutRows } from '@knotkit/testing'
-import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS } from 'src'
+import { benchmarkSink, layoutRows } from 'knotkit/testing'
+import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS } from '../../src'
 import { test } from 'vitest'
 
 const capacity = 4096

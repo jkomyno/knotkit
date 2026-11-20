@@ -1,7 +1,7 @@
-import type { WireEnvelope, WireSection } from '@knotkit/wire'
+import type { WireEnvelope, WireSection } from 'knotkit/wire'
 
 /**
- * One artifact a store can address: the inputs of a `@knotkit/wire` envelope,
+ * One artifact a store can address: the inputs of a `knotkit/wire` envelope,
  * without its magic and without its optional integrity section.
  *
  * The store owns both of those. One store addresses one family, so the magic is
@@ -89,7 +89,7 @@ export interface ContentAddressedStore {
    * @throws {CasInvalidInputError} With `INVALID_ADDRESS` when the address is
    * not a safe storage key, or `BACKEND_FAILURE` when the backend throws.
    * @throws {CasParseError} With `ADDRESS_MISMATCH` when the stored bytes do not
-   * hash to their address, or with any `@knotkit/wire` failure the envelope
+   * hash to their address, or with any `knotkit/wire` failure the envelope
    * raises under this store's magic.
    */
   readonly get: (address: string) => Promise<WireEnvelope | undefined>

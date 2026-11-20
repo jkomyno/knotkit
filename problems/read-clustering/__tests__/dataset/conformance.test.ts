@@ -1,4 +1,4 @@
-import { layoutRows, sha256Hex } from '@knotkit/testing'
+import { layoutRows, sha256Hex } from 'knotkit/testing'
 import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads } from 'src'
 import { agreement } from '../support/agreement'
 import { loadFixtures } from '../support/fixtures'

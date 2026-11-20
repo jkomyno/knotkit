@@ -1,5 +1,5 @@
-import { xxh64 } from '@knotkit/hash'
-import type { AnyHashIdentity } from '@knotkit/hash'
+import { xxh64 } from 'knotkit/hash'
+import type { AnyHashIdentity } from 'knotkit/hash'
 import type { ScalarKind } from './compatibility'
 import { DEFAULT_HASH_SEED } from './validation'
 

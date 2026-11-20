@@ -1,4 +1,4 @@
-import { Probability } from 'src'
+import { Probability } from '../../src'
 import { continuousQuantile, discreteQuantile } from '../../src/internal/quantile-search'
 
 describe('discreteQuantile', () => {

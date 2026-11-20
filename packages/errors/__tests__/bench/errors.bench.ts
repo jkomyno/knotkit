@@ -1,10 +1,10 @@
 import { describe, test } from 'vitest'
-import { InvalidInputError, ParseError, isInvalidInputError, isKnotkitError, safeString } from 'src'
+import { InvalidInputError, ParseError, isInvalidInputError, isKnotkitError, safeString } from '../../src'
 
 const benchmarkSink: Float64Array = new Float64Array(1)
 
 class BenchInvalidInputError extends InvalidInputError<'BENCH_CODE'> {
-  readonly packageName = '@knotkit/errors' as const
+  readonly moduleName = 'knotkit/errors' as const
 
   constructor(message: string) {
     super('BENCH_CODE', message)
@@ -12,7 +12,7 @@ class BenchInvalidInputError extends InvalidInputError<'BENCH_CODE'> {
 }
 
 class BenchParseError extends ParseError<'BENCH_CODE'> {
-  readonly packageName = '@knotkit/errors' as const
+  readonly moduleName = 'knotkit/errors' as const
 
   constructor(message: string) {
     super('BENCH_CODE', message)

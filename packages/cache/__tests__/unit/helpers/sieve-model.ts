@@ -1,4 +1,4 @@
-import type { CacheEntry, CacheOptions } from 'src'
+import type { CacheEntry, CacheOptions } from '../../../src'
 
 /** Transcribes the eviction listing of the NSDI '24 SIEVE paper. */
 export interface ReferenceSieveCache<K, V> {

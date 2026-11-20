@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { crc32, deserializeEnvelope, serializeEnvelope, WireInvalidInputError } from 'src'
+import { crc32, deserializeEnvelope, serializeEnvelope, WireInvalidInputError } from '../../src'
 
 import { failureFactories } from '../test-support'
 

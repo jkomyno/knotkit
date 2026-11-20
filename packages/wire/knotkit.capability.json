@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/wire",
+  "module": "knotkit/wire",
   "layer": "substrate",
   "oneLiner": "Encodes bounded binary envelopes and element codecs for Knotkit structures",
-  "entrypoint": "@knotkit/wire",
   "solves": [
     "encode a package-identified binary artifact with validated section geometry",
     "encode generic values with an injected byte codec",
@@ -120,12 +119,12 @@
     {
       "what": "generic value encoding",
       "as": "ElementCodec<T>",
-      "from": "@knotkit/wire"
+      "from": "knotkit/wire"
     },
     {
       "what": "the package's own error codes a wire failure translates to",
       "as": "WireSerializationCodeMap<Code>",
-      "from": "@knotkit/wire"
+      "from": "knotkit/wire"
     }
   ],
   "serialization": {

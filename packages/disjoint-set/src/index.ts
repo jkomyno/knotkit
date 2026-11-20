@@ -18,4 +18,3 @@ export {
 } from './errors'
 export type { IndexedDisjointSet } from './indexed-disjoint-set'
 export { indexedDisjointSet } from './indexed-disjoint-set'
-export { DISJOINT_SET_PACKAGE_VERSION } from './version'

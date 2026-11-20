@@ -1,4 +1,4 @@
-import { stateBridge } from '@knotkit/wire'
+import { stateBridge } from 'knotkit/wire'
 
 import { HeapInvalidInputError } from '../errors'
 
@@ -17,14 +17,14 @@ export interface InternalState<A> {
 /**
  * The one bridge every heap layout attaches its state through.
  *
- * `@knotkit/wire` owns the mechanism, so the three packages that need it agree
+ * `knotkit/wire` owns the mechanism, so the three packages that need it agree
  * on the key shape and on the duplicate-copy behavior instead of each
  * re-deriving `Symbol.for` and its rationale. Only the serializers and the
  * tests call {@link readInternalState}; nothing here is re-exported from
  * `src/index.ts`, and mutating state reached this way is unsupported: only
  * `deserializeHeap()` validates untrusted input.
  */
-const heapStateBridge = stateBridge<InternalState<unknown>>('@knotkit/heap/internal-state@1')
+const heapStateBridge = stateBridge<InternalState<unknown>>('knotkit/heap/internal-state@1')
 
 /** Attach a heap's state to the object its factory returns, non-enumerably. */
 export function attachState<A>(structure: object, state: InternalState<A>): void {
@@ -44,7 +44,7 @@ export function readInternalState<A>(structure: object): InternalState<A> {
   if (state === undefined) {
     throw new HeapInvalidInputError(
       'FOREIGN_STRUCTURE',
-      'No internal state registered for this structure: it was not produced by the @knotkit/heap factories',
+      'No internal state registered for this structure: it was not produced by the knotkit/heap factories',
     )
   }
 

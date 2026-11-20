@@ -1,19 +1,19 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { uint32CountMinSketch, uint32HyperLogLog, uint32MinHash, uint32SplitBlockBloomFilter } from 'src'
+import { uint32CountMinSketch, uint32HyperLogLog, uint32MinHash, uint32SplitBlockBloomFilter } from '../../src'
 import {
   serializeScalarSketchJson,
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
-} from 'src/wire'
+} from '../../src/wire'
 import type {
   ScalarSketch,
   Uint32CountMinSketch,
   Uint32HyperLogLog,
   Uint32MinHash,
   Uint32SplitBlockBloomFilter,
-} from 'src'
+} from '../../src'
 
 const testOptions = { numRuns: 50 } as const
 const traces = fc.array(fc.integer({ min: 0, max: 0xffff_ffff }), { maxLength: 40 })

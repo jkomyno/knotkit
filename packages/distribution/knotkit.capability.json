@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/distribution",
+  "module": "knotkit/distribution",
   "layer": "policy",
   "oneLiner": "Computes probabilities, quantiles, moments, and seeded draws for named and caller-defined distributions",
-  "entrypoint": "@knotkit/distribution",
   "solves": [
     "compute probability below a threshold in a named distribution",
     "find a quantile for a distribution",
@@ -11,7 +10,7 @@
   "notFor": [
     {
       "need": "shuffle or sample from an array",
-      "use": "@knotkit/sampling"
+      "use": "knotkit/sampling"
     },
     {
       "need": "fit a distribution's parameters to data",
@@ -19,7 +18,7 @@
     },
     {
       "need": "test whether draws fit a distribution",
-      "use": "@knotkit/hypothesis-test"
+      "use": "knotkit/hypothesis-test"
     },
     {
       "need": "evaluate Student’s t, F, or multivariate distributions",
@@ -230,7 +229,7 @@
     {
       "what": "randomness per draw",
       "as": "RandomSource",
-      "from": "@knotkit/prng"
+      "from": "knotkit/prng"
     },
     {
       "what": "probability callbacks for custom distributions",

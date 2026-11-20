@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/testing",
+  "module": "knotkit/testing",
   "layer": "substrate",
   "oneLiner": "Provides the layout sweeps, model oracles, and scripted sources that keep Knotkit's Vitest and fast-check suites uniform",
-  "entrypoint": "@knotkit/testing",
   "solves": [
     "sweep every layout a package ships without listing them in the test",
     "assert on a thrown error's package, category, and code without a conditional expect",
@@ -22,7 +21,7 @@
     },
     {
       "need": "a seeded generator for production code",
-      "use": "@knotkit/prng"
+      "use": "knotkit/prng"
     },
     {
       "need": "module mocks or a fake clock",

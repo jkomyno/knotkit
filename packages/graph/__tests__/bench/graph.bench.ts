@@ -1,5 +1,5 @@
-import { splitmix32, uniformInt } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
+import { splitmix32, uniformInt } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
 import { expect, test } from 'vitest'
 import {
   type BreadthFirstSearchResult,
@@ -11,8 +11,8 @@ import {
   breadthFirstSearch,
   dijkstra,
   gridAdjacency,
-} from 'src'
-import { deserializeGraph, serializeGraph } from 'src/wire'
+} from '../../src'
+import { deserializeGraph, serializeGraph } from '../../src/wire'
 
 const sink = benchmarkSink()
 

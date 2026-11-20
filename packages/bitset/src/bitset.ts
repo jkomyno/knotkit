@@ -43,7 +43,7 @@ export interface BitsetOperand {
  * ascending order, and every bulk operation works a machine word at a time.
  *
  * Every member is declared in property syntax so `strictFunctionTypes` keeps
- * parameters contravariant, as in `@knotkit/deque`.
+ * parameters contravariant, as in `knotkit/deque`.
  */
 export interface Bitset {
   /** The container layout this bitset uses: `'roaring'` or `'dense'`. */

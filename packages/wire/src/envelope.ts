@@ -1,4 +1,4 @@
-import type { KnotkitError } from '@knotkit/errors'
+import type { KnotkitError } from 'knotkit/errors'
 
 import { WireInvalidInputError } from './errors'
 import type { WireFailureReason } from './failure-reasons'

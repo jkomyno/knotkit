@@ -1,4 +1,4 @@
-import type { CacheEntry, CacheOptions } from 'src'
+import type { CacheEntry, CacheOptions } from '../../../src'
 
 export interface ReferenceS3FifoCache<K, V> {
   readonly size: number

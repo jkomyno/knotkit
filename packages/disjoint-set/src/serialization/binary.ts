@@ -1,4 +1,5 @@
 import {
+  KNOTKIT_PACKAGE_VERSION,
   type ElementCodec,
   type IntegerWidth,
   type WireSerializationCodeMap,
@@ -16,14 +17,13 @@ import {
   wireFailureFactories,
   writeIntegerRun,
   writeSemver,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 import * as z from 'zod/mini'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
 import { type DisjointSetInvalidInputErrorCode, DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
 import type { IndexedDisjointSet } from '../indexed-disjoint-set'
 import { indexedDisjointSet } from '../indexed-disjoint-set'
 import { GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
-import { DISJOINT_SET_PACKAGE_VERSION } from '../version'
 import { denseElements, capturePartition, restorePartition } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x44, 0x53)
@@ -254,7 +254,7 @@ function encodeHeader(kind: DisjointSetKind, width: IntegerWidth, elementCount: 
   view.setUint8(1, width)
   view.setUint32(4, elementCount, true)
   view.setUint32(8, setCount, true)
-  writeSemver(view, 12, DISJOINT_SET_PACKAGE_VERSION)
+  writeSemver(view, 12, KNOTKIT_PACKAGE_VERSION)
   return bytes
 }
 

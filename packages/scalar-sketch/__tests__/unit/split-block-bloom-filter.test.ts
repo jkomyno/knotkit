@@ -1,12 +1,12 @@
-import { HASH_PACKAGE_VERSION, HashInvalidInputError } from '@knotkit/hash'
+import { HASH_IDENTITY_VERSION, HashInvalidInputError } from 'knotkit/hash'
 import {
   bytesSplitBlockBloomFilter,
   stringSplitBlockBloomFilter,
   uint32SplitBlockBloomFilter,
   uint64SplitBlockBloomFilter,
-} from 'src'
-import type { SplitBlockBloomFilterData } from 'src/internal/split-block-bloom-filter'
-import { readInternalState } from 'src/internal/state'
+} from '../../src'
+import type { SplitBlockBloomFilterData } from '../../src/internal/split-block-bloom-filter'
+import { readInternalState } from '../../src/internal/state'
 import { modelFalsePositiveProbability } from './helpers/split-block-bloom-filter-model'
 
 const UINT64_MAX = 0xffff_ffff_ffff_ffffn
@@ -238,7 +238,7 @@ describe('split-block Bloom filter', () => {
     expect(state.identity).toEqual({
       kind: 'split-block-bloom-filter',
       scalarKind: 'uint32',
-      hash: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 19n },
+      hash: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 19n },
       seedSchedule: { kind: 'single', version: 1 },
       config: { blockCount: filter.blockCount },
     })

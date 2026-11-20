@@ -15,8 +15,8 @@ import {
   type DiscreteDistributionKind,
   type DiscreteDistributionParametersByKind,
   Probability,
-} from '@knotkit/distribution'
-import { layoutRows } from '@knotkit/testing'
+} from 'knotkit/distribution'
+import { layoutRows } from 'knotkit/testing'
 
 interface FitPreset<Parameters> {
   readonly label: string

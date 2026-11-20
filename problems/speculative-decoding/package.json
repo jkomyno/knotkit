@@ -15,9 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@knotkit/distribution": "workspace:*",
-    "@knotkit/errors": "workspace:*",
-    "@knotkit/prng": "workspace:*",
+    "knotkit": "workspace:*",
     "zod": "catalog:"
   },
   "scripts": {
@@ -31,8 +29,6 @@
     "quality": "bun --conditions=@knotkit/source __tests__/bench/sampler-quality.ts"
   },
   "devDependencies": {
-    "@knotkit/hypothesis-test": "workspace:*",
-    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:"
   }
 }

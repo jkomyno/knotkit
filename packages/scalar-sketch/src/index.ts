@@ -65,4 +65,4 @@ export {
   uint64SplitBlockBloomFilter,
 } from './split-block-bloom-filter'
 export type { ScalarSketch } from './scalar-sketch'
-export { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from './version'
+export { SCALAR_SKETCH_WIRE_VERSION } from './version'

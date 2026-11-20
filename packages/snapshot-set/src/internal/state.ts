@@ -1,9 +1,9 @@
-import { stateBridge } from '@knotkit/wire'
+import { stateBridge } from 'knotkit/wire'
 
 /**
  * The one bridge a snapshot set attaches its state through.
  *
- * `@knotkit/wire` owns the mechanism, so the packages that need private state
+ * `knotkit/wire` owns the mechanism, so the packages that need private state
  * agree on the key shape and on the duplicate-copy behavior instead of each
  * re-deriving `Symbol.for` and its rationale. Untyped on purpose: the state
  * shape belongs to `../snapshot-set.ts`, and naming it here would make this
@@ -13,7 +13,7 @@ import { stateBridge } from '@knotkit/wire'
  * mutating what it returns is unsupported: only `deserializeSnapshotSet()`
  * validates untrusted input.
  */
-const bridge = stateBridge<unknown>('@knotkit/snapshot-set/internal-state@1')
+const bridge = stateBridge<unknown>('knotkit/snapshot-set/internal-state@1')
 
 /** Attach a snapshot set's state to the object its factory returns, non-enumerably. */
 export function attachState(structure: object, state: unknown): void {

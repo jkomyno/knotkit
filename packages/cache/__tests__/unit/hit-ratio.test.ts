@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS, type Cache, type CacheKind } from 'src'
+import { CACHE_KINDS, CACHE_LAYOUTS, type Cache, type CacheKind } from '../../src'
 import { oneHitTrace, replay, scanTrace, type Trace, zipfTrace } from './helpers/traces'
 
 /*

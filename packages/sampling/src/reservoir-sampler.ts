@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import { reservoirCore } from './internal/reservoir-core'
 import { assertCapacity } from './internal/validation'
 

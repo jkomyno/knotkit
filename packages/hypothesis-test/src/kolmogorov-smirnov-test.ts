@@ -1,4 +1,4 @@
-import type { ContinuousDistribution } from '@knotkit/distribution'
+import type { ContinuousDistribution } from 'knotkit/distribution'
 import type { AlternativeHypothesisTestResult, HypothesisTestAlternativeOptions } from './hypothesis-test-result'
 import { oneSampleKolmogorovPValue, selectStatistic } from './internal/kolmogorov-distribution'
 import { copySortedSample, normalizeAlternative } from './internal/validation'

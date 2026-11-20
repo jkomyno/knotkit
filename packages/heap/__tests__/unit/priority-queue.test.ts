@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   type Order,
   type PriorityQueue,
@@ -10,8 +10,13 @@ import {
   numberOrder,
   reverseOrder,
   stringOrder,
-} from 'src'
-import { type PQEntry, getInternalState, restoreBinaryPriorityQueue, restoreKPriorityQueue } from 'src/priority-queue'
+} from '../../src'
+import {
+  type PQEntry,
+  getInternalState,
+  restoreBinaryPriorityQueue,
+  restoreKPriorityQueue,
+} from '../../src/priority-queue'
 import { drainEntries, expectInvalidInput } from './helpers/harness'
 const MINHEAP_ENTRIES: ReadonlyArray<readonly [number, string]> = [
   [5, 'm'],

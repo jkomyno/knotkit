@@ -121,7 +121,7 @@ NODE_COORD_SECTION
   ])('rejects $reason with a parse failure', ({ text }) => {
     expect(() => parseTsplib(text)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-metric-tsp',
+        moduleName: '@knotkit/problem-metric-tsp',
         _tag: 'ParseError',
         code: 'PARSE_ERROR',
       }),

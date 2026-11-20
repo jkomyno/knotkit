@@ -21,8 +21,8 @@ describe('READ_CLUSTERING_ERROR_CODES', () => {
     const invalid = new ReadClusteringInvalidInputError('INVALID_OPTIONS', 'bad option')
 
     expect(parse).toBeInstanceOf(ReadClusteringParseError)
-    expect(parse).toMatchObject({ packageName: '@knotkit/problem-read-clustering', _tag: 'ParseError' })
+    expect(parse).toMatchObject({ moduleName: '@knotkit/problem-read-clustering', _tag: 'ParseError' })
     expect(invalid).toBeInstanceOf(ReadClusteringInvalidInputError)
-    expect(invalid).toMatchObject({ packageName: '@knotkit/problem-read-clustering', _tag: 'InvalidInputError' })
+    expect(invalid).toMatchObject({ moduleName: '@knotkit/problem-read-clustering', _tag: 'InvalidInputError' })
   })
 })

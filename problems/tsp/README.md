@@ -1,7 +1,7 @@
 # `@knotkit/problem-tsp`
 
 A deterministic evolutionary solver for symmetric Euclidean traveling-salesperson instances. It combines farthest
-insertion with the public selection, permutation, sampling, and evolution contracts from `@knotkit/*`.
+insertion with the public selection, permutation, sampling, and evolution contracts from `knotkit`.
 
 This package is **private, never published, and never built**. It is a real workload for the reusable packages, not a
 proposed public TSP abstraction.
@@ -27,7 +27,7 @@ Every stochastic run requires a caller-owned `RandomSource` and explicit budgets
 and seed replays the same generations.
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { LocalSearchAttempts, tspEvolution, tspInstance } from '@knotkit/problem-tsp'
 
 const instance = tspInstance('square', [
@@ -111,7 +111,7 @@ following behavior explicit:
 
 - Weighted sampling retains the largest logarithmic keys. The source
   [builds `log(r) / weight` keys and extracts a min-priority queue](https://github.com/jkomyno/combinatorial-optimization-tsp/blob/76c13d207cb52e7a3d2dfb1a90d490deb38856d5/ex2-metaheuristic/sampling.h#L155-L188);
-  `@knotkit/sampling` implements the Efraimidis–Spirakis direction directly.
+  `knotkit/sampling` implements the Efraimidis–Spirakis direction directly.
 - Constrained pairs, when needed by the public sampling package, are uniform over every valid pair. The source's
   [window sampler clips high endpoints](https://github.com/jkomyno/combinatorial-optimization-tsp/blob/76c13d207cb52e7a3d2dfb1a90d490deb38856d5/ex2-metaheuristic/sampling.h#L102-L132);
   the TSP policy uses uniform nonzero pairs and carries no clipped-window distribution.

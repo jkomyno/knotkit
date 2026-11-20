@@ -8,7 +8,7 @@ import {
   WIRE_FAILURE_REASONS,
   wireFailureFactories,
   WireInvalidInputError,
-} from 'src'
+} from '../../src'
 
 import { failureFactories } from '../test-support'
 

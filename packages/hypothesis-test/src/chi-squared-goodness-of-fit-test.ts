@@ -1,4 +1,4 @@
-import { type Probability, chiSquaredDistribution, isProbability, isProbabilityVector } from '@knotkit/distribution'
+import { type Probability, chiSquaredDistribution, isProbability, isProbabilityVector } from 'knotkit/distribution'
 import { HypothesisTestInvalidInputError } from './errors'
 import type { HypothesisTestResult } from './hypothesis-test-result'
 import { poolExpectedCounts } from './internal/pooling'

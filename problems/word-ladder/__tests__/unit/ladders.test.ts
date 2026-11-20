@@ -1,5 +1,5 @@
-import { type Adjacency, GRAPH_LAYOUTS } from '@knotkit/graph'
-import { layoutRows } from '@knotkit/testing'
+import { type Adjacency, GRAPH_LAYOUTS } from 'knotkit/graph'
+import { layoutRows } from 'knotkit/testing'
 import {
   WORD_GRAPH_KINDS,
   WORD_GRAPH_LAYOUTS,
@@ -54,7 +54,7 @@ describe('shortestLadder', () => {
 
     expect(() => shortestLadder(mismatched, { from: 'cat', to: 'cot' })).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-word-ladder',
+        moduleName: '@knotkit/problem-word-ladder',
         _tag: 'InvalidInputError',
         code: 'VERTEX_COUNT_MISMATCH',
       }),
@@ -67,7 +67,7 @@ describe('shortestLadder', () => {
   it('surfaces an unknown word as an unknown word', () => {
     expect(() => shortestLadder(graph, { from: 'cow', to: 'dog' })).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-word-ladder',
+        moduleName: '@knotkit/problem-word-ladder',
         _tag: 'InvalidInputError',
         code: 'UNKNOWN_WORD',
       }),

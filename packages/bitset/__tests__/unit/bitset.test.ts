@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BITSET_MAX_BOUND, BITSET_MAX_ID, type Bitset, type BitsetInvalidInputErrorCode, roaringBitset } from 'src'
+import {
+  BITSET_MAX_BOUND,
+  BITSET_MAX_ID,
+  type Bitset,
+  type BitsetInvalidInputErrorCode,
+  roaringBitset,
+} from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe.each(factories)('%s Bitset', (kind, create) => {

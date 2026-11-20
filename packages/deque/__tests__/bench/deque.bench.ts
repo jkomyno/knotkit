@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { DEQUE_KINDS, DEQUE_LAYOUTS } from 'src'
+import { DEQUE_KINDS, DEQUE_LAYOUTS } from '../../src'
 
 const sink = benchmarkSink()
 

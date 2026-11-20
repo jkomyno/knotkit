@@ -1,10 +1,10 @@
-import type { GraphFactory, GraphKind } from '@knotkit/graph'
+import type { GraphFactory, GraphKind } from 'knotkit/graph'
 
 /**
  * One storage layout this problem sweeps, as the four facts a caller and a
  * fixture need to choose it.
  *
- * The factory is `@knotkit/graph`'s own, unchanged, because a graph factory
+ * The factory is `knotkit/graph`'s own, unchanged, because a graph factory
  * already takes exactly what a parsed network carries. The two remaining facts
  * are what decides whether a layout can hold a given network at all, so a
  * sweep filters on them instead of on a layout's name.
@@ -13,7 +13,7 @@ import type { GraphFactory, GraphKind } from '@knotkit/graph'
  * and the tests depend on the shape without depending on an implementation.
  */
 export interface RoadGraphLayout {
-  /** The `kind` the layout reports, which is also `@knotkit/graph`'s name for it. */
+  /** The `kind` the layout reports, which is also `knotkit/graph`'s name for it. */
   readonly kind: GraphKind
   /** Constructs the graph. */
   readonly build: GraphFactory

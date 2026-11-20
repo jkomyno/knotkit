@@ -1,4 +1,4 @@
-import type { CacheEntry, CacheOptions } from 'src'
+import type { CacheEntry, CacheOptions } from '../../../src'
 
 export interface ReferenceLeastRecentlyUsedCache<K, V> {
   readonly size: number

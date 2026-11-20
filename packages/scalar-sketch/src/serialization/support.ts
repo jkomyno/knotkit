@@ -1,5 +1,6 @@
-import { HASH_PACKAGE_VERSION } from '@knotkit/hash'
-import type { AnyHashIdentity } from '@knotkit/hash'
+import { KNOTKIT_PACKAGE_VERSION } from 'knotkit/wire'
+import { HASH_IDENTITY_VERSION } from 'knotkit/hash'
+import type { AnyHashIdentity } from 'knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
 import type { ScalarKind, SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
@@ -16,7 +17,6 @@ import type { SplitBlockBloomFilterData } from '../internal/split-block-bloom-fi
 import { readInternalState } from '../internal/state'
 import { SCALAR_SKETCH_STATE_CAP_BYTES } from '../internal/validation'
 import type { ScalarSketch } from '../scalar-sketch'
-import { SCALAR_SKETCH_PACKAGE_VERSION } from '../version'
 
 export interface PersistedSplitBlockBloomState {
   readonly kind: 'split-block-bloom-filter'
@@ -248,17 +248,17 @@ export function checkedProductStateByteLength(
 
 export function canonicalHashRecord(identity: AnyHashIdentity): {
   readonly kind: 'xxh64'
-  readonly version: typeof HASH_PACKAGE_VERSION
+  readonly version: typeof HASH_IDENTITY_VERSION
   readonly seed: string
 } {
-  return { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: identity.seed.toString() }
+  return { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: identity.seed.toString() }
 }
 
 export function canonicalScheduleRecord(identity: SeedScheduleIdentity): SeedScheduleIdentity {
   return { kind: identity.kind, version: identity.version }
 }
 
-export const CURRENT_PRODUCER_VERSION: string = SCALAR_SKETCH_PACKAGE_VERSION
+export const CURRENT_PRODUCER_VERSION: string = KNOTKIT_PACKAGE_VERSION
 export const MAX_UINT32: number = 0xffff_ffff
 
 export function isPowerOfTwo(value: number): boolean {

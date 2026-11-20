@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/bitset",
+  "module": "knotkit/bitset",
   "layer": "structure",
   "oneLiner": "Provides exact membership, cardinality, set algebra, and order statistics over unsigned 32-bit ids, in one flat bitmap or 65,536-id chunks",
-  "entrypoint": "@knotkit/bitset",
   "solves": [
     "filter membership over millions of non-negative integer ids without paying a byte per possible id",
     "combine two id sets by union, intersection, or difference without allocating a third set",
@@ -17,11 +16,11 @@
     },
     {
       "need": "membership over unbounded values where a small false-positive rate is acceptable",
-      "use": "@knotkit/scalar-sketch"
+      "use": "knotkit/scalar-sketch"
     },
     {
       "need": "read a set as it was at an earlier point while it keeps changing",
-      "use": "@knotkit/snapshot-set"
+      "use": "knotkit/snapshot-set"
     },
     {
       "need": "a boolean flag per vertex you already index by number, where membership is the only question",
@@ -29,7 +28,7 @@
     },
     {
       "need": "track which elements are connected and merge groups",
-      "use": "@knotkit/disjoint-set"
+      "use": "knotkit/disjoint-set"
     },
     {
       "need": "persist the set in a format another implementation reads",
@@ -136,7 +135,7 @@
   ],
   "injects": [],
   "serialization": {
-    "entrypoint": "@knotkit/bitset/wire",
+    "entrypoint": "knotkit/bitset/wire",
     "formats": ["binary"],
     "functions": ["serializeBitset", "deserializeBitset"],
     "wireVersion": 1,

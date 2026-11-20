@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 
 export interface TokenDistribution {
   readonly probabilities: readonly number[]

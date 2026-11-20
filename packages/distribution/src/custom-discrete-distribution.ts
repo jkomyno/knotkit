@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import type { DiscreteDistribution } from './distribution'
 import { callbackProbability } from './internal/callback-value'
 import { compensatedSum } from './internal/compensated-sum'

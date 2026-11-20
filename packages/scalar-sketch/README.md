@@ -1,31 +1,31 @@
-# `@knotkit/scalar-sketch`
+# `knotkit/scalar-sketch`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/scalar-sketch?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/scalar-sketch)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/scalar-sketch?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fscalar-sketch)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fscalar-sketch&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fscalar-sketch)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/scalar-sketch&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fscalar-sketch)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/scalar-sketch` ships four probabilistic sketches — a split-block Bloom filter, HyperLogLog, Count-Min Sketch,
+`knotkit/scalar-sketch` ships four probabilistic sketches — a split-block Bloom filter, HyperLogLog, Count-Min Sketch,
 and MinHash — that answer membership, distinct-count, frequency, and set-similarity questions from a fixed-size summary
 whose size is chosen at construction. Each is specialized for strings, bytes, unsigned 32-bit numbers, and unsigned
 64-bit bigints.
 
 Use it for stream deduplication, cardinality dashboards, heavy-hitter detection, and near-duplicate search where an
-exact structure would have to keep everything. Digests come from seeded XXH64 in `@knotkit/hash`, so the same values in
+exact structure would have to keep everything. Digests come from seeded XXH64 in `knotkit/hash`, so the same values in
 any order produce byte-identical state on any runtime, sketches built on separate partitions `merge` afterwards, and a
 sketch can be `reduce`d to a smaller configuration without the original data.
 
 ## Install
 
 ```bash
-npm install @knotkit/scalar-sketch
+npm install knotkit
 ```
 
-`@knotkit/scalar-sketch` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/scalar-sketch` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { stringSplitBlockBloomFilter } from '@knotkit/scalar-sketch'
+import { stringSplitBlockBloomFilter } from 'knotkit/scalar-sketch'
 
 const filter = stringSplitBlockBloomFilter({
   expectedEntries: 10_000,
@@ -42,8 +42,8 @@ filter.blockCount // 512 — a power of two, chosen by the model
 Sketches built with the same options merge, reduce, and round-trip through canonical binary:
 
 ```ts
-import { stringSplitBlockBloomFilter } from '@knotkit/scalar-sketch'
-import { deserializeScalarSketch, serializeScalarSketch } from '@knotkit/scalar-sketch/wire'
+import { stringSplitBlockBloomFilter } from 'knotkit/scalar-sketch'
+import { deserializeScalarSketch, serializeScalarSketch } from 'knotkit/scalar-sketch/wire'
 
 const options = { expectedEntries: 10_000, seed: 7n }
 const shard = stringSplitBlockBloomFilter(options)
@@ -83,7 +83,7 @@ and `SCALAR_KINDS` are the frozen lists of both discriminants, with `SketchKind`
 `ScalarSketch` is the union of all sixteen structures:
 
 ```ts
-import { SCALAR_KINDS, SKETCH_KINDS } from '@knotkit/scalar-sketch'
+import { SCALAR_KINDS, SKETCH_KINDS } from 'knotkit/scalar-sketch'
 
 for (const kind of SKETCH_KINDS) for (const scalarKind of SCALAR_KINDS) console.log(kind, scalarKind)
 ```
@@ -186,7 +186,7 @@ and additive for Count-Min.
 
 ## Save and restore
 
-Serialization lives in the `@knotkit/scalar-sketch/wire` subpath, which parses untrusted input with
+Serialization lives in the `knotkit/scalar-sketch/wire` subpath, which parses untrusted input with
 [zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it.
 
 The unsuffixed pair is canonical binary: `serializeScalarSketch` emits a `Uint8Array`, and `deserializeScalarSketch`
@@ -196,13 +196,13 @@ and accepts the inspectable projection, typed as `ScalarSketchJson` (a union of 
 exact integer state, compatibility identity, and future update, merge, and reduction behavior.
 
 ```ts
-import { uint32HyperLogLog } from '@knotkit/scalar-sketch'
+import { uint32HyperLogLog } from 'knotkit/scalar-sketch'
 import {
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
   serializeScalarSketchJson,
-} from '@knotkit/scalar-sketch/wire'
+} from 'knotkit/scalar-sketch/wire'
 
 const sketch = uint32HyperLogLog({ precision: 12, seed: 7n })
 sketch.update(42)
@@ -222,59 +222,59 @@ if (restored.kind === 'hyperloglog') {
 ```
 
 Binary starts with the package magic `KKSC` and payload version `SCALAR_SKETCH_WIRE_VERSION` inside the
-[`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope);
+[`knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope);
 `{ integrity: true }` (`SerializeScalarSketchOptions`) adds an optional CRC-32 section. JSON carries the same value in
 `wireVersion` and uses canonical decimal strings for 64-bit values, so it survives `structuredClone` and
 `JSON.stringify`. Treat decoded input as `unknown`; both decoders reject unknown versions, malformed data, invalid
-state, and state above the 64 MiB cap before allocating. `SCALAR_SKETCH_PACKAGE_VERSION` is producer provenance, not an
+state, and state above the 64 MiB cap before allocating. `KNOTKIT_PACKAGE_VERSION` is producer provenance, not an
 acceptance predicate: changing that SemVer alone does not invalidate an artifact. Restored sketches interoperate with
 live ones because compatibility never relies on `instanceof`.
 
 ## Errors
 
-`@knotkit/scalar-sketch` throws `ScalarSketchInvalidInputError` for misusing a live structure or a factory and
+`knotkit/scalar-sketch` throws `ScalarSketchInvalidInputError` for misusing a live structure or a factory and
 `ScalarSketchParseError` for a rejected persistence envelope, both from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors). Each carries `packageName`, a category `_tag`, and a
-`code` from `SCALAR_SKETCH_INVALID_INPUT_ERROR_CODES` or `SCALAR_SKETCH_PARSE_ERROR_CODES` (typed
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit). Each carries `moduleName`, a category `_tag`, and a `code`
+from `SCALAR_SKETCH_INVALID_INPUT_ERROR_CODES` or `SCALAR_SKETCH_PARSE_ERROR_CODES` (typed
 `ScalarSketchInvalidInputErrorCode` and `ScalarSketchParseErrorCode`); `SCALAR_SKETCH_ERROR_CODES` and
-`ScalarSketchErrorCode` combine the two. Scalar values themselves are validated by `@knotkit/hash`: `update`,
+`ScalarSketchErrorCode` combine the two. Scalar values themselves are validated by `knotkit/hash`: `update`,
 `mightContain`, and `estimate` surface `HashInvalidInputError` for a value outside its domain, and
 `deserializeScalarSketch` surfaces `HashParseError` for an invalid persisted hash identity.
 
 ```ts
-import { isInvalidInputError } from '@knotkit/errors'
-import { stringMinHash } from '@knotkit/scalar-sketch'
+import { isInvalidInputError } from 'knotkit/errors'
+import { stringMinHash } from 'knotkit/scalar-sketch'
 
 try {
   stringMinHash({ signatureSize: 100 })
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/scalar-sketch') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/scalar-sketch') {
     error.code // 'INVALID_SIGNATURE_SIZE' — 100 is not a power of two
   }
 }
 ```
 
-| Class                           | Code                                                                           | Thrown when                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `ScalarSketchInvalidInputError` | `INVALID_PROBABILITY`                                                          | A target rate, `epsilon`, or `confidence` outside `(0, 1)`                      |
-| `ScalarSketchInvalidInputError` | `INVALID_DIMENSION`                                                            | A non-object options value, a bad `expectedEntries`, or a depth over 32         |
-| `ScalarSketchInvalidInputError` | `INVALID_PRECISION`, `INVALID_SIGNATURE_SIZE`                                  | A precision outside 4 through 18, or a size not a power of two in 16-4096       |
-| `ScalarSketchInvalidInputError` | `STATE_TOO_LARGE`                                                              | A requested configuration exceeding the 64 MiB state cap                        |
-| `ScalarSketchInvalidInputError` | `FOREIGN_STRUCTURE`, `WRONG_FAMILY`                                            | An argument this package did not make, or a sketch of another family            |
-| `ScalarSketchInvalidInputError` | `INCOMPATIBLE_SKETCH`                                                          | Scalar kind, hash identity, seed schedule, or effective config differs          |
-| `ScalarSketchInvalidInputError` | `INVALID_REDUCTION`                                                            | A `reduce` target the family cannot reconstruct                                 |
-| `ScalarSketchInvalidInputError` | `INVALID_WEIGHT`                                                               | A Count-Min weight outside the unsigned 32-bit integers                         |
-| `ScalarSketchInvalidInputError` | `CAPACITY_EXCEEDED`, `COUNTER_OVERFLOW`                                        | A Bloom update count, Count-Min total, or counter that would overflow           |
-| `ScalarSketchParseError`        | `INVALID_SHAPE`, `WRONG_FORMAT`                                                | A value is neither artifact nor projection, or reaches the wrong decoder        |
-| `ScalarSketchParseError`        | `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`, `UNSUPPORTED_PAYLOAD_VERSION` | Binary bytes identify another package or an unknown format version              |
-| `ScalarSketchParseError`        | `INVALID_SECTION_GEOMETRY`, `MISALIGNED_SECTION`, `TRUNCATED_PAYLOAD`          | Binary section counts, alignment, or declared length do not reconcile           |
-| `ScalarSketchParseError`        | `NONZERO_PADDING`, `INVALID_PACKAGE_HEADER`                                    | A reserved byte is nonzero, or family metadata in the header is invalid         |
-| `ScalarSketchParseError`        | `UNSTABLE_BUFFER`, `INTEGRITY_MISMATCH`                                        | Shared or resizable backing storage, or a CRC-32 mismatch                       |
-| `ScalarSketchParseError`        | `INVALID_ENVELOPE`, `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`           | A remaining `@knotkit/wire` envelope failure, mapped from that package's reason |
-| `ScalarSketchParseError`        | `UNKNOWN_KIND`, `UNKNOWN_SCALAR_KIND`                                          | A family outside `SKETCH_KINDS` or a domain outside `SCALAR_KINDS`              |
-| `ScalarSketchParseError`        | `UNSUPPORTED_WIRE_VERSION`, `UNSUPPORTED_PRODUCER_VERSION`                     | An unknown logical `wireVersion`, or producer provenance not a string           |
-| `ScalarSketchParseError`        | `UNSUPPORTED_SCHEDULE`                                                         | The payload, hash, and schedule combination is not admitted                     |
-| `ScalarSketchParseError`        | `INVALID_STATE`, `STATE_TOO_LARGE`                                             | A violated state invariant, or state above the 64 MiB decoded-state cap         |
+| Class                           | Code                                                                           | Thrown when                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `ScalarSketchInvalidInputError` | `INVALID_PROBABILITY`                                                          | A target rate, `epsilon`, or `confidence` outside `(0, 1)`                     |
+| `ScalarSketchInvalidInputError` | `INVALID_DIMENSION`                                                            | A non-object options value, a bad `expectedEntries`, or a depth over 32        |
+| `ScalarSketchInvalidInputError` | `INVALID_PRECISION`, `INVALID_SIGNATURE_SIZE`                                  | A precision outside 4 through 18, or a size not a power of two in 16-4096      |
+| `ScalarSketchInvalidInputError` | `STATE_TOO_LARGE`                                                              | A requested configuration exceeding the 64 MiB state cap                       |
+| `ScalarSketchInvalidInputError` | `FOREIGN_STRUCTURE`, `WRONG_FAMILY`                                            | An argument this package did not make, or a sketch of another family           |
+| `ScalarSketchInvalidInputError` | `INCOMPATIBLE_SKETCH`                                                          | Scalar kind, hash identity, seed schedule, or effective config differs         |
+| `ScalarSketchInvalidInputError` | `INVALID_REDUCTION`                                                            | A `reduce` target the family cannot reconstruct                                |
+| `ScalarSketchInvalidInputError` | `INVALID_WEIGHT`                                                               | A Count-Min weight outside the unsigned 32-bit integers                        |
+| `ScalarSketchInvalidInputError` | `CAPACITY_EXCEEDED`, `COUNTER_OVERFLOW`                                        | A Bloom update count, Count-Min total, or counter that would overflow          |
+| `ScalarSketchParseError`        | `INVALID_SHAPE`, `WRONG_FORMAT`                                                | A value is neither artifact nor projection, or reaches the wrong decoder       |
+| `ScalarSketchParseError`        | `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`, `UNSUPPORTED_PAYLOAD_VERSION` | Binary bytes identify another package or an unknown format version             |
+| `ScalarSketchParseError`        | `INVALID_SECTION_GEOMETRY`, `MISALIGNED_SECTION`, `TRUNCATED_PAYLOAD`          | Binary section counts, alignment, or declared length do not reconcile          |
+| `ScalarSketchParseError`        | `NONZERO_PADDING`, `INVALID_PACKAGE_HEADER`                                    | A reserved byte is nonzero, or family metadata in the header is invalid        |
+| `ScalarSketchParseError`        | `UNSTABLE_BUFFER`, `INTEGRITY_MISMATCH`                                        | Shared or resizable backing storage, or a CRC-32 mismatch                      |
+| `ScalarSketchParseError`        | `INVALID_ENVELOPE`, `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`           | A remaining `knotkit/wire` envelope failure, mapped from that package's reason |
+| `ScalarSketchParseError`        | `UNKNOWN_KIND`, `UNKNOWN_SCALAR_KIND`                                          | A family outside `SKETCH_KINDS` or a domain outside `SCALAR_KINDS`             |
+| `ScalarSketchParseError`        | `UNSUPPORTED_WIRE_VERSION`, `UNSUPPORTED_PRODUCER_VERSION`                     | An unknown logical `wireVersion`, or producer provenance not a string          |
+| `ScalarSketchParseError`        | `UNSUPPORTED_SCHEDULE`                                                         | The payload, hash, and schedule combination is not admitted                    |
+| `ScalarSketchParseError`        | `INVALID_STATE`, `STATE_TOO_LARGE`                                             | A violated state invariant, or state above the 64 MiB decoded-state cap        |
 
 ## Performance
 
@@ -316,7 +316,7 @@ node ../../node_modules/vitest/vitest.mjs bench --run count-min-sketch.bench.ts 
 ```
 
 Invoke Node directly for V8 measurements. Wrapping the command in `bun --bun run` can launch Bun benchmark workers. For
-Bun, run `bun --bun run --filter @knotkit/scalar-sketch bench`. Re-measure on your deployment hardware and keep
+Bun, run `bun --bun run --filter knotkit bench scalar-sketch/`. Re-measure on your deployment hardware and keep
 generated reports local.
 
 ## How it works
@@ -370,4 +370,4 @@ equal coordinates, each an independent Bernoulli trial with success probability 
 
 ## License
 
-`@knotkit/scalar-sketch` is available under the [MIT License](./LICENSE).
+`knotkit/scalar-sketch` is available under the [MIT License](./LICENSE).

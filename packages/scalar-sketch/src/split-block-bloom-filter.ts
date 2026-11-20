@@ -40,14 +40,14 @@ export interface StringSplitBlockBloomFilter extends SplitBlockBloomFilterMetada
   /**
    * Add one string. O(length); mutates the filter.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid string.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid string.
    * @throws {ScalarSketchInvalidInputError} With `CAPACITY_EXCEEDED` when the update count is full.
    */
   update: (value: string) => void
   /**
    * Return `false` for a definite miss and `true` for a possible member. O(length).
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid string.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid string.
    */
   mightContain: (value: string) => boolean
   /**
@@ -71,14 +71,14 @@ export interface BytesSplitBlockBloomFilter extends SplitBlockBloomFilterMetadat
   /**
    * Add one byte array. O(length); mutates the filter.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid byte array.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid byte array.
    * @throws {ScalarSketchInvalidInputError} With `CAPACITY_EXCEEDED` when the update count is full.
    */
   update: (value: Uint8Array) => void
   /**
    * Return `false` for a definite miss and `true` for a possible member. O(length).
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid byte array.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid byte array.
    */
   mightContain: (value: Uint8Array) => boolean
   /**
@@ -102,14 +102,14 @@ export interface Uint32SplitBlockBloomFilter extends SplitBlockBloomFilterMetada
   /**
    * Add one unsigned 32-bit number. O(1); mutates the filter.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` when the value is outside the unsigned 32-bit domain.
+   * @throws {HashInvalidInputError} From `knotkit/hash` when the value is outside the unsigned 32-bit domain.
    * @throws {ScalarSketchInvalidInputError} With `CAPACITY_EXCEEDED` when the update count is full.
    */
   update: (value: number) => void
   /**
    * Return `false` for a definite miss and `true` for a possible member. O(1).
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` when the value is outside the unsigned 32-bit domain.
+   * @throws {HashInvalidInputError} From `knotkit/hash` when the value is outside the unsigned 32-bit domain.
    */
   mightContain: (value: number) => boolean
   /**
@@ -133,14 +133,14 @@ export interface Uint64SplitBlockBloomFilter extends SplitBlockBloomFilterMetada
   /**
    * Add one unsigned 64-bit bigint. O(1); mutates the filter.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` when the value is outside the unsigned 64-bit domain.
+   * @throws {HashInvalidInputError} From `knotkit/hash` when the value is outside the unsigned 64-bit domain.
    * @throws {ScalarSketchInvalidInputError} With `CAPACITY_EXCEEDED` when the update count is full.
    */
   update: (value: bigint) => void
   /**
    * Return `false` for a definite miss and `true` for a possible member. O(1).
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` when the value is outside the unsigned 64-bit domain.
+   * @throws {HashInvalidInputError} From `knotkit/hash` when the value is outside the unsigned 64-bit domain.
    */
   mightContain: (value: bigint) => boolean
   /**
@@ -163,7 +163,7 @@ export interface Uint64SplitBlockBloomFilter extends SplitBlockBloomFilterMetada
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_DIMENSION`,
  * `INVALID_PROBABILITY`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function stringSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): StringSplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
@@ -175,7 +175,7 @@ export function stringSplitBlockBloomFilter(options: SplitBlockBloomFilterOption
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_DIMENSION`,
  * `INVALID_PROBABILITY`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function bytesSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): BytesSplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
@@ -187,7 +187,7 @@ export function bytesSplitBlockBloomFilter(options: SplitBlockBloomFilterOptions
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_DIMENSION`,
  * `INVALID_PROBABILITY`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint32SplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): Uint32SplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)
@@ -199,7 +199,7 @@ export function uint32SplitBlockBloomFilter(options: SplitBlockBloomFilterOption
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_DIMENSION`,
  * `INVALID_PROBABILITY`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint64SplitBlockBloomFilter(options: SplitBlockBloomFilterOptions): Uint64SplitBlockBloomFilter {
   const resolved = resolveSplitBlockBloomFilterOptions(options)

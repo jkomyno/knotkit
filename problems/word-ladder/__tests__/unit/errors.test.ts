@@ -30,10 +30,10 @@ describe('WORD_LADDER_ERROR_CODES', () => {
     const invalid = new WordLadderInvalidInputError('INVALID_VERTEX', 'no such vertex')
 
     expect(parse).toBeInstanceOf(WordLadderParseError)
-    expect(parse.packageName).toBe('@knotkit/problem-word-ladder')
+    expect(parse.moduleName).toBe('@knotkit/problem-word-ladder')
     expect(parse._tag).toBe('ParseError')
     expect(invalid).toBeInstanceOf(WordLadderInvalidInputError)
-    expect(invalid.packageName).toBe('@knotkit/problem-word-ladder')
+    expect(invalid.moduleName).toBe('@knotkit/problem-word-ladder')
     expect(invalid._tag).toBe('InvalidInputError')
   })
 })

@@ -66,9 +66,9 @@ describe('publication evaluation contract', () => {
     const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url)).replace(/\/+$/, '')
     const inventory = new Set((await sourceConfigFiles()).map((file) => file.slice(repositoryRoot.length + 1)))
 
-    for (const packageName of ['hash', 'errors']) {
+    expect(inventory).toContain('packages/package.json')
+    for (const packageName of ['hash', 'errors', 'wire']) {
       const packageRoot = `${repositoryRoot}/packages/${packageName}`
-      expect(inventory).toContain(`packages/${packageName}/package.json`)
       const sourceFiles: string[] = []
       for (const name of await readdir(`${packageRoot}/src`, { recursive: true })) {
         if (name.endsWith('.ts')) {

@@ -1,8 +1,8 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from 'src'
-import { splitmix32 } from '@knotkit/prng'
-import { shuffled } from '@knotkit/sampling'
+import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from '../../src'
+import { splitmix32 } from 'knotkit/prng'
+import { shuffled } from 'knotkit/sampling'
 
 interface CrossoverCase {
   readonly first: readonly number[]
@@ -123,7 +123,7 @@ describe('orderCrossover', () => {
     { first: [0, 1], second: [0, 1], cut: [0, 2], code: 'INVALID_CUT' },
   ])('rejects invalid parents or cuts: $code', ({ first, second, cut, code }) => {
     expect(() => orderCrossover(first, second, cut as [number, number])).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/evolution', _tag: 'InvalidInputError', code }),
+      expect.objectContaining({ moduleName: 'knotkit/evolution', _tag: 'InvalidInputError', code }),
     )
   })
 
@@ -182,7 +182,7 @@ describe('permutation mutations', () => {
     { mutate: rotateRightMutation, first: 0.5, second: 1 },
   ])('rejects invalid indices', ({ mutate, first, second }) => {
     expect(() => mutate([0, 1, 2], first, second)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/evolution', _tag: 'InvalidInputError', code: 'INVALID_INDEX' }),
+      expect.objectContaining({ moduleName: 'knotkit/evolution', _tag: 'InvalidInputError', code: 'INVALID_INDEX' }),
     )
   })
 })

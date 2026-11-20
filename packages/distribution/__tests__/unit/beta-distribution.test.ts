@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { scriptedRandomSource } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { scriptedRandomSource } from 'knotkit/testing'
 import { betaDistribution } from '../../src/beta-distribution'
 import fixtures from '../fixtures/reference-values.json'
 import { continuousEvaluationError, continuousQuantileError } from '../support/continuous-accuracy'

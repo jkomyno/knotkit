@@ -3,7 +3,7 @@
 Minimum spanning tree, solved seven ways over the same vendored graphs, so the knotkit data structures can be compared
 inside a real workload instead of a micro-benchmark.
 
-This package is **private and never published**. It consumes `@knotkit/heap` and `@knotkit/disjoint-set` through their
+This package is **private and never published**. It consumes `knotkit/heap` and `knotkit/disjoint-set` through their
 public entrypoints, and nothing consumes it. It has no build step and no export map, because it exists to be run.
 
 ## Origin
@@ -12,7 +12,7 @@ The problem is a port of [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/a
 author wrote as a university student. Its `test/` directory supplies the 68 vendored graphs and their exact expected
 weights.
 
-`@knotkit/heap` and `@knotkit/disjoint-set` each ship their own micro-benchmarks, and those measure `pop` and `unite` in
+`knotkit/heap` and `knotkit/disjoint-set` each ship their own micro-benchmarks, and those measure `pop` and `unite` in
 isolation. They do not answer the question a caller actually has, which is which layout wins inside an algorithm whose
 access pattern interleaves those operations against a graph's structure.
 
@@ -32,7 +32,7 @@ kruskal(graph, { disjointSet: DISJOINT_SET_PRESETS['struct-of-arrays'] }).weight
 ```
 
 `prim` and `kruskal` never name a concrete structure. Each takes one constructor-shaped parameter, and
-`src/injectables.ts` is the only module that imports `@knotkit/heap` or `@knotkit/disjoint-set`. Adding a layout there
+`src/injectables.ts` is the only module that imports `knotkit/heap` or `knotkit/disjoint-set`. Adding a layout there
 enrolls it in the unit tests, the conformance sweep, and the benchmark at once, because all three iterate the same two
 preset tables. The factory types are monomorphic on purpose, since MST fixes both type parameters to `number`. That
 keeps declaration emit trivial under `isolatedDeclarations` and the presets one line each.

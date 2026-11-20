@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { describe, test } from 'vitest'
-import { splitmix32 } from 'src'
+import { splitmix32 } from '../../src'
 
 const SEED = 42
 const CREATION_BATCH_SIZE = 10_000

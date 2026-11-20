@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { layoutRows } from 'src'
+import { layoutRows } from '../../src'
 
 const KINDS = ['alpha', 'beta'] as const
 

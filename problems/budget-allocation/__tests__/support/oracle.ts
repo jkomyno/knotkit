@@ -1,5 +1,5 @@
-import type { RandomSource } from '@knotkit/prng'
-import { shuffled } from '@knotkit/sampling'
+import type { RandomSource } from 'knotkit/prng'
+import { shuffled } from 'knotkit/sampling'
 import type { BudgetAllocationSpec } from '../../src/index'
 
 function customerEdges(spec: BudgetAllocationSpec): [number, number][][] {

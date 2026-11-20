@@ -11,7 +11,7 @@ import {
   minKHeap,
   numberOrder,
   stringOrder,
-} from 'src'
+} from '../../src'
 import { expectTypeOf, test } from 'vitest'
 import { captureError, drain, factories, isNondecreasing } from './helpers/harness'
 import { type ReferenceHeap, referenceHeap, sameMultiset } from './helpers/model'

@@ -1,4 +1,4 @@
-import { numberOrder } from '@knotkit/heap'
+import { numberOrder } from 'knotkit/heap'
 import {
   DISJOINT_SET_PRESETS,
   type DisjointSetFactory,

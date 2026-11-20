@@ -1,4 +1,4 @@
-import type { Adjacency } from '@knotkit/graph'
+import type { Adjacency } from 'knotkit/graph'
 import type { WordDictionary } from './dictionary'
 import { wordBuckets } from './injectables'
 import { assertDictionary, assertVertex } from './internal/validation'

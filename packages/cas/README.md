@@ -1,12 +1,12 @@
-# `@knotkit/cas`
+# `knotkit/cas`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/cas?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/cas)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/cas?style=flat-square&color=blue)](https://bundlejs.com/?q=%40knotkit%2Fcas)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D%40knotkit%2Fcas&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=%40knotkit%2Fcas)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/cas&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fcas)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/cas` turns a [`@knotkit/wire`](https://www.npmjs.com/package/@knotkit/wire) envelope into a content address
-and stores it through a backend you inject. Two identical artifacts become one stored copy, a read re-hashes what it
-found before decoding it, and the address is portable to any process that shares your hash.
+`knotkit/cas` turns a [`knotkit/wire`](https://www.npmjs.com/package/knotkit) envelope into a content address and stores
+it through a backend you inject. Two identical artifacts become one stored copy, a read re-hashes what it found before
+decoding it, and the address is portable to any process that shares your hash.
 
 Use it when artifacts must be deduplicated, when storage is remote or shared, or when a reader must be able to prove
 that the bytes it received are the content its key names.
@@ -14,18 +14,17 @@ that the bytes it received are the content its key names.
 ## Install
 
 ```bash
-npm install @knotkit/cas
+npm install knotkit
 ```
 
-`@knotkit/cas` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun. It depends on
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) and
-[`@knotkit/wire`](https://www.npmjs.com/package/@knotkit/wire); the hash and the backend are yours to supply.
+`knotkit/cas` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun. It builds on `knotkit/errors` and
+`knotkit/wire`, which ship in the same package; the hash and the backend are yours to supply.
 
 ## Use
 
 ```ts
-import { contentAddressedStore } from '@knotkit/cas'
-import { xxh64 } from '@knotkit/hash'
+import { contentAddressedStore } from 'knotkit/cas'
+import { xxh64 } from 'knotkit/hash'
 
 const blobs = new Map<string, Uint8Array>()
 const hasher = xxh64()
@@ -87,9 +86,9 @@ failure is a throw with a code from `CAS_ERROR_CODES`.
 
 ## Errors
 
-Two classes from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `CasInvalidInputError` for a caller
-contract the store cannot accept and `CasParseError` for stored bytes that are not the artifact their address names.
-Each carries `packageName: '@knotkit/cas'`, a category `_tag`, and a `code`.
+Two classes from [`knotkit/errors`](https://www.npmjs.com/package/knotkit): `CasInvalidInputError` for a caller contract
+the store cannot accept and `CasParseError` for stored bytes that are not the artifact their address names. Each carries
+`moduleName: 'knotkit/cas'`, a category `_tag`, and a `code`.
 
 | Class                  | Code                        | Thrown when                                                        |
 | ---------------------- | --------------------------- | ------------------------------------------------------------------ |
@@ -102,7 +101,7 @@ Each carries `packageName: '@knotkit/cas'`, a category `_tag`, and a `code`.
 The twelve wire codes are the ones every envelope decoder can report: `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`,
 `UNSUPPORTED_PAYLOAD_VERSION`, `INVALID_SECTION_GEOMETRY`, `NONZERO_PADDING`, `MISALIGNED_SECTION`, `TRUNCATED_PAYLOAD`,
 `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`, and `INTEGRITY_MISMATCH`. They are
-`@knotkit/wire`'s failure codes, mapped exhaustively at this package's boundary; adding a reason to `WIRE_FAILURE_CODES`
+`knotkit/wire`'s failure codes, mapped exhaustively at this package's boundary; adding a reason to `WIRE_FAILURE_CODES`
 fails to compile here until this package says what it means.
 
 `ADDRESS_MISMATCH` is the code no other package can report, and it is the reason to use a content-addressed store: it
@@ -147,9 +146,9 @@ Re-measure on your deployment hardware and keep generated reports local.
 
 ## How it works
 
-An artifact is four inputs to `@knotkit/wire`: a four-byte family magic, the owning package's payload version, its
-opaque header, and its sections. The store always adds wire's CRC-32 integrity section itself, so a caller cannot choose
-a framing that would address the same content differently.
+An artifact is four inputs to `knotkit/wire`: a four-byte family magic, the owning package's payload version, its opaque
+header, and its sections. The store always adds wire's CRC-32 integrity section itself, so a caller cannot choose a
+framing that would address the same content differently.
 
 `addressOf` serializes that envelope and passes the bytes to the injected hash. Because the envelope is canonical — the
 same artifact always produces the same bytes, in the same order, with the same padding — the address is a function of
@@ -172,13 +171,13 @@ That is what lets the same code address blobs in a browser cache, an object stor
 
 ## References
 
-- [`@knotkit/wire`](../wire) owns the envelope, the CRC-32 integrity section, and the failure vocabulary this package
+- [`knotkit/wire`](../wire) owns the envelope, the CRC-32 integrity section, and the failure vocabulary this package
   maps to its own codes.
-- [`@knotkit/hash`](../hash) supplies the non-cryptographic XXH64 used in the examples and benchmarks; any deterministic
+- [`knotkit/hash`](../hash) supplies the non-cryptographic XXH64 used in the examples and benchmarks; any deterministic
   hash returning a key-shaped string works.
 - [Content-addressed storage](https://en.wikipedia.org/wiki/Content-addressable_storage) covers the deduplication and
   verification properties the store relies on.
 
 ## License
 
-`@knotkit/cas` is available under the [MIT License](./LICENSE).
+`knotkit/cas` is available under the [MIT License](./LICENSE).

@@ -15,9 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@knotkit/errors": "workspace:*",
-    "@knotkit/frequency-table": "workspace:*",
-    "@knotkit/ordered-map": "workspace:*"
+    "knotkit": "workspace:*"
   },
   "scripts": {
     "clean": "rimraf build",
@@ -31,8 +29,6 @@
     "bench:watch": "vitest bench"
   },
   "devDependencies": {
-    "@knotkit/prng": "workspace:*",
-    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:",
     "wabt": "1.0.39"
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS, CUSTOM_CACHE_KINDS, CUSTOM_CACHE_LAYOUTS } from 'src'
+import { CACHE_KINDS, CACHE_LAYOUTS, CUSTOM_CACHE_KINDS, CUSTOM_CACHE_LAYOUTS } from '../../src'
 import { manualClock } from './helpers/harness'
 import { leastRecentlyUsedPolicy } from './helpers/policies'
 

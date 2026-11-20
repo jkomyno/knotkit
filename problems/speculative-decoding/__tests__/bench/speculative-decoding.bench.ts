@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
 import { type ProbabilityRows, sampleSpeculative, sampleTarget } from 'src'
 import { test } from 'vitest'
 

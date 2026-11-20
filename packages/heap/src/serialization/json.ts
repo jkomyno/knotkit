@@ -4,7 +4,7 @@
  * where applicable, and the internal node or entry array in exact internal
  * order — and restore requires the caller to re-supply the base order used
  * at construction. This deliberately diverges from
- * `@knotkit/snapshot-set`, whose decoder needs no comparable callback: a
+ * `knotkit/snapshot-set`, whose decoder needs no comparable callback: a
  * set's equality is SameValueZero baked into `Map`, while a heap's order is
  * caller behavior, not data.
  *
@@ -79,7 +79,7 @@ export function serializeHeapJson<A>(heap: Heap<A>): SerializedHeap<A> {
 
   throw new HeapInvalidInputError(
     'FOREIGN_STRUCTURE',
-    'serializeHeapJson accepts only heaps produced by the @knotkit/heap factories',
+    'serializeHeapJson accepts only heaps produced by the knotkit/heap factories',
   )
 }
 

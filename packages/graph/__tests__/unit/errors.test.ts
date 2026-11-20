@@ -5,7 +5,7 @@ import {
   GRAPH_PARSE_ERROR_CODES,
   GraphInvalidInputError,
   GraphParseError,
-} from 'src'
+} from '../../src'
 
 describe('error surface', () => {
   it('derives the aggregate list from both categories, in order', () => {
@@ -17,8 +17,8 @@ describe('error surface', () => {
     const invalid = new GraphInvalidInputError('INVALID_VERTEX', 'bad vertex')
     const parse = new GraphParseError('INVALID_MAGIC', 'bad magic')
 
-    expect(invalid).toMatchObject({ packageName: '@knotkit/graph', _tag: 'InvalidInputError', code: 'INVALID_VERTEX' })
-    expect(parse).toMatchObject({ packageName: '@knotkit/graph', _tag: 'ParseError', code: 'INVALID_MAGIC' })
+    expect(invalid).toMatchObject({ moduleName: 'knotkit/graph', _tag: 'InvalidInputError', code: 'INVALID_VERTEX' })
+    expect(parse).toMatchObject({ moduleName: 'knotkit/graph', _tag: 'ParseError', code: 'INVALID_MAGIC' })
     expect(invalid.name).toBe('GraphInvalidInputError')
     expect(parse.name).toBe('GraphParseError')
   })

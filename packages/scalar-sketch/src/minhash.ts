@@ -39,7 +39,7 @@ interface MinHashOperations<Value, Sketch> {
   /**
    * Add one value to the set summary. Repeated values are idempotent. O(signatureSize).
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid scalar value.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid scalar value.
    */
   update: (value: Value) => void
   /**
@@ -98,7 +98,7 @@ export interface Uint64MinHash extends MinHashMetadata, MinHashOperations<bigint
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_SIGNATURE_SIZE` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function stringMinHash(options: MinHashOptions = {}): StringMinHash {
   const resolved = resolveMinHashOptions(options)
@@ -114,7 +114,7 @@ export function stringMinHash(options: MinHashOptions = {}): StringMinHash {
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_SIGNATURE_SIZE` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function bytesMinHash(options: MinHashOptions = {}): BytesMinHash {
   const resolved = resolveMinHashOptions(options)
@@ -130,7 +130,7 @@ export function bytesMinHash(options: MinHashOptions = {}): BytesMinHash {
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_SIGNATURE_SIZE` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint32MinHash(options: MinHashOptions = {}): Uint32MinHash {
   const resolved = resolveMinHashOptions(options)
@@ -146,7 +146,7 @@ export function uint32MinHash(options: MinHashOptions = {}): Uint32MinHash {
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_SIGNATURE_SIZE` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint64MinHash(options: MinHashOptions = {}): Uint64MinHash {
   const resolved = resolveMinHashOptions(options)

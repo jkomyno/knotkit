@@ -1,2 +1,2 @@
-export { ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS as POSITION_MAP_PRESETS } from '@knotkit/ordered-map'
-export { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS as FREQUENCY_TABLE_PRESETS } from '@knotkit/frequency-table'
+export { ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS as POSITION_MAP_PRESETS } from 'knotkit/ordered-map'
+export { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS as FREQUENCY_TABLE_PRESETS } from 'knotkit/frequency-table'

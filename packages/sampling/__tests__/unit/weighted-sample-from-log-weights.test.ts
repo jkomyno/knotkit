@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { weightedSample, weightedSampleFromLogWeights } from 'src'
-import { splitmix32 } from '@knotkit/prng'
+import { weightedSample, weightedSampleFromLogWeights } from '../../src'
+import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
 const weightArb = fc.oneof(
@@ -75,7 +75,7 @@ describe('weightedSampleFromLogWeights', () => {
 
     expect(weightedSampleFromLogWeights(splitmix32(11), logWeights, 2)).toHaveLength(2)
     expect(() => weightedSample(splitmix32(11), logWeights.map(Math.exp), 2)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/sampling', code: 'INSUFFICIENT_POSITIVE_WEIGHT' }),
+      expect.objectContaining({ moduleName: 'knotkit/sampling', code: 'INSUFFICIENT_POSITIVE_WEIGHT' }),
     )
   })
 
@@ -98,7 +98,7 @@ describe('weightedSampleFromLogWeights', () => {
     let calls = 0
 
     expect(() => weightedSampleFromLogWeights(() => (calls += 1), logWeights, sampleSize)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/sampling', _tag: 'InvalidInputError', code }),
+      expect.objectContaining({ moduleName: 'knotkit/sampling', _tag: 'InvalidInputError', code }),
     )
     expect(calls).toBe(0)
   })
@@ -118,9 +118,9 @@ describe('weightedSampleFromLogWeights', () => {
     )
   })
 
-  it('surfaces invalid random-source values from @knotkit/prng', () => {
+  it('surfaces invalid random-source values from knotkit/prng', () => {
     expect(() => weightedSampleFromLogWeights(() => 1, [0], 1)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
+      expect.objectContaining({ moduleName: 'knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
     )
   })
 })

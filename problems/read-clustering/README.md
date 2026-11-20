@@ -3,7 +3,7 @@
 Group long transcriptome reads by the gene they came from, without a reference genome. Reads are visited from most to
 least reliable. Each read either joins the first representative whose minimizers cover most of it, or becomes a new
 representative and adds its minimizers to the index. This private workload runs that greedy loop over four minimizer
-index layouts, one of them built from `@knotkit/inverted-index`, and checks every assignment against an independent
+index layouts, one of them built from `knotkit/inverted-index`, and checks every assignment against an independent
 reference.
 
 ## Terms
@@ -88,18 +88,18 @@ representative id.
 The index contract is `add(keys)`, which returns the next dense representative id, and `forEachPosting(key, visit)`,
 which visits holders in ascending id order. Ids only grow, so a repeated key within one representative is a comparison
 with the last stored id. `clusterReads` takes one factory from `MINIMIZER_INDEX_LAYOUTS`; every run scans with the
-`float64-array` layout of `@knotkit/deque`, so a layout changes the index and nothing else.
+`float64-array` layout of `knotkit/deque`, so a layout changes the index and nothing else.
 [Contract and map layouts](./src/minimizer-index.ts) · [Inverted-index layout](./src/injectables.ts) ·
 [Table](./src/layouts.ts)
 
-| Kind                     | Postings for one minimizer                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `inline-singleton`       | the id itself as the `Map` value, promoted to an array at the second id                                       |
-| `map-of-sets`            | a `Set`, as in the Python reference                                                                           |
-| `map-of-arrays`          | an array, as in the Rust port before it inlined short lists                                                   |
-| `rebuilt-inverted-index` | a packed `@knotkit/inverted-index` list plus a pending array, rebuilt when pending ids reach the packed count |
+| Kind                     | Postings for one minimizer                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `inline-singleton`       | the id itself as the `Map` value, promoted to an array at the second id                                      |
+| `map-of-sets`            | a `Set`, as in the Python reference                                                                          |
+| `map-of-arrays`          | an array, as in the Rust port before it inlined short lists                                                  |
+| `rebuilt-inverted-index` | a packed `knotkit/inverted-index` list plus a pending array, rebuilt when pending ids reach the packed count |
 
-`@knotkit/inverted-index` is built once, so `rebuilt-inverted-index` keeps every representative's keys and rebuilds the
+`knotkit/inverted-index` is built once, so `rebuilt-inverted-index` keeps every representative's keys and rebuilds the
 whole index when the pending count reaches the packed count, with the first rebuild at 64 representatives. For r
 representatives and t supplied keys, doubling bounds the number of rebuilds to O(log r). The record scans sum to O(r),
 and the key scans take O(t log r) in the worst case. A lookup reads the packed list through a fresh iterator, then the

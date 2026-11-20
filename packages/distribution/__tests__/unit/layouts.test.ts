@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { layoutRows, scriptedRandomSource } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { layoutRows, scriptedRandomSource } from 'knotkit/testing'
 import {
   CONTINUOUS_DISTRIBUTION_KINDS,
   CONTINUOUS_DISTRIBUTION_LAYOUTS,
@@ -18,7 +18,7 @@ import {
   type NormalDistribution,
   type PoissonDistribution,
   Probability,
-} from 'src'
+} from '../../src'
 import { invalidInput } from '../support/errors'
 import { continuousPresets, customPresets, discretePresets } from './helpers/presets'
 

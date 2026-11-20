@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { LocalSearchAttempts, disabledLocalSearch, tspEvolution } from 'src'
 import type { TspGeneration } from 'src'
 import { loadTspFixtures } from '../support/fixtures'

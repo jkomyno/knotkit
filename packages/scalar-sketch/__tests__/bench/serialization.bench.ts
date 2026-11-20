@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
 import {
   type ScalarSketch,
@@ -8,8 +8,8 @@ import {
   uint32HyperLogLog,
   uint32MinHash,
   uint32SplitBlockBloomFilter,
-} from 'src'
-import { deserializeScalarSketchJson, serializeScalarSketchJson } from 'src/wire'
+} from '../../src'
+import { deserializeScalarSketchJson, serializeScalarSketchJson } from '../../src/wire'
 
 const sink = benchmarkSink()
 const INPUT_COUNT = 4

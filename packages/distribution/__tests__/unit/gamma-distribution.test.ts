@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { gammaDistribution } from '../../src/gamma-distribution'
 import fixtures from '../fixtures/reference-values.json'
 import { continuousEvaluationError, continuousQuantileError } from '../support/continuous-accuracy'

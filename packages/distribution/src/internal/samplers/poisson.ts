@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import type { Probability } from '../../probability'
 import { logPoissonMass } from '../special/loader'
 import { openUnitUniform } from '../uniform'

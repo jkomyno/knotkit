@@ -1,5 +1,5 @@
-import type { RandomSource } from '@knotkit/prng'
-import { uniformInt } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
+import { uniformInt } from 'knotkit/prng'
 import type { Graph } from '../graph'
 import type { DisjointSetFactory } from '../injection'
 import type { CutPartitions } from '../min-cut-result'

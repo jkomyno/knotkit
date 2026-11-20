@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { WindowWidth } from '../../src/window-width'
 import { sortedArrayMedians } from '../../src/sliding-window-median'
 import spec from '../../fixtures/workloads.json'

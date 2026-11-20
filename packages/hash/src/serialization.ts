@@ -1,7 +1,7 @@
 import * as z from 'zod/mini'
 import { HashParseError } from './errors'
 import type { AnyHashIdentity, HashKind } from './identity'
-import { HASH_PACKAGE_VERSION } from './version'
+import { HASH_IDENTITY_VERSION } from './version'
 
 /**
  * The JSON form of a hash identity: a parsed value, not JSON text. The seed is
@@ -20,7 +20,7 @@ function identitySchemasOf() {
   return {
     shape: z.strictObject({ kind: z.unknown(), version: z.unknown(), seed: z.unknown() }),
     kind: z.literal('xxh64'),
-    version: z.literal(HASH_PACKAGE_VERSION),
+    version: z.literal(HASH_IDENTITY_VERSION),
     seed: z.pipe(
       z.string().check(z.regex(/^(0|[1-9][0-9]*)$/)),
       z.transform((digits, ctx) => {
@@ -81,7 +81,7 @@ export function deserializeHashIdentity(value: unknown): AnyHashIdentity {
   if (!versionResult.success) {
     throw new HashParseError(
       'UNSUPPORTED_VERSION',
-      `Hash identity has an unsupported package version: ${versionResult.error.message}`,
+      `Hash identity has an unsupported identity version: ${versionResult.error.message}`,
     )
   }
   const seedResult = schemas.seed.safeParse(shape.seed)

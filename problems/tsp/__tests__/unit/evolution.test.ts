@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   LocalSearchAttempts,
   type LocalSearch,
@@ -248,7 +248,7 @@ describe('tspEvolution', () => {
     expect(byGeneration.run().generation).toBe(3)
     expect(byGeneration.isComplete()).toBe(true)
     expect(() => byGeneration.step()).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/problem-tsp', code: 'EVOLUTION_COMPLETE' }),
+      expect.objectContaining({ moduleName: '@knotkit/problem-tsp', code: 'EVOLUTION_COMPLETE' }),
     )
     expect(() => byGeneration.step()).toThrow(TspInvalidInputError)
 
@@ -303,7 +303,7 @@ describe('tspEvolution', () => {
     }, override as Partial<TspEvolutionOptions>)
 
     expect(() => tspEvolution(baseInstance, invalidOptions)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/problem-tsp', code: expectedCode }),
+      expect.objectContaining({ moduleName: '@knotkit/problem-tsp', code: expectedCode }),
     )
     expect(calls).toBe(0)
   })
@@ -399,7 +399,7 @@ describe('tspEvolution', () => {
     poisoned = true
 
     expect(() => solver.step()).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/problem-tsp', code: 'INVALID_RANDOM_SOURCE' }),
+      expect.objectContaining({ moduleName: '@knotkit/problem-tsp', code: 'INVALID_RANDOM_SOURCE' }),
     )
   })
 
@@ -414,7 +414,7 @@ describe('tspEvolution', () => {
     poisoned = true
 
     expect(() => solver.step()).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
+      expect.objectContaining({ moduleName: 'knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
     )
   })
 

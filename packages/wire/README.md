@@ -1,20 +1,20 @@
-# `@knotkit/wire`
+# `knotkit/wire`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/wire?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/wire)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/wire?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fwire)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fwire&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fwire)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/wire&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fwire)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/wire` encodes bounded binary envelopes and element codecs for Knotkit structures. Structure packages use it to
+`knotkit/wire` encodes bounded binary envelopes and element codecs for Knotkit structures. Structure packages use it to
 validate hostile bytes before materializing state; applications normally use those structure packages directly, and only
-package authors import `@knotkit/wire` itself.
+package authors import `knotkit/wire` itself.
 
 ## Install
 
 ```bash
-npm install @knotkit/wire
+npm install knotkit
 ```
 
-`@knotkit/wire` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/wire` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
@@ -22,7 +22,7 @@ A package supplies four magic bytes, a payload version, an opaque header, tagged
 turns every wire failure reason into its own `ParseError`:
 
 ```ts
-import { deserializeEnvelope, serializeEnvelope, wireFailureFactories } from '@knotkit/wire'
+import { deserializeEnvelope, serializeEnvelope, wireFailureFactories } from 'knotkit/wire'
 
 const magic = Uint8Array.of(0x4b, 0x4b, 0x45, 0x58)
 const failureFactories = wireFailureFactories((code, detail) => new MyParseError(code, detail))
@@ -77,9 +77,9 @@ A structure package sometimes has to hand private closure state to its own seria
 public interface. `stateBridge(key)` returns the package-scoped bridge for that job:
 
 ```ts
-import { stateBridge } from '@knotkit/wire'
+import { stateBridge } from 'knotkit/wire'
 
-const bridge = stateBridge<{ nodes: readonly number[] }>('@knotkit/example/internal-state@1')
+const bridge = stateBridge<{ nodes: readonly number[] }>('knotkit/example/internal-state@1')
 
 const structure: object = {}
 bridge.attach(structure, { nodes: [1, 2, 3] })
@@ -87,7 +87,7 @@ bridge.stateOf(structure) // { nodes: [1, 2, 3] }
 Object.keys(structure) // []
 ```
 
-The key must read `@knotkit/<package>/<name>@<version>`. The global symbol registry, rather than a module-scoped symbol,
+The key must read `knotkit/<module>/<name>@<version>`. The global symbol registry, rather than a module-scoped symbol,
 is what lets a structure built by one copy of a package be read by another copy in the same realm. `stateOf` reads an
 own data property only: an inherited key and an accessor are both reported as absent, and the accessor is never invoked,
 so a hostile object cannot run code through the bridge. Nothing about the attached state is part of any wire format.
@@ -100,7 +100,7 @@ Wire rejects a caller contract for four reasons — `INVALID_ARGUMENT`, `INVALID
 `InvalidInputError` never sees a bare `WireInvalidInputError` escape:
 
 ```ts
-import { mapWireSerializationError, type WireSerializationCodeMap } from '@knotkit/wire'
+import { mapWireSerializationError, type WireSerializationCodeMap } from 'knotkit/wire'
 
 const codes: WireSerializationCodeMap<'SERIALIZATION_LIMIT_EXCEEDED' | 'INVALID_CODEC_RESULT'> = {
   INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
@@ -171,12 +171,12 @@ authentication and does not defend against a crafted artifact.
 ## Errors
 
 Invalid API arguments throw `WireInvalidInputError`, an `InvalidInputError` from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carrying a code from the closed
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit) carrying a code from the closed
 `WIRE_INVALID_INPUT_ERROR_CODES` list:
 
 ```ts
-import { isInvalidInputError } from '@knotkit/errors'
-import { encodeInjectiveElements, type ElementCodec } from '@knotkit/wire'
+import { isInvalidInputError } from 'knotkit/errors'
+import { encodeInjectiveElements, type ElementCodec } from 'knotkit/wire'
 
 // Deliberately broken: every value encodes to the same byte.
 const codec: ElementCodec<number> = {
@@ -187,7 +187,7 @@ const codec: ElementCodec<number> = {
 try {
   encodeInjectiveElements([1, 2], codec)
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/wire' && error.code === 'NON_INJECTIVE_CODEC') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/wire' && error.code === 'NON_INJECTIVE_CODEC') {
     // two distinct values shared an encoding
   }
 }
@@ -207,7 +207,7 @@ mismatch.
 
 ## Performance
 
-Figures are historical; re-run `bun --bun run --filter @knotkit/wire bench` on the target hardware. The bench measures
+Figures are historical; re-run `bun --bun run --filter knotkit bench wire/` on the target hardware. The bench measures
 envelope encode and decode with 32 sections and 32,768 payload bytes, compares `encodeElements` with
 `encodeInjectiveElements` over 100,000 uint32 values, where the injectivity proof costs roughly 1.5x the plain run, and
 times `writeIntegerRun` and `readIntegerRun` at every width over 100,000 values.
@@ -226,4 +226,4 @@ big-endian inputs fall back to `DataView`.
 
 ## License
 
-`@knotkit/wire` is available under the [MIT License](./LICENSE).
+`knotkit/wire` is available under the [MIT License](./LICENSE).

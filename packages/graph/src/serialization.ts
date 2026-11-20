@@ -1,4 +1,5 @@
 import {
+  KNOTKIT_PACKAGE_VERSION,
   assertDecodeBudget,
   chooseIntegerWidth,
   deserializeEnvelope,
@@ -12,7 +13,7 @@ import {
   wireFailureFactories,
   writeIntegerRun,
   writeSemver,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 
 import { buildAdjacencyList } from './adjacency-list-graph'
 import { buildAdjacencyMatrix } from './adjacency-matrix-graph'
@@ -22,7 +23,6 @@ import { GRAPH_MAX_MATRIX_BYTES, type Graph, type GraphKind } from './graph'
 import type { EdgeColumns } from './internal/edge-input'
 import { graphState } from './internal/storage'
 import { failForeign, type GraphShape, matrixBytes } from './internal/validation'
-import { GRAPH_PACKAGE_VERSION } from './version'
 
 /** Envelope magic: `K K G R`. */
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x47, 0x52)
@@ -106,7 +106,7 @@ const serializationCodes: WireSerializationCodeMap<GraphInvalidInputErrorCode> =
  *
  * The payload is the graph's `edges()` columns: sources delta-coded, targets at
  * the smallest width that holds a vertex, and weights as little-endian
- * `float64`, inside a `@knotkit/wire` envelope whose header carries the kind,
+ * `float64`, inside a `knotkit/wire` envelope whose header carries the kind,
  * the four flags, and the producer version. Two graphs serialize to equal
  * bytes when they have the same kind, vertex count, flags, and `edges()`, and
  * are written by the same package version with the same `integrity` setting.
@@ -155,7 +155,7 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
     const header = new Uint8Array(HEADER_BYTES)
     header[0] = KIND_TAGS[graph.kind]
     header[1] = flags
-    writeSemver(new DataView(header.buffer), 2, GRAPH_PACKAGE_VERSION)
+    writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
 
     const sections = [
       { tag: COUNT_SECTION, bytes: counts },

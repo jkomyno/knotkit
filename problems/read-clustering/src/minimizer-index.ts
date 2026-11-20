@@ -1,7 +1,7 @@
 /**
  * Every minimizer index layout, in recommended order. `inline-singleton` leads because most minimizers belong to one
  * representative; `map-of-sets` mirrors the Python reference, `map-of-arrays` the Rust port before it inlined
- * short lists, and `rebuilt-inverted-index` serves the same contract from `@knotkit/inverted-index`, which is built
+ * short lists, and `rebuilt-inverted-index` serves the same contract from `knotkit/inverted-index`, which is built
  * once, by rebuilding it as representatives arrive.
  */
 export const MINIMIZER_INDEX_KINDS: readonly [

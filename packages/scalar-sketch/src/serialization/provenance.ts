@@ -1,6 +1,6 @@
-import { HashParseError } from '@knotkit/hash'
-import type { AnyHashIdentity } from '@knotkit/hash'
-import { deserializeHashIdentity } from '@knotkit/hash/wire'
+import { HashParseError } from 'knotkit/hash'
+import type { AnyHashIdentity } from 'knotkit/hash'
+import { deserializeHashIdentity } from 'knotkit/hash/wire'
 import * as z from 'zod/mini'
 import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
 import type { SeedScheduleIdentity } from '../internal/compatibility'
@@ -36,12 +36,12 @@ let provenanceSchemas: ReturnType<typeof provenanceSchemasOf> | undefined
  * Validate the format version and identity fields of a persisted envelope.
  *
  * Producer SemVer is diagnostic provenance, so any string is accepted. Hash
- * identity validation deliberately remains owned by `@knotkit/hash`.
+ * identity validation deliberately remains owned by `knotkit/hash`.
  *
  * @throws {ScalarSketchParseError} With `UNSUPPORTED_WIRE_VERSION`,
  * `UNSUPPORTED_PRODUCER_VERSION`, or `UNSUPPORTED_SCHEDULE` for a format
  * version this package does not read or malformed provenance. `HashParseError`
- * from `@knotkit/hash` surfaces unchanged for an invalid hash identity.
+ * from `knotkit/hash` surfaces unchanged for an invalid hash identity.
  */
 export function requireEnvelopeProvenance(input: EnvelopeProvenanceInput): EnvelopeProvenance {
   const schemas = (provenanceSchemas ??= provenanceSchemasOf())

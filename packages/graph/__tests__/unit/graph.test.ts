@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { GRAPH_MAX_VERTEX_COUNT, type GraphEdgeTuple, type GraphOptions, compressedSparseRowGraph } from 'src'
+import { GRAPH_MAX_VERTEX_COUNT, type GraphEdgeTuple, type GraphOptions, compressedSparseRowGraph } from '../../src'
 import {
   captureError,
   factories,

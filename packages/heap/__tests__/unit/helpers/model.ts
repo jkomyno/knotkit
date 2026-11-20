@@ -1,4 +1,4 @@
-import type { Order } from 'src'
+import type { Order } from '../../../src'
 
 export interface ReferenceHeap<T> {
   readonly size: number

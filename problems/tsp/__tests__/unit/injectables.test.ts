@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   LocalSearchAttempts,
   LOCAL_SEARCH_PRESETS,

@@ -1,6 +1,6 @@
-import { GRAPH_KINDS } from '@knotkit/graph'
-import { splitmix32, uniformInt } from '@knotkit/prng'
-import { layoutRows } from '@knotkit/testing'
+import { GRAPH_KINDS } from 'knotkit/graph'
+import { splitmix32, uniformInt } from 'knotkit/prng'
+import { layoutRows } from 'knotkit/testing'
 import {
   closestInsertion,
   farthestInsertion,

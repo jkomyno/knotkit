@@ -1,4 +1,4 @@
-import { sha256Hex } from '@knotkit/testing'
+import { sha256Hex } from 'knotkit/testing'
 import { loadFixtures, widths } from '../support/fixtures'
 import { collect, referenceMinima, scans } from '../support/scans'
 

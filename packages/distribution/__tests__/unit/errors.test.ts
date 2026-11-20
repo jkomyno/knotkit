@@ -3,7 +3,7 @@ import {
   DISTRIBUTION_INVALID_INPUT_ERROR_CODES,
   DistributionInvalidInputError,
   Probability,
-} from 'src'
+} from '../../src'
 
 describe('DistributionInvalidInputError', () => {
   it('is the exported class for probability input errors', () => {

@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { scriptedRandomSource } from 'src'
+import { scriptedRandomSource } from '../../src'
 
 const UINT32_RANGE = 0x1_0000_0000
 

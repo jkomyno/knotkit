@@ -1,4 +1,4 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /**
  * The canonical, ordered list of machine-readable error codes emitted by
@@ -52,10 +52,10 @@ export const METRIC_TSP_ERROR_CODES: readonly MetricTspErrorCode[] = Object.free
 
 /** Thrown when TSPLIB text is malformed: a missing header, an unsupported edge-weight type, or a bad coordinate row. */
 export class MetricTspParseError extends ParseError<MetricTspParseErrorCode> {
-  readonly packageName = '@knotkit/problem-metric-tsp' as const
+  readonly moduleName = '@knotkit/problem-metric-tsp' as const
 }
 
 /** Thrown when an instance, a tour, or a solver budget violates this package's contract. */
 export class MetricTspInvalidInputError extends InvalidInputError<MetricTspInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-metric-tsp' as const
+  readonly moduleName = '@knotkit/problem-metric-tsp' as const
 }

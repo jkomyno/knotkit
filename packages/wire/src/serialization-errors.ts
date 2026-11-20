@@ -1,4 +1,4 @@
-import { type KnotkitError, isInvalidInputError } from '@knotkit/errors'
+import { type KnotkitError, isInvalidInputError } from 'knotkit/errors'
 
 import { type WireInvalidInputErrorCode } from './errors'
 
@@ -14,7 +14,7 @@ import { type WireInvalidInputErrorCode } from './errors'
 export type WireSerializationCodeMap<Code extends string> = Readonly<Record<WireInvalidInputErrorCode, Code>>
 
 /**
- * Run one write, translating every `@knotkit/wire` caller-contract failure into
+ * Run one write, translating every `knotkit/wire` caller-contract failure into
  * the package's own error and code.
  *
  * Wire rejects a caller contract for four reasons a structure package must
@@ -46,7 +46,7 @@ export function mapWireSerializationError<Code extends string, T>(
     // Structural rather than `instanceof`: a wire error from another copy of the
     // package, or from another realm, still carries the fields this translation
     // reads, which is exactly the rule AGENTS.md gives callers.
-    if (!isInvalidInputError(error) || error.packageName !== '@knotkit/wire' || !Object.hasOwn(codes, error.code)) {
+    if (!isInvalidInputError(error) || error.moduleName !== 'knotkit/wire' || !Object.hasOwn(codes, error.code)) {
       throw error
     }
 

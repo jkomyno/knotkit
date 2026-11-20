@@ -11,7 +11,7 @@ import {
   uint32Codec,
   uint64Codec,
   WireInvalidInputError,
-} from 'src'
+} from '../../src'
 
 import { failureFactories } from '../test-support'
 

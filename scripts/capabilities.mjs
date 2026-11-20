@@ -3,7 +3,7 @@
  * Build and verify the capability index.
  *
  * Tier 1 of the disclosure ladder (`docs/design/agent-interface.md`) is one
- * machine-readable record per publishable package, and `docs/capabilities/index.json`
+ * machine-readable record per publishable package, and `packages/capabilities.json`
  * is their concatenation. This script is the only producer of that file, and the
  * only consumer that proves a record still describes the package beside it.
  *
@@ -17,7 +17,7 @@
  * - a `chooseWhen` is advice rather than a predicate, or a `notFor` entry does
  *   not route;
  * - the record is not listed in the package's `files`, or its bench path is gone;
- * - `docs/capabilities/index.json` is stale;
+ * - `packages/capabilities.json` is stale;
  * - `docs/CHOOSING.md` or the selection skill does not mention every package.
  *
  * Usage:
@@ -30,7 +30,8 @@ import { tmpdir } from 'node:os'
 
 const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/+$/, '')
 const packagesRoot = `${repositoryRoot}/packages`
-const indexPath = `${repositoryRoot}/docs/capabilities/index.json`
+const indexPath = `${packagesRoot}/capabilities.json`
+const readmePaths = [`${repositoryRoot}/README.md`, `${packagesRoot}/README.md`]
 const choosingPath = `${repositoryRoot}/docs/CHOOSING.md`
 const skillRoutingPath = `${repositoryRoot}/skills/knotkit-select/references/routing.md`
 
@@ -38,29 +39,29 @@ const SCHEMA_VERSION = 1
 
 /** The layer tower in `docs/design/agent-interface.md`, kept in one place so an unplaced package fails. */
 const EXPECTED_LAYER = {
-  '@knotkit/errors': 'substrate',
-  '@knotkit/prng': 'substrate',
-  '@knotkit/hash': 'substrate',
-  '@knotkit/wire': 'substrate',
-  '@knotkit/testing': 'substrate',
-  '@knotkit/bitset': 'structure',
-  '@knotkit/cas': 'policy',
-  '@knotkit/cache': 'structure',
-  '@knotkit/deque': 'structure',
-  '@knotkit/heap': 'structure',
-  '@knotkit/inverted-index': 'structure',
-  '@knotkit/frequency-table': 'structure',
-  '@knotkit/ordered-map': 'structure',
-  '@knotkit/disjoint-set': 'structure',
-  '@knotkit/graph': 'structure',
-  '@knotkit/trie': 'structure',
-  '@knotkit/snapshot-set': 'structure',
-  '@knotkit/scalar-sketch': 'structure',
-  '@knotkit/sampling': 'policy',
-  '@knotkit/evolution': 'policy',
-  '@knotkit/combinatorics': 'substrate',
-  '@knotkit/distribution': 'policy',
-  '@knotkit/hypothesis-test': 'policy',
+  'knotkit/errors': 'substrate',
+  'knotkit/prng': 'substrate',
+  'knotkit/hash': 'substrate',
+  'knotkit/wire': 'substrate',
+  'knotkit/testing': 'substrate',
+  'knotkit/bitset': 'structure',
+  'knotkit/cas': 'policy',
+  'knotkit/cache': 'structure',
+  'knotkit/deque': 'structure',
+  'knotkit/heap': 'structure',
+  'knotkit/inverted-index': 'structure',
+  'knotkit/frequency-table': 'structure',
+  'knotkit/ordered-map': 'structure',
+  'knotkit/disjoint-set': 'structure',
+  'knotkit/graph': 'structure',
+  'knotkit/trie': 'structure',
+  'knotkit/snapshot-set': 'structure',
+  'knotkit/scalar-sketch': 'structure',
+  'knotkit/sampling': 'policy',
+  'knotkit/evolution': 'policy',
+  'knotkit/combinatorics': 'substrate',
+  'knotkit/distribution': 'policy',
+  'knotkit/hypothesis-test': 'policy',
 }
 
 const LAYERS = ['vocabulary', 'substrate', 'structure', 'policy']
@@ -75,10 +76,9 @@ const ADVICE_WORDS = ['prefer', 'consider', 'usually', 'generally', 'probably', 
 const DEAD_ENDS = ['nothing', 'none', 'n/a', 'na', 'not applicable', 'no']
 
 const RECORD_KEYS = [
-  'package',
+  'module',
   'layer',
   'oneLiner',
-  'entrypoint',
   'solves',
   'notFor',
   'factories',
@@ -98,7 +98,7 @@ const SERIALIZATION_KEYS = ['entrypoint', 'formats', 'functions', 'wireVersion',
 const SERIALIZATION_REQUIRED = ['formats', 'functions', 'wireVersion', 'stability']
 
 /** The package whose main entrypoint is itself the wire format; every other package serializes through `./wire`. */
-const WIRE_PACKAGE = '@knotkit/wire'
+const WIRE_PACKAGE = 'knotkit/wire'
 const ERRORS_KEYS = ['classes', 'codes']
 const EVIDENCE_KEYS = ['bench', 'evaluations']
 
@@ -129,20 +129,35 @@ async function readJson(path) {
   return Bun.file(path).json()
 }
 
+/**
+ * The modules of the one published package, read off its export map. Each is
+ * viewed as the address a caller imports (`knotkit/<name>`) and the pair of
+ * entrypoints built for it, so a record is checked against what a caller gets.
+ */
 async function listPackages() {
-  const directories = []
-  for await (const manifestPath of new Bun.Glob('*/package.json').scan({ cwd: packagesRoot })) {
-    directories.push(manifestPath.slice(0, -'/package.json'.length))
+  const manifest = await readJson(`${packagesRoot}/package.json`)
+  const modules = []
+
+  for (const subpath of Object.keys(manifest.exports).toSorted()) {
+    const directory = subpath.slice('./'.length)
+    if (directory.includes('/') || directory.includes('.')) {
+      continue
+    }
+    modules.push({
+      directory,
+      path: packagesRoot,
+      recordPath: `${packagesRoot}/${directory}/knotkit.capability.json`,
+      manifest: {
+        name: `${manifest.name}/${directory}`,
+        version: manifest.version,
+        private: manifest.private,
+        files: manifest.files,
+        exports: { '.': manifest.exports[subpath], './wire': manifest.exports[`${subpath}/wire`] },
+      },
+    })
   }
 
-  const packages = []
-  for (const directory of directories.toSorted()) {
-    const path = `${packagesRoot}/${directory}`
-    const manifest = await readJson(`${path}/package.json`)
-    packages.push({ directory, manifest, path })
-  }
-
-  return packages
+  return modules
 }
 
 /** The runtime surface a record is checked against: the built entrypoint, not the sources. */
@@ -262,9 +277,8 @@ function validateRecordShape(record, label) {
   assertKeys(record, RECORD_KEYS, label)
   requireKeys(record, RECORD_KEYS, label)
 
-  requireString(record.package, `${label}.package`)
+  requireString(record.module, `${label}.module`)
   requireString(record.oneLiner, `${label}.oneLiner`)
-  requireString(record.entrypoint, `${label}.entrypoint`)
   requireString(record.since, `${label}.since`)
 
   if (!LAYERS.includes(record.layer)) {
@@ -563,8 +577,12 @@ function validateWireSplit(record, manifest, surface, wireSurface, label) {
   }
 }
 
-/** Follow the built main entrypoint's relative imports and fail if any module in that graph imports a parser library. */
-function validateMainLoadsNoArktype(workspace, label) {
+/** The chunk `packages/tsdown.config.mts` groups the inlined parser into. */
+const PARSER_CHUNK = /\/zod-[\w-]+\.mjs$/
+const PARSER_IMPORT = /from\s*["'](arktype|zod(\/[\w-]+)?)["']|import\s*\(\s*["'](arktype|zod(\/[\w-]+)?)["']\s*\)/
+
+/** Follow the built main entrypoint's relative imports and fail if any module in that graph is, or imports, a parser. */
+function validateMainLoadsNoParser(workspace, label) {
   const entry = workspace.manifest.exports?.['.']
   const start = entry?.import ?? entry?.default
   if (typeof start !== 'string') {
@@ -579,7 +597,7 @@ function validateMainLoadsNoArktype(workspace, label) {
     }
     seen.add(path)
     const source = readFileSync(path, 'utf8')
-    if (/from\s*["'](arktype|zod(\/[\w-]+)?)["']|import\s*\(\s*["'](arktype|zod(\/[\w-]+)?)["']\s*\)/.test(source)) {
+    if (PARSER_CHUNK.test(path) || PARSER_IMPORT.test(source)) {
       problem(`${label}: the main entrypoint loads a parser through ${path.slice(workspace.path.length + 1)}`)
       return
     }
@@ -592,14 +610,8 @@ function validateMainLoadsNoArktype(workspace, label) {
 async function validateRecordAgainstPackage(record, workspace, label) {
   const { manifest, directory } = workspace
 
-  if (record.package !== manifest.name) {
-    problem(`${label}.package: expected "${manifest.name}"`)
-  }
-  if (record.oneLiner !== manifest.description) {
-    problem(`${label}.oneLiner: must copy the manifest description verbatim`)
-  }
-  if (record.entrypoint !== manifest.name) {
-    problem(`${label}.entrypoint: expected "${manifest.name}"`)
+  if (record.module !== manifest.name) {
+    problem(`${label}.module: expected "${manifest.name}"`)
   }
   if (typeof record.since === 'string' && !isVersionAtMost(record.since, manifest.version)) {
     problem(`${label}.since: ${record.since} is newer than the package version ${manifest.version}`)
@@ -612,8 +624,8 @@ async function validateRecordAgainstPackage(record, workspace, label) {
     problem(`${label}.layer: expected "${expectedLayer}" from the tower in agent-interface.md`)
   }
 
-  if (!Array.isArray(manifest.files) || !manifest.files.includes('knotkit.capability.json')) {
-    problem(`${manifest.name}/package.json: "knotkit.capability.json" must be listed in "files"`)
+  if (!Array.isArray(manifest.files) || !manifest.files.includes('*/knotkit.capability.json')) {
+    problem(`packages/package.json: "*/knotkit.capability.json" must be listed in "files"`)
   }
 
   const bench = record.evidence?.bench
@@ -641,11 +653,9 @@ async function validateRecordAgainstPackage(record, workspace, label) {
  * the record carries `since` (when the package first shipped) and the manifest
  * carries the version, so a release bump cannot leave a record stale.
  */
-function renderIndex(records, versions) {
-  const packages = records
-    .toSorted((left, right) => left.package.localeCompare(right.package))
-    .map((record) => ({ ...record, version: versions.get(record.package) }))
-  return `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, packages }, null, 2)}\n`
+function renderIndex(records, manifest) {
+  const modules = records.toSorted((left, right) => left.module.localeCompare(right.module))
+  return `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, package: manifest.name, version: manifest.version, modules }, null, 2)}\n`
 }
 
 /**
@@ -675,8 +685,8 @@ function formatIndexText(text) {
   }
 }
 
-async function buildIndex(records, versions) {
-  await Bun.write(indexPath, formatIndexText(renderIndex(records, versions)))
+async function buildIndex(records, manifest) {
+  await Bun.write(indexPath, formatIndexText(renderIndex(records, manifest)))
 }
 
 /**
@@ -687,23 +697,90 @@ async function buildIndex(records, versions) {
 async function checkRoutingCoverage(records) {
   const choosing = await Bun.file(choosingPath).text()
   const skill = await Bun.file(skillRoutingPath).text()
+  const readmes = await Promise.all(
+    readmePaths.map(async (path) => ({
+      name: path.slice(repositoryRoot.length + 1),
+      text: (await Bun.file(path).text()).replaceAll(/\s+/g, ' '),
+    })),
+  )
 
   for (const record of records) {
-    if (!choosing.includes(record.entrypoint)) {
-      problem(`docs/CHOOSING.md: does not mention ${record.entrypoint}`)
+    if (!choosing.includes(record.module)) {
+      problem(`docs/CHOOSING.md: does not mention ${record.module}`)
     }
-    if (!skill.includes(record.entrypoint)) {
-      problem(`skills/knotkit-select/references/routing.md: does not mention ${record.entrypoint}`)
+    if (!skill.includes(record.module)) {
+      problem(`skills/knotkit-select/references/routing.md: does not mention ${record.module}`)
+    }
+    for (const readme of readmes) {
+      if (!readme.text.includes(`\`${record.module}\``) || !readme.text.includes(record.oneLiner)) {
+        problem(`${readme.name}: must list ${record.module} with its oneLiner verbatim`)
+      }
     }
 
     for (const { use } of record.notFor) {
-      if (use.startsWith('@knotkit/')) {
-        const routed = records.find((candidate) => candidate.entrypoint === use)
+      if (use.startsWith('knotkit/')) {
+        const routed = records.find((candidate) => candidate.module === use)
         if (routed === undefined) {
-          problem(`${record.package}.notFor: routes to unknown package ${use}`)
+          problem(`${record.module}.notFor: routes to unknown module ${use}`)
         }
       }
     }
+  }
+}
+
+/** An import or re-export statement, not a specifier quoted in a doc comment. */
+const SIBLING_IMPORT = /^(?:\}|import|export)[^\n]*?\bfrom\s+'knotkit\/([a-z0-9-]+)(?:\/wire)?'/gm
+
+/**
+ * The tower in `docs/design/agent-interface.md`: a module names modules in its own
+ * layer or below, and no chain of imports returns to where it started. One manifest
+ * no longer declares who may import whom, so the sources are read instead.
+ */
+async function checkTower(records) {
+  const layerOf = new Map(records.map((record) => [record.module.slice('knotkit/'.length), record.layer]))
+  const imports = new Map()
+
+  for (const directory of layerOf.keys()) {
+    const siblings = new Set()
+    for await (const file of new Bun.Glob('**/*.ts').scan({ cwd: `${packagesRoot}/${directory}/src` })) {
+      const source = await Bun.file(`${packagesRoot}/${directory}/src/${file}`).text()
+      for (const match of source.matchAll(SIBLING_IMPORT)) {
+        if (match[1] !== directory) {
+          siblings.add(match[1])
+        }
+      }
+    }
+    imports.set(directory, siblings)
+  }
+
+  for (const [directory, siblings] of imports) {
+    for (const sibling of siblings) {
+      if (!layerOf.has(sibling)) {
+        problem(`packages/${directory}/src: imports knotkit/${sibling}, which is not a module`)
+      } else if (LAYERS.indexOf(layerOf.get(sibling)) > LAYERS.indexOf(layerOf.get(directory))) {
+        problem(
+          `packages/${directory}/src: a ${layerOf.get(directory)} module imports knotkit/${sibling} from the ${layerOf.get(sibling)} layer above it`,
+        )
+      }
+    }
+  }
+
+  const settled = new Set()
+  const visit = (directory, trail) => {
+    if (trail.includes(directory)) {
+      problem(`import cycle: ${[...trail.slice(trail.indexOf(directory)), directory].join(' -> ')}`)
+      return
+    }
+    if (settled.has(directory)) {
+      return
+    }
+    for (const sibling of imports.get(directory) ?? []) {
+      visit(sibling, [...trail, directory])
+    }
+    settled.add(directory)
+  }
+  for (const directory of imports.keys()) {
+    visit(directory, [])
   }
 }
 
@@ -738,10 +815,9 @@ function mispairedSurface() {
  */
 function selfTest() {
   const empty = {
-    package: '@knotkit/example',
+    module: 'knotkit/example',
     layer: 'structure',
     oneLiner: 'Example',
-    entrypoint: '@knotkit/example',
     solves: ['a', 'b', 'c'],
     notFor: [{ need: 'something', use: 'a library' }],
     factories: [],
@@ -870,13 +946,9 @@ function selfTest() {
   return true
 }
 
-/** Current manifest versions, for the index only. */
-function versionsOf(workspaces) {
-  return new Map(workspaces.map((workspace) => [workspace.manifest.name, workspace.manifest.version]))
-}
-
 async function main() {
   const workspaces = await listPackages()
+  const packageManifest = await readJson(`${packagesRoot}/package.json`)
   const filtered = packageFilter
     ? workspaces.filter(
         (workspace) => workspace.directory === packageFilter || workspace.manifest.name === packageFilter,
@@ -899,7 +971,7 @@ async function main() {
       continue
     }
 
-    const recordPath = `${workspace.path}/knotkit.capability.json`
+    const { recordPath } = workspace
     if (!(await Bun.file(recordPath).exists())) {
       problem(`${label}: missing; every publishable package carries one`)
       continue
@@ -936,7 +1008,7 @@ async function main() {
       workspace.manifest.exports?.['./wire'] === undefined ? undefined : await loadSurface(workspace, './wire')
     validateRecordAgainstSurface(record, wireSurface === undefined ? surface : { ...surface, ...wireSurface }, label)
     validateWireSplit(record, workspace.manifest, surface, wireSurface, label)
-    validateMainLoadsNoArktype(workspace, label)
+    validateMainLoadsNoParser(workspace, label)
 
     records.push(record)
   }
@@ -968,24 +1040,25 @@ async function main() {
       if (workspace.manifest.private === true) {
         continue
       }
-      allRecords.push(await readJson(`${workspace.path}/knotkit.capability.json`))
+      allRecords.push(await readJson(workspace.recordPath))
     }
-    await buildIndex(allRecords, versionsOf(workspaces))
-    console.log(`Wrote docs/capabilities/index.json with ${allRecords.length} records`)
+    await buildIndex(allRecords, packageManifest)
+    console.log(`Wrote packages/capabilities.json with ${allRecords.length} records`)
     return
   }
 
   if (packageFilter === undefined) {
     await checkRoutingCoverage(records)
+    await checkTower(records)
 
-    const expected = formatIndexText(renderIndex(records, versionsOf(workspaces)))
+    const expected = formatIndexText(renderIndex(records, packageManifest))
     const exists = await Bun.file(indexPath).exists()
     if (!exists) {
-      problem('docs/capabilities/index.json: missing; run bun scripts/capabilities.mjs build')
+      problem('packages/capabilities.json: missing; run bun scripts/capabilities.mjs build')
     } else {
       const actual = await Bun.file(indexPath).text()
       if (actual !== expected) {
-        problem('docs/capabilities/index.json: stale; run bun scripts/capabilities.mjs build')
+        problem('packages/capabilities.json: stale; run bun scripts/capabilities.mjs build')
       }
     }
 

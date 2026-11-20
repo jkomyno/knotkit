@@ -1,6 +1,6 @@
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
-import { uint32Codec } from '@knotkit/wire'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
+import { uint32Codec } from 'knotkit/wire'
 import { assert, test } from 'vitest'
 import {
   GROWABLE_DISJOINT_SET_LAYOUTS,
@@ -8,13 +8,13 @@ import {
   type GrowableDisjointSetFactory,
   type IndexedDisjointSet,
   indexedDisjointSet,
-} from 'src'
+} from '../../src'
 import {
   deserializeDisjointSet,
   deserializeDisjointSetJson,
   serializeDisjointSet,
   serializeDisjointSetJson,
-} from 'src/wire'
+} from '../../src/wire'
 
 const sink = benchmarkSink()
 const utf8 = new TextEncoder()

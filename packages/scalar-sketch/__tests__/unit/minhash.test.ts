@@ -1,4 +1,4 @@
-import { HASH_PACKAGE_VERSION, HashInvalidInputError } from '@knotkit/hash'
+import { HASH_IDENTITY_VERSION, HashInvalidInputError } from 'knotkit/hash'
 import {
   ScalarSketchInvalidInputError,
   bytesHyperLogLog,
@@ -6,15 +6,15 @@ import {
   stringMinHash,
   uint32MinHash,
   uint64MinHash,
-} from 'src'
+} from '../../src'
 import {
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
   serializeScalarSketchJson,
-} from 'src/wire'
-import type { MinHashData } from 'src/internal/minhash'
-import { readInternalState } from 'src/internal/state'
+} from '../../src/wire'
+import type { MinHashData } from '../../src/internal/minhash'
+import { readInternalState } from '../../src/internal/state'
 import {
   minHashModel,
   modelMinHashCoordinateSeeds,
@@ -183,7 +183,7 @@ describe('MinHash', () => {
         thrown = error
       }
       expect(thrown).toBeInstanceOf(HashInvalidInputError)
-      expect(thrown).toMatchObject({ packageName: '@knotkit/hash' })
+      expect(thrown).toMatchObject({ moduleName: 'knotkit/hash' })
       expect(snapshot(sketch)).toEqual(before)
     }
   })
@@ -318,7 +318,7 @@ describe('MinHash', () => {
 
   it('rejects foreign merge inputs without reading inherited or accessor-backed state', () => {
     const receiver = stringMinHash({ signatureSize: 16 })
-    const internalStateKey = Symbol.for('@knotkit/scalar-sketch/internal-state@1')
+    const internalStateKey = Symbol.for('knotkit/scalar-sketch/internal-state@1')
     const inheritedState = Object.create({
       [internalStateKey]: readInternalState(receiver, 'minhash'),
     })
@@ -334,7 +334,7 @@ describe('MinHash', () => {
     for (const candidate of [null, undefined, inheritedState, accessorState]) {
       expect(() => receiver.merge(candidate as unknown as typeof receiver)).toThrow(
         expect.objectContaining({
-          packageName: '@knotkit/scalar-sketch',
+          moduleName: 'knotkit/scalar-sketch',
           code: 'FOREIGN_STRUCTURE',
         }),
       )
@@ -355,13 +355,13 @@ describe('MinHash', () => {
       },
     })
     const structure = {}
-    Object.defineProperty(structure, Symbol.for('@knotkit/scalar-sketch/internal-state@1'), {
+    Object.defineProperty(structure, Symbol.for('knotkit/scalar-sketch/internal-state@1'), {
       value: accessorBackedState,
       enumerable: false,
     })
 
     expect(() => readInternalState(structure, 'minhash')).toThrow(
-      expect.objectContaining({ packageName: '@knotkit/scalar-sketch', code: 'WRONG_FAMILY' }),
+      expect.objectContaining({ moduleName: 'knotkit/scalar-sketch', code: 'WRONG_FAMILY' }),
     )
     expect(accessorCalls).toBe(0)
   })
@@ -373,7 +373,7 @@ describe('MinHash', () => {
     expect(state.identity).toEqual({
       kind: 'minhash',
       scalarKind: 'uint32',
-      hash: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 19n },
+      hash: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 19n },
       seedSchedule: { kind: 'splitmix64', version: 1 },
       config: { signatureSize: 64 },
     })

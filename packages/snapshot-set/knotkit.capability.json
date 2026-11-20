@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/snapshot-set",
+  "module": "knotkit/snapshot-set",
   "layer": "structure",
   "oneLiner": "Keeps every snapshot readable for the lifetime of the set, at O(1) mutation and snapshot cost",
-  "entrypoint": "@knotkit/snapshot-set",
   "solves": [
     "read a set as it was at an earlier point, while it keeps changing",
     "answer whether a value was present at a given moment, for an audit trail or a change log",
@@ -21,7 +20,7 @@
     },
     {
       "need": "record which elements belong to the same group, and merge groups",
-      "use": "@knotkit/disjoint-set"
+      "use": "knotkit/disjoint-set"
     },
     {
       "need": "reclaim the memory a snapshot holds once nobody reads it",
@@ -64,7 +63,7 @@
     {
       "what": "value encoding for a binary artifact, which no artifact carries back",
       "as": "ElementCodec<T>",
-      "from": "@knotkit/wire"
+      "from": "knotkit/wire"
     },
     {
       "what": "value validation for a JSON artifact, whose projection carries no value types",
@@ -73,7 +72,7 @@
     }
   ],
   "serialization": {
-    "entrypoint": "@knotkit/snapshot-set/wire",
+    "entrypoint": "knotkit/snapshot-set/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeSnapshotSet",

@@ -1,4 +1,4 @@
-import { TrieInvalidInputError, type SegmentedKey, segmentedTrie, segmentedTrieCompressed } from 'src'
+import { TrieInvalidInputError, type SegmentedKey, segmentedTrie, segmentedTrieCompressed } from '../../src'
 import { captureError, entry, factories } from './helpers/harness'
 
 const INVALID_KEY = 'A segmented-trie key must be an array of segments'

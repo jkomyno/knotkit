@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRAPH_MAX_VERTEX_COUNT, breadthFirstSearch, connectedComponents, gridAdjacency } from 'src'
+import { GRAPH_MAX_VERTEX_COUNT, breadthFirstSearch, connectedComponents, gridAdjacency } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 function neighborsOf(board: ReturnType<typeof gridAdjacency>, cell: number): number[] {

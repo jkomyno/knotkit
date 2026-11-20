@@ -1,4 +1,4 @@
-import { poolExpectedCounts } from 'src/internal/pooling'
+import { poolExpectedCounts } from '../../src/internal/pooling'
 
 describe('poolExpectedCounts', () => {
   it('merges low tails inward without changing the order of the categories', () => {

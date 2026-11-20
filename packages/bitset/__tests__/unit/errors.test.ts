@@ -5,7 +5,7 @@ import {
   BITSET_PARSE_ERROR_CODES,
   BitsetInvalidInputError,
   BitsetParseError,
-} from 'src'
+} from '../../src'
 
 describe('error surface', () => {
   it('derives the aggregate list from both categories, in order', () => {
@@ -17,8 +17,8 @@ describe('error surface', () => {
     const invalid = new BitsetInvalidInputError('INVALID_ID', 'bad id')
     const parse = new BitsetParseError('INVALID_MAGIC', 'bad magic')
 
-    expect(invalid).toMatchObject({ packageName: '@knotkit/bitset', _tag: 'InvalidInputError', code: 'INVALID_ID' })
-    expect(parse).toMatchObject({ packageName: '@knotkit/bitset', _tag: 'ParseError', code: 'INVALID_MAGIC' })
+    expect(invalid).toMatchObject({ moduleName: 'knotkit/bitset', _tag: 'InvalidInputError', code: 'INVALID_ID' })
+    expect(parse).toMatchObject({ moduleName: 'knotkit/bitset', _tag: 'ParseError', code: 'INVALID_MAGIC' })
     expect(invalid.name).toBe('BitsetInvalidInputError')
     expect(parse.name).toBe('BitsetParseError')
   })

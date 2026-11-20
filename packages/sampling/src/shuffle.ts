@@ -1,4 +1,4 @@
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 
 /**
  * Return a uniformly shuffled copy of `values` using Fisher-Yates.

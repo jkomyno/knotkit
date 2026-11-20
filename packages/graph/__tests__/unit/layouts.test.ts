@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import * as entrypoint from 'src'
+import * as entrypoint from '../../src'
 import {
   type AdjacencyMatrixGraph,
   type CompressedSparseRowGraph,
@@ -8,7 +8,7 @@ import {
   type Graph,
   type GraphKind,
   type MutableGraph,
-} from 'src'
+} from '../../src'
 import { factories } from './helpers/harness'
 
 function grow(graph: Graph): number {

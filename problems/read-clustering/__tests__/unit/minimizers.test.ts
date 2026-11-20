@@ -45,7 +45,7 @@ describe('minimizerScan', () => {
     [5, Number.POSITIVE_INFINITY],
   ])('rejects kmerLength %s with windowLength %s', (kmerLength, windowLength) => {
     expect(() => scan('ACGT', kmerLength, windowLength)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/problem-read-clustering', code: 'INVALID_OPTIONS' }),
+      expect.objectContaining({ moduleName: '@knotkit/problem-read-clustering', code: 'INVALID_OPTIONS' }),
     )
   })
 })

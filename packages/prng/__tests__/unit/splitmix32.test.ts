@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { splitmix32 } from 'src'
+import { splitmix32 } from '../../src'
 import { test } from 'vitest'
 import { type ReferenceSplitmix32, referenceSplitmix32 } from './helpers/model'
 

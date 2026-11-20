@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { splitmix32, uniformInt } from '@knotkit/prng'
+import { splitmix32, uniformInt } from 'knotkit/prng'
 
 export interface VectorDataset {
   readonly vectors: number[][]

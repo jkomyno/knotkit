@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { sha256Hex } from '@knotkit/testing'
+import { sha256Hex } from 'knotkit/testing'
 import { exhaustiveFlat, type Vector } from '../../src/index'
 import { loadFixtures } from './fixtures'
 import { K } from './workloads'

@@ -4,7 +4,7 @@ import {
   indexedDisjointSet,
   objectDisjointSet,
   structOfArraysDisjointSet,
-} from '@knotkit/disjoint-set'
+} from 'knotkit/disjoint-set'
 import type { DisjointSetFactory } from './injection'
 
 /**

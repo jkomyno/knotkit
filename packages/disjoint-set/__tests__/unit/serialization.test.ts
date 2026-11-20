@@ -6,8 +6,8 @@ import {
   objectDisjointSet,
   structOfArraysDisjointSet,
   indexedDisjointSet,
-} from 'src'
-import { type DeserializedDisjointSet, deserializeDisjointSetJson, serializeDisjointSetJson } from 'src/wire'
+} from '../../src'
+import { type DeserializedDisjointSet, deserializeDisjointSetJson, serializeDisjointSetJson } from '../../src/wire'
 import { captureError, factories, throughJson } from './helpers/harness'
 import { canonicalPartition } from './helpers/model'
 
@@ -491,7 +491,7 @@ describe('deserializeDisjointSetJson validation', () => {
     expect(error).toBeInstanceOf(DisjointSetParseError)
     expect(error).toMatchObject({
       _tag: 'ParseError',
-      packageName: '@knotkit/disjoint-set',
+      moduleName: 'knotkit/disjoint-set',
       code: 'UNKNOWN_KIND',
     })
   })
@@ -504,7 +504,7 @@ describe('deserializeDisjointSetJson validation', () => {
     expect(error).toBeInstanceOf(DisjointSetInvalidInputError)
     expect(error).toMatchObject({
       _tag: 'InvalidInputError',
-      packageName: '@knotkit/disjoint-set',
+      moduleName: 'knotkit/disjoint-set',
       code: 'ELEMENT_ALREADY_REGISTERED',
     })
   })

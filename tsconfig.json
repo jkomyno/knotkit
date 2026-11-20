@@ -3,73 +3,7 @@
   "files": [],
   "references": [
     {
-      "path": "packages/bitset"
-    },
-    {
-      "path": "packages/cache"
-    },
-    {
-      "path": "packages/cas"
-    },
-    {
-      "path": "packages/combinatorics"
-    },
-    {
-      "path": "packages/deque"
-    },
-    {
-      "path": "packages/disjoint-set"
-    },
-    {
-      "path": "packages/distribution"
-    },
-    {
-      "path": "packages/errors"
-    },
-    {
-      "path": "packages/frequency-table"
-    },
-    {
-      "path": "packages/graph"
-    },
-    {
-      "path": "packages/evolution"
-    },
-    {
-      "path": "packages/hash"
-    },
-    {
-      "path": "packages/heap"
-    },
-    {
-      "path": "packages/hypothesis-test"
-    },
-    {
-      "path": "packages/inverted-index"
-    },
-    {
-      "path": "packages/ordered-map"
-    },
-    {
-      "path": "packages/prng"
-    },
-    {
-      "path": "packages/sampling"
-    },
-    {
-      "path": "packages/scalar-sketch"
-    },
-    {
-      "path": "packages/snapshot-set"
-    },
-    {
-      "path": "packages/testing"
-    },
-    {
-      "path": "packages/trie"
-    },
-    {
-      "path": "packages/wire"
+      "path": "packages"
     },
     {
       "path": "problems/metric-tsp"

@@ -1,1 +1,1 @@
-export { captureError, throughJson } from '@knotkit/testing'
+export { captureError, throughJson } from 'knotkit/testing'

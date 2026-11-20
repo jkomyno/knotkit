@@ -1,6 +1,6 @@
-import { GRAPH_LAYOUTS, type GraphEdgeTuple, type GraphKind } from '@knotkit/graph'
+import { GRAPH_LAYOUTS, type GraphEdgeTuple, type GraphKind } from 'knotkit/graph'
 import type { WordDictionary } from './dictionary'
-import { invertedIndex } from '@knotkit/inverted-index'
+import { invertedIndex } from 'knotkit/inverted-index'
 import { type WildcardBuckets, wildcardBuckets } from './internal/buckets'
 import { assertDictionary } from './internal/validation'
 import type { WordGraphFactory } from './injection'
@@ -10,7 +10,7 @@ import type { WordGraph } from './word-graph'
  * The only module in this package that names a concrete knotkit layout. The
  * rest of the package depends on `Adjacency` and the algorithms alone.
  *
- * The three stored representations are `@knotkit/graph`'s own layouts, built
+ * The three stored representations are `knotkit/graph`'s own layouts, built
  * from the same edges an implicit row walk generates, so a benchmark row
  * changes the storage and nothing else. The implicit representation itself is
  * written in `./implicit-word-graph` rather than there, because a graph nobody
@@ -40,7 +40,7 @@ function storedWordGraph(kind: GraphKind, dictionary: WordDictionary, operation:
 }
 
 /**
- * The word graph as `@knotkit/graph`'s compressed sparse row layout, built from
+ * The word graph as `knotkit/graph`'s compressed sparse row layout, built from
  * the dictionary's edges.
  *
  * `O(n · wordLength + m)` time for the index and the edges, and one
@@ -56,7 +56,7 @@ export const compressedSparseRowWordGraph: WordGraphFactory = (dictionary: WordD
   storedWordGraph('compressed-sparse-row', dictionary, 'compressedSparseRowWordGraph')
 
 /**
- * The word graph as `@knotkit/graph`'s adjacency list layout, built from the
+ * The word graph as `knotkit/graph`'s adjacency list layout, built from the
  * dictionary's edges.
  *
  * The only mutable layout of the three. Nothing here mutates it, so it is a
@@ -72,7 +72,7 @@ export const adjacencyListWordGraph: WordGraphFactory = (dictionary: WordDiction
   storedWordGraph('adjacency-list', dictionary, 'adjacencyListWordGraph')
 
 /**
- * The word graph as `@knotkit/graph`'s adjacency matrix layout, built from the
+ * The word graph as `knotkit/graph`'s adjacency matrix layout, built from the
  * dictionary's edges.
  *
  * One bit per vertex pair, so 5,757 words fit in 4.1 MB. The layout refuses a

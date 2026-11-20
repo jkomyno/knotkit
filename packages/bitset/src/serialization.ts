@@ -1,4 +1,5 @@
 import {
+  KNOTKIT_PACKAGE_VERSION,
   type WireSerializationCodeMap,
   deserializeEnvelope,
   mapWireSerializationError,
@@ -7,7 +8,7 @@ import {
   serializeEnvelope,
   wireFailureFactories,
   writeSemver,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 
 import type { Bitset, BitsetKind } from './bitset'
 import { type BitsetInvalidInputErrorCode, BitsetInvalidInputError, BitsetParseError } from './errors'
@@ -26,7 +27,6 @@ import type { BitsetKernel } from './internal/kernel'
 import { createRoaringStorage } from './internal/roaring-storage'
 import { bitsetState } from './internal/state'
 import { failForeign } from './internal/validation'
-import { BITSET_PACKAGE_VERSION } from './version'
 
 /** Envelope magic: `K K B S`. */
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x42, 0x53)
@@ -109,7 +109,7 @@ const KIND_BY_TAG: ReadonlyMap<number, BitsetKind> = new Map(
  *
  * The payload is the Roaring format's no-run layout — sorted chunk keys, a
  * cardinality per chunk, then each chunk as a sorted 16-bit id run or a bitmap —
- * inside a `@knotkit/wire` envelope. The bytes are Knotkit's own framing and are
+ * inside a `knotkit/wire` envelope. The bytes are Knotkit's own framing and are
  * not RoaringFormatSpec-compatible.
  *
  * @throws {BitsetInvalidInputError} With code `FOREIGN_BITSET` when `set` was not
@@ -161,7 +161,7 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
   return mapSerializationError(() => {
     const header = new Uint8Array(HEADER_BYTES)
     header[0] = KIND_CODECS[state.kernel.kind].tag
-    writeSemver(new DataView(header.buffer), 2, BITSET_PACKAGE_VERSION)
+    writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
     return serializeEnvelope({
       magic: MAGIC,
       payloadVersion: PAYLOAD_VERSION,

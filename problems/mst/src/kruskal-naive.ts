@@ -11,7 +11,7 @@ import type { MstResult } from './mst-result'
  *
  * Takes no injection, and that is the point. It shares no machinery with
  * {@link kruskal} or {@link prim} (no disjoint set, no priority queue), so a
- * defect inside `@knotkit/disjoint-set` or `@knotkit/heap` cannot push this
+ * defect inside `knotkit/disjoint-set` or `knotkit/heap` cannot push this
  * implementation's answer wrong in the same direction as theirs. That makes it
  * usable as the reference model in property tests and as the slowest tier in
  * the benchmark.

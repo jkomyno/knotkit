@@ -1,8 +1,8 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { EvolutionInvalidInputError, evolution } from 'src'
-import type { EvolutionOptions, EvolutionSnapshot } from 'src'
-import { splitmix32, uniformInt } from '@knotkit/prng'
+import { EvolutionInvalidInputError, evolution } from '../../src'
+import type { EvolutionOptions, EvolutionSnapshot } from '../../src'
+import { splitmix32, uniformInt } from 'knotkit/prng'
 
 function populationValues<T>(snapshot: EvolutionSnapshot<T>): T[] {
   return snapshot.population.map(({ value }) => value)
@@ -192,7 +192,7 @@ describe('evolution', () => {
         }),
       ).toThrowError(
         expect.objectContaining({
-          packageName: '@knotkit/evolution',
+          moduleName: 'knotkit/evolution',
           _tag: 'InvalidInputError',
           code: 'INVALID_SCORE',
         }),

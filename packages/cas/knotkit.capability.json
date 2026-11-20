@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/cas",
+  "module": "knotkit/cas",
   "layer": "policy",
   "oneLiner": "Addresses wire-envelope artifacts by content hash and stores them through an injected backend",
-  "entrypoint": "@knotkit/cas",
   "solves": [
     "store the same artifact once no matter how many callers write it",
     "prove that the bytes a store returned are the content a key names",
@@ -16,7 +15,7 @@
     },
     {
       "need": "an artifact that must be readable without the hash that produced its key",
-      "use": "a caller-chosen storage key plus serializeEnvelope from @knotkit/wire"
+      "use": "a caller-chosen storage key plus serializeEnvelope from knotkit/wire"
     },
     {
       "need": "cryptographic collision resistance or signed artifacts",
@@ -24,7 +23,7 @@
     },
     {
       "need": "a cache with eviction, expiry, or least-recently-used ordering",
-      "use": "@knotkit/cache"
+      "use": "knotkit/cache"
     },
     {
       "need": "mutable blobs whose key stays stable as content changes",
@@ -51,7 +50,7 @@
     {
       "what": "content hash from framed bytes to address",
       "as": "(bytes: Uint8Array) => string",
-      "from": "@knotkit/hash or crypto.subtle"
+      "from": "knotkit/hash or crypto.subtle"
     },
     {
       "what": "durable storage",

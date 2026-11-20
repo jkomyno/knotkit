@@ -1,4 +1,4 @@
-import { captureError, layoutRows } from '@knotkit/testing'
+import { captureError, layoutRows } from 'knotkit/testing'
 import { NeighborCount, exhaustiveFlat, NEAREST_NEIGHBOR_KINDS, NEAREST_NEIGHBOR_LAYOUTS } from 'src'
 
 const training = { clusters: 1, subquantizers: 1, codewords: 1 }

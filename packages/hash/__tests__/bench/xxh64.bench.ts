@@ -1,5 +1,5 @@
 import { test } from 'vitest'
-import { xxh64 } from 'src'
+import { xxh64 } from '../../src'
 import createReferenceXxh64 from 'xxhash-wasm'
 
 const SEED = 0x0123_4567_89ab_cdefn
@@ -29,14 +29,14 @@ for (const byteLength of [8, 1_024, 65_536]) {
     bench,
   }) => {
     await bench.compare(
-      bench('@knotkit/hash bytes', () => {
+      bench('knotkit/hash bytes', () => {
         let digest = 0n
         for (let index = 0; index < hashesPerSample; index += 1) {
           digest ^= knotkit.bytes(input)
         }
         benchmarkDigestSink[0] = digest
       }),
-      bench('@knotkit/hash bytesInto', () => {
+      bench('knotkit/hash bytesInto', () => {
         for (let index = 0; index < hashesPerSample; index += 1) {
           knotkit.bytesInto(input, benchmarkWordSink)
         }
@@ -59,7 +59,7 @@ test(`incremental bytes (${TARGET_BYTES_PER_SAMPLE.toLocaleString()} bytes in ${
   const input = makeInput(TARGET_BYTES_PER_SAMPLE)
 
   await bench.compare(
-    bench('@knotkit/hash create/update/digest', () => {
+    bench('knotkit/hash create/update/digest', () => {
       const state = knotkit.create()
       for (let offset = 0; offset < input.length; offset += CHUNK_SIZE) {
         state.update(input.subarray(offset, offset + CHUNK_SIZE))

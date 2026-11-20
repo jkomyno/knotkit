@@ -1,4 +1,4 @@
-export { Probability } from '@knotkit/distribution'
+export { Probability } from 'knotkit/distribution'
 export { type BinomialTestOptions, type BinomialTestResult, binomialTest } from './binomial-test'
 export {
   type ChiSquaredGoodnessOfFitTestOptions,

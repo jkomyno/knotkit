@@ -1,4 +1,4 @@
-import { SCALAR_KINDS, SKETCH_KINDS } from '@knotkit/scalar-sketch'
+import { SCALAR_KINDS, SKETCH_KINDS } from 'knotkit/scalar-sketch'
 
 export const EVALUATION_FAMILIES: typeof SKETCH_KINDS = SKETCH_KINDS
 

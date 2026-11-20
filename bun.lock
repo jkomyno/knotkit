@@ -7,22 +7,8 @@
       "devDependencies": {
         "@arethetypeswrong/cli": "catalog:",
         "@changesets/cli": "catalog:",
-        "@knotkit/bitset": "workspace:*",
-        "@knotkit/cache": "workspace:*",
-        "@knotkit/cas": "workspace:*",
-        "@knotkit/deque": "workspace:*",
-        "@knotkit/disjoint-set": "workspace:*",
-        "@knotkit/frequency-table": "workspace:*",
-        "@knotkit/graph": "workspace:*",
-        "@knotkit/hash": "workspace:*",
-        "@knotkit/heap": "workspace:*",
-        "@knotkit/inverted-index": "workspace:*",
-        "@knotkit/ordered-map": "workspace:*",
-        "@knotkit/sampling": "workspace:*",
-        "@knotkit/scalar-sketch": "workspace:*",
-        "@knotkit/snapshot-set": "workspace:*",
-        "@knotkit/trie": "workspace:*",
         "@types/bun": "catalog:",
+        "knotkit": "workspace:*",
         "lefthook": "catalog:",
         "lint-staged": "catalog:",
         "oxfmt": "catalog:",
@@ -37,306 +23,25 @@
         "vitest": "catalog:",
       },
     },
-    "packages/bitset": {
-      "name": "@knotkit/bitset",
+    "packages": {
+      "name": "knotkit",
       "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/wire": "workspace:*",
-      },
       "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/cache": {
-      "name": "@knotkit/cache",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/cas": {
-      "name": "@knotkit/cas",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/wire": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/hash": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/combinatorics": {
-      "name": "@knotkit/combinatorics",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/deque": {
-      "name": "@knotkit/deque",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/disjoint-set": {
-      "name": "@knotkit/disjoint-set",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/wire": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/distribution": {
-      "name": "@knotkit/distribution",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/combinatorics": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/errors": {
-      "name": "@knotkit/errors",
-      "version": "0.1.0",
-    },
-    "packages/evolution": {
-      "name": "@knotkit/evolution",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/sampling": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/frequency-table": {
-      "name": "@knotkit/frequency-table",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/graph": {
-      "name": "@knotkit/graph",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/heap": "workspace:*",
-        "@knotkit/wire": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/hash": {
-      "name": "@knotkit/hash",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "fast-check": "catalog:",
-        "xxhash-wasm": "1.1.0",
-      },
-    },
-    "packages/heap": {
-      "name": "@knotkit/heap",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/wire": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-        "heap-js": "^2.7.1",
-      },
-    },
-    "packages/hypothesis-test": {
-      "name": "@knotkit/hypothesis-test",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/distribution": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/combinatorics": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-      },
-    },
-    "packages/inverted-index": {
-      "name": "@knotkit/inverted-index",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/ordered-map": {
-      "name": "@knotkit/ordered-map",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/heap": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/prng": {
-      "name": "@knotkit/prng",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/sampling": {
-      "name": "@knotkit/sampling",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/heap": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-      },
-      "devDependencies": {
-        "@knotkit/combinatorics": "workspace:*",
-        "@knotkit/distribution": "workspace:*",
-        "@knotkit/hypothesis-test": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/scalar-sketch": {
-      "name": "@knotkit/scalar-sketch",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/hash": "workspace:*",
-        "@knotkit/wire": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@knotkit/disjoint-set": "workspace:*",
-        "@knotkit/heap": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/snapshot-set": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "@knotkit/trie": "workspace:*",
         "@types/bun": "catalog:",
         "bloom-filters": "3.0.4",
         "fast-check": "catalog:",
-      },
-    },
-    "packages/snapshot-set": {
-      "name": "@knotkit/snapshot-set",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/wire": "workspace:*",
+        "heap-js": "^2.7.1",
+        "xxhash-wasm": "1.1.0",
         "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/testing": {
-      "name": "@knotkit/testing",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/trie": {
-      "name": "@knotkit/trie",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/wire": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
-        "fast-check": "catalog:",
-      },
-    },
-    "packages/wire": {
-      "name": "@knotkit/wire",
-      "version": "0.1.0",
-      "dependencies": {
-        "@knotkit/errors": "workspace:*",
-      },
-      "devDependencies": {
-        "fast-check": "catalog:",
       },
     },
     "problems/budget-allocation": {
       "name": "@knotkit/problem-budget-allocation",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/graph": "workspace:*",
-        "@knotkit/heap": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/sampling": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -344,12 +49,9 @@
       "name": "@knotkit/problem-metric-tsp",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/graph": "workspace:*",
-        "@knotkit/prng": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -357,12 +59,9 @@
       "name": "@knotkit/problem-min-cut",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/disjoint-set": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/prng": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -370,9 +69,7 @@
       "name": "@knotkit/problem-mst",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/disjoint-set": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/heap": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
         "fast-check": "catalog:",
@@ -382,18 +79,9 @@
       "name": "@knotkit/problem-near-duplicate-detection",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/disjoint-set": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/inverted-index": "workspace:*",
-        "@knotkit/scalar-sketch": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/distribution": "workspace:*",
-        "@knotkit/hash": "workspace:*",
-        "@knotkit/hypothesis-test": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/sampling": "workspace:*",
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -401,16 +89,9 @@
       "name": "@knotkit/problem-nearest-neighbors",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/bitset": "workspace:*",
-        "@knotkit/cache": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/heap": "workspace:*",
-        "@knotkit/inverted-index": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/sampling": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -418,14 +99,9 @@
       "name": "@knotkit/problem-read-clustering",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/deque": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/inverted-index": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/sampling": "workspace:*",
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -433,12 +109,9 @@
       "name": "@knotkit/problem-road-network",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/graph": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -446,13 +119,9 @@
       "name": "@knotkit/problem-sliding-window-median",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/frequency-table": "workspace:*",
-        "@knotkit/ordered-map": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
         "wabt": "1.0.39",
       },
@@ -461,12 +130,9 @@
       "name": "@knotkit/problem-sliding-window-minimum",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/deque": "workspace:*",
-        "@knotkit/errors": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -474,14 +140,10 @@
       "name": "@knotkit/problem-speculative-decoding",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/distribution": "workspace:*",
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/prng": "workspace:*",
+        "knotkit": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@knotkit/hypothesis-test": "workspace:*",
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -489,14 +151,10 @@
       "name": "@knotkit/problem-tsp",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/evolution": "workspace:*",
-        "@knotkit/prng": "workspace:*",
-        "@knotkit/sampling": "workspace:*",
+        "knotkit": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -504,13 +162,9 @@
       "name": "@knotkit/problem-word-ladder",
       "version": "0.0.0",
       "dependencies": {
-        "@knotkit/errors": "workspace:*",
-        "@knotkit/graph": "workspace:*",
-        "@knotkit/inverted-index": "workspace:*",
-        "@knotkit/prng": "workspace:*",
+        "knotkit": "workspace:*",
       },
       "devDependencies": {
-        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -599,40 +253,6 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@knotkit/bitset": ["@knotkit/bitset@workspace:packages/bitset"],
-
-    "@knotkit/cache": ["@knotkit/cache@workspace:packages/cache"],
-
-    "@knotkit/cas": ["@knotkit/cas@workspace:packages/cas"],
-
-    "@knotkit/combinatorics": ["@knotkit/combinatorics@workspace:packages/combinatorics"],
-
-    "@knotkit/deque": ["@knotkit/deque@workspace:packages/deque"],
-
-    "@knotkit/disjoint-set": ["@knotkit/disjoint-set@workspace:packages/disjoint-set"],
-
-    "@knotkit/distribution": ["@knotkit/distribution@workspace:packages/distribution"],
-
-    "@knotkit/errors": ["@knotkit/errors@workspace:packages/errors"],
-
-    "@knotkit/evolution": ["@knotkit/evolution@workspace:packages/evolution"],
-
-    "@knotkit/frequency-table": ["@knotkit/frequency-table@workspace:packages/frequency-table"],
-
-    "@knotkit/graph": ["@knotkit/graph@workspace:packages/graph"],
-
-    "@knotkit/hash": ["@knotkit/hash@workspace:packages/hash"],
-
-    "@knotkit/heap": ["@knotkit/heap@workspace:packages/heap"],
-
-    "@knotkit/hypothesis-test": ["@knotkit/hypothesis-test@workspace:packages/hypothesis-test"],
-
-    "@knotkit/inverted-index": ["@knotkit/inverted-index@workspace:packages/inverted-index"],
-
-    "@knotkit/ordered-map": ["@knotkit/ordered-map@workspace:packages/ordered-map"],
-
-    "@knotkit/prng": ["@knotkit/prng@workspace:packages/prng"],
-
     "@knotkit/problem-budget-allocation": ["@knotkit/problem-budget-allocation@workspace:problems/budget-allocation"],
 
     "@knotkit/problem-metric-tsp": ["@knotkit/problem-metric-tsp@workspace:problems/metric-tsp"],
@@ -658,18 +278,6 @@
     "@knotkit/problem-tsp": ["@knotkit/problem-tsp@workspace:problems/tsp"],
 
     "@knotkit/problem-word-ladder": ["@knotkit/problem-word-ladder@workspace:problems/word-ladder"],
-
-    "@knotkit/sampling": ["@knotkit/sampling@workspace:packages/sampling"],
-
-    "@knotkit/scalar-sketch": ["@knotkit/scalar-sketch@workspace:packages/scalar-sketch"],
-
-    "@knotkit/snapshot-set": ["@knotkit/snapshot-set@workspace:packages/snapshot-set"],
-
-    "@knotkit/testing": ["@knotkit/testing@workspace:packages/testing"],
-
-    "@knotkit/trie": ["@knotkit/trie@workspace:packages/trie"],
-
-    "@knotkit/wire": ["@knotkit/wire@workspace:packages/wire"],
 
     "@loaderkit/resolve": ["@loaderkit/resolve@1.0.4", "", { "dependencies": { "@braidai/lang": "1.1.2" } }, "sha512-rJzYKVcV4dxJv+vW6jlvagF8zvGxHJ2+HTr1e2qOejfmGhAApgJHl8Aog4mMszxceTRiKTTbnpgmTO1bEZHV/A=="],
 
@@ -982,6 +590,8 @@
     "jju": ["jju@1.4.0", "", {}, "sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA=="],
 
     "jsonc-parser": ["jsonc-parser@3.3.1", "", {}, "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ=="],
+
+    "knotkit": ["knotkit@workspace:packages"],
 
     "launch-editor": ["launch-editor@2.14.1", "", { "dependencies": { "picocolors": "1.1.1", "shell-quote": "1.10.0" } }, "sha512-QWBrQsMpH7gPr965dsKD/3cKWiNoTjpATQf++Xq63N6sKRGMwlVXz41O1IZTMfZQgBctD/K5Zt06+/I6pP6+HA=="],
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { CACHE_LAYOUTS, type Cache, type CacheEntry, type CacheKind, type CacheOptions } from 'src'
+import { CACHE_LAYOUTS, type Cache, type CacheEntry, type CacheKind, type CacheOptions } from '../../src'
 import { factories, type ManualClock, manualClock } from './helpers/harness'
 import { type ReferenceLeastRecentlyUsedCache, referenceLeastRecentlyUsedCache } from './helpers/models'
 import { type ReferenceS3FifoCache, referenceS3FifoCache } from './helpers/s3-fifo-model'

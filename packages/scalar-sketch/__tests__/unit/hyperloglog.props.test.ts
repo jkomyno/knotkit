@@ -1,9 +1,9 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { xxh64 } from '@knotkit/hash'
-import { bytesHyperLogLog, stringHyperLogLog, uint32HyperLogLog, uint64HyperLogLog } from 'src'
-import type { HyperLogLogData } from 'src/internal/hyperloglog'
-import { readInternalState } from 'src/internal/state'
+import { xxh64 } from 'knotkit/hash'
+import { bytesHyperLogLog, stringHyperLogLog, uint32HyperLogLog, uint64HyperLogLog } from '../../src'
+import type { HyperLogLogData } from '../../src/internal/hyperloglog'
+import { readInternalState } from '../../src/internal/state'
 import {
   hyperLogLogModel,
   modelHyperLogLogDigest,

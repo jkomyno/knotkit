@@ -22,15 +22,15 @@ const UINT32_RANGE = 0x1_0000_0000
  * assert that a rejection-sampling path consumed exactly two draws, that a
  * weighted draw consumed one, or that a shuffle consumed n − 1.
  *
- * Each draw is divided by 2^32, matching the fraction `@knotkit/prng`'s
- * generators produce, so the same source feeds `@knotkit/sampling` unchanged.
+ * Each draw is divided by 2^32, matching the fraction `knotkit/prng`'s
+ * generators produce, so the same source feeds `knotkit/sampling` unchanged.
  *
  * @param draws - The unsigned 32-bit draws to hand out, in order.
  *
  * @example
  * ```ts
- * import { scriptedRandomSource } from '@knotkit/testing'
- * import { weightedChoice } from '@knotkit/sampling'
+ * import { scriptedRandomSource } from 'knotkit/testing'
+ * import { weightedChoice } from 'knotkit/sampling'
  *
  * const scripted = scriptedRandomSource([0x8000_0000])
  * weightedChoice(scripted.source, ['a', 'b'], [1, 1]) // 'b'

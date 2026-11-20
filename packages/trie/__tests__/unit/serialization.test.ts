@@ -1,5 +1,5 @@
-import { type SegmentedTrie, TrieParseError, segmentedTrie, segmentedTrieCompressed } from 'src'
-import { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from 'src/wire'
+import { type SegmentedTrie, TrieParseError, segmentedTrie, segmentedTrieCompressed } from '../../src'
+import { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from '../../src/wire'
 import { captureError, entry, factories, throughJson } from './helpers/harness'
 
 describe.each(factories)('serialization of %s', (_name, create) => {
@@ -343,7 +343,7 @@ describe('deserializeSegmentedTrieJson validation', () => {
     const error = captureError(() => deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'custom', entries: [] }))
 
     expect(error).toBeInstanceOf(TrieParseError)
-    expect(error).toMatchObject({ _tag: 'ParseError', packageName: '@knotkit/trie', code: 'UNKNOWN_KIND' })
+    expect(error).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/trie', code: 'UNKNOWN_KIND' })
   })
 
   it('covers every parse rejection with its own code', () => {

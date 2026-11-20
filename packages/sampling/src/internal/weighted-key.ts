@@ -1,5 +1,5 @@
-import { makeOrder, minPriorityQueue, type Order } from '@knotkit/heap'
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { makeOrder, minPriorityQueue, type Order } from 'knotkit/heap'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 import { UINT32_RANGE } from './validation'
 
 interface WeightedKey {

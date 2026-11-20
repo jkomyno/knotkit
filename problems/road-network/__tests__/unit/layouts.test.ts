@@ -1,5 +1,5 @@
-import { GRAPH_KINDS } from '@knotkit/graph'
-import { layoutRows } from '@knotkit/testing'
+import { GRAPH_KINDS } from 'knotkit/graph'
+import { layoutRows } from 'knotkit/testing'
 import { layoutsFor, ROAD_NETWORK_PRESETS } from 'src'
 
 const WEIGHTED_MATRIX_VERTEX_LIMIT = 5_792

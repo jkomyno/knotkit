@@ -30,4 +30,3 @@ export {
   minKPriorityQueue,
   minPriorityQueue,
 } from './priority-queue'
-export { HEAP_PACKAGE_VERSION } from './version'

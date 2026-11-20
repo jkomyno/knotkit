@@ -35,7 +35,7 @@ describe('tourLength', () => {
   ])('rejects $reason with INVALID_TOUR', ({ tour }) => {
     expect(() => tourLength(buildInstance(SQUARE), tour)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-metric-tsp',
+        moduleName: '@knotkit/problem-metric-tsp',
         _tag: 'InvalidInputError',
         code: 'INVALID_TOUR',
       }),

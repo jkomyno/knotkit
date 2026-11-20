@@ -1,4 +1,4 @@
-import { binomialCoefficient } from '@knotkit/combinatorics'
+import { binomialCoefficient } from 'knotkit/combinatorics'
 import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
 import {
   LOG_SQRT_TWO_PI,

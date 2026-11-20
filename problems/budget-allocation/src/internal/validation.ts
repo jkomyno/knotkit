@@ -1,4 +1,4 @@
-import { type GraphEdgeTuple, GRAPH_MAX_VERTEX_COUNT } from '@knotkit/graph'
+import { type GraphEdgeTuple, GRAPH_MAX_VERTEX_COUNT } from 'knotkit/graph'
 import { BudgetAllocationInvalidInputError } from '../errors'
 
 /** Units per channel are stored in an `Int32Array`. */

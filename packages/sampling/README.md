@@ -1,12 +1,11 @@
-# `@knotkit/sampling`
+# `knotkit/sampling`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/sampling?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/sampling)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/sampling?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fsampling)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fsampling&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fsampling)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/sampling&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fsampling)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/sampling` draws random subsets, pairs, shuffles, and weighted picks from a seeded `@knotkit/prng` source, so
-the same seed replays the same result. It also ships a reservoir sampler for streams whose length is not known in
-advance.
+`knotkit/sampling` draws random subsets, pairs, shuffles, and weighted picks from a seeded `knotkit/prng` source, so the
+same seed replays the same result. It also ships a reservoir sampler for streams whose length is not known in advance.
 
 Use it wherever a simulation, test generator, or heuristic search needs reproducible randomness: Floyd subset sampling,
 Fisher-Yates shuffling, Efraimidis-Spirakis weighted sampling, and Vitter's Algorithm R all sit behind one small API.
@@ -14,16 +13,16 @@ Fisher-Yates shuffling, Efraimidis-Spirakis weighted sampling, and Vitter's Algo
 ## Install
 
 ```bash
-npm install @knotkit/sampling @knotkit/prng
+npm install knotkit
 ```
 
-`@knotkit/sampling` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/sampling` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
-import { sampleIndices, shuffled, weightedChoice } from '@knotkit/sampling'
+import { splitmix32 } from 'knotkit/prng'
+import { sampleIndices, shuffled, weightedChoice } from 'knotkit/sampling'
 
 const random = splitmix32(42)
 
@@ -35,8 +34,8 @@ weightedChoice(random, [1, 2, 0]) // index 0 or 1; never 2
 Keep a bounded uniform sample of a stream with `reservoirSampler`:
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
-import { reservoirSampler } from '@knotkit/sampling'
+import { splitmix32 } from 'knotkit/prng'
+import { reservoirSampler } from 'knotkit/sampling'
 
 const sampler = reservoirSampler<number>(splitmix32(42), 3)
 sampler.addAll([1, 2, 3, 4, 5])
@@ -45,7 +44,7 @@ sampler.snapshot() // three of the five values, each retained with probability 3
 
 ## API
 
-Every function takes the `RandomSource` from `@knotkit/prng` as its first argument. No function creates or owns a random
+Every function takes the `RandomSource` from `knotkit/prng` as its first argument. No function creates or owns a random
 source, and none mutates an input array or options object.
 
 | Function                                              | Returns                     | Time                                          | Auxiliary space |
@@ -90,19 +89,18 @@ matters. When `add` throws, the failing value was not observed, so `seenCount()`
 ## Errors
 
 Invalid inputs throw `SamplingInvalidInputError`, an `InvalidInputError` from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carrying `packageName: '@knotkit/sampling'` and a
-code from `SAMPLING_INVALID_INPUT_ERROR_CODES`; `SAMPLING_ERROR_CODES` and `SamplingErrorCode` are the package-wide
-aggregates.
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit) carrying `moduleName: 'knotkit/sampling'` and a code from
+`SAMPLING_INVALID_INPUT_ERROR_CODES`; `SAMPLING_ERROR_CODES` and `SamplingErrorCode` are the package-wide aggregates.
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
-import { isInvalidInputError } from '@knotkit/errors'
-import { weightedChoice } from '@knotkit/sampling'
+import { splitmix32 } from 'knotkit/prng'
+import { isInvalidInputError } from 'knotkit/errors'
+import { weightedChoice } from 'knotkit/sampling'
 
 try {
   weightedChoice(splitmix32(42), [0, 0])
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/sampling') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/sampling') {
     error.code // 'ZERO_TOTAL_WEIGHT'
   }
 }
@@ -121,12 +119,12 @@ try {
 | `SamplingInvalidInputError` | `INVALID_CAPACITY`             | A reservoir capacity that is not a safe integer in `0..2^32 - 1`; checked before the source is called           |
 | `SamplingInvalidInputError` | `STREAM_LIMIT_EXCEEDED`        | A reservoir sampler has already observed 2^32 values; the sampler stays consistent and its snapshot stays valid |
 
-A source value outside `[0, 1)` surfaces `@knotkit/prng`'s `PrngInvalidInputError` with code `INVALID_SOURCE_VALUE`; it
+A source value outside `[0, 1)` surfaces `knotkit/prng`'s `PrngInvalidInputError` with code `INVALID_SOURCE_VALUE`; it
 is not relabeled.
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/sampling bench` on the target hardware before
+These figures are historical; re-run `bun --bun run --filter knotkit bench sampling/` on the target hardware before
 using them for a runtime decision. Each number is the fastest measured sample, in milliseconds. The baselines are the
 alternatives a caller would otherwise write by hand: sort-by-random-key for the shuffle, and shuffle-then-`slice` for
 the subset.
@@ -173,7 +171,7 @@ order.
 
 Seeded integration tests compare shuffles with the exact permutation and cycle-count distributions, subset draws with
 the hypergeometric distribution, and weighted choices with occupancy and frequency distributions. Run
-`bun --bun run --filter @knotkit/sampling test:integration`. [Statistical suites](./__tests__/integration)
+`bun --bun run --filter knotkit test:integration sampling/`. [Statistical suites](./__tests__/integration)
 
 ## References
 
@@ -194,4 +192,4 @@ the hypergeometric distribution, and weighted choices with occupancy and frequen
 
 ## License
 
-`@knotkit/sampling` is available under the [MIT License](./LICENSE).
+`knotkit/sampling` is available under the [MIT License](./LICENSE).

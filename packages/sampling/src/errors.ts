@@ -1,6 +1,6 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
-/** The canonical, ordered list of machine-readable input errors emitted by `@knotkit/sampling`. */
+/** The canonical, ordered list of machine-readable input errors emitted by `knotkit/sampling`. */
 export const SAMPLING_INVALID_INPUT_ERROR_CODES = [
   'INVALID_POPULATION_SIZE',
   'INVALID_SAMPLE_SIZE',
@@ -14,16 +14,16 @@ export const SAMPLING_INVALID_INPUT_ERROR_CODES = [
   'STREAM_LIMIT_EXCEEDED',
 ] as const
 
-/** Every machine-readable error code emitted by `@knotkit/sampling`. */
+/** Every machine-readable error code emitted by `knotkit/sampling`. */
 export const SAMPLING_ERROR_CODES: typeof SAMPLING_INVALID_INPUT_ERROR_CODES = SAMPLING_INVALID_INPUT_ERROR_CODES
 
-/** A machine-readable invalid-input code emitted by `@knotkit/sampling`. */
+/** A machine-readable invalid-input code emitted by `knotkit/sampling`. */
 export type SamplingInvalidInputErrorCode = (typeof SAMPLING_INVALID_INPUT_ERROR_CODES)[number]
 
-/** A machine-readable error code emitted by `@knotkit/sampling`. */
+/** A machine-readable error code emitted by `knotkit/sampling`. */
 export type SamplingErrorCode = SamplingInvalidInputErrorCode
 
 /** Thrown when sampling inputs cannot describe the requested distribution. */
 export class SamplingInvalidInputError extends InvalidInputError<SamplingInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/sampling' as const
+  readonly moduleName = 'knotkit/sampling' as const
 }

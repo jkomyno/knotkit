@@ -30,7 +30,7 @@
  * any index map. The overlay is built only if an indexed lookup is needed.
  */
 
-import { safeString } from '@knotkit/errors'
+import { safeString } from 'knotkit/errors'
 import { HeapInvalidInputError } from './errors'
 import type { InternalState } from './internal/state'
 import { attachState, readInternalState } from './internal/state'

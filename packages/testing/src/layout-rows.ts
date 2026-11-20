@@ -30,8 +30,8 @@ export type LayoutRows<Kind extends string, Factory> = ReadonlyArray<LayoutRow<K
  *
  * @example
  * ```ts
- * import { layoutRows } from '@knotkit/testing'
- * import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS } from '@knotkit/trie'
+ * import { layoutRows } from 'knotkit/testing'
+ * import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
  *
  * describe.each(layoutRows(SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS))('%s', (kind, create) => {
  *   it('round-trips through binary', () => {

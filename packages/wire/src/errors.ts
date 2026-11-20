@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 const invalidInputErrorCodes = [
   'INVALID_ARGUMENT',
@@ -14,10 +14,10 @@ export const WIRE_INVALID_INPUT_ERROR_CODES: Readonly<typeof invalidInputErrorCo
 export type WireInvalidInputErrorCode = (typeof WIRE_INVALID_INPUT_ERROR_CODES)[number]
 export type WireErrorCode = WireInvalidInputErrorCode
 
-/** Every error code emitted by `@knotkit/wire`, in stable category order. */
+/** Every error code emitted by `knotkit/wire`, in stable category order. */
 export const WIRE_ERROR_CODES: readonly WireErrorCode[] = Object.freeze([...WIRE_INVALID_INPUT_ERROR_CODES])
 
-/** Thrown when a caller passes an invalid `@knotkit/wire` argument. */
+/** Thrown when a caller passes an invalid `knotkit/wire` argument. */
 export class WireInvalidInputError extends InvalidInputError<WireInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/wire' as const
+  readonly moduleName = 'knotkit/wire' as const
 }

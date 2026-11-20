@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/cache",
+  "module": "knotkit/cache",
   "layer": "structure",
   "oneLiner": "Bounds an in-memory key-value store by entry count or total weight, with least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry",
-  "entrypoint": "@knotkit/cache",
   "solves": [
     "keep the results of repeated lookups in memory without letting them grow past a fixed size",
     "bound a store by total byte size or cost instead of by number of entries",
@@ -22,7 +21,7 @@
     },
     {
       "need": "store artifacts by the hash of their content and prove what a key returns",
-      "use": "@knotkit/cas"
+      "use": "knotkit/cas"
     },
     {
       "need": "give different entries different lifetimes inside one cache",
@@ -30,7 +29,7 @@
     },
     {
       "need": "count how often keys occur in a stream without keeping the keys",
-      "use": "@knotkit/scalar-sketch"
+      "use": "knotkit/scalar-sketch"
     }
   ],
   "factories": [
@@ -187,7 +186,7 @@
     {
       "what": "time source for expiry; nothing in the cache reads the time on its own",
       "as": "Clock",
-      "from": "@knotkit/cache"
+      "from": "knotkit/cache"
     },
     {
       "what": "entry weight for a total-weight capacity bound",
@@ -197,7 +196,7 @@
     {
       "what": "eviction order for a custom cache: a factory from capacity to the callbacks added, used, deleted, chooseVictim, and optional clear",
       "as": "(capacity: number) => CacheEvictionPolicy<K>",
-      "from": "@knotkit/cache"
+      "from": "knotkit/cache"
     }
   ],
   "serialization": null,

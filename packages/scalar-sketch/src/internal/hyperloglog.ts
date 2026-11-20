@@ -1,4 +1,4 @@
-import type { AnyHashIdentity } from '@knotkit/hash'
+import type { AnyHashIdentity } from 'knotkit/hash'
 import type { HyperLogLogMetadata, HyperLogLogOptions } from '../hyperloglog'
 import { ScalarSketchInvalidInputError } from '../errors'
 import { assertSketchesCompatible, SINGLE_SEED_SCHEDULE } from './compatibility'

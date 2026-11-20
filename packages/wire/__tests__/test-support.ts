@@ -1,4 +1,4 @@
-import { type WireFailureFactories, WireInvalidInputError } from 'src'
+import { type WireFailureFactories, WireInvalidInputError } from '../src'
 
 export const failureFactories: WireFailureFactories<WireInvalidInputError> = {
   'invalid-magic': invalid,

@@ -1,4 +1,4 @@
-import type { AnyHashIdentity } from '@knotkit/hash'
+import type { AnyHashIdentity } from 'knotkit/hash'
 import { ScalarSketchInvalidInputError } from '../errors'
 
 export const SKETCH_KINDS = ['split-block-bloom-filter', 'hyperloglog', 'count-min-sketch', 'minhash'] as const

@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { describe, test } from 'vitest'
 import { LocalSearchAttempts, MUTATION_PRESETS, PARENT_SELECTION_PRESETS, disabledLocalSearch, tspEvolution } from 'src'
 import type { TspEvolutionOptions, TspInstance } from 'src'

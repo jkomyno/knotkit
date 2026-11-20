@@ -1,4 +1,4 @@
-# `@knotkit/combinatorics`
+# `knotkit/combinatorics`
 
 Count combinations, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
 functions to work with counts beyond the floating-point range, including factorials and binomial coefficients whose
@@ -7,15 +7,15 @@ inputs reach `Number.MAX_SAFE_INTEGER`.
 ## Install
 
 ```bash
-npm install @knotkit/combinatorics
+npm install knotkit
 ```
 
-`@knotkit/combinatorics` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/combinatorics` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { logBinomialCoefficient, stirlingFirstKindRow, stirlingSecondKind } from '@knotkit/combinatorics'
+import { logBinomialCoefficient, stirlingFirstKindRow, stirlingSecondKind } from 'knotkit/combinatorics'
 
 stirlingFirstKindRow(4) // [0n, 6n, 11n, 6n, 1n]
 stirlingSecondKind(4, 2) // 7n partitions into two blocks
@@ -55,8 +55,8 @@ in log space. Each count at n = k = 0 is one.
 ## Errors
 
 `CombinatoricsInvalidInputError` extends `InvalidInputError` from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors). Its `packageName` is `'@knotkit/combinatorics'` and
-its codes appear in `COMBINATORICS_INVALID_INPUT_ERROR_CODES` and `COMBINATORICS_ERROR_CODES`.
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit). Its `moduleName` is `'knotkit/combinatorics'` and its codes
+appear in `COMBINATORICS_INVALID_INPUT_ERROR_CODES` and `COMBINATORICS_ERROR_CODES`.
 
 | Code              | When it is thrown                                                 |
 | ----------------- | ----------------------------------------------------------------- |
@@ -74,7 +74,7 @@ of bits it processes.
 At `COMBINATORICS_MAX_COUNT = 2048`, median full-row times on an Apple M1 Pro with Bun 1.4.4 were 680 ms for the first
 kind and 585 ms for the second, over seven measured runs per kind.
 
-Run `bun --bun run --filter @knotkit/combinatorics bench` to measure the full rows at the exported limit, exact counts,
+Run `bun --bun run --filter knotkit bench combinatorics/` to measure the full rows at the exported limit, exact counts,
 and the large-input log paths. [Benchmark suite](./__tests__/bench/combinatorics.bench.ts)
 
 ## How it works
@@ -111,4 +111,4 @@ keeps the low-order terms that would otherwise be lost by subtracting log-factor
 
 ## License
 
-`@knotkit/combinatorics` is available under the [MIT License](./LICENSE).
+`knotkit/combinatorics` is available under the [MIT License](./LICENSE).

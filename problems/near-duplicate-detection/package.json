@@ -15,10 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@knotkit/disjoint-set": "workspace:*",
-    "@knotkit/errors": "workspace:*",
-    "@knotkit/inverted-index": "workspace:*",
-    "@knotkit/scalar-sketch": "workspace:*"
+    "knotkit": "workspace:*"
   },
   "scripts": {
     "clean": "rimraf build",
@@ -31,12 +28,6 @@
     "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts"
   },
   "devDependencies": {
-    "@knotkit/distribution": "workspace:*",
-    "@knotkit/hypothesis-test": "workspace:*",
-    "@knotkit/hash": "workspace:*",
-    "@knotkit/prng": "workspace:*",
-    "@knotkit/sampling": "workspace:*",
-    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:"
   }
 }

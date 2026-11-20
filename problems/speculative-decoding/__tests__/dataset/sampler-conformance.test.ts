@@ -1,4 +1,4 @@
-import { scriptedRandomSource } from '@knotkit/testing'
+import { scriptedRandomSource } from 'knotkit/testing'
 import { sampleSpeculative } from 'src/sampler'
 import { describe, expect, it } from 'vitest'
 import { loadFixtures, sequenceKey } from '../support/fixtures'

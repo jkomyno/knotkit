@@ -35,7 +35,7 @@ export function assertCapacity(capacity: number): void {
 // A reservoir sampler draws in `[0, seenCount + 1)`, so the count it may reach
 // is the largest bound `uniformInt` accepts. Refusing the next value at
 // `UINT32_RANGE` keeps the failure inside this package instead of surfacing an
-// `INVALID_BOUND` from `@knotkit/prng` about an argument the caller never passed.
+// `INVALID_BOUND` from `knotkit/prng` about an argument the caller never passed.
 export function assertStreamCapacity(seenCount: number): void {
   if (seenCount >= UINT32_RANGE) {
     throw new SamplingInvalidInputError(

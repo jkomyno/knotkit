@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { throughJson, TestingInvalidInputError } from 'src'
+import { throughJson, TestingInvalidInputError } from '../../src'
 
 describe('throughJson', () => {
   it('round-trips a JSON projection unchanged', () => {
@@ -22,7 +22,7 @@ describe('throughJson', () => {
     circular.self = circular
 
     expect(() => throughJson(circular)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/testing', code: 'NOT_JSON' }),
+      expect.objectContaining({ moduleName: 'knotkit/testing', code: 'NOT_JSON' }),
     )
     expect(() => throughJson(circular)).toThrowError(TestingInvalidInputError)
   })

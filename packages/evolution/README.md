@@ -1,12 +1,12 @@
-# `@knotkit/evolution`
+# `knotkit/evolution`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/evolution?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/evolution)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/evolution?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fevolution)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fevolution&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fevolution)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/evolution&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fevolution)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/evolution` runs a genetic algorithm one generation at a time: it scores a population, hands the caller a
-frozen snapshot, and applies whatever next-generation policy the caller returns. It ships tournament and rank selection
-plus order crossover and permutation mutations for problems such as routing and scheduling.
+`knotkit/evolution` runs a genetic algorithm one generation at a time: it scores a population, hands the caller a frozen
+snapshot, and applies whatever next-generation policy the caller returns. It ships tournament and rank selection plus
+order crossover and permutation mutations for problems such as routing and scheduling.
 
 Every source of randomness is injected, so the same inputs and seed replay the same evolution in browsers, Node.js, and
 Bun.
@@ -14,16 +14,16 @@ Bun.
 ## Install
 
 ```bash
-npm install @knotkit/evolution @knotkit/prng
+npm install knotkit
 ```
 
-`@knotkit/evolution` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/evolution` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { evolution, inversionMutation } from '@knotkit/evolution'
-import { splitmix32 } from '@knotkit/prng'
+import { evolution, inversionMutation } from 'knotkit/evolution'
+import { splitmix32 } from 'knotkit/prng'
 
 const engine = evolution<readonly number[]>({
   initialPopulation: [
@@ -44,7 +44,7 @@ engine.snapshot().best // { value, score }
 A policy usually selects parents by index first, then builds exactly one new candidate per slot:
 
 ```ts
-import { type EvolutionContext, inversionMutation, rankSelection } from '@knotkit/evolution'
+import { type EvolutionContext, inversionMutation, rankSelection } from 'knotkit/evolution'
 
 const nextPopulation = ({ snapshot, random }: EvolutionContext<readonly number[]>) => {
   const scores = snapshot.population.map(({ score }) => score)
@@ -106,7 +106,7 @@ score array unchanged.
   ranks, so they receive equal weights. A one-item population returns `[1]`. At very low ranks, `Math.exp(-rank)` may
   underflow to zero.
 - `exponentialRankLogWeights` returns `-rank` from that same ranking pass, so a one-item population returns `[0]` and
-  every entry stays finite and eligible for `weightedSampleFromLogWeights` in `@knotkit/sampling`.
+  every entry stays finite and eligible for `weightedSampleFromLogWeights` in `knotkit/sampling`.
 - `rankSelection` applies `exponentialRankWeights` through `weightedChoice` once per output, selecting with replacement.
 
 ### Permutation operators
@@ -131,18 +131,17 @@ Here `n` is population or permutation length, `k` is the requested selection siz
 ## Errors
 
 Invalid inputs throw `EvolutionInvalidInputError`, an `InvalidInputError` from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carrying `packageName: '@knotkit/evolution'` and a
-code from `EVOLUTION_INVALID_INPUT_ERROR_CODES`; `EVOLUTION_ERROR_CODES` and `EvolutionErrorCode` are the package-wide
-aggregates.
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit) carrying `moduleName: 'knotkit/evolution'` and a code from
+`EVOLUTION_INVALID_INPUT_ERROR_CODES`; `EVOLUTION_ERROR_CODES` and `EvolutionErrorCode` are the package-wide aggregates.
 
 ```ts
-import { isInvalidInputError } from '@knotkit/errors'
-import { swapMutation } from '@knotkit/evolution'
+import { isInvalidInputError } from 'knotkit/errors'
+import { swapMutation } from 'knotkit/evolution'
 
 try {
   swapMutation([1, 2, 3], 0, 9)
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/evolution') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/evolution') {
     error.code // 'INVALID_INDEX'
   }
 }
@@ -162,13 +161,13 @@ try {
 | `EvolutionInvalidInputError` | `DUPLICATE_ELEMENT`        | An `orderCrossover` parent contains a repeated element                |
 | `EvolutionInvalidInputError` | `UNEQUAL_PARENT_DOMAIN`    | `orderCrossover` parents differ in length or in their set of elements |
 
-Invalid random draws surface `@knotkit/prng`'s `PrngInvalidInputError`, and selection validation from
-`@knotkit/sampling` surfaces that package's errors; neither is relabeled. Exceptions thrown by an injected `evaluate` or
-`nextPopulation` callback pass through unchanged.
+Invalid random draws surface `knotkit/prng`'s `PrngInvalidInputError`, and selection validation from `knotkit/sampling`
+surfaces that package's errors; neither is relabeled. Exceptions thrown by an injected `evaluate` or `nextPopulation`
+callback pass through unchanged.
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/evolution bench` on the target hardware before
+These figures are historical; re-run `bun --bun run --filter knotkit bench evolution/` on the target hardware before
 using them for a runtime decision. Each number is the fastest measured sample, in milliseconds, with populations and
 engines built outside the timed bodies.
 
@@ -210,4 +209,4 @@ standard "1224" ranking — so a tie never biases selection toward whichever equ
 
 ## License
 
-`@knotkit/evolution` is available under the [MIT License](./LICENSE).
+`knotkit/evolution` is available under the [MIT License](./LICENSE).

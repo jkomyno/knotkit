@@ -1,5 +1,5 @@
-import { Probability } from '@knotkit/distribution'
-import { safeString } from '@knotkit/errors'
+import { Probability } from 'knotkit/distribution'
+import { safeString } from 'knotkit/errors'
 import { HypothesisTestInvalidInputError } from '../errors'
 import { HYPOTHESIS_TEST_ALTERNATIVES, type HypothesisTestAlternative } from '../hypothesis-test-result'
 

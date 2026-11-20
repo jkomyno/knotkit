@@ -1,4 +1,4 @@
-import type { ArtifactBackend } from 'src'
+import type { ArtifactBackend } from '../../../src'
 
 export interface InMemoryBackend extends ArtifactBackend {
   readonly addresses: () => string[]

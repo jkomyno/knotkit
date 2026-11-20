@@ -1,6 +1,6 @@
-import { HYPERGEOMETRIC_MAX_POPULATION_SIZE, type Probability } from '@knotkit/distribution'
-import { type FisherExactTestTable, fisherExactTest } from 'src/fisher-exact-test'
-import type { HypothesisTestAlternative } from 'src/hypothesis-test-result'
+import { HYPERGEOMETRIC_MAX_POPULATION_SIZE, type Probability } from 'knotkit/distribution'
+import { type FisherExactTestTable, fisherExactTest } from '../../src/fisher-exact-test'
+import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
 import fixtures from '../fixtures/reference-values.json'
 import { referencePValueError } from '../support/reference-p-value'
 
@@ -79,6 +79,6 @@ describe('fisherExactTest', () => {
         [1, 1],
         [HYPERGEOMETRIC_MAX_POPULATION_SIZE, 1],
       ]),
-    ).toThrowError(expect.objectContaining({ packageName: '@knotkit/distribution', code: 'INVALID_PARAMETER' }))
+    ).toThrowError(expect.objectContaining({ moduleName: 'knotkit/distribution', code: 'INVALID_PARAMETER' }))
   })
 })

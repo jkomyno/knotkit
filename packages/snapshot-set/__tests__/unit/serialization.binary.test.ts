@@ -1,17 +1,17 @@
 import { readFile } from 'node:fs/promises'
-import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES,
   SNAPSHOT_SET_PARSE_ERROR_CODES,
   SnapshotSetInvalidInputError,
   snapshotSet,
-} from 'src'
+} from '../../src'
 import {
   deserializeSnapshotSet,
   deserializeSnapshotSetJson,
   serializeSnapshotSet,
   serializeSnapshotSetJson,
-} from 'src/wire'
+} from '../../src/wire'
 
 describe('binary round trip', () => {
   it('preserves current and historical membership for every minted snapshot', () => {

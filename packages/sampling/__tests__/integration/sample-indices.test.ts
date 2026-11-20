@@ -1,7 +1,7 @@
-import { hypergeometricDistribution } from '@knotkit/distribution'
-import { chiSquaredGoodnessOfFitTest } from '@knotkit/hypothesis-test'
-import { type RandomSource, splitmix32 } from '@knotkit/prng'
-import { sampleIndices } from 'src'
+import { hypergeometricDistribution } from 'knotkit/distribution'
+import { chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'
+import { type RandomSource, splitmix32 } from 'knotkit/prng'
+import { sampleIndices } from '../../src'
 import { assert } from 'vitest'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } from './helpers/fit'
 

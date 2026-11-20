@@ -1,4 +1,4 @@
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 import { assertPositiveWeightDomain, UINT32_RANGE, validateWeights } from './internal/validation'
 
 /**

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { sha256Hex } from '@knotkit/testing'
+import { sha256Hex } from 'knotkit/testing'
 import { describe, expect, it } from 'vitest'
 import { loadFixtures } from '../support/fixtures'
 import { enumerateSpeculativeLaw, targetSequenceLaw } from '../support/rational-oracle'

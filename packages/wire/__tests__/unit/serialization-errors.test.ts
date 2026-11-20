@@ -1,12 +1,12 @@
-import { KnotkitError } from '@knotkit/errors'
+import { KnotkitError } from 'knotkit/errors'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
-import { mapWireSerializationError, WireInvalidInputError, type WireSerializationCodeMap } from 'src'
+import { mapWireSerializationError, WireInvalidInputError, type WireSerializationCodeMap } from '../../src'
 
 type BenchCode = 'RANGE' | 'ENCODING' | 'CODEC' | 'NOT_INJECTIVE'
 
 class BenchInvalidInputError extends KnotkitError {
-  readonly packageName = '@knotkit/wire' as const
+  readonly moduleName = 'knotkit/wire' as const
   readonly _tag = 'InvalidInputError' as const
   readonly code: BenchCode
 
@@ -44,7 +44,7 @@ describe('mapWireSerializationError', () => {
 
     for (const [wireCode, expected] of cases) {
       expect(() => mapWireSerializationError(codes, makeError, 'artifact', fail(wireCode, 'rejected'))).toThrowError(
-        expect.objectContaining({ packageName: '@knotkit/wire', code: expected }),
+        expect.objectContaining({ moduleName: 'knotkit/wire', code: expected }),
       )
     }
   })

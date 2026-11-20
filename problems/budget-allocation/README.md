@@ -4,10 +4,10 @@ Spread a budget of r units across advertising channels so that the expected numb
 possible. Each unit on channel `s` reaches customer `t` independently with probability `p_st`. The objective
 `f(x) = Σ_t 1 − Π_s (1 − p_st)^{x_s}` is monotone and DR-submodular on the integer lattice: a channel's next unit is
 worth less as more units are spent, but a second unit on one channel can still be the best move. This private workload
-compares full-scan greedy, lazy greedy over an injected `@knotkit/heap` max-heap, and stochastic greedy over injected
-`@knotkit/prng` randomness. It checks them against the exact optimum, enumerated on small instances, and measures how
-far they are from optimal with an upper bound from the objective's concave relaxation and a branch-and-bound search
-built on it.
+compares full-scan greedy, lazy greedy over an injected `knotkit/heap` max-heap, and stochastic greedy over injected
+`knotkit/prng` randomness. It checks them against the exact optimum, enumerated on small instances, and measures how far
+they are from optimal with an upper bound from the objective's concave relaxation and a branch-and-bound search built on
+it.
 
 ## Origin
 
@@ -39,7 +39,7 @@ fixture draws probabilities from 0.02 to 0.2 instead.
 ## Usage
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   Budget,
   GAIN_HEAP_PRESETS,
@@ -103,8 +103,8 @@ unit multiplies each `q_t` by `1 − p_st`. An evaluation is the oracle call the
   re-evaluated in place with `replaceRoot`. It spends the same units in the same order as full-scan greedy.
   [Implementation](./src/lazy-greedy-allocation.ts)
 - **`stochasticGreedyAllocation(random, epsilon?)`** is SGL-I. Each pass shuffles the open channels with `shuffled` from
-  `@knotkit/sampling` and splits them into batches of `max(⌊ln(1/ε) · n / r⌋, 1)`. Each batch spends one unit on its
-  best gain. The default `ε = 1/(4n)` is upstream's. [Implementation](./src/stochastic-greedy-allocation.ts)
+  `knotkit/sampling` and splits them into batches of `max(⌊ln(1/ε) · n / r⌋, 1)`. Each batch spends one unit on its best
+  gain. The default `ε = 1/(4n)` is upstream's. [Implementation](./src/stochastic-greedy-allocation.ts)
 
 ## Bounds and exact search
 
@@ -133,10 +133,10 @@ Both count a gradient pass over one channel's edges as one evaluation, the same 
 
 ## Injected layouts
 
-Lazy greedy takes a `GainHeapFactory`, and `GAIN_HEAP_PRESETS` supplies `@knotkit/heap`'s binary max-heap and its k-ary
+Lazy greedy takes a `GainHeapFactory`, and `GAIN_HEAP_PRESETS` supplies `knotkit/heap`'s binary max-heap and its k-ary
 max-heap at arities 2, 4, and 8. The keys are local labels, as in `problems/mst`, because `KHeapKind` does not encode
 arity. An instance stores its influence edges through an `InstanceGraphFactory`. `INSTANCE_GRAPH_PRESETS` keys
-`@knotkit/graph`'s compressed sparse rows and adjacency lists by `GraphKind`. The adjacency matrix is left out because
+`knotkit/graph`'s compressed sparse rows and adjacency lists by `GraphKind`. The adjacency matrix is left out because
 its rows span every vertex, so every gain evaluation would scan all customers. [Tables](./src/layouts.ts) ·
 [Injectables](./src/injectables.ts)
 

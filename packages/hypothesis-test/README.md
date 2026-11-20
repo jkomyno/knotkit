@@ -1,4 +1,4 @@
-# `@knotkit/hypothesis-test`
+# `knotkit/hypothesis-test`
 
 Calculate p-values for category counts, continuous samples, and 2×2 tables. Each result records its statistic and the
 method used to evaluate the null distribution. The caller chooses a significance level and compares it with `pValue`.
@@ -6,22 +6,22 @@ method used to evaluate the null distribution. The caller chooses a significance
 ## Install
 
 ```bash
-npm install @knotkit/hypothesis-test
+npm install knotkit
 ```
 
-`@knotkit/hypothesis-test` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/hypothesis-test` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { Probability, binomialTest, chiSquaredGoodnessOfFitTest } from '@knotkit/hypothesis-test'
+import { Probability, binomialTest, chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'
 
 const fairCoin = binomialTest(63, 100)
 const ratio = binomialTest(682, 925, { successProbability: Probability.make(0.75) })
 const fit = chiSquaredGoodnessOfFitTest([23, 21, 30, 26], [0.25, 0.25, 0.25, 0.25].map(Probability.make))
 ```
 
-`Probability` is the constructor from `@knotkit/distribution`, re-exported for use with test options and p-values.
+`Probability` is the constructor from `knotkit/distribution`, re-exported for use with test options and p-values.
 
 ## API
 
@@ -68,14 +68,14 @@ CDF is the first CDF.
 
 ## Errors
 
-Invalid test inputs throw `HypothesisTestInvalidInputError`, whose `packageName` is `'@knotkit/hypothesis-test'`.
-Inspect `HYPOTHESIS_TEST_ERROR_CODES` for its closed list. The codes identify empty or non-finite samples, invalid
-counts and tables, invalid or mismatched category probabilities, insufficient categories or degrees of freedom, and
-invalid options. Distribution parameter bounds surface as `DistributionInvalidInputError` with `INVALID_PARAMETER`.
+Invalid test inputs throw `HypothesisTestInvalidInputError`, whose `moduleName` is `'knotkit/hypothesis-test'`. Inspect
+`HYPOTHESIS_TEST_ERROR_CODES` for its closed list. The codes identify empty or non-finite samples, invalid counts and
+tables, invalid or mismatched category probabilities, insufficient categories or degrees of freedom, and invalid
+options. Distribution parameter bounds surface as `DistributionInvalidInputError` with `INVALID_PARAMETER`.
 
 ## Performance
 
-Run `bun --bun run --filter @knotkit/hypothesis-test bench` for representative exact and asymptotic tests.
+Run `bun --bun run --filter knotkit bench hypothesis-test/` for representative exact and asymptotic tests.
 [Benchmark cases](./__tests__/bench/hypothesis-test.bench.ts)
 
 ## How it works

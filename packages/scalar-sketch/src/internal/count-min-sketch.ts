@@ -1,4 +1,4 @@
-import type { AnyHashIdentity } from '@knotkit/hash'
+import type { AnyHashIdentity } from 'knotkit/hash'
 import type { CountMinSketchMetadata, CountMinSketchOptions } from '../count-min-sketch'
 import { ScalarSketchInvalidInputError } from '../errors'
 import { assertSketchesCompatible, SPLITMIX64_SEED_SCHEDULE } from './compatibility'

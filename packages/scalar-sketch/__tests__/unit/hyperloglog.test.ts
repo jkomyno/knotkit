@@ -1,13 +1,13 @@
-import { HASH_PACKAGE_VERSION, HashInvalidInputError, xxh64 } from '@knotkit/hash'
+import { HASH_IDENTITY_VERSION, HashInvalidInputError, xxh64 } from 'knotkit/hash'
 import {
   bytesHyperLogLog,
   stringSplitBlockBloomFilter,
   stringHyperLogLog,
   uint32HyperLogLog,
   uint64HyperLogLog,
-} from 'src'
-import type { HyperLogLogData } from 'src/internal/hyperloglog'
-import { readInternalState } from 'src/internal/state'
+} from '../../src'
+import type { HyperLogLogData } from '../../src/internal/hyperloglog'
+import { readInternalState } from '../../src/internal/state'
 import { modelHyperLogLogDigest, modelHyperLogLogEstimate, hyperLogLogModel } from './helpers/hyperloglog-model'
 
 function hyperLogLogData(sketch: object): HyperLogLogData {
@@ -51,7 +51,7 @@ describe('HyperLogLog', () => {
       thrown = error
     }
     expect(thrown).toBeInstanceOf(HashInvalidInputError)
-    expect(thrown).toMatchObject({ packageName: '@knotkit/hash', code: 'INVALID_SEED' })
+    expect(thrown).toMatchObject({ moduleName: 'knotkit/hash', code: 'INVALID_SEED' })
   })
 
   it('matches deterministic single-register transitions and estimates', () => {
@@ -142,7 +142,7 @@ describe('HyperLogLog', () => {
       }
 
       expect(thrown).toBeInstanceOf(HashInvalidInputError)
-      expect(thrown).toMatchObject({ packageName: '@knotkit/hash' })
+      expect(thrown).toMatchObject({ moduleName: 'knotkit/hash' })
       expect(snapshot(sketch)).toEqual(before)
     }
   })
@@ -270,7 +270,7 @@ describe('HyperLogLog', () => {
     expect(state.identity).toEqual({
       kind: 'hyperloglog',
       scalarKind: 'uint32',
-      hash: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 19n },
+      hash: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 19n },
       seedSchedule: { kind: 'single', version: 1 },
       config: { precision: 9, indexBits: 'high', rankBits: 'remaining' },
     })

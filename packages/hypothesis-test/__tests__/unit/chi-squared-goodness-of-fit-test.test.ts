@@ -1,5 +1,5 @@
-import { Probability } from '@knotkit/distribution'
-import { chiSquaredGoodnessOfFitTest } from 'src/chi-squared-goodness-of-fit-test'
+import { Probability } from 'knotkit/distribution'
+import { chiSquaredGoodnessOfFitTest } from '../../src/chi-squared-goodness-of-fit-test'
 import fixtures from '../fixtures/reference-values.json'
 import { referencePValueError } from '../support/reference-p-value'
 

@@ -1,4 +1,4 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 
 export const sink: Float64Array = benchmarkSink()
 

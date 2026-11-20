@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compressedSparseRowGraph, connectedComponents, gridAdjacency } from 'src'
+import { compressedSparseRowGraph, connectedComponents, gridAdjacency } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('connectedComponents', () => {

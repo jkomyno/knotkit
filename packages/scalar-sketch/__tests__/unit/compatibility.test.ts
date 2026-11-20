@@ -1,16 +1,20 @@
-import { HASH_PACKAGE_VERSION, HashInvalidInputError, HashParseError } from '@knotkit/hash'
-import packageJson from '../../package.json'
-import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from 'src'
-import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE, assertSketchesCompatible } from 'src/internal/compatibility'
-import type { SketchCompatibilityIdentity } from 'src/internal/compatibility'
-import { bindScalarHash } from 'src/internal/hash'
-import { attachInternalState, readInternalState } from 'src/internal/state'
-import { requireEnvelopeProvenance } from 'src/serialization/provenance'
+import { KNOTKIT_PACKAGE_VERSION } from 'knotkit/wire'
+import { HASH_IDENTITY_VERSION, HashInvalidInputError, HashParseError } from 'knotkit/hash'
+import { SCALAR_SKETCH_WIRE_VERSION } from '../../src'
+import {
+  SINGLE_SEED_SCHEDULE,
+  SPLITMIX64_SEED_SCHEDULE,
+  assertSketchesCompatible,
+} from '../../src/internal/compatibility'
+import type { SketchCompatibilityIdentity } from '../../src/internal/compatibility'
+import { bindScalarHash } from '../../src/internal/hash'
+import { attachInternalState, readInternalState } from '../../src/internal/state'
+import { requireEnvelopeProvenance } from '../../src/serialization/provenance'
 
 const bloomIdentity = (): SketchCompatibilityIdentity<'split-block-bloom-filter'> => ({
   kind: 'split-block-bloom-filter',
   scalarKind: 'string',
-  hash: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 7n },
+  hash: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 7n },
   seedSchedule: SINGLE_SEED_SCHEDULE,
   config: { blockCount: 64 },
 })
@@ -22,14 +26,14 @@ describe('compatibility identity', () => {
       (): SketchCompatibilityIdentity => ({
         kind: 'hyperloglog',
         scalarKind: 'string',
-        hash: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 7n },
+        hash: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 7n },
         seedSchedule: SINGLE_SEED_SCHEDULE,
         config: { precision: 6, indexBits: 'high', rankBits: 'remaining' },
       }),
     ],
     ['scalar kind', () => ({ ...bloomIdentity(), scalarKind: 'bytes' as const })],
     ['hash package version', () => ({ ...bloomIdentity(), hash: { ...bloomIdentity().hash, version: '0.2.0' } })],
-    ['hash seed', () => ({ ...bloomIdentity(), hash: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 8n } })],
+    ['hash seed', () => ({ ...bloomIdentity(), hash: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 8n } })],
     ['seed schedule', () => ({ ...bloomIdentity(), seedSchedule: SPLITMIX64_SEED_SCHEDULE })],
     ['effective configuration', () => ({ ...bloomIdentity(), config: { blockCount: 128 } })],
   ] satisfies readonly (readonly [string, () => SketchCompatibilityIdentity])[])(
@@ -62,7 +66,7 @@ describe('package-global internal state', () => {
     }
     const structure = {}
 
-    Object.defineProperty(structure, Symbol.for('@knotkit/scalar-sketch/internal-state@1'), {
+    Object.defineProperty(structure, Symbol.for('knotkit/scalar-sketch/internal-state@1'), {
       value: state,
       enumerable: false,
     })
@@ -100,7 +104,7 @@ describe('bound public hash operations', () => {
     }
 
     expect(thrown).toBeInstanceOf(HashInvalidInputError)
-    expect(thrown).toMatchObject({ packageName: '@knotkit/hash', code: 'INVALID_UINT32' })
+    expect(thrown).toMatchObject({ moduleName: 'knotkit/hash', code: 'INVALID_UINT32' })
     expect(output).toEqual(new Uint32Array(2))
   })
 })
@@ -108,21 +112,16 @@ describe('bound public hash operations', () => {
 describe('envelope provenance', () => {
   const base = {
     wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-    producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
-    hashIdentity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: '7' },
+    producerVersion: KNOTKIT_PACKAGE_VERSION,
+    hashIdentity: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: '7' },
     seedSchedule: SINGLE_SEED_SCHEDULE,
   }
-
-  it('keeps the exported package version synchronized with package.json', () => {
-    expect(SCALAR_SKETCH_PACKAGE_VERSION).toBe(packageJson.version)
-    expect(SCALAR_SKETCH_WIRE_VERSION).toBe(1)
-  })
 
   it('accepts both seed schedules independently of producer SemVer', () => {
     for (const seedSchedule of [SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE]) {
       expect(requireEnvelopeProvenance({ ...base, producerVersion: '9.8.7', seedSchedule })).toEqual({
         producerVersion: '9.8.7',
-        hashIdentity: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 7n },
+        hashIdentity: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 7n },
         seedSchedule,
       })
     }

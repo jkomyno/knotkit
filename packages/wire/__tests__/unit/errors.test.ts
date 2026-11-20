@@ -6,7 +6,7 @@ import {
   WIRE_FAILURE_REASONS,
   WIRE_INVALID_INPUT_ERROR_CODES,
   WireInvalidInputError,
-} from 'src'
+} from '../../src'
 
 describe('WireInvalidInputError', () => {
   it('carries a closed package-scoped code', () => {
@@ -15,7 +15,7 @@ describe('WireInvalidInputError', () => {
     expect(error).toMatchObject({
       _tag: 'InvalidInputError',
       code: 'INVALID_ARGUMENT',
-      packageName: '@knotkit/wire',
+      moduleName: 'knotkit/wire',
     })
     expect(WIRE_INVALID_INPUT_ERROR_CODES).toEqual([
       'INVALID_ARGUMENT',

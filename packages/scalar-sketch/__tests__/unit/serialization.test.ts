@@ -1,32 +1,31 @@
-import { HashParseError } from '@knotkit/hash'
-import { deserializeDisjointSet } from '@knotkit/disjoint-set/wire'
-import { numberOrder } from '@knotkit/heap'
-import { deserializeHeap } from '@knotkit/heap/wire'
-import { deserializeSnapshotSet } from '@knotkit/snapshot-set/wire'
-import { deserializeSegmentedTrie } from '@knotkit/trie/wire'
-import { serializeEnvelope, uint32Codec } from '@knotkit/wire'
+import { HashParseError } from 'knotkit/hash'
+import { deserializeDisjointSet } from 'knotkit/disjoint-set/wire'
+import { numberOrder } from 'knotkit/heap'
+import { deserializeHeap } from 'knotkit/heap/wire'
+import { deserializeSnapshotSet } from 'knotkit/snapshot-set/wire'
+import { deserializeSegmentedTrie } from 'knotkit/trie/wire'
+import { KNOTKIT_PACKAGE_VERSION, serializeEnvelope, uint32Codec } from 'knotkit/wire'
 import {
-  SCALAR_SKETCH_PACKAGE_VERSION,
   SCALAR_SKETCH_WIRE_VERSION,
   ScalarSketchParseError,
   stringCountMinSketch,
   stringHyperLogLog,
   stringMinHash,
   stringSplitBlockBloomFilter,
-} from 'src'
+} from '../../src'
 import {
   serializeScalarSketchJson,
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
-} from 'src/wire'
+} from '../../src/wire'
 import type {
   ScalarSketch,
   StringCountMinSketch,
   StringHyperLogLog,
   StringMinHash,
   StringSplitBlockBloomFilter,
-} from 'src'
+} from '../../src'
 import reviewedVectors from '../fixtures/sketch-vectors.json'
 import { persistenceFactoryCases } from './helpers/factories'
 
@@ -39,7 +38,7 @@ function fromHex(hex: string): Uint8Array {
 }
 
 function expectParseError(operation: () => unknown, code: ScalarSketchParseError['code']): void {
-  expect(operation).toThrow(expect.objectContaining({ packageName: '@knotkit/scalar-sketch', code }))
+  expect(operation).toThrow(expect.objectContaining({ moduleName: 'knotkit/scalar-sketch', code }))
 }
 
 function mutableRecord(value: unknown): Record<string, unknown> {
@@ -66,7 +65,7 @@ function restoreBoth(sketch: ScalarSketch): ScalarSketch[] {
 function expectAtomicRejection(left: ScalarSketch, right: ScalarSketch, operation: () => unknown): void {
   const leftBefore = serializeScalarSketch(left)
   const rightBefore = serializeScalarSketch(right)
-  expect(operation).toThrow(expect.objectContaining({ packageName: '@knotkit/scalar-sketch' }))
+  expect(operation).toThrow(expect.objectContaining({ moduleName: 'knotkit/scalar-sketch' }))
   expect(serializeScalarSketch(left)).toEqual(leftBefore)
   expect(serializeScalarSketch(right)).toEqual(rightBefore)
 }
@@ -76,7 +75,7 @@ describe('logical JSON shape', () => {
     const filter = stringSplitBlockBloomFilter({ expectedEntries: 1 })
     const expectedJson = {
       wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-      producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+      producerVersion: KNOTKIT_PACKAGE_VERSION,
       kind: 'split-block-bloom-filter',
       scalarKind: 'string',
       hash: { kind: 'xxh64', version: '0.1.0', seed: '0' },
@@ -147,10 +146,10 @@ describe('all public scalar factories', () => {
   it('rejects foreign values through package-owned live-structure errors', () => {
     for (const value of [{ kind: 'minhash' }, { kind: 'unknown' }, null]) {
       expect(() => serializeScalarSketch(value as unknown as ScalarSketch)).toThrow(
-        expect.objectContaining({ packageName: '@knotkit/scalar-sketch', code: 'FOREIGN_STRUCTURE' }),
+        expect.objectContaining({ moduleName: 'knotkit/scalar-sketch', code: 'FOREIGN_STRUCTURE' }),
       )
       expect(() => serializeScalarSketchJson(value as unknown as ScalarSketch)).toThrow(
-        expect.objectContaining({ packageName: '@knotkit/scalar-sketch', code: 'FOREIGN_STRUCTURE' }),
+        expect.objectContaining({ moduleName: 'knotkit/scalar-sketch', code: 'FOREIGN_STRUCTURE' }),
       )
     }
   })
@@ -603,7 +602,7 @@ describe('logical JSON defensive decoding', () => {
 describe('reviewed fixtures', () => {
   it('pins all 16 reviewed binaries and their logical states', () => {
     expect(reviewedVectors).toMatchObject({
-      producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+      producerVersion: KNOTKIT_PACKAGE_VERSION,
       wireVersion: SCALAR_SKETCH_WIRE_VERSION,
     })
     expect(reviewedVectors.vectors).toHaveLength(16)

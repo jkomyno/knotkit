@@ -1,8 +1,7 @@
 # Distributable skills
 
-Skills in this directory are written for agents working in **other** repositories that want to use `@knotkit/*`. They
-are harness-neutral: `name` and `description` frontmatter only, no harness-specific fields, and no placeholder
-substitution.
+Skills in this directory are written for agents working in **other** repositories that want to use `knotkit`. They are
+harness-neutral: `name` and `description` frontmatter only, no harness-specific fields, and no placeholder substitution.
 
 `.agents/skills/` is the opposite audience. Those skills serve agents changing Knotkit itself, and they carry this
 repository's internal conventions, which third parties should not inherit.

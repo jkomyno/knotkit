@@ -3,7 +3,7 @@ import {
   Probability,
   isProbabilityVector,
   probabilityTableDistribution,
-} from '@knotkit/distribution'
+} from 'knotkit/distribution'
 import { SpeculativeDecodingInvalidInputError } from './errors'
 import type { TokenDistribution, TokenDistributionFactory } from './injection'
 

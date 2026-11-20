@@ -1,6 +1,6 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
-/** The canonical, ordered list of machine-readable input errors emitted by `@knotkit/cache`. */
+/** The canonical, ordered list of machine-readable input errors emitted by `knotkit/cache`. */
 export const CACHE_INVALID_INPUT_ERROR_CODES = [
   'INVALID_CAPACITY',
   'INVALID_WEIGHT',
@@ -13,13 +13,13 @@ export const CACHE_INVALID_INPUT_ERROR_CODES = [
   'REENTRANT_POLICY',
 ] as const
 
-/** Every machine-readable error code emitted by `@knotkit/cache`. */
+/** Every machine-readable error code emitted by `knotkit/cache`. */
 export const CACHE_ERROR_CODES: typeof CACHE_INVALID_INPUT_ERROR_CODES = CACHE_INVALID_INPUT_ERROR_CODES
 
-/** A machine-readable invalid-input code emitted by `@knotkit/cache`. */
+/** A machine-readable invalid-input code emitted by `knotkit/cache`. */
 export type CacheInvalidInputErrorCode = (typeof CACHE_INVALID_INPUT_ERROR_CODES)[number]
 
-/** A machine-readable error code emitted by `@knotkit/cache`. */
+/** A machine-readable error code emitted by `knotkit/cache`. */
 export type CacheErrorCode = CacheInvalidInputErrorCode
 
 /**
@@ -29,5 +29,5 @@ export type CacheErrorCode = CacheInvalidInputErrorCode
  * its own cache.
  */
 export class CacheInvalidInputError extends InvalidInputError<CacheInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/cache' as const
+  readonly moduleName = 'knotkit/cache' as const
 }

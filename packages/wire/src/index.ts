@@ -43,3 +43,4 @@ export {
   writeUnsigned,
 } from './primitives'
 export { decodeStringTable, encodeStringTable } from './string-table'
+export { KNOTKIT_PACKAGE_VERSION } from './version'

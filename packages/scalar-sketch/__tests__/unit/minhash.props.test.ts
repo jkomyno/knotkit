@@ -1,8 +1,8 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { type Uint32MinHash, uint32MinHash } from 'src'
-import type { MinHashData } from 'src/internal/minhash'
-import { readInternalState } from 'src/internal/state'
+import { type Uint32MinHash, uint32MinHash } from '../../src'
+import type { MinHashData } from '../../src/internal/minhash'
+import { readInternalState } from '../../src/internal/state'
 import {
   minHashModel,
   modelMergeMinHash,

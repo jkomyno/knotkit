@@ -12,7 +12,7 @@ import {
   stirlingFirstKindRow,
   stirlingSecondKind,
   stirlingSecondKindRow,
-} from 'src'
+} from '../../src'
 import { assertRelative } from '../support/accuracy'
 
 const options = { seed: 2098, numRuns: 32 }

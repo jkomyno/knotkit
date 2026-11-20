@@ -1,4 +1,4 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /** Codes carried by {@link ReadClusteringParseError}: FASTQ text this package cannot read. */
 export const READ_CLUSTERING_PARSE_ERROR_CODES = ['PARSE_ERROR'] as const
@@ -29,10 +29,10 @@ export const READ_CLUSTERING_ERROR_CODES: readonly ReadClusteringErrorCode[] = [
 
 /** Thrown when FASTQ text is not a sequence of four-line records with matching sequence and quality lengths. */
 export class ReadClusteringParseError extends ParseError<ReadClusteringParseErrorCode> {
-  readonly packageName = '@knotkit/problem-read-clustering' as const
+  readonly moduleName = '@knotkit/problem-read-clustering' as const
 }
 
 /** Thrown when a read or a clustering option breaks its documented contract. */
 export class ReadClusteringInvalidInputError extends InvalidInputError<ReadClusteringInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-read-clustering' as const
+  readonly moduleName = '@knotkit/problem-read-clustering' as const
 }

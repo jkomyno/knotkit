@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { snapshotSet } from 'src'
+import { snapshotSet } from '../../src'
 
 const sink = benchmarkSink()
 

@@ -1,4 +1,4 @@
-import { type IndexedDisjointSet, DisjointSetInvalidInputError, indexedDisjointSet } from 'src'
+import { type IndexedDisjointSet, DisjointSetInvalidInputError, indexedDisjointSet } from '../../src'
 import { captureError } from './helpers/harness'
 
 const ABSENT = 'Element is not part of the disjoint set'

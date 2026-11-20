@@ -15,13 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@knotkit/bitset": "workspace:*",
-    "@knotkit/cache": "workspace:*",
-    "@knotkit/errors": "workspace:*",
-    "@knotkit/heap": "workspace:*",
-    "@knotkit/inverted-index": "workspace:*",
-    "@knotkit/prng": "workspace:*",
-    "@knotkit/sampling": "workspace:*"
+    "knotkit": "workspace:*"
   },
   "scripts": {
     "clean": "rimraf build",
@@ -36,7 +30,6 @@
     "bench:hnsw": "bun --conditions=@knotkit/source __tests__/bench/hnsw-search.ts"
   },
   "devDependencies": {
-    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:"
   }
 }

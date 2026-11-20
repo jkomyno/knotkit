@@ -1,4 +1,4 @@
-import type { Deque } from '@knotkit/deque'
+import type { Deque } from 'knotkit/deque'
 import type { MinimizerIndex } from './minimizer-index'
 
 /**

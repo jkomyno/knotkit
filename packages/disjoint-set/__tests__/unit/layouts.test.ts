@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, stringCodec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec } from 'knotkit/wire'
 import {
   DISJOINT_SET_KINDS,
   DISJOINT_SET_PARSE_ERROR_CODES,
@@ -8,8 +8,8 @@ import {
   GROWABLE_DISJOINT_SET_KINDS,
   GROWABLE_DISJOINT_SET_LAYOUTS,
   indexedDisjointSet,
-} from 'src'
-import { deserializeDisjointSet, serializeDisjointSet } from 'src/wire'
+} from '../../src'
+import { deserializeDisjointSet, serializeDisjointSet } from '../../src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
   'INVALID_MAGIC',
@@ -100,7 +100,7 @@ describe('binary layout enrollment', () => {
     expect(deserializeTruncated).toThrow(DisjointSetParseError)
     expect(deserializeTruncated).toThrow(
       expect.objectContaining<Partial<DisjointSetParseError>>({
-        packageName: '@knotkit/disjoint-set',
+        moduleName: 'knotkit/disjoint-set',
         code: 'TRUNCATED_PAYLOAD',
       }),
     )

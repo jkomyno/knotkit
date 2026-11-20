@@ -1,6 +1,6 @@
 import fc from 'fast-check'
-import { PrngInvalidInputError, uniformInt64, xoroshiro128StarStar } from 'src'
-import type { Xoroshiro128StarStarState } from 'src'
+import { PrngInvalidInputError, uniformInt64, xoroshiro128StarStar } from '../../src'
+import type { Xoroshiro128StarStarState } from '../../src'
 import { test } from 'vitest'
 
 const UINT64_RANGE = 1n << 64n
@@ -67,7 +67,7 @@ describe('uniformInt64', () => {
 
   it.each([0n, -1n, UINT64_RANGE + 1n])('rejects invalid upper bound %s', (upperExclusive) => {
     expect(() => uniformInt64(() => 0n, upperExclusive)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/prng', _tag: 'InvalidInputError', code: 'INVALID_BOUND' }),
+      expect.objectContaining({ moduleName: 'knotkit/prng', _tag: 'InvalidInputError', code: 'INVALID_BOUND' }),
     )
   })
 
@@ -80,7 +80,7 @@ describe('uniformInt64', () => {
   it.each([-1n, UINT64_RANGE, UINT64_RANGE + 1n])('rejects invalid source value %s', (value) => {
     expect(() => uniformInt64(() => value, 2n)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/prng',
+        moduleName: 'knotkit/prng',
         _tag: 'InvalidInputError',
         code: 'INVALID_SOURCE_VALUE',
       }),

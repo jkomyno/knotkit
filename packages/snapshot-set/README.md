@@ -1,10 +1,10 @@
-# `@knotkit/snapshot-set`
+# `knotkit/snapshot-set`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/snapshot-set?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/snapshot-set)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/snapshot-set?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fsnapshot-set)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fsnapshot-set&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fsnapshot-set)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/snapshot-set&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fsnapshot-set)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/snapshot-set` is a mutable set whose snapshots stay readable for the lifetime of the structure. Take a
+`knotkit/snapshot-set` is a mutable set whose snapshots stay readable for the lifetime of the structure. Take a
 snapshot, keep mutating, and every `hasAt`/`valuesAt` query against that snapshot's id keeps answering exactly as it did
 the moment `createSnapshot()` returned.
 
@@ -15,15 +15,15 @@ and audit trails over membership. Snapshots copy nothing: each value keeps a ver
 ## Install
 
 ```bash
-npm install @knotkit/snapshot-set
+npm install knotkit
 ```
 
-`@knotkit/snapshot-set` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/snapshot-set` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { snapshotSet } from '@knotkit/snapshot-set'
+import { snapshotSet } from 'knotkit/snapshot-set'
 
 const set = snapshotSet(['a'])
 
@@ -50,7 +50,7 @@ s.add('b')
 ;[...s.values()] // ['a', 'b', 'c'] — 'b' keeps its original position
 ```
 
-A plain `Set` would yield `['a', 'c', 'b']` here. `@knotkit/snapshot-set` diverges because a snapshot's iteration order
+A plain `Set` would yield `['a', 'c', 'b']` here. `knotkit/snapshot-set` diverges because a snapshot's iteration order
 must never change after it is taken.
 
 ## API
@@ -91,7 +91,7 @@ only `'version-chain'` exists today.
 
 ## Save and restore
 
-Serialization lives in the `@knotkit/snapshot-set/wire` subpath, whose JSON deserializer parses with
+Serialization lives in the `knotkit/snapshot-set/wire` subpath, whose JSON deserializer parses with
 [zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it.
 
 The unsuffixed pair uses binary: `serializeSnapshotSet` returns a `Uint8Array` and `deserializeSnapshotSet` validates
@@ -103,14 +103,14 @@ each value's toggle history, and every minted snapshot id, so a round trip prese
 and every `hasAt`/`valuesAt` answer for every id minted before serialization.
 
 ```ts
-import { snapshotSet } from '@knotkit/snapshot-set'
+import { snapshotSet } from 'knotkit/snapshot-set'
 import {
   deserializeSnapshotSet,
   deserializeSnapshotSetJson,
   serializeSnapshotSet,
   serializeSnapshotSetJson,
-} from '@knotkit/snapshot-set/wire'
-import { stringCodec } from '@knotkit/wire'
+} from 'knotkit/snapshot-set/wire'
+import { stringCodec } from 'knotkit/wire'
 
 const set = snapshotSet(['a', 'b'])
 const s1 = set.createSnapshot()
@@ -128,35 +128,35 @@ const restoredJson = deserializeSnapshotSetJson(decoded, {
 })
 ```
 
-Binary uses the [`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope)
+Binary uses the [`knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope)
 and requires an `ElementCodec<T>` on serialize and the matching codec on restore (`SerializeSnapshotSetOptions`,
 `DeserializeSnapshotSetOptions`, and `DeserializeSnapshotSetJsonOptions` type the option bags); `{ integrity: true }`
 adds an optional CRC-32 section. A caller-supplied codec must be injective under `SameValueZero`: if distinct values
 encode to the same bytes, the round-trip contract does not hold. Decoding is capped by `SNAPSHOT_SET_MAX_DECODE_VALUES`,
 `SNAPSHOT_SET_MAX_DECODE_TOGGLES`, and `SNAPSHOT_SET_MAX_DECODE_SNAPSHOTS`, and binary artifacts carry
-`SNAPSHOT_SET_PACKAGE_VERSION` as producer provenance. Treat data decoded from JSON as `unknown` and pass `isValue` to
+`KNOTKIT_PACKAGE_VERSION` as producer provenance. Treat data decoded from JSON as `unknown` and pass `isValue` to
 validate every value; `NaN`, `-0`, and `bigint` values do not survive JSON text. Serialization is faithful, not
 canonical: two sets with identical observable behavior can serialize differently if they took different mutation paths,
 because collapsing history would renumber versions and invalidate ids a caller holds.
 
 ## Errors
 
-`@knotkit/snapshot-set` throws `SnapshotSetInvalidInputError` for a caller misusing the live API or the serializers and
+`knotkit/snapshot-set` throws `SnapshotSetInvalidInputError` for a caller misusing the live API or the serializers and
 `SnapshotSetParseError` for either deserializer rejecting malformed state, both from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors). Each carries `packageName`, a category `_tag`, and a
-`code` from `SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES` or `SNAPSHOT_SET_PARSE_ERROR_CODES`; `SNAPSHOT_SET_ERROR_CODES` and
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit). Each carries `moduleName`, a category `_tag`, and a `code`
+from `SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES` or `SNAPSHOT_SET_PARSE_ERROR_CODES`; `SNAPSHOT_SET_ERROR_CODES` and
 `SnapshotSetErrorCode` combine the two.
 
 ```ts
-import { isInvalidInputError } from '@knotkit/errors'
-import { snapshotSet } from '@knotkit/snapshot-set'
+import { isInvalidInputError } from 'knotkit/errors'
+import { snapshotSet } from 'knotkit/snapshot-set'
 
 const set = snapshotSet(['a'])
 
 try {
   set.hasAt(999, 'a')
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/snapshot-set') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/snapshot-set') {
     error.code // 'SNAPSHOT_ID_NOT_MINTED'
   }
 }
@@ -184,7 +184,7 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/snapshot-set bench` on the target hardware before
+These figures are historical; re-run `bun --bun run --filter knotkit bench snapshot-set/` on the target hardware before
 using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes
 construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds. The baseline
 is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set`.
@@ -224,4 +224,4 @@ being removed and re-added, which is what keeps a snapshot's iteration order fix
 
 ## License
 
-`@knotkit/snapshot-set` is available under the [MIT License](./LICENSE).
+`knotkit/snapshot-set` is available under the [MIT License](./LICENSE).

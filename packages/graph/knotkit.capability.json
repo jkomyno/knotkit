@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/graph",
+  "module": "knotkit/graph",
   "layer": "structure",
   "oneLiner": "Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix",
-  "entrypoint": "@knotkit/graph",
   "solves": [
     "find the cheapest or fewest-hops route between two points, from several starting points to everything, or between every pair of points on a small graph",
     "order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible",
@@ -14,7 +13,7 @@
   "notFor": [
     {
       "need": "merge groups and ask whether two items are connected, without keeping the edges",
-      "use": "@knotkit/disjoint-set"
+      "use": "knotkit/disjoint-set"
     },
     {
       "need": "a visited flag per vertex you already index by number",
@@ -30,7 +29,7 @@
     },
     {
       "need": "an ordered frontier of your own, such as A* with a heuristic",
-      "use": "@knotkit/heap"
+      "use": "knotkit/heap"
     }
   ],
   "factories": [
@@ -143,7 +142,7 @@
     {
       "name": "dijkstra",
       "returns": "DijkstraResult",
-      "summary": "Least total cost and parent from one or more sources over any Adjacency, with an optional per-edge cost override, ordered by @knotkit/heap's indexed priority queue; non-negative costs only, checked on every edge walked; O((n + m) log n) on compressed-sparse-row and adjacency-list, plus O(n² / 32) on an unweighted adjacency-matrix and O(n²) on a weighted one for the row walks; float64 distances, exact while every path's total stays within Number.MAX_VALUE.",
+      "summary": "Least total cost and parent from one or more sources over any Adjacency, with an optional per-edge cost override, ordered by knotkit/heap's indexed priority queue; non-negative costs only, checked on every edge walked; O((n + m) log n) on compressed-sparse-row and adjacency-list, plus O(n² / 32) on an unweighted adjacency-matrix and O(n²) on a weighted one for the row walks; float64 distances, exact while every path's total stays within Number.MAX_VALUE.",
       "complexity": null,
       "mutates": false,
       "throws": [
@@ -232,7 +231,7 @@
   ],
   "injects": [],
   "serialization": {
-    "entrypoint": "@knotkit/graph/wire",
+    "entrypoint": "knotkit/graph/wire",
     "formats": ["binary"],
     "functions": ["serializeGraph", "deserializeGraph"],
     "wireVersion": 1,

@@ -1,6 +1,6 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
-/** The canonical, ordered list of machine-readable input errors emitted by `@knotkit/deque`. */
+/** The canonical, ordered list of machine-readable input errors emitted by `knotkit/deque`. */
 export const DEQUE_INVALID_INPUT_ERROR_CODES = [
   'EMPTY',
   'INVALID_CAPACITY',
@@ -10,13 +10,13 @@ export const DEQUE_INVALID_INPUT_ERROR_CODES = [
   'MODIFIED_DURING_ITERATION',
 ] as const
 
-/** Every machine-readable error code emitted by `@knotkit/deque`. */
+/** Every machine-readable error code emitted by `knotkit/deque`. */
 export const DEQUE_ERROR_CODES: typeof DEQUE_INVALID_INPUT_ERROR_CODES = DEQUE_INVALID_INPUT_ERROR_CODES
 
-/** A machine-readable invalid-input code emitted by `@knotkit/deque`. */
+/** A machine-readable invalid-input code emitted by `knotkit/deque`. */
 export type DequeInvalidInputErrorCode = (typeof DEQUE_INVALID_INPUT_ERROR_CODES)[number]
 
-/** A machine-readable error code emitted by `@knotkit/deque`. */
+/** A machine-readable error code emitted by `knotkit/deque`. */
 export type DequeErrorCode = DequeInvalidInputErrorCode
 
 /**
@@ -26,5 +26,5 @@ export type DequeErrorCode = DequeInvalidInputErrorCode
  * the deque changed under it.
  */
 export class DequeInvalidInputError extends InvalidInputError<DequeInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/deque' as const
+  readonly moduleName = 'knotkit/deque' as const
 }

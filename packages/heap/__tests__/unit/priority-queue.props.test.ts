@@ -11,7 +11,7 @@ import {
   type Order,
   type PriorityQueue,
   stringOrder,
-} from 'src'
+} from '../../src'
 import { expectTypeOf, test } from 'vitest'
 import { captureError, drainEntries, isNondecreasing, pqFactories } from './helpers/harness'
 import {

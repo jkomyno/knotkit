@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS, customCache } from 'src'
+import { CACHE_KINDS, CACHE_LAYOUTS, customCache } from '../../src'
 import { leastRecentlyUsedPolicy } from '../unit/helpers/policies'
 import { type ReadThroughTarget, replay, scanTrace, type Trace, zipfTrace } from '../unit/helpers/traces'
 

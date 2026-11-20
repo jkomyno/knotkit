@@ -1,4 +1,4 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
 import {
   COMBINATORICS_MAX_COUNT,
@@ -9,7 +9,7 @@ import {
   logFactorial,
   stirlingFirstKindRow,
   stirlingSecondKindRow,
-} from 'src'
+} from '../../src'
 
 const sink = benchmarkSink()
 const count = COMBINATORICS_MAX_COUNT

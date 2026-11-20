@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   type KHeap,
   type Order,
@@ -9,9 +9,9 @@ import {
   minKHeap,
   numberOrder,
   stringOrder,
-} from 'src'
+} from '../../src'
 import { drain, expectInvalidInput, undefinedLast } from './helpers/harness'
-import { getInternalState, restoreKHeap } from 'src/k-heap'
+import { getInternalState, restoreKHeap } from '../../src/k-heap'
 
 function permutation(n: number, seed: number): number[] {
   const rng = splitmix32(seed)

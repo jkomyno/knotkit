@@ -1,14 +1,14 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { xxh64 } from '@knotkit/hash'
+import { xxh64 } from 'knotkit/hash'
 import {
   bytesSplitBlockBloomFilter,
   stringSplitBlockBloomFilter,
   uint32SplitBlockBloomFilter,
   uint64SplitBlockBloomFilter,
-} from 'src'
-import type { SplitBlockBloomFilterData } from 'src/internal/split-block-bloom-filter'
-import { readInternalState } from 'src/internal/state'
+} from '../../src'
+import type { SplitBlockBloomFilterData } from '../../src/internal/split-block-bloom-filter'
+import { readInternalState } from '../../src/internal/state'
 import {
   modelBlockCount,
   modelFold,

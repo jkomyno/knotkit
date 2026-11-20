@@ -1,6 +1,6 @@
-import { BINOMIAL_MAX_TRIALS, Probability } from '@knotkit/distribution'
-import { binomialTest } from 'src/binomial-test'
-import type { HypothesisTestAlternative } from 'src/hypothesis-test-result'
+import { BINOMIAL_MAX_TRIALS, Probability } from 'knotkit/distribution'
+import { binomialTest } from '../../src/binomial-test'
+import type { HypothesisTestAlternative } from '../../src/hypothesis-test-result'
 import fixtures from '../fixtures/reference-values.json'
 import { referencePValueError } from '../support/reference-p-value'
 
@@ -59,7 +59,7 @@ describe('binomialTest', () => {
 
   it('reports the distribution’s trial limit', () => {
     expect(() => binomialTest(0, BINOMIAL_MAX_TRIALS + 1)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/distribution', code: 'INVALID_PARAMETER' }),
+      expect.objectContaining({ moduleName: 'knotkit/distribution', code: 'INVALID_PARAMETER' }),
     )
   })
 })

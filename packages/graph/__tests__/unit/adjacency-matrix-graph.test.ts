@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRAPH_MAX_MATRIX_BYTES, adjacencyMatrixGraph } from 'src'
+import { GRAPH_MAX_MATRIX_BYTES, adjacencyMatrixGraph } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 const FIRST_OVERSIZED_UNWEIGHTED_SIDE = 46_368

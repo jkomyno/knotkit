@@ -6,7 +6,7 @@ import {
   CAS_PARSE_ERROR_CODES,
   CasInvalidInputError,
   CasParseError,
-} from 'src'
+} from '../../src'
 
 describe('CasInvalidInputError', () => {
   it('carries a closed package-scoped code', () => {
@@ -15,7 +15,7 @@ describe('CasInvalidInputError', () => {
     expect(error).toMatchObject({
       _tag: 'InvalidInputError',
       code: 'INVALID_ADDRESS',
-      packageName: '@knotkit/cas',
+      moduleName: 'knotkit/cas',
     })
     expect(Object.isFrozen(CAS_INVALID_INPUT_ERROR_CODES)).toBe(true)
   })
@@ -28,7 +28,7 @@ describe('CasParseError', () => {
     expect(error).toMatchObject({
       _tag: 'ParseError',
       code: 'ADDRESS_MISMATCH',
-      packageName: '@knotkit/cas',
+      moduleName: 'knotkit/cas',
     })
     expect(CAS_PARSE_ERROR_CODES).toContain('INVALID_MAGIC')
     expect(CAS_PARSE_ERROR_CODES).toContain('INTEGRITY_MISMATCH')

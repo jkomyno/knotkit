@@ -1,10 +1,10 @@
-# `@knotkit/bitset`
+# `knotkit/bitset`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/bitset?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/bitset)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/bitset?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fbitset)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fbitset&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fbitset)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/bitset&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fbitset)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/bitset` is a set of unsigned 32-bit ids: exact membership, O(1) cardinality, set algebra, ascending traversal,
+`knotkit/bitset` is a set of unsigned 32-bit ids: exact membership, O(1) cardinality, set algebra, ascending traversal,
 and order statistics — the k-th smallest id, how many ids are at or below a value, and which id comes next. Two
 container layouts share one `Bitset` contract: `roaringBitset` chunks the id space into 65,536-id containers that each
 hold a sorted id array or an 8 KB bitmap, and `denseBitset` keeps one flat bitmap. Because the id domain is closed, a
@@ -14,17 +14,17 @@ bitset also hands itself to the platform's set methods: `nativeSet.union(bitset)
 ## Install
 
 ```bash
-npm install @knotkit/bitset
+npm install knotkit
 ```
 
-`@knotkit/bitset` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/bitset` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 A membership filter over row ids replaces a `Set<number>` with one bit or two bytes per id:
 
 ```ts
-import { roaringBitset } from '@knotkit/bitset'
+import { roaringBitset } from 'knotkit/bitset'
 
 const seen = roaringBitset()
 
@@ -40,7 +40,7 @@ seen.size // exact, O(1)
 Set algebra is in place and reports how many memberships changed, so a hot loop never allocates a result set:
 
 ```ts
-import { denseBitset } from '@knotkit/bitset'
+import { denseBitset } from 'knotkit/bitset'
 
 const today = denseBitset({ items: todayIds })
 const yesterday = denseBitset({ items: yesterdayIds })
@@ -54,7 +54,7 @@ today.intersectionSize(yesterday) // |A ∩ B|, allocating nothing
 Order statistics answer what a hash set cannot:
 
 ```ts
-import { roaringBitset } from '@knotkit/bitset'
+import { roaringBitset } from 'knotkit/bitset'
 
 const ids = roaringBitset({ items: [2, 5, 9] })
 
@@ -71,7 +71,7 @@ ids.countRange(0, 6) // 2, ids in [0, 6)
 A range write fills a span in about one store per 32 ids, and `at(rank(id) - 1) === id` holds for every stored id:
 
 ```ts
-import { denseBitset } from '@knotkit/bitset'
+import { denseBitset } from 'knotkit/bitset'
 
 const slots = denseBitset()
 
@@ -82,7 +82,7 @@ slots.deleteRange(500, 600) // 100 ids deleted
 Because a bitset is an ES set-like, the platform's allocating methods work against it without a copy:
 
 ```ts
-import { roaringBitset } from '@knotkit/bitset'
+import { roaringBitset } from 'knotkit/bitset'
 
 const cached = roaringBitset({ items: [1, 2, 3] })
 const requested = new Set([2, 3, 9])
@@ -101,7 +101,7 @@ To combine without mutating either side and keep the result a bitset, copy, then
 bitset is container by container, so this costs what the union costs:
 
 ```ts
-import { BITSET_LAYOUTS, roaringBitset } from '@knotkit/bitset'
+import { BITSET_LAYOUTS, roaringBitset } from 'knotkit/bitset'
 
 const a = roaringBitset({ items: [1, 2] })
 const b = roaringBitset({ items: [2, 3] })
@@ -191,12 +191,12 @@ side is smaller, and its entries that are not ids are ignored.
 `serializeBitset` writes one canonical binary artifact and `deserializeBitset` restores the layout it was written from,
 so a `roaring` set decodes as `roaring` and a `dense` set as `dense`. The payload is the Roaring format's no-run layout
 — sorted 16-bit chunk keys, a cardinality per chunk, then each chunk as a sorted id run or an 8 KB bitmap — inside a
-`@knotkit/wire` envelope with a producer version. Serialization lives in the `@knotkit/bitset/wire` subpath; the main
+`knotkit/wire` envelope with a producer version. Serialization lives in the `knotkit/bitset/wire` subpath; the main
 entrypoint does not load it.
 
 ```ts
-import { roaringBitset } from '@knotkit/bitset'
-import { deserializeBitset, serializeBitset } from '@knotkit/bitset/wire'
+import { roaringBitset } from 'knotkit/bitset'
+import { deserializeBitset, serializeBitset } from 'knotkit/bitset/wire'
 
 const bytes = serializeBitset(roaringBitset({ items: [7, 2 ** 31] }), { integrity: true })
 const restored = deserializeBitset(bytes)
@@ -216,7 +216,7 @@ allocates more than the payload implies: a `roaring` artifact holding one far id
 ## Errors
 
 Every failure is a `BitsetInvalidInputError` (a caller contract violation) or a `BitsetParseError` (a decode failure),
-both carrying `packageName: '@knotkit/bitset'` and a code from a closed list.
+both carrying `moduleName: 'knotkit/bitset'` and a code from a closed list.
 
 | Code                           | Category      | Means                                                               |
 | ------------------------------ | ------------- | ------------------------------------------------------------------- |

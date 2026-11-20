@@ -1,4 +1,4 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import {
   NeighborCount,
   NEAREST_NEIGHBOR_KINDS,

@@ -1,6 +1,6 @@
-import { uniformDistribution } from '@knotkit/distribution'
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
+import { uniformDistribution } from 'knotkit/distribution'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
 import {
   Probability,
@@ -9,7 +9,7 @@ import {
   fisherExactTest,
   kolmogorovSmirnovTest,
   twoSampleKolmogorovSmirnovTest,
-} from 'src'
+} from '../../src'
 
 const sink = benchmarkSink()
 const law = uniformDistribution({ lowerBound: 0, upperBound: 1 })

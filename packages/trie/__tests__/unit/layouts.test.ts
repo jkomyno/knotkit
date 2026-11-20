@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, uint32Codec } from '@knotkit/wire'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES, TrieParseError } from 'src'
-import { deserializeSegmentedTrie, serializeSegmentedTrie } from 'src/wire'
+import { serializeEnvelope, uint32Codec } from 'knotkit/wire'
+import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES, TrieParseError } from '../../src'
+import { deserializeSegmentedTrie, serializeSegmentedTrie } from '../../src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
   'INVALID_MAGIC',
@@ -64,7 +64,7 @@ describe('binary layout enrollment', () => {
     expect(deserializeTruncated).toThrow(TrieParseError)
     expect(deserializeTruncated).toThrow(
       expect.objectContaining<Partial<TrieParseError>>({
-        packageName: '@knotkit/trie',
+        moduleName: 'knotkit/trie',
         code: 'TRUNCATED_PAYLOAD',
       }),
     )

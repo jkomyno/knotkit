@@ -13,10 +13,10 @@ mirror it; every convention below is already implemented somewhere in the tree.
 - `bun run test:node`: run the test suite with the ambient Node.js runtime instead of Bun (CI runs it on the Node.js
   versions pinned in `.mise.toml`).
 - `bun --bun run bench`: run package benchmarks.
-- `bun --bun run check:exports`: validate each public package's packed exports.
-- `bun --bun run check:packed`: pack and install all public packages together, then verify their ESM runtime under Bun
-  and Node.js and their type resolution.
-- `bun --bun run capabilities:build`: regenerate `docs/capabilities/index.json` from every package's capability record.
+- `bun --bun run check:exports`: validate the packed export map of `knotkit`.
+- `bun --bun run check:packed`: pack and install `knotkit`, then verify that it declares no dependencies, that every
+  subpath resolves to packed files, and its ESM runtime under Bun and Node.js and their type resolution.
+- `bun --bun run capabilities:build`: regenerate `packages/capabilities.json` from every module's capability record.
 - `bun --bun run check:capabilities`: verify every record against its package's built entrypoint, and fail when the
   index is stale. Runs inside `verify` and in CI, after `build`.
 - `bun --bun run changeset`: record a consumer-visible package change.
@@ -26,40 +26,45 @@ worker pool for every workspace at once made unrelated correctness tests hit the
 
 ## Repository layout
 
-- `packages/<name>` holds a publishable module, released independently as `@knotkit/<name>`.
+- `packages/` is the one published package, `knotkit`. `packages/<name>` holds a module of it, imported as
+  `knotkit/<name>`; every module ships in the same release at the same version.
 - `problems/<name>` holds a benchmarked solution to one algorithmic problem. Problem packages are private, never
   published, and never built; they exist to measure the shipped structures inside a real workload.
-- Both consume other workspace packages only through public `@knotkit/*` entrypoints.
+- Both import a module only through its public `knotkit/*` entrypoint, as a caller does.
 
-## Adding a package
+## Adding a module
 
-Model the manifest and configuration on an existing package such as `packages/prng`. A publishable package must:
+A module is a directory under `packages/` and two entries in `packages/package.json`. It has no manifest, build
+configuration, or test configuration of its own: the package-level `tsdown.config.mts`, `vitest.config.ts`, and tsconfig
+files pick it up from the export map and from its directory layout. Model it on an existing module such as
+`packages/prng`. A module must:
 
 - keep source in `src/`, unit tests in `__tests__/unit`, integration tests in `__tests__/integration`, and benchmarks in
   `__tests__/bench`.
-- extend the shared TypeScript configuration and register itself in the root project references.
-- expose its public API through package exports, including the `@knotkit/source` condition used by workspace tests.
-- ship ESM only, target ES2023, declare `"node": ">=22.12.0"` as its only `engines` entry, and set public npm access in
-  its manifest. Do not pin a Bun version; `.mise.toml` owns the development toolchain.
-- define the build, typecheck, test, and export-check scripts its siblings define.
-- set `keywords`, `homepage`, and `bugs` in its manifest alongside `description`, which doubles as the package's bullet
-  in the root README.
-- carry its own copy of the root LICENSE, listed in `files`, so the npm tarball includes it.
+- register `./<name>`, and `./<name>/wire` when it serializes, in the export map of `packages/package.json`, each with
+  the `@knotkit/source`, `types`, `import`, and `default` conditions its siblings carry. The export map is the one list
+  of modules.
+- import a sibling module as `knotkit/<name>`, in its own layer or below, never by relative path. `check:capabilities`
+  fails on an upward import or a cycle.
+- add no runtime dependency. `knotkit` installs with none, and `check:packed` fails when the packed manifest declares
+  one. A test-only dependency goes in the `devDependencies` of `packages/package.json`.
+- add its bullet to the root README and to `packages/README.md`, repeating the `oneLiner` of its capability record
+  verbatim.
 - write a README with the sibling packages' sections, in this order: title, one-paragraph pitch, Install, Use, Choose an
   implementation (only when the package ships more than one layout behind one contract), API, Save and restore (only
   when the package serializes), Errors, Performance, How it works, References, License. Use those headings verbatim —
   not `Failures` for `Errors`, not `Benchmarks` or `Complexity` for `Performance`. Omit a section only when the package
-  has nothing to put under it, as `@knotkit/errors` omits Errors, Performance, and How it works. Open Install with
-  `npm install`, then state that the package is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+  has nothing to put under it, as `knotkit/errors` omits Errors, Performance, and How it works. Open Install with
+  `npm install knotkit`, then state that the package is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 - export a frozen `*_KINDS` array and a frozen `*_LAYOUTS` record beside every discriminated union it ships, so callers
   and sweeps can enumerate and construct every layout without naming one.
-- carry a `knotkit.capability.json` beside its manifest, listed in `files`, following
+- carry a `knotkit.capability.json` at its root, following
   [`docs/design/capability-records.md`](./docs/design/capability-records.md). `solves` is written in the caller's
   vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the caller has.
 - appear in [`docs/CHOOSING.md`](./docs/CHOOSING.md) and in
   [`skills/knotkit-select/references/routing.md`](./skills/knotkit-select/references/routing.md); `check:capabilities`
-  fails when either file does not mention the package's entrypoint.
-- include a changeset for consumer-visible changes once the package is published on npm, and not before. See
+  fails when either file does not mention the module's address.
+- include a changeset naming `knotkit` for consumer-visible changes once it is published on npm, and not before. See
   [`RELEASING.md`](./RELEASING.md).
 
 ## Adding a problem
@@ -67,8 +72,7 @@ Model the manifest and configuration on an existing package such as `packages/pr
 Model everything on an existing problem such as `problems/mst` or `problems/min-cut`. A problem package must:
 
 - be `"private": true`, named `@knotkit/problem-<name>`, with no build step and no export map.
-- declare every `@knotkit/*` package it imports as a `workspace:*` dependency and run `bun install`; never edit the
-  lockfile by hand.
+- declare `knotkit` as a `workspace:*` dependency and run `bun install`; never edit the lockfile by hand.
 - keep algorithm bodies free of concrete structure names: `src/injection.ts` declares factory contracts and imports
   nothing concrete, `src/injectables.ts` is the only module naming knotkit structures, and a frozen preset table (for
   example `DISJOINT_SET_PRESETS`) enrolls each layout in tests and benchmarks at once.
@@ -85,10 +89,10 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 
 ## Errors
 
-- Every throwing `src/` module uses package-scoped subclasses of `@knotkit/errors`: closed code lists and unions per
-  category, a combined `*_ERROR_CODES` list and `<Name>ErrorCode` union, and a stable `packageName`. See
+- Every throwing `src/` module uses package-scoped subclasses of `knotkit/errors`: closed code lists and unions per
+  category, a combined `*_ERROR_CODES` list and `<Name>ErrorCode` union, and a stable `moduleName`. See
   `packages/heap/src/errors.ts` for the shape.
-- Name those constants and classes after the package, not after the structure: `@knotkit/trie` throws `TrieParseError`
+- Name those constants and classes after the package, not after the structure: `knotkit/trie` throws `TrieParseError`
   with codes from `TRIE_ERROR_CODES`, even though the structure it ships is a `SegmentedTrie`. Declare the per-category
   list as the canonical `as const` array and derive the combined `*_ERROR_CODES` from it, never the reverse, even when
   the package has only one category.
@@ -102,13 +106,13 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 
 ## Testing
 
-- Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ packageName, _tag, code }))`,
+- Match thrown errors structurally: `expect(...).toThrowError(expect.objectContaining({ moduleName, _tag, code }))`,
   plus one test per package that the concrete class is exported.
 - Property-test with `fast-check` under Vitest; use seeded randomness so failures replay.
 - Compare randomized or injected variants against an independent oracle that shares no machinery with them.
-- Sweep layouts with `layoutRows` from `@knotkit/testing` instead of mapping a `*_KINDS` array by hand, and take
+- Sweep layouts with `layoutRows` from `knotkit/testing` instead of mapping a `*_KINDS` array by hand, and take
   `captureError`, `throughJson`, `scriptedRandomSource`, and `benchmarkSink` from the same package rather than adding a
-  package-local copy. It is a `devDependency`; `@knotkit/errors` is the one package that keeps its own sink, because a
+  package-local copy. It is a `devDependency`; `knotkit/errors` is the one package that keeps its own sink, because a
   dev dependency on the harness that depends on it would close a cycle.
 - Read `.agents/skills/testing/SKILL.md` before adding or changing tests.
 

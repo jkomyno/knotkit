@@ -1,12 +1,13 @@
-import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from '@knotkit/scalar-sketch'
+import { KNOTKIT_PACKAGE_VERSION } from 'knotkit/wire'
+import { SCALAR_SKETCH_WIRE_VERSION } from 'knotkit/scalar-sketch'
 import {
   serializeScalarSketchJson,
   deserializeScalarSketch,
   deserializeScalarSketchJson,
   serializeScalarSketch,
-} from '@knotkit/scalar-sketch/wire'
-import type { ScalarSketch, SketchKind } from '@knotkit/scalar-sketch'
-import type { ScalarSketchJson } from '@knotkit/scalar-sketch/wire'
+} from 'knotkit/scalar-sketch/wire'
+import type { ScalarSketch, SketchKind } from 'knotkit/scalar-sketch'
+import type { ScalarSketchJson } from 'knotkit/scalar-sketch/wire'
 import reviewedVectorsJson from '../fixtures/sketch-vectors.json'
 import { persistenceFactoryCases } from '../unit/helpers/factories'
 import expectedJson from './expected.json'
@@ -300,8 +301,7 @@ function runManifestCase(runtime: RuntimeName): void {
   assertCondition(
     runtime,
     caseName,
-    expected.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION &&
-      reviewedVectors.producerVersion === SCALAR_SKETCH_PACKAGE_VERSION,
+    expected.producerVersion === KNOTKIT_PACKAGE_VERSION && reviewedVectors.producerVersion === KNOTKIT_PACKAGE_VERSION,
     'frozen producer version does not match the package version',
   )
   assertCondition(
@@ -329,7 +329,7 @@ function runManifestCase(runtime: RuntimeName): void {
 
 export function captureRuntimeExpected(): RuntimeExpected {
   return {
-    producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
+    producerVersion: KNOTKIT_PACKAGE_VERSION,
     wireVersion: SCALAR_SKETCH_WIRE_VERSION,
     floatingEstimateTolerance: 1e-12,
     candidates: persistenceFactoryCases.map((factoryCase) => {

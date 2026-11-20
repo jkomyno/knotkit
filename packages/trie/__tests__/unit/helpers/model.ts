@@ -1,4 +1,4 @@
-import type { SegmentedTrieEntry } from 'src'
+import type { SegmentedTrieEntry } from '../../../src'
 
 /**
  * Iteration order follows the `Map`; the real trie preserves it except when a deleted key

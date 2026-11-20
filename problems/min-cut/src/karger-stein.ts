@@ -1,5 +1,5 @@
 import type { TrialCount } from './trial-count'
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import type { Graph } from './graph'
 import type { DisjointSetFactory } from './injection'
 import { indexedDisjointSetFactory } from './injectables'

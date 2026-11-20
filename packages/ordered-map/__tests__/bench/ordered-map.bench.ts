@@ -1,7 +1,7 @@
-import { numberOrder } from '@knotkit/heap'
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink, layoutRows } from '@knotkit/testing'
-import { ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS } from 'src'
+import { numberOrder } from 'knotkit/heap'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink, layoutRows } from 'knotkit/testing'
+import { ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS } from '../../src'
 import { test } from 'vitest'
 
 const sink = benchmarkSink()

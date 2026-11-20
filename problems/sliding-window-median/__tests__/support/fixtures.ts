@@ -1,5 +1,5 @@
 import { WindowWidth } from '../../src/window-width'
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import spec from '../../fixtures/workloads.json'
 
 export const widths: readonly WindowWidth[] = [...spec.widths, ...spec.wideWidths].map(WindowWidth.make)

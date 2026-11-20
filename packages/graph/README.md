@@ -1,10 +1,10 @@
-# `@knotkit/graph`
+# `knotkit/graph`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/graph?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/graph)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/graph?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fgraph)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fgraph&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fgraph)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/graph&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fgraph)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/graph` is a graph over the vertices `0 … vertexCount - 1`, with the questions callers ask first: how far is
+`knotkit/graph` is a graph over the vertices `0 … vertexCount - 1`, with the questions callers ask first: how far is
 everything from here, what is the cheapest route, in what order can these be built, and how many separate pieces are
 there. Three storage layouts share one `Graph` contract: `compressedSparseRowGraph` packs every row into one flat array,
 `adjacencyListGraph` keeps one growable row per vertex in one shared array, and `adjacencyMatrixGraph` stores one bit or
@@ -15,17 +15,17 @@ callback, without storing it.
 ## Install
 
 ```bash
-npm install @knotkit/graph
+npm install knotkit
 ```
 
-`@knotkit/graph` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/graph` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 An order for courses with prerequisites, or the cycle that makes one impossible:
 
 ```ts
-import { compressedSparseRowGraph, topologicalOrder } from '@knotkit/graph'
+import { compressedSparseRowGraph, topologicalOrder } from 'knotkit/graph'
 
 // [course, prerequisite] pairs: each edge runs from the prerequisite to the course.
 const prerequisites = [
@@ -49,7 +49,7 @@ else result.cycle // the courses that wait on each other
 The cheapest route, from 1-based input. Pass `n + 1` vertices and leave vertex `0` isolated:
 
 ```ts
-import { compressedSparseRowGraph, dijkstra, path } from '@knotkit/graph'
+import { compressedSparseRowGraph, dijkstra, path } from 'knotkit/graph'
 
 const times = [
   [2, 1, 1],
@@ -67,7 +67,7 @@ A board of cells is a graph without being stored as one. Spreading from every ro
 search, and the connected patches come from one call:
 
 ```ts
-import { breadthFirstSearch, connectedComponents, gridAdjacency } from '@knotkit/graph'
+import { breadthFirstSearch, connectedComponents, gridAdjacency } from 'knotkit/graph'
 
 const grid = [
   [2, 1, 1],
@@ -90,7 +90,7 @@ patches.size // 1 patch of oranges; connectedComponents(board).count is 3, count
 A graph that grows as you discover it:
 
 ```ts
-import { adjacencyListGraph } from '@knotkit/graph'
+import { adjacencyListGraph } from 'knotkit/graph'
 
 const roads = adjacencyListGraph({ vertexCount: 2, directed: false, weighted: true })
 const town = roads.addVertex() // 2
@@ -103,7 +103,7 @@ A graph you never store, such as words one letter apart, is any object with `ver
 `forEachNeighbor`. Every algorithm except `floydWarshall` accepts it:
 
 ```ts
-import { breadthFirstSearch, type Adjacency } from '@knotkit/graph'
+import { breadthFirstSearch, type Adjacency } from 'knotkit/graph'
 
 const words = ['hot', 'dot', 'dog', 'cog', 'lot', 'log']
 const oneLetterApart = (a: string, b: string) => [...a].filter((letter, index) => letter !== b[index]).length === 1
@@ -123,7 +123,7 @@ breadthFirstSearch(ladder, { sources: [0] }).distance[3] // 3 steps from "hot" t
 `edges()` returns columns, and every factory accepts them back, so a conversion is one call and never builds a tuple:
 
 ```ts
-import { GRAPH_LAYOUTS } from '@knotkit/graph'
+import { GRAPH_LAYOUTS } from 'knotkit/graph'
 
 const { directed, weighted, parallelEdges, selfLoops } = mutable
 const frozen = GRAPH_LAYOUTS['compressed-sparse-row']({
@@ -258,15 +258,15 @@ returns. The same holds for a `cost` callback that mutates the graph `dijkstra` 
 ## Save and restore
 
 ```ts
-import { deserializeGraph, serializeGraph } from '@knotkit/graph/wire'
+import { deserializeGraph, serializeGraph } from 'knotkit/graph/wire'
 
 const bytes = serializeGraph(graph) // Uint8Array
 const restored = deserializeGraph(bytes) // same kind, flags, vertexCount, and edges()
 ```
 
-Serialization lives in the `@knotkit/graph/wire` subpath; the main entrypoint does not load it.
+Serialization lives in the `knotkit/graph/wire` subpath; the main entrypoint does not load it.
 
-The artifact is the graph's `edges()` columns inside a `@knotkit/wire` envelope: sources delta-coded, targets at the
+The artifact is the graph's `edges()` columns inside a `knotkit/wire` envelope: sources delta-coded, targets at the
 smallest width that holds a vertex, and weights as little-endian `float64`, with the kind and the four flags in the
 header. Two graphs serialize to equal bytes when they have the same kind, vertex count, flags, and `edges()`, and are
 written by the same package version with the same `integrity` setting. Pass `{ integrity: true }` to add a CRC-32
@@ -381,7 +381,7 @@ The algorithms read this package's graphs through a private per-row cursor over 
 per vertex rather than one per neighbor. `breadthFirstSearch` reads the rows of `compressed-sparse-row` and
 `adjacency-list` with no call at all, after one check that the graph did not change while it read the sources. Any other
 `Adjacency` is read through `forEachNeighbor` with one visitor per search. `dijkstra` orders its frontier with
-`@knotkit/heap`'s indexed `minPriorityQueue`, using `updateKey` for decrease-key. `topologicalOrder` runs Kahn's
+`knotkit/heap`'s indexed `minPriorityQueue`, using `updateKey` for decrease-key. `topologicalOrder` runs Kahn's
 algorithm, then a depth-first walk over the vertices it left behind to extract one cycle.
 
 ## References

@@ -1,8 +1,8 @@
 import fc from 'fast-check'
-import { xxh64 } from '@knotkit/hash'
+import { xxh64 } from 'knotkit/hash'
 import { describe, expect, it } from 'vitest'
 
-import { type Artifact, CasInvalidInputError, CasParseError, contentAddressedStore } from 'src'
+import { type Artifact, CasInvalidInputError, CasParseError, contentAddressedStore } from '../../src'
 import { inMemoryBackend } from './helpers/in-memory-backend'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x43, 0x53)
@@ -35,7 +35,7 @@ async function expectInvalidInput(probe: () => Promise<unknown>, code: string): 
 describe('contentAddressedStore', () => {
   it('rejects a family magic that is not four bytes', () => {
     expect(() => contentAddressedStore({ backend: inMemoryBackend(), hash, magic: Uint8Array.of(1) })).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/cas', code: 'INVALID_ARTIFACT' }),
+      expect.objectContaining({ moduleName: 'knotkit/cas', code: 'INVALID_ARTIFACT' }),
     )
   })
 })
@@ -71,7 +71,7 @@ describe('addressOf', () => {
     const { store } = storeWith()
 
     expect(() => store.addressOf({ ...artifact, packageHeader: new Uint8Array(0x1_0000) })).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/cas', code: 'INVALID_ARTIFACT' }),
+      expect.objectContaining({ moduleName: 'knotkit/cas', code: 'INVALID_ARTIFACT' }),
     )
   })
 
@@ -79,7 +79,7 @@ describe('addressOf', () => {
     const { store } = storeWith(inMemoryBackend(), () => 'not a key')
 
     expect(() => store.addressOf(artifact)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/cas', code: 'INVALID_HASH' }),
+      expect.objectContaining({ moduleName: 'knotkit/cas', code: 'INVALID_HASH' }),
     )
   })
 })
@@ -154,7 +154,7 @@ describe('get', () => {
     backend.corrupt(address, tampered)
 
     await expect(store.get(address)).rejects.toBeInstanceOf(CasParseError)
-    await expect(store.get(address)).rejects.toMatchObject({ packageName: '@knotkit/cas', code: 'ADDRESS_MISMATCH' })
+    await expect(store.get(address)).rejects.toMatchObject({ moduleName: 'knotkit/cas', code: 'ADDRESS_MISMATCH' })
   })
 
   it('refuses an artifact of another family', async () => {
@@ -178,7 +178,7 @@ describe('get', () => {
 
     await colliding.add(artifact)
     await expect(colliding.add({ ...artifact, payloadVersion: 2 })).rejects.toMatchObject({
-      packageName: '@knotkit/cas',
+      moduleName: 'knotkit/cas',
       code: 'ADDRESS_COLLISION',
     })
   })
@@ -196,7 +196,7 @@ describe('get', () => {
       magic: MAGIC,
     })
 
-    await expect(store.add(artifact)).rejects.toMatchObject({ packageName: '@knotkit/cas', code: 'BACKEND_FAILURE' })
+    await expect(store.add(artifact)).rejects.toMatchObject({ moduleName: 'knotkit/cas', code: 'BACKEND_FAILURE' })
   })
 
   it('reports a hash whose second call throws, on both add and get', async () => {

@@ -1,4 +1,4 @@
-# @knotkit/ordered-map
+# knotkit/ordered-map
 
 Keep key-value entries sorted by a caller-supplied total order. Look up by key, select by position, count keys at or
 below a bound, or walk a half-open range while the collection changes between queries.
@@ -6,7 +6,7 @@ below a bound, or walk a half-open range while the collection changes between qu
 ## Install
 
 ```sh
-npm install @knotkit/ordered-map
+npm install knotkit
 ```
 
 ESM only. Runs in browsers, Node.js 22.12 and later, and Bun.
@@ -16,7 +16,7 @@ ESM only. Runs in browsers, Node.js 22.12 and later, and Bun.
 This example orders finite numeric scores.
 
 ```ts
-import { indexedSkipListOrderedMap } from '@knotkit/ordered-map'
+import { indexedSkipListOrderedMap } from 'knotkit/ordered-map'
 
 const scores = indexedSkipListOrderedMap<number, string>((a, b) => a - b)
 scores.set(30, 'Ada')
@@ -31,8 +31,8 @@ Array.from(scores.entries(10, 30)) // [[10, 'Lin'], [20, 'Sam']]
 
 `indexedSkipListOrderedMap<K, V>(order, random?)` creates an empty map. Comparator equality identifies a key. Keep the
 comparator, keys and their relative order stable, and keep both callbacks free of writes to the map. Each map defaults
-to its own `splitmix32(0)`. For numeric keys that include NaN, use `numberOrder` from `@knotkit/heap`. Inject a source
-of fractions in [0, 1) to choose a different sequence of tower heights.
+to its own `splitmix32(0)`. For numeric keys that include NaN, use `numberOrder` from `knotkit/heap`. Inject a source of
+fractions in [0, 1) to choose a different sequence of tower heights.
 
 | Operation                          | Result                                                                                       |
 | ---------------------------------- | -------------------------------------------------------------------------------------------- |

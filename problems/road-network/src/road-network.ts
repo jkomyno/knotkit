@@ -1,10 +1,10 @@
-import { GRAPH_MAX_VERTEX_COUNT, type GraphEdges } from '@knotkit/graph'
+import { GRAPH_MAX_VERTEX_COUNT, type GraphEdges } from 'knotkit/graph'
 
 import { RoadNetworkParseError } from './errors'
 import { dimacsScanner } from './internal/parse'
 
 /**
- * The largest vertex total a header may declare: `@knotkit/graph` caps a vertex
+ * The largest vertex total a header may declare: `knotkit/graph` caps a vertex
  * count at {@link GRAPH_MAX_VERTEX_COUNT}, and a network's `vertexCount` is the
  * header's total plus the isolated vertex `0`.
  */
@@ -37,7 +37,7 @@ function assertEndpoint(label: number, vertexTotal: number, line: number): void 
 
 /**
  * A directed, weighted road network as the three edge columns a
- * `@knotkit/graph` factory accepts, plus its vertex count.
+ * `knotkit/graph` factory accepts, plus its vertex count.
  *
  * Vertices are the DIMACS labels, kept as they are: vertex `n` of the file is
  * vertex `n` here, and vertex `0` is isolated. Passing `vertexCount` as `n + 1`

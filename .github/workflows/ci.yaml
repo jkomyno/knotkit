@@ -47,6 +47,10 @@ jobs:
             packages/hash \
             packages/errors \
             packages/wire \
+            packages/package.json \
+            packages/tsconfig.json \
+            packages/tsconfig.build.json \
+            packages/tsdown.config.mts \
             package.json \
             bun.lock \
             .mise.toml \
@@ -55,7 +59,6 @@ jobs:
             tsconfig.options.json \
             tsconfig.src.json \
             tsconfig.test.json \
-            tsdown.config.base.ts \
             vitest.config.base.ts \
             .github/actions/setup-mise \
             .github/workflows/ci.yaml; then
@@ -76,13 +79,13 @@ jobs:
         uses: ./.github/actions/setup-mise
 
       - name: 'Test source in Bun'
-        run: bun --bun run --filter @knotkit/scalar-sketch test:runtime:bun
+        run: bun --bun run --filter knotkit test:runtime:bun
 
       - name: 'Test built packages in Bun'
         run: |
-          bun --bun run --filter @knotkit/errors --filter @knotkit/hash --filter @knotkit/wire --filter @knotkit/scalar-sketch build
-          cd packages/scalar-sketch
-          bun test __tests__/runtime/bun.test.ts
+          bun --bun run --filter knotkit build
+          cd packages
+          bun test scalar-sketch/__tests__/runtime/bun.test.ts
 
   tests:
     name: 'Tests: ${{ matrix.name }}'
@@ -155,14 +158,14 @@ jobs:
       # The remaining bench suites (indexed priority queues, serialization) are
       # Bun-only today and carry no published claims.
       - name: '⏱️ Heap benchmarks (Node.js only)'
-        working-directory: packages/heap
-        run: node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/heap.bench.ts
+        working-directory: packages
+        run: node ../node_modules/vitest/vitest.mjs bench --run heap/__tests__/bench/heap.bench.ts
 
       - name: '⏱️ Scalar-sketch benchmarks (Node.js only)'
-        working-directory: packages/scalar-sketch
+        working-directory: packages
         run:
-          node ../../node_modules/vitest/vitest.mjs bench --run count-min-sketch.bench.ts
-          split-block-bloom-filter.bench.ts hyperloglog.bench.ts minhash.bench.ts
+          node ../node_modules/vitest/vitest.mjs bench --run count-min-sketch.bench.ts split-block-bloom-filter.bench.ts
+          hyperloglog.bench.ts minhash.bench.ts
 
   build:
     runs-on: ${{ matrix.os }}
@@ -199,12 +202,12 @@ jobs:
       - name: '🔍 Check exports'
         run: bun --bun run check:exports
 
-      - name: '📦 Verify packed packages'
+      - name: '📦 Verify the packed package'
         run: bun --bun run check:packed
 
       - name: '🚨 Lint code'
         run: bun --bun run lint:ci
 
       - name: '📦 pkg.pr.new (preview release)'
-        if: github.event_name == 'pull_request' && hashFiles('packages/*/package.json') != ''
-        run: bun x --bun pkg-pr-new publish './packages/*' --packageManager=bun
+        if: github.event_name == 'pull_request' && hashFiles('packages/package.json') != ''
+        run: bun x --bun pkg-pr-new publish './packages' --packageManager=bun

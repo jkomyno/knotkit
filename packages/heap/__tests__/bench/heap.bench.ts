@@ -1,6 +1,6 @@
 import { Heap } from 'heap-js'
 import { test } from 'vitest'
-import { minBinaryHeap, minKHeap, numberOrder } from 'src'
+import { minBinaryHeap, minKHeap, numberOrder } from '../../src'
 import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, sink } from './bench-support'
 import { randomArray } from './random-array'
 

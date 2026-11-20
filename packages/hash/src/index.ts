@@ -9,5 +9,5 @@ export {
 export type { Hash128, HashIdentity, HashState, ScalarHash } from './internal/scalar-hash'
 export type { AnyHashIdentity, AnyScalarHash, HashKind } from './identity'
 export { hashFromIdentity } from './identity'
-export { HASH_PACKAGE_VERSION } from './version'
+export { HASH_IDENTITY_VERSION } from './version'
 export { xxh64 } from './xxh64'

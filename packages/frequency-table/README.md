@@ -1,4 +1,4 @@
-# `@knotkit/frequency-table`
+# `knotkit/frequency-table`
 
 Keep exact frequencies for integer keys in a known range. Both layouts support changing one frequency, summing a range,
 and selecting a key by rank while observations enter and leave a window.
@@ -6,7 +6,7 @@ and selecting a key by rank while observations enter and leave a window.
 ## Install
 
 ```bash
-npm install @knotkit/frequency-table
+npm install knotkit
 ```
 
 The package is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
@@ -14,7 +14,7 @@ The package is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 ## Use
 
 ```ts
-import { fenwickFrequencyTable } from '@knotkit/frequency-table'
+import { fenwickFrequencyTable } from 'knotkit/frequency-table'
 
 const counts = fenwickFrequencyTable(10)
 counts.add(2, 2)

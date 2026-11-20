@@ -1,7 +1,7 @@
-import { splitmix32, uniformInt } from '@knotkit/prng'
+import { splitmix32, uniformInt } from 'knotkit/prng'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { type MutableGraph, adjacencyListGraph, breadthFirstSearch, compressedSparseRowGraph } from 'src'
+import { type MutableGraph, adjacencyListGraph, breadthFirstSearch, compressedSparseRowGraph } from '../../src'
 import {
   captureError,
   edgeTuples,

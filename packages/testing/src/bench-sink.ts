@@ -13,7 +13,7 @@
  *
  * @example
  * ```ts
- * import { benchmarkSink } from '@knotkit/testing'
+ * import { benchmarkSink } from 'knotkit/testing'
  *
  * const sink = benchmarkSink()
  *

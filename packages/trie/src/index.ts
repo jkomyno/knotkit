@@ -16,4 +16,3 @@ export type {
 } from './segmented-trie'
 export { SEGMENTED_TRIE_KINDS, segmentedTrie } from './segmented-trie'
 export { segmentedTrieCompressed } from './segmented-trie-compressed'
-export { TRIE_PACKAGE_VERSION } from './version'

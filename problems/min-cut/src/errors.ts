@@ -1,4 +1,4 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /**
  * The canonical, ordered list of machine-readable error codes emitted by
@@ -29,10 +29,10 @@ export type MinCutErrorCode = (typeof MIN_CUT_ERROR_CODES)[number]
 
 /** Thrown when adjacency-list text is malformed: a bad token, a duplicate or missing row, a self-loop, or an asymmetric edge. */
 export class MinCutParseError extends ParseError<MinCutErrorCode> {
-  readonly packageName = '@knotkit/problem-min-cut' as const
+  readonly moduleName = '@knotkit/problem-min-cut' as const
 }
 
 /** Thrown when a solver or estimator is handed a graph or budget that violates the minimum-cut contract. */
 export class MinCutInvalidInputError extends InvalidInputError<MinCutErrorCode> {
-  readonly packageName = '@knotkit/problem-min-cut' as const
+  readonly moduleName = '@knotkit/problem-min-cut' as const
 }

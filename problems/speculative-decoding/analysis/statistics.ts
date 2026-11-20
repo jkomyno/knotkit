@@ -1,4 +1,4 @@
-import { splitmix32, uniformInt } from '@knotkit/prng'
+import { splitmix32, uniformInt } from 'knotkit/prng'
 import { SpeculativeDecodingInvalidInputError } from '../src/errors'
 import { TARGET_ONLY_DRAFT_LENGTH, studyMethods, trialId } from '../src/trace'
 import type { GenerationTrace } from '../src/trace'

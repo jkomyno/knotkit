@@ -1,4 +1,5 @@
 import {
+  KNOTKIT_PACKAGE_VERSION,
   type ElementCodec,
   type IntegerWidth,
   type WireSerializationCodeMap,
@@ -18,11 +19,10 @@ import {
   wireFailureFactories,
   writeSemver,
   writeUnsigned,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 import * as z from 'zod/mini'
 import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
-import { TRIE_PACKAGE_VERSION } from '../version'
 import { captureSegmentedTrie, rebuildSegmentedTrie } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x54, 0x52)
@@ -506,7 +506,7 @@ function encodeHeader(
   view.setUint32(4, nodeCount, true)
   view.setUint32(8, entryCount, true)
   view.setUint32(12, stringCount, true)
-  writeSemver(view, 16, TRIE_PACKAGE_VERSION)
+  writeSemver(view, 16, KNOTKIT_PACKAGE_VERSION)
   return bytes
 }
 

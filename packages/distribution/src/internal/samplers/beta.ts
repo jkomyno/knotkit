@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import { drawGamma, drawLogUnitGamma } from './gamma'
 
 const LAST_BELOW_ONE = 1 - Number.EPSILON / 2

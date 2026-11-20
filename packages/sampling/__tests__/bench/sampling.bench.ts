@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { describe, test } from 'vitest'
 import {
   reservoirSampler,
@@ -9,7 +9,7 @@ import {
   weightedChoice,
   weightedSample,
   weightedSampleFromLogWeights,
-} from 'src'
+} from '../../src'
 import { BENCH_OPTIONS, sink, POPULATIONS, SEED, values, weights } from './bench-support'
 
 function sortByRandomKey<T>(random: () => number, source: readonly T[]): readonly T[] {

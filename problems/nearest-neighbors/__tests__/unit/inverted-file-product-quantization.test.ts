@@ -1,5 +1,5 @@
 import { NeighborCount } from 'src'
-import { captureError } from '@knotkit/testing'
+import { captureError } from 'knotkit/testing'
 import fc from 'fast-check'
 import { invertedFileProductQuantization } from 'src/inverted-file-product-quantization'
 import { exactNeighbors } from '../support/exact-neighbors'

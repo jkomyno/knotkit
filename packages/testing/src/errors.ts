@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 /**
  * The canonical list of codes this package's own error carries.
@@ -10,13 +10,13 @@ import { InvalidInputError } from '@knotkit/errors'
  */
 export const TESTING_INVALID_INPUT_ERROR_CODES = ['NOT_THROWN', 'NOT_JSON'] as const
 
-/** A machine-readable code emitted by `@knotkit/testing`. */
+/** A machine-readable code emitted by `knotkit/testing`. */
 export type TestingInvalidInputErrorCode = (typeof TESTING_INVALID_INPUT_ERROR_CODES)[number]
 
-/** Every code emitted by `@knotkit/testing`, derived from the category list. */
+/** Every code emitted by `knotkit/testing`, derived from the category list. */
 export const TESTING_ERROR_CODES: readonly TestingInvalidInputErrorCode[] = [...TESTING_INVALID_INPUT_ERROR_CODES]
 
-/** Every code emitted by `@knotkit/testing`. */
+/** Every code emitted by `knotkit/testing`. */
 export type TestingErrorCode = TestingInvalidInputErrorCode
 
 /**
@@ -29,5 +29,5 @@ export type TestingErrorCode = TestingInvalidInputErrorCode
  * cases carry a code the caller can branch on.
  */
 export class TestingInvalidInputError extends InvalidInputError<TestingInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/testing' as const
+  readonly moduleName = 'knotkit/testing' as const
 }

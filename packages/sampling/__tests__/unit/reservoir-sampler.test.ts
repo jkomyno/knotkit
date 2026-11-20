@@ -1,9 +1,9 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { type RandomSource, splitmix32, uniformInt } from '@knotkit/prng'
-import { type ReservoirSampler, reservoirSampler } from 'src'
-import { reservoirCore } from 'src/internal/reservoir-core'
-import { assertCapacity, assertStreamCapacity } from 'src/internal/validation'
+import { type RandomSource, splitmix32, uniformInt } from 'knotkit/prng'
+import { type ReservoirSampler, reservoirSampler } from '../../src'
+import { reservoirCore } from '../../src/internal/reservoir-core'
+import { assertCapacity, assertStreamCapacity } from '../../src/internal/validation'
 import { sourceFromDraws } from './helpers/scripted-source'
 
 const UINT32_RANGE = 0x1_0000_0000
@@ -373,7 +373,7 @@ describe('reservoirSampler failures', () => {
 
     expect(() => reservoirSampler<number>(() => (calls += 1), capacity)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/sampling',
+        moduleName: 'knotkit/sampling',
         _tag: 'InvalidInputError',
         code: 'INVALID_CAPACITY',
       }),
@@ -387,7 +387,7 @@ describe('reservoirSampler failures', () => {
     sampler.addAll(['a', 'b'])
 
     expect(() => sampler.add('c')).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
+      expect.objectContaining({ moduleName: 'knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
     )
     expect(sampler.seenCount()).toBe(2)
     expect(sampler.snapshot()).toEqual(['a', 'b'])
@@ -397,7 +397,7 @@ describe('reservoirSampler failures', () => {
     const sampler = reservoirSampler<string>(() => 1, 1)
 
     expect(() => sampler.addAll(['a', 'b', 'c'])).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
+      expect.objectContaining({ moduleName: 'knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
     )
     expect(sampler.seenCount()).toBe(1)
     expect(sampler.snapshot()).toEqual(['a'])
@@ -409,7 +409,7 @@ describe('reservoir stream ceiling', () => {
     expect(() => assertStreamCapacity(UINT32_RANGE - 1)).not.toThrow()
     expect(() => assertStreamCapacity(UINT32_RANGE)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/sampling',
+        moduleName: 'knotkit/sampling',
         _tag: 'InvalidInputError',
         code: 'STREAM_LIMIT_EXCEEDED',
       }),
@@ -419,7 +419,7 @@ describe('reservoir stream ceiling', () => {
   it.each([-1, 1.5, Number.NaN, UINT32_RANGE])('rejects capacity %s', (capacity) => {
     expect(() => assertCapacity(capacity)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/sampling',
+        moduleName: 'knotkit/sampling',
         _tag: 'InvalidInputError',
         code: 'INVALID_CAPACITY',
       }),

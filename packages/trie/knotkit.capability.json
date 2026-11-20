@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/trie",
+  "module": "knotkit/trie",
   "layer": "structure",
   "oneLiner": "Resolves delimiter-separated token keys by longest prefix in a single walk",
-  "entrypoint": "@knotkit/trie",
   "solves": [
     "find the longest known key that prefixes a query, such as a tool slug or a route segment",
     "resolve a dotted path, package name, or header name against a catalog built once",
@@ -87,7 +86,7 @@
     {
       "what": "value encoding for a binary artifact, which no artifact carries back",
       "as": "ElementCodec<V>",
-      "from": "@knotkit/wire"
+      "from": "knotkit/wire"
     },
     {
       "what": "value validation for a JSON artifact, whose projection carries no value types",
@@ -101,7 +100,7 @@
     }
   ],
   "serialization": {
-    "entrypoint": "@knotkit/trie/wire",
+    "entrypoint": "knotkit/trie/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeSegmentedTrie",

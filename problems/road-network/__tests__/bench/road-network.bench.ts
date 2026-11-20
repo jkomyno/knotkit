@@ -1,5 +1,5 @@
-import { dijkstra, path } from '@knotkit/graph'
-import { benchmarkSink } from '@knotkit/testing'
+import { dijkstra, path } from 'knotkit/graph'
+import { benchmarkSink } from 'knotkit/testing'
 import { baselineDijkstra, baselineGraph, buildRoadGraph, layoutsFor } from 'src'
 import { fixtureNamed } from '../support/fixtures'
 import { SEEDED_QUERY_SEED, seededQueries } from '../support/seeded-queries'

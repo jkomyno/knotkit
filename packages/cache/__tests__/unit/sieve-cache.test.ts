@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { CacheEntry } from 'src'
-import { sieveCache } from 'src/sieve-cache'
+import type { CacheEntry } from '../../src'
+import { sieveCache } from '../../src/sieve-cache'
 import { manualClock } from './helpers/harness'
 
 const keysOf = (evicted: readonly CacheEntry<string, number>[]): string[] => evicted.map((entry) => entry.key)

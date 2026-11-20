@@ -76,7 +76,7 @@ describe('tspInstance', () => {
     },
   ])('rejects a direct instance with $label as $code', ({ name, points, code }) => {
     expect(() => tspInstance(name, points as never)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/problem-tsp', code }),
+      expect.objectContaining({ moduleName: '@knotkit/problem-tsp', code }),
     )
     expect(() => tspInstance(name, points as never)).toThrow(TspInvalidInputError)
   })
@@ -109,7 +109,7 @@ describe('parseTspInstance', () => {
     [VALID_INSTANCE.replace('NAME: square', 'NAME: square\nNAME: again'), 'duplicate header'],
   ])('rejects %s (%s)', (text) => {
     expect(() => parseTspInstance(text)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/problem-tsp', _tag: 'ParseError', code: 'PARSE_ERROR' }),
+      expect.objectContaining({ moduleName: '@knotkit/problem-tsp', _tag: 'ParseError', code: 'PARSE_ERROR' }),
     )
   })
 

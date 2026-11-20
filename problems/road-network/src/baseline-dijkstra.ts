@@ -27,7 +27,7 @@ export interface BaselineDijkstraOptions {
   readonly target?: number
 }
 
-/** The baseline's answer, in the same shape `@knotkit/graph`'s `dijkstra` returns. */
+/** The baseline's answer, in the same shape `knotkit/graph`'s `dijkstra` returns. */
 export interface BaselineDijkstraResult {
   /** The least total weight from the nearest source, or `Infinity` when unreached. */
   readonly distance: Float64Array
@@ -79,7 +79,7 @@ export function baselineGraph(network: RoadNetwork): BaselineGraph {
 
 /**
  * Dijkstra over a compiled baseline graph, with a binary heap and a
- * decrease-key position table, as the measurement floor for `@knotkit/graph`.
+ * decrease-key position table, as the measurement floor for `knotkit/graph`.
  *
  * It shares no algorithm code with the package: the rows, the heap, and the
  * result arrays are local, and {@link baselineGraph} is its own builder. It reads
@@ -96,7 +96,7 @@ export function baselineGraph(network: RoadNetwork): BaselineGraph {
  * nearest double. Parents need not match:
  * two vertices at equal distance pop from two different heaps in a different
  * order, so a tie can leave either of them as the other's parent. The layout
- * sweep compares parents between `@knotkit/graph` layouts, where the package
+ * sweep compares parents between `knotkit/graph` layouts, where the package
  * guarantees them, and compares distances against this baseline.
  *
  * `O((n + m) log n)` time, `O(n)` extra memory.
