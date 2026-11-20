@@ -10,10 +10,6 @@ import {
 } from '../../src/index'
 import { budgets, exactBudgets, loadExactFixtures, loadFixtures } from '../support/instances'
 
-/**
- * Value and oracle cost of each solver on every fixture, with stochastic greedy over 20 seeds and greedy divided by
- * the relaxation bound; then the exact search on the saturating family.
- */
 const iterations = IterationLimit.make(2000)
 const seeds = 20
 const rows = loadFixtures().flatMap((fixture) => {

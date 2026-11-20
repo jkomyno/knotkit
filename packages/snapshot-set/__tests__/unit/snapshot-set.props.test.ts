@@ -3,7 +3,6 @@ import { type SnapshotSet, deserializeSnapshotSetJson, serializeSnapshotSetJson,
 import { expectTypeOf, test } from 'vitest'
 import { type ReferenceSnapshotSet, referenceSnapshotSet } from './helpers/model'
 
-/** Values small enough that generated operation sequences produce meaningful overlap. */
 const valueArb = fc.integer({ min: 0, max: 16 })
 
 type Operation = { kind: 'add' | 'delete'; value: number }
@@ -15,7 +14,6 @@ const operationArb: fc.Arbitrary<Operation> = fc.record({
 
 const operationsArb = fc.array(operationArb, { maxLength: 64 })
 
-/** Domain queried exhaustively for `hasAt`/`has` comparisons. */
 const domain = Array.from({ length: 17 }, (_, value) => value)
 
 type SetOperation = Operation | { kind: 'snapshot' }
@@ -83,9 +81,6 @@ describe('size tracks toggle-history parity', () => {
     fc.assert(
       fc.property(operationsArb, (operations) => {
         const set = snapshotSet<number>()
-        // Independent bookkeeping: count effective (non-no-op) toggles per value,
-        // exactly mirroring the alternation rule, without touching the
-        // implementation's internals.
         const toggles = new Map<number, number>()
 
         const changesAgree = operations.every((operation) => {
@@ -267,32 +262,18 @@ describe('serialization round trip', () => {
 type Model = ReferenceSnapshotSet<number>
 type Real = SnapshotSet<number>
 
-/**
- * `fc.Command` state, threaded through `fc.modelRun`'s "model" half: the
- * reference model itself, plus the id pairs minted by `createSnapshot()` commands
- * so later `hasAt`/`valuesAt` commands can pick a previously-minted pair. The
- * two id spaces are independent counters (see `helpers/model.ts`), so what is
- * stashed together is which pair of ids denotes the same instant, not the ids
- * themselves.
- */
 type RunModel = {
   model: Model
   mintedRealIds: number[]
   mintedModelIds: number[]
 }
 
-/**
- * Command `run` methods execute outside a test block, so they report
- * failures by throwing rather than through `expect`. `modelRun` surfaces the
- * throw together with the command sequence that produced it.
- */
 const invariant = (condition: boolean, message: string): void => {
   if (!condition) {
     throw new Error(`Snapshot set diverged from the model: ${message}`)
   }
 }
 
-/** Assert that `fn` throws, without using `expect` (see `invariant` above). */
 const assertThrows = (fn: () => void, message: string): void => {
   let threw = false
 
@@ -305,7 +286,6 @@ const assertThrows = (fn: () => void, message: string): void => {
   invariant(threw, message)
 }
 
-/** Turn a generated index into one of the id pairs minted so far. */
 const pickMintedIndex = (model: RunModel, index: number): number => index % model.mintedRealIds.length
 
 const addCommand = (value: number): fc.Command<RunModel, Real> => ({
@@ -403,7 +383,6 @@ const valuesAtCommand = (index: number): fc.Command<RunModel, Real> => ({
 const unmintedHasAtCommand = (id: number, value: number): fc.Command<RunModel, Real> => ({
   check: () => true,
   run: (model, real) => {
-    // Comfortably above any id a generated run of this size could mint.
     const unmintedId = 1_000_000 + id
 
     assertThrows(

@@ -2,13 +2,8 @@ import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import { BITSET_KINDS, BITSET_LAYOUTS, type Bitset } from 'src'
 
-/**
- * Scratch slot every timed body writes a checksum into, so the optimiser cannot
- * drop work whose result is otherwise unobserved.
- */
 const sink = benchmarkSink()
 
-/** A few dozen samples keep the suite short while one garbage collection pause cannot move the mean. */
 const BENCH_OPTIONS = {
   iterations: 30,
   time: 0,
@@ -16,14 +11,8 @@ const BENCH_OPTIONS = {
   warmupTime: 0,
 } as const
 
-/**
- * Rows that walk a million or more ids take a visible fraction of a second per
- * sample, so they take fewer samples; the gaps they measure are multiples, far
- * wider than the noise ten samples leave.
- */
 const HEAVY_OPTIONS = { ...BENCH_OPTIONS, iterations: 10, warmupIterations: 2 } as const
 
-/** Ids from a fixed linear congruential sequence, built once, so every row measures the same input. */
 function ids(length: number, universe: number): Uint32Array {
   const values = new Uint32Array(length)
   let state = 0x5eed
@@ -35,7 +24,6 @@ function ids(length: number, universe: number): Uint32Array {
   return values
 }
 
-/** A dense run of ids, for the rows that measure a compact range rather than a scattered one. */
 function run(start: number, length: number): Uint32Array {
   const values = new Uint32Array(length)
   for (let index = 0; index < length; index += 1) {
@@ -44,7 +32,6 @@ function run(start: number, length: number): Uint32Array {
   return values
 }
 
-/** A `Set<number>` holding the same ids: the baseline every caller already has. */
 function asSet(values: Uint32Array): Set<number> {
   const set = new Set<number>()
   for (const value of values) {
@@ -91,12 +78,6 @@ test('membership and insertion', async ({ bench }) => {
   }
 })
 
-/**
- * Ascending ids against `[...set].sort(comparator)`, which is what a caller who
- * wants ordered ids writes with the platform. The ids are scattered and inserted
- * in generation order, so the sort has real work to do. Every structure is built
- * before its row is registered, so the timed body contains only the walk.
- */
 test('ascending iteration and rank', async ({ bench }) => {
   for (const size of [100_000, 1_000_000]) {
     const scattered = ids(size, MEMBERSHIP_UNIVERSE * 2)
@@ -163,11 +144,6 @@ test('set algebra and range writes', async ({ bench }) => {
   )
 })
 
-/**
- * The density sweep both `chooseWhen` predicates rest on: one universe, three
- * fractions of it stored, so `has` throughput can be read at the point where the
- * layouts cross over. Each structure is built before its row is registered.
- */
 test('density sweep', async ({ bench }) => {
   const universe = 1 << 24
 
@@ -193,12 +169,6 @@ test('density sweep', async ({ bench }) => {
   }
 })
 
-/**
- * Workloads whose cost the first review found to contradict the stated
- * complexity: a far largest id that comes and goes on `dense`, `at(-1)` on a
- * sparse `dense` set, and `retainAll` with a short array operand. Each row
- * guards the fix that made it cheap.
- */
 test('stated-cost guards', async ({ bench }) => {
   const sparse = run(0, 2_000).map((index) => index * 65_536 + 7)
   const large = ids(2_000_000, 1 << 22)

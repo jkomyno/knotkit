@@ -3,7 +3,6 @@ import { type Cache, type CacheEntry, type CacheEvictionPolicy, CacheInvalidInpu
 import { captureError, invalidInput, manualClock, weighValue } from './helpers/harness'
 import { leastRecentlyUsedPolicy, recordingPolicy } from './helpers/policies'
 
-/** The least-frequently-used policy the README shows, ties going to the oldest key. */
 function leastFrequentlyUsed<K>(): CacheEvictionPolicy<K> {
   const reads = new Map<K, number>()
 
@@ -36,7 +35,6 @@ function leastFrequentlyUsed<K>(): CacheEvictionPolicy<K> {
 const byKey = (left: CacheEntry<string, number>, right: CacheEntry<string, number>): number =>
   left.key.localeCompare(right.key)
 
-/** Everything a caller can observe without touching the policy. */
 function observe(cache: Cache<string, number>): unknown {
   return { size: cache.size, totalWeight: cache.totalWeight, entries: [...cache.entries()].toSorted(byKey) }
 }

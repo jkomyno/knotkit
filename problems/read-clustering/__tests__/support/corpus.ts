@@ -1,7 +1,6 @@
 import { splitmix32 } from '@knotkit/prng'
 import { weightedChoice } from '@knotkit/sampling'
 
-/** Parameters of a simulated transcriptome sequencing run. */
 export interface CorpusSpec {
   readonly seed: number
   readonly readCount: number
@@ -26,15 +25,6 @@ function phred(value: number): string {
   return String.fromCharCode(33 + Math.min(40, Math.max(2, Math.round(value))))
 }
 
-/**
- * Simulate long reads from a seeded transcriptome, as FASTQ text whose record names carry the true gene.
- *
- * Genes are exon lists; a quarter are paralogs copied from an earlier gene with point substitutions, so some genes
- * share k-mers. Isoforms skip internal exons. Gene abundance falls off as a power of its rank, so a few clusters are
- * large and most are small. Each read copies one isoform, may lose part of its 5' end, and suffers substitutions,
- * insertions, and deletions at a per-read error rate that its Phred qualities report, with erroneous bases scored
- * lower.
- */
 export function simulateCorpus(spec: CorpusSpec): string {
   const random = splitmix32(spec.seed)
   const integer = (min: number, max: number): number => min + Math.floor(random() * (max - min + 1))
@@ -103,7 +93,6 @@ export function simulateCorpus(spec: CorpusSpec): string {
   return records.join('')
 }
 
-/** The true gene of a read named by {@link simulateCorpus}. */
 export function geneOf(name: string): number {
   const match = /_from_gene(\d+)_/.exec(name)
   return match === null ? -1 : Number(match[1])

@@ -137,8 +137,6 @@ describe('kruskal across disjoint-set layouts', () => {
   })
 
   it('stops uniting once the tree is complete instead of draining the edge list', () => {
-    // A 4-vertex graph whose three lightest edges already span it, followed by
-    // heavier edges that a full drain would still hand to `unite`.
     const graph = graphOf(4, [
       [1, 2, 1],
       [2, 3, 2],

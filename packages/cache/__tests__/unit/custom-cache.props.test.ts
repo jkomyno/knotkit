@@ -6,7 +6,6 @@ import { type ManualClock, manualClock } from './helpers/harness'
 import { type ReferenceLeastRecentlyUsedCache, referenceLeastRecentlyUsedCache } from './helpers/models'
 import { type InspectablePolicy, leastRecentlyUsedPolicy } from './helpers/policies'
 
-/** One of the four option shapes the adapter is swept under. */
 interface Configuration {
   readonly label: string
   readonly weighted: boolean
@@ -40,21 +39,17 @@ const byKey = (left: CacheEntry<number, number>, right: CacheEntry<number, numbe
 interface Model {
   readonly reference: ReferenceLeastRecentlyUsedCache<number, number>
   readonly clock: ManualClock
-  /** The policy instance the cache under test built, so its bookkeeping can be checked against the cache. */
   readonly policy: () => InspectablePolicy<number>
 }
 
 type Command = fc.Command<Model, Cache<number, number>>
 
-/** The invariants every command leaves in place, checked after each one. */
 function verify(model: Model, real: Cache<number, number>): void {
   const { reference, policy } = model
 
   assert.equal(real.size, reference.size, 'size')
   assert.equal(real.totalWeight, reference.totalWeight, 'totalWeight')
   assert.deepEqual([...real.entries()].toSorted(byKey), reference.entries().toSorted(byKey))
-  // added and deleted balance exactly: the policy tracks every key the cache
-  // holds, expired entries nothing has touched included, and nothing else.
   assert.equal(
     policy().tracked().length,
     real.size,

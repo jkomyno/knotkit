@@ -12,11 +12,6 @@ import {
 } from 'src'
 import { BENCH_OPTIONS, sink, POPULATIONS, SEED, values, weights } from './bench-support'
 
-/**
- * The "sort by a random key" shuffle every codebase reaches for first. It is
- * the honest baseline for `shuffled`: same result shape, O(n log n) instead of
- * O(n), and one draw per element either way.
- */
 function sortByRandomKey<T>(random: () => number, source: readonly T[]): readonly T[] {
   return source
     .map((value) => ({ key: random(), value }))

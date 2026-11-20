@@ -15,7 +15,6 @@ export function countMinSketchModel(width: number, depth: number): CountMinSketc
   return { width, depth, counters: Array<number>(width * depth).fill(0), totalWeight: 0 }
 }
 
-/** Independent scalar transcription of the documented SplitMix64 row schedule. */
 export function modelCountMinRowSeeds(seed: bigint, depth: number): bigint[] {
   const seeds: bigint[] = []
   let state = (seed ^ COUNT_MIN_DOMAIN) & UINT64_MASK

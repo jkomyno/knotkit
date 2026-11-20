@@ -4,7 +4,6 @@ import { minBinaryHeap, minKHeap, numberOrder } from 'src'
 import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, sink } from './bench-support'
 import { randomArray } from './random-array'
 
-/** Min-heap comparator matching `numberOrder`'s ascending sense. */
 const numberComparator = (a: number, b: number): number => a - b
 
 for (const N of [1_000, 10_000]) {
@@ -103,13 +102,6 @@ for (const N of [1_000, 10_000]) {
   })
 }
 
-/**
- * Dispatch-shape probe: one instance reused across iterations (drain, then
- * refill), so the benchmark's call sites see a single function identity
- * instead of a fresh factory result every iteration. This isolates the
- * per-call dispatch cost the fresh-structure rows above include, and it is
- * the committed evidence behind the README's single-instance comparison.
- */
 {
   const N = 10_000
   const data = randomArray(N)

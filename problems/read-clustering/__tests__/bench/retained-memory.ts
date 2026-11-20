@@ -2,10 +2,6 @@ import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS, type MinimizerIndexKind
 import { loadFixtures } from '../support/fixtures'
 import { recordIndexCalls } from '../support/index-trace'
 
-/**
- * Retained heap bytes of one index kind holding the simulated corpus's representatives, measured in a process of its
- * own so one kind's garbage cannot land in another's reading. Run with Bun: `bun run memory <kind>`.
- */
 const kind = process.argv[2] as MinimizerIndexKind
 if (!MINIMIZER_INDEX_KINDS.includes(kind)) {
   console.error(`Pass one of: ${MINIMIZER_INDEX_KINDS.join(', ')}`)

@@ -14,17 +14,12 @@ import {
 
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 
-/** Integer coordinates in a bounded box, so duplicate points and zero distances occur. */
 const pointsArb = (maxLength: number): fc.Arbitrary<{ x: number; y: number }[]> =>
   fc.array(fc.record({ x: fc.integer({ min: 0, max: 1_000 }), y: fc.integer({ min: 0, max: 1_000 }) }), {
     minLength: 1,
     maxLength,
   })
 
-/**
- * Either the integer box above, or points inside a unit-scale box where rounding
- * each edge on its own often breaks the triangle inequality.
- */
 const mixedPointsArb = (maxLength: number): fc.Arbitrary<{ x: number; y: number }[]> =>
   fc.oneof(
     pointsArb(maxLength),
@@ -37,7 +32,6 @@ const mixedPointsArb = (maxLength: number): fc.Arbitrary<{ x: number; y: number 
     ),
   )
 
-/** Every vertex exactly once. */
 function isPermutation(vertexCount: number, tour: readonly number[]): boolean {
   const seen = new Uint8Array(vertexCount)
 
@@ -121,8 +115,6 @@ describe('solver answers', () => {
   })
 
   test('both insertion heuristics build the tour a from-scratch reference builds', () => {
-    // A 6 × 6 box over up to nine points makes tied distances, coincident
-    // points, and ties between candidates and between insertion positions common.
     const tiedPointsArb = fc.array(
       fc.record({ x: fc.integer({ min: 0, max: 5 }), y: fc.integer({ min: 0, max: 5 }) }),
       {

@@ -67,7 +67,6 @@ describe.each(factories)('%s', (_name, create) => {
 
       expect(trie.has(['google', 'analytics'])).toBe(false)
       expect(trie.get(['Google', 'Analytics'])).toBe(1)
-      // split('a__b') produces an empty middle segment, which is a legal token.
       expect(trie.get(['a', '', 'b'])).toBe(2)
     })
 
@@ -99,9 +98,6 @@ describe.each(factories)('%s', (_name, create) => {
       const trie = create([entry('ab', 1)])
       const notArray = 'ab' as unknown as SegmentedKey
 
-      // A string is array-like, so this guards against it walking characters.
-      // Only the reading paths miss silently; `delete` throws like every
-      // mutating path, in the test below.
       expect(trie.has(notArray)).toBe(false)
       expect(trie.get(notArray)).toBeUndefined()
       expect(trie.longestPrefix(notArray)).toBeUndefined()
@@ -129,7 +125,7 @@ describe.each(factories)('%s', (_name, create) => {
     it('rejects the holes of a sparse array key', () => {
       const trie = create<number>()
       const sparse = ['a', 'b']
-      sparse.length = 3 // index 2 is now a hole, which reads as `undefined`
+      sparse.length = 3
       const allHoles: string[] = []
       allHoles.length = 2
 
@@ -196,7 +192,6 @@ describe.each(factories)('%s', (_name, create) => {
         return match === undefined ? undefined : match.segments.join('_')
       }
 
-      // Longer match wins even though 'google' is also known.
       expect(resolve('GOOGLE_ANALYTICS_RUN_REPORT')).toBe('google_analytics')
       expect(resolve('ZOHO_CRM_CREATE_DEAL')).toBe('zoho_crm')
       expect(resolve('GOOGLE_SHEETS_READ')).toBe('google')
@@ -212,7 +207,6 @@ describe.each(factories)('%s', (_name, create) => {
     it('stops at the first missing segment', () => {
       const trie = create([entry('a_b_c', 1), entry('x', 2)])
 
-      // 'a' and 'a_b' are not stored, so the walk dies at depth 1.
       expect(trie.longestPrefix(['a', 'b', 'd', 'e'])).toBeUndefined()
     })
 
@@ -232,7 +226,6 @@ describe.each(factories)('%s', (_name, create) => {
       expect(match?.segments).toEqual(['a', 'b'])
       expect(match?.segments).not.toBe(query)
 
-      // The returned array is fresh, so the caller may keep or mutate it.
       ;(match?.segments as string[] | undefined)?.push('mutated')
 
       expect(trie.longestPrefix(['a', 'b', 'c'])?.segments).toEqual(['a', 'b'])
@@ -282,7 +275,6 @@ describe.each(factories)('%s', (_name, create) => {
       expect([...trie.keys()]).toEqual([])
       expect(trie.size).toBe(0)
 
-      // The pruned path is gone: re-walking it reports nothing stored.
       expect(trie.longestPrefix(['a', 'b', 'c'])).toBeUndefined()
     })
 
@@ -378,7 +370,6 @@ describe.each(factories)('%s', (_name, create) => {
       expect(trie.get(['a', 'b', 'c'])).toBe(1)
       expect(trie.get(['a', 'b', 'd'])).toBe(2)
       expect(trie.longestPrefix(['a', 'b', 'c', 'tail'])).toEqual({ segments: ['a', 'b', 'c'], value: 1 })
-      // The shared run is not itself a key until something stores it.
       expect(trie.has(['a', 'b'])).toBe(false)
       expect(trie.longestPrefix(['a', 'b', 'x'])).toBeUndefined()
     })
@@ -477,7 +468,6 @@ describe.each(factories)('%s', (_name, create) => {
       expect(trie.size).toBe(words.length)
       expect(trie.get(words.slice(0, 4))).toBe(4)
 
-      // Every shorter stored prefix still resolves after the deepest is deleted.
       expect(trie.delete(words.slice(0, 8))).toBe(true)
       expect(trie.longestPrefix([...words, 'tail'])).toEqual({ segments: words.slice(0, 7), value: 7 })
     })

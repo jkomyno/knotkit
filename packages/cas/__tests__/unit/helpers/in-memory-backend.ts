@@ -1,16 +1,11 @@
 import type { ArtifactBackend } from 'src'
 
-/** A backend that keeps bytes in a `Map` and counts the calls the store makes through it. */
 export interface InMemoryBackend extends ArtifactBackend {
-  /** Every address currently stored. */
   readonly addresses: () => string[]
-  /** `set` calls made through the store, including overwrites. */
   readonly setCount: () => number
-  /** Overwrite an address behind the store's back, to simulate a lying backend. */
   readonly corrupt: (address: string, bytes: Uint8Array) => void
 }
 
-/** Build an in-memory {@link InMemoryBackend}. */
 export function inMemoryBackend(seed?: ReadonlyMap<string, Uint8Array>): InMemoryBackend {
   const storage = new Map<string, Uint8Array>(seed)
   let writes = 0

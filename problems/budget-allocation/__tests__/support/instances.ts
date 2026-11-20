@@ -9,7 +9,6 @@ import {
 } from '../../src/index'
 import spec from '../../fixtures/instances.json'
 
-/** Parameters of one simulated channel-to-customer instance. */
 export interface InstanceParameters {
   readonly name: string
   readonly channelCount: number
@@ -43,7 +42,6 @@ export function simulateInstance(
   return { channelCount: parameters.channelCount, customerCount: parameters.customerCount, bounds, edges }
 }
 
-/** One simulated instance. `load()` builds it on demand in the requested graph layout. */
 export interface Fixture {
   readonly name: string
   readonly spec: () => BudgetAllocationSpec
@@ -52,10 +50,6 @@ export interface Fixture {
 
 export const budgets: readonly Budget[] = spec.budgets.map(Budget.make)
 
-/**
- * The family the exact search is checked and timed on: small instances with upstream's unscaled probabilities, from
- * 0.1 to 1, so customers saturate and greedy can fall short of the optimum.
- */
 export const exactBudgets: readonly Budget[] = spec.exact.budgets.map(Budget.make)
 
 export function loadExactFixtures(): readonly Fixture[] {

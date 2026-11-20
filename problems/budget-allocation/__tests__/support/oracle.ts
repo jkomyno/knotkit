@@ -2,13 +2,6 @@ import type { RandomSource } from '@knotkit/prng'
 import { shuffled } from '@knotkit/sampling'
 import type { BudgetAllocationSpec } from '../../src/index'
 
-/**
- * Exact references that share no code with `src/`: the objective evaluated customer by customer from the edge list,
- * the optimum found by enumerating every allocation within the bounds and the budget, and SGL-I written as upstream
- * writes it, comparing objective values rather than maintained gains.
- */
-
-/** Each customer's `[channel, probability]` edges, read once, with a repeated edge kept once as the graph keeps it. */
 function customerEdges(spec: BudgetAllocationSpec): [number, number][][] {
   const byCustomer = Array.from({ length: spec.customerCount }, () => [] as [number, number][])
   const seen = new Set<string>()
@@ -34,7 +27,6 @@ export function referenceValue(spec: BudgetAllocationSpec, units: ArrayLike<numb
   return valueOver(customerEdges(spec), units)
 }
 
-/** The best value over every `x` with `0 ≤ x ≤ bounds` and `Σx ≤ budget`. Exponential: tiny instances only. */
 export function referenceOptimum(spec: BudgetAllocationSpec, budget: number): number {
   const byCustomer = customerEdges(spec)
   const units = Array.from({ length: spec.channelCount }, () => 0)
@@ -54,7 +46,6 @@ export function referenceOptimum(spec: BudgetAllocationSpec, budget: number): nu
   return best
 }
 
-/** Greedy's worst-case ratio after r unit steps on a monotone DR-submodular objective. */
 export function greedyGuarantee(budget: number): number {
   return budget === 0 ? 1 : 1 - (1 - 1 / budget) ** budget
 }

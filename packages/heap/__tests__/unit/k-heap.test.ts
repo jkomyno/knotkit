@@ -13,12 +13,10 @@ import {
 import { drain, expectInvalidInput, undefinedLast } from './helpers/harness'
 import { getInternalState, restoreKHeap } from 'src/k-heap'
 
-/** Deterministic pseudo-random permutation of the first `n` naturals. */
 function permutation(n: number, seed: number): number[] {
   const rng = splitmix32(seed)
   const values = Array.from({ length: n }, (_unused, index) => index)
 
-  // Fisher-Yates over the seeded stream.
   for (let i = values.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng() * (i + 1))
     const tmp = values[i]
@@ -29,7 +27,6 @@ function permutation(n: number, seed: number): number[] {
   return values
 }
 
-/** Assert the heap invariant over every parent-child pair of the internal array. */
 function assertKHeapInvariant<A>(k: number, order: Order<A>, heap: KHeap<A>): void {
   const { nodes } = getInternalState(heap)
   const isMin = heap.kind === 'k-min'
@@ -41,7 +38,6 @@ function assertKHeapInvariant<A>(k: number, order: Order<A>, heap: KHeap<A>): vo
     const parent = nodes[Math.floor((child - 1) / k)]
     const comparison = order(parent, nodes[child])
 
-    // Min heap: every parent is at most its child; max heap: at least.
     if (isMin ? comparison > 0 : comparison < 0) {
       throw new Error(
         `Heap invariant violated at child index ${child}: parent ${String(parent)} vs child ${String(nodes[child])}`,
@@ -96,7 +92,6 @@ describe('arity validation', () => {
   })
 })
 
-/** Module-scope generator, so the lint rule about non-capturing nested functions stays quiet. */
 function* generatorItems(): Generator<number> {
   yield 30
   yield 1
@@ -179,8 +174,6 @@ describe('push and interleaved operations', () => {
     let next = 0
 
     for (let step = 0; step < 60; step += 1) {
-      // Push while values remain and the coin says so; pop otherwise (never
-      // from an empty heap).
       const shouldPush = next < values.length && (mirror.length === 0 || step % 3 !== 0)
       let popped: number | undefined
       let expected: number | undefined
@@ -195,7 +188,6 @@ describe('push and interleaved operations', () => {
         mirror.splice(mirror.indexOf(expected), 1)
       }
 
-      // Unconditional: `undefined` equals `undefined` whenever the op was a push.
       expect(popped).toBe(expected)
       expect(heap.size).toBe(mirror.length)
     }
@@ -257,11 +249,6 @@ describe('NaN under numberOrder', () => {
 })
 
 describe('undefined as an element', () => {
-  // `undefined` is a legitimate element; a custom order totally
-  // orders it last. Exercised at k=3 so the physically last node can sit in
-  // a mid-level position after heapification.
-  // `undefinedLast` itself lives in the shared harness.
-
   it('pops correctly when the physically last node is undefined', () => {
     const heap = minKHeap(3, undefinedLast, [3, undefined, 1])
 
@@ -298,16 +285,12 @@ describe('internal state bridge', () => {
   })
 
   it('restoreKHeap adopts a validated layout without reheapifying', () => {
-    // A left-to-right ascending array is a valid min k-heap for k >= 2
-    // (every parent precedes every child), but Floyd's build would rearrange
-    // it; adopting it exactly proves restore does not heapify.
     const nodes = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     const heap = restoreKHeap('k-min', 3, numberOrder, nodes)
 
     expect(heap.size).toBe(10)
     expect(getInternalState(heap).nodes).toEqual(nodes)
 
-    // The internal array is captured by reference.
     nodes.push(20)
     expect(heap.size).toBe(11)
   })
@@ -335,7 +318,6 @@ describe('invariant smoke loop', () => {
         mirror.splice(mirror.indexOf(expected), 1)
       }
 
-      // Unconditional: `undefined` equals `undefined` whenever the op was a push.
       expect(popped).toBe(expected)
 
       assertKHeapInvariant(4, numberOrder, heap)

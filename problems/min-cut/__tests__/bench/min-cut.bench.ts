@@ -15,7 +15,6 @@ if (fixture === undefined) {
 const graph = fixture.load()
 const benchmarkSink = new Float64Array(1)
 
-/** Fixed counts keep the recursive run bounded and both algorithm rows equally sampled. */
 const ALGORITHM_OPTIONS = {
   iterations: 5,
   time: 0,
@@ -23,7 +22,6 @@ const ALGORITHM_OPTIONS = {
   warmupTime: 0,
 } as const
 
-/** More samples for the much shorter classic contraction layout comparison. */
 const LAYOUT_OPTIONS = {
   iterations: 50,
   time: 0,

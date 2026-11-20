@@ -1,7 +1,6 @@
 import { layoutRows } from '@knotkit/testing'
 import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, type WordDictionary, parseWords } from 'src'
 
-/** A record assembled by hand, with lookups that agree with `words` unless a case overrides them. */
 function handBuilt(words: readonly unknown[], overrides: Partial<WordDictionary> = {}): WordDictionary {
   const ids = new Map(words.map((word, vertex) => [word, vertex]))
 

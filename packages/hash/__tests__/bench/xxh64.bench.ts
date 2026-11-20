@@ -10,8 +10,6 @@ const benchmarkWordSink = new Uint32Array(2)
 const knotkit = xxh64(SEED)
 const reference = await createReferenceXxh64()
 
-// Fixed sample counts keep Tinybench's retained timing arrays bounded while
-// each timed body processes the same aggregate byte count.
 const benchOptions = {
   iterations: 200,
   time: 0,

@@ -4,12 +4,10 @@ import { type Graph, MstParseError, parseGraph } from 'src'
 
 const fixturesUrl = new URL('../../fixtures/', import.meta.url)
 
-/** Read one vendored fixture as text. */
 function readFixture(name: string): string {
   return readFileSync(fileURLToPath(new URL(name, fixturesUrl)), 'utf8')
 }
 
-/** Collect `[target, weight]` for every CSR entry of `vertex`. */
 function neighbours(graph: Graph, vertex: number): [number, number][] {
   const collected: [number, number][] = []
 
@@ -20,7 +18,6 @@ function neighbours(graph: Graph, vertex: number): [number, number][] {
   return collected
 }
 
-/** Remove one occurrence of `[target, weight]`, returning `false` when absent. */
 function takeOne(entries: [number, number][], target: number, weight: number): boolean {
   const index = entries.findIndex(([t, w]) => t === target && w === weight)
 
@@ -57,7 +54,6 @@ describe('parseGraph', () => {
     expect(graph.edgeU[last]).toBe(1)
     expect(graph.edgeV[last]).toBe(1)
     expect(graph.edgeW[last]).toBe(2795)
-    // Stored from both endpoints, which for a loop means twice at the same vertex.
     expect(neighbours(graph, 1).filter(([target, weight]) => target === 1 && weight === 2795)).toHaveLength(2)
   })
 

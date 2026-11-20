@@ -9,7 +9,6 @@ import { captureError, throughJson } from './helpers/harness'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 
-/** Values in the query domain used across the round-trip checks below. */
 const domain = ['a', 'b', 'c', 'd', 'z']
 
 describe('round trip', () => {
@@ -140,13 +139,6 @@ describe('round trip', () => {
 
 describe('duplicate module copies', () => {
   it('serializes a set through a separately re-evaluated copy of the module', async () => {
-    // Simulates two loaded copies of @knotkit/snapshot-set in the same realm (a
-    // hoisting mismatch, a bundler duplicating the package): resetting the
-    // module registry and re-importing gives a fresh top-level module
-    // evaluation, the same relationship a genuine duplicate copy would have
-    // to the original. serializeSnapshotSetJson() reads internal state through a
-    // Symbol.for key, which resolves to the same symbol across both
-    // evaluations, unlike a plain module-scoped Symbol() or WeakMap would.
     vi.resetModules()
     const duplicate: typeof import('src') = await import('src')
 
@@ -495,9 +487,6 @@ describe('deserializeSnapshotSetJson validation', () => {
   })
 
   it('rejects a history whose first toggle version is not increasing across registry index', () => {
-    // Individually each value's own history is strictly increasing and within
-    // version, but 'c' (index 2) starts before 'b' (index 1) -- the cross-value
-    // invariant registeredCountAtOrBefore's binary search depends on.
     expect(() =>
       deserializeSnapshotSetJson({
         schemaVersion: 1,

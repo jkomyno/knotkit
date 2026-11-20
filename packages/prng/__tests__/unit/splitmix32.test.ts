@@ -30,9 +30,6 @@ const drawCommand = (count: number): fc.Command<Model, Real> => ({
   toString: () => `draw x${count}`,
 })
 
-// Advancing both without observing the output checks that the Weyl state moves
-// in step even across draws a caller discards, which a compare-every-value
-// sequence would never separate from the output mixing.
 const skipCommand = (count: number): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {

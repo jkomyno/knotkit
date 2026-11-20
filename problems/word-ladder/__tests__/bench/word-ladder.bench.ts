@@ -18,10 +18,6 @@ const dictionary: WordDictionary = loadFixtures()[0].load()
 const sink = benchmarkSink()
 const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS)
 
-/**
- * Every representation, built once before timing, so a query row measures the
- * query and the build rows are the only rows that pay for construction.
- */
 const GRAPHS: Readonly<Record<WordGraphKind, WordGraph>> = Object.freeze(
   Object.fromEntries(WORD_GRAPH_KINDS.map((kind) => [kind, WORD_GRAPH_LAYOUTS[kind](dictionary)])) as Record<
     WordGraphKind,
@@ -32,7 +28,6 @@ const GRAPHS: Readonly<Record<WordGraphKind, WordGraph>> = Object.freeze(
 const SEED = 20_261_117
 const PAIRS_PER_QUERY = 16
 
-/** A fixed sample of word pairs inside the largest component, drawn once before timing. */
 const PAIRS: ReadonlyArray<readonly [string, string]> = (() => {
   const { component } = connectedComponents(GRAPHS['compressed-sparse-row'].adjacency)
   const label = component[dictionary.indexOf('chaos')]
@@ -47,7 +42,6 @@ const PAIRS: ReadonlyArray<readonly [string, string]> = (() => {
   })
 })()
 
-/** Building is the slowest body here, so the fewest samples: the matrix alone takes milliseconds. */
 const BUILD_OPTIONS = {
   iterations: 25,
   time: 0,
@@ -55,7 +49,6 @@ const BUILD_OPTIONS = {
   warmupTime: 0,
 } as const
 
-/** One full search per iteration, so a row needs only enough samples to settle. */
 const QUERY_OPTIONS = {
   iterations: 50,
   time: 0,

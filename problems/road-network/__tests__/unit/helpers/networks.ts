@@ -1,30 +1,21 @@
 import fc from 'fast-check'
 import type { RoadNetwork } from 'src'
 
-/** Few enough vertices that a brute-force oracle runs in the same test budget as the search under test. */
 const MAX_GENERATED_VERTEX_TOTAL = 6
 
-/** Enough edges, repetitions included, that a generated network holds a path around a cycle and a second copy of one edge. */
 const MAX_EDGE_COUNT = 18
 
-/** One generated network as plain numbers, so a counterexample prints as data instead of as typed arrays. */
 export interface NetworkSpec {
-  /** Vertex labels the file would declare, `1..vertexTotal`. Vertex `0` stays isolated. */
   readonly vertexTotal: number
-  /** Edges as `[source, target, weight]`, in generation order, repeated pairs kept. */
   readonly edges: readonly (readonly [source: number, target: number, weight: number])[]
 }
 
-/** A generated network together with the query to run over it. */
 export interface NetworkCase {
   readonly spec: NetworkSpec
-  /** One to three distinct start vertices, in the generated order. */
   readonly sources: readonly number[]
-  /** The vertex a target-bounded query stops at. */
   readonly target: number
 }
 
-/** Build the frozen network shape a parsed file produces, from a generated spec. */
 export function networkOf(spec: NetworkSpec): RoadNetwork {
   const edgeCount = spec.edges.length
   const sources = new Int32Array(edgeCount)
@@ -41,13 +32,6 @@ export function networkOf(spec: NetworkSpec): RoadNetwork {
   return Object.freeze({ vertexCount: spec.vertexTotal + 1, sources, targets, weights })
 }
 
-/**
- * Small directed weighted networks with repeated edges allowed and self-loops
- * excluded, plus a query over them.
- *
- * Vertices come first because every later choice is bounded by them, so the
- * generators chain rather than filter.
- */
 export function networkCaseArbitrary(): fc.Arbitrary<NetworkCase> {
   return fc.integer({ min: 1, max: MAX_GENERATED_VERTEX_TOTAL }).chain((vertexTotal) =>
     fc

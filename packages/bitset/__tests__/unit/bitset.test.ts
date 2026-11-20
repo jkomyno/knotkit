@@ -52,10 +52,8 @@ describe.each(factories)('%s Bitset', (kind, create) => {
   it('compares chunk by chunk when totals agree but chunks differ', () => {
     const left = create({ items: [1, 100] })
 
-    // Same size, different ids per chunk: equality must reject at the chunk, not the total.
     expect(left.equals(create({ items: [1, 70_000] }))).toBe(false)
     expect(left.equals(create({ items: [1, 2] }))).toBe(false)
-    // A longer tail on the left side of a subset check.
     expect(left.isSubsetOf(create({ items: [1, 2, 3] }))).toBe(false)
     expect(create({ items: [1] }).isSubsetOf(left)).toBe(true)
   })

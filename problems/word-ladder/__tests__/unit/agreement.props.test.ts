@@ -23,7 +23,6 @@ import {
 
 const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS)
 
-/** Every representation's answer to one question, keyed by the representation, so a failure names it. */
 function answers<T>(dictionary: WordDictionary, compute: (graph: WordGraph) => T): Record<WordGraphKind, T> {
   const byKind = {} as Record<WordGraphKind, T>
 
@@ -34,7 +33,6 @@ function answers<T>(dictionary: WordDictionary, compute: (graph: WordGraph) => T
   return byKind
 }
 
-/** The answer every one of them has to give, as the same keyed record. */
 function expectedForEvery<T>(expected: T): Record<WordGraphKind, T> {
   const byKind = {} as Record<WordGraphKind, T>
 

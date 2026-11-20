@@ -317,8 +317,6 @@ describe('tspEvolution', () => {
           maxLength: 20,
         }),
         (seed, operations) => {
-          // Stagnation can never exceed the generation count, so matching both budgets makes
-          // completion a function of the generation count alone and keeps the invariant well posed.
           const solver = tspEvolution(
             baseInstance,
             options(splitmix32(seed), { maxGenerations: 8, maxGenerationsWithoutImprovement: 8 }),
@@ -336,7 +334,6 @@ describe('tspEvolution', () => {
             }
 
             if (operation === 'snapshot') {
-              // Reading state never advances the solver.
               if (solver.snapshot().generation !== expectedGeneration) {
                 return false
               }
@@ -345,7 +342,6 @@ describe('tspEvolution', () => {
             }
 
             if (solver.isComplete()) {
-              // A completed solver must refuse to step rather than silently advance.
               try {
                 solver.step()
                 return false
@@ -392,8 +388,6 @@ describe('tspEvolution', () => {
   it('rejects a mid-run rate draw outside [0, 1) with the package random-source code', () => {
     let poisoned = false
     const source = splitmix32(5)
-    // Sequential parents and disabled local search consume no randomness, so the first draw after
-    // construction is the crossover rate decision, which the TSP layer validates itself.
     const solver = tspEvolution(
       baseInstance,
       options(() => (poisoned ? 1 : source()), {
@@ -412,8 +406,6 @@ describe('tspEvolution', () => {
   it('surfaces a prng source failure raised beneath the sampling layer', () => {
     let poisoned = false
     const source = splitmix32(7)
-    // Tournament selection samples indices first, so prng validates the poisoned draw before the
-    // TSP layer sees it. step() therefore documents a cross-package throw.
     const solver = tspEvolution(
       baseInstance,
       options(() => (poisoned ? 1 : source())),

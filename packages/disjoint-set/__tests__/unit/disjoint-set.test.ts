@@ -486,8 +486,6 @@ describe.each(factories)('%s', (_name, create) => {
       const sets = set.sets()
       const group = sets.get(set.find(-0))
 
-      // find, elements, and the group members all read the stored value, so a
-      // -0 element never comes back as +0.
       expect(Object.is(set.find(-0), -0)).toBe(true)
       expect(Object.is(set.find(0), -0)).toBe(true)
       expect(Object.is([...set.elements()][0], -0)).toBe(true)
@@ -523,7 +521,6 @@ describe.each(factories)('%s', (_name, create) => {
       expect(set.size).toBe(count)
       expect(set.setCount).toBe(count)
 
-      // Balanced pairwise merges, which drive ranks as high as they can go.
       for (let stride = 1; stride < count; stride *= 2) {
         for (let value = 0; value + stride < count; value += stride * 2) {
           expect(set.unite(value, value + stride)).toBe(true)

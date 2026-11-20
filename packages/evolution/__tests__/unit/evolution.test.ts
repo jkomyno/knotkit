@@ -319,7 +319,6 @@ describe('evolution', () => {
             if (operation === 'snapshot') {
               const snapshot = engine.snapshot()
 
-              // Reading state must never advance the engine or consume randomness.
               if (draws !== drawsBefore || snapshot.generation !== expectedGeneration) {
                 return false
               }
@@ -342,7 +341,6 @@ describe('evolution', () => {
               return false
             }
 
-            // A minimizing engine's best-so-far can only improve or hold.
             if (snapshot.best.score > bestSoFar) {
               return false
             }

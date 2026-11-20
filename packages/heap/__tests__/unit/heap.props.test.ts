@@ -16,27 +16,15 @@ import { expectTypeOf, test } from 'vitest'
 import { captureError, drain, factories, isNondecreasing } from './helpers/harness'
 import { type ReferenceHeap, referenceHeap, sameMultiset } from './helpers/model'
 
-/**
- * Small integer domain: narrow enough that duplicates occur in
- * practically every generated array, wide enough that orderings vary.
- */
 const valueArb = fc.integer({ min: 0, max: 24 })
 
 const valuesArb = fc.array(valueArb, { maxLength: 64 })
 
-/** Narrower domain, so duplicates dominate and exercise multiset behavior under ties. */
 const duplicateHeavyArb = fc.array(fc.integer({ min: 0, max: 6 }), { minLength: 1, maxLength: 64 })
 
 const differenceOrder: Order<number> = (self, that) => self - that
 
 describe.each(factories)('%s', (_name, make, effective) => {
-  /**
-   * Assert, tie-tolerantly, that a structure built from `values` drains as
-   * the sorted oracle: nondecreasing under the factory's effective order and
-   * multiset-equivalent to the input — never exact sequence equality, since
-   * ties are deliberately unstable. Registered for both the general and the
-   * duplicate-heavy domains.
-   */
   const drainMatchesOracle = (inputArb: fc.Arbitrary<readonly number[]>): void => {
     test('drains as the sorted oracle, ties tolerated', () => {
       fc.assert(
@@ -64,14 +52,6 @@ describe.each(factories)('%s', (_name, make, effective) => {
   drainMatchesOracle(valuesArb)
   drainMatchesOracle(duplicateHeavyArb)
 
-  /**
-   * Interleaved pushes and pops stay in lockstep with the model: every pop
-   * returns the model's extreme at that moment, size agrees after every
-   * operation, the final drain is nondecreasing, and the complete extraction
-   * history (interleaved pops plus final drain) is exactly the multiset of
-   * everything pushed. The interleaved prefix alone is *not* claimed
-   * monotone — a later push can legitimately undercut an earlier pop.
-   */
   const opArb = fc.array(
     fc.oneof(
       valueArb.map((value) => ({ op: 'push' as const, value })),
@@ -95,10 +75,6 @@ describe.each(factories)('%s', (_name, make, effective) => {
             model.push(op.value)
             pushed.push(op.value)
           } else if (model.size > 0) {
-            // A pop on an empty structure is not silently skipped: the command
-            // property below asserts it throws EMPTY. Here it would invalidate
-            // the lockstep, so the generator's pop requests are only honored
-            // while the model holds elements.
             popped.push(real.pop())
             expected.push(model.pop())
           }
@@ -142,11 +118,6 @@ describe('magnitude-returning comparators', () => {
 type Model = ReferenceHeap<number>
 type Real = Heap<number>
 
-/**
- * Command invariants run outside a test block, so they report failures by
- * throwing rather than through `expect`. `fc.modelRun` surfaces the throw
- * together with the command sequence that produced it.
- */
 const invariant = (condition: boolean, message: string): void => {
   if (!condition) {
     throw new Error(`Heap diverged from the model: ${message}`)
@@ -203,13 +174,6 @@ const peekCommand = (): fc.Command<Model, Real> => ({
   toString: () => 'peek()',
 })
 
-/**
- * The invalid commands: on an empty structure, `pop` and `peek` must throw
- * `HeapInvalidInputError` carrying exactly `EMPTY`, and the throw must leave
- * size untouched. These run only while the model is empty — sequences start
- * empty, so the first command position exercises them whenever the
- * generator places one there.
- */
 const popOnEmptyCommand = (): fc.Command<Model, Real> => ({
   check: (model) => model.size === 0,
   run: (_model, real) => {
@@ -284,10 +248,6 @@ describe('type surface', () => {
   })
 
   it('rejects unsound widening through the Heap union', () => {
-    // Method-syntax parameters compare bivariantly, which would let this
-    // widening slip through the union's apparent members; `push` is declared
-    // in property syntax precisely so `strictFunctionTypes` keeps the
-    // parameter contravariant and this rejection holds.
     expectTypeOf<BinaryHeap<Dog>>().not.toExtend<Heap<Animal>>()
     expectTypeOf<KHeap<Dog>>().not.toExtend<Heap<Animal>>()
   })

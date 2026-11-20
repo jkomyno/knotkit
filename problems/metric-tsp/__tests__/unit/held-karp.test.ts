@@ -23,7 +23,6 @@ describe('heldKarp', () => {
     const instance = buildInstance(SQUARE)
     const result = heldKarp(instance)
 
-    // Both directions of the same cycle cost 40; the tie-break picks this one.
     expect(result.tour).toEqual([0, 3, 2, 1])
     expect(result.length).toBe(40)
     expect(tourLength(instance, result.tour)).toBe(40)

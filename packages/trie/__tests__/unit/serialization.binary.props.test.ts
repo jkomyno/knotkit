@@ -96,7 +96,6 @@ interface ReferenceNode {
   hasValue: boolean
 }
 
-/** The pre-optimization canonical encoder, kept as the decode oracle. */
 function buildReferenceTable(keys: readonly (readonly string[])[]): ReferenceTable {
   const root: ReferenceNode = { children: new Map(), segmentIndex: -1, hasValue: false }
   const strings: string[] = []
@@ -137,7 +136,6 @@ function buildReferenceTable(keys: readonly (readonly string[])[]): ReferenceTab
   return { strings, rows }
 }
 
-/** Whether rebuilding the resolved keys reproduces exactly these tables. */
 function isCanonicalTable(rows: readonly ReferenceRow[], strings: readonly string[]): boolean {
   for (let index = 1; index < rows.length; index += 1) {
     if (rows[index].parent < 0 || rows[index].parent >= index) {
@@ -220,7 +218,6 @@ function mutateStrings(strings: readonly string[], mutation: number, first: numb
   return mutated
 }
 
-/** Assemble a width-1 binary artifact directly from candidate tables. */
 function referenceArtifact(strings: readonly string[], rows: readonly ReferenceRow[]): Uint8Array {
   const entryCount = rows.filter((row) => row.hasValue).length
   const header = new Uint8Array(24)

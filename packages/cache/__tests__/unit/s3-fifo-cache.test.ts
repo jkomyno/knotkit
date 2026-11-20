@@ -9,15 +9,12 @@ import { manualClock, weighValue } from './helpers/harness'
 
 type Queue = 'small' | 'main' | 'ghost'
 
-/** An S3-FIFO cache whose slot store the test can read, to tell which queue holds a key. */
 interface ObservedCache<K, V> {
   readonly cache: Cache<K, V>
-  /** The queue holding the key, or undefined when the store has no slot for it. */
   readonly queueOf: (key: K) => Queue | undefined
   readonly hitsOf: (key: K) => number
   readonly ghostCount: () => number
   readonly mainCount: () => number
-  /** Both counts from one scan of the store, for checks that run every step. */
   readonly ghostAndMainCounts: () => { readonly ghosts: number; readonly main: number }
 }
 
@@ -73,7 +70,6 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
   }
 }
 
-/** Promote `a` and `b` to `main` and leave `c` as a ghost, in a cache of capacity 4. */
 function withTwoInMain(): ObservedCache<string, number> {
   const observed = observedS3FifoCache<string, number>({ capacity: 4 })
   const { cache } = observed
@@ -205,7 +201,6 @@ describe('s3FifoCache', () => {
         let mostGhosts = 0
 
         for (let step = 0; step < 20_000; step += 1) {
-          // Squaring a uniform draw skews keys toward 0, so some keys recur.
           const key = Math.floor(random() ** 2 * keySpace)
 
           if (random() < 0.5) {
@@ -286,7 +281,6 @@ describe('s3FifoCache', () => {
       cache.set('c', 3)
       setTime(100)
 
-      // A live a would move to main, and b would leave in its place.
       expect(cache.set('d', 4)).toEqual([])
       expect(queueOf('a')).toBeUndefined()
       expect([...cache.keys()].toSorted()).toEqual(['b', 'c', 'd'])
@@ -314,8 +308,6 @@ describe('s3FifoCache', () => {
       cache.get('a')
       setTime(100)
 
-      // Small holds only d, so main evicts. A live a would spend its banked
-      // use and move to the head, and b would leave in its place.
       expect(cache.set('d', 6)).toEqual([])
       expect(queueOf('a')).toBeUndefined()
       expect(cache.get('b')).toBe(3)

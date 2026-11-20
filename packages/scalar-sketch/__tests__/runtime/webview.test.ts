@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+const COLD_BROWSER_START_TIMEOUT = 120_000
 const page = new URL('./webview-page.ts', import.meta.url).pathname
 
 async function bundledPage(): Promise<string> {
@@ -32,49 +33,49 @@ function deferred<T>(): {
   return { completed, resolve: (value) => settle?.(value), reject: (reason) => fail?.(reason) }
 }
 
-// On Linux this test drives a real Chrome over the DevTools protocol, and a
-// cold browser start on a shared CI runner has taken over 50s, far past the 5s
-// default. A page that reports an explicit runtime error rejects the deferred
-// immediately instead of waiting out the budget.
-test('Bun.WebView preserves reviewed scalar-sketch vectors', async () => {
-  const script = await bundledPage()
-  const completion = deferred<string>()
-  const server = Bun.serve({
-    port: 0,
-    fetch(request) {
-      const { pathname } = new URL(request.url)
-      if (pathname === '/runtime.js') {
-        return new Response(script, { headers: { 'content-type': 'text/javascript' } })
-      }
-      return new Response(shell, { headers: { 'content-type': 'text/html' } })
-    },
-  })
+test(
+  'Bun.WebView preserves reviewed scalar-sketch vectors',
+  async () => {
+    const script = await bundledPage()
+    const completion = deferred<string>()
+    const server = Bun.serve({
+      port: 0,
+      fetch(request) {
+        const { pathname } = new URL(request.url)
+        if (pathname === '/runtime.js') {
+          return new Response(script, { headers: { 'content-type': 'text/javascript' } })
+        }
+        return new Response(shell, { headers: { 'content-type': 'text/html' } })
+      },
+    })
 
-  const view = new Bun.WebView({
-    width: 800,
-    height: 600,
-    console: (_type, ...args) => {
-      if (args[0] === 'knotkit-runtime-complete' && typeof args[1] === 'string') {
-        completion.resolve(args[1])
-      }
-      if (args[0] === 'knotkit-runtime-error' && typeof args[1] === 'string') {
-        completion.reject(new Error(`The scalar-sketch WebView runtime failed: ${args[1]}`))
-      }
-    },
-  })
-  // The shell registers the error channel before the runtime module loads, so an
-  // evaluation-time failure (a broken bundle, a throwing import) still reports
-  // instead of leaving the deferred to wait out the whole budget.
-  const shell = `<script>
+    const view = new Bun.WebView({
+      width: 800,
+      height: 600,
+      console: (_type, ...args) => {
+        if (args[0] === 'knotkit-runtime-complete' && typeof args[1] === 'string') {
+          completion.resolve(args[1])
+        }
+        if (args[0] === 'knotkit-runtime-error' && typeof args[1] === 'string') {
+          completion.reject(new Error(`The scalar-sketch WebView runtime failed: ${args[1]}`))
+        }
+      },
+    })
+    // The shell registers the error channel before the runtime module loads, so an
+    // evaluation-time failure (a broken bundle, a throwing import) still reports
+    // instead of leaving the deferred to wait out the whole budget.
+    const shell = `<script>
     window.addEventListener('error', (event) => console.info('knotkit-runtime-error', event.message))
     window.addEventListener('unhandledrejection', (event) => console.info('knotkit-runtime-error', String(event.reason)))
   </script>
   <script type="module" src="/runtime.js"></script>`
-  try {
-    await view.navigate(server.url.toString())
-    expect(await completion.completed).toBe('[]')
-  } finally {
-    view.close()
-    server.stop(true)
-  }
-}, 120_000)
+    try {
+      await view.navigate(server.url.toString())
+      expect(await completion.completed).toBe('[]')
+    } finally {
+      view.close()
+      server.stop(true)
+    }
+  },
+  COLD_BROWSER_START_TIMEOUT,
+)

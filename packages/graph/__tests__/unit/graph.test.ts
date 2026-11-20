@@ -142,7 +142,6 @@ describe.each(factories)('%s construction', (kind, create) => {
   })
 
   it('reports a refused allocation while ordering edges as MAX_CAPACITY_EXCEEDED', () => {
-    // Three edges already in canonical order: the only length-3 arrays are the ordered output columns.
     const edges: GraphEdgeTuple[] = [
       [0, 1],
       [0, 2],
@@ -190,7 +189,6 @@ describe.each(factories)('%s construction', (kind, create) => {
   })
 
   it('fails with the error an edge-by-edge build would meet first', () => {
-    // The third edge repeats the first with a new weight before the fourth names a missing vertex.
     const edges: Array<[number, number, number]> = [
       [0, 1, 1],
       [1, 2, 1],

@@ -27,7 +27,6 @@ const connectedMultigraphArbitrary = fc.integer({ min: 2, max: 6 }).chain((verte
   }),
 )
 
-/** Exact global minimum cut, fixing vertex 0 on the left to avoid complementary duplicates. */
 function bruteForceMinCut(graph: Graph): number {
   const partitionCount = 2 ** (graph.vertexCount - 1)
   let minimum = Number.POSITIVE_INFINITY

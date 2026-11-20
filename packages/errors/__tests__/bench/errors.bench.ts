@@ -1,18 +1,8 @@
 import { describe, test } from 'vitest'
 import { InvalidInputError, ParseError, isInvalidInputError, isKnotkitError, safeString } from 'src'
 
-/**
- * Local rather than `@knotkit/testing`'s sink on purpose: this package is the
- * substrate that test harness depends on, so taking a devDependency on it would
- * close a cycle between the two.
- */
 const benchmarkSink: Float64Array = new Float64Array(1)
 
-/**
- * A stand-in for the package-scoped subclasses every Knotkit package declares.
- * The bench measures the base classes' dispatch cost, so the subclass only has
- * to fix `packageName` and the code union, exactly as a real one does.
- */
 class BenchInvalidInputError extends InvalidInputError<'BENCH_CODE'> {
   readonly packageName = '@knotkit/errors' as const
 
@@ -29,16 +19,10 @@ class BenchParseError extends ParseError<'BENCH_CODE'> {
   }
 }
 
-/**
- * Construction captures a stack trace, which costs three orders of magnitude
- * more than the guard and formatting paths, so each workload gets the batch
- * size that lands its body in milliseconds rather than seconds.
- */
 const CONSTRUCTION_BATCH_SIZE = 1_000
 const CLASSIFICATION_BATCH_SIZE = 20_000
 const FORMAT_BATCH_SIZE = 20_000
 
-/** Batches are timed per call, so iteration counts stay small and samples bounded. */
 const benchOptions = {
   iterations: 50,
   time: 0,
@@ -46,14 +30,12 @@ const benchOptions = {
   warmupTime: 0,
 } as const
 
-/** The hostile value `safeString` exists for: `toString` throws. */
 const hostileValue = {
   toString(): string {
     throw new Error('hostile toString')
   },
 }
 
-/** A plain value of each primitive shape, so the bench covers the common path too. */
 const plainValue = { id: 7, label: 'seven' }
 
 describe(`KnotkitError construction (throws = ${CONSTRUCTION_BATCH_SIZE.toLocaleString()})`, () => {

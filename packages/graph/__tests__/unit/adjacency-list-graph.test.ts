@@ -17,12 +17,13 @@ import {
   walked,
 } from './helpers/harness'
 
+const SHARED_RUNNER_SWEEP_TIMEOUT = 30_000
+
 type Step =
   | { readonly type: 'addVertex' }
   | { readonly type: 'addEdge'; readonly from: number; readonly to: number; readonly weight: number }
   | { readonly type: 'deleteEdge'; readonly from: number; readonly to: number }
 
-/** The value a member returns, or the code it throws. */
 function attempt(run: () => unknown): unknown {
   try {
     return run()
@@ -31,7 +32,6 @@ function attempt(run: () => unknown): unknown {
   }
 }
 
-/** Apply one step to the graph and the model, returning the graph's outcome and the model's. */
 function applyStep(
   graph: MutableGraph,
   model: GraphModel,
@@ -59,7 +59,6 @@ function applyStep(
   return [actual, modelAddEdge(model, from, to, flags.weighted ? step.weight : 1)]
 }
 
-/** Every read member of `graph` against the model, vertex by vertex. */
 function expectModel(graph: MutableGraph, model: GraphModel): void {
   expect(graph.vertexCount).toBe(model.vertexCount)
   expect(graph.edgeCount).toBe(model.edgeCount)
@@ -210,8 +209,6 @@ describe('adjacencyListGraph', () => {
   ])(
     'stays equivalent to the model while rows move and the storage compacts (%o)',
     ({ directed, weighted, parallelEdges }) => {
-      // Seeded: a failure replays from the same seed. A hub takes a third of the edges, so its row moves
-      // and doubles many times; the deletion phase then leaves most of the storage dead, which compacts it.
       const seed = 0x6a7e
       const random = splitmix32(seed)
       const flags = { vertexCount: 12, directed, weighted, parallelEdges, selfLoops: true }
@@ -246,8 +243,7 @@ describe('adjacencyListGraph', () => {
         expectModel(graph, model)
       }
     },
-    // A seeded sweep, sized for a shared CI runner rather than for a timeout.
-    30_000,
+    SHARED_RUNNER_SWEEP_TIMEOUT,
   )
 
   it('stays equivalent to the model after long runs of additions and then deletions', () => {

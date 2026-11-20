@@ -73,7 +73,6 @@ function assertJson(runtime: RuntimeName, caseName: string, actual: unknown, wan
   assertCondition(runtime, caseName, JSON.stringify(actual) === JSON.stringify(wanted), detail)
 }
 
-/** Compare canonical bytes while retaining the adapter and case in failure output. */
 export function assertBinaryHex(runtime: RuntimeName, caseName: string, actual: Uint8Array, wantedHex: string): void {
   const actualHex = toHex(actual)
   if (actualHex !== wantedHex) {
@@ -328,7 +327,6 @@ function runManifestCase(runtime: RuntimeName): void {
   assertCondition(runtime, caseName, reviewedVectors.vectors.length === 16, 'fixture must contain 16 vectors')
 }
 
-/** Capture candidate outputs for deliberate review when establishing a new wire baseline. */
 export function captureRuntimeExpected(): RuntimeExpected {
   return {
     producerVersion: SCALAR_SKETCH_PACKAGE_VERSION,
@@ -366,7 +364,6 @@ const boundaryCases: readonly RuntimeCase[] = persistenceFactoryCases.map((facto
   run: (runtime) => runBoundaryCase(runtime, factoryCase),
 }))
 
-/** Pure runtime-neutral cases consumed unchanged by Bun and Bun.WebView. */
 export const runtimeCases: readonly RuntimeCase[] = [
   { name: 'manifest/reviewed', run: runManifestCase },
   ...candidateCases,

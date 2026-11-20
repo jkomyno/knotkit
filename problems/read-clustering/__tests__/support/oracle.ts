@@ -1,16 +1,9 @@
 import type { ClusterOptions, SequencingRead } from '../../src/index'
 
-/**
- * An independent clustering written from isONclust's Python formulation: k-mers are strings compared
- * lexicographically, every window is rescanned from scratch, scores multiply each window's correct-base probabilities
- * directly, and the index is a string-keyed map of representative lists. It shares no code with `src/`.
- */
-
 function errorProbability(character: string): number {
   return Math.min(10 ** (-(character.charCodeAt(0) - 33) / 10), 0.79433)
 }
 
-/** Each run of one base collapsed to that base, with the run's highest quality character. */
 export function referenceCompression(read: Pick<SequencingRead, 'sequence' | 'quality'>): [string, string] {
   let sequence = ''
   let quality = ''
@@ -27,7 +20,6 @@ export function referenceCompression(read: Pick<SequencingRead, 'sequence' | 'qu
   return [sequence, quality]
 }
 
-/** Every window's leftmost smallest k-mer string, kept when its position differs from the previous window's. */
 export function referenceMinimizers(sequence: string, kmerLength: number, windowLength: number): [string, number][] {
   const kmers: string[] = []
   for (let i = 0; i + kmerLength <= sequence.length; i += 1) {
@@ -52,7 +44,6 @@ export function referenceMinimizers(sequence: string, kmerLength: number, window
   return output
 }
 
-/** The sum over k-mers of the product of their bases' correct-call probabilities. */
 export function referenceScore(quality: string, kmerLength: number): number {
   let total = 0
   for (let start = 0; start + kmerLength <= quality.length; start += 1) {
@@ -65,7 +56,6 @@ export function referenceScore(quality: string, kmerLength: number): number {
   return total
 }
 
-/** Cluster ids by input position, with representatives numbered in creation order. */
 export function referenceClusters(reads: readonly SequencingRead[], options: ClusterOptions): number[] {
   const { kmerLength: k, windowLength: w } = options
   const scores = reads.map((read) => referenceScore(read.quality, k))

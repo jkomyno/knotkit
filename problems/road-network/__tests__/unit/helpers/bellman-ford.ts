@@ -1,17 +1,5 @@
 import type { RoadNetwork } from 'src'
 
-/**
- * Least total weight from the nearest source to every vertex, by relaxing
- * every edge until a pass changes nothing.
- *
- * An oracle for the package and for `baselineDijkstra`, sharing no code with
- * either: it reads the parsed columns directly, keeps no queue, and has no
- * heap. It is the slowest of the three on purpose, so a disagreement points at
- * the two Dijkstra implementations rather than at a shared mistake.
- *
- * Terminates after at most `vertexCount - 1` passes, which is the longest
- * simple path a shortest route can take.
- */
 export function bellmanFord(network: RoadNetwork, sources: Iterable<number>): Float64Array {
   const { vertexCount, sources: edgeSources, targets: edgeTargets, weights } = network
   const edgeCount = edgeSources.length

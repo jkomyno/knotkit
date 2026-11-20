@@ -1,7 +1,6 @@
 import { networkOf } from './helpers/networks'
 import { distanceViolations } from '../support/optimality'
 
-/** One edge `1 -> 2` of weight 5, with vertex 0 isolated. */
 const SINGLE_EDGE = networkOf({ vertexTotal: 2, edges: [[1, 2, 5]] })
 
 describe('distanceViolations', () => {

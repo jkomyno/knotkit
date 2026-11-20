@@ -49,8 +49,6 @@ describe('WORD_GRAPH_LAYOUTS', () => {
 
 describe('adjacencyMatrixWordGraph', () => {
   it('surfaces a dictionary whose matrix would pass the byte ceiling as the layout capacity error', () => {
-    // 47,000 distinct four-letter words, counted in base 26 from `aaaa`: one
-    // bit per pair is about 276 MB, past the 256 MiB the layout allows.
     const words = Array.from({ length: 47_000 }, (_, index) => {
       let word = ''
 

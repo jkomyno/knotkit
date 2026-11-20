@@ -1,13 +1,5 @@
 import type { MetricTspInstance, TourResult } from 'src'
 
-/**
- * Walks a tour's closed length through the instance's public `distance` read.
- *
- * Shares the input with the package, never the code: it reimplements the
- * closed summation in four lines so a bug in `cycleLength` cannot cancel itself
- * out on both sides of a solver test. A bug in the table itself is the distance
- * suite's job, not this oracle's.
- */
 export function walkLength(instance: MetricTspInstance, tour: readonly number[]): number {
   let total = 0
 
@@ -21,14 +13,6 @@ export function walkLength(instance: MetricTspInstance, tour: readonly number[])
   return total
 }
 
-/**
- * The shortest tour, by enumerating every permutation that starts at vertex 0.
- *
- * Fixing the start is enough because a cycle is symmetric: every tour visits
- * vertex 0 somewhere, and rotating it there does not change its length. Cost is
- * `(n - 1)!` walks, which is why this oracle is limited to the small generated
- * instances.
- */
 export function bruteForceOptimal(instance: MetricTspInstance): TourResult {
   const vertexCount = instance.vertexCount
   const tour: number[] = [0]
@@ -68,13 +52,6 @@ export function bruteForceOptimal(instance: MetricTspInstance): TourResult {
   return { tour: bestTour, length: bestLength }
 }
 
-/**
- * The weight of a minimum spanning tree, by Kruskal over the distance table.
- *
- * A packed row per vertex and a union-find forest, both local to this file: the
- * point is a second implementation of the bound, not a second call into
- * `mstWalk`.
- */
 export function minimumSpanningTreeWeight(instance: MetricTspInstance): number {
   const vertexCount = instance.vertexCount
   const edges: Array<readonly [number, number, number]> = []
@@ -122,16 +99,6 @@ export function minimumSpanningTreeWeight(instance: MetricTspInstance): number {
   return weight
 }
 
-/**
- * An insertion tour, built the slow and obvious way from a given start.
- *
- * Shares only the tie rules with the package, never the code: the nearest
- * neighbor of `start` is the lowest-id vertex at the least distance, each step
- * recomputes every outside vertex's distance to the circuit from scratch and
- * keeps the lowest id among equal candidates, and the insertion goes after the
- * earliest circuit edge with the least added length. That is `O(n³)` reads, so
- * it stays on small generated instances and the smaller fixtures.
- */
 export function referenceInsertion(
   instance: MetricTspInstance,
   start: number,
@@ -191,13 +158,6 @@ export function referenceInsertion(
   return tour
 }
 
-/**
- * Whether the instance's stored distances satisfy the triangle inequality,
- * `d(a, c) <= d(a, b) + d(b, c)` for every triple.
- *
- * Rounding each edge on its own can break it even for points in the plane, and
- * the MST walk's factor-two bound holds only where it holds. `O(n³)` reads.
- */
 export function satisfiesTriangleInequality(instance: MetricTspInstance): boolean {
   const vertexCount = instance.vertexCount
 

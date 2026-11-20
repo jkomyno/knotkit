@@ -4,9 +4,6 @@ import { weightedSample, weightedSampleFromLogWeights } from 'src'
 import { splitmix32 } from '@knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
-// The documented equivalence covers every finite weight, so the domain spans the
-// magnitudes `Math.exp` could not round-trip: subnormals, the largest double, and
-// both signed zeros alongside ordinary values.
 const weightArb = fc.oneof(
   fc.integer({ min: 0, max: 100 }),
   fc.double({ min: 0, max: 1e6, noNaN: true }),

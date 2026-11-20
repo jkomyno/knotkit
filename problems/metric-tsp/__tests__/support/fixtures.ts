@@ -45,44 +45,18 @@ function readFixture(fileName: string): string {
   return readFileSync(`${fixturesDirectory}${fileName}`, 'utf8')
 }
 
-/**
- * One vendored TSPLIB instance and the optimum recorded for it.
- *
- * `load(layout)` builds the instance on demand, matching the `problem-mst` and
- * `problem-min-cut` fixture shape. The decoded text is shared between calls
- * because {@link metricTspInstance} copies it. Each layout is built at most
- * once and then shared, because an instance is immutable and two sweeps over
- * the same fixture would otherwise build the same 1000-vertex complete graph
- * twice.
- */
 export interface Fixture {
-  /** File base name without the `.tsp` suffix, which is also the TSPLIB `NAME`. */
   readonly name: string
-  /** File name inside `fixtures/`. */
   readonly fileName: string
-  /** Position in the alphabetically sorted inventory, starting at 0. */
   readonly index: number
-  /** Vertex count, taken from the file's `DIMENSION` header. */
   readonly vertexCount: number
-  /** The edge-weight rule the file's `EDGE_WEIGHT_TYPE` names. */
   readonly distanceKind: DistanceKind
-  /** The known-optimal tour length, from {@link OPTIMAL_TOUR_LENGTHS}. */
   readonly optimalLength: number
-  /** Build the instance in one storage layout. */
   readonly load: (layout: GraphKind) => MetricTspInstance
 }
 
 const FIXTURE_PATTERN = /^.+\.tsp$/
 
-/**
- * Discover every vendored fixture by scanning the directory, rather than
- * hardcoding 13 names: a fixture added, renamed, or lost shows up as a count
- * change in the suite instead of silently narrowing coverage.
- *
- * Sorted by name so a sweep and its failure output are stable. A `.tsp` file
- * without an entry in {@link OPTIMAL_TOUR_LENGTHS} is an error here, because a
- * fixture with no known optimum cannot be checked against anything.
- */
 export function loadFixtures(): readonly Fixture[] {
   const fileNames = readdirSync(fixturesDirectory)
     .filter((fileName) => FIXTURE_PATTERN.test(fileName))
@@ -123,12 +97,10 @@ export function loadFixtures(): readonly Fixture[] {
   })
 }
 
-/** Count the vendored `.tsp` files on disk, so a fixture lost from the table fails loudly. */
 export function countFixtureFiles(): number {
   return readdirSync(fixturesDirectory).filter((fileName) => FIXTURE_PATTERN.test(fileName)).length
 }
 
-/** SHA-256 hex digest of one file in `fixtures/`, for pinning upstream bytes. */
 export function fixtureSha256(fileName: string): string {
   return createHash('sha256').update(readFixture(fileName)).digest('hex')
 }

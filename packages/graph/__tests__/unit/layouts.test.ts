@@ -11,7 +11,6 @@ import {
 } from 'src'
 import { factories } from './helpers/harness'
 
-/** Grow `graph` by one vertex when `kind` says it can, checking the narrowed type on both branches. */
 function grow(graph: Graph): number {
   if (graph.kind !== 'adjacency-list') {
     expectTypeOf(graph).toEqualTypeOf<CompressedSparseRowGraph | AdjacencyMatrixGraph>()

@@ -26,8 +26,6 @@ function countingSource(draws: readonly number[]): CountingSource {
   }
 }
 
-// `snapshot()` returns a readonly view of a fresh array. The cast is how a test
-// reaches the mutable array a JavaScript caller holds at runtime.
 const mutable = <T>(snapshot: readonly T[]): T[] => snapshot as T[]
 
 describe('reservoirSampler', () => {
@@ -97,8 +95,6 @@ describe('reservoirSampler', () => {
 const MAX_CAPACITY = 3
 const MAX_STREAM_LENGTH = 6
 
-// The `observed`-th value past a filled reservoir draws a slot in
-// `[0, observed)`, so the sequences are the product of those ranges.
 function drawSequences(capacity: number, streamLength: number): readonly (readonly number[])[] {
   let sequences: (readonly number[])[] = [[]]
 
@@ -123,10 +119,6 @@ function binomial(n: number, k: number): number {
   return Math.round(result)
 }
 
-// The exhaustive enumeration is this suite's uniformity proof: no assertion
-// anywhere compares an observed frequency against a tolerance. Divergences are
-// collected rather than thrown one at a time, so a distribution bug reports
-// every capacity and stream length it affects in one run.
 describe('reservoirSampler distribution', () => {
   it('retains every value with probability capacity / n over every scripted draw sequence', () => {
     const failures: string[] = []
@@ -179,8 +171,6 @@ describe('reservoirSampler distribution', () => {
           }
         }
 
-        // Every retained subset is reachable, and each is reachable through the
-        // same number of draw sequences, so no subset is favored.
         const expectedSubsets = binomial(streamLength, retained)
 
         if (subsetCounts.size !== expectedSubsets) {
@@ -262,8 +252,6 @@ describe('reservoirSampler properties', () => {
   })
 })
 
-// The model keeps the entire stream and recomputes Algorithm R from scratch on
-// every comparison, which is exactly the O(n) memory the real sampler avoids.
 interface ReservoirModel {
   readonly capacity: number
   readonly draws: readonly number[]
@@ -416,8 +404,6 @@ describe('reservoirSampler failures', () => {
   })
 })
 
-// The ceiling sits at the largest bound `uniformInt` accepts, so it is reached
-// through `reservoirCore`'s starting count rather than 2^32 real calls.
 describe('reservoir stream ceiling', () => {
   it('accepts every count below 2^32 and rejects the ceiling itself', () => {
     expect(() => assertStreamCapacity(UINT32_RANGE - 1)).not.toThrow()

@@ -11,17 +11,14 @@ import {
 import { hasConsistentWeight, isSpanningTree, treeEdges } from './helpers/graphs'
 import { NAIVE_SOLVER, SOLVERS } from './helpers/solvers'
 
-/** Run every injected variant over `graph`. */
 function solveAll(graph: Graph): MstResult[] {
   return SOLVERS.map(([, solve]) => solve(graph))
 }
 
-/** Canonical `"u-v"` keys of a result's edges, for set comparison. */
 function edgeKeys(result: MstResult): Set<string> {
   return new Set(treeEdges(result).map(([u, v]) => `${u}-${v}`))
 }
 
-/** Walk from `vertex` to the root of the seeding tree, collecting the vertices passed. */
 function pathToRoot(treeParents: readonly number[], vertex: number): number[] {
   const path = [vertex]
   let current = vertex
@@ -72,7 +69,6 @@ describe('minimum spanning tree characterizations', () => {
     fc.assert(
       fc.property(connectedGraphArb, fc.nat(), (generated, subsetSeed) => {
         const graph = toGraph(generated)
-        // A deterministic, seed-derived subset. Every other vertex is offset by the seed.
         const inSubset = Array.from({ length: graph.vertexCount }, (_u, vertex) => (vertex + subsetSeed) % 3 === 0)
 
         let lightest = Number.POSITIVE_INFINITY
@@ -105,8 +101,6 @@ describe('minimum spanning tree characterizations', () => {
 
         const results = solveAll(graph).map(edgeKeys)
 
-        // A strictly unique lightest crossing edge is in every minimum spanning
-        // tree. When the minimum ties, it is only guaranteed to be in some.
         return lightestCount === 1
           ? results.every((keys) => keys.has(lightestKey))
           : results.some((keys) => [...keys].some((key) => key === lightestKey))
@@ -123,8 +117,6 @@ describe('minimum spanning tree characterizations', () => {
           return true
         }
 
-        // The seeding tree plus any one extra edge closes exactly one cycle, whose
-        // vertices are the two endpoints' root paths up to their meeting point.
         const extras = edges.slice(vertexCount - 1).filter(([u, v]) => u !== v)
 
         if (extras.length === 0) {
@@ -141,7 +133,6 @@ describe('minimum spanning tree characterizations', () => {
           return true
         }
 
-        /** Tree edges along one endpoint's path up to the meeting vertex, as `[child, weight]`. */
         const climb = (path: readonly number[]): [number, number][] => {
           const collected: [number, number][] = []
 
@@ -166,17 +157,11 @@ describe('minimum spanning tree characterizations', () => {
         const heaviest = Math.max(...cycleEdges.map(([, weight]) => weight))
         const heaviestEdges = cycleEdges.filter(([, weight]) => weight === heaviest)
 
-        // Only a *strictly* heaviest edge of a cycle is excluded from every
-        // minimum spanning tree. A tied maximum may legitimately appear.
         if (heaviestEdges.length !== 1) {
           return true
         }
 
         const [excludedKey] = heaviestEdges[0]
-        // A parallel copy of the same vertex pair elsewhere in the graph, at a
-        // lighter weight, would put that key in a minimum spanning tree
-        // legitimately. The excluded *edge* is still absent, but the key cannot
-        // tell the two copies apart. Only check when the pair occurs once.
         const occurrences = edges.filter(([u, v]) => (u < v ? `${u}-${v}` : `${v}-${u}`) === excludedKey).length
 
         if (occurrences !== 1) {

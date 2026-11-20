@@ -7,8 +7,6 @@ const CREATION_BATCH_SIZE = 10_000
 const DRAW_BATCH_SIZE = 100_000
 const sink = benchmarkSink()
 
-// Fixed sample counts keep Tinybench's retained timing arrays bounded for
-// operations that complete in tens of nanoseconds.
 const benchOptions = {
   iterations: 1_000,
   time: 0,

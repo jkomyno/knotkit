@@ -3,12 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { BITSET_KINDS, BITSET_LAYOUTS, type Bitset, roaringBitset } from 'src'
 import { factories, sortedIds } from './helpers/harness'
 
-/** The universe the generated ids live in: wide enough to cross many chunks, tight enough for `dense`. */
 const UNIVERSE = 1_000_000
 
 const idArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: UNIVERSE })
 
-/** A range whose width is bounded, so a model comparison stays linear in the generated work. */
 const rangeArb: fc.Arbitrary<{ readonly start: number; readonly end: number }> = fc
   .tuple(idArb, fc.integer({ min: 0, max: 200 }))
   .map(([start, width]) => ({ start, end: Math.min(UNIVERSE + 1, start + width) }))
@@ -160,17 +158,8 @@ describe.each(factories)('%s operation sequences', (_, create) => {
   })
 })
 
-/**
- * Operands that build real containers: runs wide enough to pass the 4,096-id
- * crossover, starting near chunk boundaries so they cross them, plus scattered
- * ids. Every width is the smallest that still reaches the case it exists for,
- * because the `Set` model costs one operation per id and CI runs every
- * package's suite in parallel on a shared runner: the property must stay well
- * inside the default per-test budget there, not just on a workstation.
- */
 const WIDE_UNIVERSE = 3 * 65_536
 
-/** A start within a few thousand ids of a chunk boundary, or anywhere. */
 const nearBoundaryArb: fc.Arbitrary<number> = fc.oneof(
   fc
     .tuple(fc.integer({ min: 1, max: 2 }), fc.integer({ min: -5_000, max: 5_000 }))
@@ -233,12 +222,6 @@ function applyWideToBitset(bitset: Bitset, operation: WideOperation): number {
   return bitset[operation.kind](operand)
 }
 
-/**
- * Two id lists to compare. Independent draws almost never overlap, so the
- * right side is as often derived from the left: the same ids, a subset, a
- * superset, or a few ids changed. Those are the cases where container-level
- * subset and equality checks run past their first differing chunk.
- */
 const comparisonPairArb: fc.Arbitrary<readonly [readonly number[], readonly number[]]> = wideIdsArb.chain((left) =>
   fc
     .oneof(
@@ -251,7 +234,6 @@ const comparisonPairArb: fc.Arbitrary<readonly [readonly number[], readonly numb
     .map((right) => [left, right] as const),
 )
 
-/** The index of the first id where a bitset's ascending walk departs from `expected`, or `-1`. */
 function firstMismatch(bitset: Bitset, expected: readonly number[]): number {
   let index = 0
   for (const id of bitset) {
@@ -264,7 +246,6 @@ function firstMismatch(bitset: Bitset, expected: readonly number[]): number {
   return index === expected.length ? -1 : index
 }
 
-/** The number of ids in an ascending array at or below `bound`, by binary search. */
 function countAtOrBelow(ascending: readonly number[], bound: number): number {
   let lo = 0
   let hi = ascending.length
@@ -292,8 +273,6 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
           expect(bitset.size).toBe(model.size)
         }
 
-        // Compare in one pass with one assertion: a deep-equality diff over tens of
-        // thousands of ids, or a filter per probe, would dominate the run time.
         const expected = sortedIds(model)
         expect(firstMismatch(bitset, expected)).toBe(-1)
         for (const probe of [0, 4_095, 4_096, 65_535, 65_536, 131_071, 131_072, WIDE_UNIVERSE]) {

@@ -70,7 +70,6 @@ describe('geographicDistance', () => {
   })
 
   it('reads a coordinate as degrees and decimal minutes', () => {
-    // 60 degrees of latitude is a sixth of the great circle: 6378.388 × π / 3 + 1.
     expect(geographicDistance({ x: 60, y: 0 }, { x: 0, y: 0 })).toBe(6680)
   })
 

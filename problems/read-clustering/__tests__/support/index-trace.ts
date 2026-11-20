@@ -1,12 +1,7 @@
 import type { MinimizerIndex, MinimizerIndexFactory } from '../../src/index'
 
-/** One index call made by a clustering run: an added representative's keys, or the keys one read looked up. */
 export type IndexCall = readonly ['add' | 'forEachPosting', readonly number[]]
 
-/**
- * Record every index call a clustering run makes, so a benchmark can replay the same calls against each layout with
- * the scan, scoring, and mapping removed.
- */
 export function recordIndexCalls(create: MinimizerIndexFactory): {
   readonly createIndex: MinimizerIndexFactory
   readonly calls: IndexCall[]
@@ -44,7 +39,6 @@ export function recordIndexCalls(create: MinimizerIndexFactory): {
   return { createIndex, calls }
 }
 
-/** Replay recorded calls into a fresh index and return a checksum of every visited posting. */
 export function replayIndexCalls(create: MinimizerIndexFactory, calls: readonly IndexCall[]): number {
   const index = create()
   let checksum = 0
@@ -63,7 +57,6 @@ export function replayIndexCalls(create: MinimizerIndexFactory, calls: readonly 
   return checksum
 }
 
-/** How many minimizer keys hold exactly one and exactly two representatives, from the recorded `add` calls. */
 export function postingLengths(calls: readonly IndexCall[]): {
   readonly minimizers: number
   readonly withOnePosting: number

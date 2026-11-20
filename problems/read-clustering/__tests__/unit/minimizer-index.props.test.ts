@@ -4,7 +4,6 @@ import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS } from 'src'
 
 const KEY_DOMAIN = 24
 
-/** Representatives as key lists over a small domain, so keys repeat within and across representatives. */
 const representatives = fc.array(fc.array(fc.integer({ min: 0, max: KEY_DOMAIN - 1 }), { maxLength: 10 }), {
   maxLength: 300,
 })

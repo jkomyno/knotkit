@@ -1,7 +1,6 @@
 import type { RoadNetwork } from 'src'
 import { countParallelEdges } from '../support/parallel-edges'
 
-/** A network with the given vertex count and edge columns, built without per-vertex storage. */
 function columns(vertexCount: number, edges: readonly (readonly [number, number])[]): RoadNetwork {
   return {
     vertexCount,

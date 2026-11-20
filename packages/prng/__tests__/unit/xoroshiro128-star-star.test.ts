@@ -4,6 +4,7 @@ import type { Xoroshiro128StarStar, Xoroshiro128StarStarState } from 'src'
 import { test } from 'vitest'
 import { type ReferenceXoroshiro128StarStar, referenceXoroshiro128StarStar } from './helpers/model'
 
+const BIGINT_REFERENCE_MODEL_TIMEOUT = 30_000
 const UINT64_MAX = (1n << 64n) - 1n
 const UINT64_MODULUS = 1n << 64n
 
@@ -40,8 +41,6 @@ const drawCommand = (count: number): fc.Command<Model, Real> => ({
   toString: () => `next() x${count}`,
 })
 
-// Each jump is followed by two draws because next() derives its result from
-// state0 alone, so a single draw would leave state1 unverified.
 const jumpCommand = (long: boolean): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
@@ -175,21 +174,21 @@ describe('xoroshiro128StarStar', () => {
     )
   })
 
-  // The BigInt reference model over growing command sequences is the slowest
-  // property in the tree: under a fully parallel workspace run on a two-core CI
-  // runner it has taken over 11s, past the 5s default. Keep the coverage and
-  // budget the time it actually needs.
-  test('follows the reference model across generated operation sequences', () => {
-    fc.assert(
-      fc.property(validState, commandsArb, (state, commands) => {
-        fc.modelRun(
-          () => ({
-            model: referenceXoroshiro128StarStar(state[0], state[1]),
-            real: xoroshiro128StarStar(state),
-          }),
-          commands,
-        )
-      }),
-    )
-  }, 30_000)
+  test(
+    'follows the reference model across generated operation sequences',
+    () => {
+      fc.assert(
+        fc.property(validState, commandsArb, (state, commands) => {
+          fc.modelRun(
+            () => ({
+              model: referenceXoroshiro128StarStar(state[0], state[1]),
+              real: xoroshiro128StarStar(state),
+            }),
+            commands,
+          )
+        }),
+      )
+    },
+    BIGINT_REFERENCE_MODEL_TIMEOUT,
+  )
 })
