@@ -12,7 +12,11 @@ import {
   serializeCountMinBinaryState,
   writeCountMinBinaryMetadata,
 } from './families/count-min-sketch'
-import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
+import {
+  parseHyperLogLogBinaryState,
+  serializeHyperLogLogBinaryState,
+  writeHyperLogLogBinaryMetadata,
+} from './families/hyperloglog'
 import { parseMinHashBinaryState, serializeMinHashBinaryState, writeMinHashBinaryMetadata } from './families/minhash'
 import {
   parseBloomBinaryState,
@@ -24,16 +28,13 @@ import type { EnvelopeProvenance } from './provenance'
 import {
   CURRENT_PRODUCER_VERSION,
   assertFamilySchedule,
-  assertStateLength,
   captureScalarSketchState,
-  makeIdentity,
   restoreScalarSketchState,
 } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
 const HEADER_BYTES = 40
 const STATE_SECTION = 1
-const HYPERLOGLOG_BIT_LAYOUT_TAG = 1
 
 const KIND_TAGS: Readonly<Record<SketchKind, number>> = Object.freeze({
   'split-block-bloom-filter': 1,
@@ -131,7 +132,9 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
         parseBloomBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
       )
     case 'hyperloglog':
-      return restoreHyperLogLog(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
+      return restoreScalarSketchState(
+        parseHyperLogLogBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
+      )
     case 'count-min-sketch':
       return restoreScalarSketchState(
         parseCountMinBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
@@ -162,8 +165,7 @@ function encodeHeader(state: CapturedState): Uint8Array {
       writeBloomBinaryMetadata(view, 32, state)
       break
     case 'hyperloglog':
-      view.setUint32(32, state.identity.config.precision, true)
-      view.setUint32(36, HYPERLOGLOG_BIT_LAYOUT_TAG, true)
+      writeHyperLogLogBinaryMetadata(view, 32, state)
       break
     case 'count-min-sketch':
       writeCountMinBinaryMetadata(view, 32, state.identity.config)
@@ -180,7 +182,7 @@ function encodeState(state: CapturedState): Uint8Array {
     case 'split-block-bloom-filter':
       return serializeBloomBinaryState(state)
     case 'hyperloglog':
-      return state.registers.slice()
+      return serializeHyperLogLogBinaryState(state)
     case 'count-min-sketch':
       return serializeCountMinBinaryState(state)
     case 'minhash':
@@ -233,31 +235,6 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     metadata2: view.getUint32(36, true),
     provenance,
   }
-}
-
-function restoreHyperLogLog(
-  state: Uint8Array,
-  precisionValue: number,
-  bitLayoutTag: number,
-  scalarKind: ScalarKind,
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  if (bitLayoutTag !== HYPERLOGLOG_BIT_LAYOUT_TAG) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog bit allocation is invalid')
-  }
-  const { precision, registerCount } = validateHyperLogLogDimensions(precisionValue)
-  assertStateLength(state, registerCount)
-  validateHyperLogLogState(state, precision)
-  const registers = state.slice()
-  return restoreScalarSketchState({
-    kind: 'hyperloglog',
-    identity: makeIdentity('hyperloglog', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      precision,
-      indexBits: 'high',
-      rankBits: 'remaining',
-    }),
-    registers,
-  })
 }
 
 function scalarKindTag(kind: ScalarKind): number {

@@ -3,7 +3,7 @@ import { HASH_IDENTITY_VERSION } from 'knotkit/hash'
 import type { AnyHashIdentity } from 'knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
-import type { ScalarKind, SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
+import type { SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
 import { buildCountMinSketch } from '../internal/count-min-sketch'
 import type { CountMinSketchData } from '../internal/count-min-sketch'
 import { bindScalarHash } from '../internal/hash'
@@ -159,16 +159,6 @@ function restoreMinHash(state: PersistedMinHashState): ScalarSketch {
     case 'uint64':
       return buildMinHash((seed) => bindScalarHash('uint64', seed), options, data)
   }
-}
-
-export function makeIdentity<Kind extends PersistedScalarSketchState['identity']['kind']>(
-  kind: Kind,
-  scalarKind: ScalarKind,
-  hashIdentity: AnyHashIdentity,
-  seedSchedule: SeedScheduleIdentity,
-  config: SketchCompatibilityIdentity<Kind>['config'],
-): SketchCompatibilityIdentity<Kind> {
-  return { kind, scalarKind, hash: hashIdentity, seedSchedule, config } as SketchCompatibilityIdentity<Kind>
 }
 
 export function assertFamilySchedule(

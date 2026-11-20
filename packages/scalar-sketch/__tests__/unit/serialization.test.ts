@@ -255,6 +255,18 @@ describe('reduction, merge, and derived metadata after restoration', () => {
     expectParseError(() => deserializeScalarSketchJson(json), 'INVALID_STATE')
   })
 
+  it('rejects unsupported HyperLogLog bit allocations in binary and JSON', () => {
+    const sketch = stringHyperLogLog({ precision: 4 })
+    const binary = editArtifact(serializeScalarSketch(sketch), {
+      header: (header) => header.setUint32(36, 2, true),
+    })
+    const json = cloneJson(sketch)
+    mutableRecord(json.config).indexBits = 'low'
+
+    expectParseError(() => deserializeScalarSketch(binary), 'INVALID_STATE')
+    expectParseError(() => deserializeScalarSketchJson(json), 'INVALID_STATE')
+  })
+
   it('makes compatibility and capacity rejections byte-atomic after restoration', () => {
     const bloomLeft = stringSplitBlockBloomFilter({ expectedEntries: 8, seed: 1n })
     const bloomRight = stringSplitBlockBloomFilter({ expectedEntries: 8, seed: 2n })

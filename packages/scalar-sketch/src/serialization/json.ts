@@ -4,20 +4,17 @@ import type { SeedScheduleIdentity } from '../internal/compatibility'
 import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { parseCountMinJsonState, serializeCountMinJsonState } from './families/count-min-sketch'
-import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
+import { parseHyperLogLogJsonState, serializeHyperLogLogJsonState } from './families/hyperloglog'
 import { parseMinHashJsonState, serializeMinHashJsonState } from './families/minhash'
 import { parseBloomJsonState, serializeBloomJsonState } from './families/split-block-bloom-filter'
 import { requireEnvelopeProvenance } from './provenance'
-import type { EnvelopeProvenance } from './provenance'
-import { parseAs, parseRecord, parseScalarKind, parseSketchKind, parseUint32, parseUint8Array } from './schemas'
+import { parseRecord, parseScalarKind, parseSketchKind } from './schemas'
 import {
   CURRENT_PRODUCER_VERSION,
   assertFamilySchedule,
   canonicalHashRecord,
   canonicalScheduleRecord,
   captureScalarSketchState,
-  copyNumbers,
-  makeIdentity,
   restoreScalarSketchState,
 } from './support'
 
@@ -94,12 +91,7 @@ export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJso
         scalarKind: captured.identity.scalarKind,
         hash,
         seedSchedule,
-        config: {
-          precision: captured.identity.config.precision,
-          indexBits: captured.identity.config.indexBits,
-          rankBits: captured.identity.config.rankBits,
-        },
-        state: { registers: copyNumbers(captured.registers) },
+        ...serializeHyperLogLogJsonState(captured),
       }
     case 'count-min-sketch':
       return {
@@ -138,9 +130,6 @@ function jsonSchemasOf() {
     }),
     hash: z.strictObject({ kind: z.unknown(), version: z.unknown(), seed: z.unknown() }),
     seedSchedule: z.strictObject({ kind: z.unknown(), version: z.unknown() }),
-    hyperLogLogConfig: z.strictObject({ precision: z.unknown(), indexBits: z.unknown(), rankBits: z.unknown() }),
-    hyperLogLogBitAllocation: z.object({ indexBits: z.literal('high'), rankBits: z.literal('remaining') }),
-    hyperLogLogState: z.strictObject({ registers: z.unknown() }),
   }
 }
 
@@ -185,37 +174,12 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
     case 'split-block-bloom-filter':
       return restoreScalarSketchState(parseBloomJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'hyperloglog':
-      return restoreHyperLogLog(envelope.config, envelope.state, scalarKind, provenance)
+      return restoreScalarSketchState(
+        parseHyperLogLogJsonState(envelope.config, envelope.state, scalarKind, provenance),
+      )
     case 'count-min-sketch':
       return restoreScalarSketchState(parseCountMinJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'minhash':
       return restoreScalarSketchState(parseMinHashJsonState(envelope.config, envelope.state, scalarKind, provenance))
   }
-}
-
-function restoreHyperLogLog(
-  configValue: unknown,
-  stateValue: unknown,
-  scalarKind: ScalarSketch['scalarKind'],
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  const json = (jsonSchemas ??= jsonSchemasOf())
-  const config = parseRecord(json.hyperLogLogConfig, configValue, 'HyperLogLog config')
-  const state = parseRecord(json.hyperLogLogState, stateValue, 'HyperLogLog state')
-  const { precision, registerCount } = validateHyperLogLogDimensions(
-    parseUint32(config.precision, 'HyperLogLog precision'),
-  )
-  parseAs(json.hyperLogLogBitAllocation, config, 'INVALID_STATE', 'HyperLogLog bit allocation')
-  const registers = parseUint8Array(state.registers, registerCount, 'HyperLogLog registers')
-  validateHyperLogLogState(registers, precision)
-
-  return restoreScalarSketchState({
-    kind: 'hyperloglog',
-    identity: makeIdentity('hyperloglog', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      precision,
-      indexBits: 'high',
-      rankBits: 'remaining',
-    }),
-    registers,
-  })
 }
