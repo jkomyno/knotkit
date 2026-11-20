@@ -3,6 +3,7 @@ import { mkdtemp, open, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { invalidOptions, NearestNeighborsInvalidInputError } from './errors'
+import { snapshotCoordinates, type Vector } from './search'
 
 export const PAGE_BYTES = 4096
 export const PARALLEL_READS = 4
@@ -38,6 +39,28 @@ export interface RecordRows {
 
 export function recordCoordinates(bytes: Uint8Array, offset: number, dimensions: number): Float64Array {
   return new Float64Array(bytes.buffer, bytes.byteOffset + offset, dimensions)
+}
+
+export function writeVectorRecords(
+  vectors: readonly Vector[],
+  dimensions: number,
+  ids: Uint32Array,
+  options: DiskOptions,
+  residentBytes: number,
+): Promise<RecordFile> {
+  const coordinates = snapshotCoordinates(vectors, dimensions)
+  return recordFile(
+    {
+      count: ids.length,
+      recordBytes: dimensions * Float64Array.BYTES_PER_ELEMENT,
+      writeRow: (row, bytes, offset) => {
+        const start = ids[row] * dimensions
+        recordCoordinates(bytes, offset, dimensions).set(coordinates.subarray(start, start + dimensions))
+      },
+    },
+    options,
+    residentBytes,
+  )
 }
 
 export function assertResidentBudget(bytes: number, budget: number): void {

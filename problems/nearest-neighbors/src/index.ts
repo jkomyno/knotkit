@@ -17,5 +17,11 @@ export {
   type DiskAnnSearchOptions,
   type DiskSearchResult,
 } from './disk-ann'
+export {
+  diskInvertedFileProductQuantization,
+  type DiskProductQuantizationIndex,
+  type DiskProductQuantizationSearchOptions,
+  type DiskProductQuantizationSearchResult,
+} from './disk-inverted-file-product-quantization'
 export { hnsw, type HnswIndex, type HnswOptions, type HnswSearchOptions } from './hnsw'
 export { NeighborCount } from './neighbor-count'
