@@ -80,7 +80,8 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
   keep conformance sweeps seeded and budget-bound rather than timeout-driven.
 - expose fixtures to tests through a `loadFixtures()` helper in `__tests__/support/fixtures.ts` returning lazy `load()`
   objects, shaped like the sibling problems' helpers.
-- split Vitest projects into `unit`, `dataset`, and `bench`, following a sibling's `vitest.config.ts`.
+- use `defineProblemConfig(import.meta.url, { datasetTimeout, unitTimeout })` from `vitest.config.base.ts` for the
+  `unit`, `dataset`, and `bench` projects. `unitTimeout` is optional.
 - link the root LICENSE from the README instead of duplicating the file.
 - write a README with the sibling problems' sections, in this order: title, one-paragraph pitch, Origin, Usage, Injected
   layouts (or the problem's own axis name, such as `Policies and generations`), Correctness, Benchmarks, Layout,
