@@ -4,14 +4,9 @@ import type { AnyHashIdentity } from 'knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
 import type { SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
-import { buildCountMinSketch } from '../internal/count-min-sketch'
 import type { CountMinSketchData } from '../internal/count-min-sketch'
-import { bindScalarHash } from '../internal/hash'
-import { createHyperLogLog } from '../internal/hyperloglog'
 import type { HyperLogLogData } from '../internal/hyperloglog'
-import { buildMinHash } from '../internal/minhash'
 import type { MinHashData } from '../internal/minhash'
-import { createSplitBlockBloomFilter } from '../internal/split-block-bloom-filter'
 import type { SplitBlockBloomFilterData } from '../internal/split-block-bloom-filter'
 import { readInternalState } from '../internal/state'
 import { SCALAR_SKETCH_STATE_CAP_BYTES } from '../internal/validation'
@@ -83,81 +78,6 @@ export function captureScalarSketchState(sketch: ScalarSketch): PersistedScalarS
         'FOREIGN_STRUCTURE',
         'Scalar-sketch serialization accepts only structures produced by this package',
       )
-  }
-}
-
-export function restoreScalarSketchState(state: PersistedScalarSketchState): ScalarSketch {
-  switch (state.kind) {
-    case 'split-block-bloom-filter':
-      return restoreBloom(state)
-    case 'hyperloglog':
-      return restoreHyperLogLog(state)
-    case 'count-min-sketch':
-      return restoreCountMin(state)
-    case 'minhash':
-      return restoreMinHash(state)
-  }
-}
-
-function restoreBloom(state: PersistedSplitBlockBloomState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const data = { words: state.words, updateAttempts: state.updateCount }
-  switch (scalarKind) {
-    case 'string':
-      return createSplitBlockBloomFilter(bindScalarHash('string', hash.seed), config.blockCount, data)
-    case 'bytes':
-      return createSplitBlockBloomFilter(bindScalarHash('bytes', hash.seed), config.blockCount, data)
-    case 'uint32':
-      return createSplitBlockBloomFilter(bindScalarHash('uint32', hash.seed), config.blockCount, data)
-    case 'uint64':
-      return createSplitBlockBloomFilter(bindScalarHash('uint64', hash.seed), config.blockCount, data)
-  }
-}
-
-function restoreHyperLogLog(state: PersistedHyperLogLogState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const data = { registers: state.registers }
-  switch (scalarKind) {
-    case 'string':
-      return createHyperLogLog(bindScalarHash('string', hash.seed), config.precision, data)
-    case 'bytes':
-      return createHyperLogLog(bindScalarHash('bytes', hash.seed), config.precision, data)
-    case 'uint32':
-      return createHyperLogLog(bindScalarHash('uint32', hash.seed), config.precision, data)
-    case 'uint64':
-      return createHyperLogLog(bindScalarHash('uint64', hash.seed), config.precision, data)
-  }
-}
-
-function restoreCountMin(state: PersistedCountMinState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const options = { width: config.width, depth: config.depth, seed: hash.seed }
-  const data = { counters: state.counters, totalWeight: state.totalWeight }
-  switch (scalarKind) {
-    case 'string':
-      return buildCountMinSketch((seed) => bindScalarHash('string', seed), options, data)
-    case 'bytes':
-      return buildCountMinSketch((seed) => bindScalarHash('bytes', seed), options, data)
-    case 'uint32':
-      return buildCountMinSketch((seed) => bindScalarHash('uint32', seed), options, data)
-    case 'uint64':
-      return buildCountMinSketch((seed) => bindScalarHash('uint64', seed), options, data)
-  }
-}
-
-function restoreMinHash(state: PersistedMinHashState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const options = { signatureSize: config.signatureSize, seed: hash.seed }
-  const data = { signatureWords: state.signatureWords, observed: state.observed }
-  switch (scalarKind) {
-    case 'string':
-      return buildMinHash((seed) => bindScalarHash('string', seed), options, data)
-    case 'bytes':
-      return buildMinHash((seed) => bindScalarHash('bytes', seed), options, data)
-    case 'uint32':
-      return buildMinHash((seed) => bindScalarHash('uint32', seed), options, data)
-    case 'uint64':
-      return buildMinHash((seed) => bindScalarHash('uint64', seed), options, data)
   }
 }
 

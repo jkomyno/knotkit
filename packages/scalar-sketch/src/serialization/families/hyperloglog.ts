@@ -1,7 +1,10 @@
 import * as z from 'zod/mini'
 import { ScalarSketchParseError } from '../../errors'
 import type { ScalarKind } from '../../internal/compatibility'
+import { createHyperLogLog } from '../../internal/hyperloglog'
+import { bindScalarHash } from '../../internal/hash'
 import { HYPERLOGLOG_MAX_PRECISION, HYPERLOGLOG_MIN_PRECISION } from '../../internal/validation'
+import type { ScalarSketch } from '../../scalar-sketch'
 import type { HyperLogLogJson } from '../json'
 import type { EnvelopeProvenance } from '../provenance'
 import { parseAs, parseRecord, parseUint8Array, parseUint32 } from '../schemas'
@@ -9,6 +12,21 @@ import { assertStateLength, checkedStateByteLength, copyNumbers } from '../suppo
 import type { PersistedHyperLogLogState } from '../support'
 
 const HYPERLOGLOG_BIT_LAYOUT_TAG = 1
+
+export function restoreHyperLogLog(state: PersistedHyperLogLogState): ScalarSketch {
+  const { scalarKind, hash, config } = state.identity
+  const data = { registers: state.registers }
+  switch (scalarKind) {
+    case 'string':
+      return createHyperLogLog(bindScalarHash('string', hash.seed), config.precision, data)
+    case 'bytes':
+      return createHyperLogLog(bindScalarHash('bytes', hash.seed), config.precision, data)
+    case 'uint32':
+      return createHyperLogLog(bindScalarHash('uint32', hash.seed), config.precision, data)
+    case 'uint64':
+      return createHyperLogLog(bindScalarHash('uint64', hash.seed), config.precision, data)
+  }
+}
 
 export function writeHyperLogLogBinaryMetadata(view: DataView, offset: number, state: PersistedHyperLogLogState): void {
   view.setUint32(offset, state.identity.config.precision, true)

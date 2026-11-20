@@ -9,28 +9,31 @@ import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import {
   parseCountMinBinaryState,
+  restoreCountMin,
   serializeCountMinBinaryState,
   writeCountMinBinaryMetadata,
 } from './families/count-min-sketch'
 import {
   parseHyperLogLogBinaryState,
+  restoreHyperLogLog,
   serializeHyperLogLogBinaryState,
   writeHyperLogLogBinaryMetadata,
 } from './families/hyperloglog'
-import { parseMinHashBinaryState, serializeMinHashBinaryState, writeMinHashBinaryMetadata } from './families/minhash'
+import {
+  parseMinHashBinaryState,
+  restoreMinHash,
+  serializeMinHashBinaryState,
+  writeMinHashBinaryMetadata,
+} from './families/minhash'
 import {
   parseBloomBinaryState,
+  restoreBloom,
   serializeBloomBinaryState,
   writeBloomBinaryMetadata,
 } from './families/split-block-bloom-filter'
 import { requireEnvelopeProvenance } from './provenance'
 import type { EnvelopeProvenance } from './provenance'
-import {
-  CURRENT_PRODUCER_VERSION,
-  assertFamilySchedule,
-  captureScalarSketchState,
-  restoreScalarSketchState,
-} from './support'
+import { CURRENT_PRODUCER_VERSION, assertFamilySchedule, captureScalarSketchState } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
 const HEADER_BYTES = 40
@@ -128,19 +131,19 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
 
   switch (header.kind) {
     case 'split-block-bloom-filter':
-      return restoreScalarSketchState(
+      return restoreBloom(
         parseBloomBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
       )
     case 'hyperloglog':
-      return restoreScalarSketchState(
+      return restoreHyperLogLog(
         parseHyperLogLogBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
       )
     case 'count-min-sketch':
-      return restoreScalarSketchState(
+      return restoreCountMin(
         parseCountMinBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
       )
     case 'minhash':
-      return restoreScalarSketchState(
+      return restoreMinHash(
         parseMinHashBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
       )
   }

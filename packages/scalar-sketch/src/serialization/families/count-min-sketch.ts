@@ -2,7 +2,10 @@ import { readUint32ViewOrCopy } from 'knotkit/wire'
 import * as z from 'zod/mini'
 import { ScalarSketchParseError } from '../../errors'
 import type { CountMinCompatibilityConfig, ScalarKind } from '../../internal/compatibility'
+import { buildCountMinSketch } from '../../internal/count-min-sketch'
+import { bindScalarHash } from '../../internal/hash'
 import { COUNT_MIN_MAX_DEPTH } from '../../internal/validation'
+import type { ScalarSketch } from '../../scalar-sketch'
 import type { CountMinJson } from '../json'
 import type { EnvelopeProvenance } from '../provenance'
 import { parseRecord, parseUint32, parseUint32Array } from '../schemas'
@@ -21,6 +24,22 @@ interface CountMinDimensions {
   readonly width: number
   readonly depth: number
   readonly counterCount: number
+}
+
+export function restoreCountMin(state: PersistedCountMinState): ScalarSketch {
+  const { scalarKind, hash, config } = state.identity
+  const options = { width: config.width, depth: config.depth, seed: hash.seed }
+  const data = { counters: state.counters, totalWeight: state.totalWeight }
+  switch (scalarKind) {
+    case 'string':
+      return buildCountMinSketch((seed) => bindScalarHash('string', seed), options, data)
+    case 'bytes':
+      return buildCountMinSketch((seed) => bindScalarHash('bytes', seed), options, data)
+    case 'uint32':
+      return buildCountMinSketch((seed) => bindScalarHash('uint32', seed), options, data)
+    case 'uint64':
+      return buildCountMinSketch((seed) => bindScalarHash('uint64', seed), options, data)
+  }
 }
 
 export function writeCountMinBinaryMetadata(view: DataView, offset: number, config: CountMinCompatibilityConfig): void {

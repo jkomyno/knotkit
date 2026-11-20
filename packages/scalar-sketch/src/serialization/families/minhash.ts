@@ -2,7 +2,10 @@ import { readUint32ViewOrCopy } from 'knotkit/wire'
 import * as z from 'zod/mini'
 import { ScalarSketchParseError } from '../../errors'
 import type { ScalarKind } from '../../internal/compatibility'
+import { buildMinHash } from '../../internal/minhash'
+import { bindScalarHash } from '../../internal/hash'
 import { MINHASH_MAX_SIGNATURE_SIZE, MINHASH_MIN_SIGNATURE_SIZE } from '../../internal/validation'
+import type { ScalarSketch } from '../../scalar-sketch'
 import type { MinHashJson } from '../json'
 import type { EnvelopeProvenance } from '../provenance'
 import { parseAs, parseRecord, parseUint32, parseUint32Array } from '../schemas'
@@ -17,6 +20,22 @@ import {
 import type { PersistedMinHashState } from '../support'
 
 const MINHASH_WORDS_PER_COORDINATE = 2
+
+export function restoreMinHash(state: PersistedMinHashState): ScalarSketch {
+  const { scalarKind, hash, config } = state.identity
+  const options = { signatureSize: config.signatureSize, seed: hash.seed }
+  const data = { signatureWords: state.signatureWords, observed: state.observed }
+  switch (scalarKind) {
+    case 'string':
+      return buildMinHash((seed) => bindScalarHash('string', seed), options, data)
+    case 'bytes':
+      return buildMinHash((seed) => bindScalarHash('bytes', seed), options, data)
+    case 'uint32':
+      return buildMinHash((seed) => bindScalarHash('uint32', seed), options, data)
+    case 'uint64':
+      return buildMinHash((seed) => bindScalarHash('uint64', seed), options, data)
+  }
+}
 
 export function writeMinHashBinaryMetadata(view: DataView, offset: number, state: PersistedMinHashState): void {
   view.setUint32(offset, state.identity.config.signatureSize, true)

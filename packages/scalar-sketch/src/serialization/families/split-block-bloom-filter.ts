@@ -2,6 +2,9 @@ import { readUint32ViewOrCopy } from 'knotkit/wire'
 import * as z from 'zod/mini'
 import { ScalarSketchParseError } from '../../errors'
 import type { ScalarKind } from '../../internal/compatibility'
+import { createSplitBlockBloomFilter } from '../../internal/split-block-bloom-filter'
+import { bindScalarHash } from '../../internal/hash'
+import type { ScalarSketch } from '../../scalar-sketch'
 import type { SplitBlockBloomJson } from '../json'
 import type { EnvelopeProvenance } from '../provenance'
 import { parseCanonicalUint64, parseRecord, parseUint32, parseUint32Array } from '../schemas'
@@ -16,6 +19,21 @@ import type { PersistedSplitBlockBloomState } from '../support'
 
 const BLOOM_WORDS_PER_BLOCK = 8
 const UPDATE_COUNT_BYTES = BigUint64Array.BYTES_PER_ELEMENT
+
+export function restoreBloom(state: PersistedSplitBlockBloomState): ScalarSketch {
+  const { scalarKind, hash, config } = state.identity
+  const data = { words: state.words, updateAttempts: state.updateCount }
+  switch (scalarKind) {
+    case 'string':
+      return createSplitBlockBloomFilter(bindScalarHash('string', hash.seed), config.blockCount, data)
+    case 'bytes':
+      return createSplitBlockBloomFilter(bindScalarHash('bytes', hash.seed), config.blockCount, data)
+    case 'uint32':
+      return createSplitBlockBloomFilter(bindScalarHash('uint32', hash.seed), config.blockCount, data)
+    case 'uint64':
+      return createSplitBlockBloomFilter(bindScalarHash('uint64', hash.seed), config.blockCount, data)
+  }
+}
 
 export function writeBloomBinaryMetadata(view: DataView, offset: number, state: PersistedSplitBlockBloomState): void {
   view.setUint32(offset, state.identity.config.blockCount, true)

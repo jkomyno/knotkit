@@ -3,10 +3,10 @@ import { ScalarSketchParseError } from '../errors'
 import type { SeedScheduleIdentity, SketchCompatibilityIdentity, SketchKind } from '../internal/compatibility'
 import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
-import { parseCountMinJsonState, serializeCountMinJsonState } from './families/count-min-sketch'
-import { parseHyperLogLogJsonState, serializeHyperLogLogJsonState } from './families/hyperloglog'
-import { parseMinHashJsonState, serializeMinHashJsonState } from './families/minhash'
-import { parseBloomJsonState, serializeBloomJsonState } from './families/split-block-bloom-filter'
+import { parseCountMinJsonState, restoreCountMin, serializeCountMinJsonState } from './families/count-min-sketch'
+import { parseHyperLogLogJsonState, restoreHyperLogLog, serializeHyperLogLogJsonState } from './families/hyperloglog'
+import { parseMinHashJsonState, restoreMinHash, serializeMinHashJsonState } from './families/minhash'
+import { parseBloomJsonState, restoreBloom, serializeBloomJsonState } from './families/split-block-bloom-filter'
 import { requireEnvelopeProvenance } from './provenance'
 import { parseRecord, parseScalarKind, parseSketchKind } from './schemas'
 import {
@@ -15,7 +15,6 @@ import {
   canonicalHashRecord,
   canonicalScheduleRecord,
   captureScalarSketchState,
-  restoreScalarSketchState,
 } from './support'
 
 export interface ScalarSketchJsonHashIdentity {
@@ -151,14 +150,12 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
 
   switch (kind) {
     case 'split-block-bloom-filter':
-      return restoreScalarSketchState(parseBloomJsonState(envelope.config, envelope.state, scalarKind, provenance))
+      return restoreBloom(parseBloomJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'hyperloglog':
-      return restoreScalarSketchState(
-        parseHyperLogLogJsonState(envelope.config, envelope.state, scalarKind, provenance),
-      )
+      return restoreHyperLogLog(parseHyperLogLogJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'count-min-sketch':
-      return restoreScalarSketchState(parseCountMinJsonState(envelope.config, envelope.state, scalarKind, provenance))
+      return restoreCountMin(parseCountMinJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'minhash':
-      return restoreScalarSketchState(parseMinHashJsonState(envelope.config, envelope.state, scalarKind, provenance))
+      return restoreMinHash(parseMinHashJsonState(envelope.config, envelope.state, scalarKind, provenance))
   }
 }
