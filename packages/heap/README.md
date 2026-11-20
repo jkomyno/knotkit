@@ -72,13 +72,13 @@ pq.keyOf('b') // 10
 | You need the opposite direction of an existing `Order` | `reverseOrder(order)`                                    |
 
 Four `*_KINDS` arrays list every `kind` the package ships (`BINARY_HEAP_KINDS`, `K_HEAP_KINDS`,
-`BINARY_PRIORITY_QUEUE_KINDS`, `K_PRIORITY_QUEUE_KINDS`) and four matching `*_LAYOUTS` records map each kind to its
+`BINARY_PRIORITY_QUEUE_KINDS`, `K_PRIORITY_QUEUE_KINDS`) and four matching `__*_LAYOUTS` records map each kind to its
 factory. The k-ary tables are separate because their factories take the arity first.
 
 ```ts
-import { BINARY_PRIORITY_QUEUE_LAYOUTS, numberOrder } from 'knotkit/heap'
+import { __BINARY_PRIORITY_QUEUE_LAYOUTS, numberOrder } from 'knotkit/heap'
 
-for (const [kind, create] of Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS)) {
+for (const [kind, create] of Object.entries(__BINARY_PRIORITY_QUEUE_LAYOUTS)) {
   const queue = create<number, string>(numberOrder)
 }
 ```

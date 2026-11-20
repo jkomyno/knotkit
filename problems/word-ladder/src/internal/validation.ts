@@ -199,7 +199,7 @@ export function requireWord(dictionary: WordDictionary, word: string, operation:
 /**
  * Reject a word graph whose adjacency does not number its dictionary's words.
  *
- * Every factory in `WORD_GRAPH_LAYOUTS` binds the two at construction, so this
+ * Every factory in `__WORD_GRAPH_LAYOUTS` binds the two at construction, so this
  * guards a `WordGraph` record assembled by hand: a workload names words through
  * `dictionary` and asks `adjacency` by vertex id, and an adjacency of another
  * size indexes words that are not there.

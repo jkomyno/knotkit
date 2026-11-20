@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import {
   type BreadthFirstSearchResult,
   GRAPH_KINDS,
-  GRAPH_LAYOUTS,
+  __GRAPH_LAYOUTS,
   type Graph,
   type GraphEdges,
   type GraphKind,
@@ -44,7 +44,7 @@ function kindsFor(vertexCount: number): GraphKind[] {
 function buildAll(vertexCount: number, edges: GraphEdges, weighted: boolean): Array<[GraphKind, Graph]> {
   return kindsFor(vertexCount).map((kind) => [
     kind,
-    GRAPH_LAYOUTS[kind]({
+    __GRAPH_LAYOUTS[kind]({
       vertexCount,
       directed: true,
       weighted,
@@ -236,10 +236,10 @@ test('construction (n = 100,000, m / n = 10)', async ({ bench }) => {
   await bench.compare(
     ...kindsFor(SPARSE_VERTICES).flatMap((kind) => [
       bench(`kind = ${kind}, from columns`, () => {
-        sink[0] = GRAPH_LAYOUTS[kind]({ ...flags, edges }).edgeCount
+        sink[0] = __GRAPH_LAYOUTS[kind]({ ...flags, edges }).edgeCount
       }),
       bench(`kind = ${kind}, from tuples`, () => {
-        sink[0] = GRAPH_LAYOUTS[kind]({ ...flags, edges: tuples }).edgeCount
+        sink[0] = __GRAPH_LAYOUTS[kind]({ ...flags, edges: tuples }).edgeCount
       }),
     ]),
     HEAVY_OPTIONS,
@@ -278,7 +278,7 @@ for (const density of [0.05, 0.25, 0.5]) {
       (kind) =>
         [
           kind,
-          GRAPH_LAYOUTS[kind]({
+          __GRAPH_LAYOUTS[kind]({
             vertexCount: DENSE_VERTICES,
             directed: true,
             weighted: false,
@@ -335,7 +335,7 @@ test('edges, conversion, serializeGraph, and deserializeGraph (n = 100,000, m / 
         .filter((other) => other !== kind)
         .map((other) =>
           bench(`convert ${kind} to ${other}`, () => {
-            sink[0] = GRAPH_LAYOUTS[other]({
+            sink[0] = __GRAPH_LAYOUTS[other]({
               vertexCount: SPARSE_VERTICES,
               directed: true,
               weighted: true,

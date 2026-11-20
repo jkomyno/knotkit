@@ -27,7 +27,7 @@ Name tests so an agent can find them by grepping an export: the file mirrors the
 `<module>.props.test.ts`), `describe` takes the exported name verbatim, `it` states the behavior in the third person,
 and a benchmark test reads `name (axis = value, axis = value)`. A regression test names the defect it fixed.
 
-Sweep a package's layouts by iterating its `*_LAYOUTS` table rather than listing factories, so a new layout is covered
+Sweep a package's layouts by iterating its `__*_LAYOUTS` table rather than listing factories, so a new layout is covered
 the moment it is added. `knotkit/testing` exports that sweep (`layoutRows`), the captured-error probe (`captureError`),
 the JSON round trip (`throughJson`), a draw-counting random source (`scriptedRandomSource`), and the benchmark sink: use
 them instead of copying a fourth version into the package under test.

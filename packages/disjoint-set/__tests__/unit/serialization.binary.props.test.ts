@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import { stringCodec } from 'knotkit/wire'
 import fc from 'fast-check'
-import { GROWABLE_DISJOINT_SET_KINDS, GROWABLE_DISJOINT_SET_LAYOUTS } from '../../src'
+import { GROWABLE_DISJOINT_SET_KINDS, __GROWABLE_DISJOINT_SET_LAYOUTS } from '../../src'
 import { deserializeDisjointSet, serializeDisjointSet } from '../../src/wire'
 
 const caseArbitrary = fc.uniqueArray(fc.string(), { maxLength: 30 }).chain((elements) =>
@@ -15,7 +15,7 @@ describe.each(GROWABLE_DISJOINT_SET_KINDS)('binary properties of %s', (kind) => 
   test('preserves partitions and reaches a byte fixed point', () => {
     fc.assert(
       fc.property(caseArbitrary, ({ elements, unions }) => {
-        const source = GROWABLE_DISJOINT_SET_LAYOUTS[kind](elements)
+        const source = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](elements)
         for (const [left, right] of unions) {
           if (elements.length > 0) {
             source.unite(elements[left % elements.length], elements[right % elements.length])
@@ -25,7 +25,7 @@ describe.each(GROWABLE_DISJOINT_SET_KINDS)('binary properties of %s', (kind) => 
         const bytes = serializeDisjointSet(source, stringCodec)
         const restored = deserializeDisjointSet(bytes, {
           codec: stringCodec,
-          create: GROWABLE_DISJOINT_SET_LAYOUTS[kind],
+          create: __GROWABLE_DISJOINT_SET_LAYOUTS[kind],
         })
         const serializedAgain = serializeDisjointSet(restored, stringCodec)
 

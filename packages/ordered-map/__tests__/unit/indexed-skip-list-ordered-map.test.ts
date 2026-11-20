@@ -1,8 +1,8 @@
 import { numberOrder } from 'knotkit/heap'
 import { captureError, layoutRows, scriptedRandomSource } from 'knotkit/testing'
-import { ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS, OrderedMapInvalidInputError } from '../../src'
+import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS, OrderedMapInvalidInputError } from '../../src'
 
-describe.each(layoutRows(ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS))('%s', (_kind, create) => {
+describe.each(layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS))('%s', (_kind, create) => {
   it('preserves the first equivalent key and spends draws only on insertions', () => {
     const { source, drawsConsumed } = scriptedRandomSource([0, 0xffff_ffff])
     const map = create<{ id: number }, string | undefined>((a, b) => a.id - b.id, source)

@@ -10,7 +10,12 @@ export {
 } from './errors'
 export type { Heap, KHeap, KHeapFactory, KHeapKind } from './k-heap'
 export { K_HEAP_KINDS, maxKHeap, minKHeap } from './k-heap'
-export { BINARY_HEAP_LAYOUTS, BINARY_PRIORITY_QUEUE_LAYOUTS, K_HEAP_LAYOUTS, K_PRIORITY_QUEUE_LAYOUTS } from './layouts'
+export {
+  __BINARY_HEAP_LAYOUTS,
+  __BINARY_PRIORITY_QUEUE_LAYOUTS,
+  __K_HEAP_LAYOUTS,
+  __K_PRIORITY_QUEUE_LAYOUTS,
+} from './layouts'
 export type { Order } from './order'
 export { makeOrder, mapInputOrder, numberOrder, reverseOrder, stringOrder } from './order'
 export type {

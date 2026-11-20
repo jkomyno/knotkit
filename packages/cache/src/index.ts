@@ -13,7 +13,7 @@ export type {
   CustomCacheOptions,
 } from './cache'
 export { CACHE_KINDS, CUSTOM_CACHE_KINDS } from './cache'
-export { CACHE_LAYOUTS, CUSTOM_CACHE_LAYOUTS } from './layouts'
+export { __CACHE_LAYOUTS, __CUSTOM_CACHE_LAYOUTS } from './layouts'
 export { customCache } from './custom-cache'
 export { leastRecentlyUsedCache } from './least-recently-used-cache'
 export { s3FifoCache } from './s3-fifo-cache'

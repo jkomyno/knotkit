@@ -188,7 +188,7 @@ export interface KPriorityQueue<in out K, in out V> extends PriorityQueueSurface
 
 /**
  * Every binary priority-queue layout this package provides, as a runtime
- * value. `BINARY_PRIORITY_QUEUE_LAYOUTS` in `layouts.ts` is the matching
+ * value. `__BINARY_PRIORITY_QUEUE_LAYOUTS` in `layouts.ts` is the matching
  * construction table.
  */
 export const BINARY_PRIORITY_QUEUE_KINDS = ['binary-priority-queue-min', 'binary-priority-queue-max'] as const
@@ -198,7 +198,7 @@ export type BinaryPriorityQueueKind = (typeof BINARY_PRIORITY_QUEUE_KINDS)[numbe
 
 /**
  * Every k-ary priority-queue layout this package provides, as a runtime
- * value. `K_PRIORITY_QUEUE_LAYOUTS` in `layouts.ts` is the matching
+ * value. `__K_PRIORITY_QUEUE_LAYOUTS` in `layouts.ts` is the matching
  * construction table.
  */
 export const K_PRIORITY_QUEUE_KINDS = ['k-priority-queue-min', 'k-priority-queue-max'] as const

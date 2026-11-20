@@ -5,7 +5,7 @@ import {
   type LadderDistribution,
   type WordDictionary,
   WORD_GRAPH_KINDS,
-  WORD_GRAPH_LAYOUTS,
+  __WORD_GRAPH_LAYOUTS,
   type WordGraph,
   type WordGraphKind,
   componentSizes,
@@ -29,7 +29,7 @@ const SAMPLE_SIZE = 24
 const dictionary: WordDictionary = loadFixtures()[0].load()
 const REPRESENTATIONS: ReadonlyArray<readonly [WordGraphKind, WordGraph]> = layoutRows(
   WORD_GRAPH_KINDS,
-  WORD_GRAPH_LAYOUTS,
+  __WORD_GRAPH_LAYOUTS,
 ).map(([kind, factory]) => [kind, factory(dictionary)] as const)
 
 const giantComponent: readonly string[] = (() => {

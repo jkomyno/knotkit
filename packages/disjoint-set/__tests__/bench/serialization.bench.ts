@@ -3,7 +3,7 @@ import { benchmarkSink } from 'knotkit/testing'
 import { uint32Codec } from 'knotkit/wire'
 import { assert, test } from 'vitest'
 import {
-  GROWABLE_DISJOINT_SET_LAYOUTS,
+  __GROWABLE_DISJOINT_SET_LAYOUTS,
   type GrowableDisjointSet,
   type GrowableDisjointSetFactory,
   type IndexedDisjointSet,
@@ -49,7 +49,7 @@ interface Layout {
 
 type SerializableDisjointSet = GrowableDisjointSet<number> | IndexedDisjointSet
 
-const growableLayouts: readonly Layout[] = Object.entries(GROWABLE_DISJOINT_SET_LAYOUTS).map(([kind, create]) => ({
+const growableLayouts: readonly Layout[] = Object.entries(__GROWABLE_DISJOINT_SET_LAYOUTS).map(([kind, create]) => ({
   kind,
   create: (size) => create(Array.from({ length: size }, (_, index) => index)),
   growableFactory: create,

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { GRAPH_LAYOUTS } from '../../src'
+import { __GRAPH_LAYOUTS } from '../../src'
 import {
   build,
   edgeTuples,
@@ -47,7 +47,7 @@ describe.each(factories)('%s against the reference model', (kind, create) => {
   })
 })
 
-describe('GRAPH_LAYOUTS', () => {
+describe('__GRAPH_LAYOUTS', () => {
   it('rebuilds any graph as any other kind with equal edges() columns', () => {
     fc.assert(
       fc.property(graphSpecArbitrary(), (spec) => {
@@ -63,7 +63,7 @@ describe('GRAPH_LAYOUTS', () => {
             const copy = rebuild({ ...spec, edges: original.edges() })
             expect(copy.kind).toBe(to)
             expect(copy.edges()).toStrictEqual(original.edges())
-            expect(GRAPH_LAYOUTS[to]).toBe(rebuild)
+            expect(__GRAPH_LAYOUTS[to]).toBe(rebuild)
           }
         }
       }),

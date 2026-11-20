@@ -3234,7 +3234,7 @@
         {
           "name": "layoutRows",
           "returns": "LayoutRows<Kind, Factory>",
-          "summary": "Derive a frozen [kind, factory] sweep from a package's own *_KINDS array and *_LAYOUTS table.",
+          "summary": "Derive a frozen [kind, factory] sweep from a package's own *_KINDS array and __*_LAYOUTS table.",
           "complexity": {
             "layoutRows": "O(kinds)"
           },

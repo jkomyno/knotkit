@@ -2,15 +2,15 @@ import { splitmix32 } from 'knotkit/prng'
 import { layoutRows, scriptedRandomSource } from 'knotkit/testing'
 import {
   CONTINUOUS_DISTRIBUTION_KINDS,
-  CONTINUOUS_DISTRIBUTION_LAYOUTS,
+  __CONTINUOUS_DISTRIBUTION_LAYOUTS,
   CUSTOM_DISTRIBUTION_KINDS,
-  CUSTOM_DISTRIBUTION_LAYOUTS,
+  __CUSTOM_DISTRIBUTION_LAYOUTS,
   type ContinuousDistribution,
   type ContinuousDistributionKind,
   type ContinuousDistributionParametersByKind,
   type CustomDistributionKind,
   DISCRETE_DISTRIBUTION_KINDS,
-  DISCRETE_DISTRIBUTION_LAYOUTS,
+  __DISCRETE_DISTRIBUTION_LAYOUTS,
   type DiscreteDistribution,
   type DiscreteDistributionKind,
   type DiscreteDistributionParametersByKind,
@@ -46,34 +46,34 @@ function drawSequence(law: DiscreteDistribution | ContinuousDistribution): numbe
 }
 
 function discretePreset<K extends DiscreteDistributionKind>(kind: K) {
-  return DISCRETE_DISTRIBUTION_LAYOUTS[kind](discretePresets[kind])
+  return __DISCRETE_DISTRIBUTION_LAYOUTS[kind](discretePresets[kind])
 }
 
 function continuousPreset<K extends ContinuousDistributionKind>(kind: K) {
-  return CONTINUOUS_DISTRIBUTION_LAYOUTS[kind](continuousPresets[kind])
+  return __CONTINUOUS_DISTRIBUTION_LAYOUTS[kind](continuousPresets[kind])
 }
 
 function customPreset<K extends CustomDistributionKind>(kind: K) {
-  return CUSTOM_DISTRIBUTION_LAYOUTS[kind](customPresets[kind])
+  return __CUSTOM_DISTRIBUTION_LAYOUTS[kind](customPresets[kind])
 }
 
 function rebuildDiscrete<K extends DiscreteDistributionKind>(
   law: DiscreteDistribution<K, DiscreteDistributionParametersByKind[K]>,
 ) {
-  return DISCRETE_DISTRIBUTION_LAYOUTS[law.kind](law.parameters)
+  return __DISCRETE_DISTRIBUTION_LAYOUTS[law.kind](law.parameters)
 }
 
 function rebuildContinuous<K extends ContinuousDistributionKind>(
   law: ContinuousDistribution<K, ContinuousDistributionParametersByKind[K]>,
 ) {
-  return CONTINUOUS_DISTRIBUTION_LAYOUTS[law.kind](law.parameters)
+  return __CONTINUOUS_DISTRIBUTION_LAYOUTS[law.kind](law.parameters)
 }
 
 describe('distribution layouts', () => {
   it.each([
-    [DISCRETE_DISTRIBUTION_KINDS, DISCRETE_DISTRIBUTION_LAYOUTS],
-    [CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS],
-    [CUSTOM_DISTRIBUTION_KINDS, CUSTOM_DISTRIBUTION_LAYOUTS],
+    [DISCRETE_DISTRIBUTION_KINDS, __DISCRETE_DISTRIBUTION_LAYOUTS],
+    [CONTINUOUS_DISTRIBUTION_KINDS, __CONTINUOUS_DISTRIBUTION_LAYOUTS],
+    [CUSTOM_DISTRIBUTION_KINDS, __CUSTOM_DISTRIBUTION_LAYOUTS],
   ] as const)('freezes the kinds and the matching table in the same order', (kinds, layouts) => {
     expect(Object.isFrozen(kinds)).toBe(true)
     expect(Object.isFrozen(layouts)).toBe(true)
@@ -83,11 +83,11 @@ describe('distribution layouts', () => {
   it('classifies each kind once and retains specific factory signatures', () => {
     const kinds = [...DISCRETE_DISTRIBUTION_KINDS, ...CONTINUOUS_DISTRIBUTION_KINDS, ...CUSTOM_DISTRIBUTION_KINDS]
     expect(new Set(kinds).size).toBe(kinds.length)
-    expectTypeOf(DISCRETE_DISTRIBUTION_LAYOUTS.poisson).returns.toEqualTypeOf<PoissonDistribution>()
-    expectTypeOf(CONTINUOUS_DISTRIBUTION_LAYOUTS.normal).returns.toEqualTypeOf<NormalDistribution>()
+    expectTypeOf(__DISCRETE_DISTRIBUTION_LAYOUTS.poisson).returns.toEqualTypeOf<PoissonDistribution>()
+    expectTypeOf(__CONTINUOUS_DISTRIBUTION_LAYOUTS.normal).returns.toEqualTypeOf<NormalDistribution>()
   })
 
-  it.each(layoutRows(DISCRETE_DISTRIBUTION_KINDS, DISCRETE_DISTRIBUTION_LAYOUTS))(
+  it.each(layoutRows(DISCRETE_DISTRIBUTION_KINDS, __DISCRETE_DISTRIBUTION_LAYOUTS))(
     '%s round-trips parameters and replays draws',
     (kind) => {
       const original = discretePreset(kind)
@@ -99,7 +99,7 @@ describe('distribution layouts', () => {
     },
   )
 
-  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS))(
+  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, __CONTINUOUS_DISTRIBUTION_LAYOUTS))(
     '%s round-trips parameters and replays draws',
     (kind) => {
       const original = continuousPreset(kind)
@@ -111,7 +111,7 @@ describe('distribution layouts', () => {
     },
   )
 
-  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS))(
+  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, __CONTINUOUS_DISTRIBUTION_LAYOUTS))(
     '%s uses the support limits at both infinities',
     (kind) => {
       const law = continuousPreset(kind)
@@ -136,7 +136,7 @@ describe('distribution layouts', () => {
     expect(random.drawsConsumed()).toBe(2)
   })
 
-  it.each(layoutRows(CUSTOM_DISTRIBUTION_KINDS, CUSTOM_DISTRIBUTION_LAYOUTS))(
+  it.each(layoutRows(CUSTOM_DISTRIBUTION_KINDS, __CUSTOM_DISTRIBUTION_LAYOUTS))(
     '%s captures the expected kind and replays deterministic callbacks',
     (kind) => {
       expect(customPreset(kind).kind).toBe(kind)

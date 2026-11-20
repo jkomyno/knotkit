@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { serializeEnvelope, stringCodec } from 'knotkit/wire'
 import {
   SNAPSHOT_SET_KINDS,
-  SNAPSHOT_SET_LAYOUTS,
+  __SNAPSHOT_SET_LAYOUTS,
   SNAPSHOT_SET_PARSE_ERROR_CODES,
   SnapshotSetParseError,
   snapshotSet,
@@ -31,16 +31,16 @@ describe('SNAPSHOT_SET_KINDS', () => {
   })
 })
 
-describe('SNAPSHOT_SET_LAYOUTS', () => {
+describe('__SNAPSHOT_SET_LAYOUTS', () => {
   it('is frozen and covers every declared kind', () => {
-    expect(Object.isFrozen(SNAPSHOT_SET_LAYOUTS)).toBe(true)
-    expect(Object.keys(SNAPSHOT_SET_LAYOUTS)).toEqual(SNAPSHOT_SET_KINDS)
-    expect(SNAPSHOT_SET_LAYOUTS['version-chain'](['a']).kind).toBe('version-chain')
+    expect(Object.isFrozen(__SNAPSHOT_SET_LAYOUTS)).toBe(true)
+    expect(Object.keys(__SNAPSHOT_SET_LAYOUTS)).toEqual(SNAPSHOT_SET_KINDS)
+    expect(__SNAPSHOT_SET_LAYOUTS['version-chain'](['a']).kind).toBe('version-chain')
   })
 })
 
 describe('binary layout enrollment', () => {
-  it.each(Object.entries(SNAPSHOT_SET_LAYOUTS))(
+  it.each(Object.entries(__SNAPSHOT_SET_LAYOUTS))(
     'round-trips and matches the %s golden artifact',
     async (kind, create) => {
       const source = create(['alpha', 'beta', 'gamma'])

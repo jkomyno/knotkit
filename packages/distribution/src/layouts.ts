@@ -85,7 +85,7 @@ interface DiscreteDistributionByKind {
 }
 
 /** Construct each discrete family from the same parameter shape it returns. */
-export const DISCRETE_DISTRIBUTION_LAYOUTS: {
+export const __DISCRETE_DISTRIBUTION_LAYOUTS: {
   readonly [Kind in DiscreteDistributionKind]: (
     parameters: Readonly<DiscreteDistributionParametersByKind[Kind]>,
   ) => DiscreteDistributionByKind[Kind]
@@ -131,7 +131,7 @@ interface ContinuousDistributionByKind {
 }
 
 /** Construct each continuous family from the same parameter shape it returns. */
-export const CONTINUOUS_DISTRIBUTION_LAYOUTS: {
+export const __CONTINUOUS_DISTRIBUTION_LAYOUTS: {
   readonly [Kind in ContinuousDistributionKind]: (
     parameters: Readonly<ContinuousDistributionParametersByKind[Kind]>,
   ) => ContinuousDistributionByKind[Kind]
@@ -164,7 +164,7 @@ interface CustomDistributionByKind {
 }
 
 /** Construct a distribution from callback parameters in memory. */
-export const CUSTOM_DISTRIBUTION_LAYOUTS: {
+export const __CUSTOM_DISTRIBUTION_LAYOUTS: {
   readonly [Kind in CustomDistributionKind]: (
     parameters: Readonly<CustomDistributionParametersByKind[Kind]>,
   ) => CustomDistributionByKind[Kind]

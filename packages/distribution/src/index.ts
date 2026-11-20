@@ -17,11 +17,11 @@ export { Probability, isProbability } from './probability'
 export { PROBABILITY_TABLE_SUM_TOLERANCE, isProbabilityVector } from './probability-vector'
 export {
   CONTINUOUS_DISTRIBUTION_KINDS,
-  CONTINUOUS_DISTRIBUTION_LAYOUTS,
+  __CONTINUOUS_DISTRIBUTION_LAYOUTS,
   CUSTOM_DISTRIBUTION_KINDS,
-  CUSTOM_DISTRIBUTION_LAYOUTS,
+  __CUSTOM_DISTRIBUTION_LAYOUTS,
   DISCRETE_DISTRIBUTION_KINDS,
-  DISCRETE_DISTRIBUTION_LAYOUTS,
+  __DISCRETE_DISTRIBUTION_LAYOUTS,
   type ContinuousDistributionKind,
   type ContinuousDistributionParametersByKind,
   type CustomDistributionKind,

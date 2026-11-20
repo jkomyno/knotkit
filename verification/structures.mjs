@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict'
-import { BITSET_LAYOUTS } from 'knotkit/bitset'
+import { __BITSET_LAYOUTS } from 'knotkit/bitset'
 import { contentAddressedStore } from 'knotkit/cas'
-import { DEQUE_LAYOUTS } from 'knotkit/deque'
-import { GROWABLE_DISJOINT_SET_LAYOUTS, indexedDisjointSet } from 'knotkit/disjoint-set'
-import { FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from 'knotkit/frequency-table'
-import { GRAPH_LAYOUTS, gridAdjacency } from 'knotkit/graph'
+import { __DEQUE_LAYOUTS } from 'knotkit/deque'
+import { __GROWABLE_DISJOINT_SET_LAYOUTS, indexedDisjointSet } from 'knotkit/disjoint-set'
+import { __FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from 'knotkit/frequency-table'
+import { __GRAPH_LAYOUTS, gridAdjacency } from 'knotkit/graph'
 import {
-  BINARY_HEAP_LAYOUTS,
-  K_HEAP_LAYOUTS,
-  BINARY_PRIORITY_QUEUE_LAYOUTS,
-  K_PRIORITY_QUEUE_LAYOUTS,
+  __BINARY_HEAP_LAYOUTS,
+  __K_HEAP_LAYOUTS,
+  __BINARY_PRIORITY_QUEUE_LAYOUTS,
+  __K_PRIORITY_QUEUE_LAYOUTS,
   numberOrder,
 } from 'knotkit/heap'
 import { invertedIndex } from 'knotkit/inverted-index'
-import { ORDERED_MAP_LAYOUTS } from 'knotkit/ordered-map'
+import { __ORDERED_MAP_LAYOUTS } from 'knotkit/ordered-map'
 import { reservoirSampler } from 'knotkit/sampling'
-import { SNAPSHOT_SET_LAYOUTS } from 'knotkit/snapshot-set'
-import { SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
+import { __SNAPSHOT_SET_LAYOUTS } from 'knotkit/snapshot-set'
+import { __SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
 import { inMemoryBackend } from '../packages/cas/__tests__/unit/helpers/in-memory-backend.ts'
 
 export const structures = []
@@ -40,7 +40,7 @@ for (const [scenario, draws] of [
 ]) {
   register(
     'ordered-map',
-    ORDERED_MAP_LAYOUTS,
+    __ORDERED_MAP_LAYOUTS,
     {
       model: 'OrderedMap',
       actions: ['set(1,1)', 'set(2,2)', 'set(3,3)', 'set(2,9)', 'delete(1)', 'delete(2)', 'delete(3)'],
@@ -75,7 +75,7 @@ for (const [scenario, draws] of [
 
 register(
   'frequency-table',
-  FREQUENCY_TABLE_LAYOUTS,
+  __FREQUENCY_TABLE_LAYOUTS,
   {
     model: 'FrequencyTable',
     actions: ['add(0)', 'add(3)', 'add(4)', 'add(0,-1)', 'add(3,-1)', 'add(4,-1)', 'clear()'],
@@ -116,7 +116,7 @@ function membership(keys, depth, insertOnly = false) {
 }
 
 const ids = [31, 32, 65536]
-register('bitset', BITSET_LAYOUTS, membership(ids, 4), (factory, history) => {
+register('bitset', __BITSET_LAYOUTS, membership(ids, 4), (factory, history) => {
   const set = factory()
 
   for (const op of history) {
@@ -154,7 +154,7 @@ structures.push({
 })
 
 const keys = [['a', 'b'], ['a', 'c'], ['a']]
-register('trie', SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, history) => {
+register('trie', __SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, history) => {
   const trie = factory()
   for (const op of history) {
     if (op <= 3) {
@@ -179,7 +179,7 @@ register('trie', SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, history)
 
 register(
   'deque',
-  DEQUE_LAYOUTS,
+  __DEQUE_LAYOUTS,
   { model: 'Deque', actions: ['pushFront(1)', 'pushBack(2)', 'popFront', 'popBack'], depth: 5 },
   (factory, history) => {
     const deque = factory({ capacity: 2 })
@@ -207,7 +207,7 @@ register(
 
 register(
   'snapshot-set',
-  SNAPSHOT_SET_LAYOUTS,
+  __SNAPSHOT_SET_LAYOUTS,
   { model: 'Snapshots', actions: ['add(x)', 'delete(x)', 'createSnapshot'], depth: 7 },
   (factory, history) => {
     const set = factory()
@@ -243,7 +243,7 @@ const pairs = [
 ]
 register(
   'disjoint-set',
-  { ...GROWABLE_DISJOINT_SET_LAYOUTS, indexed: indexedDisjointSet },
+  { ...__GROWABLE_DISJOINT_SET_LAYOUTS, indexed: indexedDisjointSet },
   { model: 'Partition', actions: pairs.map((pair) => `unite(${pair})`), depth: 4 },
   (factory, history, kind) => {
     const set = factory(kind === 'indexed' ? 3 : [0, 1, 2])
@@ -257,7 +257,7 @@ register(
 for (const directed of [false, true]) {
   register(
     'graph',
-    GRAPH_LAYOUTS,
+    __GRAPH_LAYOUTS,
     { ...membership(pairs, 3, true), scenario: directed ? 'directed' : 'undirected' },
     (factory, history) => {
       const edges = history.map((op) => pairs[op - 1])
@@ -290,7 +290,7 @@ for (const directed of [false, true]) {
 for (const directed of [false, true]) {
   register(
     'graph',
-    { 'adjacency-list': GRAPH_LAYOUTS['adjacency-list'] },
+    { 'adjacency-list': __GRAPH_LAYOUTS['adjacency-list'] },
     { ...membership(pairs, 4), scenario: directed ? 'mutate-directed' : 'mutate-undirected' },
     (factory, history) => {
       const graph = factory({ vertexCount: 3, directed, weighted: false })
@@ -340,8 +340,8 @@ register('graph', { gridAdjacency }, membership([0, 1, 2, 3], 4, true), (factory
 })
 
 for (const [layouts, arity] of [
-  [BINARY_HEAP_LAYOUTS, []],
-  [K_HEAP_LAYOUTS, [3]],
+  [__BINARY_HEAP_LAYOUTS, []],
+  [__K_HEAP_LAYOUTS, [3]],
 ]) {
   for (const [kind, factory] of Object.entries(layouts)) {
     const min = kind.endsWith('-min')
@@ -386,8 +386,8 @@ for (const [layouts, arity] of [
 }
 
 for (const [layouts, arity] of [
-  [BINARY_PRIORITY_QUEUE_LAYOUTS, []],
-  [K_PRIORITY_QUEUE_LAYOUTS, [3]],
+  [__BINARY_PRIORITY_QUEUE_LAYOUTS, []],
+  [__K_PRIORITY_QUEUE_LAYOUTS, [3]],
 ]) {
   for (const [kind, factory] of Object.entries(layouts)) {
     const min = kind.endsWith('-min')

@@ -56,8 +56,8 @@ files pick it up from the export map and from its directory layout. Model it on 
   not `Failures` for `Errors`, not `Benchmarks` or `Complexity` for `Performance`. Omit a section only when the package
   has nothing to put under it, as `knotkit/errors` omits Errors, Performance, and How it works. Open Install with
   `npm install knotkit`, then state that the package is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
-- export a frozen `*_KINDS` array and a frozen `*_LAYOUTS` record beside every discriminated union it ships, so callers
-  and sweeps can enumerate and construct every layout without naming one.
+- export a frozen `*_KINDS` array and a frozen `__*_LAYOUTS` record beside every discriminated union it ships, so
+  callers and sweeps can enumerate and construct every layout without naming one.
 - carry a `knotkit.capability.json` at its root, following
   [`docs/design/capability-records.md`](./docs/design/capability-records.md). `solves` is written in the caller's
   vocabulary, every `notFor` entry routes somewhere, and every `chooseWhen` is a predicate over facts the caller has.

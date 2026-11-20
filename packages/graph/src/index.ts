@@ -32,7 +32,7 @@ export type {
 export { GRAPH_KINDS, GRAPH_MAX_MATRIX_BYTES, GRAPH_MAX_VERTEX_COUNT } from './graph'
 export type { GridAdjacency, GridAdjacencyOptions } from './grid-adjacency'
 export { gridAdjacency } from './grid-adjacency'
-export { GRAPH_LAYOUTS } from './layouts'
+export { __GRAPH_LAYOUTS } from './layouts'
 export type { PathSource } from './path'
 export { path } from './path'
 export type { TopologicalOrderResult } from './topological-order'

@@ -10,7 +10,7 @@ import { roaringBitset } from './roaring-bitset'
  * naming one, which is how the property suites prove the two containers agree.
  * `roaring` is first for the same reason it is first in `BITSET_KINDS`.
  */
-export const BITSET_LAYOUTS: Readonly<Record<BitsetKind, BitsetFactory>> = Object.freeze({
+export const __BITSET_LAYOUTS: Readonly<Record<BitsetKind, BitsetFactory>> = Object.freeze({
   roaring: roaringBitset,
   dense: denseBitset,
 })

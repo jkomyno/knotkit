@@ -1,7 +1,7 @@
 import { captureError, layoutRows } from 'knotkit/testing'
-import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from '../../src'
+import { FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from '../../src'
 
-describe.each(layoutRows(FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS))('%s', (_kind, create) => {
+describe.each(layoutRows(FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS))('%s', (_kind, create) => {
   it('accepts an empty domain and empty ranges', () => {
     const table = create(0)
     expect([table.capacity, table.size, table.prefixSum(0), table.rangeSum(0, 0)]).toEqual([0, 0, 0, 0])

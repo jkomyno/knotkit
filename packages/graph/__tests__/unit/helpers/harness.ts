@@ -4,7 +4,7 @@ import { expect, vi } from 'vitest'
 import {
   type Adjacency,
   GRAPH_KINDS,
-  GRAPH_LAYOUTS,
+  __GRAPH_LAYOUTS,
   type Graph,
   type GraphEdgeTuple,
   type GraphFactory,
@@ -13,7 +13,7 @@ import {
   type GraphParseErrorCode,
 } from '../../../src'
 
-export const factories: LayoutRows<GraphKind, GraphFactory> = layoutRows(GRAPH_KINDS, GRAPH_LAYOUTS)
+export const factories: LayoutRows<GraphKind, GraphFactory> = layoutRows(GRAPH_KINDS, __GRAPH_LAYOUTS)
 
 export function invalidInput(code: GraphInvalidInputErrorCode): unknown {
   return expect.objectContaining({ moduleName: 'knotkit/graph', _tag: 'InvalidInputError', code })

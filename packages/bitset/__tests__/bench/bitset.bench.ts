@@ -1,6 +1,6 @@
 import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { BITSET_KINDS, BITSET_LAYOUTS, type Bitset } from '../../src'
+import { BITSET_KINDS, __BITSET_LAYOUTS, type Bitset } from '../../src'
 
 const sink = benchmarkSink()
 
@@ -50,7 +50,7 @@ test('membership and insertion', async ({ bench }) => {
     await bench.compare(
       ...BITSET_KINDS.map((kind) =>
         bench(`kind = ${kind}, n = ${size}`, () => {
-          const bitset: Bitset = BITSET_LAYOUTS[kind]()
+          const bitset: Bitset = __BITSET_LAYOUTS[kind]()
           for (const id of scattered) {
             sink[0] = bitset.add(id) ? 1 : 0
           }
@@ -82,7 +82,7 @@ test('ascending iteration and rank', async ({ bench }) => {
   for (const size of [100_000, 1_000_000]) {
     const scattered = ids(size, MEMBERSHIP_UNIVERSE * 2)
     const platform = asSet(scattered)
-    const bitsets = BITSET_KINDS.map((kind) => [kind, BITSET_LAYOUTS[kind]({ items: scattered })] as const)
+    const bitsets = BITSET_KINDS.map((kind) => [kind, __BITSET_LAYOUTS[kind]({ items: scattered })] as const)
     const step = Math.floor((MEMBERSHIP_UNIVERSE * 2) / 100)
     const options = size > 100_000 ? HEAVY_OPTIONS : BENCH_OPTIONS
 
@@ -122,8 +122,8 @@ test('set algebra and range writes', async ({ bench }) => {
   await bench.compare(
     ...BITSET_KINDS.map((kind) =>
       bench(`intersectionSize, kind = ${kind}`, () => {
-        const left = BITSET_LAYOUTS[kind]({ items: leftRun })
-        sink[0] = left.intersectionSize(BITSET_LAYOUTS[kind]({ items: rightRun }))
+        const left = __BITSET_LAYOUTS[kind]({ items: leftRun })
+        sink[0] = left.intersectionSize(__BITSET_LAYOUTS[kind]({ items: rightRun }))
       }),
     ),
     bench('intersectionSize, Set loop', () => {
@@ -137,7 +137,7 @@ test('set algebra and range writes', async ({ bench }) => {
     }),
     ...BITSET_KINDS.map((kind) =>
       bench(`addRange over 100,000 ids, kind = ${kind}`, () => {
-        sink[0] = BITSET_LAYOUTS[kind]().addRange(0, 100_000)
+        sink[0] = __BITSET_LAYOUTS[kind]().addRange(0, 100_000)
       }),
     ),
     BENCH_OPTIONS,
@@ -150,7 +150,7 @@ test('density sweep', async ({ bench }) => {
   for (const density of [0.0001, 0.0625, 0.5]) {
     const count = Math.floor(universe * density)
     const scattered = ids(count, universe)
-    const bitsets = BITSET_KINDS.map((kind) => [kind, BITSET_LAYOUTS[kind]({ items: scattered })] as const)
+    const bitsets = BITSET_KINDS.map((kind) => [kind, __BITSET_LAYOUTS[kind]({ items: scattered })] as const)
 
     await bench.compare(
       ...bitsets.map(([kind, bitset]) =>
@@ -173,13 +173,13 @@ test('stated-cost guards', async ({ bench }) => {
   const sparse = run(0, 2_000).map((index) => index * 65_536 + 7)
   const large = ids(2_000_000, 1 << 22)
   const keep = Array.from(ids(10, 1 << 22))
-  const built = BITSET_KINDS.map((kind) => [kind, BITSET_LAYOUTS[kind]({ items: large })] as const)
-  const sparseSets = BITSET_KINDS.map((kind) => [kind, BITSET_LAYOUTS[kind]({ items: sparse })] as const)
+  const built = BITSET_KINDS.map((kind) => [kind, __BITSET_LAYOUTS[kind]({ items: large })] as const)
+  const sparseSets = BITSET_KINDS.map((kind) => [kind, __BITSET_LAYOUTS[kind]({ items: sparse })] as const)
 
   await bench.compare(
     ...BITSET_KINDS.map((kind) =>
       bench(`far largest id added and deleted x 200, kind = ${kind}`, () => {
-        const bitset = BITSET_LAYOUTS[kind]({ items: [1] })
+        const bitset = __BITSET_LAYOUTS[kind]({ items: [1] })
         let total = 0
         for (let cycle = 0; cycle < 200; cycle += 1) {
           bitset.add(1 << 26)
@@ -206,7 +206,7 @@ test('stated-cost guards', async ({ bench }) => {
     ),
     ...BITSET_KINDS.map((kind) =>
       bench(`retainAll of a 10-id array over 2,000,000 ids, kind = ${kind}`, () => {
-        sink[0] = BITSET_LAYOUTS[kind]({ items: large }).retainAll(keep)
+        sink[0] = __BITSET_LAYOUTS[kind]({ items: large }).retainAll(keep)
       }),
     ),
     HEAVY_OPTIONS,

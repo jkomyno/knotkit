@@ -23,7 +23,7 @@ import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory }
 import { type DisjointSetInvalidInputErrorCode, DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
 import type { IndexedDisjointSet } from '../indexed-disjoint-set'
 import { indexedDisjointSet } from '../indexed-disjoint-set'
-import { GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
+import { __GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
 import { denseElements, capturePartition, restorePartition } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x44, 0x53)
@@ -243,7 +243,7 @@ function restoreGrowable<T>(
   )
   const elements = decodeElements(elementSection, artifact.header.elementCount, codec, wireFailures, options?.isElement)
   validateUniqueElements(elements)
-  const create = options?.create ?? GROWABLE_DISJOINT_SET_LAYOUTS[kind]
+  const create = options?.create ?? __GROWABLE_DISJOINT_SET_LAYOUTS[kind]
   return restorePartition(create(elements), elements, labels)
 }
 

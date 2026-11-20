@@ -86,7 +86,7 @@ empty.
 `values()` and `valuesAt(id)` cover the state at the moment they were called; mutating the set while iterating does not
 extend or truncate the walk. All operations mutate in place. Do not share one instance across threads.
 
-`SNAPSHOT_SET_KINDS` lists every `kind` this package ships and `SNAPSHOT_SET_LAYOUTS` maps each kind to its factory;
+`SNAPSHOT_SET_KINDS` lists every `kind` this package ships and `__SNAPSHOT_SET_LAYOUTS` maps each kind to its factory;
 only `'version-chain'` exists today.
 
 ## Save and restore

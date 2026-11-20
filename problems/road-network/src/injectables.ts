@@ -1,4 +1,4 @@
-import { GRAPH_LAYOUTS, GRAPH_MAX_MATRIX_BYTES, GRAPH_MAX_VERTEX_COUNT } from 'knotkit/graph'
+import { __GRAPH_LAYOUTS, GRAPH_MAX_MATRIX_BYTES, GRAPH_MAX_VERTEX_COUNT } from 'knotkit/graph'
 
 import type { NetworkShape, RoadGraphLayout } from './injection'
 import { isVertexCount } from './internal/validation'
@@ -19,13 +19,13 @@ const MAX_WEIGHTED_MATRIX_VERTICES: number = Math.floor(
   Math.sqrt(GRAPH_MAX_MATRIX_BYTES / Float64Array.BYTES_PER_ELEMENT),
 )
 
-/** One table row: the kind, its factory from `GRAPH_LAYOUTS`, and the two facts that bound what it holds. */
+/** One table row: the kind, its factory from `__GRAPH_LAYOUTS`, and the two facts that bound what it holds. */
 function layout(
   kind: RoadGraphLayout['kind'],
   holdsParallelEdges: boolean,
   maxWeightedVertexCount: number,
 ): RoadGraphLayout {
-  return Object.freeze({ kind, build: GRAPH_LAYOUTS[kind], holdsParallelEdges, maxWeightedVertexCount })
+  return Object.freeze({ kind, build: __GRAPH_LAYOUTS[kind], holdsParallelEdges, maxWeightedVertexCount })
 }
 
 /**

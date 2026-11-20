@@ -95,15 +95,15 @@ A forward-only queue whose largest size you know before you start, such as a bre
 vertices, needs no deque: a pre-sized typed array with a head and a tail cursor never wraps or grows, and the benchmark
 below shows it is about four times faster than `float64ArrayDeque`.
 
-`DEQUE_KINDS` lists every `kind`, and `DEQUE_LAYOUTS` maps each kind to its factory, so a sweep covers a layout added
+`DEQUE_KINDS` lists every `kind`, and `__DEQUE_LAYOUTS` maps each kind to its factory, so a sweep covers a layout added
 later without an edit. The table's factories share the signature both layouts fit, which takes and returns numbers; call
 `arrayDeque` directly for any other element type:
 
 ```ts
-import { DEQUE_KINDS, DEQUE_LAYOUTS } from 'knotkit/deque'
+import { DEQUE_KINDS, __DEQUE_LAYOUTS } from 'knotkit/deque'
 
 for (const kind of DEQUE_KINDS) {
-  const deque = DEQUE_LAYOUTS[kind]({ capacity: 3, items: [1, 2, 3, 4] })
+  const deque = __DEQUE_LAYOUTS[kind]({ capacity: 3, items: [1, 2, 3, 4] })
   console.log(kind, [...deque]) // [2, 3, 4]
 }
 ```

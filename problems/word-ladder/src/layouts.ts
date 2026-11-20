@@ -13,7 +13,7 @@ import type { WordGraphKind } from './word-graph'
  * it everywhere at once. `problems/min-cut` keys its `DISJOINT_SET_PRESETS` the
  * same way.
  */
-export const WORD_GRAPH_LAYOUTS: Readonly<Record<WordGraphKind, WordGraphFactory>> = Object.freeze({
+export const __WORD_GRAPH_LAYOUTS: Readonly<Record<WordGraphKind, WordGraphFactory>> = Object.freeze({
   implicit: implicitWordGraph,
   'compressed-sparse-row': compressedSparseRowWordGraph,
   'adjacency-list': adjacencyListWordGraph,

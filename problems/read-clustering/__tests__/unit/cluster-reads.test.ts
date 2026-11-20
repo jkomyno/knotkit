@@ -4,7 +4,7 @@ import {
   type ClusterOptions,
   ISOSEQ_CLUSTER_OPTIONS,
   MINIMIZER_INDEX_KINDS,
-  MINIMIZER_INDEX_LAYOUTS,
+  __MINIMIZER_INDEX_LAYOUTS,
   NANOPORE_CLUSTER_OPTIONS,
   type SequencingRead,
   clusterReads,
@@ -15,7 +15,7 @@ import { simulateCorpus } from '../support/corpus'
 import { referenceClusters, referenceScore } from '../support/oracle'
 import spec from '../../fixtures/corpus.json'
 
-const layouts = layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS)
+const layouts = layoutRows(MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS)
 
 function randomBases(seed: number, length: number): string {
   let state = seed
@@ -60,7 +60,7 @@ describe.each(layouts)('clusterReads (%s)', (_kind, createIndex) => {
 })
 
 describe('clusterReads', () => {
-  const createIndex = MINIMIZER_INDEX_LAYOUTS['inline-singleton']
+  const createIndex = __MINIMIZER_INDEX_LAYOUTS['inline-singleton']
 
   it('agrees with the independent reference on generated corpora, under both option presets and every layout', () => {
     fc.assert(

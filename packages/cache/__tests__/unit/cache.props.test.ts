@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { CACHE_LAYOUTS, type Cache, type CacheEntry, type CacheKind, type CacheOptions } from '../../src'
+import { __CACHE_LAYOUTS, type Cache, type CacheEntry, type CacheKind, type CacheOptions } from '../../src'
 import { factories, type ManualClock, manualClock } from './helpers/harness'
 import { type ReferenceLeastRecentlyUsedCache, referenceLeastRecentlyUsedCache } from './helpers/models'
 import { type ReferenceS3FifoCache, referenceS3FifoCache } from './helpers/s3-fifo-model'
@@ -219,7 +219,7 @@ describe.each(CONFIGURATIONS)('every kind ($label)', (configuration) => {
     fc.assert(
       fc.property(fc.array(step, { maxLength: 60, size: 'max' }), (steps) => {
         const clock = manualClock(0)
-        const caches = Object.values(CACHE_LAYOUTS).map((create) =>
+        const caches = Object.values(__CACHE_LAYOUTS).map((create) =>
           create<number, number>(optionsFor(configuration, configuration.weighted ? 12 : 4, clock)),
         )
 

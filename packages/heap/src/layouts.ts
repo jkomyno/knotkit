@@ -19,30 +19,30 @@ import {
  * a direction added to `BINARY_HEAP_KINDS` fails to typecheck until it
  * is enrolled here too.
  */
-export const BINARY_HEAP_LAYOUTS: Readonly<Record<BinaryHeapKind, BinaryHeapFactory>> = Object.freeze({
+export const __BINARY_HEAP_LAYOUTS: Readonly<Record<BinaryHeapKind, BinaryHeapFactory>> = Object.freeze({
   'binary-min': minBinaryHeap,
   'binary-max': maxBinaryHeap,
 })
 
 /**
  * Every k-ary heap, keyed by `kind`. Its factories take the arity first, so
- * this table stays separate from {@link BINARY_HEAP_LAYOUTS} rather than
+ * this table stays separate from {@link __BINARY_HEAP_LAYOUTS} rather than
  * widening both to a signature that fits neither call site.
  */
-export const K_HEAP_LAYOUTS: Readonly<Record<KHeapKind, KHeapFactory>> = Object.freeze({
+export const __K_HEAP_LAYOUTS: Readonly<Record<KHeapKind, KHeapFactory>> = Object.freeze({
   'k-min': minKHeap,
   'k-max': maxKHeap,
 })
 
 /** Every binary indexed priority queue, keyed by `kind`. */
-export const BINARY_PRIORITY_QUEUE_LAYOUTS: Readonly<Record<BinaryPriorityQueueKind, BinaryPriorityQueueFactory>> =
+export const __BINARY_PRIORITY_QUEUE_LAYOUTS: Readonly<Record<BinaryPriorityQueueKind, BinaryPriorityQueueFactory>> =
   Object.freeze({
     'binary-priority-queue-min': minPriorityQueue,
     'binary-priority-queue-max': maxPriorityQueue,
   })
 
-/** Every k-ary indexed priority queue, keyed by `kind`. Arity-first, like {@link K_HEAP_LAYOUTS}. */
-export const K_PRIORITY_QUEUE_LAYOUTS: Readonly<Record<KPriorityQueueKind, KPriorityQueueFactory>> = Object.freeze({
+/** Every k-ary indexed priority queue, keyed by `kind`. Arity-first, like {@link __K_HEAP_LAYOUTS}. */
+export const __K_PRIORITY_QUEUE_LAYOUTS: Readonly<Record<KPriorityQueueKind, KPriorityQueueFactory>> = Object.freeze({
   'k-priority-queue-min': minKPriorityQueue,
   'k-priority-queue-max': maxKPriorityQueue,
 })

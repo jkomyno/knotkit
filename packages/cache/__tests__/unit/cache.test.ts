@@ -6,7 +6,7 @@ import {
   CACHE_INVALID_INPUT_ERROR_CODES,
   CACHE_KINDS,
   CUSTOM_CACHE_KINDS,
-  CUSTOM_CACHE_LAYOUTS,
+  __CUSTOM_CACHE_LAYOUTS,
   type CacheFactory,
   type CacheOptions,
 } from '../../src'
@@ -158,7 +158,7 @@ describe.each(factories)('%s weighted replacement', (_kind, create) => {
 
 const numericFactories: readonly (readonly [string, CacheFactory])[] = [
   ...factories,
-  ...layoutRows(CUSTOM_CACHE_KINDS, CUSTOM_CACHE_LAYOUTS).map(([kind, create]) => {
+  ...layoutRows(CUSTOM_CACHE_KINDS, __CUSTOM_CACHE_LAYOUTS).map(([kind, create]) => {
     const withPolicy: CacheFactory = <K, V>(options: CacheOptions<K, V>) =>
       create<K, V>({ ...options, policy: leastRecentlyUsedPolicy<K> })
     return [kind, withPolicy] as const

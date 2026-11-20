@@ -1,6 +1,6 @@
 import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { DEQUE_KINDS, DEQUE_LAYOUTS } from '../../src'
+import { DEQUE_KINDS, __DEQUE_LAYOUTS } from '../../src'
 
 const sink = benchmarkSink()
 
@@ -46,7 +46,7 @@ for (const length of [1_000, 100_000]) {
     await bench.compare(
       ...DEQUE_KINDS.map((kind) =>
         bench(kind, () => {
-          const deque = DEQUE_LAYOUTS[kind]()
+          const deque = __DEQUE_LAYOUTS[kind]()
           let checksum = 0
           for (const value of values) {
             deque.pushBack(value)
@@ -85,7 +85,7 @@ test(`sliding-window sum (window = ${WINDOW.toLocaleString()}, N = ${STREAM.leng
   await bench.compare(
     ...DEQUE_KINDS.map((kind) =>
       bench(kind, () => {
-        const window = DEQUE_LAYOUTS[kind]({ capacity: WINDOW })
+        const window = __DEQUE_LAYOUTS[kind]({ capacity: WINDOW })
         let sum = 0
         let checksum = 0
         for (const value of STREAM) {
@@ -121,7 +121,7 @@ test(`both-ends traffic (N = ${STREAM.length.toLocaleString()})`, async ({ bench
   await bench.compare(
     ...DEQUE_KINDS.map((kind) =>
       bench(kind, () => {
-        const deque = DEQUE_LAYOUTS[kind]()
+        const deque = __DEQUE_LAYOUTS[kind]()
         let checksum = 0
         for (let index = 0; index < STREAM.length; index += 1) {
           const value = STREAM[index]
@@ -162,7 +162,7 @@ const ITERATED = 100_000
 test(`full iteration (N = ${ITERATED.toLocaleString()})`, async ({ bench }) => {
   const items = integers(ITERATED)
   const array = [...items]
-  const deques = DEQUE_KINDS.map((kind) => [kind, DEQUE_LAYOUTS[kind]({ items })] as const)
+  const deques = DEQUE_KINDS.map((kind) => [kind, __DEQUE_LAYOUTS[kind]({ items })] as const)
 
   await bench.compare(
     ...deques.map(([kind, deque]) =>

@@ -1,5 +1,5 @@
 import { TrieInvalidInputError, TrieParseError } from '../errors'
-import { SEGMENTED_TRIE_LAYOUTS } from '../layouts'
+import { __SEGMENTED_TRIE_LAYOUTS } from '../layouts'
 import {
   type SegmentedTrie,
   type SegmentedTrieEntry,
@@ -57,7 +57,7 @@ export function rebuildSegmentedTrie<V>(
     }
     assertUniqueSegmentedKeys(keys)
   }
-  const trie = create !== undefined ? create<V>() : SEGMENTED_TRIE_LAYOUTS[kind]<V>()
+  const trie = create !== undefined ? create<V>() : __SEGMENTED_TRIE_LAYOUTS[kind]<V>()
   for (const entry of entries) {
     trie.set(entry.segments, entry.value)
   }

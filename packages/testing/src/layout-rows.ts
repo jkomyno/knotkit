@@ -11,7 +11,7 @@ export type LayoutRow<Kind extends string, Factory> = readonly [kind: Kind, fact
 export type LayoutRows<Kind extends string, Factory> = ReadonlyArray<LayoutRow<Kind, Factory>>
 
 /**
- * Derive a sweep from a package's own `*_KINDS` array and `*_LAYOUTS` table.
+ * Derive a sweep from a package's own `*_KINDS` array and `__*_LAYOUTS` table.
  *
  * Sweeping through the package's tables rather than a literal list is what
  * enrolls a new layout in every property suite, conformance suite, and
@@ -26,14 +26,14 @@ export type LayoutRows<Kind extends string, Factory> = ReadonlyArray<LayoutRow<K
  * in the sweep for a failure in the harness.
  *
  * @param kinds - A frozen `*_KINDS` array.
- * @param layouts - The matching `*_LAYOUTS` record.
+ * @param layouts - The matching `__*_LAYOUTS` record.
  *
  * @example
  * ```ts
  * import { layoutRows } from 'knotkit/testing'
- * import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
+ * import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
  *
- * describe.each(layoutRows(SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS))('%s', (kind, create) => {
+ * describe.each(layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS))('%s', (kind, create) => {
  *   it('round-trips through binary', () => {
  *     // `create` is the factory for `kind`
  *   })

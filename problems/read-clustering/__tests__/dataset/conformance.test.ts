@@ -1,5 +1,5 @@
 import { layoutRows, sha256Hex } from 'knotkit/testing'
-import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads } from 'src'
+import { MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads } from 'src'
 import { agreement } from '../support/agreement'
 import { loadFixtures } from '../support/fixtures'
 import { postingLengths, recordIndexCalls } from '../support/index-trace'
@@ -32,7 +32,7 @@ it('pins the reference clustering’s agreement with the true genes', () => {
   expect(result.adjustedRand).toBeCloseTo(0.21664, 5)
 })
 
-it.each(layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS))(
+it.each(layoutRows(MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS))(
   '%s assigns every read as the reference does and holds the same postings',
   (_kind, create) => {
     const traced = recordIndexCalls(create)

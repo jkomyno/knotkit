@@ -1,10 +1,10 @@
-import { DEQUE_LAYOUTS } from 'knotkit/deque'
+import { __DEQUE_LAYOUTS } from 'knotkit/deque'
 import { type InvertedIndex, invertedIndex } from 'knotkit/inverted-index'
 import type { MinimizerIndexFactory, PositionDequeFactory } from './injection'
 import type { MinimizerIndex } from './minimizer-index'
 
 /** The deque every minimizer scan keeps its candidate k-mer positions in. */
-export const positionDeque: PositionDequeFactory = DEQUE_LAYOUTS['float64-array']
+export const positionDeque: PositionDequeFactory = __DEQUE_LAYOUTS['float64-array']
 
 /** The pending representatives a rebuild waits for before the first packed index exists. */
 const FIRST_REBUILD = 64

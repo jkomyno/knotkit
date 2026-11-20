@@ -10,6 +10,8 @@ export {
   type OrderedMapInvalidInputErrorCode,
 } from './errors'
 
-export const ORDERED_MAP_LAYOUTS: Readonly<{ 'indexed-skip-list': typeof indexedSkipListOrderedMap }> = Object.freeze({
-  'indexed-skip-list': indexedSkipListOrderedMap,
-})
+export const __ORDERED_MAP_LAYOUTS: Readonly<{ 'indexed-skip-list': typeof indexedSkipListOrderedMap }> = Object.freeze(
+  {
+    'indexed-skip-list': indexedSkipListOrderedMap,
+  },
+)

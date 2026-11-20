@@ -4,7 +4,7 @@ import {
   type LadderDistribution,
   type WordDictionary,
   WORD_GRAPH_KINDS,
-  WORD_GRAPH_LAYOUTS,
+  __WORD_GRAPH_LAYOUTS,
   type WordGraph,
   type WordGraphKind,
   componentSizes,
@@ -21,7 +21,7 @@ import {
   oracleLadder,
 } from '../support/oracle'
 
-const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS)
+const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS)
 
 function answers<T>(dictionary: WordDictionary, compute: (graph: WordGraph) => T): Record<WordGraphKind, T> {
   const byKind = {} as Record<WordGraphKind, T>
@@ -43,7 +43,7 @@ function expectedForEvery<T>(expected: T): Record<WordGraphKind, T> {
   return byKind
 }
 
-describe('WORD_GRAPH_LAYOUTS', () => {
+describe('__WORD_GRAPH_LAYOUTS', () => {
   it('counts the edges the pairwise scan counts, on every representation', () => {
     fc.assert(
       fc.property(smallDictionaries, (dictionary) => {

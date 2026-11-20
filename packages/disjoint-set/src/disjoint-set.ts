@@ -112,7 +112,7 @@ export interface GrowableDisjointSet<in out T> extends DisjointSet<T> {
  *
  * Exported so a caller can enumerate the layouts exhaustively without
  * restating them, and so {@link DisjointSetKind} is derived from the list
- * rather than duplicating it. `GROWABLE_DISJOINT_SET_LAYOUTS` in `layouts.ts`
+ * rather than duplicating it. `__GROWABLE_DISJOINT_SET_LAYOUTS` in `layouts.ts`
  * is the matching construction table.
  */
 export const DISJOINT_SET_KINDS = ['indexed', 'object', 'struct-of-arrays'] as const

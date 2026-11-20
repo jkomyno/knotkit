@@ -1,7 +1,7 @@
 import { layoutRows } from 'knotkit/testing'
 import {
   SEGMENTED_TRIE_KINDS,
-  SEGMENTED_TRIE_LAYOUTS,
+  __SEGMENTED_TRIE_LAYOUTS,
   type SegmentedTrieEntry,
   type SegmentedTrieFactory,
   type SegmentedTrieKind,
@@ -9,7 +9,7 @@ import {
 
 export const factories: readonly (readonly [kind: SegmentedTrieKind, create: SegmentedTrieFactory])[] = layoutRows(
   SEGMENTED_TRIE_KINDS,
-  SEGMENTED_TRIE_LAYOUTS,
+  __SEGMENTED_TRIE_LAYOUTS,
 )
 
 export const entry = <V>(key: string, value: V): SegmentedTrieEntry<V> => ({

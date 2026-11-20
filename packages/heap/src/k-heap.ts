@@ -91,7 +91,7 @@ export interface KHeap<in out A> {
 /**
  * Every k-ary-heap layout this package provides, as a runtime value.
  *
- * Exported for the same reason as `BINARY_HEAP_KINDS`. `K_HEAP_LAYOUTS` in
+ * Exported for the same reason as `BINARY_HEAP_KINDS`. `__K_HEAP_LAYOUTS` in
  * `layouts.ts` is the matching construction table.
  */
 export const K_HEAP_KINDS = ['k-min', 'k-max'] as const

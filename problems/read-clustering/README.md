@@ -47,12 +47,12 @@ the corpus is simulated here, and the upstream SIRV sample below was read from a
 ## Usage
 
 ```ts
-import { MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads, parseFastq } from 'src'
+import { __MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads, parseFastq } from 'src'
 
 const reads = parseFastq(fastqText)
 const { clusters, representatives, index } = clusterReads(
   reads,
-  MINIMIZER_INDEX_LAYOUTS['inline-singleton'],
+  __MINIMIZER_INDEX_LAYOUTS['inline-singleton'],
   NANOPORE_CLUSTER_OPTIONS,
 )
 // clusters[i] is read i's cluster id, and representatives[c] is the read that represents cluster c
@@ -87,7 +87,7 @@ representative id.
 
 The index contract is `add(keys)`, which returns the next dense representative id, and `forEachPosting(key, visit)`,
 which visits holders in ascending id order. Ids only grow, so a repeated key within one representative is a comparison
-with the last stored id. `clusterReads` takes one factory from `MINIMIZER_INDEX_LAYOUTS`; every run scans with the
+with the last stored id. `clusterReads` takes one factory from `__MINIMIZER_INDEX_LAYOUTS`; every run scans with the
 `float64-array` layout of `knotkit/deque`, so a layout changes the index and nothing else.
 [Contract and map layouts](./src/minimizer-index.ts) · [Inverted-index layout](./src/injectables.ts) ·
 [Table](./src/layouts.ts)

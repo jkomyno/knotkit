@@ -95,14 +95,15 @@ What the table supports:
 - `least-recently-used` loses the hot set in both scans, and keeps 19 of 50 hot keys on the one-hit trace, because every
   new key pushes out the oldest key regardless of how often that key was read.
 
-`CACHE_KINDS` lists every built-in `kind`, and `CACHE_LAYOUTS` maps each kind to its factory, so a sweep covers a policy
-added later without an edit. `customCache` reports `kind: 'custom'` and sits in its own pair, `CUSTOM_CACHE_KINDS` and
-`CUSTOM_CACHE_LAYOUTS`, because it also needs a `policy` and so cannot be built from the shared options alone:
+`CACHE_KINDS` lists every built-in `kind`, and `__CACHE_LAYOUTS` maps each kind to its factory, so a sweep covers a
+policy added later without an edit. `customCache` reports `kind: 'custom'` and sits in its own pair,
+`CUSTOM_CACHE_KINDS` and `__CUSTOM_CACHE_LAYOUTS`, because it also needs a `policy` and so cannot be built from the
+shared options alone:
 
 ```ts
-import { CACHE_LAYOUTS } from 'knotkit/cache'
+import { __CACHE_LAYOUTS } from 'knotkit/cache'
 
-for (const [kind, create] of Object.entries(CACHE_LAYOUTS)) {
+for (const [kind, create] of Object.entries(__CACHE_LAYOUTS)) {
   console.log(kind, create<string, number>({ capacity: 100 }).size)
 }
 ```

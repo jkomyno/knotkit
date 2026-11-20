@@ -1,8 +1,8 @@
 import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
-import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS } from '../../src'
+import { FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS } from '../../src'
 
-describe.each(layoutRows(FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS))('%s', (_kind, create) => {
+describe.each(layoutRows(FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS))('%s', (_kind, create) => {
   it('matches a frequency array after each update or clear', () => {
     fc.assert(
       fc.property(

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import {
   ISOSEQ_CLUSTER_OPTIONS,
   MINIMIZER_INDEX_KINDS,
-  MINIMIZER_INDEX_LAYOUTS,
+  __MINIMIZER_INDEX_LAYOUTS,
   NANOPORE_CLUSTER_OPTIONS,
   type SequencingRead,
   clusterReads,
@@ -36,13 +36,13 @@ if (fastqPath === undefined) {
   }
 }
 
-const traced = recordIndexCalls(MINIMIZER_INDEX_LAYOUTS['map-of-arrays'])
+const traced = recordIndexCalls(__MINIMIZER_INDEX_LAYOUTS['map-of-arrays'])
 clusterReads(reads, traced.createIndex, options)
 const lengths = postingLengths(traced.calls)
 
 const rows = MINIMIZER_INDEX_KINDS.map((kind) => {
   const started = performance.now()
-  const result = clusterReads(reads, MINIMIZER_INDEX_LAYOUTS[kind], options)
+  const result = clusterReads(reads, __MINIMIZER_INDEX_LAYOUTS[kind], options)
   const milliseconds = performance.now() - started
   const score = truth === undefined ? undefined : agreement(result.clusters, truth)
   return {

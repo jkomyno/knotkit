@@ -5,7 +5,7 @@
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
 `knotkit/testing` provides the handful of helpers that every property suite in this tree reimplemented: a layout sweep
-derived from a package's own `*_KINDS` and `*_LAYOUTS` tables, a captured-error probe that keeps assertions
+derived from a package's own `*_KINDS` and `__*_LAYOUTS` tables, a captured-error probe that keeps assertions
 unconditional, a JSON round trip that names its own failure, a scripted random source that counts its draws, and the
 optimiser barrier a benchmark body writes into.
 
@@ -28,10 +28,10 @@ exports, and every layout is enrolled in every suite at once:
 
 ```ts
 import { layoutRows } from 'knotkit/testing'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, type SegmentedTrieFactory } from 'knotkit/trie'
+import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, type SegmentedTrieFactory } from 'knotkit/trie'
 import { describe, it } from 'vitest'
 
-const L = layoutRows(SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS)
+const L = layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS)
 
 describe.each(L)('%s', (kind, create: SegmentedTrieFactory<number>) => {
   it('resolves the longest stored prefix', () => {
@@ -86,7 +86,7 @@ describe('weightedChoice', () => {
 | `benchmarkSink()`             | Allocate the one-element slot a timed body writes into        |
 | `sha256Hex(value)`            | Hash a string's UTF-8 bytes or a byte array to lowercase hex  |
 
-`layoutRows` returns a frozen array in the order the `*_KINDS` array declares, paired with the factory the `*_LAYOUTS`
+`layoutRows` returns a frozen array in the order the `*_KINDS` array declares, paired with the factory the `__*_LAYOUTS`
 table keys to each value. The type system requires the two arguments to agree; from untyped JavaScript a table missing
 an entry produces an `undefined` factory, which this helper does not validate — a harness that throws would trade a
 clear failure in the sweep for a failure in the harness.
@@ -159,7 +159,7 @@ Re-measure on your deployment hardware and keep generated reports local.
 Every helper is a factory returning plain values, so a suite can pass them around, serialize them into a fixture, or
 assert on them without a runner's globals.
 
-`layoutRows` maps over the `*_KINDS` array and indexes the `*_LAYOUTS` record, then freezes the result. It does not
+`layoutRows` maps over the `*_KINDS` array and indexes the `__*_LAYOUTS` record, then freezes the result. It does not
 inspect the factories, dispatch on `kind`, or call anything: the pairing is the whole contract, and the type parameter
 carries it.
 

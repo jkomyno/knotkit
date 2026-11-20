@@ -18,7 +18,7 @@ predict the shape of a package it has never opened, and every new package is obl
    interface of `readonly` arrow properties. There is no `new`, no subclassing, and no builder. An agent never has to
    discover how to construct anything.
 2. **A variant is a `kind`.** Interchangeable implementations of one contract carry a serializable, spelled-out,
-   kebab-case `kind`; the package exports the closed `*_KINDS` array that enumerates them and the frozen `*_LAYOUTS`
+   kebab-case `kind`; the package exports the closed `*_KINDS` array that enumerates them and the frozen `__*_LAYOUTS`
    table that constructs them. An agent can enumerate, sweep, and dispatch over variants without reading source and
    without `instanceof`.
 3. **A failure is a code.** Every throw is a package-scoped `KnotkitError` subclass carrying a code from that package's
@@ -119,7 +119,7 @@ Accretive means each addition makes the next agent's job easier rather than addi
 - **Generated beats written.** The capability index, the router table's export column, and the skills' inventory are
   derived from the source of truth and checked for drift in CI. A document an agent can silently outgrow is worse than
   no document, because it converts a cheap tier-0 read into a wrong answer.
-- **Every variant is reachable without naming it.** `*_LAYOUTS` tables mean a caller — a benchmark, a property test, a
+- **Every variant is reachable without naming it.** `__*_LAYOUTS` tables mean a caller — a benchmark, a property test, a
   third-party sweep — can cover every layout by iterating, so adding a layout enrolls it everywhere at once. This is the
   single highest-leverage ergonomic in the tree: `problems/*` proved it privately, three times over, before the packages
   exported the tables that make it available to everyone else.

@@ -4,7 +4,7 @@ import { benchmarkSink, layoutRows } from 'knotkit/testing'
 import { describe, test } from 'vitest'
 import {
   WORD_GRAPH_KINDS,
-  WORD_GRAPH_LAYOUTS,
+  __WORD_GRAPH_LAYOUTS,
   type WordDictionary,
   type WordGraph,
   type WordGraphKind,
@@ -16,10 +16,10 @@ import { loadFixtures } from '../support/fixtures'
 
 const dictionary: WordDictionary = loadFixtures()[0].load()
 const sink = benchmarkSink()
-const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS)
+const LAYOUTS = layoutRows(WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS)
 
 const GRAPHS: Readonly<Record<WordGraphKind, WordGraph>> = Object.freeze(
-  Object.fromEntries(WORD_GRAPH_KINDS.map((kind) => [kind, WORD_GRAPH_LAYOUTS[kind](dictionary)])) as Record<
+  Object.fromEntries(WORD_GRAPH_KINDS.map((kind) => [kind, __WORD_GRAPH_LAYOUTS[kind](dictionary)])) as Record<
     WordGraphKind,
     WordGraph
   >,
@@ -56,7 +56,7 @@ const QUERY_OPTIONS = {
   warmupTime: 0,
 } as const
 
-describe('WORD_GRAPH_LAYOUTS build (words = 5757, edges = 14135)', () => {
+describe('__WORD_GRAPH_LAYOUTS build (words = 5757, edges = 14135)', () => {
   test('every representation', async ({ bench }) => {
     const rows = LAYOUTS.map(([kind, factory]) =>
       bench(`build / ${kind}`, () => {

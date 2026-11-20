@@ -1,13 +1,13 @@
 import {
   CONTINUOUS_DISTRIBUTION_KINDS,
-  CONTINUOUS_DISTRIBUTION_LAYOUTS,
+  __CONTINUOUS_DISTRIBUTION_LAYOUTS,
   CUSTOM_DISTRIBUTION_KINDS,
-  CUSTOM_DISTRIBUTION_LAYOUTS,
+  __CUSTOM_DISTRIBUTION_LAYOUTS,
   type ContinuousDistribution,
   type ContinuousDistributionKind,
   type CustomDistributionKind,
   DISCRETE_DISTRIBUTION_KINDS,
-  DISCRETE_DISTRIBUTION_LAYOUTS,
+  __DISCRETE_DISTRIBUTION_LAYOUTS,
   DISTRIBUTION_MAX_MOMENT_ORDER,
   type DiscreteDistribution,
   type DiscreteDistributionKind,
@@ -16,15 +16,15 @@ import {
 import { continuousPresets, customPresets, discretePresets } from './helpers/presets'
 
 function discretePreset<K extends DiscreteDistributionKind>(kind: K) {
-  return DISCRETE_DISTRIBUTION_LAYOUTS[kind](discretePresets[kind])
+  return __DISCRETE_DISTRIBUTION_LAYOUTS[kind](discretePresets[kind])
 }
 
 function continuousPreset<K extends ContinuousDistributionKind>(kind: K) {
-  return CONTINUOUS_DISTRIBUTION_LAYOUTS[kind](continuousPresets[kind])
+  return __CONTINUOUS_DISTRIBUTION_LAYOUTS[kind](continuousPresets[kind])
 }
 
 function customPreset<K extends CustomDistributionKind>(kind: K) {
-  return CUSTOM_DISTRIBUTION_LAYOUTS[kind](customPresets[kind])
+  return __CUSTOM_DISTRIBUTION_LAYOUTS[kind](customPresets[kind])
 }
 
 const lawsWithMoments = [

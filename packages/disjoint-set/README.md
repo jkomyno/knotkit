@@ -70,14 +70,14 @@ capacity geometrically, so an incrementally grown instance can reserve up to twi
 that translate arbitrary values into dense indices. `objectDisjointSet` keeps that same registry and one
 `{ parent, rank }` object per element.
 
-`DISJOINT_SET_KINDS` lists every `kind` this package ships, and `GROWABLE_DISJOINT_SET_LAYOUTS` maps each kind in
+`DISJOINT_SET_KINDS` lists every `kind` this package ships, and `__GROWABLE_DISJOINT_SET_LAYOUTS` maps each kind in
 `GROWABLE_DISJOINT_SET_KINDS` to its factory, so a sweep covers a layout added later without an edit.
 `indexedDisjointSet` is absent from that table because it is built from an element count, not an iterable:
 
 ```ts
-import { GROWABLE_DISJOINT_SET_LAYOUTS } from 'knotkit/disjoint-set'
+import { __GROWABLE_DISJOINT_SET_LAYOUTS } from 'knotkit/disjoint-set'
 
-for (const [kind, create] of Object.entries(GROWABLE_DISJOINT_SET_LAYOUTS)) {
+for (const [kind, create] of Object.entries(__GROWABLE_DISJOINT_SET_LAYOUTS)) {
   console.log(kind, create(['a', 'b', 'c']).size)
 }
 ```

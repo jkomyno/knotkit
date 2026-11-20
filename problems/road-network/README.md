@@ -84,11 +84,11 @@ justify.
 A search takes its storage from a `RoadGraphLayout` row, never from a name. The preset table states every row's facts,
 and `layoutsFor` filters on those facts:
 
-| `kind`                  | Maps onto `GRAPH_LAYOUTS` | Keeps repeated edges | Largest weighted vertex count |
-| ----------------------- | ------------------------- | -------------------- | ----------------------------: |
-| `compressed-sparse-row` | yes                       | yes                  |                  `2 ^ 31 - 1` |
-| `adjacency-list`        | yes                       | yes                  |                  `2 ^ 31 - 1` |
-| `adjacency-matrix`      | yes                       | no                   |                         5,792 |
+| `kind`                  | Maps onto `__GRAPH_LAYOUTS` | Keeps repeated edges | Largest weighted vertex count |
+| ----------------------- | --------------------------- | -------------------- | ----------------------------: |
+| `compressed-sparse-row` | yes                         | yes                  |                  `2 ^ 31 - 1` |
+| `adjacency-list`        | yes                         | yes                  |                  `2 ^ 31 - 1` |
+| `adjacency-matrix`      | yes                         | no                   |                         5,792 |
 
 ```ts
 import { layoutsFor } from '@knotkit/problem-road-network'

@@ -1,7 +1,7 @@
 import { numberOrder } from 'knotkit/heap'
 import { splitmix32 } from 'knotkit/prng'
 import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS } from '../../src'
+import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS } from '../../src'
 import { test } from 'vitest'
 
 const sink = benchmarkSink()
@@ -17,7 +17,7 @@ test('at (size = 8192, reads = 1024)', async ({ bench }) => {
     }
     sink[0] = sum
   })
-  const rows = layoutRows(ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS).map(([kind, create]) => {
+  const rows = layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS).map(([kind, create]) => {
     const map = create<number, number>(numberOrder)
     for (const key of keys) {
       map.set(key, key)

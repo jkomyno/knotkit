@@ -9,4 +9,4 @@ export {
 export type { SnapshotSet, SnapshotSetKind } from './snapshot-set'
 export { SNAPSHOT_SET_KINDS, snapshotSet } from './snapshot-set'
 export type { SnapshotSetFactory } from './layouts'
-export { SNAPSHOT_SET_LAYOUTS } from './layouts'
+export { __SNAPSHOT_SET_LAYOUTS } from './layouts'

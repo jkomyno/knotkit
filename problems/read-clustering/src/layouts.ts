@@ -8,7 +8,7 @@ import {
 } from './minimizer-index'
 
 /** Every minimizer index layout, keyed by the `kind` it reports and ordered as `MINIMIZER_INDEX_KINDS` orders them. */
-export const MINIMIZER_INDEX_LAYOUTS: Readonly<Record<MinimizerIndexKind, MinimizerIndexFactory>> = Object.freeze({
+export const __MINIMIZER_INDEX_LAYOUTS: Readonly<Record<MinimizerIndexKind, MinimizerIndexFactory>> = Object.freeze({
   'inline-singleton': inlineSingletonMinimizerIndex,
   'map-of-sets': mapOfSetsMinimizerIndex,
   'map-of-arrays': mapOfArraysMinimizerIndex,

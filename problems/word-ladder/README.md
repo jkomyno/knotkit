@@ -43,10 +43,10 @@ this as a `.ts` file in `problems/word-ladder` and run it with `bun` from that d
 
 ```ts
 import { readFileSync } from 'node:fs'
-import { WORD_GRAPH_LAYOUTS, componentSizes, ladderDistribution, parseWords, shortestLadder } from './src'
+import { __WORD_GRAPH_LAYOUTS, componentSizes, ladderDistribution, parseWords, shortestLadder } from './src'
 
 const dictionary = parseWords(readFileSync('fixtures/sgb-words.txt', 'utf8'))
-const graph = WORD_GRAPH_LAYOUTS['compressed-sparse-row'](dictionary)
+const graph = __WORD_GRAPH_LAYOUTS['compressed-sparse-row'](dictionary)
 
 shortestLadder(graph, { from: 'chaos', to: 'order' }) // 13 words, chaos first
 ladderDistribution(graph, 'chaos').maxDistance // 18, and exactly one word sits that far
@@ -70,7 +70,7 @@ answers the one question the implicit representation cannot answer from storage.
 
 ## Graph representations
 
-`WORD_GRAPH_LAYOUTS` holds one factory per representation, keyed by the `kind` it reports. Every factory takes the
+`__WORD_GRAPH_LAYOUTS` holds one factory per representation, keyed by the `kind` it reports. Every factory takes the
 dictionary and returns a `WordGraph`: that `kind`, the `dictionary` it read, and an `adjacency` that is
 `knotkit/graph`'s `Adjacency`. A stored layout puts its own `Graph` there unwrapped, so the algorithms read its storage
 directly.

@@ -9,7 +9,7 @@ import type {
 import { DISJOINT_SET_KINDS } from '../disjoint-set'
 import { DisjointSetParseError } from '../errors'
 import { type IndexedDisjointSet, indexedDisjointSet } from '../indexed-disjoint-set'
-import { GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
+import { __GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
 import { capturePartition, restorePartition, SERIALIZED_SCHEMA_VERSION } from './support'
 
 /**
@@ -194,7 +194,7 @@ function restore<T>(
     return restorePartition(indexedDisjointSet(elements.length), elements, labels)
   }
 
-  return restorePartition(GROWABLE_DISJOINT_SET_LAYOUTS[kind](elements), elements, labels)
+  return restorePartition(__GROWABLE_DISJOINT_SET_LAYOUTS[kind](elements), elements, labels)
 }
 
 /**

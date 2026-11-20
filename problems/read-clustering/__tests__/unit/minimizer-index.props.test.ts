@@ -1,6 +1,6 @@
 import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
-import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS } from 'src'
+import { MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS } from 'src'
 
 const KEY_DOMAIN = 24
 
@@ -8,7 +8,7 @@ const representatives = fc.array(fc.array(fc.integer({ min: 0, max: KEY_DOMAIN -
   maxLength: 300,
 })
 
-describe.each(layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS))('%s', (_kind, create) => {
+describe.each(layoutRows(MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS))('%s', (_kind, create) => {
   it('numbers representatives densely and answers every key like a list-of-pairs model', () => {
     fc.assert(
       fc.property(representatives, fc.integer({ min: 1, max: 40 }), (added, checkEvery) => {

@@ -29,7 +29,7 @@ unguessable.
   `src/index.ts` reaches may load it, so a caller that never serializes never loads a parser. `src/internal/` is
   unreachable from either entrypoint except through re-exported types.
 - `src/errors.ts`, `src/serialization.ts`, and `src/layouts.ts` are reserved names with fixed meaning, present in every
-  package that needs them. `layouts.ts` holds the `*_LAYOUTS` construction tables; the matching `*_KINDS` arrays stay
+  package that needs them. `layouts.ts` holds the `__*_LAYOUTS` construction tables; the matching `*_KINDS` arrays stay
   beside the type they define, in the contract module, because the type is derived from the array and the table depends
   on both. A package with more than one serialized shape uses `src/serialization/` as a directory and keeps
   `src/serialization.ts` as its facade, so the import path is identical either way. In that directory, `binary.ts` and
@@ -107,8 +107,13 @@ evicts next.
   segmented, the axis is `uncompressed` against `compressed`, not `segment`.
 - Every discriminated union ships two exported runtime values beside its type:
   - `<THING>_KINDS`, a frozen `as const` array, so an agent can enumerate exhaustively at runtime;
-  - `<THING>_LAYOUTS`, a frozen record from `kind` to factory, so an agent can construct every variant without naming
+  - `__<THING>_LAYOUTS`, a frozen record from `kind` to factory, so an agent can construct every variant without naming
     one.
+
+  The `__` prefix is reserved for these tables and says who they are for. A caller building one structure imports its
+  named factory (`objectDisjointSet`); the table is for code that must cover every layout — a property test, a
+  benchmark, a `problems/*` preset — and the prefix keeps it out of the way of everyone else. `*_KINDS` arrays carry no
+  prefix, because a caller validating or reporting a `kind` reads them directly.
 
   Every package shipping more than one layout exports both. `knotkit/scalar-sketch` is the exception on the second half:
   its four families take family-specific option types and return scalar-specific interfaces, so one table would need a
@@ -169,7 +174,7 @@ of the table above in the past tense: `added` and `deleted`, never `inserted` an
 `deleted` covers every way a key leaves except `clear`, because the policy's bookkeeping changes the same way for each.
 `chooseVictim` is the one callback that answers, and it asks rather than commands: the cache validates the key and does
 the eviction. The policy itself is a `CacheEvictionPolicy`, built by a `CacheEvictionPolicyFactory`, and `customCache`
-reports `kind: 'custom'` from the separate `CUSTOM_CACHE_KINDS` and `CUSTOM_CACHE_LAYOUTS` pair, because its factory
+reports `kind: 'custom'` from the separate `CUSTOM_CACHE_KINDS` and `__CUSTOM_CACHE_LAYOUTS` pair, because its factory
 takes an option the built-in ones do not.
 
 Eviction and expiry are different events and the names keep them apart. `set` reports what it evicted; an expired entry
@@ -252,8 +257,8 @@ The comparison members take a `BitsetOperand` rather than a `Bitset`: the same `
 methods read, so `bitset.isSubsetOf(nativeSet)` works exactly as `nativeSet.isSubsetOf(bitset)` does. An operand this
 package produced takes a container-by-container path; anything else is read through its `has` and `keys`.
 
-A non-allocating composition is a copy and an in-place verb: `BITSET_LAYOUTS[a.kind]({ items: a }).addAll(b)` is `a ∪ b`
-as a bitset of `a`'s layout. No allocating algebra member ships beside it.
+A non-allocating composition is a copy and an in-place verb: `__BITSET_LAYOUTS[a.kind]({ items: a }).addAll(b)` is
+`a ∪ b` as a bitset of `a`'s layout. No allocating algebra member ships beside it.
 
 In-place algebra over an operand iterable is spelled `<verb>All`, never `union`, `unionWith`, `setUnion`, `intersect`,
 or `difference`: those spellings mean the opposite thing in different ecosystems (Zig's `unionWith` allocates, Rust's
@@ -346,7 +351,7 @@ A `ladder` is the problem's own word, from Lewis Carroll's doublets by way of Kn
 rather than vertices. The graph word for the vertices stays `path`. `from` and `to` are the graph table's `sources` and
 `target` one level up: they name words a caller holds, not vertices a search visits, which is the same carve-out that
 keeps `cost` beside `weigh`. The `kind` of an implicit word graph is `implicit`, and the stored kinds are the three
-`knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
+`knotkit/graph` layout names, so `__WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
 
 ### Nearest-neighbor vocabulary
 
@@ -412,9 +417,9 @@ even where the file format abbreviates it, so the file format's spellings live i
 nowhere else. `distanceKind` rather than `kind` because an instance carries two discriminants: the rule it measured
 with, and the storage layout its `graph` reports.
 
-The table that maps a `distanceKind` to its rule is `DISTANCE_RULES`, not `DISTANCE_LAYOUTS`: a layout is storage, and a
-rule is the measurement. It is the `*_RULES` sibling of `GRAPH_LAYOUTS`, frozen and keyed in `DISTANCE_KINDS` order, and
-the same enrollment rule applies — a kind the array names is a rule the table constructs.
+The table that maps a `distanceKind` to its rule is `DISTANCE_RULES`, not `__DISTANCE_LAYOUTS`: a layout is storage, and
+a rule is the measurement. It is the `*_RULES` sibling of `__GRAPH_LAYOUTS`, frozen and keyed in `DISTANCE_KINDS` order,
+and the same enrollment rule applies — a kind the array names is a rule the table constructs.
 
 `closestInsertion` and `farthestInsertion` name which candidate wins; the shared machinery is not a third export, so
 neither heuristic is spelled `insertionTsp` or `insertionHeuristic`. They say nothing about where the tour starts, and
@@ -570,7 +575,7 @@ problems count it in items; a window of `windowLength` bases holds `windowLength
 scan keeps candidates in is a `PositionDequeFactory`, as in `problems/sliding-window-minimum`, never a "window". The
 index kinds name what stores the postings: `inline-singleton`, `map-of-sets`, `map-of-arrays`, and
 `rebuilt-inverted-index`, the last for `knotkit/inverted-index` rebuilt as representatives arrive.
-`MINIMIZER_INDEX_LAYOUTS` constructs them, and `clusterReads` takes one of its factories. "Preset" names an option
+`__MINIMIZER_INDEX_LAYOUTS` constructs them, and `clusterReads` takes one of its factories. "Preset" names an option
 record such as `NANOPORE_CLUSTER_OPTIONS`, never an index layout.
 
 ## Near-duplicate detection vocabulary
@@ -587,7 +592,7 @@ record such as `NANOPORE_CLUSTER_OPTIONS`, never an index layout.
 | near-duplicate group  | connected component of verified pairs, with singletons omitted      | cluster           |
 | `similarityThreshold` | inclusive lower bound on exact Jaccard similarity                   | `threshold`       |
 
-The candidate-generation kinds are `exhaustive` and `locality-sensitive-hashing`. `CANDIDATE_GENERATION_LAYOUTS`
+The candidate-generation kinds are `exhaustive` and `locality-sensitive-hashing`. `__CANDIDATE_GENERATION_LAYOUTS`
 constructs both. Spell out locality-sensitive hashing in kind values and factory names.
 
 ## Iteration

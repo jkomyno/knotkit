@@ -47,7 +47,7 @@ Use `fenwickFrequencyTable(capacity)` when range sums or rank selections repeate
 | `at(position)`         | Return the key at that sorted position, counting every occurrence. Zero selects the smallest and −1 the largest.             |
 | `clear()`              | Zero all frequencies and retain capacity.                                                                                    |
 
-`FREQUENCY_TABLE_KINDS` and `FREQUENCY_TABLE_LAYOUTS` enumerate and construct the `fenwick` and `flat` layouts.
+`FREQUENCY_TABLE_KINDS` and `__FREQUENCY_TABLE_LAYOUTS` enumerate and construct the `fenwick` and `flat` layouts.
 
 ## Errors
 

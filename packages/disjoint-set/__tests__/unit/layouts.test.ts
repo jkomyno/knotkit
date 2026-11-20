@@ -6,7 +6,7 @@ import {
   DISJOINT_SET_PARSE_ERROR_CODES,
   DisjointSetParseError,
   GROWABLE_DISJOINT_SET_KINDS,
-  GROWABLE_DISJOINT_SET_LAYOUTS,
+  __GROWABLE_DISJOINT_SET_LAYOUTS,
   indexedDisjointSet,
 } from '../../src'
 import { deserializeDisjointSet, serializeDisjointSet } from '../../src/wire'
@@ -30,26 +30,26 @@ describe('DISJOINT_SET_KINDS', () => {
   it('covers every kind a factory in this package reports', () => {
     const reported = [
       indexedDisjointSet(1).kind,
-      ...Object.values(GROWABLE_DISJOINT_SET_LAYOUTS).map((create) => create(['a']).kind),
+      ...Object.values(__GROWABLE_DISJOINT_SET_LAYOUTS).map((create) => create(['a']).kind),
     ]
 
     expect([...DISJOINT_SET_KINDS].toSorted()).toEqual(reported.toSorted())
   })
 })
 
-describe('GROWABLE_DISJOINT_SET_LAYOUTS', () => {
+describe('__GROWABLE_DISJOINT_SET_LAYOUTS', () => {
   it('holds one factory per growable kind', () => {
-    expect(Object.keys(GROWABLE_DISJOINT_SET_LAYOUTS).toSorted()).toEqual([...GROWABLE_DISJOINT_SET_KINDS].toSorted())
+    expect(Object.keys(__GROWABLE_DISJOINT_SET_LAYOUTS).toSorted()).toEqual([...GROWABLE_DISJOINT_SET_KINDS].toSorted())
   })
 
   it('builds a set that reports the kind it is keyed by', () => {
-    for (const [kind, create] of Object.entries(GROWABLE_DISJOINT_SET_LAYOUTS)) {
+    for (const [kind, create] of Object.entries(__GROWABLE_DISJOINT_SET_LAYOUTS)) {
       expect(create(['a', 'b']).kind).toBe(kind)
     }
   })
 
   it('rejects mutation, so a caller cannot swap a layout for every other caller', () => {
-    expect(Object.isFrozen(GROWABLE_DISJOINT_SET_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(__GROWABLE_DISJOINT_SET_LAYOUTS)).toBe(true)
   })
 })
 
@@ -65,12 +65,12 @@ describe('binary layout enrollment', () => {
         return { kind, bytes, restoredKind: restored.kind, observation: restored.areConnected(0, 2), expected: true }
       }
 
-      const source = GROWABLE_DISJOINT_SET_LAYOUTS[kind](['alpha', 'beta', 'gamma'])
+      const source = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](['alpha', 'beta', 'gamma'])
       source.unite('alpha', 'gamma')
       const bytes = serializeDisjointSet(source, stringCodec)
       const restored = deserializeDisjointSet(bytes, {
         codec: stringCodec,
-        create: GROWABLE_DISJOINT_SET_LAYOUTS[kind],
+        create: __GROWABLE_DISJOINT_SET_LAYOUTS[kind],
       })
 
       return {

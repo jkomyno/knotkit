@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { serializeEnvelope, uint32Codec } from 'knotkit/wire'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES, TrieParseError } from '../../src'
+import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES, TrieParseError } from '../../src'
 import { deserializeSegmentedTrie, serializeSegmentedTrie } from '../../src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
@@ -19,24 +19,24 @@ const SHARED_BINARY_PARSE_CODES = [
   'INTEGRITY_MISMATCH',
 ] as const
 
-describe('SEGMENTED_TRIE_LAYOUTS', () => {
+describe('__SEGMENTED_TRIE_LAYOUTS', () => {
   it('holds one factory per kind', () => {
-    expect(Object.keys(SEGMENTED_TRIE_LAYOUTS).toSorted()).toEqual([...SEGMENTED_TRIE_KINDS].toSorted())
+    expect(Object.keys(__SEGMENTED_TRIE_LAYOUTS).toSorted()).toEqual([...SEGMENTED_TRIE_KINDS].toSorted())
   })
 
   it('builds a trie that reports the kind it is keyed by', () => {
-    for (const [kind, create] of Object.entries(SEGMENTED_TRIE_LAYOUTS)) {
+    for (const [kind, create] of Object.entries(__SEGMENTED_TRIE_LAYOUTS)) {
       expect(create<number>().kind).toBe(kind)
     }
   })
 
   it('rejects mutation, so a caller cannot swap a layout for every other caller', () => {
-    expect(Object.isFrozen(SEGMENTED_TRIE_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(__SEGMENTED_TRIE_LAYOUTS)).toBe(true)
   })
 })
 
 describe('binary layout enrollment', () => {
-  it.each(Object.entries(SEGMENTED_TRIE_LAYOUTS))(
+  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))(
     'round-trips and matches the %s golden artifact',
     async (kind, create) => {
       const source = create([
@@ -59,7 +59,7 @@ describe('binary layout enrollment', () => {
   })
 
   it('maps truncated and foreign envelopes to TrieParseError', () => {
-    const bytes = serializeSegmentedTrie(SEGMENTED_TRIE_LAYOUTS.uncompressed<number>(), uint32Codec)
+    const bytes = serializeSegmentedTrie(__SEGMENTED_TRIE_LAYOUTS.uncompressed<number>(), uint32Codec)
     const deserializeTruncated = () => deserializeSegmentedTrie(bytes.slice(0, -1), { codec: uint32Codec })
     expect(deserializeTruncated).toThrow(TrieParseError)
     expect(deserializeTruncated).toThrow(

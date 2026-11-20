@@ -1,9 +1,9 @@
 import { captureError, layoutRows } from 'knotkit/testing'
-import { NeighborCount, exhaustiveFlat, NEAREST_NEIGHBOR_KINDS, NEAREST_NEIGHBOR_LAYOUTS } from 'src'
+import { NeighborCount, exhaustiveFlat, NEAREST_NEIGHBOR_KINDS, __NEAREST_NEIGHBOR_LAYOUTS } from 'src'
 
 const training = { clusters: 1, subquantizers: 1, codewords: 1 }
 
-describe.each(layoutRows(NEAREST_NEIGHBOR_KINDS, NEAREST_NEIGHBOR_LAYOUTS))('%s', (kind, build) => {
+describe.each(layoutRows(NEAREST_NEIGHBOR_KINDS, __NEAREST_NEIGHBOR_LAYOUTS))('%s', (kind, build) => {
   it('rejects an empty or ragged corpus and coordinates that cannot be scored safely', () => {
     for (const vectors of [[], [[]], [[1], []], [[Number.NaN]], [[Number.MAX_VALUE]]]) {
       expect(captureError(() => build(vectors, training))).toMatchObject({ code: 'INVALID_VECTORS' })

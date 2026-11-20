@@ -51,7 +51,7 @@ The detector, seeded corpus generator, and quality measurements use browser-comp
   `bandCount`, and `rowsPerBand`. The product of the band dimensions must fit the signature. The exact verifier rejects
   non-matches, and the candidate filter can miss qualifying pairs.
 
-`CANDIDATE_GENERATION_LAYOUTS` exposes both factories for repeated calls with the same configuration.
+`__CANDIDATE_GENERATION_LAYOUTS` exposes both factories for repeated calls with the same configuration.
 `DISJOINT_SET_PRESETS` exposes the indexed, object, and struct-of-arrays grouping implementations. The indexed layout is
 the default.
 

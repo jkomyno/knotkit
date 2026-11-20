@@ -1,4 +1,4 @@
-import { GRAPH_LAYOUTS, type GraphEdgeTuple, type GraphKind } from 'knotkit/graph'
+import { __GRAPH_LAYOUTS, type GraphEdgeTuple, type GraphKind } from 'knotkit/graph'
 import type { WordDictionary } from './dictionary'
 import { invertedIndex } from 'knotkit/inverted-index'
 import { type WildcardBuckets, wildcardBuckets } from './internal/buckets'
@@ -29,7 +29,7 @@ function* wordEdges(dictionary: WordDictionary): Generator<GraphEdgeTuple, void,
 function storedWordGraph(kind: GraphKind, dictionary: WordDictionary, operation: string): WordGraph {
   assertDictionary(dictionary, operation)
 
-  const adjacency = GRAPH_LAYOUTS[kind]({
+  const adjacency = __GRAPH_LAYOUTS[kind]({
     vertexCount: dictionary.size,
     directed: false,
     weighted: false,

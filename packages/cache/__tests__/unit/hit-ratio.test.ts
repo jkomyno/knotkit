@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS, type Cache, type CacheKind } from '../../src'
+import { CACHE_KINDS, __CACHE_LAYOUTS, type Cache, type CacheKind } from '../../src'
 import { oneHitTrace, replay, scanTrace, type Trace, zipfTrace } from './helpers/traces'
 
 /*
@@ -20,7 +20,7 @@ function perKind<T>(project: (kind: CacheKind) => T): Record<CacheKind, T> {
 
 function replayEveryKind(trace: Trace, capacity: number): Record<CacheKind, Replayed> {
   return perKind((kind) => {
-    const cache = CACHE_LAYOUTS[kind]<number, number>({ capacity })
+    const cache = __CACHE_LAYOUTS[kind]<number, number>({ capacity })
     return { cache, hits: replay(cache, trace) }
   })
 }

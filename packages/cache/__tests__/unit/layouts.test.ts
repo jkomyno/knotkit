@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS, CUSTOM_CACHE_KINDS, CUSTOM_CACHE_LAYOUTS } from '../../src'
+import { CACHE_KINDS, __CACHE_LAYOUTS, CUSTOM_CACHE_KINDS, __CUSTOM_CACHE_LAYOUTS } from '../../src'
 import { manualClock } from './helpers/harness'
 import { leastRecentlyUsedPolicy } from './helpers/policies'
 
-describe('CACHE_LAYOUTS', () => {
+describe('__CACHE_LAYOUTS', () => {
   it('holds one factory per kind', () => {
-    expect(Object.keys(CACHE_LAYOUTS).toSorted()).toEqual([...CACHE_KINDS].toSorted())
+    expect(Object.keys(__CACHE_LAYOUTS).toSorted()).toEqual([...CACHE_KINDS].toSorted())
   })
 
   it('builds every kind from one options record carrying every option', () => {
@@ -13,7 +13,7 @@ describe('CACHE_LAYOUTS', () => {
     const options = { capacity: 10, weigh: (_key: string, value: number) => value, timeToLive: 100, clock }
 
     for (const kind of CACHE_KINDS) {
-      const cache = CACHE_LAYOUTS[kind](options)
+      const cache = __CACHE_LAYOUTS[kind](options)
       cache.set('a', 4)
 
       expect(cache.kind).toBe(kind)
@@ -22,14 +22,14 @@ describe('CACHE_LAYOUTS', () => {
   })
 
   it('rejects mutation, so a caller cannot swap a policy for every other caller', () => {
-    expect(Object.isFrozen(CACHE_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(__CACHE_LAYOUTS)).toBe(true)
     expect(Object.isFrozen(CACHE_KINDS)).toBe(true)
   })
 })
 
-describe('CUSTOM_CACHE_LAYOUTS', () => {
+describe('__CUSTOM_CACHE_LAYOUTS', () => {
   it('holds one factory per kind', () => {
-    expect(Object.keys(CUSTOM_CACHE_LAYOUTS).toSorted()).toEqual([...CUSTOM_CACHE_KINDS].toSorted())
+    expect(Object.keys(__CUSTOM_CACHE_LAYOUTS).toSorted()).toEqual([...CUSTOM_CACHE_KINDS].toSorted())
   })
 
   it('builds every kind from the shared options plus a policy', () => {
@@ -37,7 +37,7 @@ describe('CUSTOM_CACHE_LAYOUTS', () => {
     const options = { capacity: 10, weigh: (_key: string, value: number) => value, timeToLive: 100, clock }
 
     for (const kind of CUSTOM_CACHE_KINDS) {
-      const cache = CUSTOM_CACHE_LAYOUTS[kind]<string, number>({ ...options, policy: leastRecentlyUsedPolicy })
+      const cache = __CUSTOM_CACHE_LAYOUTS[kind]<string, number>({ ...options, policy: leastRecentlyUsedPolicy })
       cache.set('a', 4)
 
       expect(cache.kind).toBe(kind)
@@ -50,7 +50,7 @@ describe('CUSTOM_CACHE_LAYOUTS', () => {
   })
 
   it('rejects mutation, so a caller cannot swap a policy for every other caller', () => {
-    expect(Object.isFrozen(CUSTOM_CACHE_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(__CUSTOM_CACHE_LAYOUTS)).toBe(true)
     expect(Object.isFrozen(CUSTOM_CACHE_KINDS)).toBe(true)
   })
 })

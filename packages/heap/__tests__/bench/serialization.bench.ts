@@ -3,10 +3,10 @@ import { benchmarkSink } from 'knotkit/testing'
 import { uint32Codec } from 'knotkit/wire'
 import { assert, test } from 'vitest'
 import {
-  BINARY_HEAP_LAYOUTS,
-  BINARY_PRIORITY_QUEUE_LAYOUTS,
-  K_HEAP_LAYOUTS,
-  K_PRIORITY_QUEUE_LAYOUTS,
+  __BINARY_HEAP_LAYOUTS,
+  __BINARY_PRIORITY_QUEUE_LAYOUTS,
+  __K_HEAP_LAYOUTS,
+  __K_PRIORITY_QUEUE_LAYOUTS,
   type Heap,
   type PriorityQueue,
   numberOrder,
@@ -60,22 +60,22 @@ interface PriorityQueueLayout {
 }
 
 const heapLayouts: readonly HeapLayout[] = [
-  ...Object.entries(BINARY_HEAP_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__BINARY_HEAP_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (values: readonly number[]) => create(numberOrder, values),
   })),
-  ...Object.entries(K_HEAP_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__K_HEAP_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (values: readonly number[]) => create(4, numberOrder, values),
   })),
 ]
 
 const priorityQueueLayouts: readonly PriorityQueueLayout[] = [
-  ...Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__BINARY_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (entries: readonly (readonly [number, number])[]) => create(numberOrder, entries),
   })),
-  ...Object.entries(K_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__K_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (entries: readonly (readonly [number, number])[]) => create(4, numberOrder, entries),
   })),

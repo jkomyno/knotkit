@@ -26,8 +26,8 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   cannot ship an export the record does not mention. Three closures make that mechanical rather than aspirational:
   - every value in every exported `*_KINDS` array is a `kinds[].value`, and the two sets are equal;
   - every `kinds[].factory` is an exported function, or a `prefix*` naming the exported functions that share it;
-  - every factory a `*_LAYOUTS` table constructs, and every export whose name carries the vocabulary's qualifier prefix,
-    is a `factories[].name`.
+  - every factory a `__*_LAYOUTS` table constructs, and every export whose name carries the vocabulary's qualifier
+    prefix, is a `factories[].name`.
 - The index is `{ schemaVersion, package, version, modules }`: the one version every module shares appears once, beside
   the records, so a release bump cannot leave a record stale.
 - The record is checked in; the index is not hand-edited. `check:capabilities` compares the committed index byte for
@@ -145,7 +145,7 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 | `packages/capabilities.json`      | the tier-1 aggregate           | yes — generated, and checked for staleness |
 | `docs/CHOOSING.md` router         | the routing table              | no — checked for coverage                  |
 | skills' package inventory         | what a foreign agent sees      | no — checked for coverage                  |
-| `*_KINDS`, `*_LAYOUTS`            | the closed variant set         | no — the record is checked against them    |
+| `*_KINDS`, `__*_LAYOUTS`          | the closed variant set         | no — the record is checked against them    |
 
 The direction matters: **code is upstream of the record, and the record is upstream of every routing document.** The
 index is the part that is generated, because it is pure concatenation: a stale byte in it is a bug and the check treats

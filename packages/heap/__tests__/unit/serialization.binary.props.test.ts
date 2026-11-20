@@ -2,10 +2,10 @@ import { test } from 'vitest'
 import { stringCodec, uint32Codec } from 'knotkit/wire'
 import fc from 'fast-check'
 import {
-  BINARY_HEAP_LAYOUTS,
-  BINARY_PRIORITY_QUEUE_LAYOUTS,
-  K_HEAP_LAYOUTS,
-  K_PRIORITY_QUEUE_LAYOUTS,
+  __BINARY_HEAP_LAYOUTS,
+  __BINARY_PRIORITY_QUEUE_LAYOUTS,
+  __K_HEAP_LAYOUTS,
+  __K_PRIORITY_QUEUE_LAYOUTS,
   type Heap,
   type PriorityQueue,
   numberOrder,
@@ -15,11 +15,11 @@ import { deserializeHeap, deserializePriorityQueue, serializeHeap, serializePrio
 type HeapFactoryRow = readonly [string, (values: readonly number[]) => Heap<number>]
 
 const heapFactories: readonly HeapFactoryRow[] = [
-  ...Object.entries(BINARY_HEAP_LAYOUTS).map(([kind, create]): HeapFactoryRow => [
+  ...Object.entries(__BINARY_HEAP_LAYOUTS).map(([kind, create]): HeapFactoryRow => [
     kind,
     (values: readonly number[]) => create(numberOrder, values),
   ]),
-  ...Object.entries(K_HEAP_LAYOUTS).map(([kind, create]): HeapFactoryRow => [
+  ...Object.entries(__K_HEAP_LAYOUTS).map(([kind, create]): HeapFactoryRow => [
     kind,
     (values: readonly number[]) => create(4, numberOrder, values),
   ]),
@@ -31,11 +31,11 @@ type PriorityQueueFactoryRow = readonly [
 ]
 
 const priorityQueueFactories: readonly PriorityQueueFactoryRow[] = [
-  ...Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]): PriorityQueueFactoryRow => [
+  ...Object.entries(__BINARY_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]): PriorityQueueFactoryRow => [
     kind,
     (entries: readonly (readonly [number, string])[]) => create(numberOrder, entries),
   ]),
-  ...Object.entries(K_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]): PriorityQueueFactoryRow => [
+  ...Object.entries(__K_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]): PriorityQueueFactoryRow => [
     kind,
     (entries: readonly (readonly [number, string])[]) => create(4, numberOrder, entries),
   ]),

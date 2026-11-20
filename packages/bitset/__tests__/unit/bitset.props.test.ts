@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { BITSET_KINDS, BITSET_LAYOUTS, type Bitset, roaringBitset } from '../../src'
+import { BITSET_KINDS, __BITSET_LAYOUTS, type Bitset, roaringBitset } from '../../src'
 import { factories, sortedIds } from './helpers/harness'
 
 const UNIVERSE = 1_000_000
@@ -218,7 +218,7 @@ function applyWideToBitset(bitset: Bitset, operation: WideOperation): number {
   }
 
   const operand =
-    operation.operand === 'array' ? operation.ids : BITSET_LAYOUTS[operation.operand]({ items: operation.ids })
+    operation.operand === 'array' ? operation.ids : __BITSET_LAYOUTS[operation.operand]({ items: operation.ids })
   return bitset[operation.kind](operand)
 }
 
@@ -298,7 +298,7 @@ describe.each(factories)('%s container promotion and cross-layout operands', (_,
         const subset = shared === leftModel.size
         const equal = subset && leftModel.size === rightModel.size
 
-        for (const right of [...BITSET_KINDS.map((kind) => BITSET_LAYOUTS[kind]({ items: rightIds })), rightModel]) {
+        for (const right of [...BITSET_KINDS.map((kind) => __BITSET_LAYOUTS[kind]({ items: rightIds })), rightModel]) {
           expect(left.intersectionSize(right)).toBe(shared)
           expect(left.isSubsetOf(right)).toBe(subset)
           expect(left.isDisjointFrom(right)).toBe(shared === 0)

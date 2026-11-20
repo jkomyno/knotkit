@@ -1,5 +1,5 @@
 import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS } from '../../src'
+import { FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS } from '../../src'
 import { test } from 'vitest'
 
 const capacity = 4096
@@ -19,7 +19,7 @@ test('prefixSum (capacity = 4096, point updates and reads = 512)', async ({ benc
     counts.fill(0)
     sink[0] = sum
   })
-  const rows = layoutRows(FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS).map(([kind, create]) => {
+  const rows = layoutRows(FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS).map(([kind, create]) => {
     const table = create(capacity)
     return bench(kind, () => {
       let sum = 0
@@ -43,7 +43,7 @@ test('count (capacity = 4096, point reads = 512)', async ({ bench }) => {
     }
     sink[0] = sum
   })
-  const rows = layoutRows(FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS).map(([kind, create]) => {
+  const rows = layoutRows(FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS).map(([kind, create]) => {
     const table = create(capacity)
     for (const [key, count] of counts.entries()) {
       table.add(key, count)

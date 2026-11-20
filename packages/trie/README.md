@@ -72,13 +72,13 @@ slash paths of 8–12 segments, `segmentedTrie` allocates 786,791 nodes and `seg
 fewer. On 100,000 underscore slugs of 1–4 segments the counts are 126,343 and 111,987, within 12%, because most nodes
 there are key ends, which neither layout can drop.
 
-`SEGMENTED_TRIE_KINDS` lists every `kind` this package ships, and `SEGMENTED_TRIE_LAYOUTS` maps each one to its factory,
-so a sweep covers a layout added later without an edit:
+`SEGMENTED_TRIE_KINDS` lists every `kind` this package ships, and `__SEGMENTED_TRIE_LAYOUTS` maps each one to its
+factory, so a sweep covers a layout added later without an edit:
 
 ```ts
-import { SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
+import { __SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
 
-for (const [kind, create] of Object.entries(SEGMENTED_TRIE_LAYOUTS)) {
+for (const [kind, create] of Object.entries(__SEGMENTED_TRIE_LAYOUTS)) {
   console.log(kind, create<number>([{ segments: ['api', 'v1'], value: 1 }]).size)
 }
 ```

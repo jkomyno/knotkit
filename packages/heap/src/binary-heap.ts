@@ -101,7 +101,7 @@ export interface BinaryHeap<in out A> {
  *
  * Exported so a caller can enumerate the directions exhaustively without
  * restating them, and so {@link BinaryHeapKind} is derived from the list
- * rather than duplicating it. `BINARY_HEAP_LAYOUTS` in `layouts.ts` is the
+ * rather than duplicating it. `__BINARY_HEAP_LAYOUTS` in `layouts.ts` is the
  * matching construction table.
  */
 export const BINARY_HEAP_KINDS = ['binary-min', 'binary-max'] as const

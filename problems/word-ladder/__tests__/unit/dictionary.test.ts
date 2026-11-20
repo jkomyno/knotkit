@@ -1,5 +1,5 @@
 import { layoutRows } from 'knotkit/testing'
-import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, type WordDictionary, parseWords } from 'src'
+import { WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS, type WordDictionary, parseWords } from 'src'
 
 function handBuilt(words: readonly unknown[], overrides: Partial<WordDictionary> = {}): WordDictionary {
   const ids = new Map(words.map((word, vertex) => [word, vertex]))
@@ -75,7 +75,7 @@ describe('parseWords', () => {
   })
 })
 
-describe('WORD_GRAPH_LAYOUTS over a hand-built dictionary', () => {
+describe('__WORD_GRAPH_LAYOUTS over a hand-built dictionary', () => {
   const cases = [
     { name: 'a repeated word', dictionary: handBuilt(['cat', 'cat']), detail: 'distinct words' },
     { name: 'a word holding the wildcard marker', dictionary: handBuilt(['c_t', 'cat']), detail: 'lowercase a to z' },
@@ -96,7 +96,7 @@ describe('WORD_GRAPH_LAYOUTS over a hand-built dictionary', () => {
     },
   ]
 
-  describe.each(layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS))('%s', (_kind, factory) => {
+  describe.each(layoutRows(WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS))('%s', (_kind, factory) => {
     it.each(cases)('rejects $name as an invalid dictionary', ({ dictionary, detail }) => {
       expect(() => factory(dictionary)).toThrowError(
         expect.objectContaining({

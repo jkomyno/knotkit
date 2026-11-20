@@ -15,5 +15,5 @@ export type { CandidateGeneration, CandidateGenerationKind, NearDuplicateDetecti
 export { detectNearDuplicates, exhaustive, localitySensitiveHashing } from './detect'
 export { DISJOINT_SET_PRESETS } from './injectables'
 export type { DisjointSetFactory } from './injection'
-export { CANDIDATE_GENERATION_KINDS, CANDIDATE_GENERATION_LAYOUTS } from './layouts'
+export { CANDIDATE_GENERATION_KINDS, __CANDIDATE_GENERATION_LAYOUTS } from './layouts'
 export type { VerifiedPair } from './verify'

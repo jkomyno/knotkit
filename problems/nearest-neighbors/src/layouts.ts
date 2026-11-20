@@ -9,7 +9,7 @@ export const NEAREST_NEIGHBOR_KINDS: readonly [
 
 export type NearestNeighborKind = (typeof NEAREST_NEIGHBOR_KINDS)[number]
 
-export const NEAREST_NEIGHBOR_LAYOUTS: {
+export const __NEAREST_NEIGHBOR_LAYOUTS: {
   readonly 'inverted-file-flat': typeof invertedFileFlat
   readonly 'inverted-file-flat-clustered': typeof invertedFileFlatClustered
   readonly 'inverted-file-product-quantization': typeof invertedFileProductQuantization

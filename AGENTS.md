@@ -60,9 +60,11 @@ and why breaking one is more expensive than it looks.
   (`hyperloglog`, `minhash`, `sieve`, `s3-fifo`). Name the axis that actually discriminates the implementations — for
   two trie layouts that are both segmented, that axis is `uncompressed` against `compressed`, not `segment`.
 - Export the closed enumeration beside every discriminated union: a frozen `*_KINDS` array of the `kind` values and a
-  frozen `*_LAYOUTS` record mapping each kind to its factory. A kind an agent can name but not construct from is half an
-  answer; the table is what lets a caller sweep every layout without naming one, which is how property tests,
-  benchmarks, and `problems/*` presets stay complete when a layout is added.
+  frozen `__*_LAYOUTS` record mapping each kind to its factory. A kind an agent can name but not construct from is half
+  an answer; the table is what lets a caller sweep every layout without naming one, which is how property tests,
+  benchmarks, and `problems/*` presets stay complete when a layout is added. The `__` prefix marks the table as a sweep
+  surface, not the way to build one structure: a caller imports the named factory, and reaches for the table only to
+  cover every layout. A new table joins the `no-underscore-dangle` allow list in `.oxlintrc.jsonc`.
 - Keep the export plane and the discriminant plane in agreement. Every qualifier in an export name appears in the
   corresponding `kind`, and every kind is reachable from an export name a reader could guess. An abbreviation banned in
   a `kind` is banned in the export that returns it. A package with more than one kind exports no factory without its

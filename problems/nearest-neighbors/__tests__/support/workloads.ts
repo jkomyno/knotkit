@@ -2,7 +2,7 @@ import { layoutRows } from 'knotkit/testing'
 import {
   NeighborCount,
   NEAREST_NEIGHBOR_KINDS,
-  NEAREST_NEIGHBOR_LAYOUTS,
+  __NEAREST_NEIGHBOR_LAYOUTS,
   type SearchResult,
   type Vector,
   exhaustiveFlat,
@@ -22,7 +22,7 @@ export function buildWorkloads(vectors: readonly Vector[]): Workload[] {
   const exact = exhaustiveFlat(vectors)
   const rows: Workload[] = [{ kind: 'exhaustive-flat', probes: null, search: (query) => exact.search(query, K) }]
 
-  for (const [kind, build] of layoutRows(NEAREST_NEIGHBOR_KINDS, NEAREST_NEIGHBOR_LAYOUTS)) {
+  for (const [kind, build] of layoutRows(NEAREST_NEIGHBOR_KINDS, __NEAREST_NEIGHBOR_LAYOUTS)) {
     const index = build(vectors, TRAINING)
     for (const probes of PROBES) {
       const options = { probes, k: K }

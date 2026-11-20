@@ -5,7 +5,7 @@ import {
   DisjointSetInvalidInputError,
   DisjointSetParseError,
   GROWABLE_DISJOINT_SET_KINDS,
-  GROWABLE_DISJOINT_SET_LAYOUTS,
+  __GROWABLE_DISJOINT_SET_LAYOUTS,
   indexedDisjointSet,
 } from '../../src'
 import { deserializeDisjointSet, deserializeDisjointSetJson, serializeDisjointSet } from '../../src/wire'
@@ -15,7 +15,7 @@ const isString = (value: unknown): value is string => typeof value === 'string'
 describe('binary disjoint-set serialization', () => {
   for (const kind of GROWABLE_DISJOINT_SET_KINDS) {
     it(`round-trips the ${kind} layout`, () => {
-      const source = GROWABLE_DISJOINT_SET_LAYOUTS[kind](['a', 'b', 'c', 'd'])
+      const source = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](['a', 'b', 'c', 'd'])
       source.unite('a', 'c')
       source.unite('b', 'd')
 
@@ -23,7 +23,7 @@ describe('binary disjoint-set serialization', () => {
       const restored = deserializeDisjointSet(bytes, {
         codec: stringCodec,
         isElement: isString,
-        create: GROWABLE_DISJOINT_SET_LAYOUTS[kind],
+        create: __GROWABLE_DISJOINT_SET_LAYOUTS[kind],
       })
 
       expect(restored.kind).toBe(kind)
@@ -45,7 +45,7 @@ describe('binary disjoint-set serialization', () => {
     const bytes = serializeDisjointSet(source)
 
     const indexed = deserializeDisjointSet(bytes)
-    const growable = deserializeDisjointSet(bytes, { create: GROWABLE_DISJOINT_SET_LAYOUTS.object })
+    const growable = deserializeDisjointSet(bytes, { create: __GROWABLE_DISJOINT_SET_LAYOUTS.object })
 
     expect(indexed.kind).toBe('indexed')
     expect([...indexed.elements()]).toEqual([0, 1, 2, 3, 4])
@@ -63,13 +63,13 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('round-trips a fully united growable set', () => {
-    const source = GROWABLE_DISJOINT_SET_LAYOUTS['struct-of-arrays'](['a', 'b', 'c'])
+    const source = __GROWABLE_DISJOINT_SET_LAYOUTS['struct-of-arrays'](['a', 'b', 'c'])
     source.unite('a', 'b')
     source.unite('b', 'c')
 
     const restored = deserializeDisjointSet(serializeDisjointSet(source, stringCodec), {
       codec: stringCodec,
-      create: GROWABLE_DISJOINT_SET_LAYOUTS['struct-of-arrays'],
+      create: __GROWABLE_DISJOINT_SET_LAYOUTS['struct-of-arrays'],
     })
 
     expect(restored.setCount).toBe(1)
@@ -90,7 +90,7 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('rejects non-injective element codecs before emitting an artifact', () => {
-    const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a', 'b'])
+    const source = __GROWABLE_DISJOINT_SET_LAYOUTS.object(['a', 'b'])
     const codec = {
       encode: () => Uint8Array.of(1),
       decode: () => ({ value: 'decoded', bytesRead: 1 }),
@@ -102,7 +102,7 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('maps a codec decode failure before constructing a structure', () => {
-    const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
+    const source = __GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
     const bytes = serializeDisjointSet(source, stringCodec)
     const failure = new Error('codec stopped')
 
@@ -121,7 +121,7 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('maps a codec encode failure to the package invalid-input contract', () => {
-    const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
+    const source = __GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
     const codec = {
       encode: () => {
         throw new Error('codec stopped')
@@ -135,7 +135,7 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('maps a decoded value rejected by isElement to the indexed codec-result failure', () => {
-    const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
+    const source = __GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
     const bytes = serializeDisjointSet(source, stringCodec)
 
     expect(() =>
@@ -155,7 +155,7 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('rejects a growable artifact when its codec is missing', () => {
-    const source = GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
+    const source = __GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
     const bytes = serializeDisjointSet(source, stringCodec)
 
     expect(() => deserializeDisjointSet(bytes)).toThrow(DisjointSetInvalidInputError)
@@ -226,7 +226,7 @@ describe('binary disjoint-set serialization', () => {
     ...GROWABLE_DISJOINT_SET_KINDS.map((kind) => ({
       kind,
       bytes: () => {
-        const set = GROWABLE_DISJOINT_SET_LAYOUTS[kind](['alpha', 'beta', 'gamma'])
+        const set = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](['alpha', 'beta', 'gamma'])
         set.unite('alpha', 'gamma')
         return serializeDisjointSet(set, stringCodec)
       },

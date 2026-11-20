@@ -1,17 +1,17 @@
 import { layoutRows } from 'knotkit/testing'
-import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS } from 'src'
+import { MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS } from 'src'
 
-describe('MINIMIZER_INDEX_LAYOUTS', () => {
+describe('__MINIMIZER_INDEX_LAYOUTS', () => {
   it('keys every layout the enumeration names, in enum order', () => {
-    expect(Object.keys(MINIMIZER_INDEX_LAYOUTS)).toEqual([...MINIMIZER_INDEX_KINDS])
+    expect(Object.keys(__MINIMIZER_INDEX_LAYOUTS)).toEqual([...MINIMIZER_INDEX_KINDS])
   })
 
   it('freezes the table and the enumeration', () => {
-    expect(Object.isFrozen(MINIMIZER_INDEX_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(__MINIMIZER_INDEX_LAYOUTS)).toBe(true)
     expect(Object.isFrozen(MINIMIZER_INDEX_KINDS)).toBe(true)
   })
 
-  it.each(layoutRows(MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS))(
+  it.each(layoutRows(MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS))(
     'builds the layout it is keyed by: %s',
     (kind, create) => {
       const index = create()

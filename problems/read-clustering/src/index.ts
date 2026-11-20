@@ -18,7 +18,7 @@ export {
 } from './errors'
 export { positionDeque, rebuiltInvertedIndexMinimizerIndex } from './injectables'
 export type { MinimizerIndexFactory, PositionDequeFactory } from './injection'
-export { MINIMIZER_INDEX_LAYOUTS } from './layouts'
+export { __MINIMIZER_INDEX_LAYOUTS } from './layouts'
 export {
   MINIMIZER_INDEX_KINDS,
   type MinimizerIndex,

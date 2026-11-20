@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   BINARY_HEAP_KINDS,
-  BINARY_HEAP_LAYOUTS,
+  __BINARY_HEAP_LAYOUTS,
   BINARY_PRIORITY_QUEUE_KINDS,
-  BINARY_PRIORITY_QUEUE_LAYOUTS,
+  __BINARY_PRIORITY_QUEUE_LAYOUTS,
   K_HEAP_KINDS,
-  K_HEAP_LAYOUTS,
+  __K_HEAP_LAYOUTS,
   K_PRIORITY_QUEUE_KINDS,
-  K_PRIORITY_QUEUE_LAYOUTS,
+  __K_PRIORITY_QUEUE_LAYOUTS,
   HEAP_PARSE_ERROR_CODES,
   HeapParseError,
   type Heap,
@@ -46,11 +46,11 @@ interface HeapCase {
 }
 
 const heapCases: readonly HeapCase[] = [
-  ...Object.entries(BINARY_HEAP_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__BINARY_HEAP_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (values: readonly number[]) => create<number>(numberOrder, values),
   })),
-  ...Object.entries(K_HEAP_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__K_HEAP_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (values: readonly number[]) => create<number>(4, numberOrder, values),
   })),
@@ -62,51 +62,51 @@ interface PriorityQueueCase {
 }
 
 const priorityQueueCases: readonly PriorityQueueCase[] = [
-  ...Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__BINARY_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (entries: readonly (readonly [number, string])[]) => create<number, string>(numberOrder, entries),
   })),
-  ...Object.entries(K_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
+  ...Object.entries(__K_PRIORITY_QUEUE_LAYOUTS).map(([kind, create]) => ({
     kind,
     create: (entries: readonly (readonly [number, string])[]) => create<number, string>(4, numberOrder, entries),
   })),
 ]
 
-describe('BINARY_HEAP_LAYOUTS', () => {
+describe('__BINARY_HEAP_LAYOUTS', () => {
   it('holds one factory per kind, each reporting the kind it is keyed by', () => {
-    expect(Object.keys(BINARY_HEAP_LAYOUTS).toSorted()).toEqual([...BINARY_HEAP_KINDS].toSorted())
+    expect(Object.keys(__BINARY_HEAP_LAYOUTS).toSorted()).toEqual([...BINARY_HEAP_KINDS].toSorted())
 
-    for (const [kind, create] of Object.entries(BINARY_HEAP_LAYOUTS)) {
+    for (const [kind, create] of Object.entries(__BINARY_HEAP_LAYOUTS)) {
       expect(create(numberOrder).kind).toBe(kind)
     }
   })
 })
 
-describe('K_HEAP_LAYOUTS', () => {
+describe('__K_HEAP_LAYOUTS', () => {
   it('holds one arity-first factory per kind, each reporting the kind it is keyed by', () => {
-    expect(Object.keys(K_HEAP_LAYOUTS).toSorted()).toEqual([...K_HEAP_KINDS].toSorted())
+    expect(Object.keys(__K_HEAP_LAYOUTS).toSorted()).toEqual([...K_HEAP_KINDS].toSorted())
 
-    for (const [kind, create] of Object.entries(K_HEAP_LAYOUTS)) {
+    for (const [kind, create] of Object.entries(__K_HEAP_LAYOUTS)) {
       expect(create(4, numberOrder).kind).toBe(kind)
     }
   })
 })
 
-describe('BINARY_PRIORITY_QUEUE_LAYOUTS', () => {
+describe('__BINARY_PRIORITY_QUEUE_LAYOUTS', () => {
   it('holds one factory per kind, each reporting the kind it is keyed by', () => {
-    expect(Object.keys(BINARY_PRIORITY_QUEUE_LAYOUTS).toSorted()).toEqual([...BINARY_PRIORITY_QUEUE_KINDS].toSorted())
+    expect(Object.keys(__BINARY_PRIORITY_QUEUE_LAYOUTS).toSorted()).toEqual([...BINARY_PRIORITY_QUEUE_KINDS].toSorted())
 
-    for (const [kind, create] of Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS)) {
+    for (const [kind, create] of Object.entries(__BINARY_PRIORITY_QUEUE_LAYOUTS)) {
       expect(create<number, string>(numberOrder).kind).toBe(kind)
     }
   })
 })
 
-describe('K_PRIORITY_QUEUE_LAYOUTS', () => {
+describe('__K_PRIORITY_QUEUE_LAYOUTS', () => {
   it('holds one arity-first factory per kind, each reporting the kind it is keyed by', () => {
-    expect(Object.keys(K_PRIORITY_QUEUE_LAYOUTS).toSorted()).toEqual([...K_PRIORITY_QUEUE_KINDS].toSorted())
+    expect(Object.keys(__K_PRIORITY_QUEUE_LAYOUTS).toSorted()).toEqual([...K_PRIORITY_QUEUE_KINDS].toSorted())
 
-    for (const [kind, create] of Object.entries(K_PRIORITY_QUEUE_LAYOUTS)) {
+    for (const [kind, create] of Object.entries(__K_PRIORITY_QUEUE_LAYOUTS)) {
       expect(create<number, string>(4, numberOrder).kind).toBe(kind)
     }
   })
@@ -115,10 +115,10 @@ describe('K_PRIORITY_QUEUE_LAYOUTS', () => {
 describe('the layout tables', () => {
   it('reject mutation, so a caller cannot swap a layout for every other caller', () => {
     for (const table of [
-      BINARY_HEAP_LAYOUTS,
-      K_HEAP_LAYOUTS,
-      BINARY_PRIORITY_QUEUE_LAYOUTS,
-      K_PRIORITY_QUEUE_LAYOUTS,
+      __BINARY_HEAP_LAYOUTS,
+      __K_HEAP_LAYOUTS,
+      __BINARY_PRIORITY_QUEUE_LAYOUTS,
+      __K_PRIORITY_QUEUE_LAYOUTS,
     ]) {
       expect(Object.isFrozen(table)).toBe(true)
     }
@@ -163,7 +163,7 @@ describe('binary layout enrollment', () => {
   })
 
   it('maps truncated and foreign envelopes to HeapParseError', () => {
-    const bytes = serializeHeap(BINARY_HEAP_LAYOUTS['binary-min'](numberOrder, [1]), uint32Codec)
+    const bytes = serializeHeap(__BINARY_HEAP_LAYOUTS['binary-min'](numberOrder, [1]), uint32Codec)
     const deserializeTruncated = () => deserializeHeap(bytes.slice(0, -1), numberOrder, { codec: uint32Codec })
     expect(deserializeTruncated).toThrow(HeapParseError)
     expect(deserializeTruncated).toThrow(

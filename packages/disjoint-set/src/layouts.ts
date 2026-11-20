@@ -13,7 +13,7 @@ import { structOfArraysDisjointSet } from './struct-of-arrays-disjoint-set'
  * count rather than an iterable, so it does not satisfy
  * {@link GrowableDisjointSetFactory}; see `GROWABLE_DISJOINT_SET_KINDS`.
  */
-export const GROWABLE_DISJOINT_SET_LAYOUTS: Readonly<Record<GrowableDisjointSetKind, GrowableDisjointSetFactory>> =
+export const __GROWABLE_DISJOINT_SET_LAYOUTS: Readonly<Record<GrowableDisjointSetKind, GrowableDisjointSetFactory>> =
   Object.freeze({
     object: objectDisjointSet,
     'struct-of-arrays': structOfArraysDisjointSet,

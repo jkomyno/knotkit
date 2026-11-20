@@ -2,13 +2,13 @@ import { type LayoutRows, layoutRows } from 'knotkit/testing'
 import { expect } from 'vitest'
 import {
   BITSET_KINDS,
-  BITSET_LAYOUTS,
+  __BITSET_LAYOUTS,
   type BitsetFactory,
   type BitsetInvalidInputErrorCode,
   type BitsetKind,
 } from '../../../src'
 
-export const factories: LayoutRows<BitsetKind, BitsetFactory> = layoutRows(BITSET_KINDS, BITSET_LAYOUTS)
+export const factories: LayoutRows<BitsetKind, BitsetFactory> = layoutRows(BITSET_KINDS, __BITSET_LAYOUTS)
 
 export function invalidInput(code: BitsetInvalidInputErrorCode): unknown {
   return expect.objectContaining({ moduleName: 'knotkit/bitset', _tag: 'InvalidInputError', code })

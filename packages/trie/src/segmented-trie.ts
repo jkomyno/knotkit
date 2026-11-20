@@ -132,7 +132,7 @@ export interface SegmentedTrie<in out V> {
  *
  * Exported so a caller can enumerate the layouts exhaustively without
  * restating them, and so {@link SegmentedTrieKind} is derived from the list
- * rather than duplicating it. `SEGMENTED_TRIE_LAYOUTS` in `layouts.ts` is the
+ * rather than duplicating it. `__SEGMENTED_TRIE_LAYOUTS` in `layouts.ts` is the
  * matching construction table.
  */
 export const SEGMENTED_TRIE_KINDS = ['uncompressed', 'compressed'] as const

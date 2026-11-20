@@ -80,7 +80,7 @@ export type GraphEdgeTuple = readonly [from: number, to: number] | readonly [fro
 
 /**
  * The options every graph factory accepts, whatever its layout, so
- * `GRAPH_LAYOUTS[kind](options)` constructs any of them.
+ * `__GRAPH_LAYOUTS[kind](options)` constructs any of them.
  */
 export interface GraphOptions {
   /** Vertices are the integers `0 … vertexCount - 1`. For 1-based input, pass `n + 1` and leave vertex `0` isolated. */
@@ -216,5 +216,5 @@ export interface MutableGraph extends GraphSurface {
  */
 export type Graph = CompressedSparseRowGraph | MutableGraph | AdjacencyMatrixGraph
 
-/** The signature every factory in `GRAPH_LAYOUTS` shares. */
+/** The signature every factory in `__GRAPH_LAYOUTS` shares. */
 export type GraphFactory = (options: GraphOptions) => Graph

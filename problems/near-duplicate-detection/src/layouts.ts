@@ -5,7 +5,7 @@ export const CANDIDATE_GENERATION_KINDS: readonly ['exhaustive', 'locality-sensi
   'locality-sensitive-hashing',
 ])
 
-export const CANDIDATE_GENERATION_LAYOUTS: Readonly<{
+export const __CANDIDATE_GENERATION_LAYOUTS: Readonly<{
   exhaustive: typeof exhaustive
   'locality-sensitive-hashing': typeof localitySensitiveHashing
 }> = Object.freeze({

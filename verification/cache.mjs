@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { CACHE_LAYOUTS, CUSTOM_CACHE_LAYOUTS } from 'knotkit/cache'
+import { __CACHE_LAYOUTS, __CUSTOM_CACHE_LAYOUTS } from 'knotkit/cache'
 import { referenceLeastRecentlyUsedCache } from '../packages/cache/__tests__/unit/helpers/models.ts'
 import { leastRecentlyUsedPolicy } from '../packages/cache/__tests__/unit/helpers/policies.ts'
 import { referenceSieveCache } from '../packages/cache/__tests__/unit/helpers/sieve-model.ts'
@@ -12,7 +12,7 @@ const references = {
   custom: referenceLeastRecentlyUsedCache,
 }
 
-export const policies = Object.entries({ ...CACHE_LAYOUTS, ...CUSTOM_CACHE_LAYOUTS }).flatMap(([kind, factory]) =>
+export const policies = Object.entries({ ...__CACHE_LAYOUTS, ...__CUSTOM_CACHE_LAYOUTS }).flatMap(([kind, factory]) =>
   [false, true].map((weighted) => ({
     pkg: 'cache',
     factory: factory.name,
@@ -78,7 +78,7 @@ policies.push({
   depth: 4,
   replay(history) {
     let mode = 3
-    const cache = CUSTOM_CACHE_LAYOUTS.custom({
+    const cache = __CUSTOM_CACHE_LAYOUTS.custom({
       capacity: 1,
       policy(capacity) {
         const policy = leastRecentlyUsedPolicy(capacity)

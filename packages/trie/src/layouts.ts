@@ -9,7 +9,7 @@ import { segmentedTrieCompressed } from './segmented-trie-compressed'
  * layout added to `SEGMENTED_TRIE_KINDS` fails to typecheck until it is
  * enrolled here too.
  */
-export const SEGMENTED_TRIE_LAYOUTS: Readonly<Record<SegmentedTrieKind, SegmentedTrieFactory>> = Object.freeze({
+export const __SEGMENTED_TRIE_LAYOUTS: Readonly<Record<SegmentedTrieKind, SegmentedTrieFactory>> = Object.freeze({
   uncompressed: segmentedTrie,
   compressed: segmentedTrieCompressed,
 })

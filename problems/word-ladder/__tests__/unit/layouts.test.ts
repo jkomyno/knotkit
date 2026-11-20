@@ -1,12 +1,12 @@
 import { GRAPH_KINDS } from 'knotkit/graph'
 import { layoutRows } from 'knotkit/testing'
-import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, adjacencyMatrixWordGraph, parseWords } from 'src'
+import { WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS, adjacencyMatrixWordGraph, parseWords } from 'src'
 
 const dictionary = parseWords('cat\ncot\ncog\ndog\ndot\ngot\nbat\nzzz\n')
 
-describe('WORD_GRAPH_LAYOUTS', () => {
+describe('__WORD_GRAPH_LAYOUTS', () => {
   it('keys every representation the enumeration names, in enum order', () => {
-    expect(Object.keys(WORD_GRAPH_LAYOUTS)).toEqual([...WORD_GRAPH_KINDS])
+    expect(Object.keys(__WORD_GRAPH_LAYOUTS)).toEqual([...WORD_GRAPH_KINDS])
   })
 
   it('enumerates the implicit representation before the stored layouts of knotkit/graph', () => {
@@ -14,11 +14,11 @@ describe('WORD_GRAPH_LAYOUTS', () => {
   })
 
   it('freezes the table and the enumeration', () => {
-    expect(Object.isFrozen(WORD_GRAPH_LAYOUTS)).toBe(true)
+    expect(Object.isFrozen(__WORD_GRAPH_LAYOUTS)).toBe(true)
     expect(Object.isFrozen(WORD_GRAPH_KINDS)).toBe(true)
   })
 
-  it.each(layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS))(
+  it.each(layoutRows(WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS))(
     'builds the representation it is keyed by: %s',
     (kind, factory) => {
       const graph = factory(dictionary)
@@ -31,7 +31,7 @@ describe('WORD_GRAPH_LAYOUTS', () => {
     },
   )
 
-  it.each(layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS))(
+  it.each(layoutRows(WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS))(
     'reports every edge of an unweighted graph with weight 1: %s',
     (kind, factory) => {
       const { adjacency } = factory(dictionary)

@@ -127,9 +127,9 @@ const instance = metricTspInstance({ ...input, graph: METRIC_TSP_GRAPH_PRESETS['
 mstWalk(instance).tour // the same tour every layout answers
 ```
 
-`METRIC_TSP_GRAPH_PRESETS` is `knotkit/graph`'s own `GRAPH_LAYOUTS` record, keyed by the `kind` the graph reports, so a
-layout added to `GRAPH_LAYOUTS` is enrolled in this package's suites without an edit here. The conformance sweep and the
-property suite both assert that the MST walk's tour, length, and tree weight are identical on all three layouts.
+`METRIC_TSP_GRAPH_PRESETS` is `knotkit/graph`'s own `__GRAPH_LAYOUTS` record, keyed by the `kind` the graph reports, so
+a layout added to `__GRAPH_LAYOUTS` is enrolled in this package's suites without an edit here. The conformance sweep and
+the property suite both assert that the MST walk's tour, length, and tree weight are identical on all three layouts.
 
 ## Correctness
 

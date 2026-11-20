@@ -42,7 +42,7 @@ table's mass rule without building a distribution, so a caller can reject a row 
 - **Raw moment**: `rawMoment(order)`, the expected value of the outcome raised to `order`.
 - **`Probability`**: a number in [0, 1] branded by `Probability.make`, so an unchecked number cannot reach a probability
   input.
-- **Layout**: one distribution family, selected by its `kind` from a `*_LAYOUTS` table.
+- **Layout**: one distribution family, selected by its `kind` from a `__*_LAYOUTS` table.
 
 ## Choose an implementation
 
@@ -68,8 +68,8 @@ failures and corresponds to SciPy's `geom` with `loc: -1`. The log-normal option
 as with R's `meanlog` and `sdlog`. SciPy uses the log standard deviation as `s` and `Math.exp(logMean)` as `scale`. The
 hypergeometric options map to SciPy's `M`, `n`, and `N`, in order.
 
-`DISCRETE_DISTRIBUTION_LAYOUTS`, `CONTINUOUS_DISTRIBUTION_LAYOUTS`, and `CUSTOM_DISTRIBUTION_LAYOUTS` pair each kind
-with its parameter type. The corresponding frozen `*_KINDS` arrays enumerate the tables. Named distributions and
+`__DISCRETE_DISTRIBUTION_LAYOUTS`, `__CONTINUOUS_DISTRIBUTION_LAYOUTS`, and `__CUSTOM_DISTRIBUTION_LAYOUTS` pair each
+kind with its parameter type. The corresponding frozen `*_KINDS` arrays enumerate the tables. Named distributions and
 probability tables can be reconstructed from their `kind` and `parameters`. Custom parameters carry function references
 and can be reused in memory.
 

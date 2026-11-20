@@ -231,7 +231,7 @@ export const BITSET_KINDS: readonly ['roaring', 'dense'] = Object.freeze(['roari
 /** Container layouts of the bitset factories. */
 export type BitsetKind = (typeof BITSET_KINDS)[number]
 
-/** The signature every layout fits, so one `BITSET_LAYOUTS` table is sweepable. */
+/** The signature every layout fits, so one `__BITSET_LAYOUTS` table is sweepable. */
 export interface BitsetFactory {
   (options?: BitsetOptions): Bitset
 }

@@ -798,11 +798,11 @@ function bFactory() {
 }
 
 function undescribedSurface() {
-  return { exampleFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: exampleFactory } }
+  return { exampleFactory, EXAMPLE_KINDS: ['only'], __EXAMPLE_LAYOUTS: { only: exampleFactory } }
 }
 
 function mispairedSurface() {
-  return { aFactory, bFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: aFactory } }
+  return { aFactory, bFactory, EXAMPLE_KINDS: ['only'], __EXAMPLE_LAYOUTS: { only: aFactory } }
 }
 
 /**
@@ -869,7 +869,7 @@ function selfTest() {
         ],
         kinds: [{ value: 'only', factory: 'bFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
       },
-      expected: 'EXAMPLE_LAYOUTS pairs it with aFactory',
+      expected: '__EXAMPLE_LAYOUTS pairs it with aFactory',
       surface: mispairedSurface(),
     },
     {
@@ -891,7 +891,7 @@ function selfTest() {
         kinds: [{ value: 'absent', factory: 'aFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
       },
       expected: '"absent" is not in any exported *_KINDS array',
-      surface: { aFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: aFactory } },
+      surface: { aFactory, EXAMPLE_KINDS: ['only'], __EXAMPLE_LAYOUTS: { only: aFactory } },
     },
     {
       name: 'kind naming a factory that does not exist',
@@ -901,7 +901,7 @@ function selfTest() {
         kinds: [{ value: 'only', factory: 'ghostFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
       },
       expected: 'names ghostFactory, which is not an exported factory',
-      surface: { aFactory, EXAMPLE_KINDS: ['only'], EXAMPLE_LAYOUTS: { only: aFactory } },
+      surface: { aFactory, EXAMPLE_KINDS: ['only'], __EXAMPLE_LAYOUTS: { only: aFactory } },
     },
     {
       name: 'error code absent from the closed list',

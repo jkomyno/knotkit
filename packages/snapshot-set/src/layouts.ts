@@ -6,6 +6,6 @@ export interface SnapshotSetFactory {
 }
 
 /** Every snapshot-set layout, keyed by the `kind` its factory reports. */
-export const SNAPSHOT_SET_LAYOUTS: Readonly<Record<SnapshotSetKind, SnapshotSetFactory>> = Object.freeze({
+export const __SNAPSHOT_SET_LAYOUTS: Readonly<Record<SnapshotSetKind, SnapshotSetFactory>> = Object.freeze({
   'version-chain': snapshotSet,
 })

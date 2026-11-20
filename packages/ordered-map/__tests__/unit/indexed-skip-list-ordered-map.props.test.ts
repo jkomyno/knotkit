@@ -2,9 +2,9 @@ import { numberOrder } from 'knotkit/heap'
 import { splitmix32 } from 'knotkit/prng'
 import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
-import { ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS } from '../../src'
+import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS } from '../../src'
 
-describe.each(layoutRows(ORDERED_MAP_KINDS, ORDERED_MAP_LAYOUTS))('%s', (_kind, create) => {
+describe.each(layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS))('%s', (_kind, create) => {
   it('matches a sorted map throughout generated writes, replacements and deletions', () => {
     const key = fc.integer({ min: -12, max: 12 })
     const op = fc.record({ set: fc.boolean(), key, value: fc.integer() })

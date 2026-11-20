@@ -101,12 +101,12 @@ To combine without mutating either side and keep the result a bitset, copy, then
 bitset is container by container, so this costs what the union costs:
 
 ```ts
-import { BITSET_LAYOUTS, roaringBitset } from 'knotkit/bitset'
+import { __BITSET_LAYOUTS, roaringBitset } from 'knotkit/bitset'
 
 const a = roaringBitset({ items: [1, 2] })
 const b = roaringBitset({ items: [2, 3] })
 
-const union = BITSET_LAYOUTS[a.kind]({ items: a })
+const union = __BITSET_LAYOUTS[a.kind]({ items: a })
 union.addAll(b) // a ∪ b; a and b are untouched
 ```
 

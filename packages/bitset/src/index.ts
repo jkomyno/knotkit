@@ -9,5 +9,5 @@ export {
   BitsetInvalidInputError,
   BitsetParseError,
 } from './errors'
-export { BITSET_LAYOUTS } from './layouts'
+export { __BITSET_LAYOUTS } from './layouts'
 export { roaringBitset } from './roaring-bitset'

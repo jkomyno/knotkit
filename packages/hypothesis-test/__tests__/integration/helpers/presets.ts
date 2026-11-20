@@ -1,8 +1,8 @@
 import {
   CONTINUOUS_DISTRIBUTION_KINDS,
-  CONTINUOUS_DISTRIBUTION_LAYOUTS,
+  __CONTINUOUS_DISTRIBUTION_LAYOUTS,
   CUSTOM_DISTRIBUTION_KINDS,
-  CUSTOM_DISTRIBUTION_LAYOUTS,
+  __CUSTOM_DISTRIBUTION_LAYOUTS,
   type ContinuousDistribution,
   type ContinuousDistributionKind,
   type ContinuousDistributionParametersByKind,
@@ -11,7 +11,7 @@ import {
   type CustomDistributionKind,
   type CustomDistributionParametersByKind,
   DISCRETE_DISTRIBUTION_KINDS,
-  DISCRETE_DISTRIBUTION_LAYOUTS,
+  __DISCRETE_DISTRIBUTION_LAYOUTS,
   type DiscreteDistributionKind,
   type DiscreteDistributionParametersByKind,
   Probability,
@@ -29,7 +29,7 @@ type FitPresets<ParametersByKind> = {
 }
 
 export type DiscreteFitLaw =
-  | ReturnType<(typeof DISCRETE_DISTRIBUTION_LAYOUTS)[DiscreteDistributionKind]>
+  | ReturnType<(typeof __DISCRETE_DISTRIBUTION_LAYOUTS)[DiscreteDistributionKind]>
   | CustomDiscreteDistribution
 
 interface FitCase {
@@ -193,21 +193,21 @@ function fitCases<Parameters>(
 }
 
 function discreteCases<Kind extends DiscreteDistributionKind>(kind: Kind): FitCase[] {
-  return fitCases(kind, discretePresets[kind], DISCRETE_DISTRIBUTION_LAYOUTS[kind])
+  return fitCases(kind, discretePresets[kind], __DISCRETE_DISTRIBUTION_LAYOUTS[kind])
 }
 
 function continuousCases<Kind extends ContinuousDistributionKind>(kind: Kind): FitCase[] {
-  return fitCases(kind, continuousPresets[kind], CONTINUOUS_DISTRIBUTION_LAYOUTS[kind])
+  return fitCases(kind, continuousPresets[kind], __CONTINUOUS_DISTRIBUTION_LAYOUTS[kind])
 }
 
 function customCases<Kind extends CustomDistributionKind>(kind: Kind): FitCase[] {
-  return fitCases(kind, customPresets[kind], CUSTOM_DISTRIBUTION_LAYOUTS[kind])
+  return fitCases(kind, customPresets[kind], __CUSTOM_DISTRIBUTION_LAYOUTS[kind])
 }
 
 export const samplerFitCases: readonly FitCase[] = [
-  ...layoutRows(DISCRETE_DISTRIBUTION_KINDS, DISCRETE_DISTRIBUTION_LAYOUTS).flatMap(([kind]) => discreteCases(kind)),
-  ...layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS).flatMap(([kind]) =>
+  ...layoutRows(DISCRETE_DISTRIBUTION_KINDS, __DISCRETE_DISTRIBUTION_LAYOUTS).flatMap(([kind]) => discreteCases(kind)),
+  ...layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, __CONTINUOUS_DISTRIBUTION_LAYOUTS).flatMap(([kind]) =>
     continuousCases(kind),
   ),
-  ...layoutRows(CUSTOM_DISTRIBUTION_KINDS, CUSTOM_DISTRIBUTION_LAYOUTS).flatMap(([kind]) => customCases(kind)),
+  ...layoutRows(CUSTOM_DISTRIBUTION_KINDS, __CUSTOM_DISTRIBUTION_LAYOUTS).flatMap(([kind]) => customCases(kind)),
 ]

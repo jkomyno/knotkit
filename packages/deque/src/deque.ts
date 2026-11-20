@@ -112,7 +112,7 @@ export interface Deque<in out A> {
  *
  * Exported so a caller can enumerate the layouts exhaustively without
  * restating them, and so {@link DequeKind} is derived from the list rather
- * than duplicating it. `DEQUE_LAYOUTS` in `layouts.ts` is the matching
+ * than duplicating it. `__DEQUE_LAYOUTS` in `layouts.ts` is the matching
  * construction table.
  */
 export const DEQUE_KINDS: readonly ['array', 'float64-array'] = Object.freeze(['array', 'float64-array'])

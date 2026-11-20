@@ -1,4 +1,4 @@
-import { GRAPH_LAYOUTS } from 'knotkit/graph'
+import { __GRAPH_LAYOUTS } from 'knotkit/graph'
 import { maxBinaryHeap, maxKHeap } from 'knotkit/heap'
 import type { GainHeapFactory, InstanceGraphFactory } from './injection'
 
@@ -20,7 +20,7 @@ export function kGainHeap(k: number): GainHeapFactory {
 
 /** Influence edges in compressed sparse rows: one contiguous run per channel. */
 export const compressedSparseRowInstanceGraph: InstanceGraphFactory = (options) =>
-  GRAPH_LAYOUTS['compressed-sparse-row'](options)
+  __GRAPH_LAYOUTS['compressed-sparse-row'](options)
 
 /** Influence edges in adjacency lists: one array per channel. */
-export const adjacencyListInstanceGraph: InstanceGraphFactory = (options) => GRAPH_LAYOUTS['adjacency-list'](options)
+export const adjacencyListInstanceGraph: InstanceGraphFactory = (options) => __GRAPH_LAYOUTS['adjacency-list'](options)

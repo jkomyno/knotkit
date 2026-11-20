@@ -1,6 +1,6 @@
 import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { CACHE_KINDS, CACHE_LAYOUTS, customCache } from '../../src'
+import { CACHE_KINDS, __CACHE_LAYOUTS, customCache } from '../../src'
 import { leastRecentlyUsedPolicy } from '../unit/helpers/policies'
 import { type ReadThroughTarget, replay, scanTrace, type Trace, zipfTrace } from '../unit/helpers/traces'
 
@@ -57,7 +57,7 @@ for (const { label, trace } of WORKLOADS) {
     await bench.compare(
       ...CACHE_KINDS.map((kind) =>
         bench(kind, () => {
-          sink[0] = replay(CACHE_LAYOUTS[kind]<number, number>({ capacity: CAPACITY }), trace)
+          sink[0] = replay(__CACHE_LAYOUTS[kind]<number, number>({ capacity: CAPACITY }), trace)
         }),
       ),
       bench('custom (least-recently-used policy)', () => {

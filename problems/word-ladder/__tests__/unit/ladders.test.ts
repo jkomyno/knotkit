@@ -1,8 +1,8 @@
-import { type Adjacency, GRAPH_LAYOUTS } from 'knotkit/graph'
+import { type Adjacency, __GRAPH_LAYOUTS } from 'knotkit/graph'
 import { layoutRows } from 'knotkit/testing'
 import {
   WORD_GRAPH_KINDS,
-  WORD_GRAPH_LAYOUTS,
+  __WORD_GRAPH_LAYOUTS,
   type WordGraph,
   componentSizes,
   edgeCount,
@@ -32,7 +32,7 @@ describe('shortestLadder', () => {
     expect(shortestLadder(graph, { from: 'zzz', to: 'zzz' })).toEqual(['zzz'])
   })
 
-  it.each(layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS))(
+  it.each(layoutRows(WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS))(
     'names words with the dictionary the graph was built over, not one of the same size: %s',
     (_kind, factory) => {
       const bound = factory(parseWords('cat\ncot\n'))
@@ -120,7 +120,7 @@ describe('componentSizes', () => {
   })
 
   it('surfaces a directed graph as a direction the algorithm refuses', () => {
-    const directed = GRAPH_LAYOUTS['adjacency-list']({
+    const directed = __GRAPH_LAYOUTS['adjacency-list']({
       vertexCount: 2,
       directed: true,
       weighted: false,
@@ -137,7 +137,7 @@ describe('edgeCount', () => {
   })
 
   it('counts a self-loop once rather than halving it', () => {
-    const looped = GRAPH_LAYOUTS['adjacency-list']({
+    const looped = __GRAPH_LAYOUTS['adjacency-list']({
       vertexCount: 2,
       directed: false,
       weighted: false,
@@ -152,7 +152,7 @@ describe('edgeCount', () => {
   })
 
   it('counts a directed graph by its sources', () => {
-    const directed = GRAPH_LAYOUTS['adjacency-list']({
+    const directed = __GRAPH_LAYOUTS['adjacency-list']({
       vertexCount: 3,
       directed: true,
       weighted: false,

@@ -11,7 +11,7 @@ import { float64ArrayDeque } from './float64-array-deque'
  * too. The table's signature is the one both layouts share, over number
  * elements; call `arrayDeque` directly for any other element type.
  */
-export const DEQUE_LAYOUTS: Readonly<Record<DequeKind, DequeFactory>> = Object.freeze({
+export const __DEQUE_LAYOUTS: Readonly<Record<DequeKind, DequeFactory>> = Object.freeze({
   array: arrayDeque,
   'float64-array': float64ArrayDeque,
 })

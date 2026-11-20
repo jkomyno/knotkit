@@ -123,10 +123,10 @@ breadthFirstSearch(ladder, { sources: [0] }).distance[3] // 3 steps from "hot" t
 `edges()` returns columns, and every factory accepts them back, so a conversion is one call and never builds a tuple:
 
 ```ts
-import { GRAPH_LAYOUTS } from 'knotkit/graph'
+import { __GRAPH_LAYOUTS } from 'knotkit/graph'
 
 const { directed, weighted, parallelEdges, selfLoops } = mutable
-const frozen = GRAPH_LAYOUTS['compressed-sparse-row']({
+const frozen = __GRAPH_LAYOUTS['compressed-sparse-row']({
   vertexCount: mutable.vertexCount,
   directed,
   weighted,
@@ -136,7 +136,7 @@ const frozen = GRAPH_LAYOUTS['compressed-sparse-row']({
 })
 ```
 
-The matrix cannot hold parallel edges, so it rejects a multigraph. Each row of `GRAPH_LAYOUTS` keeps its factory's
+The matrix cannot hold parallel edges, so it rejects a multigraph. Each row of `__GRAPH_LAYOUTS` keeps its factory's
 return type, and `kind` narrows a `Graph`: after `if (graph.kind === 'adjacency-list')`, `graph` is a `MutableGraph`
 with its mutators, which is how a graph from `deserializeGraph` regains them.
 

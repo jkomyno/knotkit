@@ -8,7 +8,7 @@ export {
 export { exhaustiveFlat, type ExhaustiveFlat } from './exhaustive-flat'
 export { invertedFileFlat, invertedFileFlatClustered } from './inverted-file-flat'
 export { invertedFileProductQuantization, type ProductQuantizationOptions } from './inverted-file-product-quantization'
-export { NEAREST_NEIGHBOR_KINDS, NEAREST_NEIGHBOR_LAYOUTS, type NearestNeighborKind } from './layouts'
+export { NEAREST_NEIGHBOR_KINDS, __NEAREST_NEIGHBOR_LAYOUTS, type NearestNeighborKind } from './layouts'
 export type { CoarseOptions, NearestNeighborIndex, Neighbor, SearchOptions, SearchResult, Vector } from './search'
 export {
   diskAnn,

@@ -6,7 +6,7 @@ export {
   TrieInvalidInputError,
   TrieParseError,
 } from './errors'
-export { SEGMENTED_TRIE_LAYOUTS } from './layouts'
+export { __SEGMENTED_TRIE_LAYOUTS } from './layouts'
 export type {
   SegmentedKey,
   SegmentedTrie,

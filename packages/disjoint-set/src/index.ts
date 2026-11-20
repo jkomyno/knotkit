@@ -6,7 +6,7 @@ export type {
   GrowableDisjointSetKind,
 } from './disjoint-set'
 export { DISJOINT_SET_KINDS, GROWABLE_DISJOINT_SET_KINDS, objectDisjointSet } from './disjoint-set'
-export { GROWABLE_DISJOINT_SET_LAYOUTS } from './layouts'
+export { __GROWABLE_DISJOINT_SET_LAYOUTS } from './layouts'
 export { structOfArraysDisjointSet } from './struct-of-arrays-disjoint-set'
 export type { DisjointSetErrorCode, DisjointSetInvalidInputErrorCode, DisjointSetParseErrorCode } from './errors'
 export {

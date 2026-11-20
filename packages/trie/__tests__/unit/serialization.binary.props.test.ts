@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import { encodeStringTable, serializeEnvelope, uint32Codec } from 'knotkit/wire'
 import fc from 'fast-check'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS } from '../../src'
+import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS } from '../../src'
 import { deserializeSegmentedTrie, serializeSegmentedTrie } from '../../src/wire'
 
 const keysArbitrary = fc.uniqueArray(fc.array(fc.string({ maxLength: 8 }), { maxLength: 5 }), {
@@ -14,7 +14,7 @@ describe.each(SEGMENTED_TRIE_KINDS)('%s binary serialization', (sourceKind) => {
     fc.assert(
       fc.property(keysArbitrary, (keys) => {
         const entries = keys.map((segments, value) => ({ segments, value }))
-        const source = SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
+        const source = __SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
         const bytes = serializeSegmentedTrie(source, uint32Codec)
         const restored = deserializeSegmentedTrie(bytes, { codec: uint32Codec })
         const serializedAgain = serializeSegmentedTrie(restored, uint32Codec)
@@ -28,12 +28,12 @@ describe.each(SEGMENTED_TRIE_KINDS)('%s binary serialization', (sourceKind) => {
     fc.assert(
       fc.property(keysArbitrary, (keys) => {
         const entries = keys.map((segments, value) => ({ segments, value }))
-        const source = SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
+        const source = __SEGMENTED_TRIE_LAYOUTS[sourceKind](entries)
 
         return SEGMENTED_TRIE_KINDS.every((targetKind) => {
           const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
             codec: uint32Codec,
-            create: SEGMENTED_TRIE_LAYOUTS[targetKind],
+            create: __SEGMENTED_TRIE_LAYOUTS[targetKind],
           })
           return equalEntries([...source.entries()], [...restored.entries()])
         })

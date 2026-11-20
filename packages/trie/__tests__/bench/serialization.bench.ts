@@ -2,7 +2,7 @@ import { splitmix32 } from 'knotkit/prng'
 import { benchmarkSink } from 'knotkit/testing'
 import { uint32Codec } from 'knotkit/wire'
 import { assert, test } from 'vitest'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, type SegmentedTrie, type SegmentedTrieEntry } from '../../src'
+import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, type SegmentedTrie, type SegmentedTrieEntry } from '../../src'
 import {
   deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
@@ -55,7 +55,7 @@ function makeEntries(size: number, seed: number): readonly SegmentedTrieEntry<nu
 }
 
 for (const kind of SEGMENTED_TRIE_KINDS) {
-  const create = SEGMENTED_TRIE_LAYOUTS[kind]
+  const create = __SEGMENTED_TRIE_LAYOUTS[kind]
 
   for (const size of [1_000, 10_000]) {
     const options = size === 1_000 ? SMALL_OPTIONS : LARGE_OPTIONS

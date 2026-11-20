@@ -13,6 +13,6 @@ export { adjacencyListWordGraph, adjacencyMatrixWordGraph, compressedSparseRowWo
 export type { WordGraphFactory } from './injection'
 export type { LadderDistribution, LadderQuery } from './ladders'
 export { componentSizes, edgeCount, ladderDistribution, shortestLadder } from './ladders'
-export { WORD_GRAPH_LAYOUTS } from './layouts'
+export { __WORD_GRAPH_LAYOUTS } from './layouts'
 export type { WordGraph, WordGraphKind } from './word-graph'
 export { WORD_GRAPH_KINDS } from './word-graph'

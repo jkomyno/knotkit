@@ -1,6 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { serializeEnvelope, encodeStringTable, uint32Codec } from 'knotkit/wire'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES, TrieInvalidInputError } from '../../src'
+import {
+  SEGMENTED_TRIE_KINDS,
+  __SEGMENTED_TRIE_LAYOUTS,
+  TRIE_PARSE_ERROR_CODES,
+  TrieInvalidInputError,
+} from '../../src'
 import {
   deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
@@ -9,7 +14,7 @@ import {
 } from '../../src/wire'
 
 describe('binary segmented-trie serialization', () => {
-  it.each(Object.entries(SEGMENTED_TRIE_LAYOUTS))('round-trips %s with exact entry order', (_kind, create) => {
+  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))('round-trips %s with exact entry order', (_kind, create) => {
     const source = create([
       { segments: ['a'], value: 1 },
       { segments: ['a', 'b'], value: 2 },
@@ -24,7 +29,7 @@ describe('binary segmented-trie serialization', () => {
     expect([...restored.entries()]).toEqual([...source.entries()])
   })
 
-  it.each(Object.entries(SEGMENTED_TRIE_LAYOUTS))(
+  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))(
     'round-trips empty, empty-key, and empty-string cases through %s',
     (_kind, create) => {
       const cases = [create<number>(), create([{ segments: [], value: 1 }]), create([{ segments: [''], value: 2 }])]
@@ -38,7 +43,7 @@ describe('binary segmented-trie serialization', () => {
     },
   )
 
-  it.each(Object.entries(SEGMENTED_TRIE_LAYOUTS))(
+  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))(
     'round-trips shared prefixes and Unicode through %s',
     (_kind, create) => {
       const source = create([
@@ -58,7 +63,7 @@ describe('binary segmented-trie serialization', () => {
   it('preserves exact entry order when restoring into the other layout', () => {
     for (const sourceKind of SEGMENTED_TRIE_KINDS) {
       const targetKind = sourceKind === 'uncompressed' ? 'compressed' : 'uncompressed'
-      const source = SEGMENTED_TRIE_LAYOUTS[sourceKind]([
+      const source = __SEGMENTED_TRIE_LAYOUTS[sourceKind]([
         { segments: ['a', 'deep'], value: 1 },
         { segments: ['a'], value: 2 },
         { segments: ['b'], value: 3 },
@@ -66,7 +71,7 @@ describe('binary segmented-trie serialization', () => {
 
       const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
         codec: uint32Codec,
-        create: SEGMENTED_TRIE_LAYOUTS[targetKind],
+        create: __SEGMENTED_TRIE_LAYOUTS[targetKind],
       })
 
       expect(restored.kind).toBe(targetKind)
@@ -75,7 +80,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('rejects unpaired surrogates with the package segment code', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['\ud800'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['\ud800'], value: 1 }])
 
     expect(() => serializeSegmentedTrie(source, uint32Codec)).toThrow(
       expect.objectContaining<Partial<TrieInvalidInputError>>({ code: 'INVALID_SEGMENT' }),
@@ -131,7 +136,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('rejects a string-table count mismatch before decoding values', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const bytes = serializeSegmentedTrie(source, uint32Codec)
     new DataView(bytes.buffer).setUint32(sectionOffset(bytes, 1) + 4, 0xffff_ffff, true)
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
@@ -143,7 +148,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('rejects a non-preceding parent before values are decoded', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const bytes = serializeSegmentedTrie(source, uint32Codec)
     bytes[sectionOffset(bytes, 2) + 3] = 1
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
@@ -155,7 +160,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('rejects an out-of-range segment index before values are decoded', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const bytes = serializeSegmentedTrie(source, uint32Codec)
     bytes[sectionOffset(bytes, 2) + 4] = 10
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
@@ -167,7 +172,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('enforces the node budget before values are decoded', () => {
-    const bytes = serializeSegmentedTrie(SEGMENTED_TRIE_LAYOUTS.uncompressed<number>(), uint32Codec)
+    const bytes = serializeSegmentedTrie(__SEGMENTED_TRIE_LAYOUTS.uncompressed<number>(), uint32Codec)
     new DataView(bytes.buffer).setUint32(20, 1_000_001, true)
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
 
@@ -178,7 +183,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('rejects a non-injective value codec before emitting an artifact', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([
       { segments: ['a'], value: 1 },
       { segments: ['b'], value: 2 },
     ])
@@ -193,7 +198,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('maps a codec encode failure to the package invalid-input contract', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const codec = {
       encode: () => {
         throw new Error('codec stopped')
@@ -207,7 +212,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('rejects a missing value codec as a caller-contract violation on both paths', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const bytes = serializeSegmentedTrie(source, uint32Codec)
 
     expect(() => serializeSegmentedTrie(source, undefined as unknown as typeof uint32Codec)).toThrow(
@@ -220,7 +225,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('uses explicit rename failures in both directions', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const json = serializeSegmentedTrieJson(source)
     const binary = serializeSegmentedTrie(source, uint32Codec)
 
@@ -231,7 +236,7 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('verifies optional integrity metadata', () => {
-    const source = SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
+    const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
     const bytes = serializeSegmentedTrie(source, uint32Codec, { integrity: true })
     bytes[16] ^= 1
 
@@ -256,7 +261,7 @@ describe('binary segmented-trie serialization', () => {
     )
   })
 
-  it.each(Object.entries(SEGMENTED_TRIE_LAYOUTS))('matches the %s golden fixture', async (kind, create) => {
+  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))('matches the %s golden fixture', async (kind, create) => {
     const source = create([
       { segments: [], value: 0 },
       { segments: ['alpha', 'shared'], value: 1 },

@@ -182,7 +182,7 @@ export const CACHE_KINDS: readonly ['least-recently-used', 'sieve', 's3-fifo'] =
 ])
 
 /**
- * Eviction policies provided by this package, the ones `CACHE_LAYOUTS`
+ * Eviction policies provided by this package, the ones `__CACHE_LAYOUTS`
  * builds. A cache built from a caller-supplied policy reports a
  * {@link CustomCacheKind} instead.
  */
@@ -197,7 +197,7 @@ export interface CacheFactory {
  * Every `kind` a cache built from a caller-supplied eviction policy reports.
  *
  * Kept apart from {@link CACHE_KINDS} because its factory takes a `policy`
- * the built-in factories do not, so a sweep over `CACHE_LAYOUTS` can build
+ * the built-in factories do not, so a sweep over `__CACHE_LAYOUTS` can build
  * every entry from one options record.
  */
 export const CUSTOM_CACHE_KINDS: readonly ['custom'] = Object.freeze(['custom'])
