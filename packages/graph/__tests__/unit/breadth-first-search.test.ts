@@ -34,7 +34,6 @@ describe('breadthFirstSearch', () => {
     expect(new Set(single.visitOrder).size).toBe(single.visitOrder.length)
 
     const twoSources = breadthFirstSearch(board, { sources: [board.cell(0, 0), board.cell(2, 2)] })
-    // Cell (2, 1) is three moves from (0, 0) but one from (2, 2).
     expect(twoSources.distance[board.cell(2, 1)]).toBe(1)
     expect(twoSources.distance[board.cell(2, 0)]).toBe(-1)
   })

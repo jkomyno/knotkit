@@ -56,7 +56,6 @@ describe('weightedChoice', () => {
         const weights = [first, second, first + second]
         const total = weights.reduce((sum, weight) => sum + weight, 0)
 
-        // Reference: walk the raw cumulative sums, no max-weight scaling.
         for (const draw of [0, 1, Math.floor(UINT32_RANGE / 2), UINT32_RANGE - 1]) {
           const target = (draw / UINT32_RANGE) * total
           let cumulative = 0

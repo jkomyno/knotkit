@@ -13,10 +13,6 @@ import {
 } from 'src'
 import { type PQEntry, getInternalState, restoreBinaryPriorityQueue, restoreKPriorityQueue } from 'src/priority-queue'
 import { drainEntries, expectInvalidInput } from './helpers/harness'
-/**
- * Compatibility fixture: keys 0..6 paired with the letters of "minheap" in
- * the order the old package's tests used them.
- */
 const MINHEAP_ENTRIES: ReadonlyArray<readonly [number, string]> = [
   [5, 'm'],
   [4, 'i'],
@@ -27,7 +23,6 @@ const MINHEAP_ENTRIES: ReadonlyArray<readonly [number, string]> = [
   [2, 'p'],
 ]
 
-/** The same fixture, ordered by ascending key. */
 const MIN_DRAIN: ReadonlyArray<readonly [number, string]> = [
   [0, 'a'],
   [1, 'n'],
@@ -38,16 +33,6 @@ const MIN_DRAIN: ReadonlyArray<readonly [number, string]> = [
   [6, 'e'],
 ]
 
-/**
- * One priority-queue factory per row: both directions, the binary layout,
- * and the k-ary layout at two arities, so the whole behavioral suite runs
- * against all six.
- *
- * `effective` is the factory's effective key order — the base order for min
- * kinds, `reverseOrder` of it for max kinds — so direction-agnostic
- * assertions (drain order, updateKey directions, invariant checks) read the
- * same for every row.
- */
 type PQFactoryRow = readonly [
   name: string,
   make: (entries?: Iterable<readonly [number, string]>) => PriorityQueue<number, string>,
@@ -63,10 +48,6 @@ const pqFactories: readonly PQFactoryRow[] = [
   ['maxKPriorityQueue(4)', (entries) => maxKPriorityQueue(4, numberOrder, entries), reverseOrder(numberOrder)],
 ]
 
-/**
- * The value (with its key) whose key is best under `effective` — the entry
- * `pop` must return next. The caller guarantees `mirror` is non-empty.
- */
 function bestEntry(mirror: ReadonlyMap<string, number>, effective: Order<number>): readonly [string, number] {
   let value = ''
   let key = 0
@@ -83,14 +64,6 @@ function bestEntry(mirror: ReadonlyMap<string, number>, effective: Order<number>
   return [value, key]
 }
 
-/**
- * Assert every invariant the internal layout promises: the heap property
- * over entry keys (walked with this layout's arity), the size/array-length
- * agreement, and — read behaviorally, through the public API — that the
- * value-index overlay points every resident value at its own live entry: a
- * stale or ghost overlay entry would make `has` lie or `keyOf` return
- * another entry's key.
- */
 function assertPqConsistency(pq: PriorityQueue<number, string>, effective: Order<number>): void {
   const { nodes } = getInternalState(pq)
   const arity = 'arity' in pq ? pq.arity : 2
@@ -100,8 +73,6 @@ function assertPqConsistency(pq: PriorityQueue<number, string>, effective: Order
   for (let child = 1; child < nodes.length; child += 1) {
     const parent = nodes[Math.floor((child - 1) / arity)]
 
-    // `effective` already encodes direction: a violation is any parent that
-    // compares greater than its child.
     expect(effective(parent.key, nodes[child].key)).not.toBe(1)
   }
 
@@ -111,7 +82,6 @@ function assertPqConsistency(pq: PriorityQueue<number, string>, effective: Order
   }
 }
 
-/** Map `NaN` to a sentinel so arrays containing it compare with `toEqual`. Module scope per the lint rule. */
 const nanToSentinel = (key: number): number | 'NaN' => (Number.isNaN(key) ? 'NaN' : key)
 
 describe.each(pqFactories)('%s', (_name, make, effective) => {
@@ -132,8 +102,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
 
     const drained = drainEntries(pq)
 
-    // Keys are unique in this fixture, so the drain is exactly the entries
-    // sorted by effective key.
     expect(drained).toEqual([...MINHEAP_ENTRIES].toSorted((left, right) => effective(left[0], right[0])))
     expect(pq.size).toBe(0)
   })
@@ -148,10 +116,8 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
 
     const first = pq.peekEntry()
 
-    // A fresh tuple per call, not a shared one...
     expect(first).not.toBe(pq.peekEntry())
 
-    // ...so mutating a returned tuple cannot corrupt the queue.
     ;(first as [number, string])[0] = 999
     expect(pq.peekEntry()).toEqual([rootKey, rootValue])
     expect(pq.size).toBe(7)
@@ -192,7 +158,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     expectInvalidInput(() => pq.keyOf('missing'), 'VALUE_NOT_FOUND')
     expectInvalidInput(() => pq.updateKey(5, 'missing'), 'VALUE_NOT_FOUND')
 
-    // The failed updateKey left the queue untouched.
     expect(pq.size).toBe(1)
     expect(pq.keyOf('a')).toBe(1)
   })
@@ -246,7 +211,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
 
     pq.updateKey(sameKey, 'b')
 
-    // Identical internal array: no entry moved.
     expect(getInternalState(pq).nodes).toEqual(before)
     expect(pq.keyOf('b')).toBe(sameKey)
     expect(pq.size).toBe(3)
@@ -269,14 +233,12 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
     expect(pq.has('x')).toBe(true)
     expectInvalidInput(() => pq.push(2, 'x'), 'DUPLICATE_VALUE')
 
-    // The rejected push left the queue untouched.
     expect(pq.size).toBe(1)
     expect(pq.keyOf('x')).toBe(1)
 
     expect(pq.pop()).toBe('x')
     expect(pq.has('x')).toBe(false)
 
-    // A popped value may be pushed again.
     pq.push(2, 'x')
 
     expect(pq.has('x')).toBe(true)
@@ -297,12 +259,8 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
 
     const drained = drainEntries(pq)
 
-    // Every entry drains exactly once (the multiset is preserved)...
     expect(drained.map(([, value]) => value).toSorted()).toEqual(['a', 'b', 'c'])
 
-    // ...the unique key 0 sits at one end of the drain — first for min
-    // kinds, last for max kinds — and the two key-1 entries occupy the other
-    // two positions in either order.
     const cPosition = drained.findIndex(([, value]) => value === 'c')
 
     expect(cPosition === 0 || cPosition === 2).toBe(true)
@@ -322,9 +280,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
 
     const drained = drainEntries(pq).map(([key]) => key)
 
-    // NaN is greatest under numberOrder, so it drains last for min kinds
-    // and first for max kinds. Normalized comparison: `NaN !== NaN`, so it
-    // is mapped to a sentinel before array equality.
     const expected = effective(1, 3) < 0 ? [1, 3, Number.NaN] : [Number.NaN, 3, 1]
 
     expect(drained.map(nanToSentinel)).toEqual(expected.map(nanToSentinel))
@@ -404,9 +359,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
         pq.push(key, value)
         mirror.set(value, key)
       } else if (roll < 0.8 && mirror.size > 0) {
-        // Tie-tolerant: several values can share the best key, and which one
-        // `pop` returns is unspecified, so the assertion compares KEYS and
-        // the mirror deletes whichever value actually left.
         bestKey = bestEntry(mirror, effective)[1]
 
         const entry = pq.popEntry()
@@ -424,8 +376,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
         updatedKey = key
       }
 
-      // Unconditional: both sides are `undefined` whenever the step was not
-      // that operation.
       expect(poppedKey).toBe(bestKey)
 
       const keyOfUpdated = updatedValue === undefined ? undefined : pq.keyOf(updatedValue)
@@ -435,7 +385,6 @@ describe.each(pqFactories)('%s', (_name, make, effective) => {
       assertPqConsistency(pq, effective)
     }
 
-    // Everything ever pushed drains out, ordered by effective key.
     const drained = drainEntries(pq)
 
     expect(drained).toHaveLength(mirror.size)
@@ -511,10 +460,6 @@ describe('comparator-equal updateKey is O(1)', () => {
 
     comparisons = 0
 
-    // A distinct object comparing equal to the stored key: the entry object
-    // is replaced, but no sift runs, so the only comparison is the old-vs-new
-    // dispatch. The updated entry sits at an internal node with children, so
-    // a wrongly-run siftDown would burn comparisons here.
     const replacement = { priority: 2 }
 
     pq.updateKey(replacement, 'b')
@@ -543,7 +488,6 @@ describe('value identity', () => {
     expect(pq.has(second)).toBe(true)
     expectInvalidInput(() => pq.push(3, first), 'DUPLICATE_VALUE')
 
-    // second has the better key, so it drains first.
     expect(pq.pop()).toBe(second)
     expect(pq.pop()).toBe(first)
   })
@@ -562,7 +506,6 @@ describe('value identity', () => {
     expect(drained[0]).toEqual([1, undefined])
     expect(pq.has(undefined)).toBe(false)
 
-    // Reusable after the pop.
     pq.push(9, undefined)
 
     expect(pq.has(undefined)).toBe(true)
@@ -626,8 +569,6 @@ describe('internal state bridge and restore path', () => {
   })
 
   it('restoreBinaryPriorityQueue adopts a validated layout without reheapifying', () => {
-    // Ascending keys left to right: a valid min-heap layout (every parent
-    // precedes every child), adopted exactly rather than rearranged.
     const entries: PQEntry<number, string>[] = MIN_DRAIN.map(([key, value]) => ({ key, value }))
 
     const pq = restoreBinaryPriorityQueue('binary-priority-queue-min', numberOrder, entries)
@@ -641,7 +582,6 @@ describe('internal state bridge and restore path', () => {
   })
 
   it('restoreKPriorityQueue adopts the layout, rebuilds the overlay, and validates arity', () => {
-    // Descending keys: a valid k-ary max layout for any k >= 2.
     const entries: PQEntry<number, string>[] = [...MIN_DRAIN].toReversed().map(([key, value]) => ({ key, value }))
 
     const pq = restoreKPriorityQueue('k-priority-queue-max', 3, numberOrder, entries)

@@ -3,7 +3,6 @@ import type { CacheEntry } from 'src'
 import { sieveCache } from 'src/sieve-cache'
 import { manualClock } from './helpers/harness'
 
-/** The keys `set` reported as evicted. */
 const keysOf = (evicted: readonly CacheEntry<string, number>[]): string[] => evicted.map((entry) => entry.key)
 
 describe('sieveCache', () => {
@@ -14,10 +13,7 @@ describe('sieveCache', () => {
       cache.set('b', 2)
       cache.get('a')
 
-      // The hand starts at the tail, clears a's visited bit, and evicts b,
-      // which was the head, so the hand walks off the head.
       expect(cache.set('c', 3)).toEqual([{ key: 'b', value: 2 }])
-      // The hand wraps to the tail, where a now sits unvisited.
       expect(cache.set('d', 4)).toEqual([{ key: 'a', value: 1 }])
       expect([...cache.keys()].toSorted()).toEqual(['c', 'd'])
     })
@@ -30,7 +26,6 @@ describe('sieveCache', () => {
       cache.get('a')
 
       expect(keysOf(cache.set('d', 4))).toEqual(['b'])
-      // A hand restarted at the tail would take a, unvisited since the last pass.
       expect(keysOf(cache.set('e', 5))).toEqual(['c'])
       expect(keysOf(cache.set('f', 6))).toEqual(['d'])
       expect(cache.has('a')).toBe(true)
@@ -58,7 +53,6 @@ describe('sieveCache', () => {
       expect(keysOf(cache.set('d', 4))).toEqual(['a'])
       expect(cache.get('d')).toBe(4)
       expect(cache.size).toBe(3)
-      // The hand rests just before a, on b, whose bit the first pass cleared.
       expect(keysOf(cache.set('e', 5))).toEqual(['b'])
     })
 
@@ -70,12 +64,10 @@ describe('sieveCache', () => {
       cache.get('a')
       cache.get('c')
 
-      // The hand clears a, evicts b, and rests on c: queue e d c a, tail last.
       expect(keysOf(cache.set('e', 0))).toEqual(['b'])
       expect(cache.delete('c')).toBe(true)
       expect(cache.set('f', 0)).toEqual([])
 
-      // Resting on d neither skips it (evicting e) nor restarts at the tail (evicting a).
       expect(keysOf(cache.set('g', 0))).toEqual(['d'])
       expect(keysOf(cache.set('h', 0))).toEqual(['e'])
     })
@@ -88,7 +80,6 @@ describe('sieveCache', () => {
       cache.get('a')
       cache.get('b')
 
-      // The hand clears a and b, evicts c at the head, and walks off the head.
       expect(keysOf(cache.set('d', 4))).toEqual(['c'])
       cache.get('d')
       expect(cache.delete('d')).toBe(true)
@@ -131,8 +122,6 @@ describe('sieveCache', () => {
         cache.get(key)
       }
 
-      // The first pass clears every hot bit, evicts the lone scanned key at the
-      // head, and wraps; the next passes take the hot keys from the tail.
       for (let scanned = 0; scanned < 8; scanned += 1) {
         cache.set(`scan-${scanned}`, scanned)
       }
@@ -163,8 +152,6 @@ describe('sieveCache', () => {
     cache.set('b', 2)
     setTime(100)
 
-    // The hand starts on a, visited but expired: a live policy order would
-    // clear its bit and evict b instead.
     expect(cache.set('c', 3)).toEqual([])
     expect(cache.get('b')).toBe(2)
     expect(cache.get('c')).toBe(3)

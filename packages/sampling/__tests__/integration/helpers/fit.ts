@@ -1,6 +1,5 @@
 import type { ChiSquaredGoodnessOfFitTestResult } from '@knotkit/hypothesis-test'
 
-// Fix the seed before running each paired study.
 export const STUDY_SEED = 20261119
 export const ACCEPT_P_VALUE = 1e-3
 export const REJECT_P_VALUE = 1e-9

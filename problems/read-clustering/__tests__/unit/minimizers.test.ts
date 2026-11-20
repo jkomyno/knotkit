@@ -9,12 +9,10 @@ const dna = (maxLength: number) => fc.string({ unit: fc.constantFrom('A', 'C', '
 
 describe('minimizerScan', () => {
   it('selects the leftmost smallest k-mer of every window and repeats it only at a new position', () => {
-    // 2-mers of CAAGAA: CA AA AG GA AA; windows of three 2-mers pick AA@1, AA@1, AA@4.
     expect(scan('CAAGAA', 2, 4)).toEqual({ keys: [0, 0], positions: [1, 4] })
   })
 
   it('takes the smallest k-mer of a sequence shorter than one window, and none below k bases', () => {
-    // GT = 11, TC = 13, CA = 4.
     expect(scan('GTCA', 2, 20)).toEqual({ keys: [4], positions: [2] })
     expect(scan('GT', 3, 5)).toEqual({ keys: [], positions: [] })
   })

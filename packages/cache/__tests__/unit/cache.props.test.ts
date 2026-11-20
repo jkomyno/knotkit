@@ -12,14 +12,12 @@ type ReferenceCache =
   | ReferenceSieveCache<number, number>
   | ReferenceS3FifoCache<number, number>
 
-/** Each policy's naive oracle, keyed like `CACHE_LAYOUTS` so a new kind fails to typecheck until it has one. */
 const REFERENCE_MODELS: Readonly<Record<CacheKind, (options: CacheOptions<number, number>) => ReferenceCache>> = {
   'least-recently-used': referenceLeastRecentlyUsedCache,
   sieve: referenceSieveCache,
   's3-fifo': referenceS3FifoCache,
 }
 
-/** One of the four option shapes every kind is swept under. */
 interface Configuration {
   readonly label: string
   readonly weighted: boolean
@@ -33,14 +31,12 @@ const CONFIGURATIONS: readonly Configuration[] = [
   { label: 'weighted, expiry', weighted: true, expiring: true },
 ]
 
-/** Keys `0` to `KEY_COUNT - 1`; more keys than an unweighted cache holds, so eviction is common. */
 const KEY_COUNT = 12
 const ALL_KEYS: readonly number[] = Array.from({ length: KEY_COUNT }, (_, key) => key)
 const UNWEIGHTED_CAPACITY = 5
 const WEIGHTED_CAPACITY = 15
 const TIME_TO_LIVE = 100
 
-/** Weights a weighted cache by the value stored, so a generated value is also a generated weight. */
 const weighValue = (_key: number, value: number): number => value
 
 function optionsFor(configuration: Configuration, capacity: number, clock: ManualClock): CacheOptions<number, number> {
@@ -65,12 +61,6 @@ interface Model {
 
 type Command = fc.Command<Model, Cache<number, number>>
 
-/*
- * Commands run outside a test block, so they check with `node:assert`, which
- * throws; `fc.modelRun` reports the throw with the command sequence behind it.
- */
-
-/** The invariants every command leaves in place, checked after each one. */
 function verify(model: Model, real: Cache<number, number>): void {
   const { reference, configuration, capacity } = model
   const walked = [...real.keys()]
@@ -79,7 +69,6 @@ function verify(model: Model, real: Cache<number, number>): void {
   assert.equal(real.totalWeight, reference.totalWeight, 'totalWeight')
   assert.ok(real.totalWeight <= capacity, `totalWeight ${real.totalWeight} exceeds capacity ${capacity}`)
   assert.equal(new Set(walked).size, walked.length, 'a walk yielded a key twice')
-  // Expired entries nothing has touched still count toward size.
   assert.ok(
     configuration.expiring ? real.size >= walked.length : real.size === walked.length,
     `size ${real.size} against ${walked.length} walked`,
@@ -100,7 +89,6 @@ function command(label: string, run: (model: Model, real: Cache<number, number>)
 
 const setCommand = (key: number, value: number): Command =>
   command(`set(${key}, ${value})`, ({ reference }, real) => {
-    // The evicted entries, in order, are the oracle's capacity evictions for this call.
     const evicted = real.set(key, value)
 
     assert.deepEqual(evicted, reference.set(key, value))
@@ -163,10 +151,6 @@ const deleteEveryKeyCommand = command('delete(every key)', ({ reference }, real)
   assert.deepEqual([...real.entries()], [])
 })
 
-/**
- * Walk the keys and, at each one, delete it and set another key, so the walk
- * meets slots freed and reused after it started.
- */
 const rewriteDuringWalkCommand = (offset: number): Command =>
   command(`rewrite during walk(+${offset})`, ({ reference }, real) => {
     const before = new Set(real.keys())
@@ -189,8 +173,6 @@ const rewriteDuringWalkCommand = (offset: number): Command =>
 const key = fc.integer({ min: 0, max: KEY_COUNT - 1 })
 const set = fc.tuple(key, fc.integer({ min: 1, max: 6 })).map(([setKey, value]) => setCommand(setKey, value))
 
-// Writes and reads dominate so that sequences build up full caches; the
-// commands that empty the cache are rare enough not to reset every run.
 const anyCommand: fc.Arbitrary<Command> = fc.oneof(
   { weight: 8, arbitrary: set },
   { weight: 5, arbitrary: key.map(getCommand) },
@@ -227,8 +209,6 @@ describe.each(rows)('%s (%s)', (kind, _label, create, configuration) => {
 
 describe.each(CONFIGURATIONS)('every kind ($label)', (configuration) => {
   it('holds the same entries under every kind when every key fits at once', () => {
-    // Four keys of weight at most 3 never exceed either capacity, so no
-    // policy ever chooses a victim and only the shared contract shows.
     const fittingKey = fc.integer({ min: 0, max: 3 })
     const step = fc.oneof(
       fc.record({ op: fc.constant('set' as const), key: fittingKey, value: fc.integer({ min: 1, max: 3 }) }),

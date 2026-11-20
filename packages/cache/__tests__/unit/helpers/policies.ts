@@ -1,20 +1,9 @@
 import type { CacheEvictionPolicy, CacheVictimContext } from 'src'
 
-/** A {@link CacheEvictionPolicy} that also reports the keys it believes the cache holds. */
 export interface InspectablePolicy<K> extends CacheEvictionPolicy<K> {
-  /** Every key the policy tracks, least recently used first. */
   readonly tracked: () => K[]
 }
 
-/**
- * Least-recently-used eviction written against the public policy contract,
- * as a caller outside the package would write it.
- *
- * A `Map` iterates in insertion order, so deleting and reinserting a key on
- * every use keeps the least recently used key first, and the victim is the
- * first key that is not the one being set. Run through `customCache`, it must
- * behave exactly like the reference model, which is what proves the adapter.
- */
 export function leastRecentlyUsedPolicy<K>(_capacity: number): InspectablePolicy<K> {
   const order = new Map<K, true>()
 
@@ -43,17 +32,12 @@ export function leastRecentlyUsedPolicy<K>(_capacity: number): InspectablePolicy
   }
 }
 
-/** A policy that logs every callback the cache makes, in order, while evicting least recently used. */
 export interface RecordingPolicy {
-  /** Pass as the `policy` option. */
   readonly policy: (capacity: number) => CacheEvictionPolicy<string>
-  /** Every callback so far, as `'added a'`, `'used a'`, `'deleted a'`, `'chooseVictim a'`, or `'clear'`. */
   readonly events: string[]
-  /** Every capacity the factory was called with. */
   readonly capacities: number[]
 }
 
-/** Create a {@link RecordingPolicy}; `overrides` replaces individual callbacks after the log entry is written. */
 export function recordingPolicy(overrides: Partial<CacheEvictionPolicy<string>> = {}): RecordingPolicy {
   const events: string[] = []
   const capacities: number[] = []

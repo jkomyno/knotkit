@@ -16,8 +16,6 @@ describe('weightedSample', () => {
   })
 
   it('keeps subnormal weights separable instead of collapsing to a fixed index prefix', () => {
-    // Ranking by log(u)/weight overflows to -Infinity below about 1.2e-307, which
-    // ties every key and reduces the sample to the lowest indices for every seed.
     const weights = Array.from({ length: 10 }, () => 1e-320)
     const results = new Set<string>()
 

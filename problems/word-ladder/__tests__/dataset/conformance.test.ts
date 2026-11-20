@@ -17,14 +17,12 @@ import { oneLetterApart } from '../support/dictionaries'
 import { loadFixtures } from '../support/fixtures'
 import { oracleDistance, oracleDistribution, oracleFacts, oracleLadder } from '../support/oracle'
 
-/** The figures the words graph is documented to have. Edge and component counts cited in the README. */
 const WORD_COUNT = 5_757
 const EDGE_COUNT = 14_135
 const COMPONENT_COUNT = 853
 const LARGEST_COMPONENT = 4_493
 const ISOLATED_WORDS = 671
 
-/** Fixed budget and seed, so the sweep is reproducible and never runs until a timeout. */
 const SEED = 20_261_117
 const SAMPLE_SIZE = 24
 
@@ -34,7 +32,6 @@ const REPRESENTATIONS: ReadonlyArray<readonly [WordGraphKind, WordGraph]> = layo
   WORD_GRAPH_LAYOUTS,
 ).map(([kind, factory]) => [kind, factory(dictionary)] as const)
 
-/** The words of the component holding `chaos`, which is the largest one. Analysis, not a timed query. */
 const giantComponent: readonly string[] = (() => {
   const { component } = connectedComponents(REPRESENTATIONS[0][1].adjacency)
   const label = component[dictionary.indexOf('chaos')]
@@ -42,7 +39,6 @@ const giantComponent: readonly string[] = (() => {
   return dictionary.words.filter((_word, vertex) => component[vertex] === label)
 })()
 
-/** A seeded sample of word pairs inside the giant component, drawn once at module scope. */
 const SAMPLE_PAIRS: ReadonlyArray<readonly [string, string]> = (() => {
   const random = splitmix32(SEED)
 

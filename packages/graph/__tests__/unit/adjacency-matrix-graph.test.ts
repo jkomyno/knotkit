@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { GRAPH_MAX_MATRIX_BYTES, adjacencyMatrixGraph } from 'src'
 import { captureError, invalidInput } from './helpers/harness'
 
-/** An unweighted row is whole 32-bit words: 46,336 vertices fit in 2 ** 28 bytes, and one more word per row does not. */
 const FIRST_OVERSIZED_UNWEIGHTED_SIDE = 46_368
 
 describe('adjacencyMatrixGraph', () => {
@@ -15,8 +14,6 @@ describe('adjacencyMatrixGraph', () => {
   })
 
   it('checks its storage against GRAPH_MAX_MATRIX_BYTES before allocating', () => {
-    // A weighted matrix takes 8 bytes per cell, so the largest legal side is floor(sqrt(2 ** 28 / 8)). The legal
-    // side itself is not built here: it is a 256 MiB allocation, too large for a unit test on every runtime.
     const largestWeighted = Math.floor(Math.sqrt(GRAPH_MAX_MATRIX_BYTES / 8))
     expect(
       captureError(() => adjacencyMatrixGraph({ vertexCount: largestWeighted + 1, directed: true, weighted: true })),

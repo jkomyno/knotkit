@@ -51,7 +51,6 @@ describe('disjoint-set presets', () => {
 
     expect(set.kind).toBe(kind)
     expect(set.size).toBe(5)
-    // Five singletons, and the range adapter is inclusive-exclusive.
     expect(set.setCount).toBe(5)
     expect([0, 1, 2, 3, 4].every((element) => set.has(element))).toBe(true)
     expect(set.has(5)).toBe(false)

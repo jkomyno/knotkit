@@ -24,14 +24,12 @@ import {
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x47, 0x52)
 
-/** Encode `values` as a run of little-endian 32-bit fields. */
 function run(values: readonly number[]): Uint8Array {
   const bytes = new Uint8Array(values.length * 4)
   values.forEach((value, index) => new DataView(bytes.buffer).setUint32(index * 4, value, true))
   return bytes
 }
 
-/** Craft an artifact from raw parts, so a malformed payload is a value rather than a byte offset. */
 function craft(input: {
   readonly kindTag?: number
   readonly flags?: number

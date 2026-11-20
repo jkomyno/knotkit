@@ -1,7 +1,6 @@
 import { describe, test } from 'vitest'
 import { captureError, benchmarkSink, scriptedRandomSource, throughJson } from 'src'
 
-/** A projection shaped like a structure package's JSON artifact, so the round trip is representative. */
 const projection = {
   schemaVersion: 1,
   kind: 'version-chain',
@@ -15,7 +14,6 @@ const CAPTURES = 100_000
 const DRAWS = 100_000
 const sink = benchmarkSink()
 
-/** Batches are timed per call, so iteration counts stay small and samples bounded. */
 const benchOptions = {
   iterations: 100,
   time: 0,

@@ -20,7 +20,6 @@ const csr = INSTANCE_GRAPH_PRESETS['compressed-sparse-row']
 const graphs = Object.entries(INSTANCE_GRAPH_PRESETS)
 const exact = branchAndBoundAllocation()
 
-/** One broad channel reaching every customer at ½, and two narrow channels each reaching half of them at 0.9. */
 function broadAndNarrow(half: number): BudgetAllocationSpec {
   const edges: [number, number, number][] = []
   for (let customer = 0; customer < 2 * half; customer += 1) {
@@ -29,7 +28,6 @@ function broadAndNarrow(half: number): BudgetAllocationSpec {
   return { channelCount: 3, customerCount: 2 * half, bounds: [2, 1, 1], edges }
 }
 
-/** Instances in which every customer hears from exactly one channel, so the objective is separable. */
 const separableSpec: fc.Arbitrary<BudgetAllocationSpec> = fc
   .record({
     bounds: fc.array(fc.integer({ min: 0, max: 4 }), { minLength: 2, maxLength: 10 }),

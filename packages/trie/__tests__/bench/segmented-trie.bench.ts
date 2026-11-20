@@ -2,17 +2,8 @@ import { benchmarkSink } from '@knotkit/testing'
 import { test } from 'vitest'
 import { type SegmentedTrieEntry, segmentedTrie, segmentedTrieCompressed } from 'src'
 
-/**
- * Scratch slot that every timed body writes a checksum into, so the optimiser
- * cannot drop work whose result is otherwise unobserved.
- */
 const sink = benchmarkSink()
 
-/**
- * Fixed sample counts keep Tinybench's retained timing arrays bounded. The
- * construct bodies allocate a whole structure per iteration, so they mirror
- * the disjoint-set budget: many samples at 1_000 keys, a handful at 100_000.
- */
 const SMALL_CONSTRUCT_OPTIONS = {
   iterations: 1_000,
   time: 0,
@@ -27,14 +18,6 @@ const LARGE_CONSTRUCT_OPTIONS = {
   warmupTime: 0,
 } as const
 
-/**
- * The lookup bodies only read, so unlike `@knotkit/disjoint-set`'s suite they
- * do not need to rebuild inside the timed body: nothing a lookup does can
- * flatten or otherwise perturb the structure. Building once outside the body
- * is also the workload the package exists for, a matcher constructed from a
- * fixed catalog and queried many times, and it keeps construction garbage out
- * of the lookup samples.
- */
 const SMALL_LOOKUP_OPTIONS = {
   iterations: 2_000,
   time: 0,
@@ -60,7 +43,6 @@ interface BenchRunOptions {
 }
 
 interface BenchConfig {
-  /** Number of unique keys in the corpus. */
   readonly size: number
   readonly construct: BenchRunOptions
   readonly lookup: BenchRunOptions
@@ -71,14 +53,8 @@ const CONFIGS: readonly BenchConfig[] = [
   { size: 100_000, construct: LARGE_CONSTRUCT_OPTIONS, lookup: LARGE_LOOKUP_OPTIONS },
 ]
 
-/** Number of queries every lookup body resolves. */
 const QUERY_COUNT = 10_000
 
-/**
- * Deterministic Park-Miller generator, so every implementation benches the
- * identical corpus on every run. Replaces `Math.random`, which would make
- * runs incomparable.
- */
 function makeRandom(seed: number): () => number {
   let state = seed % 2_147_483_647
 
@@ -88,7 +64,6 @@ function makeRandom(seed: number): () => number {
   }
 }
 
-/** Vocabulary for generated slugs, sized so 4-segment spaces cover 100_000 unique keys. */
 const VOCAB = [
   'alpha',
   'bravo',
@@ -140,14 +115,8 @@ const VOCAB = [
   'verdigris',
 ] as const
 
-/** Trailing action words, disjoint from the vocabulary so no query itself is ever a stored key. */
 const ACTIONS = ['create', 'get', 'list', 'report', 'run', 'search'] as const
 
-/**
- * Unique underscore-joined slugs of `minDepth`..`maxDepth` words, sampled
- * uniformly. Sampling from a modest vocabulary makes keys collide and share
- * leading segments, the shape a real slug catalog has.
- */
 function makeSlugCorpus(count: number, minDepth: number, maxDepth: number, seed: number): string[] {
   const next = makeRandom(seed)
   const unique = new Set<string>()
@@ -166,13 +135,6 @@ function makeSlugCorpus(count: number, minDepth: number, maxDepth: number, seed:
   return [...unique]
 }
 
-/**
- * Unique slash-joined paths of 8..12 long components, the file-path or
- * package-name shape. Depth is what separates the two implementations'
- * asymptotics: the naive scan copies a prefix string per candidate step, so
- * its cost grows with query depth even when nothing matches, while the trie
- * pays one lookup per segment and stops.
- */
 function makeDeepCorpus(count: number, seed: number): string[] {
   const next = makeRandom(seed)
   const unique = new Set<string>()
@@ -191,13 +153,6 @@ function makeDeepCorpus(count: number, seed: number): string[] {
   return [...unique]
 }
 
-/**
- * Slug-style queries: a stored base plus one or two trailing action words,
- * so the longest match sits one or two segments below the full query,
- * exactly where a command name sits below its catalog entry. Neither the
- * full query nor the empty prefix can match, which keeps the naive scan and
- * the trie walk in agreement.
- */
 function makeHitQueries(bases: readonly string[], count: number, seed: number, suffix: string): string[] {
   const next = makeRandom(seed)
   const queries: string[] = []
@@ -216,12 +171,6 @@ function makeHitQueries(bases: readonly string[], count: number, seed: number, s
   return queries
 }
 
-/**
- * Adversarial misses: a stored key with its last component replaced by one
- * outside the vocabulary. The query shares every stored segment down to the
- * second-to-last and then diverges, so the trie walks its deepest path and
- * the naive scan re-joins every candidate before giving up.
- */
 function makeMissQueries(bases: readonly string[], count: number, seed: number, delimiter: string): string[] {
   const next = makeRandom(seed)
   const queries: string[] = []
@@ -235,14 +184,6 @@ function makeMissQueries(bases: readonly string[], count: number, seed: number, 
   return queries
 }
 
-/**
- * Naive baseline: the slice-and-rejoin scan a caller writes before reaching
- * for a trie.
- * It builds a `Set` of joined keys, then resolves a query by testing
- * ever-shorter re-joined prefixes against it, from the full length minus one
- * down to a single segment. Each candidate costs one slice, one join over a
- * string as long as the prefix, and one hash.
- */
 function makeNaivePrefixMatcher(
   knownSlugs: readonly string[],
   delimiter: string,
@@ -264,7 +205,6 @@ function makeNaivePrefixMatcher(
   }
 }
 
-/** Trie entries for a joined key corpus, split once the way a caller building the trie would. */
 function trieEntriesOf(slugs: readonly string[], delimiter: string): SegmentedTrieEntry<number>[] {
   return slugs.map((slug, index) => ({ segments: slug.split(delimiter), value: index }))
 }
@@ -272,8 +212,6 @@ function trieEntriesOf(slugs: readonly string[], delimiter: string): SegmentedTr
 for (const { size, construct, lookup } of CONFIGS) {
   const label = size.toLocaleString()
 
-  // The slug corpus models a command catalog: mixed 1..4-word keys. The deep
-  // corpus isolates the depth asymptotic with 8..12-component paths.
   const slugs = makeSlugCorpus(size, 1, 4, 2_026_081_8)
   const paths = makeDeepCorpus(size, 902_107)
   const slugHits = makeHitQueries(slugs, QUERY_COUNT, 777, '_')
@@ -281,13 +219,8 @@ for (const { size, construct, lookup } of CONFIGS) {
   const pathHits = makeHitQueries(paths, QUERY_COUNT, 555, '/')
   const pathMisses = makeMissQueries(paths, QUERY_COUNT, 111, '/')
 
-  // Exact-match probes cycle the slug corpus deterministically.
   const exactQueries = Array.from({ length: QUERY_COUNT }, (_, index) => slugs[(index * 48_271 + 11) % slugs.length])
 
-  // Construction: each implementation pays its natural preprocessing. The
-  // trie splits every key once, the way a caller building it from joined
-  // strings would, while the Set and Map key on the joined strings directly.
-  // Reading `size` back keeps the structures observable.
   test(`construct (N = ${label})`, async ({ bench }) => {
     await bench.compare(
       bench('segmentedTrie', () => {
@@ -306,10 +239,6 @@ for (const { size, construct, lookup } of CONFIGS) {
     )
   })
 
-  // `longestPrefix` over slug-shaped queries against prebuilt structures.
-  // Hits match one or two segments below the full query, the shape the naive
-  // scan handles best, because its candidate loop stops after one or two
-  // joins. Misses walk past every stored prefix first, its worst case.
   test(`longestPrefix slug queries (N = ${label})`, async ({ bench }) => {
     const trie = segmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = segmentedTrieCompressed(trieEntriesOf(slugs, '_'))
@@ -386,11 +315,6 @@ for (const { size, construct, lookup } of CONFIGS) {
     )
   })
 
-  // `longestPrefix` over 8..12-segment path queries against prebuilt
-  // structures. Every hit query appends one component to a stored path, so
-  // the naive scan stops after a single join on hits but pays a join per
-  // candidate on misses, where the trie pays one Map lookup per segment and
-  // allocates nothing.
   test(
     `longestPrefix deep path queries (N = ${label})`,
     async ({ bench }) => {
@@ -471,10 +395,6 @@ for (const { size, construct, lookup } of CONFIGS) {
     DEEP_PATH_BENCHMARK_TIMEOUT,
   )
 
-  // Exact `get` over stored keys against a prebuilt Map, to show what the
-  // trie is not: a Map keyed on the joined string resolves exact matches with
-  // one hash of the whole key and is the right structure when no prefix ever
-  // needs to resolve.
   test(`exact get of stored keys (N = ${label})`, async ({ bench }) => {
     const trie = segmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = segmentedTrieCompressed(trieEntriesOf(slugs, '_'))

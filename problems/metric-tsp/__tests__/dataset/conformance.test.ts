@@ -15,9 +15,7 @@ import { referenceInsertion } from '../support/oracles'
 
 const fixtures = loadFixtures()
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
-/** The exact solver runs only where its `2^(n - 1) × (n - 1)` table stays small. */
 const exactFixtures = fixtures.filter((fixture) => fixture.vertexCount <= HELD_KARP_MAX_VERTEX_COUNT)
-/** The `O(n³)` reference insertion runs only where it stays well under a second. */
 const referenceFixtures = fixtures.filter((fixture) => fixture.vertexCount <= 150)
 
 describe('complete distance graph', () => {

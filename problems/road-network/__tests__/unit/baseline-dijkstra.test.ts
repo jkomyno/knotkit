@@ -2,12 +2,10 @@ import { baselineDijkstra, baselineGraph, type RoadNetwork, RoadNetworkInvalidIn
 import { distanceViolations } from '../support/optimality'
 import { networkOf } from './helpers/networks'
 
-/** The baseline's rows for a network. A case that times a search builds them once and reuses them. */
 function rowsOf(network: RoadNetwork) {
   return baselineGraph(network)
 }
 
-/** Labels 1..4, with vertex 0 isolated as a parsed file leaves it. */
 const NETWORK: RoadNetwork = networkOf({
   vertexTotal: 4,
   edges: [

@@ -37,8 +37,6 @@ function permutationRank(permutation: readonly number[]): number {
 }
 
 describe('shuffled', () => {
-  // The unit suite enumerates three-element scripts. These studies exercise larger permutations
-  // with a real generator and measure two different failure modes.
   it('fits the ten-element cycle-count law and rejects Sattolo', () => {
     const size = 10
     const permutations = Number(factorial(size))

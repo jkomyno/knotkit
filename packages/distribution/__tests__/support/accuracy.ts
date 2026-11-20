@@ -1,4 +1,3 @@
-/** Absolute log error for tiny tails and relative error elsewhere. */
 export function tailError(actual: number, expected: number): number {
   if (actual === expected) {
     return 0
@@ -6,7 +5,6 @@ export function tailError(actual: number, expected: number): number {
   return expected < 1e-100 ? Math.abs(Math.log(actual) - Math.log(expected)) : Math.abs(actual / expected - 1)
 }
 
-/** Mass or density error as a multiple of its region's tolerance. */
 export function scaledLogMassError(actual: number, expected: number): number {
   if (actual === expected) {
     return 0

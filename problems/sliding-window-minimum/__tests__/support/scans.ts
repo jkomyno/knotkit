@@ -26,7 +26,6 @@ export function collect<T>(
   return output
 }
 
-/** Inspect each complete window independently, keeping the first occurrence of its smallest value. */
 export function referenceMinima(values: readonly number[], width: number): [number, number][] {
   const output: [number, number][] = []
   for (let start = 0; start + width <= values.length; start++) {

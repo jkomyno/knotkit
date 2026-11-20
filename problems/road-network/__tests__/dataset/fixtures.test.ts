@@ -11,7 +11,6 @@ import { countParallelEdges } from '../support/parallel-edges'
 
 const fixtures = loadFixtures()
 
-/** What one vendored network must still be, byte for byte and shape for shape. */
 interface Inventory {
   readonly fileName: string
   readonly fileBytes: number

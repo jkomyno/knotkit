@@ -4,7 +4,6 @@ import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('dijkstra', () => {
   it.each(factories)('solves Network Delay Time with 1-based vertices on %s', (_, create) => {
-    // times = [[2,1,1],[2,3,1],[3,4,1]], n = 4, k = 2: vertex 0 stays isolated.
     const graph = create({
       vertexCount: 5,
       directed: true,
@@ -64,7 +63,6 @@ describe('dijkstra', () => {
   })
 
   it.each(factories)('rejects a negative edge into a vertex it already settled on %s', (_, create) => {
-    // 0 settles 1 at distance 1 before it walks 2 -> 1, whose -5 would make 1 cheaper.
     const graph = create({
       vertexCount: 3,
       directed: true,

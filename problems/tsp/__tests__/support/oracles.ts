@@ -3,15 +3,11 @@ import type { Tour, TspInstance } from 'src'
 function distance(instance: TspInstance, first: number, second: number): number {
   const left = instance.points[first]
   const right = instance.points[second]
-  // Spell out the TSPLIB EUC_2D nint(sqrt(dx^2 + dy^2)) contract rather than
-  // reusing `cityDistance`'s Math.hypot, so a change to the implementation's
-  // rounding convention shows up as an oracle disagreement.
   const deltaX = left.x - right.x
   const deltaY = left.y - right.y
   return Math.round(Math.sqrt(deltaX * deltaX + deltaY * deltaY))
 }
 
-/** Independently validate and cost one closed tour. */
 export function oracleTourCost(instance: TspInstance, tour: Tour): number {
   if (tour.length !== instance.points.length || new Set(tour).size !== instance.points.length) {
     throw new Error('Oracle tour must contain every city exactly once')
@@ -35,7 +31,6 @@ export function oracleTourCost(instance: TspInstance, tour: Tour): number {
   return cost
 }
 
-/** Enumerate every city-zero-anchored tour for small exact optimum checks. */
 export function bruteForceOptimalCost(instance: TspInstance): number {
   if (instance.points.length > 10) {
     throw new Error('Brute-force oracle is bounded to at most 10 cities')
@@ -64,7 +59,6 @@ export function bruteForceOptimalCost(instance: TspInstance): number {
   return best
 }
 
-/** Solve a city-zero-anchored instance through the Held–Karp subset dynamic program. */
 export function heldKarpOptimalCost(instance: TspInstance): number {
   if (instance.points.length > 20) {
     throw new Error('Held-Karp oracle is bounded to at most 20 cities')

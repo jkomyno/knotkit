@@ -1,28 +1,19 @@
-/**
- * A deque written the obvious way over a plain `Array`, with `shift` and
- * `unshift` at the front. It is quadratic and independent of the ring buffer,
- * which is what makes it a trustworthy oracle for the property tests.
- */
 export interface DequeModel {
   readonly items: number[]
   readonly capacity: number
 }
 
-/** One operation a property test drives against a deque and the model alike. */
 export type DequeCommand =
   | { readonly op: 'pushBack' | 'pushFront'; readonly value: number }
   | { readonly op: 'popBack' | 'popFront' | 'peekBack' | 'peekFront' | 'clear' }
   | { readonly op: 'at'; readonly index: number }
 
-/** What an operation produced: a value, `undefined`, or the code it threw. */
 export type Outcome = { readonly value: number | undefined } | { readonly code: string }
 
-/** Create an empty model bounded at `capacity`, or unbounded with `Infinity`. */
 export function dequeModel(capacity: number): DequeModel {
   return { items: [], capacity }
 }
 
-/** Apply `command` to the model, mutating it, and return its outcome. */
 export function applyToModel(model: DequeModel, command: DequeCommand): Outcome {
   const { items, capacity } = model
 

@@ -1,7 +1,6 @@
 import { buildRoadGraph, layoutsFor, type RoadNetwork, ROAD_NETWORK_PRESETS } from 'src'
 import { networkOf } from './helpers/networks'
 
-/** Two parallel edges from 1 to 2, one edge back, and the isolated vertex 0. */
 const NETWORK: RoadNetwork = networkOf({
   vertexTotal: 3,
   edges: [

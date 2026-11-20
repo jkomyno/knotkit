@@ -18,14 +18,6 @@ const newYorkFixture = fixtureNamed('USA-road-d.NY.gr.gz')
 const rome = romeFixture.load()
 const newYork = newYorkFixture.load()
 
-/**
- * The layouts that can hold a network of this shape, with each one's graph
- * built once per suite.
- *
- * Both vendored networks contain repeated edges, so both filter the same way:
- * packed rows and the adjacency list. Building New York once instead of once
- * per query is what keeps this suite inside the CI budget.
- */
 function graphsOf(network: RoadNetwork, hasParallelEdges: boolean) {
   return layoutsFor({ vertexCount: network.vertexCount, hasParallelEdges }).map(
     (layout) => [layout.kind, buildRoadGraph(network, layout)] as const,
@@ -37,24 +29,11 @@ const newYorkGraphs = graphsOf(newYork, newYorkFixture.hasParallelEdges)
 const romeBaseline = baselineGraph(rome)
 const newYorkBaseline = baselineGraph(newYork)
 
-/** The Rome sources the Bellman-Ford oracle and the optimality certificate run over. */
 const ROME_QUERY_SEED = 0x5eed_0001
 const ROME_QUERY_COUNT = 3
 
-/** The one New York source the whole-network sweep runs from. */
 const NEW_YORK_SWEEP_SOURCE = 1
 
-/**
- * The New York source-target queries, with the distance each one was recorded
- * at.
- *
- * `SEEDED_QUERY_SEED` draws them: the suite re-derives the table from the seed
- * and checks the pairs match, so this is the seed's output rather than a
- * hand-picked list. Distances are in the file's own units, which its header
- * does not name. Every one is an exact integer, because the file carries
- * integer weights and a `Float64Array` holds every sum below
- * `Number.MAX_SAFE_INTEGER` exactly.
- */
 const NEW_YORK_QUERY_COUNT = 6
 
 const PINNED_NEW_YORK_DISTANCES: readonly (readonly [source: number, target: number, distance: number])[] = [
@@ -66,26 +45,11 @@ const PINNED_NEW_YORK_DISTANCES: readonly (readonly [source: number, target: num
   [30_517, 82_461, 968_742],
 ]
 
-/** What the whole-network sweep from `NEW_YORK_SWEEP_SOURCE` reaches, and the sum of the distances it reaches them at. */
 const PINNED_NEW_YORK_SWEEP = { reachedCount: 264_346, totalDistance: 186_686_642_878 } as const
 
 const ROME_SOURCES = seededQueries(ROME_QUERY_SEED, ROME_QUERY_COUNT, rome.vertexCount - 1).map(([source]) => source)
 const newYorkPackedRows = newYorkGraphs[0][1]
 
-/**
- * Fail when a target-bounded package search and the baseline disagree on any
- * distance strictly below the target, or when the package fails to report one.
- *
- * A target-bounded search settles vertices in non-decreasing distance order
- * until the target's distance is final. Two heaps that break a tie between
- * equal distances differently stop at different points, so one run can report a
- * distance for a vertex at exactly the target's distance that the other leaves
- * unreached. Everything strictly closer is settled by both, and that is what
- * this compares. The unbounded baseline supplies the set of vertices that must
- * be reported, so a search that returns nothing but the target fails here.
- * Throws rather than asserting so one loop stays one comparison over 264,347
- * entries.
- */
 function expectSameSettledDistances(
   packageResult: DijkstraResult,
   unbounded: BaselineDijkstraResult,
@@ -165,9 +129,6 @@ describe('New York at scale', () => {
     expect(reachedCount).toBe(PINNED_NEW_YORK_SWEEP.reachedCount)
     expect(totalDistance).toBe(PINNED_NEW_YORK_SWEEP.totalDistance)
     expect(Array.from(distance)).toEqual(Array.from(baseline.distance))
-    // Proves the 264,346 answers are shortest, not just equal to another
-    // Dijkstra: no edge offers a shorter route, and every distance is the weight
-    // sum of a real path from vertex 1.
     expect(distanceViolations(newYork, sources, distance, parent)).toEqual([])
   })
 

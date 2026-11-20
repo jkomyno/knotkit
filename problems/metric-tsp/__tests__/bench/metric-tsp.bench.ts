@@ -8,22 +8,15 @@ import { type Fixture, loadFixtures } from '../support/fixtures'
 const fixtures = loadFixtures()
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 
-/** The same seed every run, so the insertion rows measure the same work. */
 const SEED = 100
 const sink = benchmarkSink()
 
-/**
- * Bind each solver once so a timed loop does not read the module namespace
- * getter on every sample, which the runner reports and which adds work the
- * measurement is not about.
- */
 const walkTree = mstWalk
 const exactTour = heldKarp
 const insertClosest = closestInsertion
 const insertFarthest = farthestInsertion
 const seededSource = splitmix32
 
-/** Time-bounded sampling: a fixed iteration count is too few at `n = 100`, where one walk is microseconds. */
 const LAYOUT_OPTIONS = {
   iterations: 0,
   time: 500,
@@ -57,7 +50,6 @@ function fixtureNamed(name: string): Fixture {
 
 for (const name of ['kroA100', 'pcb442']) {
   const fixture = fixtureNamed(name)
-  /** Every instance is built before timing, so a row measures the walk and never the graph construction. */
   const instances = layouts.map(([layout]) => ({ layout, instance: fixture.load(layout) }))
 
   describe(`mstWalk (n = ${fixture.vertexCount}, instance = ${name})`, () => {

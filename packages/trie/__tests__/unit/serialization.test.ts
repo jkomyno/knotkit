@@ -175,7 +175,6 @@ describe('transport safety', () => {
   })
 })
 
-/** Decode a malformed payload and return the parse error's code. */
 const codeOf = (payload: unknown): string => {
   const error = captureError(() => deserializeSegmentedTrieJson(payload))
 
@@ -293,7 +292,7 @@ describe('deserializeSegmentedTrieJson validation', () => {
 
   it('rejects the holes of a sparse segments array', () => {
     const segments = ['a', 'b']
-    segments.length = 3 // index 2 is now a hole, which reads as `undefined`
+    segments.length = 3
 
     expect(() =>
       deserializeSegmentedTrieJson({ schemaVersion: 1, kind: 'uncompressed', entries: [{ segments, value: 1 }] }),

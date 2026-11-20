@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 
 import { layoutRows } from 'src'
 
-/** A miniature package: two layouts behind one contract, each reporting its kind. */
 const KINDS = ['alpha', 'beta'] as const
 
 type MiniKind = (typeof KINDS)[number]

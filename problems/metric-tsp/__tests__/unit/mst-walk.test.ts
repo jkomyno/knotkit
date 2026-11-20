@@ -13,10 +13,6 @@ import { minimumSpanningTreeWeight, satisfiesTriangleInequality } from '../suppo
 
 const layouts = layoutRows(GRAPH_KINDS, METRIC_TSP_GRAPH_PRESETS)
 
-/**
- * A factory that stores every edge at three times its weight: only a walk that
- * reads the graph can see it, while a length summed from the table cannot.
- */
 const tripledWeights: DistanceGraphFactory = (options) => {
   const edges = options.edges as GraphEdges
 
@@ -78,8 +74,6 @@ describe('mstWalk', () => {
   })
 
   it('can exceed twice the optimum when rounding breaks the triangle inequality', () => {
-    // Rounded EUC_2D distances: (0.4, 1) to (0.8, 0.4) is 0.72 and rounds to 1,
-    // while every path between them through the other points rounds to 0.
     const instance = buildInstance([
       { x: 0.8, y: 0.8 },
       { x: 0.4, y: 0.8 },

@@ -5,8 +5,6 @@ import type { DiscreteFitLaw } from './presets'
 
 export const SAMPLER_FIT_SEED = 2_026_111_903
 
-// Choose a power-of-two sample size from the mass or CDF gaps between the paired laws.
-// The power check in each case certifies this fixed size without looking at the observed draws.
 const SAMPLE_SIZE = 4_096
 const MINIMUM_EXPECTED_COUNT = 5
 
@@ -74,7 +72,6 @@ function discreteControlPValueBound(
     const gap = Math.abs(shifted.cumulativeProbability(cutoffs[i]) - cumulative)
     const discrepancy = Math.max(0, gap - CONTROL_MARGIN)
 
-    // Coalescing bins at the cutoff can only lower Pearson's statistic.
     statistic = Math.max(statistic, (SAMPLE_SIZE * discrepancy ** 2) / (cumulative * (1 - cumulative)))
   }
   const degreesOfFreedom = cutoffs.length

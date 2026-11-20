@@ -11,22 +11,17 @@ import { expectTypeOf, test } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceDisjointSet, referenceDisjointSet, samePartition } from './helpers/model'
 
-/** Distinct elements to partition. */
 const elementsArb = fc.uniqueArray(fc.integer({ min: 0, max: 64 }), { minLength: 1, maxLength: 32 })
 
-/** Fewer elements, for properties that inspect every pair or triple. */
 const smallElementsArb = fc.uniqueArray(fc.integer({ min: 0, max: 24 }), { minLength: 1, maxLength: 12 })
 
-/** Unresolved union requests, turned into element pairs once the element count is known. */
 const requestsArb = fc.array(fc.tuple(fc.nat(), fc.nat()), { maxLength: 64 })
 
 type UnionRequest = readonly [number, number]
 
-/** Resolve index requests against the generated elements, so every pair names present elements. */
 const resolveUnions = (elements: readonly number[], requests: readonly UnionRequest[]): UnionRequest[] =>
   requests.map(([left, right]) => [elements[left % elements.length], elements[right % elements.length]] as const)
 
-/** Apply every union request and return how many of them merged two distinct sets. */
 const applyUnions = (set: DisjointSet<number>, unions: readonly UnionRequest[]): number => {
   let merges = 0
 
@@ -39,7 +34,6 @@ const applyUnions = (set: DisjointSet<number>, unions: readonly UnionRequest[]):
   return merges
 }
 
-/** Check every invariant `sets` promises about the partition it returns. */
 const isValidPartition = (set: DisjointSet<number>, elements: readonly number[]): boolean => {
   const sets = set.sets()
   const seen = new Set<number>()
@@ -50,7 +44,6 @@ const isValidPartition = (set: DisjointSet<number>, elements: readonly number[])
     }
 
     for (const member of members) {
-      // Groups are disjoint, so no earlier group can have claimed this member.
       if (seen.has(member) || !set.has(member) || set.find(member) !== representative) {
         return false
       }
@@ -59,7 +52,6 @@ const isValidPartition = (set: DisjointSet<number>, elements: readonly number[])
     }
   }
 
-  // The groups cover exactly the element set, one group per disjoint set.
   return sets.size === set.setCount && seen.size === set.size && elements.every((element) => seen.has(element))
 }
 
@@ -161,7 +153,6 @@ describe.each(factories)('%s', (_name, create) => {
 
           return (
             set.has(representative) &&
-            // find is idempotent, and a representative represents itself.
             set.find(element) === representative &&
             set.find(representative) === representative &&
             set.areConnected(element, representative)
@@ -238,8 +229,6 @@ describe.each(factories)('%s', (_name, create) => {
         const serialized = serializeDisjointSetJson(set)
         const captured = JSON.stringify(serialized)
 
-        // Collapse the whole structure into one set, which changes every partition
-        // that was not already trivial.
         for (const element of elements) {
           set.unite(elements[0], element)
         }
@@ -359,18 +348,12 @@ describe('cross-implementation equivalence', () => {
 type Model = ReferenceDisjointSet<number>
 type Real = GrowableDisjointSet<number>
 
-/**
- * Model commands run outside a test block, so they report failures by throwing
- * rather than through `expect`. `modelRun` surfaces the throw together with the
- * command sequence that produced it.
- */
 const invariant = (condition: boolean, message: string): void => {
   if (!condition) {
     throw new Error(`Disjoint set diverged from the model: ${message}`)
   }
 }
 
-/** Turn a generated index into one of the elements the model currently holds. */
 const pick = (model: Model, index: number): number => model.elements[index % model.elements.length]
 
 const addCommand = (element: number): fc.Command<Model, Real> => ({

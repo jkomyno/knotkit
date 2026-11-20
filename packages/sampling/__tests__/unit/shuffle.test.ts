@@ -34,12 +34,6 @@ describe('shuffled', () => {
   })
 
   it('produces every permutation of three values exactly once over its outcome space', () => {
-    // Fisher-Yates consumes one draw per index from length-1 down to 1, so a
-    // three-element array is decided by one uniformInt in 0..2 and one in 0..1.
-    // uniformInt reduces an accepted draw modulo the bound and its accepted
-    // range is a multiple of that bound, so every residue is equally likely and
-    // the small draws below are equally weighted representatives. Enumerating
-    // the outcome space proves uniformity rather than sampling it.
     const values = ['a', 'b', 'c']
     const produced = new Map<string, number>()
 

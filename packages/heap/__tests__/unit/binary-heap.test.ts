@@ -252,12 +252,6 @@ describe('NaN under numberOrder', () => {
 })
 
 describe('undefined as an element', () => {
-  // `undefined` is a legitimate element: peek/pop throw rather than
-  // return it on empty, so nothing about the contract excludes it. A custom
-  // order totally orders it last; without the size-only pop guard this
-  // fixture used to return the root twice and strand `undefined` forever.
-  // The order itself lives in the shared harness (`undefinedLast`).
-
   it('pops correctly when the physically last node is undefined', () => {
     const heap = minBinaryHeap(undefinedLast, [3, undefined, 1])
 
@@ -294,8 +288,6 @@ describe('large input', () => {
 
 describe('internal state bridge', () => {
   it('throws FOREIGN_STRUCTURE for an object this package did not produce', () => {
-    // The casts are the point: these objects are foreign by construction, and
-    // the reader exists precisely to reject them.
     expectInvalidInput(() => getInternalState({} as BinaryHeap<number>), 'FOREIGN_STRUCTURE')
     expectInvalidInput(
       () => getInternalState({ kind: 'binary-min', size: 0 } as unknown as BinaryHeap<number>),
@@ -306,8 +298,6 @@ describe('internal state bridge', () => {
   it('is not enumerable on the public object', () => {
     const heap = minBinaryHeap(numberOrder, [777, 333])
 
-    // Only the bridge is a symbol-keyed property, and it never appears in
-    // string keys or JSON output; the public methods are enumerable as usual.
     const symbolKeys = Object.getOwnPropertySymbols(heap)
 
     expect(symbolKeys).toHaveLength(1)
@@ -324,9 +314,6 @@ describe('internal state bridge', () => {
   })
 
   it('restoreBinaryHeap rebuilds around the exact array without reheapifying', () => {
-    // [1, 30, 50, 20] is a valid min heap, but Floyd construction from the
-    // same multiset produces a different layout, so an exact-layout match
-    // proves restore did not reheapify.
     const nodes = [1, 30, 50, 20]
     const heap = restoreBinaryHeap('binary-min', numberOrder, nodes)
 
@@ -334,8 +321,6 @@ describe('internal state bridge', () => {
     expect(heap.kind).toBe('binary-min')
     expect(heap.size).toBe(4)
 
-    // Read before draining: the array is captured by reference, so draining
-    // the heap empties it — which the assertion after the drain pins.
     expect(nodes).toEqual([1, 30, 50, 20])
 
     expect(drain(heap)).toEqual([1, 20, 30, 50])
@@ -351,9 +336,6 @@ describe('invariant smoke loop', () => {
 
     for (let op = 0; op < 200; op += 1) {
       const value = Math.floor(rng() * 24)
-      // `popped`/`expected` are only assigned on the pop branch; the
-      // unconditional `expect` below then passes trivially
-      // (`undefined` to be `undefined`) whenever the op was a push.
       let popped: number | undefined
       let expected: number | undefined
 
@@ -371,18 +353,12 @@ describe('invariant smoke loop', () => {
       expect(heap.size).toBe(mirror.length)
     }
 
-    // The final drain is nondecreasing and multiset-equivalent to the mirror.
     const drained = drain(heap)
 
     expect(drained).toEqual([...mirror].toSorted((a, b) => a - b))
   })
 })
 
-/**
- * Assert the heap invariant over every parent-child pair of the internal
- * array, read through the state bridge, plus the `size`/array-length
- * agreement. Binary-specific: parent index arithmetic is `floor((i - 1) / 2)`.
- */
 function assertHeapInvariant<A>(order: Order<A>, heap: BinaryHeap<A>): void {
   const { nodes } = getInternalState(heap)
   const isMin = heap.kind === 'binary-min'
@@ -393,7 +369,6 @@ function assertHeapInvariant<A>(order: Order<A>, heap: BinaryHeap<A>): void {
     const parent = nodes[Math.floor((child - 1) / 2)]
     const comparison = order(parent, nodes[child])
 
-    // Min heap: every parent is at most its child; max heap: at least.
     if (isMin ? comparison > 0 : comparison < 0) {
       throw new Error(
         `Heap invariant violated at child index ${child}: parent ${String(parent)} vs child ${String(nodes[child])}`,

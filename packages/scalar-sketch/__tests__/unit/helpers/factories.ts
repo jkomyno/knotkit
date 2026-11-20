@@ -72,7 +72,6 @@ const hllOptions = { precision: 4, seed: 7n } as const
 const countMinOptions = { epsilon: 0.9, confidence: 0.5, seed: 7n } as const
 const minHashOptions = { signatureSize: 16, seed: 7n } as const
 
-/** Shared compile-time/runtime enrollment table for all 16 public scalar factories. */
 export const persistenceFactoryCases: readonly PersistenceFactoryCase[] = [
   factoryCase<StringSplitBlockBloomFilter>({
     name: 'split-block-bloom-filter/string',

@@ -19,7 +19,6 @@ export function minHashModel(signatureSize: number): MinHashModel {
   }
 }
 
-/** Independent scalar transcription of the documented SplitMix64 coordinate schedule. */
 export function modelMinHashCoordinateSeeds(seed: bigint, signatureSize: number): bigint[] {
   const seeds: bigint[] = []
   let state = (seed ^ MINHASH_DOMAIN) & UINT64_MASK

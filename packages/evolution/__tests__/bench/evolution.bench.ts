@@ -6,14 +6,12 @@ import { BENCH_OPTIONS, sink, displacement, LARGE_BENCH_OPTIONS, permutation, SE
 
 type Candidate = readonly number[]
 
-/** Population shapes: candidate length is fixed, population size is the swept dimension. */
 const CANDIDATE_LENGTH = 64
 const POPULATIONS = [
   { size: 32, options: BENCH_OPTIONS },
   { size: 256, options: LARGE_BENCH_OPTIONS },
 ] as const
 
-/** Distinct starting candidates, so ranking and tournaments see a real spread of scores. */
 function initialPopulation(size: number): readonly Candidate[] {
   const result: Candidate[] = []
 

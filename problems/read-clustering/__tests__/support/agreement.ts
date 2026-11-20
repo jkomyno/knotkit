@@ -1,4 +1,3 @@
-/** Agreement between a predicted clustering and the true labels, as isONclust's benchmark reports it. */
 export interface Agreement {
   readonly clusterCount: number
   readonly homogeneity: number

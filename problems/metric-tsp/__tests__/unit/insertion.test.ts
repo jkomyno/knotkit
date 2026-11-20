@@ -3,7 +3,6 @@ import { scriptedRandomSource } from '@knotkit/testing'
 import { closestInsertion, farthestInsertion, tourLength } from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
 
-/** A fresh source whose only draw is zero, which `uniformInt` maps to vertex 0 for any vertex count. */
 function startAtZero(): () => number {
   return scriptedRandomSource([0]).source
 }
@@ -21,7 +20,6 @@ describe('closestInsertion', () => {
   })
 
   it('inserts inside the circuit where that adds the least length', () => {
-    // From [0, 2, 1], vertex 3 costs 6 between 0 and 2 and 14 on either other edge.
     const instance = buildInstance(SQUARE)
     const result = closestInsertion(instance, { random: startAtZero() })
 
@@ -98,7 +96,6 @@ describe('insertion start', () => {
     ])
 
     expect(instance.distance(0, 1)).toBe(0)
-    // Pairing 0 with 1 leaves 2 to be inserted after 0; pairing 0 with 2 would give [0, 1, 2].
     expect(closestInsertion(instance, { random: startAtZero() }).tour).toEqual([0, 2, 1])
     expect(farthestInsertion(instance, { random: startAtZero() }).tour).toEqual([0, 2, 1])
   })

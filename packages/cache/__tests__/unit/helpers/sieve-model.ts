@@ -1,24 +1,6 @@
 import type { CacheEntry, CacheOptions } from 'src'
 
-/**
- * Naive reference implementation of a SIEVE cache, used as an oracle for the
- * policy tests.
- *
- * It transcribes the eviction listing of the NSDI '24 SIEVE paper over a
- * plain array: `queue[0]` is the head, where new keys enter, and the last
- * element is the tail. The hand names the key it rests on; it moves one index
- * toward the head per step, clearing visited bits, and wraps to the tail when
- * it walks off the head. A miss evicts the first unvisited key the hand
- * reaches and leaves the hand on the key just before it.
- *
- * Beyond the paper, it mirrors the cache's observable contract: weights,
- * expiry (an expired entry is dropped when a read meets it, the hand takes an
- * expired entry as soon as it reaches it, visited or not, and an expired
- * victim is dropped without being reported), the key being set is never
- * chosen as a victim, a replacement counts as a use, and removing the key
- * under the hand moves the hand to the key before it. It assumes valid input
- * and does not validate.
- */
+/** Transcribes the eviction listing of the NSDI '24 SIEVE paper. */
 export interface ReferenceSieveCache<K, V> {
   readonly size: number
   readonly totalWeight: number
@@ -29,7 +11,6 @@ export interface ReferenceSieveCache<K, V> {
   readonly delete: (key: K) => boolean
   readonly clear: () => void
   readonly deleteExpired: () => number
-  /** Every unexpired entry, head first. */
   readonly entries: () => CacheEntry<K, V>[]
 }
 
@@ -41,10 +22,8 @@ interface ModelEntry<K, V> {
   visited: boolean
 }
 
-/** Create an empty {@link ReferenceSieveCache}. */
 export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): ReferenceSieveCache<K, V> {
   const { capacity, weigh, timeToLive, clock } = options
-  // Head first, tail last.
   let queue: ModelEntry<K, V>[] = []
   let hand: ModelEntry<K, V> | undefined
 
@@ -54,7 +33,6 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
   const find = (key: K): ModelEntry<K, V> | undefined =>
     queue.find((entry) => Object.is(entry.key, key) || entry.key === key)
 
-  /** The entry one step toward the head, or undefined past the head. */
   const before = (entry: ModelEntry<K, V>): ModelEntry<K, V> | undefined => queue[queue.indexOf(entry) - 1]
 
   const remove = (entry: ModelEntry<K, V>): void => {
@@ -64,7 +42,6 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
     queue = queue.filter((candidate) => candidate !== entry)
   }
 
-  /** The unexpired entry under the key, dropping it when it has expired. */
   const live = (key: K): ModelEntry<K, V> | undefined => {
     const entry = find(key)
 
@@ -76,10 +53,6 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
     return entry
   }
 
-  /**
-   * The paper's eviction loop, skipping the key being set as if it were
-   * visited, and taking an expired entry where the hand finds it.
-   */
   const evict = (protect: ModelEntry<K, V> | undefined, at: number): ModelEntry<K, V> => {
     let candidate = hand ?? queue.at(-1)!
 

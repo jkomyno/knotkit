@@ -11,7 +11,6 @@ const SECTIONS = [
   { tag: 2, bytes: Uint8Array.of(4, 5) },
 ]
 
-/** Address as 16 lowercase hex digits of XXH64, the hash this suite injects everywhere. */
 const hash = (bytes: Uint8Array): string => {
   const hasher = xxh64()
 
@@ -28,7 +27,6 @@ function storeWith(backend = inMemoryBackend(), injectedHash: (bytes: Uint8Array
   return { backend, store: contentAddressedStore({ backend, hash: injectedHash, magic: MAGIC }) }
 }
 
-/** A `CasInvalidInputError` assertion that reads the code the store chose. */
 async function expectInvalidInput(probe: () => Promise<unknown>, code: string): Promise<void> {
   await expect(probe()).rejects.toBeInstanceOf(CasInvalidInputError)
   await expect(probe()).rejects.toMatchObject({ code })
@@ -172,8 +170,6 @@ describe('get', () => {
   })
 
   it('reports a hash collision instead of serving the other artifact', async () => {
-    // A hash that maps every artifact to one address is the worst case a
-    // caller can hand this store; it must fail loudly, not return foreign bytes.
     const colliding = contentAddressedStore({
       backend: inMemoryBackend(),
       hash: () => 'fixed-address',
@@ -278,8 +274,6 @@ describe('get', () => {
           const previous = seen.get(address)
 
           if (previous !== undefined) {
-            // The same address must mean the same sections; a different set of
-            // sections sharing an address is a collision the store must reject.
             return JSON.stringify(previous) === JSON.stringify(payloads)
           }
 

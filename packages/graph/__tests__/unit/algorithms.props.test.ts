@@ -20,12 +20,10 @@ import {
   supports,
 } from './helpers/harness'
 
-/** Every graph the spec supports, one per layout. */
 function everyLayout(spec: Parameters<typeof build>[1]): Array<[GraphKind, Graph]> {
   return factories.filter(([kind]) => supports(kind, spec)).map(([kind, create]) => [kind, build(create, spec)])
 }
 
-/** Brute-force least total weight from `sources`: relax every arc until nothing changes. */
 function bellmanFord(model: GraphModel, sources: readonly number[], weightOf: (weight: number) => number): number[] {
   const distance = Array.from({ length: model.vertexCount }, () => Infinity)
   for (const source of sources) {
@@ -44,7 +42,6 @@ function bellmanFord(model: GraphModel, sources: readonly number[], weightOf: (w
   return distance
 }
 
-/** Whether the model holds a directed cycle, by depth-first search with colors. */
 function hasCycle(model: GraphModel): boolean {
   const state = new Uint8Array(model.vertexCount)
   const visit = (vertex: number): boolean => {
@@ -64,7 +61,6 @@ function hasCycle(model: GraphModel): boolean {
   )
 }
 
-/** Whether `order` lists every vertex once and puts every edge's source before its target. */
 function respectsEdges(model: GraphModel, order: Int32Array): boolean {
   const position = new Map(Array.from(order, (vertex, index) => [vertex, index]))
   if (position.size !== model.vertexCount) {
@@ -73,7 +69,6 @@ function respectsEdges(model: GraphModel, order: Int32Array): boolean {
   return model.out.every((row, from) => row.every(([to]) => position.get(from)! < position.get(to)!))
 }
 
-/** Whether `cycle` lists distinct vertices, each with an edge to the next and the last with one to the first. */
 function isCycle(model: GraphModel, cycle: Int32Array): boolean {
   const vertices = Array.from(cycle)
   return (
@@ -85,7 +80,6 @@ function isCycle(model: GraphModel, cycle: Int32Array): boolean {
   )
 }
 
-/** Component representatives from a union-find over the model's edges. */
 function unionFindRoots(model: GraphModel): number[] {
   const parent = Array.from({ length: model.vertexCount }, (_, vertex) => vertex)
   const find = (vertex: number): number =>
@@ -201,7 +195,6 @@ describe('connectedComponents', () => {
   })
 })
 
-/** Whether some simple cycle through `vertex` has negative total weight, by walking every simple path from it. */
 function onNegativeCycle(model: GraphModel, vertex: number): boolean {
   const onPath = new Set([vertex])
   const walk = (from: number, total: number): boolean =>
@@ -223,7 +216,6 @@ function onNegativeCycle(model: GraphModel, vertex: number): boolean {
 describe('floydWarshall', () => {
   it('reports a negative cycle exactly when one exists, naming a vertex on it, on every layout', () => {
     fc.assert(
-      // Weights near zero, so a cycle often has vertices attached to it by cheap round trips.
       fc.property(graphSpecArbitrary({ minWeight: -1, maxWeight: 2, maxVertices: 6, maxEdges: 12 }), (spec) => {
         const model = modelOf(spec)
         const cyclic = Array.from({ length: spec.vertexCount }, (_, vertex) => onNegativeCycle(model, vertex))

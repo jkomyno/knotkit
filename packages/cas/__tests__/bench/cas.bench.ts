@@ -7,7 +7,6 @@ import { inMemoryBackend } from '../unit/helpers/in-memory-backend'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x43, 0x53)
 
-/** A 4 KiB payload, the size class where hashing starts to matter more than framing. */
 const payload = new Uint8Array(4_096).map((_, index) => index & 0xff)
 
 const artifact: Artifact = {

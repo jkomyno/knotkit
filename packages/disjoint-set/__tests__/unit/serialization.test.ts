@@ -17,11 +17,6 @@ const DUPLICATE = 'Element is already part of the disjoint set'
 const LENGTH_MISMATCH = 'A serialized disjoint set must carry one label per element'
 const isNumber = (value: unknown): value is number => typeof value === 'number'
 
-/**
- * A view of the partition that ignores which member represents each set and in
- * which order the groups came out, so two structures with the same membership
- * compare equal.
- */
 const partitionSignature = <T>(set: DisjointSet<T>): string => canonicalPartition(set.sets().values())
 
 const serializedPartition = <T>(set: GrowableDisjointSet<T>) => {
@@ -60,9 +55,6 @@ describe.each(factories)('serialization of %s', (_name, create) => {
     const restored = deserializeDisjointSetJson(serializeDisjointSetJson(set), create)
     const representative = restored.find('a')
 
-    // Which member represents a set is an implementation detail, so the round
-    // trip only owes membership: the representative must be some member of the
-    // same set, not the one the source picked.
     expect(restored.has(representative)).toBe(true)
     expect(['a', 'b', 'c']).toContain(representative)
     expect(restored.areConnected('a', representative)).toBe(true)
@@ -191,8 +183,6 @@ describe('serialization determinism', () => {
     left.unite('b', 'd')
 
     const right = structOfArraysDisjointSet(['a', 'b', 'c', 'd'])
-    // A different implementation, merge order, and merge direction, all landing
-    // on the same partition of the same element order.
     right.unite('d', 'b')
     right.unite('c', 'a')
 
@@ -312,8 +302,6 @@ describe('transport safety', () => {
 
     expect(restored.size).toBe(3)
     expect(restored.setCount).toBe(2)
-    // Object elements survive as fresh, structurally equal values, so the
-    // restored structure holds copies rather than the original references.
     expect(restored.has(first)).toBe(false)
     expect([...restored.elements()]).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }])
     expect(partitionSignature(restored)).toBe(partitionSignature(set))

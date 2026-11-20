@@ -14,7 +14,6 @@ describe('floydWarshall', () => {
         [0, 2, 5],
       ],
     })
-    // Row-major 3 × 3: 0 reaches 2 more cheaply through 1, and nothing leads back to 0.
     expect(floydWarshall(graph)).toStrictEqual({
       negativeCycle: false,
       distance: Float64Array.of(0, 4, 2, Infinity, 0, -2, Infinity, Infinity, 0),
@@ -39,7 +38,6 @@ describe('floydWarshall', () => {
   it.each(factories)(
     'reports a vertex on the negative cycle, not one a zero-weight edge attaches, on %s',
     (_, create) => {
-      // 0 <-> 1 weighs nothing, so 0 sits on a negative closed walk; the only negative cycle is 1 -> 2 -> 1.
       const graph = create({
         vertexCount: 3,
         directed: true,
@@ -63,7 +61,6 @@ describe('floydWarshall', () => {
       directed: false,
       weighted: true,
       parallelEdges: true,
-      // The cheapest copy is neither the first nor the last.
       edges: [
         [0, 1, 5],
         [1, 0, 3],

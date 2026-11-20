@@ -10,16 +10,10 @@ import { expectTypeOf, test } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
 import { type ReferenceTrie, isSegmentPrefix, referenceTrie, sameEntry, sameKeySet } from './helpers/model'
 
-/**
- * Small vocabulary, so generated keys collide and share leading segments
- * often: the interesting trie shapes are shared paths, empty segments, and
- * keys that prefix each other.
- */
 const WORDS = ['a', 'b', 'ab', '', 'c'] as const
 
 const keyArb = fc.array(fc.constantFrom(...WORDS), { maxLength: 4 })
 
-/** Distinct small integers, so values also survive JSON round trips. */
 const valueArb = fc.integer({ min: 0, max: 999 })
 
 const entriesArb = fc.array(
@@ -29,7 +23,6 @@ const entriesArb = fc.array(
   },
 )
 
-/** Set and delete requests applied to both the trie and the model. */
 type Operation =
   | { readonly op: 'set'; readonly segments: readonly string[]; readonly value: number }
   | { readonly op: 'delete'; readonly segments: readonly string[] }
@@ -43,7 +36,6 @@ const operationsArb = fc.array(
 
 const queriesArb = fc.array(keyArb, { maxLength: 8 })
 
-/** Apply the generated operations to both implementations. */
 const applyOperations = (
   trie: SegmentedTrie<number>,
   model: ReferenceTrie<number>,
@@ -60,7 +52,6 @@ const applyOperations = (
   }
 }
 
-/** Every key worth probing after the operations: generated queries, every key the sequence mentioned, and the empty key. */
 const probeKeys = (
   entries: readonly { readonly segments: readonly string[] }[],
   operations: readonly Operation[],
@@ -137,8 +128,6 @@ describe.each(factories)('%s', (_name, create) => {
             return storedKeys.every((key) => !isSegmentPrefix(key, query))
           }
 
-          // A prefix of any given length is unique, so the longest stored
-          // prefix is unambiguous: nothing stored may be strictly longer.
           return storedKeys.every((key) => !isSegmentPrefix(key, query) || key.length <= match.segments.length)
         })
       }),
@@ -183,8 +172,6 @@ describe.each(factories)('%s', (_name, create) => {
         }
 
         const keysAfter = [...trie.keys()]
-        // The stored keys that still prefix the deleted key; the longest of them
-        // is what longestPrefix must now resolve to.
         const remaining = keysAfter.filter((stored) => isSegmentPrefix(stored, key))
         const longestRemaining =
           remaining.length === 0
@@ -266,7 +253,6 @@ describe.each(factories)('%s', (_name, create) => {
 
         return (
           restored.size === trie.size &&
-          // Replay restores the iteration order exactly, not just the key set.
           JSON.stringify([...restored.entries()]) === JSON.stringify(before) &&
           probeKeys(entries, operations, queries).every(
             (key) => restored.has(key) === trie.has(key) && restored.get(key) === trie.get(key),
@@ -340,8 +326,6 @@ describe('cross-implementation equivalence', () => {
 
         return (
           plain.size === compressed.size &&
-          // The same insertion sequence lands in the same child order in both
-          // layouts, so the walks agree entry for entry.
           JSON.stringify([...plain.entries()]) === JSON.stringify([...compressed.entries()]) &&
           probeKeys(entries, operations, queries).every(
             (key) => plain.has(key) === compressed.has(key) && plain.get(key) === compressed.get(key),
@@ -424,11 +408,6 @@ describe('cross-implementation equivalence', () => {
 type Model = ReferenceTrie<number>
 type Real = SegmentedTrie<number>
 
-/**
- * Model commands run outside a test block, so they report failures by throwing
- * rather than through `expect`. `modelRun` surfaces the throw together with
- * the command sequence that produced it.
- */
 const invariant = (condition: boolean, message: string): void => {
   if (!condition) {
     throw new Error(`Segmented trie diverged from the model: ${message}`)

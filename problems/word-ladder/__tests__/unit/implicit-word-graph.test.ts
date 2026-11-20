@@ -34,7 +34,6 @@ describe('implicitWordGraph', () => {
   })
 
   it('generates the words one letter away, in ascending vertex id', () => {
-    // "cat" reaches "bat" (id 6) and "cot" (id 1), and "cog" and "dot" are two letters away.
     expect(neighborsOf(dictionary, 0)).toEqual([1, 6])
     expect(neighborsOf(dictionary, 1)).toEqual([0, 2, 4, 5])
   })

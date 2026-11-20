@@ -1,27 +1,5 @@
 import type { CacheEntry, CacheOptions } from 'src'
 
-/**
- * Naive reference implementation of the S3-FIFO cache, used as an oracle for
- * the policy tests.
- *
- * Three plain arrays transcribe the queues, oldest first: `small`, `main`,
- * and `ghost`, which holds keys only. Every step is a linear scan or splice,
- * which is what the slot store exists to avoid, but each one reads as a line
- * of the policy: a new key enters `small` unless it is a ghost, which sends it
- * to `main`; an eviction takes from `small` while `small` weighs at least a
- * tenth of capacity (or `main` has nothing but the key being set), promoting
- * every oldest entry read more than once with its counter cleared, until one
- * leaves; otherwise `main` rotates its oldest entry while it has banked uses,
- * spending one per pass, and evicts the first that has none. The key being set
- * is passed over in `small` and rotated in `main` without spending a use.
- * `ghost` keeps at most as many keys as `main` holds entries, dropping the
- * oldest first.
- *
- * Expiry follows the cache's observable rules: a read that meets an expired
- * entry drops it; an eviction that reaches an expired entry takes it, neither
- * promoting it from `small` nor rotating it in `main`; an expired victim is
- * dropped without being reported and leaves no ghost. It assumes valid input and does not validate.
- */
 export interface ReferenceS3FifoCache<K, V> {
   readonly size: number
   readonly totalWeight: number
@@ -32,7 +10,6 @@ export interface ReferenceS3FifoCache<K, V> {
   readonly delete: (key: K) => boolean
   readonly clear: () => void
   readonly deleteExpired: () => number
-  /** Every unexpired entry, in no particular order. */
   readonly entries: () => CacheEntry<K, V>[]
 }
 
@@ -44,7 +21,6 @@ interface ModelEntry<V> {
   queue: 'small' | 'main'
 }
 
-/** The key equality `Map` uses: `===`, except that NaN equals itself. */
 function sameValueZero(left: unknown, right: unknown): boolean {
   return left === right || (Number.isNaN(left) && Number.isNaN(right))
 }
@@ -60,7 +36,6 @@ function removeKey<K>(queue: K[], key: K): boolean {
   return true
 }
 
-/** Create an empty {@link ReferenceS3FifoCache}. */
 export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): ReferenceS3FifoCache<K, V> {
   const { capacity, weigh, timeToLive, clock } = options
   const byKey = new Map<K, ModelEntry<V>>()
@@ -83,7 +58,6 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     }
   }
 
-  /** Remove a key from whichever queue holds it. */
   const unlink = (key: K, entry: ModelEntry<V>): void => {
     byKey.delete(key)
 
@@ -95,7 +69,6 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     }
   }
 
-  /** The unexpired entry under the key, dropping it when it has expired. */
   const live = (key: K): ModelEntry<V> | undefined => {
     const entry = byKey.get(key)
 
@@ -107,7 +80,6 @@ export function referenceS3FifoCache<K, V>(options: CacheOptions<K, V>): Referen
     return entry
   }
 
-  /** Promote from `small` until an entry leaves it; undefined when `small` runs out. */
   const evictSmall = (protect: K, at: number): K | undefined => {
     for (;;) {
       const key = small.find((candidate) => !sameValueZero(candidate, protect))

@@ -13,7 +13,6 @@ describe('arrayDeque', () => {
     // @ts-expect-error undefined is not a storable element type
     arrayDeque<number | undefined>()
     const deque = arrayDeque<number>({ items: [1] })
-    // A caller outside the type system, or one that widens the type, still gets a code.
     const untyped = deque as unknown as {
       pushBack: (value: unknown) => unknown
       pushFront: (value: unknown) => unknown

@@ -15,7 +15,6 @@ type Quantile = {
   readonly value: string
 }
 
-/** Compare both natural and log densities and both probability tails to their independent oracle values. */
 export function continuousEvaluationError(
   distribution: ContinuousDistribution,
   row: Evaluation,
@@ -43,7 +42,6 @@ function scaledTailError(actual: number, expected: number, tolerance: number): n
   return tailError(actual, expected) / (expected < 1e-100 ? 1e-12 : tolerance)
 }
 
-/** Compare the forward residual, and the reference quantile when the inverse is well-conditioned. */
 export function continuousQuantileError(distribution: ContinuousDistribution, row: Quantile): number {
   const probability = Probability.make(row.probability)
   const quantile = distribution.quantile(probability)

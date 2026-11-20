@@ -6,18 +6,10 @@ import { countParallelEdges } from '../support/parallel-edges'
 import { bellmanFord } from './helpers/bellman-ford'
 import { networkCaseArbitrary, type NetworkCase, networkOf } from './helpers/networks'
 
-/**
- * Every layout that can hold the case's network.
- *
- * `layoutsFor` rather than a `layoutRows` sweep: the selection rule is part of
- * what these properties check, so a generated network with a repeated edge must
- * reach the matrix only if the matrix can hold it.
- */
 function layouts(network: RoadNetwork) {
   return layoutsFor({ vertexCount: network.vertexCount, hasParallelEdges: countParallelEdges(network) > 0 })
 }
 
-/** Every layout that can hold the case's network, as `[kind, graph]` pairs. */
 function graphsOf(network: RoadNetwork) {
   return layouts(network).map((layout) => [layout.kind, buildRoadGraph(network, layout)] as const)
 }
@@ -85,10 +77,6 @@ describe('shortest-path agreement on generated networks', () => {
           for (let vertex = 0; vertex < network.vertexCount; vertex += 1) {
             const reported = bounded.distance[vertex]
 
-            // A settled vertex is one the search reached before the target's
-            // distance was final. Every vertex strictly closer than the target
-            // must be one, and must carry the distance the whole search gives
-            // it. That is the direction a search returning nothing would fail.
             if (whole[vertex] < final) {
               if (reported !== whole[vertex]) {
                 violations.push(

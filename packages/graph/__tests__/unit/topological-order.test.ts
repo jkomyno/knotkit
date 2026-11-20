@@ -4,7 +4,6 @@ import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('topologicalOrder', () => {
   it.each(factories)('orders Course Schedule II prerequisites on %s', (_, create) => {
-    // prerequisites [course, before]: [[1,0],[2,0],[3,1],[3,2]], so each edge runs before -> course.
     const prerequisites = [
       [1, 0],
       [2, 0],
@@ -20,7 +19,6 @@ describe('topologicalOrder', () => {
     const cyclic = topologicalOrder(
       create({ vertexCount: 4, directed: true, weighted: false, edges: [...edges, [3, 0]] }),
     )
-    // The walk from 0 goes 0 -> 1 -> 3 and closes on 3 -> 0.
     expect(cyclic).toStrictEqual({ acyclic: false, cycle: Int32Array.of(0, 1, 3) })
   })
 
@@ -39,7 +37,6 @@ describe('topologicalOrder', () => {
   })
 
   it('finds a cycle that the smallest remaining vertex does not lead to', () => {
-    // Vertex 0 waits on 2, so Kahn's algorithm leaves it behind, but it has no edges out and leads to no cycle.
     const graph = compressedSparseRowGraph({
       vertexCount: 4,
       directed: true,
@@ -54,7 +51,6 @@ describe('topologicalOrder', () => {
   })
 
   it('returns only the cycle, not the path that led into it', () => {
-    // 4 <-> 5 holds vertex 0 back, and the walk from 0 runs 0 -> 1 -> 2 before closing 2 <-> 3.
     const graph = compressedSparseRowGraph({
       vertexCount: 6,
       directed: true,

@@ -205,12 +205,12 @@ describe('snapshot / hasAt / valuesAt', () => {
     const set = snapshotSet<string>()
 
     set.add('a')
-    const s1 = set.createSnapshot() // 2
+    const s1 = set.createSnapshot()
     set.add('b')
     set.add('c')
     set.add('d')
     set.add('e')
-    const s2 = set.createSnapshot() // 7
+    const s2 = set.createSnapshot()
 
     expect(s1).toBeLessThan(s2)
 

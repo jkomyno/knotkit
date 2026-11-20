@@ -35,8 +35,6 @@ describe('shortestLadder', () => {
   it.each(layoutRows(WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS))(
     'names words with the dictionary the graph was built over, not one of the same size: %s',
     (_kind, factory) => {
-      // `cat` and `cot` are one letter apart, `cat` and `dog` three, and both
-      // lists number two words, so only the bound dictionary tells them apart.
       const bound = factory(parseWords('cat\ncot\n'))
       const sameSize = parseWords('cat\ndog\n')
 
@@ -84,7 +82,6 @@ describe('ladderDistribution', () => {
   it('counts the words at each distance from the source', () => {
     const distribution = ladderDistribution(graph, 'cat')
 
-    // cat is 0 hops from itself, cot and bat are 1 away, and dog is the only word 3 away.
     expect([...distribution.counts]).toEqual([1, 2, 3, 1])
     expect(distribution.maxDistance).toBe(3)
     expect(distribution.unreachable).toBe(1)

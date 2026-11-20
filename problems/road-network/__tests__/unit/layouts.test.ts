@@ -2,12 +2,6 @@ import { GRAPH_KINDS } from '@knotkit/graph'
 import { layoutRows } from '@knotkit/testing'
 import { layoutsFor, ROAD_NETWORK_PRESETS } from 'src'
 
-/**
- * The largest vertex count one weighted `Float64Array` cell per vertex pair
- * covers under `GRAPH_MAX_MATRIX_BYTES`. Pinned rather than recomputed, so a
- * change to the graph package's cap fails here instead of silently shrinking
- * the sweep and leaving the README's figure stale.
- */
 const WEIGHTED_MATRIX_VERTEX_LIMIT = 5_792
 
 const ROME_VERTEX_COUNT = 3_354

@@ -10,7 +10,6 @@ export function hyperLogLogModel(precision: number): HyperLogLogModel {
   return { precision, registers: Array<number>(2 ** precision).fill(0) }
 }
 
-/** Replay one little-endian pair of XXH64 words through the published bit layout. */
 export function modelHyperLogLogDigest(model: HyperLogLogModel, low: number, high: number): void {
   const digest = (BigInt(high) << 32n) | BigInt(low)
   const remainingBitCount = HASH_BITS - model.precision
@@ -29,7 +28,6 @@ export function modelHyperLogLogDigest(model: HyperLogLogModel, low: number, hig
   model.registers[index] = Math.max(model.registers[index], rank)
 }
 
-/** Reduce registers by interpreting dropped index bits as the new rank prefix. */
 export function modelReduceHyperLogLog(source: HyperLogLogModel, targetPrecision: number): HyperLogLogModel {
   const reduced = hyperLogLogModel(targetPrecision)
   const discardedBitCount = source.precision - targetPrecision

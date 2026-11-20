@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { BITSET_MAX_ID, denseBitset, roaringBitset } from 'src'
 import { bitsetState } from '../../src/internal/state'
 
-/** The container forms a roaring bitset holds, read through the package's own state bridge. */
 function containerForms(bitset: ReturnType<typeof roaringBitset>): string[] {
   const source = bitsetState.stateOf(bitset)?.kernel.source()
   if (source === undefined) {
@@ -60,7 +59,6 @@ describe('roaringBitset', () => {
   it('looks ids up through its key table once it is dense enough to build one', () => {
     const bitset = roaringBitset()
     bitset.addRange(0, 20 * 65_536)
-    // A key past the table's end widens it; a deleted middle chunk shifts every later key.
     bitset.add(BITSET_MAX_ID)
     bitset.deleteRange(5 * 65_536, 6 * 65_536)
     bitset.add(5 * 65_536 + 3)

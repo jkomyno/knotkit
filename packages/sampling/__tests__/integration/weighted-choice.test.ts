@@ -7,8 +7,6 @@ import { assert } from 'vitest'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } from './helpers/fit'
 
 describe('weightedChoice', () => {
-  // The unit suite exercises exact scripted boundaries. These studies check weights and accumulated
-  // distinct counts from longer seeded streams.
   it('fits the equal-weight occupancy law and rejects an unreachable index', () => {
     const categories = 20
     const draws = 30

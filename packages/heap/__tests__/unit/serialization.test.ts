@@ -49,7 +49,6 @@ const decodePriorityQueueUnsafely = (payload: unknown): void => {
   deserializePriorityQueueJson(payload, numberOrder)
 }
 
-/** A total order on `number | undefined` that sorts `undefined` last — `undefined` is a legitimate element. */
 const undefinedLast: Order<number | undefined> = makeOrder((self, that) => {
   if (self === undefined) {
     return that === undefined ? 0 : 1
@@ -62,7 +61,6 @@ const undefinedLast: Order<number | undefined> = makeOrder((self, that) => {
   return self < that ? -1 : self > that ? 1 : 0
 })
 
-/** Drain `heap` via repeated `pop` until empty, preserving extraction order. */
 function drainHeap<A>(heap: Heap<A>): A[] {
   const drained: A[] = []
 
@@ -73,7 +71,6 @@ function drainHeap<A>(heap: Heap<A>): A[] {
   return drained
 }
 
-/** Drain `queue` via repeated `popEntry` until empty, preserving extraction order. */
 function drainEntries<V>(queue: PriorityQueue<number, V>): (readonly [number, V])[] {
   const drained: (readonly [number, V])[] = []
 
@@ -84,11 +81,6 @@ function drainEntries<V>(queue: PriorityQueue<number, V>): (readonly [number, V]
   return drained
 }
 
-/**
- * Assert `fn` throws a `HeapParseError` with exactly `code` and a message
- * matching `pattern`. Unconditional, so the suite's lint rules stay
- * satisfied.
- */
 function expectParseError(fn: () => void, code: string, pattern: RegExp): void {
   const error = captureError(fn)
 
@@ -96,7 +88,6 @@ function expectParseError(fn: () => void, code: string, pattern: RegExp): void {
   expect(error).toMatchObject({ packageName: '@knotkit/heap', code, message: expect.stringMatching(pattern) })
 }
 
-/** Assert `fn` throws a `HeapInvalidInputError` with exactly `code`. */
 function expectInvalidInput(fn: () => void, code: string): void {
   const error = captureError(fn)
 
@@ -104,18 +95,11 @@ function expectInvalidInput(fn: () => void, code: string): void {
   expect(error).toMatchObject({ packageName: '@knotkit/heap', code })
 }
 
-/**
- * A Proxy over an array whose index reads (the numeric-key get trap) and
- * whose spread iterator disagree — the shape a hostile payload uses to make
- * validation and adoption read different content.
- */
 function disagreeingProxy(indexValues: readonly unknown[], iteratorValues: readonly unknown[]): unknown[] {
   const backing = [...iteratorValues]
 
   return new Proxy(backing, {
     get(target, property) {
-      // The iterator is bound to the target, so spreading the proxy yields
-      // iteratorValues, not the trap's indexValues.
       if (property === Symbol.iterator) {
         return target[Symbol.iterator].bind(target)
       }
@@ -131,7 +115,6 @@ function disagreeingProxy(indexValues: readonly unknown[], iteratorValues: reado
   })
 }
 
-/** An object whose stringification throws, exercising message sites that interpolate payload values. */
 function unstringifiable(): object {
   return {
     toString() {
@@ -246,8 +229,6 @@ describe('serialize rejects foreign structures', () => {
   })
 
   it('throws FOREIGN_STRUCTURE when a heap reaches serializePriorityQueueJson and vice versa', () => {
-    // The state bridge is package-wide, so the symbol alone cannot tell the
-    // families apart — the kind discriminant does.
     const heap = minBinaryHeap(numberOrder, [1, 2])
     const queue = minPriorityQueue(numberOrder, [[1, 'a']])
 
@@ -549,7 +530,6 @@ describe('heap invariant validation', () => {
   })
 
   it('rejects a mid-array violation whose root is fine, naming the offending index', () => {
-    // parent 5 at index 1 sits above child 3 at index 3; the root pair is valid.
     expectParseError(
       () => deserializeHeapJson({ schemaVersion: 1, kind: 'binary-min', nodes: [1, 5, 2, 3, 6, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
@@ -558,7 +538,6 @@ describe('heap invariant validation', () => {
   })
 
   it('rejects k-ary violations under k-ary index arithmetic', () => {
-    // arity 3: parent of index 1 is 0; node 1 above node 0 violates a min layout.
     expectParseError(
       () => deserializeHeapJson({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 0, 2, 3, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
@@ -567,9 +546,6 @@ describe('heap invariant validation', () => {
   })
 
   it('uses the payload arity, not binary arithmetic, when walking parent pairs', () => {
-    // Under k = 3 the parent of index 5 is 1, so 9 above 4 violates. Under
-    // binary arithmetic the parent of 5 is 2, and 2 <= 4 holds — the same
-    // array is a valid binary heap.
     expectParseError(
       () => deserializeHeapJson({ schemaVersion: 1, kind: 'k-min', arity: 3, nodes: [1, 9, 2, 9, 9, 4] }, numberOrder),
       'HEAP_INVARIANT_VIOLATION',
@@ -623,7 +599,6 @@ describe('heap invariant validation', () => {
 
   it('rejects a string payload restored under a disagreeing projection order', () => {
     const byLength = mapInputOrder(numberOrder, (value: string) => value.length)
-    // ['aa', 'b', 'ab'] is a valid stringOrder min heap; 'aa' (length 2) above 'b' (length 1) violates byLength.
     expectParseError(
       () => deserializeHeapJson({ schemaVersion: 1, kind: 'binary-min', nodes: ['aa', 'b', 'ab'] }, byLength),
       'HEAP_INVARIANT_VIOLATION',
@@ -694,9 +669,6 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
   })
 
   it('reports an invariant violation over throwing-toString elements without escaping', () => {
-    // Two distinct unstringifiable objects, so makeOrder's referential
-    // short-circuit never fires; the always-1 order violates at index 1 and
-    // the violation message must stringify both elements safely.
     const alwaysGreater = makeOrder<object>(() => 1)
     const payload = { schemaVersion: 1, kind: 'binary-min', nodes: [unstringifiable(), unstringifiable()] }
 
@@ -736,8 +708,6 @@ describe('wrong-order acceptance is the documented limitation', () => {
   it('accepts a payload whose invariant happens to hold under a different order, then follows the supplied order', () => {
     const payload = serializeHeapJson(minBinaryHeap(numberOrder, [30, 1, 50, 20]))
 
-    // A constant order holds every invariant trivially, so it is accepted —
-    // comparator identity cannot be verified; the caller owns it.
     const constant = makeOrder<number>(() => 0)
     const restored = deserializeHeapJson(payload, constant)
 
@@ -911,7 +881,6 @@ describe('string elements', () => {
   })
 })
 
-/** An order that throws on any invocation, pinning must-not-compare paths. */
 function makeThrowingOrder<T>(): Order<T> {
   return (self, that) => {
     throw new Error(`order must not be invoked on this path: ${String(self)} vs ${String(that)}`)
@@ -919,14 +888,6 @@ function makeThrowingOrder<T>(): Order<T> {
 }
 
 describe('guards run before the supplied order is ever invoked', () => {
-  // The contract promises validation order: element/key/value guards run
-  // before the caller-supplied order is invoked to walk the heap invariant.
-  // If a guard failure were checked after the invariant walk, a payload
-  // carrying an element the guard rejects (but which the order would happily
-  // compare) would either run user comparison code on unvalidated data or
-  // surface the wrong error code. A throwing order pins the ordering: it
-  // must never fire on the guard-failure path, and must fire on the
-  // success path (proving the walk did run).
   const throwingOrder: Order<number> = makeThrowingOrder()
 
   it('rejects a failing heap element guard without invoking the order', () => {
@@ -985,9 +946,6 @@ describe('guards run before the supplied order is ever invoked', () => {
   it('invokes the order on the success path, proving the invariant walk ran', () => {
     const payload = throughJson(serializeHeapJson(minBinaryHeap(numberOrder, [2, 1])))
 
-    // If validation never reached the invariant walk, this restore would
-    // silently skip it; the counting order distinguishes "validated" from
-    // "skipped".
     let invocations = 0
     const countingOrder: Order<number> = (self, that) => {
       invocations += 1

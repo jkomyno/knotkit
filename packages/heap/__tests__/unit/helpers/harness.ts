@@ -17,17 +17,6 @@ import {
   reverseOrder,
 } from 'src'
 
-/**
- * One heap factory per row: both directions, the binary layout, and the
- * k-ary layout at two arities, so every property runs against all six.
- *
- * `make` constructs a `Heap<number>` from optional initial items — the k-ary
- * rows close over their arity. `effective` is the *effective* order of that
- * factory: the base order for min kinds, `reverseOrder` of it for max kinds.
- * Properties drive the reference model and every monotonicity assertion with
- * `effective`, never with the base order, so min and max rows run identical
- * assertions and differ only in direction.
- */
 export type HeapFactoryRow = readonly [
   name: string,
   make: (items?: Iterable<number>) => Heap<number>,
@@ -43,15 +32,6 @@ export const factories: readonly HeapFactoryRow[] = [
   ['maxKHeap(4)', (items) => maxKHeap(4, numberOrder, items), reverseOrder(numberOrder)],
 ]
 
-/**
- * One priority-queue factory per row: both directions and both layouts,
- * mirroring {@link factories}. `make` constructs a
- * `PriorityQueue<number, string>` from optional initial entries — the k-ary
- * rows close over their arity. `effective` is the factory's *effective* key
- * order: the base order for min kinds, `reverseOrder` of it for max kinds.
- * Every monotonicity and key-equality assertion runs under `effective`, so
- * min and max rows run identical assertions and differ only in direction.
- */
 export type PqFactoryRow = readonly [
   name: string,
   make: (entries?: Iterable<readonly [number, string]>) => PriorityQueue<number, string>,
@@ -65,14 +45,8 @@ export const pqFactories: readonly PqFactoryRow[] = [
   ['maxKPriorityQueue(4)', (entries) => maxKPriorityQueue(4, numberOrder, entries), reverseOrder(numberOrder)],
 ]
 
-/**
- * Re-exported from `@knotkit/testing`: `captureError` captures first so the
- * assertions after it stay unconditional, and `throughJson` sends a payload
- * through the text round trip a caller persisting one would.
- */
 export { captureError, throughJson }
 
-/** Assert `fn` throws a `HeapInvalidInputError` carrying exactly `code`. */
 export function expectInvalidInput(fn: () => void, code: string): void {
   const error = captureError(fn)
 
@@ -80,27 +54,15 @@ export function expectInvalidInput(fn: () => void, code: string): void {
   expect(error).toMatchObject({ code })
 }
 
-/**
- * Whether `values` never decreases front to back under `order` — the tie-
- * tolerant monotonicity check every drain assertion uses. A comparator that
- * violates transitivity can still answer single comparisons consistently,
- * but the arrangement it produces betrays it.
- */
 export function isNondecreasing<T>(values: readonly T[], order: Order<T>): boolean {
   return values.every((value, index) => index === 0 || order(values[index - 1], value) <= 0)
 }
 
-/** Any structure drained through `pop` until empty — the heap contract. */
 export interface PopDrainable<A> {
   readonly size: number
   pop(): A
 }
 
-/**
- * Drain `heap` via repeated `pop` until empty, preserving extraction order.
- * Generic over the drainable shape so it serves `BinaryHeap<A>`, `KHeap<A>`,
- * and the `Heap<A>` union alike.
- */
 export function drain<A>(heap: PopDrainable<A>): A[] {
   const drained: A[] = []
 
@@ -111,16 +73,11 @@ export function drain<A>(heap: PopDrainable<A>): A[] {
   return drained
 }
 
-/** Any structure drained through `popEntry` until empty — the queue contract. */
 export interface PopEntryDrainable<K, V> {
   readonly size: number
   popEntry(): readonly [K, V]
 }
 
-/**
- * Drain `queue` via repeated `popEntry` until empty, preserving extraction
- * order and returning the fresh `[key, value]` tuples the contract mints.
- */
 export function drainEntries<K, V>(queue: PopEntryDrainable<K, V>): Array<readonly [K, V]> {
   const drained: Array<readonly [K, V]> = []
 
@@ -131,12 +88,6 @@ export function drainEntries<K, V>(queue: PopEntryDrainable<K, V>): Array<readon
   return drained
 }
 
-/**
- * A total order on `number | undefined` that sorts `undefined` last —
- * `undefined` is a legitimate element (throwing EMPTY rather than returning
- * it is what makes it legal), and suites need an order that totally orders
- * it to exercise the size-only pop guard.
- */
 export const undefinedLast: Order<number | undefined> = makeOrder((self, that) => {
   if (self === undefined) {
     return that === undefined ? 0 : 1

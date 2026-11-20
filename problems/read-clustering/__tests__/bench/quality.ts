@@ -12,12 +12,6 @@ import { agreement } from '../support/agreement'
 import { loadFixtures } from '../support/fixtures'
 import { postingLengths, recordIndexCalls } from '../support/index-trace'
 
-/**
- * Report clustering agreement and index shape per layout. `retained-memory.ts` measures bytes in a fresh process.
- *
- * `--fastq <path>` clusters a FASTQ file instead of the simulated corpus; reads named `…_from_<label>` are scored
- * against that label. `--isoseq` switches to the 15-mer, 50-base preset.
- */
 const argv = process.argv.slice(2)
 const fastqPath = argv.includes('--fastq') ? argv[argv.indexOf('--fastq') + 1] : undefined
 const options = argv.includes('--isoseq') ? ISOSEQ_CLUSTER_OPTIONS : NANOPORE_CLUSTER_OPTIONS

@@ -15,24 +15,12 @@ import {
   serializeGraph,
 } from 'src'
 
-/**
- * Scratch slot every timed body writes a checksum into, so the optimiser cannot
- * drop work whose result is otherwise unobserved.
- */
 const sink = benchmarkSink()
 
-/** A few dozen samples keep the suite short while one garbage collection pause cannot move the mean. */
 const BENCH_OPTIONS = { iterations: 30, time: 0, warmupIterations: 5, warmupTime: 0 } as const
 
-/** Rows that build or walk ten million edges take a visible fraction of a second, so they take fewer samples. */
 const HEAVY_OPTIONS = { ...BENCH_OPTIONS, iterations: 8, warmupIterations: 2 } as const
 
-/**
- * A directed edge set with every source emitting `degree` edges to uniformly
- * drawn targets, as columns ordered by source, from a fixed seed so every row
- * measures the same input. `degree` may be fractional: each source then emits
- * its floor or its ceiling, averaging `degree`.
- */
 function randomEdges(vertexCount: number, degree: number, seed: number, weighted: boolean): GraphEdges {
   const random = splitmix32(seed)
   const edgeCount = Math.round(vertexCount * degree)
@@ -50,7 +38,6 @@ function randomEdges(vertexCount: number, degree: number, seed: number, weighted
   return { sources, targets, weights }
 }
 
-/** The kinds that can hold a graph of this size: the matrix only while it stays a few megabytes. */
 function kindsFor(vertexCount: number): GraphKind[] {
   return GRAPH_KINDS.filter((kind) => kind !== 'adjacency-matrix' || vertexCount <= 4_096)
 }
@@ -69,13 +56,6 @@ function buildAll(vertexCount: number, edges: GraphEdges, weighted: boolean): Ar
   ])
 }
 
-/**
- * The hand-rolled CSR breadth-first search `problems/mst` writes: offsets and
- * targets in typed arrays, the loop inline. It is the floor the package's own
- * search is measured against, so it is built from a graph's canonical
- * `edges()`: the same rows in the same order, which keeps frontier order,
- * locality, and parents equal to the package's.
- */
 function rawCsr(vertexCount: number, edges: GraphEdges): { offsets: Int32Array; targets: Int32Array } {
   const offsets = new Int32Array(vertexCount + 1)
   for (const source of edges.sources) {
@@ -113,12 +93,6 @@ function rawBreadthFirstSearch(
   return tail
 }
 
-/**
- * The same hand-rolled loop producing what `breadthFirstSearch` returns: fresh
- * distance, parent, and visit-order arrays. The gap between this row and the
- * package's row is the cost of the API; the gap between it and the minimal loop
- * is the cost of the extra answers.
- */
 function rawBreadthFirstSearchWithParents(
   csr: { offsets: Int32Array; targets: Int32Array },
   vertexCount: number,
@@ -147,7 +121,6 @@ function rawBreadthFirstSearchWithParents(
   return { distance, parent, visitOrder: tail === vertexCount ? queue : queue.slice(0, tail) }
 }
 
-/** `number[][]` adjacency and an `Array` queue: the breadth-first search an agent writes first. */
 function arrayAdjacency(vertexCount: number, edges: GraphEdges): number[][] {
   const rows: number[][] = Array.from({ length: vertexCount }, () => [])
   for (let edge = 0; edge < edges.sources.length; edge += 1) {
@@ -173,7 +146,6 @@ function arrayBreadthFirstSearch(rows: number[][]): number {
   return queue.length
 }
 
-/** `Map<number, number[]>` adjacency, the shape an agent writes for keys it has not made dense. */
 function mapAdjacency(edges: GraphEdges): Map<number, number[]> {
   const rows = new Map<number, number[]>()
   for (let edge = 0; edge < edges.sources.length; edge += 1) {
@@ -209,7 +181,6 @@ const SPARSE_VERTICES = 100_000
 for (const degree of [1.3, 10, 100]) {
   test(`breadthFirstSearch (n = 100,000, m / n = ${degree})`, async ({ bench }) => {
     const graphs = buildAll(SPARSE_VERTICES, randomEdges(SPARSE_VERTICES, degree, 0x5eed, false), false)
-    // Every baseline walks the package's canonical rows, so each row of the table does the same traversal.
     const canonical = graphs[0][1].edges()
     const csr = rawCsr(SPARSE_VERTICES, canonical)
     const rows = arrayAdjacency(SPARSE_VERTICES, canonical)
@@ -218,7 +189,6 @@ for (const degree of [1.3, 10, 100]) {
     const queue = new Int32Array(SPARSE_VERTICES)
     const options = degree >= 100 ? HEAVY_OPTIONS : BENCH_OPTIONS
 
-    // Checked once, untimed: the same-outputs baseline answers exactly what every layout does.
     const expected = rawBreadthFirstSearchWithParents(csr, SPARSE_VERTICES)
     for (const [kind, graph] of graphs) {
       expect({ kind, ...breadthFirstSearch(graph, { sources: [0] }) }).toStrictEqual({ kind, ...expected })
@@ -295,7 +265,6 @@ const DENSE_VERTICES = 2_000
 
 for (const density of [0.05, 0.25, 0.5]) {
   test(`dense graphs (n = 2,000, density = ${density})`, async ({ bench }) => {
-    // Simple graphs, so the matrix holds the same edges as the other two layouts.
     const random = splitmix32(0xd15e)
     const pairs: Array<readonly [number, number]> = []
     for (let from = 0; from < DENSE_VERTICES; from += 1) {

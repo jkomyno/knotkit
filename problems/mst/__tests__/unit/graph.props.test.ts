@@ -2,7 +2,6 @@ import fc from 'fast-check'
 import { test } from 'vitest'
 import { parseGraph } from 'src'
 
-/** A vertex count paired with 1-based `[u, v, w]` edge triples over it. */
 const graphArb = fc
   .integer({ min: 1, max: 12 })
   .chain((vertexCount) =>
@@ -19,12 +18,10 @@ const graphArb = fc
     ),
   )
 
-/** Serialize edge triples into the upstream `n m` / `u v w` text format. */
 function serialize(vertexCount: number, edges: readonly (readonly [number, number, number])[]): string {
   return `${vertexCount} ${edges.length}\n${edges.map(([u, v, w]) => `${u} ${v} ${w}`).join('\n')}\n`
 }
 
-/** Compare a typed array against expected numbers element by element. */
 function sameNumbers(actual: Int32Array, expected: readonly number[]): boolean {
   return actual.length === expected.length && expected.every((value, index) => actual[index] === value)
 }
@@ -60,7 +57,6 @@ describe('parseGraph properties', () => {
     fc.assert(
       fc.property(graphArb, ([vertexCount, edges]) => {
         const graph = parseGraph(serialize(vertexCount, edges))
-        // One mutable bag of [target, weight] per vertex, drained edge by edge.
         const rows = Array.from({ length: vertexCount }, (_unused, vertex) => {
           const row: [number, number][] = []
 

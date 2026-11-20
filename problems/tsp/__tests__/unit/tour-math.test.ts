@@ -22,8 +22,6 @@ const MOVES: readonly (readonly [
   ['inversion', inversionTourMutation, inversionDelta],
 ]
 
-// A tour of n cities plus an ascending pair of nonzero positions, exactly the shape
-// `samplePair(random, 1, tour.length)` produces inside the local-search descent.
 const caseArb = fc
   .integer({ min: 3, max: 24 })
   .chain((size) =>
@@ -40,7 +38,6 @@ const caseArb = fc
   )
   .map(({ points, order, pair }) => ({
     points,
-    // Rank the random keys to get a permutation whose first position is city zero's slot.
     tour: order
       .map((key, city) => ({ key, city }))
       .toSorted((left, right) => left.key - right.key || left.city - right.city)
@@ -73,7 +70,6 @@ describe('local-search cost deltas', () => {
         const instance = tspInstance('rank', points)
         const before = uncheckedTourCost(instance, tour)
 
-        // Mirror the descent's first-wins-on-ties selection under both scoring schemes.
         let byCost: string | undefined
         let bestCost = before
         let byDelta: string | undefined

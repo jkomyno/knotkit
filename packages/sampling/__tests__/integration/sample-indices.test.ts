@@ -6,8 +6,6 @@ import { assert } from 'vitest'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } from './helpers/fit'
 
 describe('sampleIndices', () => {
-  // The unit suite proves equal weights for small scripted subsets. This study covers a
-  // range count in a 20-of-100 subset produced from a seeded stream.
   it('fits the hypergeometric subrange count and rejects low-biased words', () => {
     const populationSize = 100
     const sampleSize = 20

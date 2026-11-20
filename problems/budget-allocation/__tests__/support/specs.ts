@@ -1,7 +1,6 @@
 import fc from 'fast-check'
 import type { BudgetAllocationSpec } from '../../src/index'
 
-/** Tiny instances with dyadic probabilities, so ties between channels are exact. */
 export const tinySpec: fc.Arbitrary<BudgetAllocationSpec> = fc
   .record({ channelCount: fc.integer({ min: 1, max: 4 }), customerCount: fc.integer({ min: 0, max: 4 }) })
   .chain(({ channelCount, customerCount }) =>

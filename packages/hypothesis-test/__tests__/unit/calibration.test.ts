@@ -29,7 +29,6 @@ function rejectionRates(outcomes: readonly WeightedPValue[]) {
 function uniformityPValues(pValues: readonly Probability[]) {
   return {
     nullPValue: kolmogorovSmirnovTest(pValues, UNIFORM).pValue,
-    // A factor-of-two error in a two-sided p-value confines the outputs to [0, 0.5].
     biasedPValue: kolmogorovSmirnovTest(
       pValues.map((pValue) => pValue / 2),
       UNIFORM,
