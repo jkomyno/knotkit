@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto'
 import { splitmix32 } from '@knotkit/prng'
+import { sha256Hex } from '@knotkit/testing'
 import {
   GAIN_HEAP_PRESETS,
   IterationLimit,
@@ -15,20 +15,20 @@ import { referenceValue } from '../support/oracle'
 
 const fixtures = loadFixtures()
 
-it('replays the pinned instance inventory', () => {
+it('replays the pinned instance inventory', async () => {
   expect(
-    fixtures.map((fixture) => {
-      const spec = fixture.spec()
-      const edges = [...spec.edges]
-      return [
-        fixture.name,
-        edges.length,
-        spec.bounds.reduce((sum, bound) => sum + bound, 0),
-        createHash('sha256')
-          .update(JSON.stringify({ ...spec, edges }))
-          .digest('hex'),
-      ]
-    }),
+    await Promise.all(
+      fixtures.map(async (fixture) => {
+        const spec = fixture.spec()
+        const edges = [...spec.edges]
+        return [
+          fixture.name,
+          edges.length,
+          spec.bounds.reduce((sum, bound) => sum + bound, 0),
+          await sha256Hex(JSON.stringify({ ...spec, edges })),
+        ]
+      }),
+    ),
   ).toEqual([
     ['low-overlap', 7763, 9290, '8bc1b3342775c1ab5b594648bbc60aa35a69905edd4ac2f93156298b2918cfa9'],
     ['high-overlap', 14918, 4527, '63734dce9d5fcc90a31972bb7b5b9cfaa41ca21f531d4ba29316269b1fed3785'],
@@ -102,12 +102,12 @@ describe.each(fixtures)('$name relaxation bound', (fixture) => {
 
 describe('saturating family', () => {
   const exactFixtures = loadExactFixtures()
-  it('replays the pinned instance inventory', () => {
+  it('replays the pinned instance inventory', async () => {
     const specs = exactFixtures.map((fixture) => {
       const spec = fixture.spec()
       return { ...spec, edges: [...spec.edges] }
     })
-    expect(createHash('sha256').update(JSON.stringify(specs)).digest('hex')).toBe(
+    expect(await sha256Hex(JSON.stringify(specs))).toBe(
       '44833a9cb1c1515a4832ef57c22e0c43f9b275af35457e8e93402c9dd0363b30',
     )
     expect(specs.map((spec) => spec.edges.length)).toEqual([129, 133, 168, 162, 181, 124, 138, 158, 151, 110])

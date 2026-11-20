@@ -3237,7 +3237,8 @@
         "assert on a thrown error's package, category, and code without a conditional expect",
         "prove a serialized projection survives a JSON round trip",
         "drive a sampler from an exact list of draws and assert how many it consumed",
-        "keep a benchmark body's work observable to the optimizer"
+        "keep a benchmark body's work observable to the optimizer",
+        "pin a fixture file or generated input to a SHA-256 digest in any runtime"
       ],
       "notFor": [
         {
@@ -3304,6 +3305,16 @@
           "returns": "Float64Array",
           "summary": "Allocate the one-element slot a timed body writes its checksum into.",
           "complexity": null,
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "sha256Hex",
+          "returns": "Promise<string>",
+          "summary": "Hash a string's UTF-8 bytes or a byte array with Web Crypto SHA-256, as lowercase hex.",
+          "complexity": {
+            "sha256Hex": "O(bytes)"
+          },
           "mutates": false,
           "throws": []
         }

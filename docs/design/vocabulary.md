@@ -446,6 +446,11 @@ what it bounds with: `relaxationBound`. `tolerance` is not `epsilon`, which stay
 `Probability` is the first opaque scalar under `packages/`. `Probability.make` checks a number in [0, 1]. It is the type
 for probability-valued inputs and outputs, including the argument to `quantile` and the result `pValue`.
 
+`isProbability` and `isProbabilityVector` are the predicates behind those checks. A probability vector is an ordered
+list of probabilities whose compensated total lies within `PROBABILITY_TABLE_SUM_TOLERANCE` of one; it is never spelled
+`simplex`, `pmf`, or `weights`. A package that accepts one calls `isProbabilityVector` and throws its own error code
+rather than restating the sum rule.
+
 | Name                    | Means                                             | Never spelled              |
 | ----------------------- | ------------------------------------------------- | -------------------------- |
 | `draw(random)`          | one variate from an injected random source        | `sample`, `rvs`, `variate` |

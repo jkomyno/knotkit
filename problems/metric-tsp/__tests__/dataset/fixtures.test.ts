@@ -107,7 +107,7 @@ describe('algorithms-hw2 fixtures', () => {
       distanceKind: 'geographic',
       hash: '5d78d3131b51d4130c28495ecc558da9208fbb9a8f4f7d38535421371ba79898',
     },
-  ])('pins $name at its upstream bytes and graph shape', ({ name, vertices, distanceKind, hash }) => {
+  ])('pins $name at its upstream bytes and graph shape', async ({ name, vertices, distanceKind, hash }) => {
     const fixture = fixtures.find((candidate) => candidate.name === name)
 
     if (fixture === undefined) {
@@ -118,7 +118,7 @@ describe('algorithms-hw2 fixtures', () => {
 
     expect(fixture.vertexCount).toBe(vertices)
     expect(fixture.distanceKind).toBe(distanceKind)
-    expect(fixtureSha256(fixture.fileName)).toBe(hash)
+    expect(await fixtureSha256(fixture.fileName)).toBe(hash)
 
     expect(instance.vertexCount).toBe(vertices)
     expect(instance.distanceKind).toBe(distanceKind)

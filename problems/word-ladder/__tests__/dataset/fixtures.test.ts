@@ -8,11 +8,13 @@ describe('sgb-words fixture', () => {
     expect(fixtures.map(({ name }) => name)).toEqual(['sgb-words.txt'])
   })
 
-  it('pins the upstream bytes, the documented word count, and the word length', () => {
+  it('pins the upstream bytes, the documented word count, and the word length', async () => {
     const [fixture] = fixtures
     const dictionary = fixture.load()
 
-    expect(fixtureSha256('sgb-words.txt')).toBe('52a04f4fb860953c2a29c2769014bd8b12d090a19e7577a460a2a2586bd6d4ce')
+    expect(await fixtureSha256('sgb-words.txt')).toBe(
+      '52a04f4fb860953c2a29c2769014bd8b12d090a19e7577a460a2a2586bd6d4ce',
+    )
     expect(dictionary.size).toBe(fixture.wordCount)
     expect(dictionary.size).toBe(5_757)
     expect(dictionary.wordLength).toBe(5)

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@knotkit/testing'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type WordDictionary, parseWords } from 'src'
@@ -31,8 +31,8 @@ export function fixtureNames(): readonly string[] {
   return readdirSync(fixturesDirectory).toSorted()
 }
 
-export function fixtureSha256(name: string): string {
-  return createHash('sha256').update(readFixture(name)).digest('hex')
+export function fixtureSha256(name: string): Promise<string> {
+  return sha256Hex(readFixture(name))
 }
 
 export function fixtureText(name: string): string {

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
+import { sha256Hex } from '@knotkit/testing'
 import { describe, it, expect } from 'vitest'
 import { exactNeighbors } from '../support/exact-neighbors'
-import { FIXTURES_DIRECTORY, loadFixtures, sha256Hex } from '../support/fixtures'
+import { FIXTURES_DIRECTORY, loadFixtures } from '../support/fixtures'
 import { K, PROBES, TRAINING, buildWorkloads } from '../support/workloads'
 
 const fixture = loadFixtures()[0]
@@ -12,12 +13,16 @@ const truth = queries.map((query) => exactNeighbors(vectors, query, K))
 const rows = buildWorkloads(vectors).map((row) => ({ ...row, results: queries.map(row.search) }))
 
 describe('nearest-neighbor conformance', () => {
-  it('pins the center inventory, corpus, and held-out query stream', () => {
-    expect(sha256Hex(readFileSync(new URL(fixture.name, FIXTURES_DIRECTORY)))).toBe(
+  it('pins the center inventory, corpus, and held-out query stream', async () => {
+    expect(await sha256Hex(readFileSync(new URL(fixture.name, FIXTURES_DIRECTORY)))).toBe(
       '9ce240639ee26c69840000b0839b55de9a2f7d9af78ee5ecd0c4e7ad2c0412d0',
     )
-    expect(sha256Hex(JSON.stringify(vectors))).toBe('b63afa6736e3c3c6da532bd17aa7ae54cc1999bf37183750057e814752e8ef19')
-    expect(sha256Hex(JSON.stringify(queries))).toBe('bc1eec0cbdb8603f43656d3fc5c4ca1a183287568fc73b3a36dca69d505e7b5d')
+    expect(await sha256Hex(JSON.stringify(vectors))).toBe(
+      'b63afa6736e3c3c6da532bd17aa7ae54cc1999bf37183750057e814752e8ef19',
+    )
+    expect(await sha256Hex(JSON.stringify(queries))).toBe(
+      'bc1eec0cbdb8603f43656d3fc5c4ca1a183287568fc73b3a36dca69d505e7b5d',
+    )
   })
 
   it('returns the independently sorted top ten for exhaustive search and both fully probed flat layouts', () => {

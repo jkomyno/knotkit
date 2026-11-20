@@ -7,9 +7,7 @@ import { clampProbability, ZERO_PROBABILITY } from './internal/probability-clamp
 import { openUnitUniform } from './internal/uniform'
 import { assertEvaluationPoint, assertMomentOrder } from './internal/validation'
 import { isProbability, type Probability } from './probability'
-
-/** Maximum absolute deviation of the supplied total mass from one. */
-export const PROBABILITY_TABLE_SUM_TOLERANCE = 1e-12
+import { PROBABILITY_TABLE_SUM_TOLERANCE, isUnitTotal } from './probability-vector'
 
 export interface ProbabilityTableDistributionParameters {
   readonly values: readonly number[]
@@ -118,7 +116,7 @@ export function probabilityTableDistribution({
     total = add(mass)
     cumulative[i] = total
   }
-  if (Math.abs(total - 1) > PROBABILITY_TABLE_SUM_TOLERANCE) {
+  if (!isUnitTotal(total)) {
     throw invalidTable(`probabilities must sum to one within ${PROBABILITY_TABLE_SUM_TOLERANCE}`)
   }
   cumulative.fill(1, last)

@@ -62,7 +62,7 @@ const otherFactories = {
     'weightedSample',
     'weightedSampleFromLogWeights',
   ],
-  testing: ['layoutRows', 'captureError', 'throughJson', 'scriptedRandomSource', 'benchmarkSink'],
+  testing: ['layoutRows', 'captureError', 'throughJson', 'scriptedRandomSource', 'benchmarkSink', 'sha256Hex'],
   wire: [
     'serializeEnvelope',
     'deserializeEnvelope',
