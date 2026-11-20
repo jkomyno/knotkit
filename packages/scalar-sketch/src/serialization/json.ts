@@ -3,7 +3,7 @@ import { ScalarSketchParseError } from '../errors'
 import type { SeedScheduleIdentity } from '../internal/compatibility'
 import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
-import { validateCountMinDimensions, validateCountMinState } from './families/count-min-sketch'
+import { parseCountMinJsonState, serializeCountMinJsonState } from './families/count-min-sketch'
 import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
 import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
 import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
@@ -25,6 +25,7 @@ import {
   canonicalHashRecord,
   canonicalScheduleRecord,
   captureScalarSketchState,
+  copyNumbers,
   makeIdentity,
   restoreScalarSketchState,
 } from './support'
@@ -118,12 +119,7 @@ export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJso
         scalarKind: captured.identity.scalarKind,
         hash,
         seedSchedule,
-        config: {
-          width: captured.identity.config.width,
-          depth: captured.identity.config.depth,
-          counterBits: captured.identity.config.counterBits,
-        },
-        state: { totalWeight: captured.totalWeight, counters: copyNumbers(captured.counters) },
+        ...serializeCountMinJsonState(captured),
       }
     case 'minhash':
       return {
@@ -137,15 +133,6 @@ export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJso
         state: { observed: captured.observed, signatureWords: copyNumbers(captured.signatureWords) },
       }
   }
-}
-
-function copyNumbers(source: Uint8Array | Uint32Array): number[] {
-  // oxlint-disable-next-line unicorn/no-new-array
-  const values = new Array<number>(source.length)
-  for (let index = 0; index < source.length; index += 1) {
-    values[index] = source[index]
-  }
-  return values
 }
 
 function jsonSchemasOf() {
@@ -167,8 +154,6 @@ function jsonSchemasOf() {
     hyperLogLogConfig: z.strictObject({ precision: z.unknown(), indexBits: z.unknown(), rankBits: z.unknown() }),
     hyperLogLogBitAllocation: z.object({ indexBits: z.literal('high'), rankBits: z.literal('remaining') }),
     hyperLogLogState: z.strictObject({ registers: z.unknown() }),
-    countMinConfig: z.strictObject({ width: z.unknown(), depth: z.unknown(), counterBits: z.unknown() }),
-    countMinState: z.strictObject({ totalWeight: z.unknown(), counters: z.unknown() }),
     minHashConfig: z.strictObject({ signatureSize: z.unknown() }),
     minHashState: z.strictObject({ observed: z.unknown(), signatureWords: z.unknown() }),
     boolean: z.boolean(),
@@ -218,7 +203,7 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
     case 'hyperloglog':
       return restoreHyperLogLog(envelope.config, envelope.state, scalarKind, provenance)
     case 'count-min-sketch':
-      return restoreCountMin(envelope.config, envelope.state, scalarKind, provenance)
+      return restoreScalarSketchState(parseCountMinJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'minhash':
       return restoreMinHash(envelope.config, envelope.state, scalarKind, provenance)
   }
@@ -272,36 +257,6 @@ function restoreHyperLogLog(
       rankBits: 'remaining',
     }),
     registers,
-  })
-}
-
-function restoreCountMin(
-  configValue: unknown,
-  stateValue: unknown,
-  scalarKind: ScalarSketch['scalarKind'],
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  const json = (jsonSchemas ??= jsonSchemasOf())
-  const config = parseRecord(json.countMinConfig, configValue, 'Count-Min config')
-  const state = parseRecord(json.countMinState, stateValue, 'Count-Min state')
-  const { width, depth, counterCount } = validateCountMinDimensions(
-    parseUint32(config.width, 'Count-Min width'),
-    parseUint32(config.depth, 'Count-Min depth'),
-    parseUint32(config.counterBits, 'Count-Min counterBits'),
-  )
-  const totalWeight = parseUint32(state.totalWeight, 'Count-Min totalWeight')
-  const counters = parseUint32Array(state.counters, counterCount, 'Count-Min counters')
-  validateCountMinState(counters, width, depth, totalWeight)
-
-  return restoreScalarSketchState({
-    kind: 'count-min-sketch',
-    identity: makeIdentity('count-min-sketch', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      width,
-      depth,
-      counterBits: 32,
-    }),
-    counters,
-    totalWeight,
   })
 }
 

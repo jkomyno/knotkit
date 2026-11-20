@@ -4,7 +4,7 @@ import type { AnyHashIdentity } from 'knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
 import type { ScalarKind, SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
-import { COUNT_MIN_SEED_DOMAIN, createCountMinSketch } from '../internal/count-min-sketch'
+import { buildCountMinSketch } from '../internal/count-min-sketch'
 import type { CountMinSketchData } from '../internal/count-min-sketch'
 import { bindScalarHash } from '../internal/hash'
 import { createHyperLogLog } from '../internal/hyperloglog'
@@ -132,36 +132,17 @@ function restoreHyperLogLog(state: PersistedHyperLogLogState): ScalarSketch {
 
 function restoreCountMin(state: PersistedCountMinState): ScalarSketch {
   const { scalarKind, hash, config } = state.identity
+  const options = { width: config.width, depth: config.depth, seed: hash.seed }
   const data = { counters: state.counters, totalWeight: state.totalWeight }
   switch (scalarKind) {
-    case 'string': {
-      const baseHash = bindScalarHash('string', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('string', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
-    case 'bytes': {
-      const baseHash = bindScalarHash('bytes', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('bytes', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
-    case 'uint32': {
-      const baseHash = bindScalarHash('uint32', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('uint32', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
-    case 'uint64': {
-      const baseHash = bindScalarHash('uint64', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('uint64', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
+    case 'string':
+      return buildCountMinSketch((seed) => bindScalarHash('string', seed), options, data)
+    case 'bytes':
+      return buildCountMinSketch((seed) => bindScalarHash('bytes', seed), options, data)
+    case 'uint32':
+      return buildCountMinSketch((seed) => bindScalarHash('uint32', seed), options, data)
+    case 'uint64':
+      return buildCountMinSketch((seed) => bindScalarHash('uint64', seed), options, data)
   }
 }
 
@@ -244,6 +225,27 @@ export function checkedProductStateByteLength(
     )
   }
   return left * right * bytesPerElement
+}
+
+export function assertStateLength(state: Uint8Array, expected: number): void {
+  if (state.byteLength !== expected) {
+    throw new ScalarSketchParseError('INVALID_SECTION_GEOMETRY', 'Scalar-sketch state section length is invalid')
+  }
+}
+
+export function writeUint32Values(view: DataView, offset: number, values: Uint32Array): void {
+  for (let index = 0; index < values.length; index += 1) {
+    view.setUint32(offset + index * Uint32Array.BYTES_PER_ELEMENT, values[index], true)
+  }
+}
+
+export function copyNumbers(source: Uint8Array | Uint32Array): number[] {
+  // oxlint-disable-next-line unicorn/no-new-array
+  const values = new Array<number>(source.length)
+  for (let index = 0; index < source.length; index += 1) {
+    values[index] = source[index]
+  }
+  return values
 }
 
 export function canonicalHashRecord(identity: AnyHashIdentity): {

@@ -337,6 +337,17 @@ describe('binary defensive decoding', () => {
     expectParseError(() => deserializeScalarSketch(withHeaderByte(3, 2)), 'INVALID_STATE')
   })
 
+  it('rejects reserved Count-Min metadata before checking oversized dimensions', () => {
+    const sketch = stringCountMinSketch({ epsilon: 0.9, confidence: 0.5 })
+    const malformed = editArtifact(serializeScalarSketch(sketch), {
+      header: (header) => {
+        header.setUint32(32, 2 ** 31, true)
+        header.setUint8(38, 1)
+      },
+    })
+    expectParseError(() => deserializeScalarSketch(malformed), 'INVALID_PACKAGE_HEADER')
+  })
+
   it('rejects oversized declarations and impossible family states', () => {
     const oversized = editArtifact(bytes, { header: (header) => header.setUint32(32, 1 << 22, true) })
     expectParseError(() => deserializeScalarSketch(oversized), 'STATE_TOO_LARGE')
@@ -517,6 +528,13 @@ describe('logical JSON defensive decoding', () => {
 
     expect(registers).toHaveLength(2 ** 18)
     expectParseError(() => deserializeScalarSketchJson(hll), 'INVALID_STATE')
+  })
+
+  it('rejects a malformed Count-Min state record before checking oversized dimensions', () => {
+    const sketch = stringCountMinSketch({ epsilon: 0.9, confidence: 0.5 })
+    const json = serializeScalarSketchJson(sketch)
+    const malformed = { ...json, config: { width: 2 ** 31, depth: 1, counterBits: 32 }, state: { counters: [] } }
+    expectParseError(() => deserializeScalarSketchJson(malformed), 'INVALID_SHAPE')
   })
 
   it('rejects noncanonical decimals, oversized products, and impossible family states', () => {

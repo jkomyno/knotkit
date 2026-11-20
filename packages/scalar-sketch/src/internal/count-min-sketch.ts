@@ -3,7 +3,7 @@ import type { CountMinSketchMetadata, CountMinSketchOptions } from '../count-min
 import { ScalarSketchInvalidInputError } from '../errors'
 import { assertSketchesCompatible, SPLITMIX64_SEED_SCHEDULE } from './compatibility'
 import type { ScalarKind, SketchCompatibilityIdentity } from './compatibility'
-import type { BoundBytesHash, BoundStringHash, BoundUint32Hash, BoundUint64Hash } from './hash'
+import { deriveSplitMix64Seeds } from './seed-schedule'
 import { attachInternalState, readInternalState } from './state'
 import {
   COUNT_MIN_MAX_DEPTH,
@@ -21,7 +21,7 @@ const UINT32_MAX = 0xffff_ffff
 const MIN_REDUCIBLE_WIDTH = 4
 
 /** Family domain used by the v1 SplitMix64 row-seed schedule. */
-export const COUNT_MIN_SEED_DOMAIN = 0x434d_5300_0000_0001n
+const COUNT_MIN_SEED_DOMAIN = 0x434d_5300_0000_0001n
 
 export interface CountMinSketchData {
   readonly counters: Uint32Array
@@ -82,37 +82,17 @@ export function resolveCountMinSketchOptions(options: CountMinSketchOptions): Re
   return { width, depth, seed: options.seed ?? DEFAULT_HASH_SEED }
 }
 
-export function createCountMinSketch(
-  baseHash: BoundStringHash,
-  rowHashes: readonly BoundStringHash[],
-  width: number,
+export function buildCountMinSketch<Value, Kind extends ScalarKind>(
+  bindHash: (seed: bigint) => BoundCountMinHash<Value, Kind>,
+  { width, depth, seed }: ResolvedCountMinSketchOptions,
   initialData?: CountMinSketchData,
-): InternalCountMinSketch<string, 'string'>
-export function createCountMinSketch(
-  baseHash: BoundBytesHash,
-  rowHashes: readonly BoundBytesHash[],
-  width: number,
-  initialData?: CountMinSketchData,
-): InternalCountMinSketch<Uint8Array, 'bytes'>
-export function createCountMinSketch(
-  baseHash: BoundUint32Hash,
-  rowHashes: readonly BoundUint32Hash[],
-  width: number,
-  initialData?: CountMinSketchData,
-): InternalCountMinSketch<number, 'uint32'>
-export function createCountMinSketch(
-  baseHash: BoundUint64Hash,
-  rowHashes: readonly BoundUint64Hash[],
-  width: number,
-  initialData?: CountMinSketchData,
-): InternalCountMinSketch<bigint, 'uint64'>
-export function createCountMinSketch<Value, Kind extends ScalarKind>(
-  baseHash: BoundCountMinHash<Value, Kind>,
-  rowHashes: readonly BoundCountMinHash<Value, Kind>[],
-  width: number,
-  initialData?: CountMinSketchData,
-): InternalCountMinSketch<Value, Kind>
-export function createCountMinSketch<Value, Kind extends ScalarKind>(
+): InternalCountMinSketch<Value, Kind> {
+  const baseHash = bindHash(seed)
+  const rowHashes = deriveSplitMix64Seeds(seed, COUNT_MIN_SEED_DOMAIN, depth).map(bindHash)
+  return createCountMinSketch(baseHash, rowHashes, width, initialData)
+}
+
+function createCountMinSketch<Value, Kind extends ScalarKind>(
   baseHash: BoundCountMinHash<Value, Kind>,
   rowHashes: readonly BoundCountMinHash<Value, Kind>[],
   width: number,

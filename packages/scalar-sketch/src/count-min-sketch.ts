@@ -1,7 +1,6 @@
 import type { SeedScheduleIdentity } from './internal/compatibility'
-import { COUNT_MIN_SEED_DOMAIN, createCountMinSketch, resolveCountMinSketchOptions } from './internal/count-min-sketch'
+import { buildCountMinSketch, resolveCountMinSketchOptions } from './internal/count-min-sketch'
 import { bindScalarHash } from './internal/hash'
-import { deriveSplitMix64Seeds } from './internal/seed-schedule'
 
 /** Construction options shared by the four scalar-specialized Count-Min factories. */
 export interface CountMinSketchOptions {
@@ -106,11 +105,7 @@ export interface Uint64CountMinSketch
  */
 export function stringCountMinSketch(options: CountMinSketchOptions = {}): StringCountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
-  const baseHash = bindScalarHash('string', resolved.seed)
-  const rowHashes = deriveSplitMix64Seeds(resolved.seed, COUNT_MIN_SEED_DOMAIN, resolved.depth).map((seed) =>
-    bindScalarHash('string', seed),
-  )
-  return createCountMinSketch(baseHash, rowHashes, resolved.width)
+  return buildCountMinSketch((seed) => bindScalarHash('string', seed), resolved)
 }
 
 /**
@@ -121,11 +116,7 @@ export function stringCountMinSketch(options: CountMinSketchOptions = {}): Strin
  */
 export function bytesCountMinSketch(options: CountMinSketchOptions = {}): BytesCountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
-  const baseHash = bindScalarHash('bytes', resolved.seed)
-  const rowHashes = deriveSplitMix64Seeds(resolved.seed, COUNT_MIN_SEED_DOMAIN, resolved.depth).map((seed) =>
-    bindScalarHash('bytes', seed),
-  )
-  return createCountMinSketch(baseHash, rowHashes, resolved.width)
+  return buildCountMinSketch((seed) => bindScalarHash('bytes', seed), resolved)
 }
 
 /**
@@ -136,11 +127,7 @@ export function bytesCountMinSketch(options: CountMinSketchOptions = {}): BytesC
  */
 export function uint32CountMinSketch(options: CountMinSketchOptions = {}): Uint32CountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
-  const baseHash = bindScalarHash('uint32', resolved.seed)
-  const rowHashes = deriveSplitMix64Seeds(resolved.seed, COUNT_MIN_SEED_DOMAIN, resolved.depth).map((seed) =>
-    bindScalarHash('uint32', seed),
-  )
-  return createCountMinSketch(baseHash, rowHashes, resolved.width)
+  return buildCountMinSketch((seed) => bindScalarHash('uint32', seed), resolved)
 }
 
 /**
@@ -151,9 +138,5 @@ export function uint32CountMinSketch(options: CountMinSketchOptions = {}): Uint3
  */
 export function uint64CountMinSketch(options: CountMinSketchOptions = {}): Uint64CountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
-  const baseHash = bindScalarHash('uint64', resolved.seed)
-  const rowHashes = deriveSplitMix64Seeds(resolved.seed, COUNT_MIN_SEED_DOMAIN, resolved.depth).map((seed) =>
-    bindScalarHash('uint64', seed),
-  )
-  return createCountMinSketch(baseHash, rowHashes, resolved.width)
+  return buildCountMinSketch((seed) => bindScalarHash('uint64', seed), resolved)
 }
