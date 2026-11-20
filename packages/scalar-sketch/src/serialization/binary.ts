@@ -1,11 +1,4 @@
-import {
-  type WireSerializationCodeMap,
-  artifactFormat,
-  readUint32ViewOrCopy,
-  readSemver,
-  requireSection,
-  writeSemver,
-} from 'knotkit/wire'
+import { type WireSerializationCodeMap, artifactFormat, readSemver, requireSection, writeSemver } from 'knotkit/wire'
 import {
   type ScalarSketchInvalidInputErrorCode,
   ScalarSketchInvalidInputError,
@@ -21,7 +14,11 @@ import {
 } from './families/count-min-sketch'
 import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
 import { parseMinHashBinaryState, serializeMinHashBinaryState, writeMinHashBinaryMetadata } from './families/minhash'
-import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
+import {
+  parseBloomBinaryState,
+  serializeBloomBinaryState,
+  writeBloomBinaryMetadata,
+} from './families/split-block-bloom-filter'
 import { requireEnvelopeProvenance } from './provenance'
 import type { EnvelopeProvenance } from './provenance'
 import {
@@ -31,7 +28,6 @@ import {
   captureScalarSketchState,
   makeIdentity,
   restoreScalarSketchState,
-  writeUint32Values,
 } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
@@ -131,7 +127,9 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
 
   switch (header.kind) {
     case 'split-block-bloom-filter':
-      return restoreBloom(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
+      return restoreScalarSketchState(
+        parseBloomBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
+      )
     case 'hyperloglog':
       return restoreHyperLogLog(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
     case 'count-min-sketch':
@@ -161,7 +159,7 @@ function encodeHeader(state: CapturedState): Uint8Array {
 
   switch (state.kind) {
     case 'split-block-bloom-filter':
-      view.setUint32(32, state.identity.config.blockCount, true)
+      writeBloomBinaryMetadata(view, 32, state)
       break
     case 'hyperloglog':
       view.setUint32(32, state.identity.config.precision, true)
@@ -179,13 +177,8 @@ function encodeHeader(state: CapturedState): Uint8Array {
 
 function encodeState(state: CapturedState): Uint8Array {
   switch (state.kind) {
-    case 'split-block-bloom-filter': {
-      const bytes = new Uint8Array(8 + state.words.byteLength)
-      const view = new DataView(bytes.buffer)
-      view.setBigUint64(0, state.updateCount, true)
-      writeUint32Values(view, 8, state.words)
-      return bytes
-    }
+    case 'split-block-bloom-filter':
+      return serializeBloomBinaryState(state)
     case 'hyperloglog':
       return state.registers.slice()
     case 'count-min-sketch':
@@ -240,33 +233,6 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     metadata2: view.getUint32(36, true),
     provenance,
   }
-}
-
-function restoreBloom(
-  state: Uint8Array,
-  blockCountValue: number,
-  reservedMetadata: number,
-  scalarKind: ScalarKind,
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  if (reservedMetadata !== 0) {
-    throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Bloom reserved family metadata must be zero')
-  }
-  const { blockCount, wordCount } = validateBloomDimensions(blockCountValue)
-  assertStateLength(state, BigUint64Array.BYTES_PER_ELEMENT + wordCount * Uint32Array.BYTES_PER_ELEMENT)
-  const view = new DataView(state.buffer, state.byteOffset, state.byteLength)
-  const updateCount = view.getBigUint64(0, true)
-  const wordsView = readUint32ViewOrCopy(state, 8, wordCount)
-  validateBloomState(wordsView, updateCount)
-  const words = wordsView.slice()
-  return restoreScalarSketchState({
-    kind: 'split-block-bloom-filter',
-    identity: makeIdentity('split-block-bloom-filter', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      blockCount,
-    }),
-    words,
-    updateCount,
-  })
 }
 
 function restoreHyperLogLog(
