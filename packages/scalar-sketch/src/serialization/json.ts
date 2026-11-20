@@ -1,6 +1,6 @@
 import * as z from 'zod/mini'
 import { ScalarSketchParseError } from '../errors'
-import type { SeedScheduleIdentity } from '../internal/compatibility'
+import type { SeedScheduleIdentity, SketchCompatibilityIdentity, SketchKind } from '../internal/compatibility'
 import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { parseCountMinJsonState, serializeCountMinJsonState } from './families/count-min-sketch'
@@ -69,50 +69,29 @@ export type ScalarSketchJson = SplitBlockBloomJson | HyperLogLogJson | CountMinJ
  */
 export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJson {
   const captured = captureScalarSketchState(sketch)
-  const hash = canonicalHashRecord(captured.identity.hash)
-  const seedSchedule = canonicalScheduleRecord(captured.identity.seedSchedule)
-
   switch (captured.kind) {
     case 'split-block-bloom-filter':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        ...serializeBloomJsonState(captured),
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeBloomJsonState(captured))
     case 'hyperloglog':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        ...serializeHyperLogLogJsonState(captured),
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeHyperLogLogJsonState(captured))
     case 'count-min-sketch':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        ...serializeCountMinJsonState(captured),
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeCountMinJsonState(captured))
     case 'minhash':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        ...serializeMinHashJsonState(captured),
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeMinHashJsonState(captured))
+  }
+}
+
+function jsonHeader<Kind extends SketchKind>(
+  kind: Kind,
+  identity: SketchCompatibilityIdentity,
+): ScalarSketchJsonBase & { readonly kind: Kind } {
+  return {
+    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
+    producerVersion: CURRENT_PRODUCER_VERSION,
+    kind,
+    scalarKind: identity.scalarKind,
+    hash: canonicalHashRecord(identity.hash),
+    seedSchedule: canonicalScheduleRecord(identity.seedSchedule),
   }
 }
 

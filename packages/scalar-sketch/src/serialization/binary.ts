@@ -34,6 +34,7 @@ import {
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
 const HEADER_BYTES = 40
+const FAMILY_METADATA_OFFSET = 32
 const STATE_SECTION = 1
 
 const KIND_TAGS: Readonly<Record<SketchKind, number>> = Object.freeze({
@@ -98,13 +99,12 @@ const wireFailures = FORMAT.failures
  */
 export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeScalarSketchOptions): Uint8Array {
   const captured = captureScalarSketchState(sketch)
-  return FORMAT.serialize(
-    () => ({
-      packageHeader: encodeHeader(captured),
-      sections: [{ tag: STATE_SECTION, bytes: encodeState(captured) }],
-    }),
-    options,
-  )
+  return FORMAT.serialize(() => {
+    const packageHeader = new Uint8Array(HEADER_BYTES)
+    const header = new DataView(packageHeader.buffer)
+    writeCommonHeader(header, captured.identity)
+    return { packageHeader, sections: [{ tag: STATE_SECTION, bytes: encodeFamilyPayload(header, captured) }] }
+  }, options)
 }
 
 /**
@@ -148,44 +148,30 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
 
 type CapturedState = ReturnType<typeof captureScalarSketchState>
 
-function encodeHeader(state: CapturedState): Uint8Array {
-  const bytes = new Uint8Array(HEADER_BYTES)
-  const view = new DataView(bytes.buffer)
-  view.setUint8(0, FORMAT.kindTag(state.identity.kind))
-  view.setUint8(1, scalarKindTag(state.identity.scalarKind))
+function writeCommonHeader(view: DataView, identity: CapturedState['identity']): void {
+  view.setUint8(0, FORMAT.kindTag(identity.kind))
+  view.setUint8(1, scalarKindTag(identity.scalarKind))
   view.setUint8(2, 1)
-  view.setUint8(3, scheduleTag(state.identity.seedSchedule.kind))
-  view.setUint8(4, state.identity.seedSchedule.version)
+  view.setUint8(3, scheduleTag(identity.seedSchedule.kind))
+  view.setUint8(4, identity.seedSchedule.version)
   writeSemver(view, 8, CURRENT_PRODUCER_VERSION)
-  writeSemver(view, 14, state.identity.hash.version)
-  view.setBigUint64(24, state.identity.hash.seed, true)
-
-  switch (state.kind) {
-    case 'split-block-bloom-filter':
-      writeBloomBinaryMetadata(view, 32, state)
-      break
-    case 'hyperloglog':
-      writeHyperLogLogBinaryMetadata(view, 32, state)
-      break
-    case 'count-min-sketch':
-      writeCountMinBinaryMetadata(view, 32, state.identity.config)
-      break
-    case 'minhash':
-      writeMinHashBinaryMetadata(view, 32, state)
-      break
-  }
-  return bytes
+  writeSemver(view, 14, identity.hash.version)
+  view.setBigUint64(24, identity.hash.seed, true)
 }
 
-function encodeState(state: CapturedState): Uint8Array {
+function encodeFamilyPayload(header: DataView, state: CapturedState): Uint8Array {
   switch (state.kind) {
     case 'split-block-bloom-filter':
+      writeBloomBinaryMetadata(header, FAMILY_METADATA_OFFSET, state)
       return serializeBloomBinaryState(state)
     case 'hyperloglog':
+      writeHyperLogLogBinaryMetadata(header, FAMILY_METADATA_OFFSET, state)
       return serializeHyperLogLogBinaryState(state)
     case 'count-min-sketch':
+      writeCountMinBinaryMetadata(header, FAMILY_METADATA_OFFSET, state.identity.config)
       return serializeCountMinBinaryState(state)
     case 'minhash':
+      writeMinHashBinaryMetadata(header, FAMILY_METADATA_OFFSET, state)
       return serializeMinHashBinaryState(state)
   }
 }
@@ -231,8 +217,8 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   return {
     kind,
     scalarKind,
-    metadata1: view.getUint32(32, true),
-    metadata2: view.getUint32(36, true),
+    metadata1: view.getUint32(FAMILY_METADATA_OFFSET, true),
+    metadata2: view.getUint32(FAMILY_METADATA_OFFSET + Uint32Array.BYTES_PER_ELEMENT, true),
     provenance,
   }
 }
