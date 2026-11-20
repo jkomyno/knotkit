@@ -1,0 +1,18 @@
+{
+  "temperature": 0.8,
+  "continuationLimit": 64,
+  "draftLengths": [2, 4, 6],
+  "seeds": [1729, 2718, 31415],
+  "orderSeed": 81173,
+  "bootstrapSeed": 94219,
+  "bootstrapReplicates": 10000,
+  "practicalThreshold": 0.05,
+  "doSample": true,
+  "topK": 0,
+  "topP": 1,
+  "eosTokenId": null,
+  "assistantSchedule": "constant",
+  "assistantConfidenceThreshold": 0,
+  "ensembleWeighting": false,
+  "processors": ["SuppressTokensLogitsProcessor", "TemperatureLogitsWarper"]
+}

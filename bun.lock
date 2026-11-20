@@ -470,6 +470,21 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/speculative-decoding": {
+      "name": "@knotkit/problem-speculative-decoding",
+      "version": "0.0.0",
+      "dependencies": {
+        "@knotkit/distribution": "workspace:*",
+        "@knotkit/errors": "workspace:*",
+        "@knotkit/prng": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@knotkit/hypothesis-test": "workspace:*",
+        "@knotkit/testing": "workspace:*",
+        "fast-check": "catalog:",
+      },
+    },
     "problems/tsp": {
       "name": "@knotkit/problem-tsp",
       "version": "0.0.0",
@@ -637,6 +652,8 @@
     "@knotkit/problem-sliding-window-median": ["@knotkit/problem-sliding-window-median@workspace:problems/sliding-window-median"],
 
     "@knotkit/problem-sliding-window-minimum": ["@knotkit/problem-sliding-window-minimum@workspace:problems/sliding-window-minimum"],
+
+    "@knotkit/problem-speculative-decoding": ["@knotkit/problem-speculative-decoding@workspace:problems/speculative-decoding"],
 
     "@knotkit/problem-tsp": ["@knotkit/problem-tsp@workspace:problems/tsp"],
 

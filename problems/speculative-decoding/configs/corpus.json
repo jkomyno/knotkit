@@ -1,0 +1,326 @@
+{
+  "development": [
+    {
+      "id": "development-prose-01",
+      "stratum": "prose",
+      "text": "Write the opening of a short story about a night shift at an empty railway station."
+    },
+    {
+      "id": "development-prose-02",
+      "stratum": "prose",
+      "text": "Explain how community gardens benefit a city neighborhood."
+    },
+    {
+      "id": "development-prose-03",
+      "stratum": "prose",
+      "text": "Draft a polite email asking a landlord to repair a leaking window."
+    },
+    {
+      "id": "development-prose-04",
+      "stratum": "prose",
+      "text": "Describe the sounds and smells of a bakery before dawn."
+    },
+    {
+      "id": "development-prose-05",
+      "stratum": "prose",
+      "text": "Write a museum label introducing a seventeenth-century map to visitors."
+    },
+    {
+      "id": "development-prose-06",
+      "stratum": "prose",
+      "text": "Summarize the tradeoffs of working a four-day week."
+    },
+    {
+      "id": "development-prose-07",
+      "stratum": "prose",
+      "text": "Write a dialogue between two hikers who disagree about which route to take."
+    },
+    {
+      "id": "development-prose-08",
+      "stratum": "prose",
+      "text": "Rewrite this sentence in plain English and explain your edit: Access shall be granted upon subsequent verification."
+    },
+    {
+      "id": "development-code-01",
+      "stratum": "code",
+      "text": "Write a Python function that merges overlapping closed intervals and explain its time complexity."
+    },
+    {
+      "id": "development-code-02",
+      "stratum": "code",
+      "text": "Implement a TypeScript function that groups records by a property selected by a callback."
+    },
+    {
+      "id": "development-code-03",
+      "stratum": "code",
+      "text": "Write a PostgreSQL query for the second most recent order per customer."
+    },
+    {
+      "id": "development-code-04",
+      "stratum": "code",
+      "text": "Give a Rust function that parses a comma-separated list of unsigned integers with useful errors."
+    },
+    {
+      "id": "development-code-05",
+      "stratum": "code",
+      "text": "Write a shell command that finds the five largest regular files under a directory, including paths with spaces."
+    },
+    {
+      "id": "development-code-06",
+      "stratum": "code",
+      "text": "Implement an LRU cache with a fixed item limit using a JavaScript Map."
+    },
+    {
+      "id": "development-code-07",
+      "stratum": "code",
+      "text": "Show a Go example that cancels worker goroutines when the request context ends."
+    },
+    {
+      "id": "development-code-08",
+      "stratum": "code",
+      "text": "Explain why modifying a Python list while iterating can skip elements and show a fix."
+    },
+    {
+      "id": "development-math-01",
+      "stratum": "math",
+      "text": "Find the remainder when 7 to the power 103 is divided by 13. Show the modular arithmetic."
+    },
+    {
+      "id": "development-math-02",
+      "stratum": "math",
+      "text": "A rectangle has area 84 and perimeter 38. Find its side lengths."
+    },
+    {
+      "id": "development-math-03",
+      "stratum": "math",
+      "text": "Prove that the sum of the first n odd positive integers is n squared."
+    },
+    {
+      "id": "development-math-04",
+      "stratum": "math",
+      "text": "How many five-character strings over A, B and C contain exactly two A characters?"
+    },
+    {
+      "id": "development-math-05",
+      "stratum": "math",
+      "text": "A jar contains three red and five blue marbles. Find the probability of drawing two reds without replacement."
+    },
+    {
+      "id": "development-math-06",
+      "stratum": "math",
+      "text": "Differentiate x squared times the natural logarithm of x and state the domain."
+    },
+    {
+      "id": "development-math-07",
+      "stratum": "math",
+      "text": "Solve 2x + 3y = 7 and 4x - y = 5 using elimination."
+    },
+    {
+      "id": "development-math-08",
+      "stratum": "math",
+      "text": "Find all integer pairs x and y for which 3x + 5y = 1."
+    },
+    {
+      "id": "development-multilingual-01",
+      "stratum": "multilingual",
+      "text": "En español, escribe una invitación breve para una feria de libros usados."
+    },
+    {
+      "id": "development-multilingual-02",
+      "stratum": "multilingual",
+      "text": "En français, explique comment préparer un thé à la menthe."
+    },
+    {
+      "id": "development-multilingual-03",
+      "stratum": "multilingual",
+      "text": "日本語で、引っ越しを手伝ってくれた友人にお礼の手紙を書いてください。"
+    },
+    {
+      "id": "development-multilingual-04",
+      "stratum": "multilingual",
+      "text": "Türkçe olarak bir parkta sabah yürüyüşünü anlat."
+    },
+    {
+      "id": "development-multilingual-05",
+      "stratum": "multilingual",
+      "text": "اكتب رسالة قصيرة بالعربية لطلب موعد في المكتبة."
+    },
+    {
+      "id": "development-multilingual-06",
+      "stratum": "multilingual",
+      "text": "Auf Deutsch, erkläre den Unterschied zwischen Wetter und Klima."
+    },
+    {
+      "id": "development-multilingual-07",
+      "stratum": "multilingual",
+      "text": "用简体中文介绍如何在阳台上种植薄荷。"
+    },
+    {
+      "id": "development-multilingual-08",
+      "stratum": "multilingual",
+      "text": "ქართულად დაწერე მოკლე ტექსტი შაბათის ბაზრის შესახებ."
+    }
+  ],
+  "holdout": [
+    {
+      "id": "holdout-prose-01",
+      "stratum": "prose",
+      "text": "Write a short review of a fictional documentary about restoring an old harbor."
+    },
+    {
+      "id": "holdout-prose-02",
+      "stratum": "prose",
+      "text": "Explain how a detached garage can be converted into a small art studio."
+    },
+    {
+      "id": "holdout-prose-03",
+      "stratum": "prose",
+      "text": "Turn these notes into a short announcement: pedestrian bridge closes Tuesday, detour via Mill Road, reopening Friday."
+    },
+    {
+      "id": "holdout-prose-04",
+      "stratum": "prose",
+      "text": "Describe an object from a flea market that makes its buyer curious about the previous owner."
+    },
+    {
+      "id": "holdout-prose-05",
+      "stratum": "prose",
+      "text": "Write instructions for volunteers checking in guests at a community concert."
+    },
+    {
+      "id": "holdout-prose-06",
+      "stratum": "prose",
+      "text": "Compare the benefits of keeping handwritten and digital field notes."
+    },
+    {
+      "id": "holdout-prose-07",
+      "stratum": "prose",
+      "text": "Write a scene where two neighbors meet for the first time during a power outage."
+    },
+    {
+      "id": "holdout-prose-08",
+      "stratum": "prose",
+      "text": "Explain to a new employee how to prepare for a useful one-on-one meeting."
+    },
+    {
+      "id": "holdout-code-01",
+      "stratum": "code",
+      "text": "Implement a Python generator that yields fixed-size chunks from any iterable."
+    },
+    {
+      "id": "holdout-code-02",
+      "stratum": "code",
+      "text": "Write a TypeScript discriminated union for loading, success and failure states and render each case exhaustively."
+    },
+    {
+      "id": "holdout-code-03",
+      "stratum": "code",
+      "text": "Write a PostgreSQL query that computes a seven-day rolling sum by account."
+    },
+    {
+      "id": "holdout-code-04",
+      "stratum": "code",
+      "text": "Show a Rust example that uses a HashMap entry to count words from strings."
+    },
+    {
+      "id": "holdout-code-05",
+      "stratum": "code",
+      "text": "Write a shell pipeline to count the occurrences of each HTTP status in a space-separated access log."
+    },
+    {
+      "id": "holdout-code-06",
+      "stratum": "code",
+      "text": "Write a JavaScript function that returns the first fulfilled result from a list of promises."
+    },
+    {
+      "id": "holdout-code-07",
+      "stratum": "code",
+      "text": "Show how to limit the concurrency of independent tasks in Go."
+    },
+    {
+      "id": "holdout-code-08",
+      "stratum": "code",
+      "text": "Explain how aliasing a nested Python list can affect multiple rows and show an example."
+    },
+    {
+      "id": "holdout-math-01",
+      "stratum": "math",
+      "text": "Find the last two digits of 3 to the power 44 using modular arithmetic."
+    },
+    {
+      "id": "holdout-math-02",
+      "stratum": "math",
+      "text": "A right triangle has hypotenuse 25 and area 150. Find its legs."
+    },
+    {
+      "id": "holdout-math-03",
+      "stratum": "math",
+      "text": "Prove by induction that 6 divides n cubed minus n for every positive integer n."
+    },
+    {
+      "id": "holdout-math-04",
+      "stratum": "math",
+      "text": "How many six-digit numbers have distinct digits and end in zero?"
+    },
+    {
+      "id": "holdout-math-05",
+      "stratum": "math",
+      "text": "Two dice are rolled. Given that the sum is even, find the probability both dice show six."
+    },
+    {
+      "id": "holdout-math-06",
+      "stratum": "math",
+      "text": "Find the critical points and classify them for x cubed minus 12x plus 2."
+    },
+    {
+      "id": "holdout-math-07",
+      "stratum": "math",
+      "text": "Solve x + 2y - z = 1, 2x - y + z = 3, and x + y + z = 6."
+    },
+    {
+      "id": "holdout-math-08",
+      "stratum": "math",
+      "text": "Find the smallest positive integer with remainder 2 modulo 5 and remainder 3 modulo 7."
+    },
+    {
+      "id": "holdout-multilingual-01",
+      "stratum": "multilingual",
+      "text": "En español, explica cómo conservar los alimentos durante un apagón."
+    },
+    {
+      "id": "holdout-multilingual-02",
+      "stratum": "multilingual",
+      "text": "En français, écris un paragraphe sur une promenade le long du canal."
+    },
+    {
+      "id": "holdout-multilingual-03",
+      "stratum": "multilingual",
+      "text": "日本語で、市立図書館の利用方法を初めての人に説明してください。"
+    },
+    {
+      "id": "holdout-multilingual-04",
+      "stratum": "multilingual",
+      "text": "Türkçe olarak komşuna teslim edilen bir paketi haber veren kısa bir mesaj yaz."
+    },
+    {
+      "id": "holdout-multilingual-05",
+      "stratum": "multilingual",
+      "text": "صف بالعربية ما تراه في محطة حافلات في الصباح الباكر."
+    },
+    {
+      "id": "holdout-multilingual-06",
+      "stratum": "multilingual",
+      "text": "Auf Deutsch, schreibe eine kurze Nachricht über den Wechsel eines Besprechungsraums."
+    },
+    {
+      "id": "holdout-multilingual-07",
+      "stratum": "multilingual",
+      "text": "用简体中文说明如何为一次短途火车旅行做准备。"
+    },
+    {
+      "id": "holdout-multilingual-08",
+      "stratum": "multilingual",
+      "text": "ქართულად მისწერე მეგობარს მოკლე წერილი მთაში ექსკურსიის შესახებ."
+    }
+  ]
+}

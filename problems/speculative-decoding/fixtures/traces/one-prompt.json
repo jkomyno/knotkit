@@ -1,0 +1,93 @@
+[
+  {
+    "configurationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "id": "development-math-01/1729/0",
+    "promptId": "development-math-01",
+    "promptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "stratum": "math",
+    "seed": 1729,
+    "order": 0,
+    "draftLength": 0,
+    "controls": {
+      "temperature": 0.8,
+      "continuationLimit": 4,
+      "draftLength": 0,
+      "doSample": true,
+      "topK": 0,
+      "topP": 1,
+      "eosTokenId": null,
+      "assistantSchedule": null,
+      "assistantConfidenceThreshold": null,
+      "ensembleWeighting": false,
+      "processors": ["SuppressTokensLogitsProcessor", "TemperatureLogitsWarper"]
+    },
+    "primary": {
+      "elapsedMs": 8,
+      "outputTokens": 4,
+      "outputTokenIds": [10, 11, 12, 13],
+      "peakAllocatedBytes": 1000
+    },
+    "diagnostic": {
+      "elapsedMs": 10,
+      "outputTokens": 4,
+      "outputTokenIds": [10, 11, 12, 13],
+      "peakAllocatedBytes": 1500,
+      "counters": {
+        "targetForwardCalls": 4,
+        "draftForwardCalls": 0,
+        "rounds": [],
+        "targetPrefillMs": 2,
+        "targetDecodeMs": 3,
+        "draftPrefillMs": 0,
+        "draftDecodeMs": 0
+      }
+    }
+  },
+  {
+    "configurationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "id": "development-math-01/1729/2",
+    "promptId": "development-math-01",
+    "promptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "stratum": "math",
+    "seed": 1729,
+    "order": 1,
+    "draftLength": 2,
+    "controls": {
+      "temperature": 0.8,
+      "continuationLimit": 4,
+      "draftLength": 2,
+      "doSample": true,
+      "topK": 0,
+      "topP": 1,
+      "eosTokenId": null,
+      "assistantSchedule": "constant",
+      "assistantConfidenceThreshold": 0,
+      "ensembleWeighting": false,
+      "processors": ["SuppressTokensLogitsProcessor", "TemperatureLogitsWarper"]
+    },
+    "primary": {
+      "elapsedMs": 7,
+      "outputTokens": 4,
+      "outputTokenIds": [10, 14, 12, 13],
+      "peakAllocatedBytes": 1200
+    },
+    "diagnostic": {
+      "elapsedMs": 10,
+      "outputTokens": 4,
+      "outputTokenIds": [10, 14, 12, 13],
+      "peakAllocatedBytes": 1700,
+      "counters": {
+        "targetForwardCalls": 2,
+        "draftForwardCalls": 3,
+        "rounds": [
+          { "proposed": 2, "accepted": 1, "emitted": 2 },
+          { "proposed": 1, "accepted": 1, "emitted": 2 }
+        ],
+        "targetPrefillMs": 2,
+        "targetDecodeMs": 2,
+        "draftPrefillMs": 1,
+        "draftDecodeMs": 1
+      }
+    }
+  }
+]
