@@ -5,7 +5,7 @@ import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { parseCountMinJsonState, serializeCountMinJsonState } from './families/count-min-sketch'
 import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
-import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
+import { parseMinHashJsonState, serializeMinHashJsonState } from './families/minhash'
 import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
 import { requireEnvelopeProvenance } from './provenance'
 import type { EnvelopeProvenance } from './provenance'
@@ -129,8 +129,7 @@ export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJso
         scalarKind: captured.identity.scalarKind,
         hash,
         seedSchedule,
-        config: { signatureSize: captured.identity.config.signatureSize },
-        state: { observed: captured.observed, signatureWords: copyNumbers(captured.signatureWords) },
+        ...serializeMinHashJsonState(captured),
       }
   }
 }
@@ -154,9 +153,6 @@ function jsonSchemasOf() {
     hyperLogLogConfig: z.strictObject({ precision: z.unknown(), indexBits: z.unknown(), rankBits: z.unknown() }),
     hyperLogLogBitAllocation: z.object({ indexBits: z.literal('high'), rankBits: z.literal('remaining') }),
     hyperLogLogState: z.strictObject({ registers: z.unknown() }),
-    minHashConfig: z.strictObject({ signatureSize: z.unknown() }),
-    minHashState: z.strictObject({ observed: z.unknown(), signatureWords: z.unknown() }),
-    boolean: z.boolean(),
   }
 }
 
@@ -205,7 +201,7 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
     case 'count-min-sketch':
       return restoreScalarSketchState(parseCountMinJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'minhash':
-      return restoreMinHash(envelope.config, envelope.state, scalarKind, provenance)
+      return restoreScalarSketchState(parseMinHashJsonState(envelope.config, envelope.state, scalarKind, provenance))
   }
 }
 
@@ -257,31 +253,5 @@ function restoreHyperLogLog(
       rankBits: 'remaining',
     }),
     registers,
-  })
-}
-
-function restoreMinHash(
-  configValue: unknown,
-  stateValue: unknown,
-  scalarKind: ScalarSketch['scalarKind'],
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  const json = (jsonSchemas ??= jsonSchemasOf())
-  const config = parseRecord(json.minHashConfig, configValue, 'MinHash config')
-  const state = parseRecord(json.minHashState, stateValue, 'MinHash state')
-  const { signatureSize, wordCount } = validateMinHashDimensions(
-    parseUint32(config.signatureSize, 'MinHash signatureSize'),
-  )
-  const observed = parseAs(json.boolean, state.observed, 'INVALID_STATE', 'MinHash observed')
-  const signatureWords = parseUint32Array(state.signatureWords, wordCount, 'MinHash signatureWords')
-  validateMinHashState(signatureWords, observed)
-
-  return restoreScalarSketchState({
-    kind: 'minhash',
-    identity: makeIdentity('minhash', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      signatureSize,
-    }),
-    signatureWords,
-    observed,
   })
 }

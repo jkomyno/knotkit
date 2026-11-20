@@ -20,7 +20,7 @@ import {
   writeCountMinBinaryMetadata,
 } from './families/count-min-sketch'
 import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
-import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
+import { parseMinHashBinaryState, serializeMinHashBinaryState, writeMinHashBinaryMetadata } from './families/minhash'
 import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
 import { requireEnvelopeProvenance } from './provenance'
 import type { EnvelopeProvenance } from './provenance'
@@ -139,7 +139,9 @@ export function deserializeScalarSketch(value: unknown): ScalarSketch {
         parseCountMinBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
       )
     case 'minhash':
-      return restoreMinHash(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance)
+      return restoreScalarSketchState(
+        parseMinHashBinaryState(state, header.metadata1, header.metadata2, header.scalarKind, header.provenance),
+      )
   }
 }
 
@@ -169,8 +171,7 @@ function encodeHeader(state: CapturedState): Uint8Array {
       writeCountMinBinaryMetadata(view, 32, state.identity.config)
       break
     case 'minhash':
-      view.setUint32(32, state.identity.config.signatureSize, true)
-      view.setUint32(36, state.observed ? 1 : 0, true)
+      writeMinHashBinaryMetadata(view, 32, state)
       break
   }
   return bytes
@@ -189,11 +190,8 @@ function encodeState(state: CapturedState): Uint8Array {
       return state.registers.slice()
     case 'count-min-sketch':
       return serializeCountMinBinaryState(state)
-    case 'minhash': {
-      const bytes = new Uint8Array(state.signatureWords.byteLength)
-      writeUint32Values(new DataView(bytes.buffer), 0, state.signatureWords)
-      return bytes
-    }
+    case 'minhash':
+      return serializeMinHashBinaryState(state)
   }
 }
 
@@ -293,30 +291,6 @@ function restoreHyperLogLog(
       rankBits: 'remaining',
     }),
     registers,
-  })
-}
-
-function restoreMinHash(
-  state: Uint8Array,
-  signatureSizeValue: number,
-  observedValue: number,
-  scalarKind: ScalarKind,
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  if (observedValue !== 0 && observedValue !== 1) {
-    throw new ScalarSketchParseError('INVALID_STATE', 'MinHash observed metadata must be zero or one')
-  }
-  const { signatureSize, wordCount } = validateMinHashDimensions(signatureSizeValue)
-  assertStateLength(state, wordCount * Uint32Array.BYTES_PER_ELEMENT)
-  const signatureView = readUint32ViewOrCopy(state, 0, wordCount)
-  const observed = observedValue === 1
-  validateMinHashState(signatureView, observed)
-  const signatureWords = signatureView.slice()
-  return restoreScalarSketchState({
-    kind: 'minhash',
-    identity: makeIdentity('minhash', scalarKind, provenance.hashIdentity, provenance.seedSchedule, { signatureSize }),
-    signatureWords,
-    observed,
   })
 }
 

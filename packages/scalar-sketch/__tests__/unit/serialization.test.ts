@@ -243,6 +243,18 @@ describe('reduction, merge, and derived metadata after restoration', () => {
     }
   })
 
+  it('rejects invalid MinHash observation flags in binary and JSON', () => {
+    const sketch = stringMinHash({ signatureSize: 16 })
+    const binary = editArtifact(serializeScalarSketch(sketch), {
+      header: (header) => header.setUint32(36, 2, true),
+    })
+    const json = cloneJson(sketch)
+    mutableRecord(json.state).observed = 1
+
+    expectParseError(() => deserializeScalarSketch(binary), 'INVALID_STATE')
+    expectParseError(() => deserializeScalarSketchJson(json), 'INVALID_STATE')
+  })
+
   it('makes compatibility and capacity rejections byte-atomic after restoration', () => {
     const bloomLeft = stringSplitBlockBloomFilter({ expectedEntries: 8, seed: 1n })
     const bloomRight = stringSplitBlockBloomFilter({ expectedEntries: 8, seed: 2n })
