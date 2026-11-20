@@ -48,19 +48,29 @@ describe('diskAnn', () => {
 
   it('reports a short record file and releases the file descriptor after a failed read', async () => {
     let descriptor = -1
-    const index = await diskAnn([[0], [1]], {
+    await using index = await diskAnn([[0], [1]], {
       ...options,
       configureFile: (fd) => {
         descriptor = fd
       },
     })
+    const { dev, ino, birthtimeNs } = fstatSync(descriptor, { bigint: true })
+    ftruncateSync(descriptor, 0)
+    await expect(index.search([0], query)).rejects.toMatchObject({ code: 'INCOMPLETE_IO' })
+    await index.close()
+
+    // Another worker can open a file using the released descriptor number.
+    let originalFileOpen: boolean
     try {
-      ftruncateSync(descriptor, 0)
-      await expect(index.search([0], query)).rejects.toMatchObject({ code: 'INCOMPLETE_IO' })
-    } finally {
-      await index.close()
+      const current = fstatSync(descriptor, { bigint: true })
+      originalFileOpen = current.dev === dev && current.ino === ino && current.birthtimeNs === birthtimeNs
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'EBADF')) {
+        throw error
+      }
+      originalFileOpen = false
     }
-    expect(() => fstatSync(descriptor)).toThrow(expect.objectContaining({ code: 'EBADF' }))
+    expect(originalFileOpen).toBe(false)
   })
 
   it('drains overlapping queries on close and rejects further searches', async () => {
