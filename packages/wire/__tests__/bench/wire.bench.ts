@@ -1,6 +1,14 @@
 import { test } from 'vitest'
 
-import { deserializeEnvelope, encodeElements, encodeInjectiveElements, serializeEnvelope, uint32Codec } from '../../src'
+import {
+  artifactFormat,
+  deserializeEnvelope,
+  encodeElements,
+  encodeInjectiveElements,
+  serializeEnvelope,
+  uint32Codec,
+  WireInvalidInputError,
+} from '../../src'
 
 import { failureFactories } from '../test-support'
 
@@ -19,6 +27,42 @@ test('wire envelope (sections = 32, bytes = 32,768)', async ({ bench }) => {
     }),
     bench('decode', () => {
       sink ^= deserializeEnvelope(encoded, magic, failureFactories).sections.length
+    }),
+  )
+})
+
+const format = artifactFormat({
+  name: 'bench',
+  magic,
+  payloadVersion: 1,
+  kindTags: { only: 1 },
+  sectionTags: sections.map((section) => section.tag),
+  parseError: (_code, detail) => new WireInvalidInputError('INVALID_ARGUMENT', detail),
+  serializationCodes: {
+    INVALID_ARGUMENT: 'INVALID_ARGUMENT',
+    INVALID_STRING: 'INVALID_ARGUMENT',
+    INVALID_CODEC_RESULT: 'INVALID_ARGUMENT',
+    NON_INJECTIVE_CODEC: 'INVALID_ARGUMENT',
+  },
+  invalidInputError: (code: 'INVALID_ARGUMENT', detail) => new WireInvalidInputError(code, detail),
+})
+const payload = { packageHeader: new Uint8Array(16), sections }
+const retainedTags = new Set(sections.map((section) => section.tag))
+const retainKnown = { retainSection: (tag: number) => retainedTags.has(tag) }
+
+test('artifactFormat (sections = 32, bytes = 32,768)', async ({ bench }) => {
+  await bench.compare(
+    bench('serializeEnvelope', () => {
+      sink ^= serializeEnvelope({ magic, payloadVersion: 1, ...payload }).byteLength
+    }),
+    bench('format.serialize', () => {
+      sink ^= format.serialize(() => payload).byteLength
+    }),
+    bench('deserializeEnvelope', () => {
+      sink ^= deserializeEnvelope(encoded, magic, failureFactories, retainKnown).sections.length
+    }),
+    bench('format.deserialize', () => {
+      sink ^= format.deserialize(encoded).sections.length
     }),
   )
 })

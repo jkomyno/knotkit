@@ -3,22 +3,18 @@ import {
   type ElementCodec,
   type IntegerWidth,
   type WireSerializationCodeMap,
+  artifactFormat,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
-  deserializeEnvelope,
   encodeInjectiveElements,
-  serializeEnvelope,
   isElementCodec,
-  mapWireSerializationError,
   readIntegerRun,
   rejectSection,
   requireSection,
-  wireFailureFactories,
   writeIntegerRun,
   writeSemver,
 } from 'knotkit/wire'
-import * as z from 'zod/mini'
 import type { DisjointSetKind, GrowableDisjointSet, GrowableDisjointSetFactory } from '../disjoint-set'
 import { type DisjointSetInvalidInputErrorCode, DisjointSetInvalidInputError, DisjointSetParseError } from '../errors'
 import type { IndexedDisjointSet } from '../indexed-disjoint-set'
@@ -31,6 +27,12 @@ const PAYLOAD_VERSION = 1
 const HEADER_BYTES = 20
 const ELEMENTS_SECTION = 1
 const LABELS_SECTION = 2
+
+const KIND_TAGS: Readonly<Record<DisjointSetKind, number>> = Object.freeze({
+  indexed: 1,
+  object: 2,
+  'struct-of-arrays': 3,
+})
 
 /** Maximum element count a binary decoder stages before constructing a set. */
 export const DISJOINT_SET_MAX_DECODE_ELEMENTS = 1_000_000
@@ -51,17 +53,33 @@ export interface DeserializeDisjointSetOptions<T> {
   readonly create?: GrowableDisjointSetFactory
 }
 
-let jsonProjectionSchema: ReturnType<typeof jsonProjectionSchemaOf> | undefined
-
-function jsonProjectionSchemaOf() {
-  return z.looseObject({ schemaVersion: z.unknown() })
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. Declaring the translation as a
+ * record rather than a switch is what makes it exhaustive under the type
+ * checker: removing a code from `DISJOINT_SET_INVALID_INPUT_ERROR_CODES` fails
+ * here.
+ */
+const serializationCodes: WireSerializationCodeMap<DisjointSetInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
 }
 
-function isJsonProjection(value: unknown): boolean {
-  return (jsonProjectionSchema ??= jsonProjectionSchemaOf()).safeParse(value).success
-}
+const FORMAT = artifactFormat({
+  name: 'disjoint-set',
+  magic: MAGIC,
+  payloadVersion: PAYLOAD_VERSION,
+  kindTags: KIND_TAGS,
+  sectionTags: [ELEMENTS_SECTION, LABELS_SECTION],
+  wrongFormatHint: 'use deserializeDisjointSetJson for JSON projections',
+  parseError: (code, detail) => new DisjointSetParseError(code, detail),
+  serializationCodes,
+  invalidInputError: (code, detail) => new DisjointSetInvalidInputError(code, detail),
+})
 
-const wireFailures = wireFailureFactories((code, detail) => new DisjointSetParseError(code, detail))
+const wireFailures = FORMAT.failures
 
 /**
  * Serialize a partition into canonical binary bytes. Growable layouts require
@@ -100,7 +118,7 @@ export function serializeDisjointSet<T>(
     )
   }
 
-  return mapSerializationError(() => {
+  return FORMAT.serialize(() => {
     const width = chooseIntegerWidth(Math.max(0, captured.setCount - 1))
     const sections =
       captured.kind === 'indexed'
@@ -109,14 +127,11 @@ export function serializeDisjointSet<T>(
             { tag: ELEMENTS_SECTION, bytes: encodeInjectiveElements(captured.elements, codec as ElementCodec<T>) },
             { tag: LABELS_SECTION, bytes: writeIntegerRun(captured.labels, width) },
           ]
-    return serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: PAYLOAD_VERSION,
+    return {
       packageHeader: encodeHeader(captured.kind, width, captured.elements.length, captured.setCount),
       sections,
-      integrity: options?.integrity,
-    })
-  })
+    }
+  }, options)
 }
 
 /**
@@ -165,27 +180,10 @@ interface DecodedArtifact {
 }
 
 function decodeArtifact(value: unknown): DecodedArtifact {
-  if (!(value instanceof Uint8Array)) {
-    if (isJsonProjection(value)) {
-      throw new DisjointSetParseError(
-        'WRONG_FORMAT',
-        'deserializeDisjointSet accepts binary artifacts; use deserializeDisjointSetJson for JSON projections',
-      )
-    }
-    throw new DisjointSetParseError('INVALID_SHAPE', 'Disjoint-set binary input must be a Uint8Array')
-  }
-
-  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
-    retainSection: (tag) => tag === ELEMENTS_SECTION || tag === LABELS_SECTION,
-  })
-  if (envelope.payloadVersion !== PAYLOAD_VERSION) {
-    throw wireFailures['unsupported-payload-version'](
-      `Unsupported disjoint-set binary payload version: ${envelope.payloadVersion}`,
-    )
-  }
-  const header = decodeHeader(envelope.packageHeader)
+  const { packageHeader, sections } = FORMAT.deserialize(value)
+  const header = decodeHeader(packageHeader)
   assertDecodeBudget(header.elementCount, DISJOINT_SET_MAX_DECODE_ELEMENTS, wireFailures)
-  return { header, sections: envelope.sections }
+  return { header, sections }
 }
 
 /** Read the label run at its declared width and prove it canonical against the header counts. */
@@ -250,7 +248,7 @@ function restoreGrowable<T>(
 function encodeHeader(kind: DisjointSetKind, width: IntegerWidth, elementCount: number, setCount: number): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
-  view.setUint8(0, kindTag(kind))
+  view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint8(1, width)
   view.setUint32(4, elementCount, true)
   view.setUint32(8, setCount, true)
@@ -273,10 +271,13 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (view.getUint16(2, true) !== 0 || view.getUint16(18, true) !== 0) {
     throw new DisjointSetParseError('INVALID_PACKAGE_HEADER', 'Disjoint-set binary reserved header bytes must be zero')
   }
-  const kind = kindFromTag(view.getUint8(0))
+  const kind = FORMAT.kindOf(view.getUint8(0))
   const width = view.getUint8(1)
-  if (kind === undefined || !isIntegerWidth(width)) {
-    throw new DisjointSetParseError('INVALID_PACKAGE_HEADER', 'Disjoint-set binary kind or integer width is invalid')
+  if (!isIntegerWidth(width)) {
+    throw new DisjointSetParseError(
+      'INVALID_PACKAGE_HEADER',
+      `Disjoint-set binary label width must be 1, 2, or 4 bytes, received ${width}`,
+    )
   }
   return {
     kind,
@@ -313,53 +314,6 @@ function validateUniqueElements<T>(elements: readonly T[]): void {
     }
     seen.add(elements[index])
   }
-}
-
-/**
- * Wire rejects a caller contract for four reasons, and each one has a home in
- * this package's closed invalid-input list. Declaring the translation as a
- * record rather than a switch is what makes it exhaustive under the type
- * checker: removing a code from `DISJOINT_SET_INVALID_INPUT_ERROR_CODES` fails
- * here.
- */
-const serializationCodes: WireSerializationCodeMap<DisjointSetInvalidInputErrorCode> = {
-  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
-  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
-  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
-  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
-}
-
-function mapSerializationError<T>(write: () => T): T {
-  return mapWireSerializationError(
-    serializationCodes,
-    (code, detail) => new DisjointSetInvalidInputError(code, detail),
-    'disjoint-set artifact',
-    write,
-  )
-}
-
-function kindTag(kind: DisjointSetKind): number {
-  switch (kind) {
-    case 'indexed':
-      return 1
-    case 'object':
-      return 2
-    case 'struct-of-arrays':
-      return 3
-  }
-}
-
-function kindFromTag(tag: number): DisjointSetKind | undefined {
-  if (tag === 1) {
-    return 'indexed'
-  }
-  if (tag === 2) {
-    return 'object'
-  }
-  if (tag === 3) {
-    return 'struct-of-arrays'
-  }
-  return undefined
 }
 
 function isIntegerWidth(value: number): value is IntegerWidth {

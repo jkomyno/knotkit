@@ -1,29 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, stringCodec } from 'knotkit/wire'
-import {
-  SNAPSHOT_SET_KINDS,
-  __SNAPSHOT_SET_LAYOUTS,
-  SNAPSHOT_SET_PARSE_ERROR_CODES,
-  SnapshotSetParseError,
-  snapshotSet,
-} from '../../src'
+import { WIRE_FAILURE_CODES, serializeEnvelope, stringCodec } from 'knotkit/wire'
+import { SNAPSHOT_SET_KINDS, __SNAPSHOT_SET_LAYOUTS, SNAPSHOT_SET_PARSE_ERROR_CODES, snapshotSet } from '../../src'
 import { deserializeSnapshotSet, serializeSnapshotSet, serializeSnapshotSetJson } from '../../src/wire'
-
-const SHARED_BINARY_PARSE_CODES = [
-  'INVALID_MAGIC',
-  'UNSUPPORTED_ENVELOPE_VERSION',
-  'UNSUPPORTED_PAYLOAD_VERSION',
-  'INVALID_SECTION_GEOMETRY',
-  'NONZERO_PADDING',
-  'MISALIGNED_SECTION',
-  'TRUNCATED_PAYLOAD',
-  'INVALID_CODEC_RESULT',
-  'DECODE_BUDGET_EXCEEDED',
-  'UNSTABLE_BUFFER',
-  'WRONG_FORMAT',
-  'INTEGRITY_MISMATCH',
-] as const
 
 describe('SNAPSHOT_SET_KINDS', () => {
   it('covers every kind a factory in this package reports', () => {
@@ -58,32 +37,22 @@ describe('binary layout enrollment', () => {
   )
 
   it('keeps every shared binary parse-code spelling', () => {
-    expect(SNAPSHOT_SET_PARSE_ERROR_CODES).toEqual(expect.arrayContaining([...SHARED_BINARY_PARSE_CODES]))
+    expect(SNAPSHOT_SET_PARSE_ERROR_CODES).toEqual(expect.arrayContaining(Object.values(WIRE_FAILURE_CODES)))
   })
 
-  it('maps truncated and foreign envelopes to SnapshotSetParseError', () => {
-    const bytes = serializeSnapshotSet(snapshotSet(['a']), stringCodec)
-    const deserializeTruncated = () => deserializeSnapshotSet(bytes.slice(0, -1), { codec: stringCodec })
-    expect(deserializeTruncated).toThrow(SnapshotSetParseError)
-    expect(deserializeTruncated).toThrow(
-      expect.objectContaining<Partial<SnapshotSetParseError>>({
-        moduleName: 'knotkit/snapshot-set',
-        code: 'TRUNCATED_PAYLOAD',
-      }),
-    )
-
-    for (const magic of ['KKDS', 'KKHP', 'KKTR']) {
+  it.each(['KKHP', 'KKDS', 'KKTR', 'KKSC', 'KKBS', 'KKGR'])(
+    'refuses an artifact carrying the sibling magic %s',
+    (magic) => {
       const foreign = serializeEnvelope({
         magic: new TextEncoder().encode(magic),
         payloadVersion: 1,
         packageHeader: new Uint8Array(),
         sections: [],
       })
-      const deserializeForeign = () => deserializeSnapshotSet(foreign, { codec: stringCodec })
-      expect(deserializeForeign).toThrow(SnapshotSetParseError)
-      expect(deserializeForeign).toThrow(
-        expect.objectContaining<Partial<SnapshotSetParseError>>({ code: 'INVALID_MAGIC' }),
+
+      expect(() => deserializeSnapshotSet(foreign, { codec: stringCodec })).toThrow(
+        expect.objectContaining({ moduleName: 'knotkit/snapshot-set', code: 'INVALID_MAGIC' }),
       )
-    }
-  })
+    },
+  )
 })

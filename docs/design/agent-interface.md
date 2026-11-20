@@ -53,7 +53,8 @@ L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
   `serialize*`, and `*_ERROR_CODES` correctly in a package it has never opened.
 - **L1 substrate** owns the primitives shared by higher layers: a failure vocabulary, a source of randomness, a source
   of identity, a binary wire vocabulary, and exact counting. Nothing at L1 depends on anything else in the tree except
-  `knotkit/errors`. `testing` depends on `knotkit/errors` for the shape a captured failure is asserted against.
+  `knotkit/errors`, with one exception: `testing` also depends on `knotkit/wire`, for the envelope it edits and tampers
+  with in a decoder's suite. `testing` depends on `knotkit/errors` for the shape a captured failure is asserted against.
 - **L2 structure** holds state. Each package defines a structure contract and a closed error-code list. Interchangeable
   layouts carry a `kind`. Packages with a persistence contract provide a serialization pair.
 - **L3 policy** holds no state that outlives a call, or holds it explicitly (`reservoirSampler`, `evolution`), and

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { serializeEnvelope, stringCodec } from 'knotkit/wire'
+import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
+import { inspectEnvelope, stringCodec } from 'knotkit/wire'
 import {
   DISJOINT_SET_PARSE_ERROR_CODES,
   DisjointSetInvalidInputError,
@@ -77,14 +78,9 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('rejects a label section truncated at an element boundary even when envelope geometry remains valid', () => {
-    const bytes = serializeDisjointSet(indexedDisjointSet(4))
-    const changed = bytes.slice()
-    const headerLength = new DataView(changed.buffer).getUint16(8, true)
-    const labelDirectoryOffset = 16 + headerLength
-    const labelOffset = new DataView(changed.buffer).getUint32(labelDirectoryOffset + 4, true)
-    const labelLength = new DataView(changed.buffer).getUint32(labelDirectoryOffset + 8, true)
-    new DataView(changed.buffer).setUint32(labelDirectoryOffset + 8, labelLength - 1, true)
-    changed[labelOffset + labelLength - 1] = 0
+    const changed = editArtifact(serializeDisjointSet(indexedDisjointSet(4)), {
+      sections: { 2: (labels) => labels.subarray(0, -1) },
+    })
 
     expect(() => deserializeDisjointSet(changed)).toThrow(expect.objectContaining({ code: 'INVALID_SECTION_GEOMETRY' }))
   })
@@ -143,17 +139,6 @@ describe('binary disjoint-set serialization', () => {
     ).toThrow(expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('index 0') }))
   })
 
-  it('rejects foreign package magic', () => {
-    const foreign = serializeEnvelope({
-      magic: Uint8Array.of(0x4b, 0x4b, 0x54, 0x52),
-      payloadVersion: 1,
-      packageHeader: new Uint8Array(20),
-      sections: [],
-    })
-
-    expect(() => deserializeDisjointSet(foreign)).toThrow(expect.objectContaining({ code: 'INVALID_MAGIC' }))
-  })
-
   it('rejects a growable artifact when its codec is missing', () => {
     const source = __GROWABLE_DISJOINT_SET_LAYOUTS.object(['a'])
     const bytes = serializeDisjointSet(source, stringCodec)
@@ -165,18 +150,11 @@ describe('binary disjoint-set serialization', () => {
   })
 
   it('enforces the decode budget before reading sections', () => {
-    const changed = serializeDisjointSet(indexedDisjointSet(0))
-    new DataView(changed.buffer).setUint32(20, 1_000_001, true)
+    const changed = editArtifact(serializeDisjointSet(indexedDisjointSet(0)), {
+      header: (header) => header.setUint32(4, 1_000_001, true),
+    })
 
     expect(() => deserializeDisjointSet(changed)).toThrow(expect.objectContaining({ code: 'DECODE_BUDGET_EXCEEDED' }))
-  })
-
-  it('rejects a SharedArrayBuffer-backed view', () => {
-    const bytes = serializeDisjointSet(indexedDisjointSet(1))
-    const shared = new Uint8Array(new SharedArrayBuffer(bytes.byteLength))
-    shared.set(bytes)
-
-    expect(() => deserializeDisjointSet(shared)).toThrow(expect.objectContaining({ code: 'UNSTABLE_BUFFER' }))
   })
 
   it('uses explicit rename failures in both directions', () => {
@@ -191,27 +169,15 @@ describe('binary disjoint-set serialization', () => {
     ).toThrow(DisjointSetParseError)
   })
 
-  it('verifies optional integrity metadata when present', () => {
-    const bytes = serializeDisjointSet(indexedDisjointSet(3), { integrity: true })
-    bytes[16] ^= 1
+  it('writes an integrity section on request and still round-trips', () => {
+    const checked = serializeDisjointSet(indexedDisjointSet(3), { integrity: true })
 
-    expect(() => deserializeDisjointSet(bytes)).toThrow(expect.objectContaining({ code: 'INTEGRITY_MISMATCH' }))
+    expect(inspectEnvelope(checked).integrity).toBe(true)
+    expect(deserializeDisjointSet(checked).size).toBe(3)
   })
 
   it('lists every binary parse failure code once', () => {
     expect(new Set(DISJOINT_SET_PARSE_ERROR_CODES).size).toBe(DISJOINT_SET_PARSE_ERROR_CODES.length)
-    expect(DISJOINT_SET_PARSE_ERROR_CODES).toEqual(
-      expect.arrayContaining([
-        'INVALID_MAGIC',
-        'UNSUPPORTED_PAYLOAD_VERSION',
-        'INVALID_SECTION_GEOMETRY',
-        'INVALID_CODEC_RESULT',
-        'DECODE_BUDGET_EXCEEDED',
-        'UNSTABLE_BUFFER',
-        'WRONG_FORMAT',
-        'INTEGRITY_MISMATCH',
-      ]),
-    )
   })
 
   const goldenCases = [
@@ -237,5 +203,34 @@ describe('binary disjoint-set serialization', () => {
     const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
     expect(bytes()).toEqual(fixture)
+  })
+})
+
+function deserializeStringSet(value: unknown): unknown {
+  return deserializeDisjointSet(value, { codec: stringCodec })
+}
+
+describe('deserializeDisjointSet', () => {
+  const sample = serializeDisjointSet(__GROWABLE_DISJOINT_SET_LAYOUTS.object(['a', 'b']), stringCodec)
+  const deserialize = deserializeStringSet
+  const failingCodec = {
+    encode: stringCodec.encode,
+    decode: (): never => {
+      throw new TypeError('codec stopped')
+    },
+  }
+  const rows = wireConformanceRows({
+    sample,
+    deserialize,
+    probes: {
+      'invalid-codec-result': () => deserializeDisjointSet(sample, { codec: failingCodec }),
+      'decode-budget-exceeded': () =>
+        deserialize(editArtifact(sample, { header: (header) => header.setUint32(4, 1_000_001, true) })),
+      'unknown-kind': () => deserialize(editArtifact(sample, { header: (header) => header.setUint8(0, 0xee) })),
+    },
+  })
+
+  it.each(rows)('raises %s as a knotkit/disjoint-set parse error', (code, probe) => {
+    expect(captureError(probe)).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/disjoint-set', code })
   })
 })

@@ -1,23 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, uint32Codec } from 'knotkit/wire'
-import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES, TrieParseError } from '../../src'
+import { WIRE_FAILURE_CODES, serializeEnvelope, uint32Codec } from 'knotkit/wire'
+import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES } from '../../src'
 import { deserializeSegmentedTrie, serializeSegmentedTrie } from '../../src/wire'
-
-const SHARED_BINARY_PARSE_CODES = [
-  'INVALID_MAGIC',
-  'UNSUPPORTED_ENVELOPE_VERSION',
-  'UNSUPPORTED_PAYLOAD_VERSION',
-  'INVALID_SECTION_GEOMETRY',
-  'NONZERO_PADDING',
-  'MISALIGNED_SECTION',
-  'TRUNCATED_PAYLOAD',
-  'INVALID_CODEC_RESULT',
-  'DECODE_BUDGET_EXCEEDED',
-  'UNSTABLE_BUFFER',
-  'WRONG_FORMAT',
-  'INTEGRITY_MISMATCH',
-] as const
 
 describe('__SEGMENTED_TRIE_LAYOUTS', () => {
   it('holds one factory per kind', () => {
@@ -55,30 +40,22 @@ describe('binary layout enrollment', () => {
   )
 
   it('keeps every shared binary parse-code spelling', () => {
-    expect(TRIE_PARSE_ERROR_CODES).toEqual(expect.arrayContaining([...SHARED_BINARY_PARSE_CODES]))
+    expect(TRIE_PARSE_ERROR_CODES).toEqual(expect.arrayContaining(Object.values(WIRE_FAILURE_CODES)))
   })
 
-  it('maps truncated and foreign envelopes to TrieParseError', () => {
-    const bytes = serializeSegmentedTrie(__SEGMENTED_TRIE_LAYOUTS.uncompressed<number>(), uint32Codec)
-    const deserializeTruncated = () => deserializeSegmentedTrie(bytes.slice(0, -1), { codec: uint32Codec })
-    expect(deserializeTruncated).toThrow(TrieParseError)
-    expect(deserializeTruncated).toThrow(
-      expect.objectContaining<Partial<TrieParseError>>({
-        moduleName: 'knotkit/trie',
-        code: 'TRUNCATED_PAYLOAD',
-      }),
-    )
-
-    for (const magic of ['KKDS', 'KKHP', 'KKSS']) {
+  it.each(['KKHP', 'KKDS', 'KKSS', 'KKSC', 'KKBS', 'KKGR'])(
+    'refuses an artifact carrying the sibling magic %s',
+    (magic) => {
       const foreign = serializeEnvelope({
         magic: new TextEncoder().encode(magic),
         payloadVersion: 1,
         packageHeader: new Uint8Array(),
         sections: [],
       })
-      const deserializeForeign = () => deserializeSegmentedTrie(foreign, { codec: uint32Codec })
-      expect(deserializeForeign).toThrow(TrieParseError)
-      expect(deserializeForeign).toThrow(expect.objectContaining<Partial<TrieParseError>>({ code: 'INVALID_MAGIC' }))
-    }
-  })
+
+      expect(() => deserializeSegmentedTrie(foreign, { codec: uint32Codec })).toThrow(
+        expect.objectContaining({ moduleName: 'knotkit/trie', code: 'INVALID_MAGIC' }),
+      )
+    },
+  )
 })

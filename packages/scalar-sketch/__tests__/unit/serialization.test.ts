@@ -4,7 +4,8 @@ import { numberOrder } from 'knotkit/heap'
 import { deserializeHeap } from 'knotkit/heap/wire'
 import { deserializeSnapshotSet } from 'knotkit/snapshot-set/wire'
 import { deserializeSegmentedTrie } from 'knotkit/trie/wire'
-import { KNOTKIT_PACKAGE_VERSION, serializeEnvelope, uint32Codec } from 'knotkit/wire'
+import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
+import { KNOTKIT_PACKAGE_VERSION, inspectEnvelope, serializeEnvelope, uint32Codec } from 'knotkit/wire'
 import {
   SCALAR_SKETCH_WIRE_VERSION,
   ScalarSketchParseError,
@@ -277,15 +278,16 @@ describe('reduction, merge, and derived metadata after restoration', () => {
   })
 })
 
+function withStateWord(artifact: Uint8Array, offset: number, value: number): Uint8Array {
+  return editArtifact(artifact, {
+    sections: { 1: (state) => new DataView(state.buffer).setUint32(offset, value, true) },
+  })
+}
+
 describe('binary defensive decoding', () => {
   const bytes = serializeScalarSketch(stringSplitBlockBloomFilter({ expectedEntries: 1 }))
-
-  it.runIf(typeof SharedArrayBuffer !== 'undefined')('rejects SharedArrayBuffer-backed bytes', () => {
-    const sharedBytes = new Uint8Array(new SharedArrayBuffer(bytes.byteLength))
-    sharedBytes.set(bytes)
-
-    expectParseError(() => deserializeScalarSketch(sharedBytes), 'UNSTABLE_BUFFER')
-  })
+  const withHeaderByte = (offset: number, value: number) =>
+    editArtifact(bytes, { header: (header) => header.setUint8(offset, value) })
 
   it('rejects every truncation boundary and trailing bytes', () => {
     for (let length = 0; length < bytes.length; length += 1) {
@@ -296,81 +298,62 @@ describe('binary defensive decoding', () => {
     expectParseError(() => deserializeScalarSketch(trailing), 'TRUNCATED_PAYLOAD')
   })
 
-  it('uses the shared prefix and rejects reserved fields or unknown discriminants', () => {
-    const expectedPrefix = serializeEnvelope({
+  it('frames a 40-byte header and one state section in the shared envelope', () => {
+    const envelope = inspectEnvelope(bytes)
+
+    expect(envelope).toMatchObject({
       magic: new TextEncoder().encode('KKSC'),
       payloadVersion: SCALAR_SKETCH_WIRE_VERSION,
-      packageHeader: bytes.slice(16, 56),
-      sections: [{ tag: 1, bytes: bytes.slice(72, 112) }],
+      integrity: false,
     })
-    expect(bytes.slice(0, 16)).toEqual(expectedPrefix.slice(0, 16))
-
-    const cases = [
-      [0, 0, 'INVALID_MAGIC'],
-      [10, 1, 'NONZERO_PADDING'],
-      [16, 0xff, 'UNKNOWN_KIND'],
-      [17, 0xff, 'UNKNOWN_SCALAR_KIND'],
-      [21, 1, 'INVALID_PACKAGE_HEADER'],
-      [52, 1, 'INVALID_PACKAGE_HEADER'],
-    ] as const
-    for (const [offset, replacement, code] of cases) {
-      const invalid = bytes.slice()
-      invalid[offset] = replacement
-      expectParseError(() => deserializeScalarSketch(invalid), code)
-    }
+    expect(envelope.packageHeader).toHaveLength(40)
+    expect(envelope.sections.map((section) => section.tag)).toEqual([1])
+    expect(serializeEnvelope(envelope)).toEqual(bytes)
   })
 
-  it('keeps payload, producer, hash, and schedule dimensions independent', () => {
-    const payload = bytes.slice()
-    payload[5] = 3
-    expectParseError(() => deserializeScalarSketch(payload), 'UNSUPPORTED_PAYLOAD_VERSION')
+  it.each([
+    [0, 0xff, 'UNKNOWN_KIND'],
+    [1, 0xff, 'UNKNOWN_SCALAR_KIND'],
+    [5, 1, 'INVALID_PACKAGE_HEADER'],
+    [36, 1, 'INVALID_PACKAGE_HEADER'],
+  ] as const)('rejects header byte %i set to %i with %s', (offset, replacement, code) => {
+    expectParseError(() => deserializeScalarSketch(withHeaderByte(offset, replacement)), code)
+  })
 
-    const producer = bytes.slice()
-    producer[26] = 2
-    expect(serializeScalarSketchJson(deserializeScalarSketch(producer))).toEqual(
+  it('keeps producer, hash, and schedule dimensions independent', () => {
+    expect(serializeScalarSketchJson(deserializeScalarSketch(withHeaderByte(10, 2)))).toEqual(
       serializeScalarSketchJson(stringSplitBlockBloomFilter({ expectedEntries: 1 })),
     )
 
-    const unknownHash = bytes.slice()
-    unknownHash[18] = 2
+    const unknownHash = withHeaderByte(2, 2)
     expect(() => deserializeScalarSketch(unknownHash)).toThrow(HashParseError)
     expect(() => deserializeScalarSketch(unknownHash)).toThrow(expect.objectContaining({ code: 'UNKNOWN_KIND' }))
 
-    const hashVersion = bytes.slice()
-    hashVersion[32] = 2
+    const hashVersion = withHeaderByte(16, 2)
     expect(() => deserializeScalarSketch(hashVersion)).toThrow(HashParseError)
     expect(() => deserializeScalarSketch(hashVersion)).toThrow(expect.objectContaining({ code: 'UNSUPPORTED_VERSION' }))
 
-    const schedule = bytes.slice()
-    schedule[19] = 0xff
-    expectParseError(() => deserializeScalarSketch(schedule), 'UNSUPPORTED_SCHEDULE')
-
-    const wrongFamilySchedule = bytes.slice()
-    wrongFamilySchedule[19] = 2
-    expectParseError(() => deserializeScalarSketch(wrongFamilySchedule), 'INVALID_STATE')
+    expectParseError(() => deserializeScalarSketch(withHeaderByte(3, 0xff)), 'UNSUPPORTED_SCHEDULE')
+    expectParseError(() => deserializeScalarSketch(withHeaderByte(3, 2)), 'INVALID_STATE')
   })
 
   it('rejects oversized declarations and impossible family states', () => {
-    const oversized = bytes.slice()
-    new DataView(oversized.buffer).setUint32(48, 1 << 22, true)
+    const oversized = editArtifact(bytes, { header: (header) => header.setUint32(32, 1 << 22, true) })
     expectParseError(() => deserializeScalarSketch(oversized), 'STATE_TOO_LARGE')
 
-    const nonemptyEmptyBloom = bytes.slice()
-    new DataView(nonemptyEmptyBloom.buffer).setUint32(80, 1, true)
-    expectParseError(() => deserializeScalarSketch(nonemptyEmptyBloom), 'INVALID_STATE')
+    expectParseError(() => deserializeScalarSketch(withStateWord(bytes, 8, 1)), 'INVALID_STATE')
 
-    const hll = serializeScalarSketch(stringHyperLogLog({ precision: 4 }))
-    hll[72] = 62
+    const hll = editArtifact(serializeScalarSketch(stringHyperLogLog({ precision: 4 })), {
+      sections: { 1: (state) => state.fill(62, 0, 1) },
+    })
     expectParseError(() => deserializeScalarSketch(hll), 'INVALID_STATE')
 
     const countMinSketch = stringCountMinSketch({ epsilon: 0.9, confidence: 0.5 })
     countMinSketch.update('alpha', 2)
-    const countMin = serializeScalarSketch(countMinSketch)
-    new DataView(countMin.buffer).setUint32(72, 3, true)
+    const countMin = withStateWord(serializeScalarSketch(countMinSketch), 0, 3)
     expectParseError(() => deserializeScalarSketch(countMin), 'INVALID_STATE')
 
-    const minHash = serializeScalarSketch(stringMinHash({ signatureSize: 16 }))
-    new DataView(minHash.buffer).setUint32(72, 0, true)
+    const minHash = withStateWord(serializeScalarSketch(stringMinHash({ signatureSize: 16 })), 0, 0)
     expectParseError(() => deserializeScalarSketch(minHash), 'INVALID_STATE')
   })
 
@@ -385,15 +368,32 @@ describe('binary defensive decoding', () => {
     }
   })
 
-  it('uses explicit format failures and verifies optional integrity metadata', () => {
+  it('uses explicit format failures and accepts an artifact carrying an integrity section', () => {
     const json = serializeScalarSketchJson(stringSplitBlockBloomFilter({ expectedEntries: 1 }))
     expectParseError(() => deserializeScalarSketch(json), 'WRONG_FORMAT')
     expectParseError(() => deserializeScalarSketchJson(bytes), 'WRONG_FORMAT')
 
     const checked = serializeScalarSketch(stringSplitBlockBloomFilter({ expectedEntries: 1 }), { integrity: true })
+    expect(inspectEnvelope(checked).integrity).toBe(true)
     expect(() => deserializeScalarSketch(checked)).not.toThrow()
-    checked[checked.length - 8] ^= 1
-    expectParseError(() => deserializeScalarSketch(checked), 'INTEGRITY_MISMATCH')
+  })
+})
+
+describe('deserializeScalarSketch', () => {
+  const sample = serializeScalarSketch(stringSplitBlockBloomFilter({ expectedEntries: 1 }))
+  const rows = wireConformanceRows({
+    sample,
+    deserialize: deserializeScalarSketch,
+    probes: {
+      'invalid-codec-result': 'unreachable',
+      'decode-budget-exceeded': 'unreachable',
+      'unknown-kind': () =>
+        deserializeScalarSketch(editArtifact(sample, { header: (header) => header.setUint8(0, 0xee) })),
+    },
+  })
+
+  it.each(rows)('raises %s as a knotkit/scalar-sketch parse error', (code, probe) => {
+    expect(captureError(probe)).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/scalar-sketch', code })
   })
 })
 

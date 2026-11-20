@@ -1,12 +1,9 @@
 import {
   KNOTKIT_PACKAGE_VERSION,
   type WireSerializationCodeMap,
-  deserializeEnvelope,
-  mapWireSerializationError,
+  artifactFormat,
   readUnsigned,
   requireSection,
-  serializeEnvelope,
-  wireFailureFactories,
   writeSemver,
 } from 'knotkit/wire'
 
@@ -72,8 +69,6 @@ export interface SerializeBitsetOptions {
   readonly integrity?: boolean
 }
 
-const wireFailures = wireFailureFactories((code, detail) => new BitsetParseError(code, detail))
-
 const serializationCodes: WireSerializationCodeMap<BitsetInvalidInputErrorCode> = {
   // Bitset serialization has no element codec, so the two codec codes cannot
   // arise; they are mapped so the translation stays exhaustive over wire's list.
@@ -83,26 +78,35 @@ const serializationCodes: WireSerializationCodeMap<BitsetInvalidInputErrorCode> 
   NON_INJECTIVE_CODEC: 'SERIALIZATION_LIMIT_EXCEEDED',
 }
 
-/** How each layout is tagged on the wire, built on decode, and budgeted. One row per kind, so a new kind is one entry. */
+const KIND_TAGS: Readonly<Record<BitsetKind, number>> = Object.freeze({ roaring: 1, dense: 2 })
+
+const FORMAT = artifactFormat({
+  name: 'bitset',
+  magic: MAGIC,
+  payloadVersion: PAYLOAD_VERSION,
+  kindTags: KIND_TAGS,
+  sectionTags: [KEY_SECTION, CARDINALITY_SECTION, CONTAINER_SECTION],
+  parseError: (code, detail) => new BitsetParseError(code, detail),
+  serializationCodes,
+  invalidInputError: (code, detail) => new BitsetInvalidInputError(code, detail),
+})
+
+const wireFailures = FORMAT.failures
+
+/** How each layout is built on decode and budgeted. One row per kind, so a new kind is one entry here and one tag. */
 interface KindCodec {
-  readonly tag: number
   readonly create: () => BitsetKernel
   /** Whether a span of `chunkCount` chunks is over this layout's encode and decode budget. */
   readonly exceedsBudget: (chunkCount: number) => boolean
 }
 
 const KIND_CODECS: Readonly<Record<BitsetKind, KindCodec>> = Object.freeze({
-  roaring: { tag: 1, create: createRoaringStorage, exceedsBudget: () => false },
+  roaring: { create: createRoaringStorage, exceedsBudget: () => false },
   dense: {
-    tag: 2,
     create: createDenseStorage,
     exceedsBudget: (chunkCount: number) => chunkCount * DENSE_BYTES_PER_CHUNK > BITSET_MAX_DECODE_DENSE_BYTES,
   },
 })
-
-const KIND_BY_TAG: ReadonlyMap<number, BitsetKind> = new Map(
-  (Object.keys(KIND_CODECS) as BitsetKind[]).map((kind) => [KIND_CODECS[kind].tag, kind]),
-)
 
 /**
  * Serialize a bitset into canonical binary bytes that restore the same layout.
@@ -158,22 +162,19 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
     offset = writeContainer(view, containers, offset)
   }
 
-  return mapSerializationError(() => {
+  return FORMAT.serialize(() => {
     const header = new Uint8Array(HEADER_BYTES)
-    header[0] = KIND_CODECS[state.kernel.kind].tag
+    header[0] = FORMAT.kindTag(state.kernel.kind)
     writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
-    return serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: PAYLOAD_VERSION,
+    return {
       packageHeader: header,
       sections: [
         { tag: KEY_SECTION, bytes: keyBytes },
         { tag: CARDINALITY_SECTION, bytes: cardinalityBytes },
         { tag: CONTAINER_SECTION, bytes: containers },
       ],
-      integrity: options?.integrity ?? false,
-    })
-  })
+    }
+  }, options)
 }
 
 /**
@@ -185,29 +186,17 @@ export function serializeBitset(set: Bitset, options?: SerializeBitsetOptions): 
  * inconsistent.
  */
 export function deserializeBitset(bytes: Uint8Array): Bitset {
-  const envelope = deserializeEnvelope(bytes, MAGIC, wireFailures)
-  if (envelope.payloadVersion !== PAYLOAD_VERSION) {
-    throw new BitsetParseError(
-      'UNSUPPORTED_PAYLOAD_VERSION',
-      `Unsupported bitset payload version ${envelope.payloadVersion}`,
-    )
-  }
-
-  const kind = readHeader(envelope.packageHeader)
-  const keyBytes = requireSection(
-    envelope.sections,
-    KEY_SECTION,
-    wireFailures,
-    'Bitset artifact needs one chunk-key section',
-  )
+  const { packageHeader, sections } = FORMAT.deserialize(bytes)
+  const kind = readHeader(packageHeader)
+  const keyBytes = requireSection(sections, KEY_SECTION, wireFailures, 'Bitset artifact needs one chunk-key section')
   const cardinalityBytes = requireSection(
-    envelope.sections,
+    sections,
     CARDINALITY_SECTION,
     wireFailures,
     'Bitset artifact needs one cardinality section',
   )
   const containers = requireSection(
-    envelope.sections,
+    sections,
     CONTAINER_SECTION,
     wireFailures,
     'Bitset artifact needs one container section',
@@ -268,27 +257,12 @@ export function deserializeBitset(bytes: Uint8Array): Bitset {
   return constructBitset(kernel, 'deserializeBitset')
 }
 
-function mapSerializationError<T>(write: () => T): T {
-  return mapWireSerializationError(
-    serializationCodes,
-    (code, detail) => new BitsetInvalidInputError(code, detail),
-    'bitset artifact',
-    write,
-  )
-}
-
 function readHeader(header: Uint8Array): BitsetKind {
   if (header.byteLength !== HEADER_BYTES || header[1] !== 0) {
     throw new BitsetParseError('INVALID_PACKAGE_HEADER', 'Bitset artifact header is not eight bytes with zero reserved')
   }
 
-  const tag = header[0]
-  const kind = KIND_BY_TAG.get(tag)
-  if (kind !== undefined) {
-    return kind
-  }
-
-  throw new BitsetParseError('UNKNOWN_KIND', `Bitset artifact declares unknown kind tag ${tag}`)
+  return FORMAT.kindOf(header[0])
 }
 
 function containerBytes(view: ChunkView): number {

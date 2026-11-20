@@ -1,3 +1,4 @@
+import { WIRE_FAILURE_REASONS } from 'knotkit/wire'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -32,7 +33,7 @@ describe('CasParseError', () => {
     })
     expect(CAS_PARSE_ERROR_CODES).toContain('INVALID_MAGIC')
     expect(CAS_PARSE_ERROR_CODES).toContain('INTEGRITY_MISMATCH')
-    expect(CAS_PARSE_ERROR_CODES).toHaveLength(14)
+    expect(CAS_PARSE_ERROR_CODES).toHaveLength(WIRE_FAILURE_REASONS.length + 2)
     expect(Object.isFrozen(CAS_PARSE_ERROR_CODES)).toBe(true)
   })
 

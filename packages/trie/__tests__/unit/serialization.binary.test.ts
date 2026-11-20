@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { serializeEnvelope, encodeStringTable, uint32Codec } from 'knotkit/wire'
+import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
+import { inspectEnvelope, serializeEnvelope, encodeStringTable, uint32Codec } from 'knotkit/wire'
 import {
   SEGMENTED_TRIE_KINDS,
   __SEGMENTED_TRIE_LAYOUTS,
@@ -137,8 +138,9 @@ describe('binary segmented-trie serialization', () => {
 
   it('rejects a string-table count mismatch before decoding values', () => {
     const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
-    const bytes = serializeSegmentedTrie(source, uint32Codec)
-    new DataView(bytes.buffer).setUint32(sectionOffset(bytes, 1) + 4, 0xffff_ffff, true)
+    const bytes = editArtifact(serializeSegmentedTrie(source, uint32Codec), {
+      sections: { 1: (strings) => strings.fill(0xff, 4, 8) },
+    })
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
 
     expect(() => deserializeSegmentedTrie(bytes, { codec: { encode: uint32Codec.encode, decode } })).toThrow(
@@ -149,8 +151,9 @@ describe('binary segmented-trie serialization', () => {
 
   it('rejects a non-preceding parent before values are decoded', () => {
     const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
-    const bytes = serializeSegmentedTrie(source, uint32Codec)
-    bytes[sectionOffset(bytes, 2) + 3] = 1
+    const bytes = editArtifact(serializeSegmentedTrie(source, uint32Codec), {
+      sections: { 2: (nodes) => nodes.fill(1, 3, 4) },
+    })
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
 
     expect(() => deserializeSegmentedTrie(bytes, { codec: { encode: uint32Codec.encode, decode } })).toThrow(
@@ -161,8 +164,9 @@ describe('binary segmented-trie serialization', () => {
 
   it('rejects an out-of-range segment index before values are decoded', () => {
     const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
-    const bytes = serializeSegmentedTrie(source, uint32Codec)
-    bytes[sectionOffset(bytes, 2) + 4] = 10
+    const bytes = editArtifact(serializeSegmentedTrie(source, uint32Codec), {
+      sections: { 2: (nodes) => nodes.fill(10, 4, 5) },
+    })
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
 
     expect(() => deserializeSegmentedTrie(bytes, { codec: { encode: uint32Codec.encode, decode } })).toThrow(
@@ -172,8 +176,9 @@ describe('binary segmented-trie serialization', () => {
   })
 
   it('enforces the node budget before values are decoded', () => {
-    const bytes = serializeSegmentedTrie(__SEGMENTED_TRIE_LAYOUTS.uncompressed<number>(), uint32Codec)
-    new DataView(bytes.buffer).setUint32(20, 1_000_001, true)
+    const bytes = editArtifact(serializeSegmentedTrie(__SEGMENTED_TRIE_LAYOUTS.uncompressed<number>(), uint32Codec), {
+      header: (header) => header.setUint32(4, 1_000_001, true),
+    })
     const decode = vi.fn<typeof uint32Codec.decode>(uint32Codec.decode)
 
     expect(() => deserializeSegmentedTrie(bytes, { codec: { encode: uint32Codec.encode, decode } })).toThrow(
@@ -235,30 +240,16 @@ describe('binary segmented-trie serialization', () => {
     expect(() => deserializeSegmentedTrieJson(binary)).toThrow(expect.objectContaining({ code: 'WRONG_FORMAT' }))
   })
 
-  it('verifies optional integrity metadata', () => {
+  it('writes an integrity section on request and still round-trips', () => {
     const source = __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }])
-    const bytes = serializeSegmentedTrie(source, uint32Codec, { integrity: true })
-    bytes[16] ^= 1
+    const checked = serializeSegmentedTrie(source, uint32Codec, { integrity: true })
 
-    expect(() => deserializeSegmentedTrie(bytes, { codec: uint32Codec })).toThrow(
-      expect.objectContaining({ code: 'INTEGRITY_MISMATCH' }),
-    )
+    expect(inspectEnvelope(checked).integrity).toBe(true)
+    expect(deserializeSegmentedTrie(checked, { codec: uint32Codec }).size).toBe(1)
   })
 
   it('lists every binary parse code once', () => {
     expect(new Set(TRIE_PARSE_ERROR_CODES).size).toBe(TRIE_PARSE_ERROR_CODES.length)
-    expect(TRIE_PARSE_ERROR_CODES).toEqual(
-      expect.arrayContaining([
-        'INVALID_MAGIC',
-        'UNSUPPORTED_PAYLOAD_VERSION',
-        'INVALID_SECTION_GEOMETRY',
-        'INVALID_CODEC_RESULT',
-        'DECODE_BUDGET_EXCEEDED',
-        'UNSTABLE_BUFFER',
-        'WRONG_FORMAT',
-        'INTEGRITY_MISMATCH',
-      ]),
-    )
   })
 
   it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))('matches the %s golden fixture', async (kind, create) => {
@@ -317,15 +308,34 @@ function artifact(input: ArtifactInput): Uint8Array {
   })
 }
 
-function sectionOffset(bytes: Uint8Array, tag: number): number {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const sectionCount = view.getUint16(6, true)
-  const directoryStart = 16 + view.getUint16(8, true)
-  for (let index = 0; index < sectionCount; index += 1) {
-    const directoryOffset = directoryStart + index * 12
-    if (view.getUint8(directoryOffset) === tag) {
-      return view.getUint32(directoryOffset + 4, true)
-    }
-  }
-  throw new Error(`Missing section tag ${tag}`)
+function deserializeNumberTrie(value: unknown): unknown {
+  return deserializeSegmentedTrie(value, { codec: uint32Codec })
 }
+
+describe('deserializeSegmentedTrie', () => {
+  const sample = serializeSegmentedTrie(
+    __SEGMENTED_TRIE_LAYOUTS.uncompressed([{ segments: ['a'], value: 1 }]),
+    uint32Codec,
+  )
+  const deserialize = deserializeNumberTrie
+  const failingCodec = {
+    encode: uint32Codec.encode,
+    decode: (): never => {
+      throw new TypeError('codec stopped')
+    },
+  }
+  const rows = wireConformanceRows({
+    sample,
+    deserialize,
+    probes: {
+      'invalid-codec-result': () => deserializeSegmentedTrie(sample, { codec: failingCodec }),
+      'decode-budget-exceeded': () =>
+        deserialize(editArtifact(sample, { header: (header) => header.setUint32(4, 1_000_001, true) })),
+      'unknown-kind': () => deserialize(editArtifact(sample, { header: (header) => header.setUint8(0, 0xee) })),
+    },
+  })
+
+  it.each(rows)('raises %s as a knotkit/trie parse error', (code, probe) => {
+    expect(captureError(probe)).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/trie', code })
+  })
+})

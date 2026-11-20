@@ -4,6 +4,7 @@
   "oneLiner": "Encodes bounded binary envelopes and element codecs for Knotkit structures",
   "solves": [
     "encode a package-identified binary artifact with validated section geometry",
+    "declare a module's binary artifact once so every decoder runs the same prelude and raises the same codes",
     "encode generic values with an injected byte codec",
     "prove an element codec injective over a run before emitting an artifact",
     "share bounded little-endian wire primitives across data-structure packages",
@@ -25,6 +26,19 @@
   ],
   "factories": [
     {
+      "name": "artifactFormat",
+      "returns": "ArtifactFormat<Kind, Failure>",
+      "summary": "Declare a module's magic, payload version, kind tags, and section tags once; frame its payloads and run its decoder prelude.",
+      "complexity": {
+        "serialize": "O(bytes)",
+        "deserialize": "O(bytes)",
+        "kindTag": "O(1)",
+        "kindOf": "O(1)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_ARGUMENT"]
+    },
+    {
       "name": "serializeEnvelope",
       "returns": "Uint8Array",
       "summary": "Frame package bytes into an aligned, sectioned envelope with an optional CRC-32 integrity section.",
@@ -43,6 +57,26 @@
       },
       "mutates": false,
       "throws": []
+    },
+    {
+      "name": "inspectEnvelope",
+      "returns": "WireEnvelopeParts",
+      "summary": "Take a valid envelope apart into owned copies of the parts serializeEnvelope takes back, whichever module wrote it.",
+      "complexity": {
+        "inspectEnvelope": "O(bytes)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_ARGUMENT"]
+    },
+    {
+      "name": "tamperEnvelope",
+      "returns": "Uint8Array",
+      "summary": "Copy a valid artifact and damage the copy so decoding fails for exactly one named reason.",
+      "complexity": {
+        "tamperEnvelope": "O(bytes)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_ARGUMENT"]
     },
     {
       "name": "crc32",

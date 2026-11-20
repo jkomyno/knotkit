@@ -170,7 +170,7 @@ try {
 | `SnapshotSetInvalidInputError` | `INVALID_CODEC_RESULT`, `NON_INJECTIVE_CODEC`                                  | The codec fails or encodes two distinct values to the same bytes         |
 | `SnapshotSetInvalidInputError` | `SERIALIZATION_LIMIT_EXCEEDED`                                                 | The set exceeds a decode cap, so its bytes could never be restored       |
 | `SnapshotSetParseError`        | `INVALID_SHAPE`, `WRONG_FORMAT`                                                | The input is not an object or `Uint8Array`, or reaches the wrong decoder |
-| `SnapshotSetParseError`        | `UNSUPPORTED_SCHEMA_VERSION`, `UNKNOWN_KIND`                                   | The projection names a schema version or `kind` this package cannot read |
+| `SnapshotSetParseError`        | `UNSUPPORTED_SCHEMA_VERSION`, `UNKNOWN_KIND`                                   | A schema version, `kind`, or binary kind tag this package cannot read    |
 | `SnapshotSetParseError`        | `MISSING_VALUES`, `MISSING_HISTORY`, `VALUES_HISTORY_LENGTH_MISMATCH`          | The `values` or `history` array is absent or their lengths differ        |
 | `SnapshotSetParseError`        | `INVALID_VERSION`, `INVALID_SNAPSHOTS`, `SNAPSHOT_EXCEEDS_VERSION`             | `version` or `snapshots` is not a valid, strictly increasing integer run |
 | `SnapshotSetParseError`        | `INVALID_HISTORY_ENTRY`, `EMPTY_HISTORY_ENTRY`                                 | A value's history is not a non-empty array of non-negative safe integers |

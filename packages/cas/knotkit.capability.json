@@ -79,6 +79,7 @@
       "UNSTABLE_BUFFER",
       "WRONG_FORMAT",
       "INTEGRITY_MISMATCH",
+      "UNKNOWN_KIND",
       "ADDRESS_MISMATCH",
       "ADDRESS_COLLISION"
     ]

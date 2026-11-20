@@ -2,8 +2,29 @@ export type { WireErrorCode, WireInvalidInputErrorCode } from './errors'
 export { WIRE_ERROR_CODES, WIRE_INVALID_INPUT_ERROR_CODES, WireInvalidInputError } from './errors'
 export type { WireFailureCode, WireFailureReason } from './failure-reasons'
 export { WIRE_FAILURE_CODES, WIRE_FAILURE_REASONS } from './failure-reasons'
-export type { WireEnvelope, WireEnvelopeDecodeOptions, WireEnvelopeInput, WireSection } from './envelope'
-export { crc32, deserializeEnvelope, serializeEnvelope } from './envelope'
+export type {
+  WireEnvelope,
+  WireEnvelopeDecodeOptions,
+  WireEnvelopeInput,
+  WireEnvelopeParts,
+  WireSection,
+  WireTamperReason,
+} from './envelope'
+export {
+  crc32,
+  deserializeEnvelope,
+  inspectEnvelope,
+  serializeEnvelope,
+  tamperEnvelope,
+  WIRE_TAMPER_REASONS,
+} from './envelope'
+export type {
+  ArtifactFormat,
+  ArtifactFormatDefinition,
+  ArtifactPayload,
+  ArtifactSerializeOptions,
+} from './artifact-format'
+export { artifactFormat } from './artifact-format'
 export type { WireSerializationCodeMap } from './serialization-errors'
 export { mapWireSerializationError } from './serialization-errors'
 export type { StateBridge } from './state-bridge'

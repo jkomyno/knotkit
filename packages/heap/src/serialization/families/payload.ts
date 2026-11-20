@@ -21,13 +21,11 @@ export interface PayloadFields {
 
 type PayloadFamily = 'heap' | 'priority queue'
 
-function jsonObjectOf<Output extends object>(requiredKey?: string) {
+function jsonObjectOf<Output extends object>() {
   return z.custom<Output>().check((ctx) => {
     const value = ctx.value
     if (typeof value !== 'object' || value === null) {
       ctx.issues.push({ code: 'custom', message: 'must be a JSON object', input: value })
-    } else if (requiredKey !== undefined && !(requiredKey in value)) {
-      ctx.issues.push({ code: 'custom', message: `${requiredKey} must be present`, input: value })
     }
   })
 }
@@ -35,7 +33,6 @@ function jsonObjectOf<Output extends object>(requiredKey?: string) {
 function payloadSchemasOf() {
   return {
     bytes: z.instanceof(Uint8Array),
-    projection: jsonObjectOf<{ readonly schemaVersion: unknown }>('schemaVersion'),
     shape: jsonObjectOf<PayloadFields & { readonly schemaVersion?: unknown }>(),
     schemaVersion: z.literal(SERIALIZED_SCHEMA_VERSION),
     heapKind: z.enum([...BINARY_HEAP_KINDS, ...K_HEAP_KINDS]),
@@ -56,11 +53,6 @@ let payloadSchemas: ReturnType<typeof payloadSchemasOf> | undefined
 
 function schemas() {
   return (payloadSchemas ??= payloadSchemasOf())
-}
-
-/** Whether `value` is an object carrying a `schemaVersion` key, the mark of a JSON projection. */
-export function isJsonProjection(value: unknown): boolean {
-  return schemas().projection.safeParse(value).success
 }
 
 /**

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
+import { WIRE_FAILURE_CODES, serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   BINARY_HEAP_KINDS,
   __BINARY_HEAP_LAYOUTS,
@@ -11,7 +11,6 @@ import {
   K_PRIORITY_QUEUE_KINDS,
   __K_PRIORITY_QUEUE_LAYOUTS,
   HEAP_PARSE_ERROR_CODES,
-  HeapParseError,
   type Heap,
   type PriorityQueue,
   numberOrder,
@@ -24,21 +23,6 @@ import {
   serializePriorityQueue,
   serializePriorityQueueJson,
 } from '../../src/wire'
-
-const SHARED_BINARY_PARSE_CODES = [
-  'INVALID_MAGIC',
-  'UNSUPPORTED_ENVELOPE_VERSION',
-  'UNSUPPORTED_PAYLOAD_VERSION',
-  'INVALID_SECTION_GEOMETRY',
-  'NONZERO_PADDING',
-  'MISALIGNED_SECTION',
-  'TRUNCATED_PAYLOAD',
-  'INVALID_CODEC_RESULT',
-  'DECODE_BUDGET_EXCEEDED',
-  'UNSTABLE_BUFFER',
-  'WRONG_FORMAT',
-  'INTEGRITY_MISMATCH',
-] as const
 
 interface HeapCase {
   readonly kind: string
@@ -159,30 +143,22 @@ describe('binary layout enrollment', () => {
   )
 
   it('keeps every shared binary parse-code spelling', () => {
-    expect(HEAP_PARSE_ERROR_CODES).toEqual(expect.arrayContaining([...SHARED_BINARY_PARSE_CODES]))
+    expect(HEAP_PARSE_ERROR_CODES).toEqual(expect.arrayContaining(Object.values(WIRE_FAILURE_CODES)))
   })
 
-  it('maps truncated and foreign envelopes to HeapParseError', () => {
-    const bytes = serializeHeap(__BINARY_HEAP_LAYOUTS['binary-min'](numberOrder, [1]), uint32Codec)
-    const deserializeTruncated = () => deserializeHeap(bytes.slice(0, -1), numberOrder, { codec: uint32Codec })
-    expect(deserializeTruncated).toThrow(HeapParseError)
-    expect(deserializeTruncated).toThrow(
-      expect.objectContaining<Partial<HeapParseError>>({
-        moduleName: 'knotkit/heap',
-        code: 'TRUNCATED_PAYLOAD',
-      }),
-    )
-
-    for (const magic of ['KKDS', 'KKSS', 'KKTR']) {
+  it.each(['KKDS', 'KKSS', 'KKTR', 'KKSC', 'KKBS', 'KKGR'])(
+    'refuses an artifact carrying the sibling magic %s',
+    (magic) => {
       const foreign = serializeEnvelope({
         magic: new TextEncoder().encode(magic),
         payloadVersion: 1,
         packageHeader: new Uint8Array(),
         sections: [],
       })
-      const deserializeForeign = () => deserializeHeap(foreign, numberOrder, { codec: uint32Codec })
-      expect(deserializeForeign).toThrow(HeapParseError)
-      expect(deserializeForeign).toThrow(expect.objectContaining<Partial<HeapParseError>>({ code: 'INVALID_MAGIC' }))
-    }
-  })
+
+      expect(() => deserializeHeap(foreign, numberOrder, { codec: uint32Codec })).toThrow(
+        expect.objectContaining({ moduleName: 'knotkit/heap', code: 'INVALID_MAGIC' }),
+      )
+    },
+  )
 })

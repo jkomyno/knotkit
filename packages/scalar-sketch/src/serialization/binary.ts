@@ -1,15 +1,16 @@
 import {
-  WireInvalidInputError,
-  deserializeEnvelope,
-  serializeEnvelope,
+  type WireSerializationCodeMap,
+  artifactFormat,
   readUint32ViewOrCopy,
   readSemver,
   requireSection,
-  wireFailureFactories,
   writeSemver,
 } from 'knotkit/wire'
-import * as z from 'zod/mini'
-import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
+import {
+  type ScalarSketchInvalidInputErrorCode,
+  ScalarSketchInvalidInputError,
+  ScalarSketchParseError,
+} from '../errors'
 import type { ScalarKind, SketchKind } from '../internal/compatibility'
 import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
@@ -31,6 +32,13 @@ const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x43)
 const HEADER_BYTES = 40
 const STATE_SECTION = 1
 const HYPERLOGLOG_BIT_LAYOUT_TAG = 1
+
+const KIND_TAGS: Readonly<Record<SketchKind, number>> = Object.freeze({
+  'split-block-bloom-filter': 1,
+  hyperloglog: 2,
+  'count-min-sketch': 3,
+  minhash: 4,
+})
 
 /*
  * Canonical scalar-sketch package header (40 bytes). The shared envelope
@@ -56,13 +64,28 @@ export interface SerializeScalarSketchOptions {
   readonly integrity?: boolean
 }
 
-function jsonProjectionSchemaOf() {
-  return z.object({ wireVersion: z.unknown(), kind: z.unknown() })
+// A sketch's sections hold fixed-width state with no element codec and no string table, so every wire
+// caller-contract failure is the one the envelope raises: state too large to frame.
+const serializationCodes: WireSerializationCodeMap<ScalarSketchInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'STATE_TOO_LARGE',
+  INVALID_STRING: 'STATE_TOO_LARGE',
+  INVALID_CODEC_RESULT: 'STATE_TOO_LARGE',
+  NON_INJECTIVE_CODEC: 'STATE_TOO_LARGE',
 }
 
-let jsonProjectionSchema: ReturnType<typeof jsonProjectionSchemaOf> | undefined
+const FORMAT = artifactFormat({
+  name: 'scalar-sketch',
+  magic: MAGIC,
+  payloadVersion: SCALAR_SKETCH_WIRE_VERSION,
+  kindTags: KIND_TAGS,
+  sectionTags: [STATE_SECTION],
+  wrongFormatHint: 'use deserializeScalarSketchJson for JSON projections',
+  parseError: (code, detail) => new ScalarSketchParseError(code, detail),
+  serializationCodes,
+  invalidInputError: (code, detail) => new ScalarSketchInvalidInputError(code, detail),
+})
 
-const wireFailures = wireFailureFactories((code, detail) => new ScalarSketchParseError(code, detail))
+const wireFailures = FORMAT.failures
 
 /**
  * Serialize exact scalar-sketch state into canonical binary bytes.
@@ -72,20 +95,13 @@ const wireFailures = wireFailureFactories((code, detail) => new ScalarSketchPars
  */
 export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeScalarSketchOptions): Uint8Array {
   const captured = captureScalarSketchState(sketch)
-  try {
-    return serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: SCALAR_SKETCH_WIRE_VERSION,
+  return FORMAT.serialize(
+    () => ({
       packageHeader: encodeHeader(captured),
       sections: [{ tag: STATE_SECTION, bytes: encodeState(captured) }],
-      integrity: options?.integrity,
-    })
-  } catch (error) {
-    if (error instanceof WireInvalidInputError) {
-      throw new ScalarSketchInvalidInputError('STATE_TOO_LARGE', `Binary scalar-sketch artifact: ${error.message}`)
-    }
-    throw error
-  }
+    }),
+    options,
+  )
 }
 
 /**
@@ -98,27 +114,10 @@ export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeS
  * @throws {HashParseError} From `knotkit/hash` for invalid hash identities.
  */
 export function deserializeScalarSketch(value: unknown): ScalarSketch {
-  if (!(value instanceof Uint8Array)) {
-    if ((jsonProjectionSchema ??= jsonProjectionSchemaOf()).safeParse(value).success) {
-      throw new ScalarSketchParseError(
-        'WRONG_FORMAT',
-        'deserializeScalarSketch accepts binary artifacts; use deserializeScalarSketchJson for JSON projections',
-      )
-    }
-    throw new ScalarSketchParseError('INVALID_SHAPE', 'Scalar-sketch binary input must be a Uint8Array')
-  }
-
-  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
-    retainSection: (tag) => tag === STATE_SECTION,
-  })
-  if (envelope.payloadVersion !== SCALAR_SKETCH_WIRE_VERSION) {
-    throw wireFailures['unsupported-payload-version'](
-      `Unsupported scalar-sketch binary payload version: ${envelope.payloadVersion}`,
-    )
-  }
-  const header = decodeHeader(envelope.packageHeader)
+  const { packageHeader, sections } = FORMAT.deserialize(value)
+  const header = decodeHeader(packageHeader)
   const state = requireSection(
-    envelope.sections,
+    sections,
     STATE_SECTION,
     wireFailures,
     'Scalar-sketch binary must carry exactly one state section',
@@ -141,7 +140,7 @@ type CapturedState = ReturnType<typeof captureScalarSketchState>
 function encodeHeader(state: CapturedState): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
-  view.setUint8(0, sketchKindTag(state.identity.kind))
+  view.setUint8(0, FORMAT.kindTag(state.identity.kind))
   view.setUint8(1, scalarKindTag(state.identity.scalarKind))
   view.setUint8(2, 1)
   view.setUint8(3, scheduleTag(state.identity.seedSchedule.kind))
@@ -216,7 +215,7 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     )
   }
 
-  const kind = sketchKindFromTag(view.getUint8(0))
+  const kind = FORMAT.kindOf(view.getUint8(0))
   const scalarKind = scalarKindFromTag(view.getUint8(1))
   const producerVersion = readSemver(view, 8)
   const hashVersion = readSemver(view, 14)
@@ -358,34 +357,6 @@ function assertStateLength(state: Uint8Array, expected: number): void {
 function writeUint32Values(view: DataView, offset: number, values: Uint32Array): void {
   for (let index = 0; index < values.length; index += 1) {
     view.setUint32(offset + index * Uint32Array.BYTES_PER_ELEMENT, values[index], true)
-  }
-}
-
-function sketchKindTag(kind: SketchKind): number {
-  switch (kind) {
-    case 'split-block-bloom-filter':
-      return 1
-    case 'hyperloglog':
-      return 2
-    case 'count-min-sketch':
-      return 3
-    case 'minhash':
-      return 4
-  }
-}
-
-function sketchKindFromTag(tag: number): SketchKind {
-  switch (tag) {
-    case 1:
-      return 'split-block-bloom-filter'
-    case 2:
-      return 'hyperloglog'
-    case 3:
-      return 'count-min-sketch'
-    case 4:
-      return 'minhash'
-    default:
-      throw new ScalarSketchParseError('UNKNOWN_KIND', 'Scalar-sketch envelope names an unknown sketch kind')
   }
 }
 

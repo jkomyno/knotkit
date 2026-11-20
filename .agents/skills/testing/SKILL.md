@@ -32,4 +32,8 @@ the moment it is added. `knotkit/testing` exports that sweep (`layoutRows`), the
 the JSON round trip (`throughJson`), a draw-counting random source (`scriptedRandomSource`), and the benchmark sink: use
 them instead of copying a fourth version into the package under test.
 
+For a module with a binary format, sweep `wireConformanceRows` against its decoder, so every `knotkit/wire` failure
+reason is asserted with the module's own parse error, and change an artifact's header or sections with `editArtifact`.
+Do not compute an offset from the envelope layout: the test then fails for geometry instead of the reason it names.
+
 Use seeded randomness and report the seed on failure. Treat benchmarks as performance evidence, not correctness tests.

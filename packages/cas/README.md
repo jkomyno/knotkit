@@ -90,19 +90,19 @@ Two classes from [`knotkit/errors`](https://www.npmjs.com/package/knotkit): `Cas
 the store cannot accept and `CasParseError` for stored bytes that are not the artifact their address names. Each carries
 `moduleName: 'knotkit/cas'`, a category `_tag`, and a `code`.
 
-| Class                  | Code                        | Thrown when                                                        |
-| ---------------------- | --------------------------- | ------------------------------------------------------------------ |
-| `CasInvalidInputError` | `INVALID_ADDRESS`           | An address is not 1–128 characters of `[A-Za-z0-9_-]`              |
-| `CasInvalidInputError` | `INVALID_HASH`              | The injected hash returns something that is not a usable key       |
-| `CasInvalidInputError` | `INVALID_ARTIFACT`          | Wire cannot frame the artifact, or the family magic is not 4 bytes |
-| `CasParseError`        | `ADDRESS_MISMATCH`          | The stored bytes do not hash to their address                      |
-| `CasParseError`        | the twelve wire parse codes | The envelope is malformed, truncated, or fails its CRC             |
+| Class                  | Code                 | Thrown when                                                        |
+| ---------------------- | -------------------- | ------------------------------------------------------------------ |
+| `CasInvalidInputError` | `INVALID_ADDRESS`    | An address is not 1–128 characters of `[A-Za-z0-9_-]`              |
+| `CasInvalidInputError` | `INVALID_HASH`       | The injected hash returns something that is not a usable key       |
+| `CasInvalidInputError` | `INVALID_ARTIFACT`   | Wire cannot frame the artifact, or the family magic is not 4 bytes |
+| `CasParseError`        | `ADDRESS_MISMATCH`   | The stored bytes do not hash to their address                      |
+| `CasParseError`        | the wire parse codes | The envelope is malformed, truncated, or fails its CRC             |
 
-The twelve wire codes are the ones every envelope decoder can report: `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`,
+The wire codes are the ones a `knotkit/wire` decoder can report: `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`,
 `UNSUPPORTED_PAYLOAD_VERSION`, `INVALID_SECTION_GEOMETRY`, `NONZERO_PADDING`, `MISALIGNED_SECTION`, `TRUNCATED_PAYLOAD`,
-`INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`, and `INTEGRITY_MISMATCH`. They are
-`knotkit/wire`'s failure codes, mapped exhaustively at this package's boundary; adding a reason to `WIRE_FAILURE_CODES`
-fails to compile here until this package says what it means.
+`INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`, `INTEGRITY_MISMATCH`, and
+`UNKNOWN_KIND`. They are `knotkit/wire`'s failure codes, mapped exhaustively at this package's boundary; adding a reason
+to `WIRE_FAILURE_CODES` fails to compile here until this package says what it means.
 
 `ADDRESS_MISMATCH` is the code no other package can report, and it is the reason to use a content-addressed store: it
 fires when the bytes a backend returned are not the bytes the address names, whether because the backend served the

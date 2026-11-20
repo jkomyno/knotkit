@@ -1,30 +1,14 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, stringCodec } from 'knotkit/wire'
+import { WIRE_FAILURE_CODES, serializeEnvelope, stringCodec } from 'knotkit/wire'
 import {
   DISJOINT_SET_KINDS,
   DISJOINT_SET_PARSE_ERROR_CODES,
-  DisjointSetParseError,
   GROWABLE_DISJOINT_SET_KINDS,
   __GROWABLE_DISJOINT_SET_LAYOUTS,
   indexedDisjointSet,
 } from '../../src'
 import { deserializeDisjointSet, serializeDisjointSet } from '../../src/wire'
-
-const SHARED_BINARY_PARSE_CODES = [
-  'INVALID_MAGIC',
-  'UNSUPPORTED_ENVELOPE_VERSION',
-  'UNSUPPORTED_PAYLOAD_VERSION',
-  'INVALID_SECTION_GEOMETRY',
-  'NONZERO_PADDING',
-  'MISALIGNED_SECTION',
-  'TRUNCATED_PAYLOAD',
-  'INVALID_CODEC_RESULT',
-  'DECODE_BUDGET_EXCEEDED',
-  'UNSTABLE_BUFFER',
-  'WRONG_FORMAT',
-  'INTEGRITY_MISMATCH',
-] as const
 
 describe('DISJOINT_SET_KINDS', () => {
   it('covers every kind a factory in this package reports', () => {
@@ -91,32 +75,22 @@ describe('binary layout enrollment', () => {
   })
 
   it('keeps every shared binary parse-code spelling', () => {
-    expect(DISJOINT_SET_PARSE_ERROR_CODES).toEqual(expect.arrayContaining([...SHARED_BINARY_PARSE_CODES]))
+    expect(DISJOINT_SET_PARSE_ERROR_CODES).toEqual(expect.arrayContaining(Object.values(WIRE_FAILURE_CODES)))
   })
 
-  it('maps truncated and foreign envelopes to DisjointSetParseError', () => {
-    const bytes = serializeDisjointSet(indexedDisjointSet(1))
-    const deserializeTruncated = () => deserializeDisjointSet(bytes.slice(0, -1))
-    expect(deserializeTruncated).toThrow(DisjointSetParseError)
-    expect(deserializeTruncated).toThrow(
-      expect.objectContaining<Partial<DisjointSetParseError>>({
-        moduleName: 'knotkit/disjoint-set',
-        code: 'TRUNCATED_PAYLOAD',
-      }),
-    )
-
-    for (const magic of ['KKHP', 'KKSS', 'KKTR']) {
+  it.each(['KKHP', 'KKSS', 'KKTR', 'KKSC', 'KKBS', 'KKGR'])(
+    'refuses an artifact carrying the sibling magic %s',
+    (magic) => {
       const foreign = serializeEnvelope({
         magic: new TextEncoder().encode(magic),
         payloadVersion: 1,
         packageHeader: new Uint8Array(),
         sections: [],
       })
-      const deserializeForeign = () => deserializeDisjointSet(foreign)
-      expect(deserializeForeign).toThrow(DisjointSetParseError)
-      expect(deserializeForeign).toThrow(
-        expect.objectContaining<Partial<DisjointSetParseError>>({ code: 'INVALID_MAGIC' }),
+
+      expect(() => deserializeDisjointSet(foreign)).toThrow(
+        expect.objectContaining({ moduleName: 'knotkit/disjoint-set', code: 'INVALID_MAGIC' }),
       )
-    }
-  })
+    },
+  )
 })

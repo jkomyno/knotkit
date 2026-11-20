@@ -1,4 +1,5 @@
-import { KNOTKIT_PACKAGE_VERSION, serializeEnvelope, writeSemver } from 'knotkit/wire'
+import { editArtifact, wireConformanceRows } from 'knotkit/testing'
+import { KNOTKIT_PACKAGE_VERSION, inspectEnvelope, serializeEnvelope, writeSemver } from 'knotkit/wire'
 import { describe, expect, it } from 'vitest'
 import { BITSET_MAX_ID, denseBitset, roaringBitset } from '../../src'
 import { BITSET_MAX_DECODE_DENSE_BYTES, deserializeBitset, serializeBitset } from '../../src/wire'
@@ -9,8 +10,6 @@ const DENSE_CHUNK_BITMAP_BYTES = 8192
 const CHUNK_CARDINALITY_BYTES = 4
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x42, 0x53)
-
-const KIND_TAG_OFFSET = 16
 
 function craft(input: {
   readonly kindTag: number
@@ -84,44 +83,38 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
     expect([...restored]).toStrictEqual([1, 2, 3])
   })
 
-  it('writes and verifies an integrity section', () => {
-    const bytes = serializeBitset(create({ items: Array.from({ length: 5000 }, (_, index) => index) }), {
-      integrity: true,
-    })
-    const damaged = bytes.slice()
-    damaged[damaged.length - 20] ^= 0xff
-    expect(deserializeBitset(serializeBitset(create({ items: [1, 2] }), { integrity: true })).size).toBe(2)
-    expect(captureError(() => deserializeBitset(damaged))).toStrictEqual(parseFailure('INTEGRITY_MISMATCH'))
+  it('writes an integrity section on request and still round-trips', () => {
+    const set = create({ items: [1, 2] })
+    const checked = serializeBitset(set, { integrity: true })
+
+    expect(inspectEnvelope(checked).integrity).toBe(true)
+    expect(deserializeBitset(checked).size).toBe(2)
   })
 
-  it('rejects a foreign buffer instead of reading it', () => {
-    const bytes = serializeBitset(create({ items: [1] })).slice()
-    bytes[0] = 0
+  const sample = serializeBitset(create({ items: [1, 70_000] }))
+  const rows = wireConformanceRows({
+    sample,
+    deserialize: (value) => deserializeBitset(value as Uint8Array),
+    probes: {
+      'invalid-codec-result': 'unreachable',
+      'decode-budget-exceeded': () =>
+        deserializeBitset(craft({ kindTag: 2, keys: [8192], cardinalities: [1], containers: arrayContainers([0]) })),
+      'unknown-kind': () => deserializeBitset(editArtifact(sample, { header: (header) => header.setUint8(0, 0xee) })),
+    },
+  })
 
-    expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('INVALID_MAGIC'))
+  it.each(rows)('raises %s as a knotkit/bitset parse error', (code, probe) => {
+    expect(captureError(probe)).toStrictEqual(parseFailure(code))
   })
 })
 
 describe('deserializeBitset failures', () => {
-  it('rejects an unsupported payload version', () => {
-    const bytes = serializeBitset(roaringBitset({ items: [1] })).slice()
-    bytes[5] = 9
-
-    expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('UNSUPPORTED_PAYLOAD_VERSION'))
-  })
-
   it('rejects a header that is not the expected shape', () => {
-    const bytes = serializeBitset(roaringBitset({ items: [1] })).slice()
-    bytes[17] = 1
+    const bytes = editArtifact(serializeBitset(roaringBitset({ items: [1] })), {
+      header: (header) => header.setUint8(1, 1),
+    })
 
     expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('INVALID_PACKAGE_HEADER'))
-  })
-
-  it('rejects an unknown kind tag', () => {
-    const bytes = serializeBitset(roaringBitset({ items: [1] })).slice()
-    bytes[16] = 9
-
-    expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('UNKNOWN_KIND'))
   })
 
   it('rejects chunk keys that do not increase', () => {
@@ -192,12 +185,6 @@ describe('deserializeBitset failures', () => {
     expect(restored.at(0)).toBe(BITSET_MAX_ID)
   })
 
-  it('rejects a truncated artifact', () => {
-    const bytes = serializeBitset(roaringBitset({ items: [1, 2, 3] })).slice(0, 24)
-
-    expect(captureError(() => deserializeBitset(bytes))).toStrictEqual(parseFailure('TRUNCATED_PAYLOAD'))
-  })
-
   it('rejects an object this package did not produce', () => {
     expect(captureError(() => serializeBitset({ kind: 'roaring', size: 0 } as never))).toStrictEqual(
       invalidInput('FOREIGN_BITSET'),
@@ -236,7 +223,7 @@ describe('artifact layout', () => {
     const dense = serializeBitset(denseBitset({ items: ids }))
 
     expect(dense.byteLength).toBe(roaring.byteLength)
-    expect(dense[KIND_TAG_OFFSET]).not.toBe(roaring[KIND_TAG_OFFSET])
+    expect(inspectEnvelope(dense).packageHeader[0]).not.toBe(inspectEnvelope(roaring).packageHeader[0])
     const differing = dense.reduce((count, byte, index) => count + (byte === roaring[index] ? 0 : 1), 0)
     expect(differing).toBe(1)
   })

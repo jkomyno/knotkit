@@ -3,16 +3,14 @@ import {
   type ElementCodec,
   type InjectiveElementOptions,
   type WireSerializationCodeMap,
+  artifactFormat,
   assertDecodeBudget,
   decodeElements,
-  deserializeEnvelope,
   encodeInjectiveElements,
-  serializeEnvelope,
   isElementCodec,
   mapWireSerializationError,
   rejectSection,
   requireSection,
-  wireFailureFactories,
   writeSemver,
 } from 'knotkit/wire'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
@@ -28,7 +26,6 @@ import {
   restoreKPriorityQueue,
 } from '../priority-queue'
 import { isSafeArity } from '../internal/heap-kernel'
-import { isJsonProjection } from './families/payload'
 import { assertSerializedEntryInvariant, assertSerializedHeapInvariant } from './families/support'
 import { captureHeap, capturePriorityQueue } from './support'
 
@@ -44,30 +41,28 @@ const SEMVER_BYTES = 6
 
 type HeapArtifactKind = BinaryHeapKind | KHeapKind | BinaryPriorityQueueKind | KPriorityQueueKind
 
-/** The wire tag and arity rule the header carries for one artifact kind. */
-interface HeapArtifactHeader {
-  readonly tag: number
-  readonly arity: 2 | 'k'
-}
-
-/**
- * The single source of the kind byte and its arity rule. Tags are part of the
- * wire contract, so a value here is never reused or renumbered.
- */
-const HEADER_BY_KIND: Readonly<Record<HeapArtifactKind, HeapArtifactHeader>> = Object.freeze({
-  'binary-min': { tag: 1, arity: 2 },
-  'binary-max': { tag: 2, arity: 2 },
-  'k-min': { tag: 3, arity: 'k' },
-  'k-max': { tag: 4, arity: 'k' },
-  'binary-priority-queue-min': { tag: 5, arity: 2 },
-  'binary-priority-queue-max': { tag: 6, arity: 2 },
-  'k-priority-queue-min': { tag: 7, arity: 'k' },
-  'k-priority-queue-max': { tag: 8, arity: 'k' },
+const KIND_TAGS: Readonly<Record<HeapArtifactKind, number>> = Object.freeze({
+  'binary-min': 1,
+  'binary-max': 2,
+  'k-min': 3,
+  'k-max': 4,
+  'binary-priority-queue-min': 5,
+  'binary-priority-queue-max': 6,
+  'k-priority-queue-min': 7,
+  'k-priority-queue-max': 8,
 })
 
-const KIND_BY_TAG: ReadonlyMap<number, HeapArtifactKind> = new Map(
-  Object.entries(HEADER_BY_KIND).map(([kind, header]) => [header.tag, kind as HeapArtifactKind]),
-)
+/** The arity a header may carry for each kind: exactly 2, or any safe arity of a k-ary layout. */
+const ARITY_BY_KIND: Readonly<Record<HeapArtifactKind, 2 | 'k'>> = Object.freeze({
+  'binary-min': 2,
+  'binary-max': 2,
+  'k-min': 'k',
+  'k-max': 'k',
+  'binary-priority-queue-min': 2,
+  'binary-priority-queue-max': 2,
+  'k-priority-queue-min': 'k',
+  'k-priority-queue-max': 'k',
+})
 
 /** Maximum number of nodes or entries staged by a heap binary decoder. */
 export const HEAP_MAX_DECODE_ELEMENTS = 1_000_000
@@ -98,7 +93,32 @@ export interface DeserializePriorityQueueOptions<K, V> {
   readonly isValue?: (value: unknown) => value is V
 }
 
-const wireFailures = wireFailureFactories((code, detail) => new HeapParseError(code, detail))
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. Declaring the translation as a
+ * record rather than a switch is what makes it exhaustive under the type
+ * checker: removing a code from `HEAP_INVALID_INPUT_ERROR_CODES` fails here.
+ */
+const serializationCodes: WireSerializationCodeMap<HeapInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
+}
+
+const FORMAT = artifactFormat({
+  name: 'heap',
+  magic: MAGIC,
+  payloadVersion: PAYLOAD_VERSION,
+  kindTags: KIND_TAGS,
+  sectionTags: [NODES_SECTION, KEYS_SECTION, VALUES_SECTION],
+  wrongFormatHint: 'use the Json deserializers for object projections',
+  parseError: (code, detail) => new HeapParseError(code, detail),
+  serializationCodes,
+  invalidInputError: (code, detail) => new HeapInvalidInputError(code, detail),
+})
+
+const wireFailures = FORMAT.failures
 
 /**
  * Serialize a heap's exact internal node order into canonical binary bytes.
@@ -115,14 +135,12 @@ export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?
 
   const nodes = encodeRun(captured.nodes, nodeCodec, 'heap nodes', { equals: sameValueZero })
 
-  return mapSerializationError('heap artifact', () =>
-    serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: PAYLOAD_VERSION,
+  return FORMAT.serialize(
+    () => ({
       packageHeader: encodeHeader(captured.kind, captured.arity, captured.nodes.length),
       sections: [{ tag: NODES_SECTION, bytes: nodes }],
-      integrity: options?.integrity,
     }),
+    options,
   )
 }
 
@@ -200,17 +218,15 @@ export function serializePriorityQueue<K, V>(
   const keys = encodeRun(captured.keys, checkedKeyCodec, 'priority-queue keys', { equals: sameValueZero })
   const values = encodeRun(captured.values, checkedValueCodec, 'priority-queue values')
 
-  return mapSerializationError('priority-queue artifact', () =>
-    serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: PAYLOAD_VERSION,
+  return FORMAT.serialize(
+    () => ({
       packageHeader: encodeHeader(captured.kind, captured.arity, captured.keys.length),
       sections: [
         { tag: KEYS_SECTION, bytes: keys },
         { tag: VALUES_SECTION, bytes: values },
       ],
-      integrity: options?.integrity,
     }),
+    options,
   )
 }
 
@@ -300,33 +316,16 @@ interface DecodedArtifact {
 }
 
 function decodeArtifact(value: unknown): DecodedArtifact {
-  if (!(value instanceof Uint8Array)) {
-    if (isJsonProjection(value)) {
-      throw new HeapParseError(
-        'WRONG_FORMAT',
-        'Canonical heap deserializers accept Uint8Array artifacts; use the Json deserializers for object projections',
-      )
-    }
-    throw new HeapParseError('INVALID_SHAPE', 'Heap binary input must be a Uint8Array')
-  }
-
-  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
-    retainSection: (tag) => tag === NODES_SECTION || tag === KEYS_SECTION || tag === VALUES_SECTION,
-  })
-  if (envelope.payloadVersion !== PAYLOAD_VERSION) {
-    throw wireFailures['unsupported-payload-version'](
-      `Unsupported heap binary payload version: ${envelope.payloadVersion}`,
-    )
-  }
-  const header = decodeHeader(envelope.packageHeader)
+  const { packageHeader, sections } = FORMAT.deserialize(value)
+  const header = decodeHeader(packageHeader)
   assertDecodeBudget(header.count, HEAP_MAX_DECODE_ELEMENTS, wireFailures)
-  return { header, sections: envelope.sections }
+  return { header, sections }
 }
 
 function encodeHeader(kind: HeapArtifactKind, arity: number, count: number): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
-  view.setUint8(0, HEADER_BY_KIND[kind].tag)
+  view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint32(4, count, true)
   view.setFloat64(8, arity, true)
   writeSemver(view, PRODUCER_VERSION_OFFSET, KNOTKIT_PACKAGE_VERSION)
@@ -339,12 +338,9 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   }
   assertReservedHeaderBytes(bytes)
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const kind = KIND_BY_TAG.get(view.getUint8(0))
-  if (kind === undefined) {
-    throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary kind tag is invalid')
-  }
+  const kind = FORMAT.kindOf(view.getUint8(0))
   const arity = view.getFloat64(8, true)
-  if (HEADER_BY_KIND[kind].arity === 'k') {
+  if (ARITY_BY_KIND[kind] === 'k') {
     if (!isSafeArity(arity)) {
       throw new HeapParseError('INVALID_ARITY', 'Heap binary k-ary arity must be a safe integer of at least 2')
     }
@@ -399,28 +395,11 @@ function encodeRun<A>(
   description: string,
   options?: InjectiveElementOptions<A>,
 ): Uint8Array {
-  return mapSerializationError(description, () => encodeInjectiveElements(values, codec, options))
-}
-
-/**
- * Wire rejects a caller contract for four reasons, and each one has a home in
- * this package's closed invalid-input list. Declaring the translation as a
- * record rather than a switch is what makes it exhaustive under the type
- * checker: removing a code from `HEAP_INVALID_INPUT_ERROR_CODES` fails here.
- */
-const serializationCodes: WireSerializationCodeMap<HeapInvalidInputErrorCode> = {
-  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
-  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
-  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
-  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
-}
-
-function mapSerializationError<T>(description: string, write: () => T): T {
   return mapWireSerializationError(
     serializationCodes,
     (code, detail) => new HeapInvalidInputError(code, detail),
     description,
-    write,
+    () => encodeInjectiveElements(values, codec, options),
   )
 }
 

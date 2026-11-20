@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
+import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
+import { inspectEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   __BINARY_HEAP_LAYOUTS,
   __BINARY_PRIORITY_QUEUE_LAYOUTS,
@@ -102,8 +103,9 @@ describe('binary heap serialization', () => {
   })
 
   it('rejects an out-of-range binary arity', () => {
-    const changed = serializeHeap(minKHeap(4, numberOrder, [1]), uint32Codec)
-    new DataView(changed.buffer).setFloat64(24, 1, true)
+    const changed = editArtifact(serializeHeap(minKHeap(4, numberOrder, [1]), uint32Codec), {
+      header: (header) => header.setFloat64(8, 1, true),
+    })
 
     expect(() => deserializeHeap(changed, numberOrder, { codec: uint32Codec })).toThrow(
       expect.objectContaining({ code: 'INVALID_ARITY' }),
@@ -111,9 +113,9 @@ describe('binary heap serialization', () => {
   })
 
   it('rejects a node run that violates the supplied heap order', () => {
-    const changed = serializeHeap(minBinaryHeap(numberOrder, [1, 2]), uint32Codec)
-    const nodeOffset = firstSectionOffset(changed)
-    new DataView(changed.buffer).setUint32(nodeOffset + 4, 0, true)
+    const changed = editArtifact(serializeHeap(minBinaryHeap(numberOrder, [1, 2]), uint32Codec), {
+      sections: { 1: (nodes) => nodes.fill(0, 4, 8) },
+    })
 
     expect(() => deserializeHeap(changed, numberOrder, { codec: uint32Codec })).toThrow(
       expect.objectContaining({ code: 'HEAP_INVARIANT_VIOLATION' }),
@@ -121,11 +123,9 @@ describe('binary heap serialization', () => {
   })
 
   it('reconciles the declared node count against a shorter still-valid prefix', () => {
-    const changed = serializeHeap(minBinaryHeap(numberOrder, [1, 2]), uint32Codec)
-    const directoryOffset = 48
-    const nodeOffset = firstSectionOffset(changed)
-    new DataView(changed.buffer).setUint32(directoryOffset + 8, 4, true)
-    changed.fill(0, nodeOffset + 4)
+    const changed = editArtifact(serializeHeap(minBinaryHeap(numberOrder, [1, 2]), uint32Codec), {
+      sections: { 1: (nodes) => nodes.subarray(0, 4) },
+    })
 
     expect(() => deserializeHeap(changed, numberOrder, { codec: uint32Codec })).toThrow(
       expect.objectContaining({ code: 'INVALID_CODEC_RESULT' }),
@@ -176,8 +176,9 @@ describe('binary heap serialization', () => {
   })
 
   it('enforces the decode budget before invoking the supplied order', () => {
-    const changed = serializeHeap(minBinaryHeap(numberOrder), uint32Codec)
-    new DataView(changed.buffer).setUint32(20, 1_000_001, true)
+    const changed = editArtifact(serializeHeap(minBinaryHeap(numberOrder), uint32Codec), {
+      header: (header) => header.setUint32(4, 1_000_001, true),
+    })
     const order = vi.fn<typeof numberOrder>(numberOrder)
 
     expect(() => deserializeHeap(changed, order, { codec: uint32Codec })).toThrow(
@@ -239,6 +240,22 @@ describe('binary heap serialization', () => {
     )
   })
 
+  it('names which priority-queue run a failing codec belongs to', () => {
+    const queue = minPriorityQueue(numberOrder, [[1, 'a']])
+    expect(() => serializePriorityQueue(queue, { encode: stopped, decode: uint32Codec.decode }, stringCodec)).toThrow(
+      expect.objectContaining({
+        code: 'INVALID_CODEC_RESULT',
+        message: expect.stringContaining('priority-queue keys'),
+      }),
+    )
+    expect(() => serializePriorityQueue(queue, uint32Codec, { encode: stopped, decode: stringCodec.decode })).toThrow(
+      expect.objectContaining({
+        code: 'INVALID_CODEC_RESULT',
+        message: expect.stringContaining('priority-queue values'),
+      }),
+    )
+  })
+
   it('maps a decoded node rejected by isElement to the codec-result failure', () => {
     const bytes = serializeHeap(minBinaryHeap(numberOrder, [1]), uint32Codec)
 
@@ -248,25 +265,6 @@ describe('binary heap serialization', () => {
         isElement: (_value): _value is number => false,
       }),
     ).toThrow(expect.objectContaining({ code: 'INVALID_CODEC_RESULT', message: expect.stringContaining('index 0') }))
-  })
-
-  it('rejects foreign package magic and unstable buffers', () => {
-    const foreign = serializeEnvelope({
-      magic: Uint8Array.of(0x4b, 0x4b, 0x44, 0x53),
-      payloadVersion: 1,
-      packageHeader: new Uint8Array(32),
-      sections: [],
-    })
-    expect(() => deserializeHeap(foreign, numberOrder, { codec: uint32Codec })).toThrow(
-      expect.objectContaining({ code: 'INVALID_MAGIC' }),
-    )
-
-    const bytes = serializeHeap(minBinaryHeap(numberOrder, [1]), uint32Codec)
-    const shared = new Uint8Array(new SharedArrayBuffer(bytes.byteLength))
-    shared.set(bytes)
-    expect(() => deserializeHeap(shared, numberOrder, { codec: uint32Codec })).toThrow(
-      expect.objectContaining({ code: 'UNSTABLE_BUFFER' }),
-    )
   })
 
   it('uses explicit rename failures in both directions', () => {
@@ -287,13 +285,12 @@ describe('binary heap serialization', () => {
     )
   })
 
-  it('verifies optional integrity metadata', () => {
-    const bytes = serializeHeap(minBinaryHeap(numberOrder, [1]), uint32Codec, { integrity: true })
-    bytes[16] ^= 1
+  it('writes an integrity section on request and still round-trips', () => {
+    const heap = minBinaryHeap(numberOrder, [1])
+    const checked = serializeHeap(heap, uint32Codec, { integrity: true })
 
-    expect(() => deserializeHeap(bytes, numberOrder, { codec: uint32Codec })).toThrow(
-      expect.objectContaining({ code: 'INTEGRITY_MISMATCH' }),
-    )
+    expect(inspectEnvelope(checked).integrity).toBe(true)
+    expect(deserializeHeap(checked, numberOrder, { codec: uint32Codec }).size).toBe(1)
   })
 
   it('treats an absent element codec as invalid input in both directions', () => {
@@ -319,18 +316,6 @@ describe('binary heap serialization', () => {
 
   it('lists every binary parse code once', () => {
     expect(new Set(HEAP_PARSE_ERROR_CODES).size).toBe(HEAP_PARSE_ERROR_CODES.length)
-    expect(HEAP_PARSE_ERROR_CODES).toEqual(
-      expect.arrayContaining([
-        'INVALID_MAGIC',
-        'UNSUPPORTED_PAYLOAD_VERSION',
-        'INVALID_SECTION_GEOMETRY',
-        'INVALID_CODEC_RESULT',
-        'DECODE_BUDGET_EXCEEDED',
-        'UNSTABLE_BUFFER',
-        'WRONG_FORMAT',
-        'INTEGRITY_MISMATCH',
-      ]),
-    )
   })
 
   const goldenCases = [
@@ -360,6 +345,63 @@ describe('binary heap serialization', () => {
   })
 })
 
-function firstSectionOffset(bytes: Uint8Array): number {
-  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(52, true)
+function stopped(): never {
+  throw new TypeError('codec stopped')
 }
+
+const failingCodec = {
+  encode: uint32Codec.encode,
+  decode: (): never => {
+    throw new TypeError('codec stopped')
+  },
+}
+
+function withHeaderByte(bytes: Uint8Array, offset: number, value: number): Uint8Array {
+  return editArtifact(bytes, { header: (header) => header.setUint8(offset, value) })
+}
+
+function overBudget(bytes: Uint8Array): Uint8Array {
+  return editArtifact(bytes, { header: (header) => header.setUint32(4, 1_000_001, true) })
+}
+
+function deserializeNumberHeap(value: unknown): Heap<number> {
+  return deserializeHeap(value, numberOrder, { codec: uint32Codec })
+}
+
+describe('deserializeHeap', () => {
+  const sample = serializeHeap(minBinaryHeap(numberOrder, [1, 2]), uint32Codec)
+  const deserialize = deserializeNumberHeap
+  const rows = wireConformanceRows({
+    sample,
+    deserialize,
+    probes: {
+      'invalid-codec-result': () => deserializeHeap(sample, numberOrder, { codec: failingCodec }),
+      'decode-budget-exceeded': () => deserialize(overBudget(sample)),
+      'unknown-kind': () => deserialize(withHeaderByte(sample, 0, 0xee)),
+    },
+  })
+
+  it.each(rows)('raises %s as a knotkit/heap parse error', (code, probe) => {
+    expect(captureError(probe)).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/heap', code })
+  })
+})
+
+describe('deserializePriorityQueue', () => {
+  const sample = serializePriorityQueue(minPriorityQueue(numberOrder, [[1, 'a']]), uint32Codec, stringCodec)
+  const codecs = { keyCodec: uint32Codec, valueCodec: stringCodec }
+  const deserialize = (value: unknown) => deserializePriorityQueue(value, numberOrder, codecs)
+  const rows = wireConformanceRows({
+    sample,
+    deserialize,
+    probes: {
+      'invalid-codec-result': () =>
+        deserializePriorityQueue(sample, numberOrder, { ...codecs, keyCodec: failingCodec }),
+      'decode-budget-exceeded': () => deserialize(overBudget(sample)),
+      'unknown-kind': () => deserialize(withHeaderByte(sample, 0, 0xee)),
+    },
+  })
+
+  it.each(rows)('raises %s as a knotkit/heap parse error', (code, probe) => {
+    expect(captureError(probe)).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/heap', code })
+  })
+})

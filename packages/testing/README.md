@@ -18,8 +18,8 @@ neither Vitest nor fast-check: the helpers return values, and the runner is your
 npm install --save-dev knotkit
 ```
 
-`knotkit/testing` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun. It builds on `knotkit/errors`,
-which ships in the same package, and on nothing else.
+`knotkit/testing` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun. It builds on `knotkit/errors` and
+`knotkit/wire`, which ship in the same package, and on nothing else.
 
 ## Use
 
@@ -85,6 +85,8 @@ describe('weightedChoice', () => {
 | `scriptedRandomSource(draws)` | Drive a sampler from an exact list of unsigned 32-bit draws   |
 | `benchmarkSink()`             | Allocate the one-element slot a timed body writes into        |
 | `sha256Hex(value)`            | Hash a string's UTF-8 bytes or a byte array to lowercase hex  |
+| `editArtifact(bytes, edits)`  | Change a binary artifact's header or sections, reframed valid |
+| `wireConformanceRows(input)`  | One `[code, probe]` row per wire failure reason for a decoder |
 
 `layoutRows` returns a frozen array in the order the `*_KINDS` array declares, paired with the factory the `__*_LAYOUTS`
 table keys to each value. The type system requires the two arguments to agree; from untyped JavaScript a table missing
@@ -106,18 +108,49 @@ promise in every runtime.
 consumes, and counts every call. Past the end of the script it yields `0` rather than failing, so an implementation that
 over-consumes keeps running and the `drawsConsumed()` assertion reports the overrun.
 
+`editArtifact` and `wireConformanceRows` are for a module that persists through `knotkit/wire`. A decoder's negative
+tests need bytes that are wrong in exactly one way. `editArtifact` changes a header field through a `DataView`, or a
+section by tag, and frames the result as a valid envelope, so the test fails for the reason it names:
+
+```ts
+import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
+
+const overBudget = editArtifact(sample, { header: (header) => header.setUint32(4, 1_000_001, true) })
+const shortRun = editArtifact(sample, { sections: { 2: (labels) => labels.subarray(0, -1) } })
+
+const rows = wireConformanceRows({
+  sample,
+  deserialize: (value) => deserializeDisjointSet(value, { codec }),
+  probes: {
+    'invalid-codec-result': () => deserializeDisjointSet(sample, { codec: failingCodec }),
+    'decode-budget-exceeded': () => deserializeDisjointSet(overBudget, { codec }),
+    'unknown-kind': () =>
+      deserializeDisjointSet(editArtifact(sample, { header: (header) => header.setUint8(0, 0xee) }), { codec }),
+  },
+})
+
+it.each(rows)('raises %s as a knotkit/disjoint-set parse error', (code, probe) => {
+  expect(captureError(probe)).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/disjoint-set', code })
+})
+```
+
+`wireConformanceRows` provokes every failure the envelope owns from the sample alone, and takes one probe for each
+failure that needs the module's own header or codec. That record is total: a reason added to `knotkit/wire` fails to
+typecheck in every suite until the module says how its decoder raises it, or writes `'unreachable'`.
+
 ## Errors
 
 One class from [`knotkit/errors`](https://www.npmjs.com/package/knotkit): `TestingInvalidInputError` for a harness call
 that cannot be measured. Each instance carries `moduleName: 'knotkit/testing'`, `_tag: 'InvalidInputError'`, and a
 `code` from `TESTING_ERROR_CODES`.
 
-| Code         | Thrown when                                                                         |
-| ------------ | ----------------------------------------------------------------------------------- |
-| `NOT_THROWN` | `captureError` was given a probe that returned instead of throwing                  |
-| `NOT_JSON`   | `throughJson` was given a value `JSON.stringify` rejects, such as a circular object |
+| Code               | Thrown when                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOT_THROWN`       | `captureError` was given a probe that returned instead of throwing                                                                          |
+| `NOT_JSON`         | `throughJson` was given a value `JSON.stringify` rejects, such as a circular object                                                         |
+| `INVALID_ARTIFACT` | `editArtifact` or `wireConformanceRows` was given bytes that are not a valid envelope, or an edit for a section the artifact does not carry |
 
-Both are harness mistakes, so they fail as such instead of surfacing a platform `TypeError` that reads like a defect in
+All are harness mistakes, so they fail as such instead of surfacing a platform `TypeError` that reads like a defect in
 the code under test. `layoutRows`, `scriptedRandomSource`, `benchmarkSink`, and `sha256Hex` never throw.
 
 ## Performance

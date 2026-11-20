@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
+import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
+import { inspectEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES,
   SNAPSHOT_SET_PARSE_ERROR_CODES,
@@ -88,9 +89,11 @@ describe('binary round trip', () => {
     const bytes = serializeSnapshotSet(set, stringCodec)
     const restored = deserializeSnapshotSet(bytes, { codec: stringCodec })
 
-    // The package header follows the 16-byte envelope prefix: history width, then length width.
-    expect(bytes[17]).toBe(8)
-    expect(bytes[18]).toBe(1)
+    const { packageHeader } = inspectEnvelope(bytes)
+    expect({ historyWidth: packageHeader[1], lengthWidth: packageHeader[2] }).toEqual({
+      historyWidth: 8,
+      lengthWidth: 1,
+    })
     expect(serializeSnapshotSetJson(restored)).toEqual(serializeSnapshotSetJson(set))
     expect(restored.createSnapshot()).toBe(version + 1)
   })
@@ -112,10 +115,9 @@ describe('binary round trip', () => {
   }, 30_000)
 
   it('rejects cross-value history order violations after decoding delta runs', () => {
-    const bytes = serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec)
-    const offset = sectionOffset(bytes, 3)
-    bytes[offset] = 2
-    bytes[offset + 1] = 1
+    const bytes = editArtifact(serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec), {
+      sections: { 3: (deltas) => deltas.fill(2, 0, 1).fill(1, 1, 2) },
+    })
 
     expect(() => deserializeSnapshotSet(bytes, { codec: stringCodec })).toThrow(
       expect.objectContaining({ code: 'HISTORY_ORDER_VIOLATION' }),
@@ -123,8 +125,9 @@ describe('binary round trip', () => {
   })
 
   it('rejects a toggle version above the carried version while expanding delta runs', () => {
-    const bytes = serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec)
-    bytes[sectionOffset(bytes, 3) + 1] = 200
+    const bytes = editArtifact(serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec), {
+      sections: { 3: (deltas) => deltas.fill(200, 1, 2) },
+    })
 
     expect(() => deserializeSnapshotSet(bytes, { codec: stringCodec })).toThrow(
       expect.objectContaining({ code: 'HISTORY_EXCEEDS_VERSION' }),
@@ -135,8 +138,9 @@ describe('binary round trip', () => {
     const set = snapshotSet<string>(['a'])
     set.add('b')
     set.delete('b')
-    const bytes = serializeSnapshotSet(set, stringCodec)
-    bytes[sectionOffset(bytes, 3) + 2] = 0
+    const bytes = editArtifact(serializeSnapshotSet(set, stringCodec), {
+      sections: { 3: (deltas) => deltas.fill(0, 2, 3) },
+    })
 
     expect(() => deserializeSnapshotSet(bytes, { codec: stringCodec })).toThrow(
       expect.objectContaining({ code: 'HISTORY_NOT_STRICTLY_INCREASING' }),
@@ -159,8 +163,9 @@ describe('binary round trip', () => {
   it('rejects a snapshot identity above the carried version', () => {
     const set = snapshotSet(['a'])
     set.createSnapshot()
-    const bytes = serializeSnapshotSet(set, stringCodec)
-    bytes[sectionOffset(bytes, 4)] = 3
+    const bytes = editArtifact(serializeSnapshotSet(set, stringCodec), {
+      sections: { 4: (snapshots) => snapshots.fill(3, 0, 1) },
+    })
 
     expect(() => deserializeSnapshotSet(bytes, { codec: stringCodec })).toThrow(
       expect.objectContaining({ code: 'SNAPSHOT_EXCEEDS_VERSION' }),
@@ -168,9 +173,9 @@ describe('binary round trip', () => {
   })
 
   it('rejects a history-length sum mismatch before decoding values', () => {
-    const bytes = serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec)
-    const lengthOffset = sectionOffset(bytes, 2)
-    bytes[lengthOffset + 1] = 2
+    const bytes = editArtifact(serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec), {
+      sections: { 2: (lengths) => lengths.fill(2, 1, 2) },
+    })
     const decode = vi.fn<typeof stringCodec.decode>(stringCodec.decode)
 
     expect(() => deserializeSnapshotSet(bytes, { codec: { encode: stringCodec.encode, decode } })).toThrow(
@@ -180,8 +185,9 @@ describe('binary round trip', () => {
   })
 
   it('enforces the total-toggle decode budget before materializing values', () => {
-    const bytes = serializeSnapshotSet(snapshotSet<string>(), stringCodec)
-    new DataView(bytes.buffer).setUint32(24, 4_000_001, true)
+    const bytes = editArtifact(serializeSnapshotSet(snapshotSet<string>(), stringCodec), {
+      header: (header) => header.setUint32(8, 4_000_001, true),
+    })
     const decode = vi.fn<typeof stringCodec.decode>(stringCodec.decode)
 
     expect(() => deserializeSnapshotSet(bytes, { codec: { encode: stringCodec.encode, decode } })).toThrow(
@@ -225,22 +231,11 @@ describe('binary round trip', () => {
     expect(() => deserializeSnapshotSetJson(binary)).toThrow(expect.objectContaining({ code: 'WRONG_FORMAT' }))
   })
 
-  it('rejects foreign magic and verifies optional integrity metadata', () => {
-    const foreign = serializeEnvelope({
-      magic: Uint8Array.of(0x4b, 0x4b, 0x48, 0x50),
-      payloadVersion: 1,
-      packageHeader: new Uint8Array(32),
-      sections: [],
-    })
-    expect(() => deserializeSnapshotSet(foreign, { codec: stringCodec })).toThrow(
-      expect.objectContaining({ code: 'INVALID_MAGIC' }),
-    )
-
+  it('writes an integrity section on request and still round-trips', () => {
     const checked = serializeSnapshotSet(snapshotSet(['a']), stringCodec, { integrity: true })
-    checked[16] ^= 1
-    expect(() => deserializeSnapshotSet(checked, { codec: stringCodec })).toThrow(
-      expect.objectContaining({ code: 'INTEGRITY_MISMATCH' }),
-    )
+
+    expect(inspectEnvelope(checked).integrity).toBe(true)
+    expect(deserializeSnapshotSet(checked, { codec: stringCodec }).size).toBe(1)
   })
 
   it('treats a missing element codec as a caller contract violation in both directions', () => {
@@ -262,18 +257,6 @@ describe('binary round trip', () => {
 
   it('lists every binary parse code once', () => {
     expect(new Set(SNAPSHOT_SET_PARSE_ERROR_CODES).size).toBe(SNAPSHOT_SET_PARSE_ERROR_CODES.length)
-    expect(SNAPSHOT_SET_PARSE_ERROR_CODES).toEqual(
-      expect.arrayContaining([
-        'INVALID_MAGIC',
-        'UNSUPPORTED_PAYLOAD_VERSION',
-        'INVALID_SECTION_GEOMETRY',
-        'INVALID_CODEC_RESULT',
-        'DECODE_BUDGET_EXCEEDED',
-        'UNSTABLE_BUFFER',
-        'WRONG_FORMAT',
-        'INTEGRITY_MISMATCH',
-      ]),
-    )
   })
 
   it('matches the version-chain golden fixture', async () => {
@@ -287,15 +270,31 @@ describe('binary round trip', () => {
   })
 })
 
-function sectionOffset(bytes: Uint8Array, tag: number): number {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const sectionCount = view.getUint16(6, true)
-  const directoryStart = 16 + view.getUint16(8, true)
-  for (let index = 0; index < sectionCount; index += 1) {
-    const directoryOffset = directoryStart + index * 12
-    if (view.getUint8(directoryOffset) === tag) {
-      return view.getUint32(directoryOffset + 4, true)
-    }
-  }
-  throw new Error(`Missing section tag ${tag}`)
+function deserializeStringSet(value: unknown): unknown {
+  return deserializeSnapshotSet(value, { codec: stringCodec })
 }
+
+describe('deserializeSnapshotSet', () => {
+  const sample = serializeSnapshotSet(snapshotSet(['a', 'b']), stringCodec)
+  const deserialize = deserializeStringSet
+  const failingCodec = {
+    encode: stringCodec.encode,
+    decode: (): never => {
+      throw new TypeError('codec stopped')
+    },
+  }
+  const rows = wireConformanceRows({
+    sample,
+    deserialize,
+    probes: {
+      'invalid-codec-result': () => deserializeSnapshotSet(sample, { codec: failingCodec }),
+      'decode-budget-exceeded': () =>
+        deserialize(editArtifact(sample, { header: (header) => header.setUint32(4, 1_000_001, true) })),
+      'unknown-kind': () => deserialize(editArtifact(sample, { header: (header) => header.setUint8(0, 0xee) })),
+    },
+  })
+
+  it.each(rows)('raises %s as a knotkit/snapshot-set parse error', (code, probe) => {
+    expect(captureError(probe)).toMatchObject({ _tag: 'ParseError', moduleName: 'knotkit/snapshot-set', code })
+  })
+})

@@ -39,7 +39,7 @@ export type CasParseErrorCode = WireFailureCode | (typeof casParseCodes)[number]
 /**
  * Every parse code this package throws.
  *
- * The twelve shared wire-validation failures, plus the two failures only a
+ * Every shared wire-validation failure, plus the two failures only a
  * content-addressed store can report: `ADDRESS_MISMATCH`, when the bytes read
  * back do not hash to the address they were stored under, and
  * `ADDRESS_COLLISION`, when they hash to it but are not the artifact that was

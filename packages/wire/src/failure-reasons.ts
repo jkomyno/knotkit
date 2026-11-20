@@ -15,6 +15,7 @@ const failureReasons = [
   'unstable-buffer',
   'wrong-format',
   'integrity-mismatch',
+  'unknown-kind',
 ] as const
 
 export const WIRE_FAILURE_REASONS: Readonly<typeof failureReasons> = Object.freeze(failureReasons)

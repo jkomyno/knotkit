@@ -13,6 +13,7 @@ export const failureFactories: WireFailureFactories<WireInvalidInputError> = {
   'unstable-buffer': invalid,
   'wrong-format': invalid,
   'integrity-mismatch': invalid,
+  'unknown-kind': invalid,
 }
 
 function invalid(detail: string): WireInvalidInputError {

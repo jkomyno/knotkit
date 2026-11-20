@@ -207,7 +207,7 @@ try {
 | `HeapInvalidInputError` | `MISSING_ELEMENT_CODEC`                             | A binary serialize or deserialize call without a codec    |
 | `HeapParseError`        | `INVALID_SHAPE`                                     | Payload is not an object, or a PQ entry is not a pair     |
 | `HeapParseError`        | `UNSUPPORTED_SCHEMA_VERSION`                        | Payload does not use schema version 1                     |
-| `HeapParseError`        | `UNKNOWN_KIND`                                      | A `kind` string outside the family being decoded          |
+| `HeapParseError`        | `UNKNOWN_KIND`                                      | A `kind` string, or binary kind tag, outside the family   |
 | `HeapParseError`        | `MISSING_NODES` / `MISSING_ENTRIES`                 | The data array is absent or not an array                  |
 | `HeapParseError`        | `INVALID_ARITY`                                     | A serialized k-ary arity that is unsafe or below 2        |
 | `HeapParseError`        | `INVALID_ELEMENT` / `INVALID_KEY` / `INVALID_VALUE` | A guard rejects a decoded element, key, or value          |
@@ -217,18 +217,18 @@ try {
 Binary persistence also reports the following codes. `HEAP_INVALID_INPUT_ERROR_CODES` and `HEAP_PARSE_ERROR_CODES` are
 the closed category lists; `HEAP_ERROR_CODES` combines them.
 
-| Class                   | Code                                                                                        | Thrown when                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `HeapInvalidInputError` | `INVALID_CODEC_RESULT` / `NON_INJECTIVE_CODEC`                                              | A codec fails, returns invalid bytes, or maps distinct values to the same bytes  |
-| `HeapInvalidInputError` | `SERIALIZATION_LIMIT_EXCEEDED`                                                              | The structure exceeds a representable binary count or size                       |
-| `HeapParseError`        | `INVALID_MAGIC` / `UNSUPPORTED_ENVELOPE_VERSION` / `UNSUPPORTED_PAYLOAD_VERSION`            | The artifact belongs to another format or uses an unsupported binary version     |
-| `HeapParseError`        | `INVALID_SECTION_GEOMETRY` / `NONZERO_PADDING` / `MISALIGNED_SECTION` / `TRUNCATED_PAYLOAD` | Section bounds, alignment, padding, or byte length are invalid                   |
-| `HeapParseError`        | `INVALID_PACKAGE_HEADER`                                                                    | Kind, arity, counts, producer version, or reserved header bytes are invalid      |
-| `HeapParseError`        | `INVALID_CODEC_RESULT`                                                                      | A codec rejects a serialized element or its encoded length                       |
-| `HeapParseError`        | `DECODE_BUDGET_EXCEEDED`                                                                    | Decoding would exceed the configured byte or element limits                      |
-| `HeapParseError`        | `UNSTABLE_BUFFER`                                                                           | The input is backed by a shared or resizable buffer                              |
-| `HeapParseError`        | `WRONG_FORMAT`                                                                              | A JSON projection reaches the binary decoder, or binary reaches the JSON decoder |
-| `HeapParseError`        | `INTEGRITY_MISMATCH`                                                                        | The optional CRC-32 check fails                                                  |
+| Class                   | Code                                                                                        | Thrown when                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `HeapInvalidInputError` | `INVALID_CODEC_RESULT` / `NON_INJECTIVE_CODEC`                                              | A codec fails, returns invalid bytes, or maps distinct values to the same bytes |
+| `HeapInvalidInputError` | `SERIALIZATION_LIMIT_EXCEEDED`                                                              | The structure exceeds a representable binary count or size                      |
+| `HeapParseError`        | `INVALID_MAGIC` / `UNSUPPORTED_ENVELOPE_VERSION` / `UNSUPPORTED_PAYLOAD_VERSION`            | The artifact belongs to another format or uses an unsupported binary version    |
+| `HeapParseError`        | `INVALID_SECTION_GEOMETRY` / `NONZERO_PADDING` / `MISALIGNED_SECTION` / `TRUNCATED_PAYLOAD` | Section bounds, alignment, padding, or byte length are invalid                  |
+| `HeapParseError`        | `INVALID_PACKAGE_HEADER`                                                                    | Header length, arity, or reserved bytes are invalid, or the other family's kind |
+| `HeapParseError`        | `INVALID_CODEC_RESULT`                                                                      | A codec rejects a serialized element or its encoded length                      |
+| `HeapParseError`        | `DECODE_BUDGET_EXCEEDED`                                                                    | Decoding would exceed the configured byte or element limits                     |
+| `HeapParseError`        | `UNSTABLE_BUFFER`                                                                           | The input is backed by a shared or resizable buffer                             |
+| `HeapParseError`        | `WRONG_FORMAT`                                                                              | A value that is not bytes reaches the binary decoder, or bytes the JSON decoder |
+| `HeapParseError`        | `INTEGRITY_MISMATCH`                                                                        | The optional CRC-32 check fails                                                 |
 
 Binary decoders stage at most `HEAP_MAX_DECODE_ELEMENTS` nodes or entries. Supply the same codecs and semantic order
 used for serialization; these cannot be inferred from the artifact.

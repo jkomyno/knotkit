@@ -642,8 +642,13 @@ because a ring buffer that grows or rotates under a walk would otherwise skip or
   prefix for the same rule.
 - The shared binary parse-code spellings are `INVALID_MAGIC`, `UNSUPPORTED_ENVELOPE_VERSION`,
   `UNSUPPORTED_PAYLOAD_VERSION`, `INVALID_SECTION_GEOMETRY`, `NONZERO_PADDING`, `MISALIGNED_SECTION`,
-  `TRUNCATED_PAYLOAD`, `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`, and
-  `INTEGRITY_MISMATCH`. Each package owns the corresponding code in its own closed list.
+  `TRUNCATED_PAYLOAD`, `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`,
+  `INTEGRITY_MISMATCH`, and `UNKNOWN_KIND`. Each package owns the corresponding code in its own closed list.
+- One condition has one code in every binary decoder, because `knotkit/wire` raises it. A value that is not a
+  `Uint8Array` is `WRONG_FORMAT`, whatever else it is; another payload version is `UNSUPPORTED_PAYLOAD_VERSION`; a kind
+  tag no kind is written as is `UNKNOWN_KIND`, the same code a JSON projection's unknown `kind` string raises.
+  `INVALID_PACKAGE_HEADER` is left for the fields only the module can read: its length, reserved bytes, counts, and
+  widths.
 - `knotkit/wire` names failure reasons, never consumer-package error codes. Its frozen `WIRE_FAILURE_REASONS`
   enumeration is mapped exhaustively to a package's `ParseError` factories at that package's boundary.
 
@@ -682,7 +687,20 @@ typecheck at every package that has not said what the failure means.
 `WIRE_FAILURE_REASONS` holds the kebab-case reasons; `WIRE_FAILURE_CODES` is their `SCREAMING_SNAKE_CASE` projection,
 which is the spelling each consumer package owns in its own closed code list. `wireFailureFactories` builds a consumer's
 `WireFailureFactories` record from that projection, so a package proves its coverage at the type level rather than by
-restating twelve keys.
+restating every key.
+
+An **artifact** is one module's complete binary output: the envelope and the payload inside it. `artifactFormat`
+declares it once per module — magic, payload version, kind tags, section tags, and the two error translations — and
+returns the module's `ArtifactFormat`. Its members are `serialize` and `deserialize`, which frame and open the envelope
+around the module's payload; `kindTag` and `kindOf`, which map a kind to its header byte and back; and `failures`, the
+module's `WireFailureFactories`. A module keeps its payload version number, its header fields, and its sections, and
+never restates the prelude: the bytes check, the payload-version gate, and the unknown-kind rule are the format's.
+
+Three words name work on an artifact that is already trusted, and none of them is a decoder. `inspect` takes a valid
+envelope apart into the parts `serializeEnvelope` takes back (`inspectEnvelope`). `tamper` damages a copy so that
+decoding fails for exactly one named reason (`tamperEnvelope`, over `WIRE_TAMPER_REASONS`). `edit` changes a header or a
+section and frames the result valid again (`editArtifact`, in `knotkit/testing`). A suite never computes an offset from
+the envelope layout; it edits through these, and takes one probe per failure reason from `wireConformanceRows`.
 
 Wire's own caller-contract codes are `INVALID_ARGUMENT`, `INVALID_STRING` (an unpaired surrogate has no strict UTF-8
 encoding), `INVALID_CODEC_RESULT`, and `NON_INJECTIVE_CODEC` (a codec emitting no bytes, or identical bytes for two

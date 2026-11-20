@@ -3,24 +3,20 @@ import {
   type ElementCodec,
   type IntegerWidth,
   type WireSerializationCodeMap,
+  artifactFormat,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
-  deserializeEnvelope,
   decodeStringTable,
   encodeInjectiveElements,
-  serializeEnvelope,
   encodeStringTable,
   integerWidthMaximum,
   isElementCodec,
-  mapWireSerializationError,
   readUnsigned,
   requireSection,
-  wireFailureFactories,
   writeSemver,
   writeUnsigned,
 } from 'knotkit/wire'
-import * as z from 'zod/mini'
 import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { captureSegmentedTrie, rebuildSegmentedTrie } from './support'
@@ -32,6 +28,8 @@ const ROOT_SENTINEL = 0xffff_ffff
 const STRINGS_SECTION = 1
 const NODES_SECTION = 2
 const VALUES_SECTION = 3
+
+const KIND_TAGS: Readonly<Record<SegmentedTrieKind, number>> = Object.freeze({ uncompressed: 1, compressed: 2 })
 
 type TableWidth = Exclude<IntegerWidth, 8>
 
@@ -60,7 +58,36 @@ export interface DeserializeSegmentedTrieOptions<V> {
   readonly create?: SegmentedTrieFactory
 }
 
-const wireFailures = wireFailureFactories((code, detail) => new TrieParseError(code, detail))
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. `INVALID_STRING` maps to
+ * `INVALID_SEGMENT` rather than to the limit code the siblings use: a segment
+ * that cannot be encoded is a malformed key, not an oversized artifact.
+ *
+ * Declaring the translation as a record rather than a switch is what makes it
+ * exhaustive under the type checker: removing a code from
+ * `TRIE_INVALID_INPUT_ERROR_CODES` fails here.
+ */
+const serializationCodes: WireSerializationCodeMap<TrieInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'INVALID_SEGMENT',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
+}
+
+const FORMAT = artifactFormat({
+  name: 'segmented-trie',
+  magic: MAGIC,
+  payloadVersion: PAYLOAD_VERSION,
+  kindTags: KIND_TAGS,
+  sectionTags: [STRINGS_SECTION, NODES_SECTION, VALUES_SECTION],
+  wrongFormatHint: 'use deserializeSegmentedTrieJson for object projections',
+  parseError: (code, detail) => new TrieParseError(code, detail),
+  serializationCodes,
+  invalidInputError: (code, detail) => new TrieInvalidInputError(code, detail),
+})
+
+const wireFailures = FORMAT.failures
 
 /**
  * Serialize a segmented trie as a shared UTF-8 string table, a depth-first
@@ -86,18 +113,16 @@ export function serializeSegmentedTrie<V>(
     )
   }
 
-  const stringBytes = mapSerializationError(() => encodeStringTable(table.strings))
-  if (stringBytes.byteLength > TRIE_MAX_DECODE_STRING_TABLE_BYTES) {
-    throw new TrieInvalidInputError(
-      'SERIALIZATION_LIMIT_EXCEEDED',
-      'Segmented-trie string data exceeds the binary string-table limit',
-    )
-  }
+  return FORMAT.serialize(() => {
+    const stringBytes = encodeStringTable(table.strings)
+    if (stringBytes.byteLength > TRIE_MAX_DECODE_STRING_TABLE_BYTES) {
+      throw new TrieInvalidInputError(
+        'SERIALIZATION_LIMIT_EXCEEDED',
+        'Segmented-trie string data exceeds the binary string-table limit',
+      )
+    }
 
-  return mapSerializationError(() =>
-    serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: PAYLOAD_VERSION,
+    return {
       packageHeader: encodeHeader(
         captured.kind,
         table.parentWidth,
@@ -111,9 +136,8 @@ export function serializeSegmentedTrie<V>(
         { tag: NODES_SECTION, bytes: encodeNodeRows(table.rows, table.parentWidth, table.segmentWidth) },
         { tag: VALUES_SECTION, bytes: encodeInjectiveElements(table.values, codec, { equals: sameValueZero }) },
       ],
-      integrity: options?.integrity,
-    }),
-  )
+    }
+  }, options)
 }
 
 /**
@@ -152,25 +176,8 @@ interface DecodedArtifact {
 }
 
 function decodeArtifact(value: unknown): DecodedArtifact {
-  if (!(value instanceof Uint8Array)) {
-    if ((jsonProjectionSchema ??= jsonProjectionSchemaOf()).safeParse(value).success) {
-      throw new TrieParseError(
-        'WRONG_FORMAT',
-        'deserializeSegmentedTrie accepts binary artifacts; use deserializeSegmentedTrieJson for object projections',
-      )
-    }
-    throw new TrieParseError('INVALID_SHAPE', 'Segmented-trie binary input must be a Uint8Array')
-  }
-
-  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
-    retainSection: (tag) => tag === STRINGS_SECTION || tag === NODES_SECTION || tag === VALUES_SECTION,
-  })
-  if (envelope.payloadVersion !== PAYLOAD_VERSION) {
-    throw wireFailures['unsupported-payload-version'](
-      `Unsupported segmented-trie binary payload version: ${envelope.payloadVersion}`,
-    )
-  }
-  const header = decodeHeader(envelope.packageHeader)
+  const { packageHeader, sections } = FORMAT.deserialize(value)
+  const header = decodeHeader(packageHeader)
   assertDecodeBudget(header.nodeCount, TRIE_MAX_DECODE_NODES, wireFailures)
   if (header.nodeCount === 0 || header.entryCount > header.nodeCount || header.stringCount > header.nodeCount - 1) {
     throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary counts are invalid')
@@ -181,7 +188,7 @@ function decodeArtifact(value: unknown): DecodedArtifact {
   ) {
     throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary integer widths are not canonical')
   }
-  return { header, sections: envelope.sections }
+  return { header, sections }
 }
 
 /** Stage the string and node tables, prove the node table canonical, and resolve one key per terminal row. */
@@ -500,7 +507,7 @@ function encodeHeader(
 ): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
-  view.setUint8(0, kindTag(kind))
+  view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint8(1, parentWidth)
   view.setUint8(2, segmentWidth)
   view.setUint32(4, nodeCount, true)
@@ -520,11 +527,14 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     }
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const kind = kindFromTag(view.getUint8(0))
+  const kind = FORMAT.kindOf(view.getUint8(0))
   const parentWidth = view.getUint8(1)
   const segmentWidth = view.getUint8(2)
-  if (kind === undefined || !isTableWidth(parentWidth) || !isTableWidth(segmentWidth)) {
-    throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary kind or integer width is invalid')
+  if (!isTableWidth(parentWidth) || !isTableWidth(segmentWidth)) {
+    throw new TrieParseError(
+      'INVALID_PACKAGE_HEADER',
+      `Segmented-trie binary table widths must be 1, 2, or 4 bytes, received ${parentWidth} and ${segmentWidth}`,
+    )
   }
   return {
     kind,
@@ -551,32 +561,6 @@ function chooseTableWidth(maximum: number): TableWidth {
   return width
 }
 
-/**
- * Wire rejects a caller contract for four reasons, and each one has a home in
- * this package's closed invalid-input list. `INVALID_STRING` maps to
- * `INVALID_SEGMENT` rather than to the limit code the siblings use: a segment
- * that cannot be encoded is a malformed key, not an oversized artifact.
- *
- * Declaring the translation as a record rather than a switch is what makes it
- * exhaustive under the type checker: removing a code from
- * `TRIE_INVALID_INPUT_ERROR_CODES` fails here.
- */
-const serializationCodes: WireSerializationCodeMap<TrieInvalidInputErrorCode> = {
-  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
-  INVALID_STRING: 'INVALID_SEGMENT',
-  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
-  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
-}
-
-function mapSerializationError<T>(write: () => T): T {
-  return mapWireSerializationError(
-    serializationCodes,
-    (code, detail) => new TrieInvalidInputError(code, detail),
-    'segmented-trie artifact',
-    write,
-  )
-}
-
 function requireSerializeCodec<V>(codec: ElementCodec<V> | undefined): asserts codec is ElementCodec<V> {
   if (!isElementCodec(codec)) {
     throw new TrieInvalidInputError(
@@ -599,23 +583,3 @@ function requireDecodeCodec<V>(codec: ElementCodec<V> | undefined): ElementCodec
 function sameValueZero<V>(left: V, right: V): boolean {
   return left === right || (left !== left && right !== right)
 }
-
-function kindTag(kind: SegmentedTrieKind): number {
-  return kind === 'uncompressed' ? 1 : 2
-}
-
-function kindFromTag(tag: number): SegmentedTrieKind | undefined {
-  if (tag === 1) {
-    return 'uncompressed'
-  }
-  if (tag === 2) {
-    return 'compressed'
-  }
-  return undefined
-}
-
-function jsonProjectionSchemaOf() {
-  return z.looseObject({ schemaVersion: z.unknown() })
-}
-
-let jsonProjectionSchema: ReturnType<typeof jsonProjectionSchemaOf> | undefined

@@ -1,3 +1,4 @@
+import { editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { KNOTKIT_PACKAGE_VERSION, serializeEnvelope, writeSemver } from 'knotkit/wire'
 import fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -185,7 +186,6 @@ describe('deserializeGraph', () => {
       ['INVALID_SECTION_GEOMETRY', craft({ vertexCount: 2, sources: [], targets: [], countBytes: new Uint8Array(9) })],
       ['INVALID_SECTION_GEOMETRY', craft({ flags: 1 | 2, vertexCount: 2, sources: [0], targets: [1] })],
       ['INVALID_SECTION_GEOMETRY', craft({ vertexCount: 2, sources: [0], targets: [1], weights: [1] })],
-      ['INVALID_MAGIC', Uint8Array.of(1, 2, 3, 4, ...new Uint8Array(40))],
     ]
 
     const widthless = new Uint8Array(10)
@@ -199,17 +199,21 @@ describe('deserializeGraph', () => {
     }
   })
 
-  it('refuses truncated bytes and a newer payload version', () => {
-    const bytes = serializeGraph(
-      compressedSparseRowGraph({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] }),
-    )
-    expect(captureError(() => deserializeGraph(bytes.subarray(0, bytes.byteLength - 1)))).toEqual(
-      parseFailure('TRUNCATED_PAYLOAD'),
-    )
+  const sample = serializeGraph(
+    compressedSparseRowGraph({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] }),
+  )
+  const rows = wireConformanceRows({
+    sample,
+    deserialize: (value) => deserializeGraph(value as Uint8Array),
+    probes: {
+      'invalid-codec-result': 'unreachable',
+      'decode-budget-exceeded': () =>
+        deserializeGraph(craft({ vertexCount: GRAPH_MAX_DECODE_VERTICES + 1, sources: [], targets: [] })),
+      'unknown-kind': () => deserializeGraph(editArtifact(sample, { header: (header) => header.setUint8(0, 0xee) })),
+    },
+  })
 
-    const header = new Uint8Array(8)
-    header[0] = 2
-    const newer = serializeEnvelope({ magic: MAGIC, payloadVersion: 2, packageHeader: header, sections: [] })
-    expect(captureError(() => deserializeGraph(newer))).toEqual(parseFailure('UNSUPPORTED_PAYLOAD_VERSION'))
+  it.each(rows)('raises %s as a knotkit/graph parse error', (code, probe) => {
+    expect(captureError(probe)).toEqual(parseFailure(code))
   })
 })

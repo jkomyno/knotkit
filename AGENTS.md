@@ -107,6 +107,12 @@ and why breaking one is more expensive than it looks.
 - Reserve `encode` and `decode` for an element codec's conversion to and from bytes; whole structures use `serialize*`
   and `deserialize*`. Shared binary-envelope primitives belong in `knotkit/wire`, which exports failure reasons rather
   than package error codes. Each consumer maps those reasons exhaustively to its own package-scoped parse errors.
+- Declare a module's binary artifact once with `artifactFormat` from `knotkit/wire`, and reach the envelope only through
+  it. The format owns the bytes check, the payload-version gate, the unknown-kind rule, and the write-error translation;
+  a module that restates one of them will drift to a different code for the same condition. A module may still label one
+  encoding step by passing the format's own code record to `mapWireSerializationError`, as heap does to say whether a
+  key or a value codec failed. Tests change an artifact with `editArtifact` and sweep `wireConformanceRows`, never with
+  an offset computed from the envelope layout.
 - Expose emptiness as `readonly size: number` alone. Callers write `size === 0`; no container ships `isEmpty`.
 - Reserve `snapshot()` for a read of current state. An operation that mints a new snapshot identity is
   `createSnapshot()`, because it mutates.
@@ -119,8 +125,9 @@ and why breaking one is more expensive than it looks.
   entry naming the error class and codes on every public function that can throw.
 - Property-test every data structure with `fast-check` under Vitest. Cover public invariants, reference-model
   equivalence, and generated operation sequences for stateful APIs. Keep explicit edge-case and regression tests. Take
-  the layout sweep, the captured-error probe, the JSON round trip, the scripted random source, and the benchmark sink
-  from `knotkit/testing` rather than copying a fourth version into the package under test.
+  the layout sweep, the captured-error probe, the JSON round trip, the scripted random source, the benchmark sink, the
+  artifact edit, and the wire conformance rows from `knotkit/testing` rather than copying a fourth version into the
+  package under test.
 - Give every module a benchmark suite under `__tests__/bench`, which the package's `bench` Vitest project runs, and
   document how to run it. Benchmark representative public workloads with deterministic inputs and a relevant baseline
   when one exists. Keep setup outside timed bodies and treat benchmarks as performance evidence, not correctness tests.

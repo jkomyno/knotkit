@@ -484,6 +484,7 @@
           "UNSTABLE_BUFFER",
           "WRONG_FORMAT",
           "INTEGRITY_MISMATCH",
+          "UNKNOWN_KIND",
           "ADDRESS_MISMATCH",
           "ADDRESS_COLLISION"
         ]
@@ -3203,7 +3204,7 @@
       "solves": [
         "sweep every layout a package ships without listing them in the test",
         "assert on a thrown error's package, category, and code without a conditional expect",
-        "prove a serialized projection survives a JSON round trip",
+        "prove a structure's serialization holds: a projection survives a JSON round trip, and a binary decoder raises every wire failure reason",
         "drive a sampler from an exact list of draws and assert how many it consumed",
         "keep a benchmark body's work observable to the optimizer",
         "pin a fixture file or generated input to a SHA-256 digest in any runtime"
@@ -3285,6 +3286,26 @@
           },
           "mutates": false,
           "throws": []
+        },
+        {
+          "name": "editArtifact",
+          "returns": "Uint8Array",
+          "summary": "Change the header or sections of a valid binary artifact and frame it as a valid envelope again.",
+          "complexity": {
+            "editArtifact": "O(bytes)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_ARTIFACT"]
+        },
+        {
+          "name": "wireConformanceRows",
+          "returns": "readonly WireConformanceRow[]",
+          "summary": "Derive one [code, probe] row per wire failure reason for a module's binary decoder.",
+          "complexity": {
+            "wireConformanceRows": "O(reasons * bytes)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_ARTIFACT"]
         }
       ],
       "kinds": [],
@@ -3292,7 +3313,7 @@
       "serialization": null,
       "errors": {
         "classes": ["TestingInvalidInputError"],
-        "codes": ["NOT_THROWN", "NOT_JSON"]
+        "codes": ["NOT_THROWN", "NOT_JSON", "INVALID_ARTIFACT"]
       },
       "evidence": {
         "bench": "packages/testing/__tests__/bench",
@@ -3456,6 +3477,7 @@
       "oneLiner": "Encodes bounded binary envelopes and element codecs for Knotkit structures",
       "solves": [
         "encode a package-identified binary artifact with validated section geometry",
+        "declare a module's binary artifact once so every decoder runs the same prelude and raises the same codes",
         "encode generic values with an injected byte codec",
         "prove an element codec injective over a run before emitting an artifact",
         "share bounded little-endian wire primitives across data-structure packages",
@@ -3477,6 +3499,19 @@
       ],
       "factories": [
         {
+          "name": "artifactFormat",
+          "returns": "ArtifactFormat<Kind, Failure>",
+          "summary": "Declare a module's magic, payload version, kind tags, and section tags once; frame its payloads and run its decoder prelude.",
+          "complexity": {
+            "serialize": "O(bytes)",
+            "deserialize": "O(bytes)",
+            "kindTag": "O(1)",
+            "kindOf": "O(1)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_ARGUMENT"]
+        },
+        {
           "name": "serializeEnvelope",
           "returns": "Uint8Array",
           "summary": "Frame package bytes into an aligned, sectioned envelope with an optional CRC-32 integrity section.",
@@ -3495,6 +3530,26 @@
           },
           "mutates": false,
           "throws": []
+        },
+        {
+          "name": "inspectEnvelope",
+          "returns": "WireEnvelopeParts",
+          "summary": "Take a valid envelope apart into owned copies of the parts serializeEnvelope takes back, whichever module wrote it.",
+          "complexity": {
+            "inspectEnvelope": "O(bytes)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_ARGUMENT"]
+        },
+        {
+          "name": "tamperEnvelope",
+          "returns": "Uint8Array",
+          "summary": "Copy a valid artifact and damage the copy so decoding fails for exactly one named reason.",
+          "complexity": {
+            "tamperEnvelope": "O(bytes)"
+          },
+          "mutates": false,
+          "throws": ["INVALID_ARGUMENT"]
         },
         {
           "name": "crc32",

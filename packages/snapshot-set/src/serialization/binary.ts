@@ -3,23 +3,19 @@ import {
   type ElementCodec,
   type IntegerWidth,
   type WireSerializationCodeMap,
+  artifactFormat,
   assertDecodeBudget,
   chooseIntegerWidth,
   decodeElements,
-  deserializeEnvelope,
   encodeInjectiveElements,
-  serializeEnvelope,
   isElementCodec,
-  mapWireSerializationError,
   readIntegerRun,
   requireSection,
-  wireFailureFactories,
   writeIntegerRun,
   writeSemver,
 } from 'knotkit/wire'
 import { type SnapshotSetInvalidInputErrorCode, SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
-import { isJsonProjection } from './schemas'
 import { captureSnapshotSet, restoreValidatedSnapshotSetState } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x53, 0x53)
@@ -30,6 +26,8 @@ const HISTORY_LENGTHS_SECTION = 2
 const HISTORY_DELTAS_SECTION = 3
 const SNAPSHOTS_SECTION = 4
 const PRODUCER_VERSION_OFFSET = 24
+
+const KIND_TAGS: Readonly<Record<SnapshotSetKind, number>> = Object.freeze({ 'version-chain': 1 })
 
 /** Maximum number of registered values staged by a snapshot-set decoder. */
 export const SNAPSHOT_SET_MAX_DECODE_VALUES = 1_000_000
@@ -54,7 +52,33 @@ export interface DeserializeSnapshotSetOptions<T> {
   readonly isValue?: (value: unknown) => value is T
 }
 
-const wireFailures = wireFailureFactories((code, detail) => new SnapshotSetParseError(code, detail))
+/**
+ * Wire rejects a caller contract for four reasons, and each one has a home in
+ * this package's closed invalid-input list. Declaring the translation as a
+ * record rather than a switch is what makes it exhaustive under the type
+ * checker: removing a code from `SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES` fails
+ * here.
+ */
+const serializationCodes: WireSerializationCodeMap<SnapshotSetInvalidInputErrorCode> = {
+  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
+}
+
+const FORMAT = artifactFormat({
+  name: 'snapshot-set',
+  magic: MAGIC,
+  payloadVersion: PAYLOAD_VERSION,
+  kindTags: KIND_TAGS,
+  sectionTags: [VALUES_SECTION, HISTORY_LENGTHS_SECTION, HISTORY_DELTAS_SECTION, SNAPSHOTS_SECTION],
+  wrongFormatHint: 'use deserializeSnapshotSetJson for object projections',
+  parseError: (code, detail) => new SnapshotSetParseError(code, detail),
+  serializationCodes,
+  invalidInputError: (code, detail) => new SnapshotSetInvalidInputError(code, detail),
+})
+
+const wireFailures = FORMAT.failures
 
 /**
  * Serialize exact snapshot identity, version, value order, and toggle history
@@ -89,10 +113,8 @@ export function serializeSnapshotSet<T>(
     deltaOffset += entries.length
   }
 
-  return mapSerializationError(() =>
-    serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: PAYLOAD_VERSION,
+  return FORMAT.serialize(
+    () => ({
       packageHeader: encodeHeader(
         captured.kind,
         historyWidth,
@@ -114,8 +136,8 @@ export function serializeSnapshotSet<T>(
         { tag: HISTORY_DELTAS_SECTION, bytes: writeIntegerRun(historyDeltas, historyWidth) },
         { tag: SNAPSHOTS_SECTION, bytes: writeIntegerRun(captured.snapshots, historyWidth) },
       ],
-      integrity: options?.integrity,
     }),
+    options,
   )
 }
 
@@ -158,36 +180,15 @@ interface DecodedArtifact {
 }
 
 function decodeArtifact(value: unknown): DecodedArtifact {
-  if (!(value instanceof Uint8Array)) {
-    if (isJsonProjection(value)) {
-      throw new SnapshotSetParseError(
-        'WRONG_FORMAT',
-        'deserializeSnapshotSet accepts binary artifacts; use deserializeSnapshotSetJson for object projections',
-      )
-    }
-    throw new SnapshotSetParseError('INVALID_SHAPE', 'Snapshot-set binary input must be a Uint8Array')
-  }
-
-  const envelope = deserializeEnvelope(value, MAGIC, wireFailures, {
-    retainSection: (tag) =>
-      tag === VALUES_SECTION ||
-      tag === HISTORY_LENGTHS_SECTION ||
-      tag === HISTORY_DELTAS_SECTION ||
-      tag === SNAPSHOTS_SECTION,
-  })
-  if (envelope.payloadVersion !== PAYLOAD_VERSION) {
-    throw wireFailures['unsupported-payload-version'](
-      `Unsupported snapshot-set binary payload version: ${envelope.payloadVersion}`,
-    )
-  }
-  const header = decodeHeader(envelope.packageHeader)
+  const { packageHeader, sections } = FORMAT.deserialize(value)
+  const header = decodeHeader(packageHeader)
   assertDecodeBudget(header.valueCount, SNAPSHOT_SET_MAX_DECODE_VALUES, wireFailures)
   assertDecodeBudget(header.historyCount, SNAPSHOT_SET_MAX_DECODE_TOGGLES, wireFailures)
   assertDecodeBudget(header.snapshotCount, SNAPSHOT_SET_MAX_DECODE_SNAPSHOTS, wireFailures)
   if (header.historyCount < header.valueCount || header.historyWidth !== chooseIntegerWidth(header.version)) {
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary counts or history width are invalid')
   }
-  return { header, sections: envelope.sections }
+  return { header, sections }
 }
 
 /** Read one history length per value and prove they partition the toggle run at a canonical width. */
@@ -281,7 +282,7 @@ function encodeHeader(
 ): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
-  view.setUint8(0, kindTag(kind))
+  view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint8(1, historyWidth)
   view.setUint8(2, lengthWidth)
   view.setUint32(4, valueCount, true)
@@ -300,12 +301,11 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary reserved header bytes must be zero')
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const kind = kindFromTag(view.getUint8(0))
+  const kind = FORMAT.kindOf(view.getUint8(0))
   const historyWidth = view.getUint8(1)
   const lengthWidth = view.getUint8(2)
   const version = view.getFloat64(16, true)
   if (
-    kind === undefined ||
     !isIntegerWidth(historyWidth) ||
     !isIntegerWidth(lengthWidth) ||
     !Number.isSafeInteger(version) ||
@@ -412,40 +412,6 @@ function assertSerializeCounts(valueCount: number, historyCount: number, snapsho
   }
 }
 
-/**
- * Run one write, translating every `knotkit/wire` caller-contract failure into
- * this package's own invalid-input code.
- *
- * A snapshot set stores each value once, so the value run is encoded without an
- * `equals` option: two positions sharing an encoding is always a codec that is
- * not injective over the set's values, never a legitimate repeat.
- *
- * @throws {SnapshotSetInvalidInputError} With `INVALID_CODEC_RESULT`,
- * `NON_INJECTIVE_CODEC`, or `SERIALIZATION_LIMIT_EXCEEDED`.
- */
-/**
- * Wire rejects a caller contract for four reasons, and each one has a home in
- * this package's closed invalid-input list. Declaring the translation as a
- * record rather than a switch is what makes it exhaustive under the type
- * checker: removing a code from `SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES` fails
- * here.
- */
-const serializationCodes: WireSerializationCodeMap<SnapshotSetInvalidInputErrorCode> = {
-  INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
-  INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
-  INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
-  NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
-}
-
-function mapSerializationError<T>(write: () => T): T {
-  return mapWireSerializationError(
-    serializationCodes,
-    (code, detail) => new SnapshotSetInvalidInputError(code, detail),
-    'snapshot-set artifact',
-    write,
-  )
-}
-
 function requireSerializeCodec<T>(codec: ElementCodec<T> | undefined): asserts codec is ElementCodec<T> {
   if (!isElementCodec(codec)) {
     throw new SnapshotSetInvalidInputError(
@@ -463,14 +429,6 @@ function requireDecodeCodec<T>(codec: ElementCodec<T> | undefined): ElementCodec
     )
   }
   return codec
-}
-
-function kindTag(kind: SnapshotSetKind): number {
-  return kind === 'version-chain' ? 1 : 0
-}
-
-function kindFromTag(tag: number): SnapshotSetKind | undefined {
-  return tag === 1 ? 'version-chain' : undefined
 }
 
 function isIntegerWidth(value: number): value is IntegerWidth {

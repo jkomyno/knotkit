@@ -14,7 +14,7 @@ export interface SerializedSnapshotSetShape {
 
 export type SchemaParseResult<Output> = ReturnType<z.ZodMiniType<Output>['safeParse']>
 
-function jsonObjectOf(requireSchemaVersion: boolean) {
+function jsonObjectOf() {
   return z.custom<SerializedSnapshotSetShape>().check((ctx) => {
     const value = ctx.value
     if (typeof value === 'function') {
@@ -25,16 +25,13 @@ function jsonObjectOf(requireSchemaVersion: boolean) {
         message: value === null ? 'must be an object (was null)' : `must be an object (was ${typeof value})`,
         input: value,
       })
-    } else if (requireSchemaVersion && !('schemaVersion' in value)) {
-      ctx.issues.push({ code: 'custom', message: 'schemaVersion must be present', input: value })
     }
   })
 }
 
 function snapshotSetSchemasOf() {
   return {
-    jsonProjection: jsonObjectOf(true),
-    jsonShape: jsonObjectOf(false),
+    jsonShape: jsonObjectOf(),
     schemaVersion: z.literal(SERIALIZED_SCHEMA_VERSION),
     array: z.array(z.unknown()),
   }
@@ -44,11 +41,6 @@ let snapshotSetSchemas: ReturnType<typeof snapshotSetSchemasOf> | undefined
 
 function schemasOf(): ReturnType<typeof snapshotSetSchemasOf> {
   return (snapshotSetSchemas ??= snapshotSetSchemasOf())
-}
-
-/** Whether a value carries a `schemaVersion` field, the mark of a JSON projection. */
-export function isJsonProjection(value: unknown): boolean {
-  return schemasOf().jsonProjection.safeParse(value).success
 }
 
 export function parseJsonShape(value: unknown): SchemaParseResult<SerializedSnapshotSetShape> {

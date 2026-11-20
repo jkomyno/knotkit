@@ -1,16 +1,13 @@
 import {
   KNOTKIT_PACKAGE_VERSION,
+  artifactFormat,
   assertDecodeBudget,
   chooseIntegerWidth,
-  deserializeEnvelope,
   type IntegerWidth,
-  mapWireSerializationError,
   readIntegerRun,
   rejectSection,
   requireSection,
-  serializeEnvelope,
   type WireSerializationCodeMap,
-  wireFailureFactories,
   writeIntegerRun,
   writeSemver,
 } from 'knotkit/wire'
@@ -55,10 +52,6 @@ const KIND_TAGS: Readonly<Record<GraphKind, number>> = Object.freeze({
   'adjacency-matrix': 3,
 })
 
-const KIND_BY_TAG: ReadonlyMap<number, GraphKind> = new Map(
-  (Object.keys(KIND_TAGS) as GraphKind[]).map((kind) => [KIND_TAGS[kind], kind]),
-)
-
 /**
  * The private builder behind each public factory. The decoder has already
  * checked every rule the factory would, and owns the columns it built, so it
@@ -90,8 +83,6 @@ export interface SerializeGraphOptions {
   readonly integrity?: boolean
 }
 
-const wireFailures = wireFailureFactories((code, detail) => new GraphParseError(code, detail))
-
 const serializationCodes: WireSerializationCodeMap<GraphInvalidInputErrorCode> = {
   // Graph serialization has no element codec, so the two codec codes cannot
   // arise; they are mapped so the translation stays exhaustive over wire's list.
@@ -100,6 +91,19 @@ const serializationCodes: WireSerializationCodeMap<GraphInvalidInputErrorCode> =
   INVALID_CODEC_RESULT: 'SERIALIZATION_LIMIT_EXCEEDED',
   NON_INJECTIVE_CODEC: 'SERIALIZATION_LIMIT_EXCEEDED',
 }
+
+const FORMAT = artifactFormat({
+  name: 'graph',
+  magic: MAGIC,
+  payloadVersion: PAYLOAD_VERSION,
+  kindTags: KIND_TAGS,
+  sectionTags: [COUNT_SECTION, SOURCE_SECTION, TARGET_SECTION, WEIGHT_SECTION],
+  parseError: (code, detail) => new GraphParseError(code, detail),
+  serializationCodes,
+  invalidInputError: (code, detail) => new GraphInvalidInputError(code, detail),
+})
+
+const wireFailures = FORMAT.failures
 
 /**
  * Serialize a graph into canonical binary bytes that restore the same layout.
@@ -142,7 +146,7 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
     (graph.parallelEdges ? PARALLEL_EDGES : 0) |
     (graph.selfLoops ? SELF_LOOPS : 0)
 
-  return mapSerializationError(() => {
+  return FORMAT.serialize(() => {
     const sourceWidth = chooseIntegerWidth(largestDelta)
     const targetWidth = chooseIntegerWidth(Math.max(vertexCount - 1, 0))
     const counts = new Uint8Array(COUNT_BYTES)
@@ -153,7 +157,7 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
     counts[9] = targetWidth
 
     const header = new Uint8Array(HEADER_BYTES)
-    header[0] = KIND_TAGS[graph.kind]
+    header[0] = FORMAT.kindTag(graph.kind)
     header[1] = flags
     writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
 
@@ -171,14 +175,8 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
       sections.push({ tag: WEIGHT_SECTION, bytes: weightBytes })
     }
 
-    return serializeEnvelope({
-      magic: MAGIC,
-      payloadVersion: PAYLOAD_VERSION,
-      packageHeader: header,
-      sections,
-      integrity: options?.integrity ?? false,
-    })
-  })
+    return { packageHeader: header, sections }
+  }, options)
 }
 
 /**
@@ -196,15 +194,8 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
  * @throws {GraphInvalidInputError} With code `MAX_CAPACITY_EXCEEDED` when the runtime refuses the graph's storage.
  */
 export function deserializeGraph(bytes: Uint8Array): Graph {
-  const envelope = deserializeEnvelope(bytes, MAGIC, wireFailures)
-  if (envelope.payloadVersion !== PAYLOAD_VERSION) {
-    throw new GraphParseError(
-      'UNSUPPORTED_PAYLOAD_VERSION',
-      `Unsupported graph payload version ${envelope.payloadVersion}`,
-    )
-  }
-
-  const { kind, flags } = readHeader(envelope.packageHeader)
+  const { packageHeader, sections } = FORMAT.deserialize(bytes)
+  const { kind, flags } = readHeader(packageHeader)
   const directed = (flags & DIRECTED) !== 0
   const weighted = (flags & WEIGHTED) !== 0
   const parallelEdges = (flags & PARALLEL_EDGES) !== 0
@@ -213,12 +204,7 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
     throw new GraphParseError('INVALID_GRAPH_FLAGS', 'An adjacency-matrix graph artifact cannot declare parallel edges')
   }
 
-  const counts = requireSection(
-    envelope.sections,
-    COUNT_SECTION,
-    wireFailures,
-    'Graph artifact needs one count section',
-  )
+  const counts = requireSection(sections, COUNT_SECTION, wireFailures, 'Graph artifact needs one count section')
   if (counts.byteLength !== COUNT_BYTES) {
     throw new GraphParseError('INVALID_SECTION_GEOMETRY', `Graph count section must be ${COUNT_BYTES} bytes`)
   }
@@ -235,13 +221,13 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
   }
 
   const deltas = readIntegerRun(
-    requireSection(envelope.sections, SOURCE_SECTION, wireFailures, 'Graph artifact needs one source section'),
+    requireSection(sections, SOURCE_SECTION, wireFailures, 'Graph artifact needs one source section'),
     readWidth(counts[8]),
     edgeCount,
     wireFailures,
   )
   const targetRun = readIntegerRun(
-    requireSection(envelope.sections, TARGET_SECTION, wireFailures, 'Graph artifact needs one target section'),
+    requireSection(sections, TARGET_SECTION, wireFailures, 'Graph artifact needs one target section'),
     readWidth(counts[9]),
     edgeCount,
     wireFailures,
@@ -250,7 +236,7 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
   let weights: Float64Array | undefined
   if (weighted) {
     const weightBytes = requireSection(
-      envelope.sections,
+      sections,
       WEIGHT_SECTION,
       wireFailures,
       'Weighted graph artifact needs one weight section',
@@ -268,7 +254,7 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
       weights[index] = weightView.getFloat64(index * 8, true)
     }
   } else {
-    rejectSection(envelope.sections, WEIGHT_SECTION, wireFailures, 'Unweighted graph artifact cannot carry weights')
+    rejectSection(sections, WEIGHT_SECTION, wireFailures, 'Unweighted graph artifact cannot carry weights')
   }
 
   const sources = new Int32Array(edgeCount)
@@ -324,26 +310,12 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
   )
 }
 
-function mapSerializationError<T>(write: () => T): T {
-  return mapWireSerializationError(
-    serializationCodes,
-    (code, detail) => new GraphInvalidInputError(code, detail),
-    'graph artifact',
-    write,
-  )
-}
-
 function readHeader(header: Uint8Array): { readonly kind: GraphKind; readonly flags: number } {
   if (header.byteLength !== HEADER_BYTES || (header[1] & ~KNOWN_FLAGS) !== 0) {
     throw new GraphParseError('INVALID_PACKAGE_HEADER', 'Graph artifact header is not eight bytes with known flag bits')
   }
 
-  const kind = KIND_BY_TAG.get(header[0])
-  if (kind === undefined) {
-    throw new GraphParseError('UNKNOWN_KIND', `Graph artifact declares unknown kind tag ${header[0]}`)
-  }
-
-  return { kind, flags: header[1] }
+  return { kind: FORMAT.kindOf(header[0]), flags: header[1] }
 }
 
 function readWidth(value: number): IntegerWidth {

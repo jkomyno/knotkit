@@ -1,8 +1,23 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { crc32, deserializeEnvelope, serializeEnvelope, WireInvalidInputError } from '../../src'
+import {
+  crc32,
+  deserializeEnvelope,
+  inspectEnvelope,
+  serializeEnvelope,
+  tamperEnvelope,
+  WIRE_FAILURE_CODES,
+  WIRE_FAILURE_REASONS,
+  WIRE_TAMPER_REASONS,
+  wireFailureFactories,
+  WireInvalidInputError,
+} from '../../src'
 
 import { failureFactories } from '../test-support'
+
+const codedFactories = wireFailureFactories(
+  (code, detail) => new WireInvalidInputError('INVALID_ARGUMENT', `${code}: ${detail}`),
+)
 
 describe('serializeEnvelope', () => {
   it('round-trips a package header and aligned sections', () => {
@@ -105,6 +120,112 @@ describe('serializeEnvelope', () => {
       }),
     ).toThrow(/32-bit payload limit/i)
   })
+})
+
+describe('inspectEnvelope', () => {
+  const magic = Uint8Array.of(0x4b, 0x4b, 0x44, 0x53)
+  const input = {
+    magic,
+    payloadVersion: 1,
+    packageHeader: Uint8Array.of(3, 5),
+    sections: [
+      { tag: 1, bytes: Uint8Array.of(1, 2, 3) },
+      { tag: 7, bytes: Uint8Array.of(4, 5) },
+    ],
+  }
+
+  it.each([false, true])('returns every part, so framing them reproduces the bytes (integrity = %s)', (integrity) => {
+    const bytes = serializeEnvelope({ ...input, integrity })
+    const parts = inspectEnvelope(bytes)
+
+    expect(parts).toEqual({ ...input, integrity })
+    expect(serializeEnvelope(parts)).toEqual(bytes)
+  })
+
+  it('returns copies, so changing a part leaves the input bytes untouched', () => {
+    const bytes = serializeEnvelope(input)
+    const before = bytes.slice()
+    const parts = inspectEnvelope(bytes)
+
+    parts.magic[0] = 0
+    parts.packageHeader[0] = 9
+    parts.sections[0].bytes[0] = 9
+
+    expect(bytes).toEqual(before)
+  })
+
+  it('refuses bytes that are not a valid envelope, naming the reason', () => {
+    expect(() => inspectEnvelope(Uint8Array.of(1, 2, 3))).toThrow(
+      expect.objectContaining({
+        moduleName: 'knotkit/wire',
+        code: 'INVALID_ARGUMENT',
+        message: expect.stringContaining('TRUNCATED_PAYLOAD'),
+      }),
+    )
+  })
+})
+
+describe('tamperEnvelope', () => {
+  const magic = Uint8Array.of(0x4b, 0x4b, 0x44, 0x53)
+  const input = {
+    magic,
+    payloadVersion: 1,
+    packageHeader: Uint8Array.of(3, 5),
+    sections: [
+      { tag: 1, bytes: Uint8Array.of(1, 2, 3) },
+      { tag: 7, bytes: Uint8Array.of(4, 5) },
+    ],
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('refuses unstable-buffer where the runtime exposes no SharedArrayBuffer', () => {
+    vi.stubGlobal('SharedArrayBuffer', undefined)
+
+    expect(() => tamperEnvelope(serializeEnvelope(input), 'unstable-buffer')).toThrow(
+      expect.objectContaining({ moduleName: 'knotkit/wire', code: 'INVALID_ARGUMENT' }),
+    )
+  })
+
+  it('names only wire failure reasons', () => {
+    expect(WIRE_FAILURE_REASONS).toEqual(expect.arrayContaining([...WIRE_TAMPER_REASONS]))
+    expect(Object.isFrozen(WIRE_TAMPER_REASONS)).toBe(true)
+  })
+
+  describe.each([false, true])('integrity = %s', (integrity) => {
+    const bytes = serializeEnvelope({ ...input, integrity })
+
+    it.each(WIRE_TAMPER_REASONS.filter((reason) => reason !== 'unsupported-payload-version'))(
+      'damages a copy so the envelope fails for exactly %s',
+      (reason) => {
+        const tampered = tamperEnvelope(bytes, reason)
+
+        expect(() => deserializeEnvelope(tampered, magic, codedFactories)).toThrow(
+          expect.objectContaining({ message: expect.stringMatching(new RegExp(`^${WIRE_FAILURE_CODES[reason]}: `)) }),
+        )
+        expect(deserializeEnvelope(bytes, magic, codedFactories).payloadVersion).toBe(1)
+      },
+    )
+
+    it('keeps the envelope valid for unsupported-payload-version and changes only that byte', () => {
+      const tampered = tamperEnvelope(bytes, 'unsupported-payload-version')
+
+      expect(inspectEnvelope(tampered)).toEqual({ ...input, integrity, payloadVersion: 254 })
+    })
+  })
+
+  it.each(['invalid-section-geometry', 'misaligned-section'] as const)(
+    'refuses %s for an envelope with no section to damage',
+    (reason) => {
+      const empty = serializeEnvelope({ ...input, sections: [] })
+
+      expect(() => tamperEnvelope(empty, reason)).toThrow(
+        expect.objectContaining({ code: 'INVALID_ARGUMENT', message: expect.stringContaining(reason) }),
+      )
+    },
+  )
 })
 
 describe('crc32', () => {

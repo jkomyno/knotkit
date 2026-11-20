@@ -112,8 +112,10 @@ Model everything on an existing problem such as `problems/mst` or `problems/min-
 - Compare randomized or injected variants against an independent oracle that shares no machinery with them.
 - Sweep layouts with `layoutRows` from `knotkit/testing` instead of mapping a `*_KINDS` array by hand, and take
   `captureError`, `throughJson`, `scriptedRandomSource`, and `benchmarkSink` from the same package rather than adding a
-  package-local copy. It is a `devDependency`; `knotkit/errors` is the one package that keeps its own sink, because a
-  dev dependency on the harness that depends on it would close a cycle.
+  package-local copy. It is a `devDependency`; `knotkit/errors` and `knotkit/wire` are the two packages that keep their
+  own helpers, because a dev dependency on the harness that depends on them would close a cycle.
+- For a module with a binary format, sweep `wireConformanceRows` against its decoder and change artifacts with
+  `editArtifact`, both from `knotkit/testing`. Never compute an offset from the envelope layout in a test.
 - Read `.agents/skills/testing/SKILL.md` before adding or changing tests.
 
 ## Documentation

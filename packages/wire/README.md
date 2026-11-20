@@ -18,34 +18,59 @@ npm install knotkit
 
 ## Use
 
-A package supplies four magic bytes, a payload version, an opaque header, tagged sections, and a factory record that
-turns every wire failure reason into its own `ParseError`:
+A module declares its binary artifact once: four magic bytes, the payload version it reads, the byte each kind is
+written as, the section tags it reads, and how a wire failure becomes its own error. The format then owns everything a
+decoder does before it reads its own header, and everything an encoder does after it has built its own sections:
 
 ```ts
-import { deserializeEnvelope, serializeEnvelope, wireFailureFactories } from 'knotkit/wire'
+import { artifactFormat } from 'knotkit/wire'
 
-const magic = Uint8Array.of(0x4b, 0x4b, 0x45, 0x58)
-const failureFactories = wireFailureFactories((code, detail) => new MyParseError(code, detail))
-
-const bytes = serializeEnvelope({
-  magic,
+const FORMAT = artifactFormat({
+  name: 'example',
+  magic: Uint8Array.of(0x4b, 0x4b, 0x45, 0x58),
   payloadVersion: 1,
-  packageHeader: Uint8Array.of(1),
-  sections: [{ tag: 1, bytes: Uint8Array.of(2, 3) }],
+  kindTags: { dense: 1, sparse: 2 },
+  sectionTags: [1],
+  wrongFormatHint: 'use deserializeExampleJson for object projections',
+  parseError: (code, detail) => new ExampleParseError(code, detail),
+  serializationCodes: {
+    INVALID_ARGUMENT: 'SERIALIZATION_LIMIT_EXCEEDED',
+    INVALID_STRING: 'SERIALIZATION_LIMIT_EXCEEDED',
+    INVALID_CODEC_RESULT: 'INVALID_CODEC_RESULT',
+    NON_INJECTIVE_CODEC: 'NON_INJECTIVE_CODEC',
+  },
+  invalidInputError: (code, detail) => new ExampleInvalidInputError(code, detail),
 })
 
-const decoded = deserializeEnvelope(bytes, magic, failureFactories)
+const bytes = FORMAT.serialize(() => ({
+  packageHeader: Uint8Array.of(FORMAT.kindTag('dense')),
+  sections: [{ tag: 1, bytes: Uint8Array.of(2, 3) }],
+}))
+
+const { packageHeader, sections } = FORMAT.deserialize(bytes)
+const kind = FORMAT.kindOf(packageHeader[0])
 ```
 
+`deserialize` takes `unknown`. It refuses a value that is not a `Uint8Array` as `wrong-format`, validates the envelope,
+refuses another payload version as `unsupported-payload-version`, and returns the header and the sections whose tags the
+module reads. `kindOf` refuses a tag no kind is written as with `unknown-kind`. `serialize` runs the callback inside the
+caller-contract translation, so a codec or string-table failure raised while the sections are built leaves as the
+module's own invalid-input error.
+
+`FORMAT.failures` is the module's `WireFailureFactories` record, for the guards and readers below.
 `wireFailureFactories` hands each factory the `WIRE_FAILURE_CODES` spelling of its reason, so the package's closed
-`ParseError` code list must cover all twelve `WIRE_FAILURE_REASONS` members and malformed bytes never escape as a
-wire-package error.
+`ParseError` code list must cover every `WIRE_FAILURE_REASONS` member and malformed bytes never escape as a wire-package
+error. `serializeEnvelope` and `deserializeEnvelope` remain the framing underneath, for a caller such as `knotkit/cas`
+that stores artifacts it does not own.
 
 ## API
 
 | Export                                                    | Purpose                                                                  |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `artifactFormat`, `ArtifactFormat<Kind, Failure>`         | Declare a module's artifact once and share the decoder prelude           |
 | `serializeEnvelope`, `deserializeEnvelope`                | Write and validate the common envelope                                   |
+| `inspectEnvelope`, `WireEnvelopeParts`                    | Take a valid envelope apart into the parts `serializeEnvelope` takes     |
+| `tamperEnvelope`, `WIRE_TAMPER_REASONS`                   | Damage a valid artifact so decoding fails for exactly one reason         |
 | `ElementCodec<T>`, `isElementCodec`                       | Describe and recognize a generic element codec                           |
 | `encodeElements`, `decodeElements`                        | Encode and stage generic element runs                                    |
 | `encodeInjectiveElements`                                 | Encode a run, proving the codec injective over its values                |
@@ -159,9 +184,10 @@ length, header length, directory, offsets, lengths, alignment, padding, and fina
 bytes.
 
 The four magic bytes identify the producing package without an external schema. Envelope version 1 describes this shared
-framing; the payload version belongs to the structure package and changes independently. Unknown section tags are
-validated and may be skipped without copying when the package supplies `retainSection`, which permits additive payload
-data without changing the envelope.
+framing; the payload version number belongs to the structure package and changes independently, and `artifactFormat`
+makes the comparison, so every module refuses another payload version for the same reason. Unknown section tags are
+validated and may be skipped without copying when the package supplies `retainSection`, or lists the tags it reads in
+its format, which permits additive payload data without changing the envelope.
 
 Passing `{ integrity: true }` to `serializeEnvelope`, or to a structure serializer that exposes the option, appends the
 reserved `0xff` section containing CRC-32 over the complete artifact with the checksum field zeroed.
@@ -202,15 +228,25 @@ try {
 
 Decode failures use the caller's exhaustive factory record and therefore throw the structure package's own `ParseError`
 and code. The closed `WIRE_FAILURE_REASONS` list includes invalid magic or versions, malformed geometry, padding or
-alignment, truncation, bad codec results, exceeded budgets, unstable buffers, wrong-format input, and integrity
-mismatch.
+alignment, truncation, bad codec results, exceeded budgets, unstable buffers, wrong-format input, integrity mismatch,
+and an unknown kind tag.
+
+### Testing a decoder
+
+`inspectEnvelope` takes any valid envelope apart into owned copies of its magic, payload version, header, sections, and
+integrity flag, which is the shape `serializeEnvelope` takes back. `tamperEnvelope(bytes, reason)` returns a damaged
+copy that fails for exactly one of `WIRE_TAMPER_REASONS`. Both reject bytes that are not a valid envelope with
+`INVALID_ARGUMENT`: they are tools for artifacts a test already trusts, not decoders. A suite reaches them through
+`editArtifact` and `wireConformanceRows` in [`knotkit/testing`](../testing), so no test computes an offset from the
+layout above.
 
 ## Performance
 
 Figures are historical; re-run `bun --bun run --filter knotkit bench wire/` on the target hardware. The bench measures
-envelope encode and decode with 32 sections and 32,768 payload bytes, compares `encodeElements` with
-`encodeInjectiveElements` over 100,000 uint32 values, where the injectivity proof costs roughly 1.5x the plain run, and
-times `writeIntegerRun` and `readIntegerRun` at every width over 100,000 values.
+envelope encode and decode with 32 sections and 32,768 payload bytes, sets `artifactFormat` beside the bare envelope
+calls on the same artifact with the same sections retained, compares `encodeElements` with `encodeInjectiveElements`
+over 100,000 uint32 values, where the injectivity proof costs roughly 1.5x the plain run, and times `writeIntegerRun`
+and `readIntegerRun` at every width over 100,000 values.
 
 ## How it works
 

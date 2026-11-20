@@ -2,10 +2,19 @@ import type { KnotkitError } from 'knotkit/errors'
 
 import { WireInvalidInputError } from './errors'
 import type { WireFailureReason } from './failure-reasons'
-import { assertStableBuffer, failWire, type WireFailureFactories } from './guards'
+import { assertStableBuffer, failWire, type WireFailureFactories, wireFailureFactories } from './guards'
 
 const ENVELOPE_VERSION = 1
 const PREFIX_BYTES = 16
+export const MAGIC_BYTES = 4
+const ENVELOPE_VERSION_OFFSET = 4
+const PAYLOAD_VERSION_OFFSET = 5
+const SECTION_COUNT_OFFSET = 6
+const HEADER_LENGTH_OFFSET = 8
+const RESERVED_OFFSET = 10
+const BODY_LENGTH_OFFSET = 12
+const DIRECTORY_SECTION_OFFSET = 4
+const DIRECTORY_SECTION_LENGTH = 8
 const DIRECTORY_ENTRY_BYTES = 12
 const ALIGNMENT = 8
 const INTEGRITY_SECTION_TAG = 0xff
@@ -48,7 +57,7 @@ export interface WireEnvelopeDecodeOptions {
  * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when header values, section tags, or artifact size are invalid.
  */
 export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
-  if (input.magic.byteLength !== 4) {
+  if (input.magic.byteLength !== MAGIC_BYTES) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope magic must be exactly four bytes')
   }
   const sections = input.integrity
@@ -81,12 +90,12 @@ export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
   }
   const view = new DataView(bytes.buffer)
   bytes.set(input.magic, 0)
-  view.setUint8(4, ENVELOPE_VERSION)
-  view.setUint8(5, input.payloadVersion)
-  view.setUint16(6, sections.length, true)
-  view.setUint16(8, input.packageHeader.byteLength, true)
-  view.setUint16(10, 0, true)
-  view.setUint32(12, bodyLength, true)
+  view.setUint8(ENVELOPE_VERSION_OFFSET, ENVELOPE_VERSION)
+  view.setUint8(PAYLOAD_VERSION_OFFSET, input.payloadVersion)
+  view.setUint16(SECTION_COUNT_OFFSET, sections.length, true)
+  view.setUint16(HEADER_LENGTH_OFFSET, input.packageHeader.byteLength, true)
+  view.setUint16(RESERVED_OFFSET, 0, true)
+  view.setUint32(BODY_LENGTH_OFFSET, bodyLength, true)
   bytes.set(input.packageHeader, PREFIX_BYTES)
 
   const directoryStart = PREFIX_BYTES + input.packageHeader.byteLength
@@ -96,8 +105,8 @@ export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
     const section = sections[index]
     const directoryOffset = directoryStart + index * DIRECTORY_ENTRY_BYTES
     view.setUint8(directoryOffset, section.tag)
-    view.setUint32(directoryOffset + 4, sectionOffset, true)
-    view.setUint32(directoryOffset + 8, section.bytes.byteLength, true)
+    view.setUint32(directoryOffset + DIRECTORY_SECTION_OFFSET, sectionOffset, true)
+    view.setUint32(directoryOffset + DIRECTORY_SECTION_LENGTH, section.bytes.byteLength, true)
     bytes.set(section.bytes, sectionOffset)
     if (section.tag === INTEGRITY_SECTION_TAG) {
       integrityOffset = sectionOffset
@@ -125,8 +134,22 @@ export function deserializeEnvelope<E extends KnotkitError>(
   factories: WireFailureFactories<E>,
   options?: WireEnvelopeDecodeOptions,
 ): WireEnvelope {
+  const { payloadVersion, packageHeader, sections } = decodeEnvelope(bytes, magic, factories, options)
+  return { payloadVersion, packageHeader, sections }
+}
+
+interface DecodedEnvelope extends WireEnvelope {
+  readonly integrity: boolean
+}
+
+function decodeEnvelope<E extends KnotkitError>(
+  bytes: Uint8Array,
+  magic: Uint8Array,
+  factories: WireFailureFactories<E>,
+  options?: WireEnvelopeDecodeOptions,
+): DecodedEnvelope {
   assertStableBuffer(bytes, factories)
-  if (magic.byteLength !== 4 || bytes.byteLength < PREFIX_BYTES) {
+  if (magic.byteLength !== MAGIC_BYTES || bytes.byteLength < PREFIX_BYTES) {
     return invalid(factories, 'truncated-payload', 'Binary envelope is truncated')
   }
 
@@ -136,16 +159,16 @@ export function deserializeEnvelope<E extends KnotkitError>(
       return invalid(factories, 'invalid-magic', 'Binary envelope has foreign magic bytes')
     }
   }
-  if (view.getUint8(4) !== ENVELOPE_VERSION) {
+  if (view.getUint8(ENVELOPE_VERSION_OFFSET) !== ENVELOPE_VERSION) {
     return invalid(factories, 'unsupported-envelope-version', 'Binary envelope version is not supported')
   }
-  if (view.getUint16(10, true) !== 0) {
+  if (view.getUint16(RESERVED_OFFSET, true) !== 0) {
     return invalid(factories, 'nonzero-padding', 'Binary envelope reserved bytes must be zero')
   }
 
-  const sectionCount = view.getUint16(6, true)
-  const packageHeaderLength = view.getUint16(8, true)
-  const payloadLength = view.getUint32(12, true)
+  const sectionCount = view.getUint16(SECTION_COUNT_OFFSET, true)
+  const packageHeaderLength = view.getUint16(HEADER_LENGTH_OFFSET, true)
+  const payloadLength = view.getUint32(BODY_LENGTH_OFFSET, true)
   if (payloadLength !== bytes.byteLength - PREFIX_BYTES) {
     return invalid(factories, 'truncated-payload', 'Binary envelope payload length does not match its buffer')
   }
@@ -169,8 +192,8 @@ export function deserializeEnvelope<E extends KnotkitError>(
     if (bytes[directoryOffset + 1] !== 0 || bytes[directoryOffset + 2] !== 0 || bytes[directoryOffset + 3] !== 0) {
       return invalid(factories, 'nonzero-padding', 'Binary envelope directory reserved bytes must be zero')
     }
-    const offset = view.getUint32(directoryOffset + 4, true)
-    const length = view.getUint32(directoryOffset + 8, true)
+    const offset = view.getUint32(directoryOffset + DIRECTORY_SECTION_OFFSET, true)
+    const length = view.getUint32(directoryOffset + DIRECTORY_SECTION_LENGTH, true)
     if (offset % ALIGNMENT !== 0) {
       return invalid(factories, 'misaligned-section', 'Binary envelope section offset is not eight-byte aligned')
     }
@@ -204,10 +227,119 @@ export function deserializeEnvelope<E extends KnotkitError>(
   }
 
   return {
-    payloadVersion: view.getUint8(5),
+    payloadVersion: view.getUint8(PAYLOAD_VERSION_OFFSET),
     packageHeader: bytes.slice(PREFIX_BYTES, PREFIX_BYTES + packageHeaderLength),
     sections,
+    integrity: integrityOffset !== -1,
   }
+}
+
+/** Every part of a valid envelope, in the shape {@link serializeEnvelope} takes back. */
+export type WireEnvelopeParts = Required<WireEnvelopeInput>
+
+let inspectFailures: WireFailureFactories<WireInvalidInputError> | undefined
+
+/**
+ * Take a valid envelope apart into owned copies of every part, whichever module wrote it.
+ *
+ * The inverse of {@link serializeEnvelope} for bytes already known to be an artifact: framing the parts again
+ * reproduces the input, and framing them with one part changed yields a valid envelope around the change. It
+ * expects no magic and maps no failure to a module's parse error, so it is not a decoder for untrusted bytes;
+ * that is {@link deserializeEnvelope}.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when `bytes` is not a valid envelope.
+ */
+export function inspectEnvelope(bytes: Uint8Array): WireEnvelopeParts {
+  inspectFailures ??= wireFailureFactories(
+    (code, detail) =>
+      new WireInvalidInputError('INVALID_ARGUMENT', `inspectEnvelope accepts a valid envelope (${code}): ${detail}`),
+  )
+  const decoded = decodeEnvelope(bytes, bytes.subarray(0, MAGIC_BYTES), inspectFailures)
+  return { magic: bytes.slice(0, MAGIC_BYTES), ...decoded }
+}
+
+const tamperReasons = [
+  'invalid-magic',
+  'unsupported-envelope-version',
+  'unsupported-payload-version',
+  'invalid-section-geometry',
+  'nonzero-padding',
+  'misaligned-section',
+  'truncated-payload',
+  'unstable-buffer',
+  'integrity-mismatch',
+] as const
+
+/** The failure reasons {@link tamperEnvelope} provokes from a valid artifact alone, with no knowledge of its package. */
+export const WIRE_TAMPER_REASONS: Readonly<typeof tamperReasons> = Object.freeze(tamperReasons)
+
+export type WireTamperReason = (typeof WIRE_TAMPER_REASONS)[number]
+
+/**
+ * Copy a valid artifact and damage the copy so that decoding it fails for exactly `reason`.
+ *
+ * Every reason but `unsupported-payload-version` is raised by {@link deserializeEnvelope}; that one yields a valid
+ * envelope carrying another payload version, for the owning package's gate to refuse.
+ *
+ * @throws {WireInvalidInputError} With `INVALID_ARGUMENT` when `bytes` is not a valid envelope, when it has no
+ * section for `invalid-section-geometry` or `misaligned-section` to damage, or when `unstable-buffer` is asked of a
+ * runtime that exposes no `SharedArrayBuffer`.
+ */
+export function tamperEnvelope(bytes: Uint8Array, reason: WireTamperReason): Uint8Array {
+  const parts = inspectEnvelope(bytes)
+  if (reason === 'unsupported-payload-version') {
+    return serializeEnvelope({ ...parts, payloadVersion: parts.payloadVersion ^ 0xff })
+  }
+  if (reason === 'integrity-mismatch') {
+    const checked = serializeEnvelope({ ...parts, integrity: true })
+    checked[PAYLOAD_VERSION_OFFSET] ^= 0xff
+    return checked
+  }
+
+  const damaged = serializeEnvelope(parts)
+  const view = new DataView(damaged.buffer)
+  switch (reason) {
+    case 'invalid-magic':
+      damaged[0] ^= 0xff
+      return damaged
+    case 'unsupported-envelope-version':
+      damaged[ENVELOPE_VERSION_OFFSET] ^= 0xff
+      return damaged
+    case 'nonzero-padding':
+      damaged[RESERVED_OFFSET] = 1
+      return damaged
+    case 'truncated-payload':
+      return damaged.slice(0, -1)
+    case 'unstable-buffer': {
+      if (typeof SharedArrayBuffer === 'undefined') {
+        throw new WireInvalidInputError(
+          'INVALID_ARGUMENT',
+          'tamperEnvelope backs its unstable-buffer copy with a SharedArrayBuffer, which this runtime does not expose',
+        )
+      }
+      const shared = new Uint8Array(new SharedArrayBuffer(damaged.byteLength))
+      shared.set(damaged)
+      return shared
+    }
+    case 'misaligned-section': {
+      const entry = firstDirectoryEntry(view, reason) + DIRECTORY_SECTION_OFFSET
+      view.setUint32(entry, view.getUint32(entry, true) + 1, true)
+      return damaged
+    }
+    case 'invalid-section-geometry':
+      view.setUint32(firstDirectoryEntry(view, reason) + DIRECTORY_SECTION_LENGTH, MAX_PAYLOAD_BYTES, true)
+      return damaged
+  }
+}
+
+function firstDirectoryEntry(view: DataView, reason: WireTamperReason): number {
+  if (view.getUint16(SECTION_COUNT_OFFSET, true) === 0) {
+    throw new WireInvalidInputError(
+      'INVALID_ARGUMENT',
+      `tamperEnvelope damages a section directory entry to provoke ${reason}, but the envelope has no sections`,
+    )
+  }
+  return PREFIX_BYTES + view.getUint16(HEADER_LENGTH_OFFSET, true)
 }
 
 /** Compute the standard reflected CRC-32 used by integrity sections. */
@@ -257,7 +389,7 @@ function checkedAlignedLength(value: number): number {
   return aligned
 }
 
-function isByte(value: number): boolean {
+export function isByte(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= 0xff
 }
 
