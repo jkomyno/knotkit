@@ -1,4 +1,4 @@
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 import { assertPopulationSize, assertSampleSize } from './internal/validation'
 
 /**

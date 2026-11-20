@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 
 export function randomArray(n: number, seed = 42): number[] {
   const rng = splitmix32(seed)

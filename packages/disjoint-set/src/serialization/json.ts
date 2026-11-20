@@ -1,4 +1,4 @@
-import { assertElements, safeString } from '@knotkit/errors'
+import { assertElements, safeString } from 'knotkit/errors'
 import * as z from 'zod/mini'
 import type {
   DisjointSetKind,

@@ -1,8 +1,8 @@
 import type { LocalSearchAttempts } from './local-search-attempts'
-import { evolution } from '@knotkit/evolution'
-import type { EvolutionContext } from '@knotkit/evolution'
-import type { RandomSource } from '@knotkit/prng'
-import { shuffled } from '@knotkit/sampling'
+import { evolution } from 'knotkit/evolution'
+import type { EvolutionContext } from 'knotkit/evolution'
+import type { RandomSource } from 'knotkit/prng'
+import { shuffled } from 'knotkit/sampling'
 import { TspInvalidInputError } from './errors'
 import {
   inversionTourMutation,

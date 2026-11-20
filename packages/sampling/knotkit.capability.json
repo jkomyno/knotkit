@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/sampling",
+  "module": "knotkit/sampling",
   "layer": "policy",
   "oneLiner": "Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness",
-  "entrypoint": "@knotkit/sampling",
   "solves": [
     "pick k distinct items from a population or an index range without shuffling the whole population",
     "shuffle a copy of a list reproducibly, so a rerun from the same seed yields the same order",
@@ -14,7 +13,7 @@
   "notFor": [
     {
       "need": "a seeded random source of your own, or the sequence the draws come from",
-      "use": "@knotkit/prng"
+      "use": "knotkit/prng"
     },
     {
       "need": "randomness an attacker must not be able to predict",
@@ -26,19 +25,19 @@
     },
     {
       "need": "keep the drawn items ordered, or evict the weakest of them as more arrive",
-      "use": "@knotkit/heap"
+      "use": "knotkit/heap"
     },
     {
       "need": "estimate how many distinct values a stream held, or how often one occurred",
-      "use": "@knotkit/scalar-sketch"
+      "use": "knotkit/scalar-sketch"
     },
     {
       "need": "draw from a named distribution",
-      "use": "@knotkit/distribution"
+      "use": "knotkit/distribution"
     },
     {
       "need": "test whether draws fit a distribution",
-      "use": "@knotkit/hypothesis-test"
+      "use": "knotkit/hypothesis-test"
     }
   ],
   "factories": [
@@ -117,7 +116,7 @@
     {
       "what": "randomness, consumed once per draw and never created or owned; the same source state replays the same sample",
       "as": "RandomSource",
-      "from": "@knotkit/prng"
+      "from": "knotkit/prng"
     }
   ],
   "serialization": null,

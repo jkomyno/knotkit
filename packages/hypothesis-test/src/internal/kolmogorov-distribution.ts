@@ -1,4 +1,4 @@
-import type { Probability } from '@knotkit/distribution'
+import type { Probability } from 'knotkit/distribution'
 import type { HypothesisTestAlternative, HypothesisTestMethod } from '../hypothesis-test-result'
 import { clampPValue } from './validation'
 

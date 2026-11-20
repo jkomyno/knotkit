@@ -1,4 +1,4 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /** Codes carried by {@link WordLadderParseError}: a word list this package cannot read. */
 export const WORD_LADDER_PARSE_ERROR_CODES = ['PARSE_ERROR'] as const
@@ -40,10 +40,10 @@ export const WORD_LADDER_ERROR_CODES: readonly WordLadderErrorCode[] = [
  * trimmed, because a silently shortened dictionary changes every ladder.
  */
 export class WordLadderParseError extends ParseError<WordLadderParseErrorCode> {
-  readonly packageName = '@knotkit/problem-word-ladder' as const
+  readonly moduleName = '@knotkit/problem-word-ladder' as const
 }
 
 /** Thrown when a workload or a representation is handed a word, vertex, dictionary, or graph outside its contract. */
 export class WordLadderInvalidInputError extends InvalidInputError<WordLadderInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-word-ladder' as const
+  readonly moduleName = '@knotkit/problem-word-ladder' as const
 }

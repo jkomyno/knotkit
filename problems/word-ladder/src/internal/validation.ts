@@ -8,7 +8,7 @@ import type { WordGraph } from '../word-graph'
  * and cannot drift between the parser, a representation, and a workload.
  *
  * `WordDictionary` is an exported interface, so a record a caller assembles by
- * hand arrives here as untrusted input and is checked, the way `@knotkit/graph`
+ * hand arrives here as untrusted input and is checked, the way `knotkit/graph`
  * checks the flags and vertex count of a hand-written `Adjacency`.
  */
 

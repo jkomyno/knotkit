@@ -1,5 +1,5 @@
 import { NeighborCount } from 'src'
-import { captureError } from '@knotkit/testing'
+import { captureError } from 'knotkit/testing'
 import fc from 'fast-check'
 import { hnsw } from 'src/hnsw'
 import { exactNeighbors } from '../support/exact-neighbors'

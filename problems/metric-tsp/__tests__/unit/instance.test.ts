@@ -1,5 +1,5 @@
-import { GRAPH_KINDS } from '@knotkit/graph'
-import { layoutRows } from '@knotkit/testing'
+import { GRAPH_KINDS } from 'knotkit/graph'
+import { layoutRows } from 'knotkit/testing'
 import {
   METRIC_TSP_GRAPH_PRESETS,
   METRIC_TSP_MAX_VERTEX_COUNT,
@@ -165,7 +165,7 @@ describe('metricTspInstance', () => {
   ])('rejects $reason with $code', ({ options, code }) => {
     expect(() => metricTspInstance(squareOptions(options))).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-metric-tsp',
+        moduleName: '@knotkit/problem-metric-tsp',
         _tag: 'InvalidInputError',
         code,
       }),
@@ -179,7 +179,7 @@ describe('metricTspInstance', () => {
   ])('rejects $reason with INVALID_COORDINATE', ({ points }) => {
     expect(() => metricTspInstance(squareOptions({ points }))).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-metric-tsp',
+        moduleName: '@knotkit/problem-metric-tsp',
         _tag: 'InvalidInputError',
         code: 'INVALID_COORDINATE',
       }),
@@ -226,7 +226,7 @@ describe('metricTspInstance', () => {
     ]) {
       expect(() => instance.distance(from, to)).toThrowError(
         expect.objectContaining({
-          packageName: '@knotkit/problem-metric-tsp',
+          moduleName: '@knotkit/problem-metric-tsp',
           _tag: 'InvalidInputError',
           code: 'INVALID_VERTEX',
         }),
@@ -277,7 +277,7 @@ describe('metricTspInstance', () => {
 
     expect(() => metricTspInstance(options)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-metric-tsp',
+        moduleName: '@knotkit/problem-metric-tsp',
         _tag: 'InvalidInputError',
         code: 'INVALID_DISTANCE_KIND',
       }),

@@ -17,6 +17,6 @@ describe('BUDGET_ALLOCATION_ERROR_CODES', () => {
   it('exports the throwing class under the package name', () => {
     const error = new BudgetAllocationInvalidInputError('INVALID_BUDGET', 'bad budget')
     expect(error).toBeInstanceOf(BudgetAllocationInvalidInputError)
-    expect(error).toMatchObject({ packageName: '@knotkit/problem-budget-allocation', _tag: 'InvalidInputError' })
+    expect(error).toMatchObject({ moduleName: '@knotkit/problem-budget-allocation', _tag: 'InvalidInputError' })
   })
 })

@@ -1,4 +1,4 @@
-import type { DisjointSet } from '@knotkit/disjoint-set'
+import type { DisjointSet } from 'knotkit/disjoint-set'
 
 /**
  * Constructor-shaped dependency for {@link karger} and {@link kargerStein}:

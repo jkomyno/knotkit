@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import { logHypergeometricMass } from '../special/loader'
 import { openUnitUniform } from '../uniform'
 

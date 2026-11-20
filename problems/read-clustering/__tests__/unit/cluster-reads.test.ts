@@ -1,4 +1,4 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
 import {
   type ClusterOptions,
@@ -90,7 +90,7 @@ describe('clusterReads', () => {
     ['a negative minimumGapProbability', { minimumGapProbability: -0.1 }],
   ])('rejects %s', (_name, override) => {
     expect(() => clusterReads([], createIndex, { ...NANOPORE_CLUSTER_OPTIONS, ...override })).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/problem-read-clustering', code: 'INVALID_OPTIONS' }),
+      expect.objectContaining({ moduleName: '@knotkit/problem-read-clustering', code: 'INVALID_OPTIONS' }),
     )
   })
 

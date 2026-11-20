@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { BITSET_KINDS, BITSET_LAYOUTS, type Bitset } from 'src'
+import { BITSET_KINDS, BITSET_LAYOUTS, type Bitset } from '../../src'
 
 const sink = benchmarkSink()
 

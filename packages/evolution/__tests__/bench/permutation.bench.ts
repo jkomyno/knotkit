@@ -1,5 +1,5 @@
 import { describe, test } from 'vitest'
-import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from 'src'
+import { inversionMutation, orderCrossover, rotateLeftMutation, rotateRightMutation, swapMutation } from '../../src'
 import { BENCH_OPTIONS, sink, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
 
 const LENGTHS = [

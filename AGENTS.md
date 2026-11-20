@@ -4,8 +4,10 @@
 
 ## Project
 
-Knotkit is a TypeScript collection of data structures, algorithms, and utilities for browsers, Node.js, and Bun.
-Packages are published independently under `@knotkit/*`.
+Knotkit is a TypeScript collection of data structures, algorithms, and utilities for browsers, Node.js, and Bun. Knotkit
+publishes one package, `knotkit`, with no dependencies and no root entrypoint. Each directory under `packages/` is a
+module of it, imported by its subpath: `knotkit/<name>`. The rules below say "package" for one of those modules, and
+name `knotkit` when they mean the published package.
 
 Keep modules focused, deterministic, and readable. Add a shared abstraction only after more than one package needs the
 contract.
@@ -20,18 +22,22 @@ and why breaking one is more expensive than it looks.
 - Always brace the bodies of `if`, `else`, `for` (including `for…in` and `for…of`), `while`, and `do…while`, even when
   the body contains one statement. Use `else if` for chained conditions.
 
-- Put each module in `packages/<name>`. Expose deliberate entrypoints with the `@knotkit/source` condition.
+- Put each module in `packages/<name>`. Expose deliberate entrypoints with the `@knotkit/source` condition, in the
+  export map of `packages/package.json`. That map is the one list of modules: the build, `check:capabilities`, and
+  `check:packed` all read it.
 - Put each benchmarked problem solution in `problems/<name>`. These packages are private, never published, and never
-  built. They consume `@knotkit/*` through public entrypoints and exist to measure real workloads against the shipped
+  built. They consume `knotkit/*` through public entrypoints and exist to measure real workloads against the shipped
   structures.
-- Import workspace packages through their public entrypoints. Never reach into another package's source or build output.
-  When a package gains a workspace dependency, declare it in that package's manifest and run `bun install`.
+- Import a sibling module through its public entrypoint, `knotkit/<name>`, exactly as a caller does. Never reach into
+  another module's source or build output with a relative path. A module imports modules in its own layer or below;
+  `check:capabilities` reads the imports and fails on an upward import or a cycle.
 - Before creating a package or problem, read the closest sibling and mirror it: manifest shape, file layout, injection
   and preset-table structure, test-support helpers, README sections, and documentation depth. Diverge only for a reason
   the code or README states.
 - Keep browser-compatible packages free of runtime-specific APIs unless their contract requires them. Avoid runtime
   dependencies when a small local implementation is clearer. `zod/mini` is the settled exception for parsing untrusted
-  data, under the two rules below.
+  data, under the two rules below. The build inlines it into one chunk that only the `/wire` entrypoints reach, so
+  `knotkit` installs with no dependencies; `check:packed` fails if the packed manifest declares one.
 - Parse untrusted data; never validate it. A value that enters as `unknown` from outside the program — a JSON
   projection, a payload handed to `deserialize*`, a file, a process's output — is parsed by a `zod/mini` schema into its
   typed form, and the code after the parse works with that type. Import `zod/mini` only; the classic `zod` API and other
@@ -39,9 +45,9 @@ and why breaking one is more expensive than it looks.
   banned wherever such input is parsed. An argument check on a typed public API is not parsing and stays hand-written.
   Build schemas inside the function that needs them and memoize them in a module-level `let` with `??=`. When failures
   carry different error codes, parse in stages so each keeps its code.
-- Ship a package's serialization from `src/wire.ts`, exported as the `./wire` subpath (`@knotkit/<package>/wire`), never
+- Ship a package's serialization from `src/wire.ts`, exported as the `./wire` subpath (`knotkit/<name>/wire`), never
   from `src/index.ts`. Only `src/wire.ts` and `src/serialization*` may import `zod/mini`, so a caller that never
-  serializes never loads a parser. `@knotkit/wire` is the exception: its main entrypoint is the wire format.
+  serializes never loads a parser. `knotkit/wire` is the exception: its main entrypoint is the wire format.
   `knotkit/wire-entrypoint`, `knotkit/parser-boundary`, `knotkit/parse-unknown`, and `check:capabilities` enforce both
   rules.
 - Expose a stateful data structure as a factory function returning a documented interface, not a class. Keep state and
@@ -63,12 +69,12 @@ and why breaking one is more expensive than it looks.
   kind qualifier: a recommended default is stated in `*_KINDS` order, in the capability record, and in the router, never
   as an unqualified alias, because an alias is a second name for one kind and it pins the serialized `kind` behind a
   name that cannot follow a later layout.
-- Give every publishable package a `knotkit.capability.json` beside its manifest, listed in `files`, following the
+- Give every module a `knotkit.capability.json` at its root, `packages/<name>/knotkit.capability.json`, following the
   schema in `docs/design/capability-records.md`. Write `solves` in the caller's vocabulary, make `notFor` route
   somewhere for every entry, and write each `chooseWhen` as a predicate over facts the caller has — never "prefer",
   "consider", or "usually".
 - Treat code as upstream of the capability record and the record as upstream of every routing document. Regenerate
-  `docs/capabilities/index.json` with `capabilities:build` in the same change that edits a record; a stale tier-0 answer
+  `packages/capabilities.json` with `capabilities:build` in the same change that edits a record; a stale tier-0 answer
   converts a cheap read into a wrong one. `check:capabilities` verifies both directions and runs in CI.
 - Settle a name the tree has not used in `docs/design/vocabulary.md`, in the same change that introduces it. A name
   settled locally and generalized later is already in someone's tarball by the time the second package needs it. The
@@ -78,7 +84,7 @@ and why breaking one is more expensive than it looks.
   (`readonly push: (value: A) => void`), never method syntax. Method-syntax parameters compare bivariantly, which lets
   an implementation widen unsoundly through a union of layouts; arrow properties stay strictly contravariant under
   `strictFunctionTypes` and survive the destructuring that the factory-closure style invites.
-- Throw only package-scoped subclasses of `@knotkit/errors` from `src/`, carrying a code from that package's closed
+- Throw only package-scoped subclasses of `knotkit/errors` from `src/`, carrying a code from that package's closed
   `*_ERROR_CODES` list. Never throw bare `Error`, `RangeError`, or `TypeError`; when a throw would guard an unreachable
   state, restructure the code so the state cannot occur instead.
 - When multiple solvers consume the same constrained primitive, construct it at the input boundary with
@@ -88,8 +94,8 @@ and why breaking one is more expensive than it looks.
 - Keep each validation rule in one module per package. Do not restate a bound, constant, or error message at a second
   call site; extract a shared internal assertion instead.
 - Prefix a package's error constants and error classes with the package's own name, not with the name of the structure
-  it ships: `@knotkit/trie` throws `TrieParseError` carrying a code from `TRIE_ERROR_CODES`, even though the structure
-  is a `SegmentedTrie`. Declare the per-category list (`*_INVALID_INPUT_ERROR_CODES`, `*_PARSE_ERROR_CODES`) as the
+  it ships: `knotkit/trie` throws `TrieParseError` carrying a code from `TRIE_ERROR_CODES`, even though the structure is
+  a `SegmentedTrie`. Declare the per-category list (`*_INVALID_INPUT_ERROR_CODES`, `*_PARSE_ERROR_CODES`) as the
   canonical `as const` array and derive the aggregate `*_ERROR_CODES` from it, in that direction, whether the package
   has one category or several.
 - Name serialization with `serialize*` and `deserialize*`. Add a format suffix only when a package ships more than one
@@ -97,7 +103,7 @@ and why breaking one is more expensive than it looks.
   beside it. Do not introduce a third verb — `parse`, `restore`, and `project` in this position all read as a different
   operation. `ParseError` stays the category name for a decode failure.
 - Reserve `encode` and `decode` for an element codec's conversion to and from bytes; whole structures use `serialize*`
-  and `deserialize*`. Shared binary-envelope primitives belong in `@knotkit/wire`, which exports failure reasons rather
+  and `deserialize*`. Shared binary-envelope primitives belong in `knotkit/wire`, which exports failure reasons rather
   than package error codes. Each consumer maps those reasons exhaustively to its own package-scoped parse errors.
 - Expose emptiness as `readonly size: number` alone. Callers write `size === 0`; no container ships `isEmpty`.
 - Reserve `snapshot()` for a read of current state. An operation that mints a new snapshot identity is
@@ -112,25 +118,26 @@ and why breaking one is more expensive than it looks.
 - Property-test every data structure with `fast-check` under Vitest. Cover public invariants, reference-model
   equivalence, and generated operation sequences for stateful APIs. Keep explicit edge-case and regression tests. Take
   the layout sweep, the captured-error probe, the JSON round trip, the scripted random source, and the benchmark sink
-  from `@knotkit/testing` rather than copying a fourth version into the package under test.
-- Give every publishable package a benchmark suite under `__tests__/bench`, register a `bench` Vitest project, expose
-  `bench` and `bench:watch` scripts, and document how to run it. Benchmark representative public workloads with
-  deterministic inputs and a relevant baseline when one exists. Keep setup outside timed bodies and treat benchmarks as
-  performance evidence, not correctness tests.
+  from `knotkit/testing` rather than copying a fourth version into the package under test.
+- Give every module a benchmark suite under `__tests__/bench`, which the package's `bench` Vitest project runs, and
+  document how to run it. Benchmark representative public workloads with deterministic inputs and a relevant baseline
+  when one exists. Keep setup outside timed bodies and treat benchmarks as performance evidence, not correctness tests.
 - Follow the strict root TypeScript configuration and project references. Keep declaration emit valid.
 - Use Bun and existing scripts. Keep shared configuration at the root and package configuration beside its owner.
 - Treat `.mise.toml` as the Bun source of truth. Keep `packageManager` aligned with it.
 - Keep hooks in `lefthook.yml` and staged checks in the root `lint-staged` configuration.
 - Do not edit generated output, dependency directories, or lockfile sections by hand.
-- Give each publishable package its own copy of the root LICENSE, listed in `files`, so the npm tarball carries it. In
-  `problems/*`, link the root LICENSE from the README instead of duplicating the file.
-- Give every publishable manifest `keywords`, `homepage` pointing at the package's README on the default branch, and
-  `bugs` pointing at the repository issues. The `description` is the package's canonical one-liner: reuse it verbatim as
-  the package's bullet in the root README, and let the package README's opening paragraph expand it rather than restate
-  it differently.
-- Export a `*_PACKAGE_VERSION` constant only from a package whose serialized output carries a producer version. It is
-  part of the wire contract, not a convention every package follows.
-- Add a changeset for consumer-visible changes after the affected package is published.
+- Keep `packages/LICENSE` a copy of the root LICENSE and `packages/THIRD-PARTY-NOTICES.md` current with what the build
+  inlines. Both are listed in `files`, so the npm tarball carries them. In `problems/*`, link the root LICENSE from the
+  README instead of duplicating the file.
+- A module's canonical one-liner is the `oneLiner` of its capability record. Reuse it verbatim as the module's bullet in
+  the root README and in `packages/README.md`, which `check:capabilities` compares, and let the module README's opening
+  paragraph expand it rather than restate it differently.
+- Write a producer version from `KNOTKIT_PACKAGE_VERSION` in `knotkit/wire`, which is derived from the manifest. It is
+  provenance: no decoder accepts or rejects a payload by it. Version a compatibility identity on its own, as
+  `HASH_IDENTITY_VERSION` does, so a serialized artifact outlives the release that wrote it.
+- Add a changeset for consumer-visible changes after `knotkit` is published. Every changeset names `knotkit`; open its
+  summary with the module it changes.
 
 See `CONTRIBUTING.md` for the package and problem checklists these rules compress.
 

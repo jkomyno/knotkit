@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { decodeStringTable, encodeStringTable, type WireInvalidInputError } from 'src'
+import { decodeStringTable, encodeStringTable, type WireInvalidInputError } from '../../src'
 
 import { failureFactories } from '../test-support'
 

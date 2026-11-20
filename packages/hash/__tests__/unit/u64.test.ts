@@ -9,7 +9,7 @@ import {
   shiftRight64,
   subtract64,
   xor64,
-} from 'src/internal/u64'
+} from '../../src/internal/u64'
 import { test } from 'vitest'
 import {
   addReference,

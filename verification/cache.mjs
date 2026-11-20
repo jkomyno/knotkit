@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { CACHE_LAYOUTS, CUSTOM_CACHE_LAYOUTS } from '@knotkit/cache'
+import { CACHE_LAYOUTS, CUSTOM_CACHE_LAYOUTS } from 'knotkit/cache'
 import { referenceLeastRecentlyUsedCache } from '../packages/cache/__tests__/unit/helpers/models.ts'
 import { leastRecentlyUsedPolicy } from '../packages/cache/__tests__/unit/helpers/policies.ts'
 import { referenceSieveCache } from '../packages/cache/__tests__/unit/helpers/sieve-model.ts'

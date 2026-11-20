@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   GAIN_HEAP_PRESETS,
   IterationLimit,

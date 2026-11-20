@@ -1,4 +1,4 @@
-import type { Graph } from '@knotkit/graph'
+import type { Graph } from 'knotkit/graph'
 
 import type { RoadGraphLayout } from './injection'
 import { assertEdgesKept } from './internal/validation'
@@ -28,7 +28,7 @@ import type { RoadNetwork } from './road-network'
  * are the miscall {@link layoutsFor} exists to prevent: a layout with
  * `holdsParallelEdges` false handed a network that repeats a pair.
  *
- * @throws {GraphInvalidInputError} From `@knotkit/graph`, with code
+ * @throws {GraphInvalidInputError} From `knotkit/graph`, with code
  * `SELF_LOOP` for a network built by hand with an edge from a vertex to
  * itself, `INVALID_VERTEX` for an endpoint outside the vertex count,
  * `MAX_CAPACITY_EXCEEDED` when a layout cannot allocate the graph, or

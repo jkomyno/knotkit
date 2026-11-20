@@ -1,4 +1,4 @@
-import { type LayoutRows, layoutRows } from '@knotkit/testing'
+import { type LayoutRows, layoutRows } from 'knotkit/testing'
 import { expect } from 'vitest'
 import {
   BITSET_KINDS,
@@ -6,20 +6,20 @@ import {
   type BitsetFactory,
   type BitsetInvalidInputErrorCode,
   type BitsetKind,
-} from 'src'
+} from '../../../src'
 
 export const factories: LayoutRows<BitsetKind, BitsetFactory> = layoutRows(BITSET_KINDS, BITSET_LAYOUTS)
 
 export function invalidInput(code: BitsetInvalidInputErrorCode): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/bitset', _tag: 'InvalidInputError', code })
+  return expect.objectContaining({ moduleName: 'knotkit/bitset', _tag: 'InvalidInputError', code })
 }
 
 export function parseFailure(code: string): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/bitset', _tag: 'ParseError', code })
+  return expect.objectContaining({ moduleName: 'knotkit/bitset', _tag: 'ParseError', code })
 }
 
 export function sortedIds(model: ReadonlySet<number>): number[] {
   return [...model].toSorted((left, right) => left - right)
 }
 
-export { captureError } from '@knotkit/testing'
+export { captureError } from 'knotkit/testing'

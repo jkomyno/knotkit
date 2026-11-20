@@ -1,6 +1,6 @@
 import fc from 'fast-check'
-import { PrngInvalidInputError, xoroshiro128StarStar } from 'src'
-import type { Xoroshiro128StarStar, Xoroshiro128StarStarState } from 'src'
+import { PrngInvalidInputError, xoroshiro128StarStar } from '../../src'
+import type { Xoroshiro128StarStar, Xoroshiro128StarStarState } from '../../src'
 import { test } from 'vitest'
 import { type ReferenceXoroshiro128StarStar, referenceXoroshiro128StarStar } from './helpers/model'
 
@@ -115,7 +115,7 @@ describe('xoroshiro128StarStar', () => {
   it('rejects the all-zero state after reducing each word modulo 2^64', () => {
     expect(() => xoroshiro128StarStar([UINT64_MODULUS, -UINT64_MODULUS])).toThrow(
       expect.objectContaining({
-        packageName: '@knotkit/prng',
+        moduleName: 'knotkit/prng',
         _tag: 'InvalidInputError',
         code: 'INVALID_STATE',
       }),

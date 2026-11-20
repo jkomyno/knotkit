@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { describe, test } from 'vitest'
-import { invertedIndex } from 'src'
+import { invertedIndex } from '../../src'
 
 const sink = benchmarkSink()
 const records = Array.from({ length: 8192 }, (_, id) => [id % 32, 32 + (id % 409), 512 + id])

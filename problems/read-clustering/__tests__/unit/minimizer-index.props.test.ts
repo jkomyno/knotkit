@@ -1,4 +1,4 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
 import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS } from 'src'
 

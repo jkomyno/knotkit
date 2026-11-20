@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { scriptedRandomSource } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { scriptedRandomSource } from 'knotkit/testing'
 import { closestInsertion, farthestInsertion, tourLength } from 'src'
 import { buildInstance, LINE, SQUARE } from '../support/instances'
 
@@ -114,9 +114,9 @@ describe('insertion randomness', () => {
     expect(scripted.drawsConsumed()).toBe(2)
   })
 
-  it('surfaces the random source failure from @knotkit/prng', () => {
+  it('surfaces the random source failure from knotkit/prng', () => {
     expect(() => closestInsertion(buildInstance(SQUARE), { random: () => 1 })).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
+      expect.objectContaining({ moduleName: 'knotkit/prng', code: 'INVALID_SOURCE_VALUE' }),
     )
   })
 })

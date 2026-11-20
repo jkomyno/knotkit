@@ -24,7 +24,7 @@ predict the shape of a package it has never opened, and every new package is obl
 3. **A failure is a code.** Every throw is a package-scoped `KnotkitError` subclass carrying a code from that package's
    closed, exported list. An agent can branch on failure exhaustively, and a type error tells it when the list grew.
 4. **Nondeterminism is injected.** Randomness, hashing, ordering, time, and iteration order enter through parameters —
-   `@knotkit/prng`, `@knotkit/hash`, `Order`, `Clock` — never through ambient state. Any result an agent reports can be
+   `knotkit/prng`, `knotkit/hash`, `Order`, `Clock` — never through ambient state. Any result an agent reports can be
    replayed from its seed by a reader who has only the seed.
 5. **A claim has an address.** Every performance or accuracy statement resolves to a named benchmark case under
    `packages/<name>/__tests__/bench` or `problems/<name>/__tests__/bench`. An agent never has to decide whether to trust
@@ -35,9 +35,10 @@ to read its source to learn what the other packages advertise, and it invalidate
 
 ## The tower
 
-Dependencies are acyclic. A layer names the layers below it and never the layers above it, and a package may name
-packages in its own layer: `evolution` draws from `sampling` within L3, and `graph` orders its shortest-path frontier
-with `heap` within L2.
+Dependencies are acyclic, and `check:capabilities` proves it from the imports: one manifest covers every module, so no
+manifest declares who may import whom. A layer names the layers below it and never the layers above it, and a package
+may name packages in its own layer: `evolution` draws from `sampling` within L3, and `graph` orders its shortest-path
+frontier with `heap` within L2.
 
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
@@ -52,7 +53,7 @@ L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
   `serialize*`, and `*_ERROR_CODES` correctly in a package it has never opened.
 - **L1 substrate** owns the primitives shared by higher layers: a failure vocabulary, a source of randomness, a source
   of identity, a binary wire vocabulary, and exact counting. Nothing at L1 depends on anything else in the tree except
-  `@knotkit/errors`. `testing` depends on `@knotkit/errors` for the shape a captured failure is asserted against.
+  `knotkit/errors`. `testing` depends on `knotkit/errors` for the shape a captured failure is asserted against.
 - **L2 structure** holds state. Each package defines a structure contract and a closed error-code list. Interchangeable
   layouts carry a `kind`. Packages with a persistence contract provide a serialization pair.
 - **L3 policy** holds no state that outlives a call, or holds it explicitly (`reservoirSampler`, `evolution`), and
@@ -127,7 +128,7 @@ Accretive means each addition makes the next agent's job easier rather than addi
 
 ## Anti-goals
 
-- **No `@knotkit/all` facade.** A barrel package would defeat the browser bundle boundary that every package is designed
+- **No `knotkit/all` facade.** A barrel package would defeat the browser bundle boundary that every package is designed
   around, and it would let an agent pull five structures when it needed one. The capability index gives an agent the
   single view it wants at build time, at zero runtime cost.
 - **No runtime registry or reflection.** Discovery is a repository-time and index-time concern. Nothing in `src/`

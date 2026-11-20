@@ -1,6 +1,6 @@
 import fc from 'fast-check'
-import { type SnapshotSet, snapshotSet } from 'src'
-import { deserializeSnapshotSetJson, serializeSnapshotSetJson } from 'src/wire'
+import { type SnapshotSet, snapshotSet } from '../../src'
+import { deserializeSnapshotSetJson, serializeSnapshotSetJson } from '../../src/wire'
 import { expectTypeOf, test } from 'vitest'
 import { type ReferenceSnapshotSet, referenceSnapshotSet } from './helpers/model'
 

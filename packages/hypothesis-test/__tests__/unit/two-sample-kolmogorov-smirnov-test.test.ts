@@ -1,5 +1,9 @@
-import { captureError } from '@knotkit/testing'
-import { type HypothesisTestAlternative, HypothesisTestInvalidInputError, twoSampleKolmogorovSmirnovTest } from 'src'
+import { captureError } from 'knotkit/testing'
+import {
+  type HypothesisTestAlternative,
+  HypothesisTestInvalidInputError,
+  twoSampleKolmogorovSmirnovTest,
+} from '../../src'
 import fixtures from '../fixtures/reference-values.json'
 import { kolmogorovPValueTolerance } from '../support/reference-p-value'
 

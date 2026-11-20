@@ -1,5 +1,5 @@
-import { DEQUE_LAYOUTS } from '@knotkit/deque'
-import { type InvertedIndex, invertedIndex } from '@knotkit/inverted-index'
+import { DEQUE_LAYOUTS } from 'knotkit/deque'
+import { type InvertedIndex, invertedIndex } from 'knotkit/inverted-index'
 import type { MinimizerIndexFactory, PositionDequeFactory } from './injection'
 import type { MinimizerIndex } from './minimizer-index'
 
@@ -10,7 +10,7 @@ export const positionDeque: PositionDequeFactory = DEQUE_LAYOUTS['float64-array'
 const FIRST_REBUILD = 64
 
 /**
- * Serve a growing index from `@knotkit/inverted-index`, which is built once: new representatives wait in a map of
+ * Serve a growing index from `knotkit/inverted-index`, which is built once: new representatives wait in a map of
  * arrays until they match the number of packed ones, then the whole index is rebuilt from every representative's keys.
  *
  * Doubling gives O(log r) rebuilds for r representatives. The record scans sum to O(r), and each of the t supplied

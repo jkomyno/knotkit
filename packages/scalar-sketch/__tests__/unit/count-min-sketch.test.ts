@@ -1,13 +1,13 @@
-import { HASH_PACKAGE_VERSION, HashInvalidInputError } from '@knotkit/hash'
+import { HASH_IDENTITY_VERSION, HashInvalidInputError } from 'knotkit/hash'
 import {
   bytesCountMinSketch,
   bytesHyperLogLog,
   stringCountMinSketch,
   uint32CountMinSketch,
   uint64CountMinSketch,
-} from 'src'
-import type { CountMinSketchData } from 'src/internal/count-min-sketch'
-import { readInternalState } from 'src/internal/state'
+} from '../../src'
+import type { CountMinSketchData } from '../../src/internal/count-min-sketch'
+import { readInternalState } from '../../src/internal/state'
 import {
   countMinSketchModel,
   modelCountMinRowSeeds,
@@ -163,7 +163,7 @@ describe('Count-Min sketch', () => {
         thrown = error
       }
       expect(thrown).toBeInstanceOf(HashInvalidInputError)
-      expect(thrown).toMatchObject({ packageName: '@knotkit/hash' })
+      expect(thrown).toMatchObject({ moduleName: 'knotkit/hash' })
       expect(snapshot(sketch)).toEqual(before)
     }
   })
@@ -320,7 +320,7 @@ describe('Count-Min sketch', () => {
     expect(state.identity).toEqual({
       kind: 'count-min-sketch',
       scalarKind: 'uint32',
-      hash: { kind: 'xxh64', version: HASH_PACKAGE_VERSION, seed: 19n },
+      hash: { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 19n },
       seedSchedule: { kind: 'splitmix64', version: 1 },
       config: { width: 64, depth: 5, counterBits: 32 },
     })

@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/hash",
+  "module": "knotkit/hash",
   "layer": "substrate",
   "oneLiner": "Computes deterministic non-cryptographic XXH64 hashes, identical across browsers, Node.js, and Bun",
-  "entrypoint": "@knotkit/hash",
   "solves": [
     "fingerprint bytes, text, or an unsigned integer the same way in every browser, Node.js, and Bun runtime",
     "shard keys across buckets or deduplicate records by a cheap fingerprint",
@@ -21,7 +20,7 @@
     },
     {
       "need": "count distinct values, or estimate their frequencies, in bounded memory",
-      "use": "@knotkit/scalar-sketch"
+      "use": "knotkit/scalar-sketch"
     },
     {
       "need": "checksum a large artifact at maximum throughput",
@@ -68,11 +67,11 @@
   "kinds": [],
   "injects": [],
   "serialization": {
-    "entrypoint": "@knotkit/hash/wire",
+    "entrypoint": "knotkit/hash/wire",
     "formats": ["json"],
     "functions": ["serializeHashIdentity", "deserializeHashIdentity"],
     "wireVersion": null,
-    "stability": "version-pinned; deserializeHashIdentity rejects any identity whose version is not the current HASH_PACKAGE_VERSION"
+    "stability": "identity-versioned; deserializeHashIdentity rejects an identity whose version is not HASH_IDENTITY_VERSION, which changes only when the digest mapping changes, never with a release"
   },
   "errors": {
     "classes": ["HashInvalidInputError", "HashParseError"],

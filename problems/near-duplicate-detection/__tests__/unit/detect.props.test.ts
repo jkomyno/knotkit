@@ -1,5 +1,5 @@
-import { DISJOINT_SET_KINDS } from '@knotkit/disjoint-set'
-import { layoutRows } from '@knotkit/testing'
+import { DISJOINT_SET_KINDS } from 'knotkit/disjoint-set'
+import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
 import { DISJOINT_SET_PRESETS, exhaustive, localitySensitiveHashing } from 'src'

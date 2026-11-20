@@ -1,4 +1,4 @@
-import { sha256Hex } from '@knotkit/testing'
+import { sha256Hex } from 'knotkit/testing'
 import { sortWindowMedians } from 'src'
 import { loadFixtures, widths } from '../support/fixtures'
 import { collect, maintainedScans } from '../support/scans'

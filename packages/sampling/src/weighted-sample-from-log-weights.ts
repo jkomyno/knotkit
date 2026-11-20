@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import { assertWeightedSampleSize, validateLogWeights } from './internal/validation'
 import { retainLargestKeys } from './internal/weighted-key'
 

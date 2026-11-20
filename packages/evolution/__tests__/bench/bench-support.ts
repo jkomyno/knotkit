@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
 
 export const sink: Float64Array = benchmarkSink()
 

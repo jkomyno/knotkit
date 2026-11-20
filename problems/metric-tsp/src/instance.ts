@@ -17,7 +17,7 @@ import {
  *
  * The instance carries two views of the same measurement. `distance` reads a
  * dense symmetric table by vertex pair; `graph` is the same values behind
- * `@knotkit/graph`'s `Graph` contract, which an algorithm that walks a
+ * `knotkit/graph`'s `Graph` contract, which an algorithm that walks a
  * vertex's neighbors reads through `forEachNeighbor`. Selected-edge algorithms
  * such as Held-Karp and the insertion heuristics index the table, and the
  * MST-based walk uses the graph, so the injected layout is the axis the walk is

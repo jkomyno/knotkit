@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Adjacency, adjacencyListGraph, compressedSparseRowGraph, dijkstra, path } from 'src'
+import { type Adjacency, adjacencyListGraph, compressedSparseRowGraph, dijkstra, path } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('dijkstra', () => {

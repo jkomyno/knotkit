@@ -1,4 +1,4 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /**
  * The canonical, ordered list of machine-readable error codes emitted by
@@ -17,10 +17,10 @@ export type MstErrorCode = (typeof MST_ERROR_CODES)[number]
 
 /** Thrown when graph text is malformed: a bad header, a truncated edge list, or a non-integer token. */
 export class MstParseError extends ParseError<MstErrorCode> {
-  readonly packageName = '@knotkit/problem-mst' as const
+  readonly moduleName = '@knotkit/problem-mst' as const
 }
 
 /** Thrown when a solver is handed a graph that has no spanning tree: an empty graph, or one with more than one component. */
 export class MstInvalidInputError extends InvalidInputError<MstErrorCode> {
-  readonly packageName = '@knotkit/problem-mst' as const
+  readonly moduleName = '@knotkit/problem-mst' as const
 }

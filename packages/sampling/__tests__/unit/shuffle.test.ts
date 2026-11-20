@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { shuffled } from 'src'
-import { splitmix32 } from '@knotkit/prng'
+import { shuffled } from '../../src'
+import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
 describe('shuffled', () => {

@@ -1,5 +1,5 @@
-import type { Adjacency, GraphEdgeTuple } from '@knotkit/graph'
-import type { invertedIndex } from '@knotkit/inverted-index'
+import type { Adjacency, GraphEdgeTuple } from 'knotkit/graph'
+import type { invertedIndex } from 'knotkit/inverted-index'
 import type { WordDictionary } from '../dictionary'
 import { WordLadderInvalidInputError } from '../errors'
 import { allocateWildcardKeys } from './validation'

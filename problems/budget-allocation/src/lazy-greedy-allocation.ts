@@ -1,4 +1,4 @@
-import { type Order, makeOrder } from '@knotkit/heap'
+import { type Order, makeOrder } from 'knotkit/heap'
 import { type AllocationSolver, finishAllocation } from './greedy-allocation'
 import type { GainBound, GainHeapFactory } from './injection'
 import { gainState } from './internal/gains'

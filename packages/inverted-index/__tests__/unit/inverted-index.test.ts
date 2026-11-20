@@ -1,5 +1,5 @@
-import { captureError } from '@knotkit/testing'
-import { invertedIndex } from 'src'
+import { captureError } from 'knotkit/testing'
+import { invertedIndex } from '../../src'
 
 describe('invertedIndex', () => {
   it('consumes a one-shot input and each projection once, assigning IDs to empty records too', () => {

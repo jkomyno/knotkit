@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { invertedIndex } from 'src'
+import { invertedIndex } from '../../src'
 
 describe('invertedIndex', () => {
   it('matches a direct record scan for all posting lists and a generated sequence of union queries', () => {

@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { BITSET_MAX_BOUND, BITSET_MAX_ID } from 'src'
+import { BITSET_MAX_BOUND, BITSET_MAX_ID } from '../../src'
 import { factories, sortedIds } from './helpers/harness'
 
 const idArb: fc.Arbitrary<number> = fc.integer({ min: 0, max: 300_000 })

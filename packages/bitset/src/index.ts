@@ -11,4 +11,3 @@ export {
 } from './errors'
 export { BITSET_LAYOUTS } from './layouts'
 export { roaringBitset } from './roaring-bitset'
-export { BITSET_PACKAGE_VERSION } from './version'

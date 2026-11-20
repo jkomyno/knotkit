@@ -1,4 +1,4 @@
-import { type StateBridge, stateBridge } from '@knotkit/wire'
+import { type StateBridge, stateBridge } from 'knotkit/wire'
 
 import type { BitsetKernel } from './kernel'
 
@@ -15,4 +15,4 @@ export interface BitsetState {
  * it through this bridge instead. Structural, not `instanceof`: a bitset from a
  * second copy of this package loaded into the same realm is still readable here.
  */
-export const bitsetState: StateBridge<BitsetState> = stateBridge<BitsetState>('@knotkit/bitset/state@1')
+export const bitsetState: StateBridge<BitsetState> = stateBridge<BitsetState>('knotkit/bitset/state@1')

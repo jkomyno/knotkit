@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 export const NEAREST_NEIGHBORS_INVALID_INPUT_ERROR_CODES = [
   'INVALID_VECTORS',
@@ -16,7 +16,7 @@ export const NEAREST_NEIGHBORS_ERROR_CODES: readonly NearestNeighborsErrorCode[]
 ]
 
 export class NearestNeighborsInvalidInputError extends InvalidInputError<NearestNeighborsInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-nearest-neighbors' as const
+  readonly moduleName = '@knotkit/problem-nearest-neighbors' as const
 }
 
 export function invalidOptions(message: string): NearestNeighborsInvalidInputError {

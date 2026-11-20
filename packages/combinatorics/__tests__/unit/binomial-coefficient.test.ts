@@ -1,4 +1,4 @@
-import { COMBINATORICS_MAX_COUNT, binomialCoefficient, logBinomialCoefficient } from 'src'
+import { COMBINATORICS_MAX_COUNT, binomialCoefficient, logBinomialCoefficient } from '../../src'
 import fixtures from '../fixtures/reference-values.json'
 import { assertRelative } from '../support/accuracy'
 

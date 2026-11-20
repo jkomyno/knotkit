@@ -1,8 +1,8 @@
-import { GRAPH_MAX_MATRIX_BYTES } from '@knotkit/graph'
+import { GRAPH_MAX_MATRIX_BYTES } from 'knotkit/graph'
 
 /**
  * The largest dense `n × n` distance table this package allocates, in bytes,
- * which is also the largest weighted matrix `@knotkit/graph` will build.
+ * which is also the largest weighted matrix `knotkit/graph` will build.
  *
  * Read from graph's own export rather than restating the number, so the two
  * bounds cannot drift: an instance's `adjacency-matrix` view is exactly a

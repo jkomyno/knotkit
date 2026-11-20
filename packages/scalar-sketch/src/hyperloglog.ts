@@ -46,7 +46,7 @@ export interface StringHyperLogLog extends HyperLogLogMetadata {
   /**
    * Add one string to the distinct-count sketch. O(length); mutates the sketch.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid string.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid string.
    */
   update: (value: string) => void
   /**
@@ -71,7 +71,7 @@ export interface BytesHyperLogLog extends HyperLogLogMetadata {
   /**
    * Add one byte array to the distinct-count sketch. O(length); mutates the sketch.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid byte array.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid byte array.
    */
   update: (value: Uint8Array) => void
   /**
@@ -96,7 +96,7 @@ export interface Uint32HyperLogLog extends HyperLogLogMetadata {
   /**
    * Add one unsigned 32-bit number to the distinct-count sketch. O(1); mutates the sketch.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` when the value is outside the unsigned 32-bit domain.
+   * @throws {HashInvalidInputError} From `knotkit/hash` when the value is outside the unsigned 32-bit domain.
    */
   update: (value: number) => void
   /**
@@ -121,7 +121,7 @@ export interface Uint64HyperLogLog extends HyperLogLogMetadata {
   /**
    * Add one unsigned 64-bit bigint to the distinct-count sketch. O(1); mutates the sketch.
    *
-   * @throws {HashInvalidInputError} From `@knotkit/hash` when the value is outside the unsigned 64-bit domain.
+   * @throws {HashInvalidInputError} From `knotkit/hash` when the value is outside the unsigned 64-bit domain.
    */
   update: (value: bigint) => void
   /**
@@ -145,7 +145,7 @@ export interface Uint64HyperLogLog extends HyperLogLogMetadata {
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PRECISION` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function stringHyperLogLog(options: HyperLogLogOptions = {}): StringHyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
@@ -157,7 +157,7 @@ export function stringHyperLogLog(options: HyperLogLogOptions = {}): StringHyper
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PRECISION` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function bytesHyperLogLog(options: HyperLogLogOptions = {}): BytesHyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
@@ -169,7 +169,7 @@ export function bytesHyperLogLog(options: HyperLogLogOptions = {}): BytesHyperLo
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PRECISION` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint32HyperLogLog(options: HyperLogLogOptions = {}): Uint32HyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
@@ -181,7 +181,7 @@ export function uint32HyperLogLog(options: HyperLogLogOptions = {}): Uint32Hyper
  *
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PRECISION` or
  * `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint64HyperLogLog(options: HyperLogLogOptions = {}): Uint64HyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)

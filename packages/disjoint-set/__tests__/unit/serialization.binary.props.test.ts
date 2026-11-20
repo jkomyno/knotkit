@@ -1,8 +1,8 @@
 import { test } from 'vitest'
-import { stringCodec } from '@knotkit/wire'
+import { stringCodec } from 'knotkit/wire'
 import fc from 'fast-check'
-import { GROWABLE_DISJOINT_SET_KINDS, GROWABLE_DISJOINT_SET_LAYOUTS } from 'src'
-import { deserializeDisjointSet, serializeDisjointSet } from 'src/wire'
+import { GROWABLE_DISJOINT_SET_KINDS, GROWABLE_DISJOINT_SET_LAYOUTS } from '../../src'
+import { deserializeDisjointSet, serializeDisjointSet } from '../../src/wire'
 
 const caseArbitrary = fc.uniqueArray(fc.string(), { maxLength: 30 }).chain((elements) =>
   fc.record({

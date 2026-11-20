@@ -1,6 +1,6 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { describe, test } from 'vitest'
-import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from 'src'
+import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from '../../src'
 import { BENCH_OPTIONS, sink, LARGE_BENCH_OPTIONS, scores, SEED } from './bench-support'
 
 const POPULATIONS = [

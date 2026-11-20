@@ -1,5 +1,5 @@
-import { GRAPH_KINDS } from '@knotkit/graph'
-import { layoutRows } from '@knotkit/testing'
+import { GRAPH_KINDS } from 'knotkit/graph'
+import { layoutRows } from 'knotkit/testing'
 import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, adjacencyMatrixWordGraph, parseWords } from 'src'
 
 const dictionary = parseWords('cat\ncot\ncog\ndog\ndot\ngot\nbat\nzzz\n')
@@ -9,7 +9,7 @@ describe('WORD_GRAPH_LAYOUTS', () => {
     expect(Object.keys(WORD_GRAPH_LAYOUTS)).toEqual([...WORD_GRAPH_KINDS])
   })
 
-  it('enumerates the implicit representation before the stored layouts of @knotkit/graph', () => {
+  it('enumerates the implicit representation before the stored layouts of knotkit/graph', () => {
     expect([...WORD_GRAPH_KINDS]).toEqual(['implicit', ...GRAPH_KINDS])
   })
 
@@ -61,7 +61,7 @@ describe('adjacencyMatrixWordGraph', () => {
 
     expect(() => adjacencyMatrixWordGraph(parseWords(words.join('\n')))).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/graph',
+        moduleName: 'knotkit/graph',
         _tag: 'InvalidInputError',
         code: 'MAX_CAPACITY_EXCEEDED',
       }),

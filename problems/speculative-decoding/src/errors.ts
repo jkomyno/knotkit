@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 /** The canonical invalid-input codes emitted by the speculative decoding problem. */
 export const SPECULATIVE_DECODING_INVALID_INPUT_ERROR_CODES = [
@@ -20,5 +20,5 @@ export type SpeculativeDecodingErrorCode = SpeculativeDecodingInvalidInputErrorC
 
 /** Thrown when sampling inputs or recorded study inputs violate their contract. */
 export class SpeculativeDecodingInvalidInputError extends InvalidInputError<SpeculativeDecodingInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-speculative-decoding' as const
+  readonly moduleName = '@knotkit/problem-speculative-decoding' as const
 }

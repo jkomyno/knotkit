@@ -189,7 +189,7 @@ let jsonSchemas: ReturnType<typeof jsonSchemasOf> | undefined
  *
  * @throws {ScalarSketchParseError} For malformed envelopes, unsupported
  * scalar-sketch versions, unknown discriminants, or invalid family state.
- * @throws {HashParseError} From `@knotkit/hash` for invalid hash identities.
+ * @throws {HashParseError} From `knotkit/hash` for invalid hash identities.
  */
 export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
   if (value instanceof Uint8Array) {

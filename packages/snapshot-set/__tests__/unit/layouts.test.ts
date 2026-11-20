@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, stringCodec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec } from 'knotkit/wire'
 import {
   SNAPSHOT_SET_KINDS,
   SNAPSHOT_SET_LAYOUTS,
   SNAPSHOT_SET_PARSE_ERROR_CODES,
   SnapshotSetParseError,
   snapshotSet,
-} from 'src'
-import { deserializeSnapshotSet, serializeSnapshotSet, serializeSnapshotSetJson } from 'src/wire'
+} from '../../src'
+import { deserializeSnapshotSet, serializeSnapshotSet, serializeSnapshotSetJson } from '../../src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
   'INVALID_MAGIC',
@@ -67,7 +67,7 @@ describe('binary layout enrollment', () => {
     expect(deserializeTruncated).toThrow(SnapshotSetParseError)
     expect(deserializeTruncated).toThrow(
       expect.objectContaining<Partial<SnapshotSetParseError>>({
-        packageName: '@knotkit/snapshot-set',
+        moduleName: 'knotkit/snapshot-set',
         code: 'TRUNCATED_PAYLOAD',
       }),
     )

@@ -1,4 +1,4 @@
-import { captureError, throughJson } from '@knotkit/testing'
+import { captureError, throughJson } from 'knotkit/testing'
 import {
   HeapInvalidInputError,
   type Heap,
@@ -15,7 +15,7 @@ import {
   numberOrder,
   type PriorityQueue,
   reverseOrder,
-} from 'src'
+} from '../../../src'
 
 export type HeapFactoryRow = readonly [
   name: string,

@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 export const FREQUENCY_TABLE_INVALID_INPUT_ERROR_CODES = [
   'INVALID_CAPACITY',
@@ -15,5 +15,5 @@ export type FrequencyTableErrorCode = FrequencyTableInvalidInputErrorCode
 
 /** A key, rank, range, or count update falls outside the frequency table's domain. */
 export class FrequencyTableInvalidInputError extends InvalidInputError<FrequencyTableInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/frequency-table' as const
+  readonly moduleName = 'knotkit/frequency-table' as const
 }

@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 
-import { deserializeEnvelope, encodeElements, encodeInjectiveElements, serializeEnvelope, uint32Codec } from 'src'
+import { deserializeEnvelope, encodeElements, encodeInjectiveElements, serializeEnvelope, uint32Codec } from '../../src'
 
 import { failureFactories } from '../test-support'
 

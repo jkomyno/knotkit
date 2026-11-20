@@ -1,10 +1,10 @@
-# `@knotkit/deque`
+# `knotkit/deque`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/deque?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/deque)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/deque?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fdeque)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fdeque&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fdeque)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/deque&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fdeque)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/deque` is a double-ended queue: push, pop, and peek at either end in O(1), and read any position from either
+`knotkit/deque` is a double-ended queue: push, pop, and peek at either end in O(1), and read any position from either
 end in O(1). It replaces the `Array` queue whose `shift` moves every remaining element, which turns a breadth-first walk
 or a work list quadratic. Two layouts share one `Deque<A>` contract: `arrayDeque` for any element type and
 `float64ArrayDeque` for numbers stored eight bytes apiece. Give either one a `capacity` and it becomes a sliding window:
@@ -13,17 +13,17 @@ a push onto a full deque evicts the element at the opposite end and hands it bac
 ## Install
 
 ```bash
-npm install @knotkit/deque
+npm install knotkit
 ```
 
-`@knotkit/deque` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/deque` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 A first-in first-out queue pushes at the back and pops at the front:
 
 ```ts
-import { arrayDeque } from '@knotkit/deque'
+import { arrayDeque } from 'knotkit/deque'
 
 const frontier = arrayDeque({ items: ['root'] })
 
@@ -37,7 +37,7 @@ A bounded deque keeps the last `capacity` elements and returns the one a push ev
 exactly what left the window:
 
 ```ts
-import { float64ArrayDeque } from '@knotkit/deque'
+import { float64ArrayDeque } from 'knotkit/deque'
 
 const window = float64ArrayDeque({ capacity: 60 })
 let sum = 0
@@ -100,7 +100,7 @@ later without an edit. The table's factories share the signature both layouts fi
 `arrayDeque` directly for any other element type:
 
 ```ts
-import { DEQUE_KINDS, DEQUE_LAYOUTS } from '@knotkit/deque'
+import { DEQUE_KINDS, DEQUE_LAYOUTS } from 'knotkit/deque'
 
 for (const kind of DEQUE_KINDS) {
   const deque = DEQUE_LAYOUTS[kind]({ capacity: 3, items: [1, 2, 3, 4] })
@@ -146,13 +146,13 @@ filling it cannot be caught, so the layout refuses before it tries. Use `float64
 
 ## Errors
 
-`DequeInvalidInputError` is exported from `@knotkit/deque` and extends `InvalidInputError` from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors). It carries `packageName: '@knotkit/deque'`, the
-`_tag` `'InvalidInputError'`, and a `code` from `DEQUE_INVALID_INPUT_ERROR_CODES`. `DEQUE_ERROR_CODES` and
-`DequeErrorCode` are derived from that list. A rejected call leaves the deque unchanged.
+`DequeInvalidInputError` is exported from `knotkit/deque` and extends `InvalidInputError` from
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit). It carries `moduleName: 'knotkit/deque'`, the `_tag`
+`'InvalidInputError'`, and a `code` from `DEQUE_INVALID_INPUT_ERROR_CODES`. `DEQUE_ERROR_CODES` and `DequeErrorCode` are
+derived from that list. A rejected call leaves the deque unchanged.
 
 ```ts
-import { arrayDeque, DequeInvalidInputError } from '@knotkit/deque'
+import { arrayDeque, DequeInvalidInputError } from 'knotkit/deque'
 
 const jobs = arrayDeque<string>()
 
@@ -176,7 +176,7 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/deque bench` on the target hardware before using
+These figures are historical; re-run `bun --bun run --filter knotkit bench deque/` on the target hardware before using
 them for a runtime decision. Each number is the mean in milliseconds per sample, over 50 samples, or 10 for the rows
 whose `Array` baseline is quadratic. Every sample builds its deque from empty, so growth is included. Inputs are a fixed
 sequence of integers below 2^20.
@@ -238,4 +238,4 @@ created and compares it on every step, which is how a walk detects a change unde
 
 ## License
 
-`@knotkit/deque` is available under the [MIT License](./LICENSE).
+`knotkit/deque` is available under the [MIT License](./LICENSE).

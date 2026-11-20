@@ -1,4 +1,4 @@
-import { xxh64 } from '@knotkit/hash'
+import { xxh64 } from 'knotkit/hash'
 
 const UINT32_MAX = 0xffff_ffff
 const UINT64_MASK = 0xffff_ffff_ffff_ffffn

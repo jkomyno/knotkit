@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   BINARY_HEAP_LAYOUTS,
   BINARY_PRIORITY_QUEUE_LAYOUTS,
@@ -14,7 +14,7 @@ import {
   minPriorityQueue,
   numberOrder,
   stringOrder,
-} from 'src'
+} from '../../src'
 import {
   type DeserializeHeapOptions,
   type DeserializePriorityQueueOptions,
@@ -26,7 +26,7 @@ import {
   serializeHeapJson,
   serializePriorityQueue,
   serializePriorityQueueJson,
-} from 'src/wire'
+} from '../../src/wire'
 
 const isNumber = (value: unknown): value is number => typeof value === 'number'
 const isString = (value: unknown): value is string => typeof value === 'string'

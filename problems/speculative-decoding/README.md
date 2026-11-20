@@ -24,7 +24,7 @@ caller. The return value includes continuation tokens and the proposals, accepta
 each round.
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { sampleSpeculative } from './src/index'
 
 const sample = sampleSpeculative({

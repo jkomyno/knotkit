@@ -1,4 +1,4 @@
-import { type Adjacency, breadthFirstSearch, connectedComponents, path } from '@knotkit/graph'
+import { type Adjacency, breadthFirstSearch, connectedComponents, path } from 'knotkit/graph'
 import { requireNumberedGraph, requireWord } from './internal/validation'
 import type { WordGraph } from './word-graph'
 

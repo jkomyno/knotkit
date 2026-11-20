@@ -395,7 +395,7 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
  * Create a {@link SnapshotSet} backed by one toggle-version history per value,
  * optionally pre-populated from an iterable.
  *
- * Diverges from `@knotkit/disjoint-set`'s growable factories: a duplicate
+ * Diverges from `knotkit/disjoint-set`'s growable factories: a duplicate
  * value in the initial iterable is a silent no-op, matching `add`'s
  * no-op-on-present rule, rather than a throw.
  *

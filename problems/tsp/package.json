@@ -15,10 +15,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@knotkit/errors": "workspace:*",
-    "@knotkit/evolution": "workspace:*",
-    "@knotkit/prng": "workspace:*",
-    "@knotkit/sampling": "workspace:*",
+    "knotkit": "workspace:*",
     "zod": "catalog:"
   },
   "scripts": {
@@ -31,7 +28,6 @@
     "bench:watch": "vitest bench"
   },
   "devDependencies": {
-    "@knotkit/testing": "workspace:*",
     "fast-check": "catalog:"
   }
 }

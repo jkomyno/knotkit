@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { HashInvalidInputError, xxh64 } from 'src'
+import { HashInvalidInputError, xxh64 } from '../../src'
 import { test } from 'vitest'
 import createReferenceXxh64 from 'xxhash-wasm'
 

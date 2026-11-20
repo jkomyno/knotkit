@@ -1,4 +1,4 @@
-import { captureError } from '@knotkit/testing'
+import { captureError } from 'knotkit/testing'
 import fc from 'fast-check'
 import { WindowWidth, SlidingWindowMinimumInvalidInputError } from 'src'
 import { collect, referenceMinima, scans } from '../support/scans'
@@ -40,6 +40,6 @@ it('rejects invalid window widths at construction', () => {
   for (const width of [0, -1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
     const error = captureError(() => WindowWidth.make(width))
     expect(error).toBeInstanceOf(SlidingWindowMinimumInvalidInputError)
-    expect(error).toMatchObject({ packageName: '@knotkit/problem-sliding-window-minimum', code: 'INVALID_WIDTH' })
+    expect(error).toMatchObject({ moduleName: '@knotkit/problem-sliding-window-minimum', code: 'INVALID_WIDTH' })
   }
 })

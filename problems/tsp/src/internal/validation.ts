@@ -1,4 +1,4 @@
-import { safeString } from '@knotkit/errors'
+import { safeString } from 'knotkit/errors'
 import * as z from 'zod/mini'
 import { TspInvalidInputError, TspParseError } from '../errors'
 import type { LocalSearchResult } from '../injection'

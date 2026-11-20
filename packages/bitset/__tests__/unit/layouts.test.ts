@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import * as entrypoint from 'src'
-import { BITSET_KINDS, BITSET_LAYOUTS } from 'src'
+import * as entrypoint from '../../src'
+import { BITSET_KINDS, BITSET_LAYOUTS } from '../../src'
 import { factories } from './helpers/harness'
 
 describe('BITSET_LAYOUTS', () => {

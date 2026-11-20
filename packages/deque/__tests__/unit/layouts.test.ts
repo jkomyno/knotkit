@@ -1,4 +1,4 @@
-import { DEQUE_KINDS, DEQUE_LAYOUTS } from 'src'
+import { DEQUE_KINDS, DEQUE_LAYOUTS } from '../../src'
 
 describe('DEQUE_LAYOUTS', () => {
   it('holds one factory per kind', () => {

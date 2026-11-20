@@ -1,4 +1,5 @@
 import {
+  KNOTKIT_PACKAGE_VERSION,
   type ElementCodec,
   type IntegerWidth,
   type WireSerializationCodeMap,
@@ -15,10 +16,9 @@ import {
   wireFailureFactories,
   writeIntegerRun,
   writeSemver,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 import { type SnapshotSetInvalidInputErrorCode, SnapshotSetInvalidInputError, SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
-import { SNAPSHOT_SET_PACKAGE_VERSION } from '../version'
 import { isJsonProjection } from './schemas'
 import { captureSnapshotSet, restoreValidatedSnapshotSetState } from './support'
 
@@ -288,7 +288,7 @@ function encodeHeader(
   view.setUint32(8, historyCount, true)
   view.setUint32(12, snapshotCount, true)
   view.setFloat64(16, version, true)
-  writeSemver(view, PRODUCER_VERSION_OFFSET, SNAPSHOT_SET_PACKAGE_VERSION)
+  writeSemver(view, PRODUCER_VERSION_OFFSET, KNOTKIT_PACKAGE_VERSION)
   return bytes
 }
 
@@ -413,7 +413,7 @@ function assertSerializeCounts(valueCount: number, historyCount: number, snapsho
 }
 
 /**
- * Run one write, translating every `@knotkit/wire` caller-contract failure into
+ * Run one write, translating every `knotkit/wire` caller-contract failure into
  * this package's own invalid-input code.
  *
  * A snapshot set stores each value once, so the value run is encoded without an

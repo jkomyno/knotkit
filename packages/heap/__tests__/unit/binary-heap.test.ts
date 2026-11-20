@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   type BinaryHeap,
   type BinaryHeapKind,
@@ -8,9 +8,9 @@ import {
   minBinaryHeap,
   numberOrder,
   stringOrder,
-} from 'src'
+} from '../../src'
 import { drain, expectInvalidInput, undefinedLast } from './helpers/harness'
-import { getInternalState, restoreBinaryHeap } from 'src/binary-heap'
+import { getInternalState, restoreBinaryHeap } from '../../src/binary-heap'
 
 const binaryFactories = [
   ['binary-min', () => minBinaryHeap(numberOrder)],

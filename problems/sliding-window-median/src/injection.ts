@@ -1,4 +1,4 @@
-import type { OrderedMap } from '@knotkit/ordered-map'
+import type { OrderedMap } from 'knotkit/ordered-map'
 
 /** Create a fresh map from input positions to their numeric values for a single scan. */
 export type PositionMapFactory = (

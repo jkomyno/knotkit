@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/errors",
+  "module": "knotkit/errors",
   "layer": "substrate",
   "oneLiner": "Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause",
-  "entrypoint": "@knotkit/errors",
   "solves": [
     "catch a failure from any Knotkit package without importing each package's own error classes",
     "read which package failed, which category, and the exact code from a caught error",

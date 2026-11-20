@@ -17,8 +17,8 @@ env:
 
 jobs:
   release:
-    # Publishing stays disabled until the repository is public, the initial
-    # packages exist on npm, and their trusted publishers are configured.
+    # Publishing stays disabled until the repository is public, `knotkit` exists
+    # on npm, and its trusted publisher is configured (see RELEASING.md).
     # To enable publishing, remove only this guard. `bun run release` runs the
     # complete release verification before Changesets invokes registry publish.
     if: false

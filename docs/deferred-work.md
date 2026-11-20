@@ -7,28 +7,28 @@ known and what evidence would move it.
 This file is scoped to packages that exist. A structure the tree has not started belongs in
 [`../FUTURE.md`](../FUTURE.md) instead, so that a missing package is never mistaken for a missing feature.
 
-## `@knotkit/ordered-map`
+## `knotkit/ordered-map`
 
 - **B-tree layout.** Trigger: an ordered workload where allocation or pointer traversal in the indexed skip list
   dominates, and a packed-node prototype improves it under the same comparator and rank contract. The
   [median workload](../problems/sliding-window-median/README.md#benchmarks) provides the sorted-array and skip-list
   baselines.
 
-## `@knotkit/heap`
+## `knotkit/heap`
 
 - **`pushPop(value)`**. Trigger: a caller that needs to insert first and return the resulting extreme in one operation.
 - **`drain()` convenience iterator.** Destructive-iteration semantics need their own design pass.
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.
 - **Subpath exports.** Only with bundle-size evidence that `sideEffects: false` tree-shaking is insufficient.
 
-## `@knotkit/scalar-sketch`
+## `knotkit/scalar-sketch`
 
 - **A bottom-k MinHash.** `minhash` keeps one minimum per hash function. Sketch-based influence maximization (Cohen et
   al., CIKM 2014) keeps the k smallest values of one hash for each node's combined reachability set, which merges by
   union and estimates set size directly. Trigger: an influence-maximization or coverage workload that measures it
   against reverse-reachable sampling.
 
-## `@knotkit/inverted-index`
+## `knotkit/inverted-index`
 
 - **A layout that grows between queries.** The index is built once, so a caller that adds records between queries
   rebuilds it. In [`problems/read-clustering`](../problems/read-clustering/README.md#benchmarks), rebuilding by doubling
@@ -39,7 +39,7 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **A single-key visitor.** `postings(key)` allocates an iterator per lookup, which the read-clustering replay pays
   612,230 times. Trigger: a profile where that allocation shows, measured against `forEachAny([key], visit)`.
 
-## `@knotkit/bitset`
+## `knotkit/bitset`
 
 - **Run containers in the `roaring` layout.** The published format's third container form compresses long contiguous
   runs. Trigger: a measured workload whose ids arrive as long runs, where the bitmap a run occupies shows in a profile.
@@ -57,7 +57,7 @@ This file is scoped to packages that exist. A structure the tree has not started
   so a largest id that comes and goes never reallocates. Trigger: a caller that must shrink memory after a burst without
   clearing, or that builds a `dense` set whose doubling copies show in a profile.
 
-## `@knotkit/graph`
+## `knotkit/graph`
 
 - **Edge ids, `deleteVertex`, and stable vertex holes.** Deleting a vertex either renumbers every vertex above it or
   leaves a hole every result array must skip. Trigger: a caller that removes vertices from a long-lived graph and cannot
@@ -76,20 +76,19 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Rejecting a cycle-closing edge at insertion.** Trigger: a caller that must keep a mutable graph acyclic edge by
   edge.
 - **A mutable matrix.** Growing an `n × n` matrix costs `O(n²)` per vertex. Trigger: a dense graph that must grow.
-- **Bitset rows backed by `@knotkit/bitset`, and a partitioned layout for many islands.** An isolated vertex costs
-  packed rows 4 bytes and the adjacency list 12, or 24 directed. Trigger: a measured workload where either shows in a
-  profile.
+- **Bitset rows backed by `knotkit/bitset`, and a partitioned layout for many islands.** An isolated vertex costs packed
+  rows 4 bytes and the adjacency list 12, or 24 directed. Trigger: a measured workload where either shows in a profile.
 - **A raw-row accessor for hot loops outside the package.** Trigger: `problems/mst` measuring Prim over
   `forEachNeighbor` more than 10% slower than its own packed rows.
 - **A JSON format and lazy tuple iteration over edges.** `edges()` columns are the inspectable projection. Trigger: a
   JSON-only consumer.
 
-## `@knotkit/cache`
+## `knotkit/cache`
 
 - **Asynchronous lookup** (`getOrCompute`, shared in-flight lookups, failure-dependent expiry). It is asynchronous and
   belongs one layer above a synchronous `Cache`. Trigger: a caller that wraps `Cache` in a `Map<K, Promise<V>>` to
   deduplicate lookups.
-- **TinyLFU or LFU admission.** Would reuse `@knotkit/scalar-sketch` Count-Min. Trigger: a workload where `s3-fifo`
+- **TinyLFU or LFU admission.** Would reuse `knotkit/scalar-sketch` Count-Min. Trigger: a workload where `s3-fifo`
   measurably misses more than a frequency-admitted policy.
 - **Per-entry expiry.** Source-compatible later as an optional third `set` argument. Trigger: a caller whose entries
   need different lifetimes in one cache.
@@ -100,7 +99,7 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **FIFO as a `kind`.** `sieve` dominates it on the pinned traces. Trigger: a measured trace where plain FIFO beats
   `sieve`.
 
-## `@knotkit/deque`
+## `knotkit/deque`
 
 - **Serialization.** Trigger: a caller that must persist or transfer a queue or window across processes.
 - **`int32-array`, `uint32-array`, and `bigint64-array` layouts.** `float64-array` already holds every integer up to
@@ -109,7 +108,7 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Shrinking after a burst.** Storage grows by doubling and only `clear` returns it to its starting size, as in Rust's
   `VecDeque` and Java's `ArrayDeque`. Trigger: a caller whose memory stays high after a burst it cannot `clear`.
 
-## `@knotkit/snapshot-set`
+## `knotkit/snapshot-set`
 
 - **A persistent-trie (HAMT) layout as a second `kind`.** Trigger: a workload with many snapshots and heavy `valuesAt`
   use, or a need for history reclamation that falls out of garbage collection rather than an explicit API.
@@ -121,7 +120,7 @@ This file is scoped to packages that exist. A structure the tree has not started
   it O(1), so adding it now would let its complexity jump an order of magnitude on a later layout rather than staying
   stable.
 
-## `@knotkit/trie`
+## `knotkit/trie`
 
 - **A prefix-presence query** ("does any stored key extend this prefix?"). Cheap to add to either layout, and distinct
   from `has`, which is exact. Trigger: a second caller that needs it; autocomplete-style consumers are the likely shape.
@@ -132,12 +131,12 @@ This file is scoped to packages that exist. A structure the tree has not started
   dedicated search packages. Trigger: a caller needing typo-tolerant slug resolution, which would justify its own
   package rather than a `kind` here.
 
-## `@knotkit/combinatorics`
+## `knotkit/combinatorics`
 
 - **Published accuracy comparison for log counts.** Compare log-factorials and log binomial coefficients where jStat or
   stdlib-js provides the same operation. Start when a caller is choosing a library for those counts.
 
-## `@knotkit/distribution`
+## `knotkit/distribution`
 
 - **Alias-table draws.** Start when a caller profile shows the O(log n) search in probability-table draws. Compare the
   draw rate and construction cost with the existing cumulative table.
@@ -147,12 +146,12 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **Published accuracy comparison for distributions.** Compare supported masses, densities, tails, and quantiles with
   jStat and stdlib-js when a caller is choosing among them.
 
-## `@knotkit/hypothesis-test`
+## `knotkit/hypothesis-test`
 
 - **Published accuracy comparison for p-values.** Compare p-values under matching null distributions and two-sided
   conventions where jStat or stdlib-js exposes the same test. Start when a caller is choosing a library for that test.
 
-## `@knotkit/sampling`
+## `knotkit/sampling`
 
 - **Statistical inclusion test for `reservoirSampler`.** Add a seeded inclusion-frequency check when the replacement
   rule changes.

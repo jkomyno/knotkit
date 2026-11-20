@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import type { Deque } from 'src'
+import type { Deque } from '../../src'
 import { factories } from './helpers/harness'
 import { type DequeCommand, type Outcome, applyToModel, dequeModel } from './helpers/model'
 

@@ -1,4 +1,4 @@
-import { type StateBridge, stateBridge } from '@knotkit/wire'
+import { type StateBridge, stateBridge } from 'knotkit/wire'
 
 import type { Adjacency } from '../graph'
 import { assertFlag, assertVertexCount, assertWeight, failVertex, isVertex } from './validation'
@@ -56,7 +56,7 @@ export interface GraphState {
  * `instanceof`: a graph from a second copy of this package loaded into the same
  * realm is still readable here.
  */
-export const graphState: StateBridge<GraphState> = stateBridge<GraphState>('@knotkit/graph/state@1')
+export const graphState: StateBridge<GraphState> = stateBridge<GraphState>('knotkit/graph/state@1')
 
 /** What an algorithm reads from any {@link Adjacency}, whoever produced it. */
 export interface AdjacencyView {

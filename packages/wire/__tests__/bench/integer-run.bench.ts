@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 
-import { readIntegerRun, writeIntegerRun } from 'src'
-import type { IntegerWidth } from 'src'
+import { readIntegerRun, writeIntegerRun } from '../../src'
+import type { IntegerWidth } from '../../src'
 
 import { failureFactories } from '../test-support'
 

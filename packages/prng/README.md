@@ -1,10 +1,10 @@
-# `@knotkit/prng`
+# `knotkit/prng`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/prng?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/prng)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/prng?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fprng)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fprng&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fprng)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/prng&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fprng)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling: the same seed replays the
+`knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling: the same seed replays the
 same sequence in browsers, Node.js, and Bun. It ships SplitMix32 for 32-bit draws in `[0, 1)` and xoroshiro128\*\* for
 unsigned 64-bit `bigint` output, each paired with a rejection sampler that matches its draw width.
 
@@ -16,15 +16,15 @@ unpredictable.
 ## Install
 
 ```bash
-npm install @knotkit/prng
+npm install knotkit
 ```
 
-`@knotkit/prng` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/prng` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { splitmix32, uniformInt } from '@knotkit/prng'
+import { splitmix32, uniformInt } from 'knotkit/prng'
 
 const random = splitmix32(42)
 
@@ -36,7 +36,7 @@ uniformInt(random, 6) + 1 // a fair die roll
 xoroshiro128\*\* returns 64-bit `bigint` draws and feeds `uniformInt64`:
 
 ```ts
-import { uniformInt64, xoroshiro128StarStar } from '@knotkit/prng'
+import { uniformInt64, xoroshiro128StarStar } from 'knotkit/prng'
 
 const random = xoroshiro128StarStar([1n, 2n])
 
@@ -83,17 +83,17 @@ source once per consumed draw, including rejected ones.
 ## Errors
 
 Validation failures throw `PrngInvalidInputError`, an `InvalidInputError` from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carrying `packageName: '@knotkit/prng'` and a code
-from `PRNG_INVALID_INPUT_ERROR_CODES`; `PRNG_ERROR_CODES` and `PrngErrorCode` are the package-wide aggregates.
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit) carrying `moduleName: 'knotkit/prng'` and a code from
+`PRNG_INVALID_INPUT_ERROR_CODES`; `PRNG_ERROR_CODES` and `PrngErrorCode` are the package-wide aggregates.
 
 ```ts
-import { isInvalidInputError } from '@knotkit/errors'
-import { splitmix32, uniformInt } from '@knotkit/prng'
+import { isInvalidInputError } from 'knotkit/errors'
+import { splitmix32, uniformInt } from 'knotkit/prng'
 
 try {
   uniformInt(splitmix32(42), 0)
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/prng') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/prng') {
     error.code // 'INVALID_BOUND'
   }
 }
@@ -112,7 +112,7 @@ after earlier valid draws. `splitmix32` coerces its numeric seed and does not th
 
 The benchmark suite times generator construction plus first draw and bulk draws from one generator, for both generators,
 with an unseeded `Math.random` reference beside SplitMix32. No measured figures are vendored; run
-`bun --bun run --filter @knotkit/prng bench` on the hardware and runtime you deploy to.
+`bun --bun run --filter knotkit bench prng/` on the hardware and runtime you deploy to.
 
 ## How it works
 
@@ -148,4 +148,4 @@ low-byte test. [Generator tests](../hypothesis-test/__tests__/integration/prng.t
 
 ## License
 
-`@knotkit/prng` is available under the [MIT License](./LICENSE).
+`knotkit/prng` is available under the [MIT License](./LICENSE).

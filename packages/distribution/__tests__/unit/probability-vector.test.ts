@@ -1,4 +1,4 @@
-import { PROBABILITY_TABLE_SUM_TOLERANCE, isProbabilityVector } from 'src'
+import { PROBABILITY_TABLE_SUM_TOLERANCE, isProbabilityVector } from '../../src'
 
 describe('isProbabilityVector', () => {
   it.each([[[1]], [[0.5, 0.5]], [[0, 0.25, 0.75, 0]], [[0.5, 0.5 + PROBABILITY_TABLE_SUM_TOLERANCE / 2]]])(

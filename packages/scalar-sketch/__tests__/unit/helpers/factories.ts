@@ -15,7 +15,7 @@ import {
   uint64HyperLogLog,
   uint64MinHash,
   uint64SplitBlockBloomFilter,
-} from '@knotkit/scalar-sketch'
+} from 'knotkit/scalar-sketch'
 import type {
   BytesCountMinSketch,
   BytesHyperLogLog,
@@ -36,7 +36,7 @@ import type {
   Uint64HyperLogLog,
   Uint64MinHash,
   Uint64SplitBlockBloomFilter,
-} from '@knotkit/scalar-sketch'
+} from 'knotkit/scalar-sketch'
 
 export interface PersistenceFactoryCase {
   readonly name: string

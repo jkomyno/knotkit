@@ -1,4 +1,4 @@
-import type { GraphKind } from '@knotkit/graph'
+import type { GraphKind } from 'knotkit/graph'
 import {
   type DistanceKind,
   type MetricTspInstance,

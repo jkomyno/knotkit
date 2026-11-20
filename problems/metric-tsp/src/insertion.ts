@@ -1,4 +1,4 @@
-import { uniformInt, type RandomSource } from '@knotkit/prng'
+import { uniformInt, type RandomSource } from 'knotkit/prng'
 import { distanceTable } from './internal/distance-table'
 import { tourResult } from './internal/tour-result'
 import type { MetricTspInstance } from './instance'

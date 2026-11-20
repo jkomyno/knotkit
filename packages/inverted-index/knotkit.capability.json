@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/inverted-index",
+  "module": "knotkit/inverted-index",
   "layer": "structure",
   "oneLiner": "Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting lists",
-  "entrypoint": "@knotkit/inverted-index",
   "solves": [
     "look up all records tagged with an exact key after reading the input once",
     "visit records carrying any requested tag once, in their original order",
@@ -10,8 +9,8 @@
   ],
   "notFor": [
     { "need": "add or remove associations between queries", "use": "Map<K, Set<number>>" },
-    { "need": "match a delimiter-separated key by longest prefix", "use": "@knotkit/trie" },
-    { "need": "combine mutable sets of integer IDs", "use": "@knotkit/bitset" }
+    { "need": "match a delimiter-separated key by longest prefix", "use": "knotkit/trie" },
+    { "need": "combine mutable sets of integer IDs", "use": "knotkit/bitset" }
   ],
   "factories": [
     {

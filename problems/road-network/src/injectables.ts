@@ -1,4 +1,4 @@
-import { GRAPH_LAYOUTS, GRAPH_MAX_MATRIX_BYTES, GRAPH_MAX_VERTEX_COUNT } from '@knotkit/graph'
+import { GRAPH_LAYOUTS, GRAPH_MAX_MATRIX_BYTES, GRAPH_MAX_VERTEX_COUNT } from 'knotkit/graph'
 
 import type { NetworkShape, RoadGraphLayout } from './injection'
 import { isVertexCount } from './internal/validation'
@@ -33,7 +33,7 @@ function layout(
  * that identifies the variant in test names and benchmark rows, in
  * `GRAPH_KINDS` order.
  *
- * The table is complete: it names every layout `@knotkit/graph` ships, because
+ * The table is complete: it names every layout `knotkit/graph` ships, because
  * the enum and the table must agree. Whether a given network can be held by a
  * given layout is a fact about the network, so {@link layoutsFor} filters this
  * table at the call site rather than the table dropping rows.

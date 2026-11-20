@@ -1,4 +1,4 @@
-import { stateBridge } from '@knotkit/wire'
+import { stateBridge } from 'knotkit/wire'
 
 import { ScalarSketchInvalidInputError } from '../errors'
 import type { SketchCompatibilityIdentity, SketchKind } from './compatibility'
@@ -6,14 +6,14 @@ import type { SketchCompatibilityIdentity, SketchKind } from './compatibility'
 /**
  * The one bridge a sketch attaches its family-tagged state through.
  *
- * `@knotkit/wire` owns the mechanism, so the packages that need private state
+ * `knotkit/wire` owns the mechanism, so the packages that need private state
  * agree on the key shape and on the duplicate-copy behavior instead of each
  * re-deriving `Symbol.for` and its rationale. The state stays untyped at the
  * bridge because the family tag lives in the payload, not in the key: one
  * bridge serves all four families, and {@link readInternalState} is what
  * narrows it back.
  */
-const bridge = stateBridge<InternalSketchState<SketchKind, unknown>>('@knotkit/scalar-sketch/internal-state@1')
+const bridge = stateBridge<InternalSketchState<SketchKind, unknown>>('knotkit/scalar-sketch/internal-state@1')
 
 export interface InternalSketchState<Kind extends SketchKind, Data> {
   readonly family: Kind
@@ -45,7 +45,7 @@ export function readInternalState<Kind extends SketchKind, Data = unknown>(
   if (state === undefined) {
     throw new ScalarSketchInvalidInputError(
       'FOREIGN_STRUCTURE',
-      'No internal state is registered for this value by @knotkit/scalar-sketch',
+      'No internal state is registered for this value by knotkit/scalar-sketch',
     )
   }
 

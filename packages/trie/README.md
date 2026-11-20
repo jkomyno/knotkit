@@ -1,10 +1,10 @@
-# `@knotkit/trie`
+# `knotkit/trie`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/trie?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/trie)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/trie?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Ftrie)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Ftrie&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Ftrie)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/trie&style=flat-square)](https://bundlejs.com/?q=knotkit%2Ftrie)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/trie` resolves delimiter-separated token keys by longest prefix. Build it once from a known key set, then
+`knotkit/trie` resolves delimiter-separated token keys by longest prefix. Build it once from a known key set, then
 resolve any query with a single top-down walk: `GOOGLE_ANALYTICS_RUN_REPORT` resolves to `google_analytics` even though
 `google` is also a key.
 
@@ -15,17 +15,17 @@ and any lookup where the answer is the longest known prefix of the query.
 ## Install
 
 ```bash
-npm install @knotkit/trie
+npm install knotkit
 ```
 
-`@knotkit/trie` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/trie` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 Split keys once, on the delimiter you choose, and let the trie walk the segments:
 
 ```ts
-import { segmentedTrie } from '@knotkit/trie'
+import { segmentedTrie } from 'knotkit/trie'
 
 const catalog = segmentedTrie(
   ['google', 'google_analytics', 'zoho', 'zoho_crm', 'internal_search'].map((slug, index) => ({
@@ -76,7 +76,7 @@ there are key ends, which neither layout can drop.
 so a sweep covers a layout added later without an edit:
 
 ```ts
-import { SEGMENTED_TRIE_LAYOUTS } from '@knotkit/trie'
+import { SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
 
 for (const [kind, create] of Object.entries(SEGMENTED_TRIE_LAYOUTS)) {
   console.log(kind, create<number>([{ segments: ['api', 'v1'], value: 1 }]).size)
@@ -113,22 +113,22 @@ stored as given, so a `V` that includes `undefined` cannot be distinguished from
 ## Save and restore
 
 The unsuffixed pair is canonical binary: `serializeSegmentedTrie` returns a `Uint8Array` in the
-[`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope), and
+[`knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope), and
 `deserializeSegmentedTrie` validates and restores it. The `Json` pair, `serializeSegmentedTrieJson` and
 `deserializeSegmentedTrieJson`, produces and accepts an inspectable `{ schemaVersion: 1, kind, entries }` projection in
 `entries()` order. Both pairs work with both layouts, dispatch on the recorded `kind`, and run in O(k). Serialization
-lives in the `@knotkit/trie/wire` subpath, which parses with [zod/mini](https://zod.dev/packages/mini); the main
+lives in the `knotkit/trie/wire` subpath, which parses with [zod/mini](https://zod.dev/packages/mini); the main
 entrypoint does not load it.
 
 ```ts
-import { segmentedTrie, segmentedTrieCompressed } from '@knotkit/trie'
+import { segmentedTrie, segmentedTrieCompressed } from 'knotkit/trie'
 import {
   deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
   serializeSegmentedTrie,
   serializeSegmentedTrieJson,
-} from '@knotkit/trie/wire'
-import { uint32Codec } from '@knotkit/wire'
+} from 'knotkit/trie/wire'
+import { uint32Codec } from 'knotkit/wire'
 
 const catalog = segmentedTrie([{ segments: ['google'], value: 0 }])
 
@@ -156,18 +156,18 @@ iteration order, every stored value, and every `longestPrefix` answer.
 
 ## Errors
 
-`@knotkit/trie` throws `TrieInvalidInputError` for a caller misusing the live API and `TrieParseError` for a
-deserializer rejecting malformed state, both from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors)
-with `packageName: '@knotkit/trie'` and a `code` from `TRIE_INVALID_INPUT_ERROR_CODES` or `TRIE_PARSE_ERROR_CODES`.
+`knotkit/trie` throws `TrieInvalidInputError` for a caller misusing the live API and `TrieParseError` for a deserializer
+rejecting malformed state, both from [`knotkit/errors`](https://www.npmjs.com/package/knotkit) with
+`moduleName: 'knotkit/trie'` and a `code` from `TRIE_INVALID_INPUT_ERROR_CODES` or `TRIE_PARSE_ERROR_CODES`.
 
 ```ts
-import { isInvalidInputError } from '@knotkit/errors'
-import { segmentedTrie } from '@knotkit/trie'
+import { isInvalidInputError } from 'knotkit/errors'
+import { segmentedTrie } from 'knotkit/trie'
 
 try {
   segmentedTrie().set(42, 1)
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/trie') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/trie') {
     error.code // 'INVALID_KEY'
   }
 }
@@ -188,11 +188,11 @@ try {
 | `TrieParseError`        | `DUPLICATE_KEY`                                                                                                                                                                                                           | The same key appears twice                                                               |
 | `TrieParseError`        | `INVALID_PACKAGE_HEADER`                                                                                                                                                                                                  | Binary counts, integer widths, or reserved bytes are not canonical                       |
 | `TrieParseError`        | `INVALID_CODEC_RESULT` / `DECODE_BUDGET_EXCEEDED`                                                                                                                                                                         | The codec rejects stored bytes, or the node count exceeds `TRIE_MAX_DECODE_NODES`        |
-| `TrieParseError`        | `INVALID_MAGIC` / `UNSUPPORTED_ENVELOPE_VERSION` / `UNSUPPORTED_PAYLOAD_VERSION` / `INVALID_SECTION_GEOMETRY` / `NONZERO_PADDING` / `MISALIGNED_SECTION` / `TRUNCATED_PAYLOAD` / `UNSTABLE_BUFFER` / `INTEGRITY_MISMATCH` | The `@knotkit/wire` envelope rejects the bytes                                           |
+| `TrieParseError`        | `INVALID_MAGIC` / `UNSUPPORTED_ENVELOPE_VERSION` / `UNSUPPORTED_PAYLOAD_VERSION` / `INVALID_SECTION_GEOMETRY` / `NONZERO_PADDING` / `MISALIGNED_SECTION` / `TRUNCATED_PAYLOAD` / `UNSTABLE_BUFFER` / `INTEGRITY_MISMATCH` | The `knotkit/wire` envelope rejects the bytes                                            |
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/trie bench` on the target hardware before using
+These figures are historical; re-run `bun --bun run --filter knotkit bench trie/` on the target hardware before using
 them for a runtime decision. Each body resolves 10,000 queries against a matcher built outside the timed body; each
 number is the fastest sample in milliseconds. The slug corpus holds 1–4-word keys, the path corpus 8–12-segment keys.
 
@@ -250,4 +250,4 @@ with `===` instead of being hashed, which is why compression pays on deep keys a
 
 ## License
 
-`@knotkit/trie` is available under the [MIT License](./LICENSE).
+`knotkit/trie` is available under the [MIT License](./LICENSE).

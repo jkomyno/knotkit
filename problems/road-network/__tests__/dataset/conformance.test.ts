@@ -1,4 +1,4 @@
-import { dijkstra, type DijkstraResult, path } from '@knotkit/graph'
+import { dijkstra, type DijkstraResult, path } from 'knotkit/graph'
 import {
   baselineDijkstra,
   type BaselineDijkstraResult,

@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { scriptedRandomSource } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { scriptedRandomSource } from 'knotkit/testing'
 import fc from 'fast-check'
 import { BINOMIAL_MAX_TRIALS, binomialDistribution } from '../../src/binomial-distribution'
 import { GEOMETRIC_MIN_SUCCESS_PROBABILITY, geometricDistribution } from '../../src/geometric-distribution'

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { serializeEnvelope, stringCodec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec } from 'knotkit/wire'
 import {
   DISJOINT_SET_PARSE_ERROR_CODES,
   DisjointSetInvalidInputError,
@@ -7,8 +7,8 @@ import {
   GROWABLE_DISJOINT_SET_KINDS,
   GROWABLE_DISJOINT_SET_LAYOUTS,
   indexedDisjointSet,
-} from 'src'
-import { deserializeDisjointSet, deserializeDisjointSetJson, serializeDisjointSet } from 'src/wire'
+} from '../../src'
+import { deserializeDisjointSet, deserializeDisjointSetJson, serializeDisjointSet } from '../../src/wire'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 

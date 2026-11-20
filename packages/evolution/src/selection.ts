@@ -1,5 +1,5 @@
-import type { RandomSource } from '@knotkit/prng'
-import { sampleIndices, weightedChoice } from '@knotkit/sampling'
+import type { RandomSource } from 'knotkit/prng'
+import { sampleIndices, weightedChoice } from 'knotkit/sampling'
 import { assertObjective, assertScores, assertSelectionSize, assertTournamentSize } from './internal/validation'
 import type { NonEmptyReadonlyArray } from './internal/validation'
 import { compareScores, isBetterScore } from './objective'

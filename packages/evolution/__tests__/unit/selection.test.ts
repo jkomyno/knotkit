@@ -1,8 +1,8 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from 'src'
-import type { Objective } from 'src'
-import { splitmix32 } from '@knotkit/prng'
+import { exponentialRankLogWeights, exponentialRankWeights, rankSelection, tournamentSelection } from '../../src'
+import type { Objective } from '../../src'
+import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
 interface TournamentCase {
@@ -73,7 +73,7 @@ describe('tournamentSelection', () => {
     let calls = 0
     expect(() =>
       tournamentSelection(() => (calls += 1), scores, selectionSize, tournamentSize, 'minimize'),
-    ).toThrowError(expect.objectContaining({ packageName: '@knotkit/evolution', _tag: 'InvalidInputError', code }))
+    ).toThrowError(expect.objectContaining({ moduleName: 'knotkit/evolution', _tag: 'InvalidInputError', code }))
     expect(calls).toBe(0)
   })
 })
@@ -156,7 +156,7 @@ describe('exponentialRankLogWeights', () => {
     { scores: [0, Number.NaN], objective: 'minimize', code: 'INVALID_SCORE' },
     { scores: [0], objective: 'sideways', code: 'INVALID_OBJECTIVE' },
   ])('rejects the same inputs as the weight form: $code', ({ scores, objective, code }) => {
-    const expected = expect.objectContaining({ packageName: '@knotkit/evolution', _tag: 'InvalidInputError', code })
+    const expected = expect.objectContaining({ moduleName: 'knotkit/evolution', _tag: 'InvalidInputError', code })
     const unsupported = objective as unknown as Objective
 
     expect(() => exponentialRankLogWeights(scores, unsupported)).toThrowError(expected)
@@ -183,7 +183,7 @@ describe('rankSelection', () => {
   ])('rejects invalid inputs before drawing: $code', ({ scores, selectionSize, code }) => {
     let calls = 0
     expect(() => rankSelection(() => (calls += 1), scores, selectionSize, 'maximize')).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/evolution', _tag: 'InvalidInputError', code }),
+      expect.objectContaining({ moduleName: 'knotkit/evolution', _tag: 'InvalidInputError', code }),
     )
     expect(calls).toBe(0)
   })

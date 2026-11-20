@@ -1,4 +1,4 @@
-import type { ChiSquaredGoodnessOfFitTestResult } from '@knotkit/hypothesis-test'
+import type { ChiSquaredGoodnessOfFitTestResult } from 'knotkit/hypothesis-test'
 
 export const STUDY_SEED = 20261119
 export const ACCEPT_P_VALUE = 1e-3

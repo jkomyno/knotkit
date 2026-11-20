@@ -10,7 +10,7 @@ import { WireInvalidInputError } from './errors'
  * dispatching on a serializable discriminant rather than on identity that does
  * not survive duplicate bundle copies.
  */
-const BRIDGE_KEY = /^@knotkit\/[a-z0-9-]+\/[a-z0-9-]+@[0-9]+$/
+const BRIDGE_KEY = /^knotkit\/[a-z0-9-]+\/[a-z0-9-]+@[0-9]+$/
 
 /**
  * The bridge a package's factories and serializers share to reach state that
@@ -49,7 +49,7 @@ export interface StateBridge<State> {
  * A package owns exactly one bridge. Its key is part of no wire format: it
  * identifies the attached state within a realm, and nothing persists it.
  *
- * @param key - A `@knotkit/<package>/<name>@<version>` key. The version suffix
+ * @param key - A `knotkit/<module>/<name>@<version>` key. The version suffix
  * allows a later release to move its state shape without reading state attached
  * by an older copy loaded beside it.
  *
@@ -60,7 +60,7 @@ export function stateBridge<State>(key: string): StateBridge<State> {
   if (!BRIDGE_KEY.test(key)) {
     throw new WireInvalidInputError(
       'INVALID_ARGUMENT',
-      'A state-bridge key must read @knotkit/<package>/<name>@<version>',
+      'A state-bridge key must read knotkit/<module>/<name>@<version>',
     )
   }
 

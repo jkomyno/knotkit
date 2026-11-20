@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/ordered-map",
+  "module": "knotkit/ordered-map",
   "layer": "structure",
   "oneLiner": "Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans",
-  "entrypoint": "@knotkit/ordered-map",
   "solves": [
     "read the k-th smallest key while keys enter and leave",
     "count keys at or below a bound",
@@ -10,8 +9,8 @@
   ],
   "notFor": [
     { "need": "only keyed lookup with identity equality", "use": "Map" },
-    { "need": "rank and selection over bounded unsigned integer IDs without payloads", "use": "@knotkit/bitset" },
-    { "need": "only the smallest or largest element of a changing queue", "use": "@knotkit/heap" }
+    { "need": "rank and selection over bounded unsigned integer IDs without payloads", "use": "knotkit/bitset" },
+    { "need": "only the smallest or largest element of a changing queue", "use": "knotkit/heap" }
   ],
   "factories": [
     {
@@ -42,8 +41,8 @@
     }
   ],
   "injects": [
-    { "what": "key order", "as": "Order<K>", "from": "@knotkit/heap" },
-    { "what": "tower heights", "as": "RandomSource", "from": "@knotkit/prng" }
+    { "what": "key order", "as": "Order<K>", "from": "knotkit/heap" },
+    { "what": "tower heights", "as": "RandomSource", "from": "knotkit/prng" }
   ],
   "serialization": null,
   "errors": {

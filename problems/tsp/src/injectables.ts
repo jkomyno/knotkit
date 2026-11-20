@@ -7,9 +7,9 @@ import {
   rotateRightMutation,
   swapMutation,
   tournamentSelection,
-} from '@knotkit/evolution'
-import type { RandomSource } from '@knotkit/prng'
-import { samplePair, weightedSampleFromLogWeights } from '@knotkit/sampling'
+} from 'knotkit/evolution'
+import type { RandomSource } from 'knotkit/prng'
+import { samplePair, weightedSampleFromLogWeights } from 'knotkit/sampling'
 import { inversionDelta, rotateLeftDelta, rotateRightDelta, swapDelta } from './internal/tour-math'
 import type { LocalSearch, LocalSearchResult, ParentSelectionFactory, TourMutation } from './injection'
 import { canonicalTour } from './tour'

@@ -1,4 +1,4 @@
-import { GRAPH_LAYOUTS, GRAPH_KINDS } from '@knotkit/graph'
+import { GRAPH_LAYOUTS, GRAPH_KINDS } from 'knotkit/graph'
 import { METRIC_TSP_GRAPH_PRESETS } from 'src'
 import { buildInstance, SQUARE } from '../support/instances'
 
@@ -11,7 +11,7 @@ describe('METRIC_TSP_GRAPH_PRESETS', () => {
     expect(METRIC_TSP_GRAPH_PRESETS).toBe(GRAPH_LAYOUTS)
   })
 
-  it('binds each kind to the factory @knotkit/graph exports for it', () => {
+  it('binds each kind to the factory knotkit/graph exports for it', () => {
     for (const kind of GRAPH_KINDS) {
       expect(METRIC_TSP_GRAPH_PRESETS[kind]).toBe(GRAPH_LAYOUTS[kind])
     }

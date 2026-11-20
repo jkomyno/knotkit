@@ -1,5 +1,5 @@
-import { stirlingSecondKindRow } from '@knotkit/combinatorics'
-import type { RandomSource } from '@knotkit/prng'
+import { stirlingSecondKindRow } from 'knotkit/combinatorics'
+import type { RandomSource } from 'knotkit/prng'
 import type { DiscreteDistribution } from '../distribution'
 import type { Probability } from '../probability'
 import { clampProbability } from './probability-clamp'

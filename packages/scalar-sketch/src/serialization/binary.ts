@@ -7,7 +7,7 @@ import {
   requireSection,
   wireFailureFactories,
   writeSemver,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 import * as z from 'zod/mini'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import type { ScalarKind, SketchKind } from '../internal/compatibility'
@@ -95,7 +95,7 @@ export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeS
  *
  * @throws {ScalarSketchParseError} For malformed envelopes, unsupported
  * scalar-sketch versions, unknown discriminants, or invalid family state.
- * @throws {HashParseError} From `@knotkit/hash` for invalid hash identities.
+ * @throws {HashParseError} From `knotkit/hash` for invalid hash identities.
  */
 export function deserializeScalarSketch(value: unknown): ScalarSketch {
   if (!(value instanceof Uint8Array)) {

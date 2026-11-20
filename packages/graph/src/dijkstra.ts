@@ -1,4 +1,4 @@
-import { minPriorityQueue, numberOrder } from '@knotkit/heap'
+import { minPriorityQueue, numberOrder } from 'knotkit/heap'
 
 import type { Adjacency } from './graph'
 import { viewOf } from './internal/storage'
@@ -29,7 +29,7 @@ export interface DijkstraResult {
 
 /**
  * Find the cheapest total cost from the nearest of `sources` to every vertex,
- * with Dijkstra's algorithm over `@knotkit/heap`'s indexed priority queue.
+ * with Dijkstra's algorithm over `knotkit/heap`'s indexed priority queue.
  * `O(n)` extra memory, and `O((n + m) log n)` time plus one row walk per
  * settled vertex, which is within that bound on `compressed-sparse-row` and
  * `adjacency-list` and adds `O(n² / 32)` on an unweighted `adjacency-matrix`

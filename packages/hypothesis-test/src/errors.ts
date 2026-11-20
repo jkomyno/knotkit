@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 export const HYPOTHESIS_TEST_INVALID_INPUT_ERROR_CODES = [
   'EMPTY_SAMPLE',
@@ -22,5 +22,5 @@ export type HypothesisTestErrorCode = HypothesisTestInvalidInputErrorCode
 
 /** An input that cannot describe a test supported by this package. */
 export class HypothesisTestInvalidInputError extends InvalidInputError<HypothesisTestInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/hypothesis-test' as const
+  readonly moduleName = 'knotkit/hypothesis-test' as const
 }

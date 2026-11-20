@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { decodeStringTable, encodeStringTable } from 'src'
+import { decodeStringTable, encodeStringTable } from '../../src'
 import { test } from 'vitest'
 
 import { failureFactories } from '../test-support'

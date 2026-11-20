@@ -1,6 +1,6 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
-/** The canonical, ordered list of machine-readable input errors emitted by `@knotkit/bitset`. */
+/** The canonical, ordered list of machine-readable input errors emitted by `knotkit/bitset`. */
 export const BITSET_INVALID_INPUT_ERROR_CODES = [
   'INVALID_ID',
   'INVALID_RANGE',
@@ -32,16 +32,16 @@ export const BITSET_PARSE_ERROR_CODES = [
   'INTEGRITY_MISMATCH',
 ] as const
 
-/** A machine-readable invalid-input code emitted by `@knotkit/bitset`. */
+/** A machine-readable invalid-input code emitted by `knotkit/bitset`. */
 export type BitsetInvalidInputErrorCode = (typeof BITSET_INVALID_INPUT_ERROR_CODES)[number]
 
-/** A machine-readable parse code emitted by `@knotkit/bitset`. */
+/** A machine-readable parse code emitted by `knotkit/bitset`. */
 export type BitsetParseErrorCode = (typeof BITSET_PARSE_ERROR_CODES)[number]
 
-/** A machine-readable error code emitted by `@knotkit/bitset`. */
+/** A machine-readable error code emitted by `knotkit/bitset`. */
 export type BitsetErrorCode = BitsetInvalidInputErrorCode | BitsetParseErrorCode
 
-/** Every code emitted by `@knotkit/bitset`, in stable category order. */
+/** Every code emitted by `knotkit/bitset`, in stable category order. */
 export const BITSET_ERROR_CODES: readonly BitsetErrorCode[] = [
   ...new Set([...BITSET_INVALID_INPUT_ERROR_CODES, ...BITSET_PARSE_ERROR_CODES]),
 ]
@@ -53,10 +53,10 @@ export const BITSET_ERROR_CODES: readonly BitsetErrorCode[] = [
  * or a comparison operand that is not a set-like.
  */
 export class BitsetInvalidInputError extends InvalidInputError<BitsetInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/bitset' as const
+  readonly moduleName = 'knotkit/bitset' as const
 }
 
 /** Thrown when decoding a `serializeBitset` artifact that is malformed or internally inconsistent. */
 export class BitsetParseError extends ParseError<BitsetParseErrorCode> {
-  readonly packageName = '@knotkit/bitset' as const
+  readonly moduleName = 'knotkit/bitset' as const
 }

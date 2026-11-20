@@ -1,5 +1,5 @@
-import type { FrequencyTable } from '@knotkit/frequency-table'
-import { layoutRows } from '@knotkit/testing'
+import type { FrequencyTable } from 'knotkit/frequency-table'
+import { layoutRows } from 'knotkit/testing'
 import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_PRESETS } from '../../src/injectables'
 
 export interface BoundedWindow {

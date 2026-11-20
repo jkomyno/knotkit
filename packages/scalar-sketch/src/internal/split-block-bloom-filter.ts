@@ -1,4 +1,4 @@
-import type { AnyHashIdentity } from '@knotkit/hash'
+import type { AnyHashIdentity } from 'knotkit/hash'
 import type { SplitBlockBloomFilterMetadata, SplitBlockBloomFilterOptions } from '../split-block-bloom-filter'
 import { ScalarSketchInvalidInputError } from '../errors'
 import { assertSketchesCompatible, SINGLE_SEED_SCHEDULE } from './compatibility'

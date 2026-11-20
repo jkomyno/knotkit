@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { sha256Hex } from '@knotkit/testing'
+import { sha256Hex } from 'knotkit/testing'
 import { describe, it, expect } from 'vitest'
 import { exactNeighbors } from '../support/exact-neighbors'
 import { FIXTURES_DIRECTORY, loadFixtures } from '../support/fixtures'

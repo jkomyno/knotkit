@@ -1,6 +1,6 @@
 import { describe, test } from 'vitest'
-import { xoroshiro128StarStar } from 'src'
-import type { Xoroshiro128StarStar } from 'src'
+import { xoroshiro128StarStar } from '../../src'
+import type { Xoroshiro128StarStar } from '../../src'
 
 const INITIAL_STATE = [1n, 2n] as const
 const CREATION_BATCH_SIZE = 10_000

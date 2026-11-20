@@ -1,8 +1,8 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /**
  * The canonical, ordered list of machine-readable error codes emitted by
- * `@knotkit/snapshot-set`'s public API.
+ * `knotkit/snapshot-set`'s public API.
  */
 export const SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES = [
   'FOREIGN_SNAPSHOT_SET',
@@ -48,23 +48,23 @@ export const SNAPSHOT_SET_PARSE_ERROR_CODES = [
 
 export type SnapshotSetInvalidInputErrorCode = (typeof SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES)[number]
 
-/** A machine-readable parse code emitted by `@knotkit/snapshot-set`. */
+/** A machine-readable parse code emitted by `knotkit/snapshot-set`. */
 export type SnapshotSetParseErrorCode = (typeof SNAPSHOT_SET_PARSE_ERROR_CODES)[number]
 
-/** A machine-readable error code emitted by `@knotkit/snapshot-set`. */
+/** A machine-readable error code emitted by `knotkit/snapshot-set`. */
 export type SnapshotSetErrorCode = SnapshotSetInvalidInputErrorCode | SnapshotSetParseErrorCode
 
-/** Every code emitted by `@knotkit/snapshot-set`, in stable category order. */
+/** Every code emitted by `knotkit/snapshot-set`, in stable category order. */
 export const SNAPSHOT_SET_ERROR_CODES: readonly SnapshotSetErrorCode[] = [
   ...new Set([...SNAPSHOT_SET_INVALID_INPUT_ERROR_CODES, ...SNAPSHOT_SET_PARSE_ERROR_CODES]),
 ]
 
 /** Thrown when decoding a `SerializedSnapshotSet` that is malformed or fails validation. */
 export class SnapshotSetParseError extends ParseError<SnapshotSetParseErrorCode> {
-  readonly packageName = '@knotkit/snapshot-set' as const
+  readonly moduleName = 'knotkit/snapshot-set' as const
 }
 
 /** Thrown when a caller passes a snapshot id `createSnapshot()` never minted, or a `SnapshotSet` this module never produced. */
 export class SnapshotSetInvalidInputError extends InvalidInputError<SnapshotSetInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/snapshot-set' as const
+  readonly moduleName = 'knotkit/snapshot-set' as const
 }

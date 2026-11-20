@@ -1,5 +1,5 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
-import { WIRE_FAILURE_CODES, type WireFailureCode } from '@knotkit/wire'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
+import { WIRE_FAILURE_CODES, type WireFailureCode } from 'knotkit/wire'
 
 const invalidInputCodes = [
   'INVALID_ADDRESS',
@@ -9,7 +9,7 @@ const invalidInputCodes = [
   'BACKEND_FAILURE',
 ] as const
 
-/** A machine-readable caller-contract code emitted by `@knotkit/cas`. */
+/** A machine-readable caller-contract code emitted by `knotkit/cas`. */
 export type CasInvalidInputErrorCode = (typeof invalidInputCodes)[number]
 
 /**
@@ -19,7 +19,7 @@ export type CasInvalidInputErrorCode = (typeof invalidInputCodes)[number]
  * backend sees it. `INVALID_HASH` rejects a hash output that would not be one,
  * which turns a misconfigured hash into a named failure instead of a store full
  * of keys no other process can reproduce. `INVALID_ARTIFACT` covers an artifact
- * `@knotkit/wire` cannot frame. `HASH_FAILURE` and `BACKEND_FAILURE` cover an
+ * `knotkit/wire` cannot frame. `HASH_FAILURE` and `BACKEND_FAILURE` cover an
  * injected dependency that threw: the injection is part of the caller's
  * contract, so its failure is the caller's to fix, and it must not escape as an
  * anonymous exception from inside a library call.
@@ -33,7 +33,7 @@ export const CAS_INVALID_INPUT_ERROR_CODES: Readonly<typeof invalidInputCodes> =
  */
 const casParseCodes = ['ADDRESS_MISMATCH', 'ADDRESS_COLLISION'] as const
 
-/** A machine-readable parse code emitted by `@knotkit/cas`. */
+/** A machine-readable parse code emitted by `knotkit/cas`. */
 export type CasParseErrorCode = WireFailureCode | (typeof casParseCodes)[number]
 
 /**
@@ -51,10 +51,10 @@ export const CAS_PARSE_ERROR_CODES: readonly CasParseErrorCode[] = Object.freeze
   ...casParseCodes,
 ])
 
-/** A machine-readable code emitted by `@knotkit/cas`. */
+/** A machine-readable code emitted by `knotkit/cas`. */
 export type CasErrorCode = CasInvalidInputErrorCode | CasParseErrorCode
 
-/** Every code emitted by `@knotkit/cas`, in stable category order. */
+/** Every code emitted by `knotkit/cas`, in stable category order. */
 export const CAS_ERROR_CODES: readonly CasErrorCode[] = Object.freeze([
   ...CAS_INVALID_INPUT_ERROR_CODES,
   ...CAS_PARSE_ERROR_CODES,
@@ -62,10 +62,10 @@ export const CAS_ERROR_CODES: readonly CasErrorCode[] = Object.freeze([
 
 /** Thrown when a caller passes an address, hash output, or artifact the store cannot accept. */
 export class CasInvalidInputError extends InvalidInputError<CasInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/cas' as const
+  readonly moduleName = 'knotkit/cas' as const
 }
 
 /** Thrown when stored bytes are not the artifact the address names, or fail wire validation. */
 export class CasParseError extends ParseError<CasParseErrorCode> {
-  readonly packageName = '@knotkit/cas' as const
+  readonly moduleName = 'knotkit/cas' as const
 }

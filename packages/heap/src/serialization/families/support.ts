@@ -5,7 +5,7 @@
  * payloads share. Payload parsing lives in ./payload.ts.
  */
 
-import { safeString } from '@knotkit/errors'
+import { safeString } from 'knotkit/errors'
 import { HeapParseError } from '../../errors'
 import type { Order } from '../../order'
 

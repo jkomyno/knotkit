@@ -1,6 +1,6 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
-/** The canonical, ordered list of input error codes emitted by `@knotkit/distribution`. */
+/** The canonical, ordered list of input error codes emitted by `knotkit/distribution`. */
 export const DISTRIBUTION_INVALID_INPUT_ERROR_CODES = [
   'INVALID_PARAMETER',
   'INVALID_ARGUMENT',
@@ -11,17 +11,17 @@ export const DISTRIBUTION_INVALID_INPUT_ERROR_CODES = [
   'QUANTILE_NOT_BRACKETED',
 ] as const
 
-/** Every machine-readable error code emitted by `@knotkit/distribution`. */
+/** Every machine-readable error code emitted by `knotkit/distribution`. */
 export const DISTRIBUTION_ERROR_CODES: typeof DISTRIBUTION_INVALID_INPUT_ERROR_CODES =
   DISTRIBUTION_INVALID_INPUT_ERROR_CODES
 
-/** A machine-readable invalid-input code emitted by `@knotkit/distribution`. */
+/** A machine-readable invalid-input code emitted by `knotkit/distribution`. */
 export type DistributionInvalidInputErrorCode = (typeof DISTRIBUTION_INVALID_INPUT_ERROR_CODES)[number]
 
-/** A machine-readable error code emitted by `@knotkit/distribution`. */
+/** A machine-readable error code emitted by `knotkit/distribution`. */
 export type DistributionErrorCode = DistributionInvalidInputErrorCode
 
 /** Thrown when an input cannot describe or evaluate a distribution. */
 export class DistributionInvalidInputError extends InvalidInputError<DistributionInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/distribution' as const
+  readonly moduleName = 'knotkit/distribution' as const
 }

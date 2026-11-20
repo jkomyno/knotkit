@@ -1,6 +1,6 @@
-import { connectedComponents } from '@knotkit/graph'
-import { splitmix32, uniformInt } from '@knotkit/prng'
-import { benchmarkSink, layoutRows } from '@knotkit/testing'
+import { connectedComponents } from 'knotkit/graph'
+import { splitmix32, uniformInt } from 'knotkit/prng'
+import { benchmarkSink, layoutRows } from 'knotkit/testing'
 import { describe, test } from 'vitest'
 import {
   WORD_GRAPH_KINDS,

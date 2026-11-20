@@ -1,4 +1,4 @@
-import { type LayoutRows, layoutRows } from '@knotkit/testing'
+import { type LayoutRows, layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
 import { expect, vi } from 'vitest'
 import {
@@ -11,16 +11,16 @@ import {
   type GraphInvalidInputErrorCode,
   type GraphKind,
   type GraphParseErrorCode,
-} from 'src'
+} from '../../../src'
 
 export const factories: LayoutRows<GraphKind, GraphFactory> = layoutRows(GRAPH_KINDS, GRAPH_LAYOUTS)
 
 export function invalidInput(code: GraphInvalidInputErrorCode): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/graph', _tag: 'InvalidInputError', code })
+  return expect.objectContaining({ moduleName: 'knotkit/graph', _tag: 'InvalidInputError', code })
 }
 
 export function parseFailure(code: GraphParseErrorCode): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/graph', _tag: 'ParseError', code })
+  return expect.objectContaining({ moduleName: 'knotkit/graph', _tag: 'ParseError', code })
 }
 
 export function refusingInt32Arrays<T>(refuse: (length: number, ordinal: number) => boolean, body: () => T): T {
@@ -44,7 +44,7 @@ export function refusingInt32Arrays<T>(refuse: (length: number, ordinal: number)
   }
 }
 
-export { captureError } from '@knotkit/testing'
+export { captureError } from 'knotkit/testing'
 
 export interface GraphSpec {
   readonly vertexCount: number

@@ -1,4 +1,4 @@
-import type { CacheEvictionPolicy, CacheVictimContext } from 'src'
+import type { CacheEvictionPolicy, CacheVictimContext } from '../../../src'
 
 export interface InspectablePolicy<K> extends CacheEvictionPolicy<K> {
   readonly tracked: () => K[]

@@ -1,4 +1,5 @@
 import {
+  KNOTKIT_PACKAGE_VERSION,
   type ElementCodec,
   type InjectiveElementOptions,
   type WireSerializationCodeMap,
@@ -13,7 +14,7 @@ import {
   requireSection,
   wireFailureFactories,
   writeSemver,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
 import { type HeapInvalidInputErrorCode, HeapInvalidInputError, HeapParseError } from '../errors'
 import { type Heap, type KHeapKind, restoreKHeap } from '../k-heap'
@@ -27,7 +28,6 @@ import {
   restoreKPriorityQueue,
 } from '../priority-queue'
 import { isSafeArity } from '../internal/heap-kernel'
-import { HEAP_PACKAGE_VERSION } from '../version'
 import { isJsonProjection } from './families/payload'
 import { assertSerializedEntryInvariant, assertSerializedHeapInvariant } from './families/support'
 import { captureHeap, capturePriorityQueue } from './support'
@@ -329,7 +329,7 @@ function encodeHeader(kind: HeapArtifactKind, arity: number, count: number): Uin
   view.setUint8(0, HEADER_BY_KIND[kind].tag)
   view.setUint32(4, count, true)
   view.setFloat64(8, arity, true)
-  writeSemver(view, PRODUCER_VERSION_OFFSET, HEAP_PACKAGE_VERSION)
+  writeSemver(view, PRODUCER_VERSION_OFFSET, KNOTKIT_PACKAGE_VERSION)
   return bytes
 }
 

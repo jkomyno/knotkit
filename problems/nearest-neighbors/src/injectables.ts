@@ -1,8 +1,8 @@
-import { leastRecentlyUsedCache, type Cache } from '@knotkit/cache'
-import { denseBitset } from '@knotkit/bitset'
-import { type RandomSource, splitmix32, uniformInt } from '@knotkit/prng'
-import { maxBinaryHeap, minBinaryHeap, type BinaryHeap } from '@knotkit/heap'
-import { invertedIndex } from '@knotkit/inverted-index'
+import { leastRecentlyUsedCache, type Cache } from 'knotkit/cache'
+import { denseBitset } from 'knotkit/bitset'
+import { type RandomSource, splitmix32, uniformInt } from 'knotkit/prng'
+import { maxBinaryHeap, minBinaryHeap, type BinaryHeap } from 'knotkit/heap'
+import { invertedIndex } from 'knotkit/inverted-index'
 import type { ClusterPostings } from './injection'
 import type { Neighbor } from './search'
 

@@ -1,4 +1,4 @@
-import { xxh64 } from '@knotkit/hash'
+import { xxh64 } from 'knotkit/hash'
 
 const UINT64_MASK = 0xffff_ffff_ffff_ffffn
 const SPLITMIX64_INCREMENT = 0x9e37_79b9_7f4a_7c15n

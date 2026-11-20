@@ -4,8 +4,8 @@ import {
   indexedDisjointSet,
   objectDisjointSet,
   structOfArraysDisjointSet,
-} from '@knotkit/disjoint-set'
-import { type Order, type PriorityQueue, minKPriorityQueue, minPriorityQueue } from '@knotkit/heap'
+} from 'knotkit/disjoint-set'
+import { type Order, type PriorityQueue, minKPriorityQueue, minPriorityQueue } from 'knotkit/heap'
 import type { DisjointSetFactory, PriorityQueueFactory } from './injection'
 
 /**
@@ -33,7 +33,7 @@ export const binaryPriorityQueue: PriorityQueueFactory = (
  * fewer sift-down levels but up to `k` comparisons per level. Which side of
  * that tradeoff wins for MST's access pattern is what the benchmark measures.
  *
- * Arity validation belongs to `@knotkit/heap`, which throws
+ * Arity validation belongs to `knotkit/heap`, which throws
  * `HeapInvalidInputError` with code `INVALID_ARITY`. This wrapper does not
  * re-check it, so the failure surfaces from the owning package.
  */

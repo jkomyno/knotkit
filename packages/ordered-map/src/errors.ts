@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 export const ORDERED_MAP_INVALID_INPUT_ERROR_CODES = [
   'INVALID_INDEX',
@@ -12,5 +12,5 @@ export type OrderedMapErrorCode = OrderedMapInvalidInputErrorCode
 
 /** A positional read, random draw or iterator step broke the map's contract. */
 export class OrderedMapInvalidInputError extends InvalidInputError<OrderedMapInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/ordered-map' as const
+  readonly moduleName = 'knotkit/ordered-map' as const
 }

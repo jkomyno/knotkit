@@ -1,0 +1,290 @@
+{
+  "private": false,
+  "type": "module",
+  "name": "knotkit",
+  "version": "0.1.0",
+  "description": "TypeScript data structures, algorithms, and utilities for browsers, Node.js, and Bun, one module per subpath",
+  "keywords": [
+    "data-structures",
+    "algorithms",
+    "heap",
+    "priority-queue",
+    "graph",
+    "dijkstra",
+    "trie",
+    "bitset",
+    "roaring-bitmap",
+    "disjoint-set",
+    "union-find",
+    "cache",
+    "lru",
+    "deque",
+    "bloom-filter",
+    "hyperloglog",
+    "count-min-sketch",
+    "minhash",
+    "skip-list",
+    "fenwick-tree",
+    "prng",
+    "sampling",
+    "probability-distribution",
+    "hypothesis-test",
+    "xxhash",
+    "typescript",
+    "esm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "packages"
+  },
+  "homepage": "https://github.com/jkomyno/knotkit#readme",
+  "bugs": {
+    "url": "https://github.com/jkomyno/knotkit/issues"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "files": [
+    "build",
+    "*/README.md",
+    "*/knotkit.capability.json",
+    "capabilities.json",
+    "LICENSE",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "sideEffects": false,
+  "exports": {
+    "./bitset": {
+      "@knotkit/source": "./bitset/src/index.ts",
+      "types": "./build/bitset/index.d.mts",
+      "import": "./build/bitset/index.mjs",
+      "default": "./build/bitset/index.mjs"
+    },
+    "./bitset/wire": {
+      "@knotkit/source": "./bitset/src/wire.ts",
+      "types": "./build/bitset/wire.d.mts",
+      "import": "./build/bitset/wire.mjs",
+      "default": "./build/bitset/wire.mjs"
+    },
+    "./cache": {
+      "@knotkit/source": "./cache/src/index.ts",
+      "types": "./build/cache/index.d.mts",
+      "import": "./build/cache/index.mjs",
+      "default": "./build/cache/index.mjs"
+    },
+    "./cas": {
+      "@knotkit/source": "./cas/src/index.ts",
+      "types": "./build/cas/index.d.mts",
+      "import": "./build/cas/index.mjs",
+      "default": "./build/cas/index.mjs"
+    },
+    "./combinatorics": {
+      "@knotkit/source": "./combinatorics/src/index.ts",
+      "types": "./build/combinatorics/index.d.mts",
+      "import": "./build/combinatorics/index.mjs",
+      "default": "./build/combinatorics/index.mjs"
+    },
+    "./deque": {
+      "@knotkit/source": "./deque/src/index.ts",
+      "types": "./build/deque/index.d.mts",
+      "import": "./build/deque/index.mjs",
+      "default": "./build/deque/index.mjs"
+    },
+    "./disjoint-set": {
+      "@knotkit/source": "./disjoint-set/src/index.ts",
+      "types": "./build/disjoint-set/index.d.mts",
+      "import": "./build/disjoint-set/index.mjs",
+      "default": "./build/disjoint-set/index.mjs"
+    },
+    "./disjoint-set/wire": {
+      "@knotkit/source": "./disjoint-set/src/wire.ts",
+      "types": "./build/disjoint-set/wire.d.mts",
+      "import": "./build/disjoint-set/wire.mjs",
+      "default": "./build/disjoint-set/wire.mjs"
+    },
+    "./distribution": {
+      "@knotkit/source": "./distribution/src/index.ts",
+      "types": "./build/distribution/index.d.mts",
+      "import": "./build/distribution/index.mjs",
+      "default": "./build/distribution/index.mjs"
+    },
+    "./errors": {
+      "@knotkit/source": "./errors/src/index.ts",
+      "types": "./build/errors/index.d.mts",
+      "import": "./build/errors/index.mjs",
+      "default": "./build/errors/index.mjs"
+    },
+    "./evolution": {
+      "@knotkit/source": "./evolution/src/index.ts",
+      "types": "./build/evolution/index.d.mts",
+      "import": "./build/evolution/index.mjs",
+      "default": "./build/evolution/index.mjs"
+    },
+    "./frequency-table": {
+      "@knotkit/source": "./frequency-table/src/index.ts",
+      "types": "./build/frequency-table/index.d.mts",
+      "import": "./build/frequency-table/index.mjs",
+      "default": "./build/frequency-table/index.mjs"
+    },
+    "./graph": {
+      "@knotkit/source": "./graph/src/index.ts",
+      "types": "./build/graph/index.d.mts",
+      "import": "./build/graph/index.mjs",
+      "default": "./build/graph/index.mjs"
+    },
+    "./graph/wire": {
+      "@knotkit/source": "./graph/src/wire.ts",
+      "types": "./build/graph/wire.d.mts",
+      "import": "./build/graph/wire.mjs",
+      "default": "./build/graph/wire.mjs"
+    },
+    "./hash": {
+      "@knotkit/source": "./hash/src/index.ts",
+      "types": "./build/hash/index.d.mts",
+      "import": "./build/hash/index.mjs",
+      "default": "./build/hash/index.mjs"
+    },
+    "./hash/wire": {
+      "@knotkit/source": "./hash/src/wire.ts",
+      "types": "./build/hash/wire.d.mts",
+      "import": "./build/hash/wire.mjs",
+      "default": "./build/hash/wire.mjs"
+    },
+    "./heap": {
+      "@knotkit/source": "./heap/src/index.ts",
+      "types": "./build/heap/index.d.mts",
+      "import": "./build/heap/index.mjs",
+      "default": "./build/heap/index.mjs"
+    },
+    "./heap/wire": {
+      "@knotkit/source": "./heap/src/wire.ts",
+      "types": "./build/heap/wire.d.mts",
+      "import": "./build/heap/wire.mjs",
+      "default": "./build/heap/wire.mjs"
+    },
+    "./hypothesis-test": {
+      "@knotkit/source": "./hypothesis-test/src/index.ts",
+      "types": "./build/hypothesis-test/index.d.mts",
+      "import": "./build/hypothesis-test/index.mjs",
+      "default": "./build/hypothesis-test/index.mjs"
+    },
+    "./inverted-index": {
+      "@knotkit/source": "./inverted-index/src/index.ts",
+      "types": "./build/inverted-index/index.d.mts",
+      "import": "./build/inverted-index/index.mjs",
+      "default": "./build/inverted-index/index.mjs"
+    },
+    "./ordered-map": {
+      "@knotkit/source": "./ordered-map/src/index.ts",
+      "types": "./build/ordered-map/index.d.mts",
+      "import": "./build/ordered-map/index.mjs",
+      "default": "./build/ordered-map/index.mjs"
+    },
+    "./prng": {
+      "@knotkit/source": "./prng/src/index.ts",
+      "types": "./build/prng/index.d.mts",
+      "import": "./build/prng/index.mjs",
+      "default": "./build/prng/index.mjs"
+    },
+    "./sampling": {
+      "@knotkit/source": "./sampling/src/index.ts",
+      "types": "./build/sampling/index.d.mts",
+      "import": "./build/sampling/index.mjs",
+      "default": "./build/sampling/index.mjs"
+    },
+    "./scalar-sketch": {
+      "@knotkit/source": "./scalar-sketch/src/index.ts",
+      "types": "./build/scalar-sketch/index.d.mts",
+      "import": "./build/scalar-sketch/index.mjs",
+      "default": "./build/scalar-sketch/index.mjs"
+    },
+    "./scalar-sketch/wire": {
+      "@knotkit/source": "./scalar-sketch/src/wire.ts",
+      "types": "./build/scalar-sketch/wire.d.mts",
+      "import": "./build/scalar-sketch/wire.mjs",
+      "default": "./build/scalar-sketch/wire.mjs"
+    },
+    "./snapshot-set": {
+      "@knotkit/source": "./snapshot-set/src/index.ts",
+      "types": "./build/snapshot-set/index.d.mts",
+      "import": "./build/snapshot-set/index.mjs",
+      "default": "./build/snapshot-set/index.mjs"
+    },
+    "./snapshot-set/wire": {
+      "@knotkit/source": "./snapshot-set/src/wire.ts",
+      "types": "./build/snapshot-set/wire.d.mts",
+      "import": "./build/snapshot-set/wire.mjs",
+      "default": "./build/snapshot-set/wire.mjs"
+    },
+    "./testing": {
+      "@knotkit/source": "./testing/src/index.ts",
+      "types": "./build/testing/index.d.mts",
+      "import": "./build/testing/index.mjs",
+      "default": "./build/testing/index.mjs"
+    },
+    "./trie": {
+      "@knotkit/source": "./trie/src/index.ts",
+      "types": "./build/trie/index.d.mts",
+      "import": "./build/trie/index.mjs",
+      "default": "./build/trie/index.mjs"
+    },
+    "./trie/wire": {
+      "@knotkit/source": "./trie/src/wire.ts",
+      "types": "./build/trie/wire.d.mts",
+      "import": "./build/trie/wire.mjs",
+      "default": "./build/trie/wire.mjs"
+    },
+    "./wire": {
+      "@knotkit/source": "./wire/src/index.ts",
+      "types": "./build/wire/index.d.mts",
+      "import": "./build/wire/index.mjs",
+      "default": "./build/wire/index.mjs"
+    },
+    "./capabilities.json": "./capabilities.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "build": "tsdown",
+    "build:watch": "tsdown --watch",
+    "check:exports": "attw --pack . --profile esm-only",
+    "typecheck": "bun run typecheck:src && bun run typecheck:test",
+    "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
+    "typecheck:test": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:runtime": "bun run test:runtime:bun && bun run test:runtime:webview && bun run test:runtime:webview:built",
+    "test:runtime:bun": "bun test --conditions=@knotkit/source scalar-sketch/__tests__/runtime/bun.test.ts",
+    "test:runtime:webview": "bun test --conditions=@knotkit/source scalar-sketch/__tests__/runtime/webview.test.ts",
+    "test:runtime:webview:built": "bun run build && KNOTKIT_WEBVIEW_BUILD=1 bun test scalar-sketch/__tests__/runtime/webview.test.ts",
+    "bench": "vitest bench --run",
+    "bench:v8": "node ../node_modules/vitest/vitest.mjs bench --run",
+    "bench:watch": "vitest bench",
+    "evaluate": "bun run build && bun run evaluate:bun && bun run evaluate:webview && bun run evaluate:report",
+    "evaluate:bun": "bun --conditions=@knotkit/source scalar-sketch/evaluation/bun.ts",
+    "evaluate:webview": "bun --conditions=@knotkit/source scalar-sketch/evaluation/webview.ts",
+    "evaluate:report": "bun scalar-sketch/evaluation/report.ts",
+    "evaluate:verify": "bun scalar-sketch/evaluation/report.ts --verify",
+    "evaluate:repeat": "bun --conditions=@knotkit/source scalar-sketch/evaluation/bun.ts --repeat && bun --conditions=@knotkit/source scalar-sketch/evaluation/webview.ts --repeat && bun scalar-sketch/evaluation/report.ts && bun scalar-sketch/evaluation/repeat.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "bloom-filters": "3.0.4",
+    "fast-check": "catalog:",
+    "heap-js": "^2.7.1",
+    "xxhash-wasm": "1.1.0",
+    "zod": "catalog:"
+  }
+}

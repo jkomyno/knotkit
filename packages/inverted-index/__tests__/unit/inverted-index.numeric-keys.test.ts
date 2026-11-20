@@ -1,4 +1,4 @@
-import { invertedIndex } from 'src'
+import { invertedIndex } from '../../src'
 
 describe('invertedIndex', () => {
   it('treats zero-based integer keys as exact Map keys when iterating and querying', () => {

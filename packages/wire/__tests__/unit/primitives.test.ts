@@ -12,7 +12,7 @@ import {
   writeIntegerRun,
   writeSemver,
   writeUnsigned,
-} from 'src'
+} from '../../src'
 
 import { failureFactories } from '../test-support'
 

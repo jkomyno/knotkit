@@ -1,6 +1,6 @@
 import type { Budget } from './budget'
-import type { RandomSource } from '@knotkit/prng'
-import { shuffled } from '@knotkit/sampling'
+import type { RandomSource } from 'knotkit/prng'
+import { shuffled } from 'knotkit/sampling'
 import { type AllocationSolver, finishAllocation } from './greedy-allocation'
 import { gainState } from './internal/gains'
 import { Epsilon } from './solver-options'
@@ -22,7 +22,7 @@ export function stochasticGreedySampleSize(channelCount: number, budget: Budget,
  * batch is clamped to one, against `r · n` for {@link greedyAllocation}. The upstream default `ε = 1/(4n)` applies
  * when `epsilon` is omitted.
  *
- * @throws {PrngInvalidInputError} From `@knotkit/prng`, when `random` returns a value outside [0, 1).
+ * @throws {PrngInvalidInputError} From `knotkit/prng`, when `random` returns a value outside [0, 1).
  */
 export function stochasticGreedyAllocation(random: RandomSource, epsilon?: Epsilon): AllocationSolver {
   return (instance, budget) => {

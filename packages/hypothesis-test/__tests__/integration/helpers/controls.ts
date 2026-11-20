@@ -1,5 +1,5 @@
-import { type ContinuousDistribution, type CumulativeDistribution, Probability } from '@knotkit/distribution'
-import { splitmix32 } from '@knotkit/prng'
+import { type ContinuousDistribution, type CumulativeDistribution, Probability } from 'knotkit/distribution'
+import { splitmix32 } from 'knotkit/prng'
 import { type HypothesisTestResult, chiSquaredGoodnessOfFitTest, kolmogorovSmirnovTest } from '../../../src'
 import type { DiscreteFitLaw } from './presets'
 

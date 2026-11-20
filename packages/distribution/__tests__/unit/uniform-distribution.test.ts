@@ -1,4 +1,4 @@
-import { scriptedRandomSource } from '@knotkit/testing'
+import { scriptedRandomSource } from 'knotkit/testing'
 import { uniformDistribution } from '../../src/uniform-distribution'
 import fixtures from '../fixtures/reference-values.json'
 import { continuousEvaluationError, continuousQuantileError } from '../support/continuous-accuracy'

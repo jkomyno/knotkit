@@ -1,4 +1,4 @@
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 
 function swap(values: number[], first: number, second: number): void {
   const value = values[first]

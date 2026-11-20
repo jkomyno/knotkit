@@ -42,7 +42,7 @@ interface CountMinSketchOperations<Value, Sketch> {
    * Add a non-negative unsigned 32-bit weight. Weight zero is a hash-free no-op.
    *
    * All destination counters and the accepted total are checked before mutation.
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid scalar value.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid scalar value.
    * @throws {ScalarSketchInvalidInputError} With `INVALID_WEIGHT`,
    * `CAPACITY_EXCEEDED`, or `COUNTER_OVERFLOW`.
    */
@@ -54,7 +54,7 @@ interface CountMinSketchOperations<Value, Sketch> {
    * frequency. The `epsilon` and `confidence` metadata are the classical model
    * bounds, assuming the domain-separated seeded XXH64 rows behave independently.
    * @see [An improved data stream summary: the Count-Min sketch](https://dimacs.rutgers.edu/~graham/pubs/papers/cm-full.pdf)
-   * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid scalar value.
+   * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid scalar value.
    */
   estimate: (value: Value) => number
   /**
@@ -102,7 +102,7 @@ export interface Uint64CountMinSketch
  * Create a string-specialized Count-Min sketch.
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PROBABILITY`,
  * `INVALID_DIMENSION`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function stringCountMinSketch(options: CountMinSketchOptions = {}): StringCountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
@@ -117,7 +117,7 @@ export function stringCountMinSketch(options: CountMinSketchOptions = {}): Strin
  * Create a byte-array-specialized Count-Min sketch.
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PROBABILITY`,
  * `INVALID_DIMENSION`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function bytesCountMinSketch(options: CountMinSketchOptions = {}): BytesCountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
@@ -132,7 +132,7 @@ export function bytesCountMinSketch(options: CountMinSketchOptions = {}): BytesC
  * Create an unsigned-32-specialized Count-Min sketch.
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PROBABILITY`,
  * `INVALID_DIMENSION`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint32CountMinSketch(options: CountMinSketchOptions = {}): Uint32CountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
@@ -147,7 +147,7 @@ export function uint32CountMinSketch(options: CountMinSketchOptions = {}): Uint3
  * Create an unsigned-64-specialized Count-Min sketch.
  * @throws {ScalarSketchInvalidInputError} With `INVALID_PROBABILITY`,
  * `INVALID_DIMENSION`, or `STATE_TOO_LARGE` for invalid options.
- * @throws {HashInvalidInputError} From `@knotkit/hash` for an invalid seed.
+ * @throws {HashInvalidInputError} From `knotkit/hash` for an invalid seed.
  */
 export function uint64CountMinSketch(options: CountMinSketchOptions = {}): Uint64CountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)

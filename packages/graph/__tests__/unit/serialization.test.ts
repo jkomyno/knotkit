@@ -1,15 +1,8 @@
-import { serializeEnvelope, writeSemver } from '@knotkit/wire'
+import { KNOTKIT_PACKAGE_VERSION, serializeEnvelope, writeSemver } from 'knotkit/wire'
 import fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import {
-  GRAPH_PACKAGE_VERSION,
-  type MutableGraph,
-  adjacencyListGraph,
-  compressedSparseRowGraph,
-  gridAdjacency,
-  type Graph,
-} from 'src'
-import { GRAPH_MAX_DECODE_VERTICES, deserializeGraph, serializeGraph } from 'src/wire'
+import { type MutableGraph, adjacencyListGraph, compressedSparseRowGraph, gridAdjacency, type Graph } from '../../src'
+import { GRAPH_MAX_DECODE_VERTICES, deserializeGraph, serializeGraph } from '../../src/wire'
 import {
   build,
   captureError,
@@ -52,7 +45,7 @@ function craft(input: {
   if (input.header === undefined) {
     header[0] = input.kindTag ?? 2
     header[1] = input.flags ?? 1
-    writeSemver(new DataView(header.buffer), 2, GRAPH_PACKAGE_VERSION)
+    writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
   }
 
   const sections = [

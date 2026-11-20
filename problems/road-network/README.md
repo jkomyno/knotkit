@@ -1,7 +1,7 @@
 # `@knotkit/problem-road-network`
 
 Seeded shortest-path queries over two real road networks from the 9th DIMACS Implementation Challenge, answered by
-`@knotkit/graph`'s `dijkstra` over injected storage layouts and measured against a hand-written Dijkstra that shares no
+`knotkit/graph`'s `dijkstra` over injected storage layouts and measured against a hand-written Dijkstra that shares no
 algorithm code with it.
 
 This package is **private, never published, and never built**. It exists to run a published Knotkit structure on the
@@ -38,13 +38,13 @@ cost shows up and a micro benchmark's synthetic input hides it.
 ## Usage
 
 The package is never built, so the examples import its source. Run them from `problems/road-network` with Bun, under the
-`@knotkit/source` condition so `@knotkit/graph` also resolves to its source rather than to a build:
+`@knotkit/source` condition so `knotkit/graph` also resolves to its source rather than to a build:
 `bun --conditions=@knotkit/source example.ts`.
 
 ```ts
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { dijkstra, path } from '@knotkit/graph'
+import { dijkstra, path } from 'knotkit/graph'
 import { buildRoadGraph, parseRoadNetwork, ROAD_NETWORK_PRESETS } from './src/index.ts'
 
 const text = gunzipSync(readFileSync('fixtures/USA-road-d.NY.gr.gz')).toString('utf8')
@@ -69,7 +69,7 @@ both files are far inside.
 `buildRoadGraph(network, layout)` is the only place that turns a network into a graph. It fixes `directed` and
 `weighted` because a road segment runs one way and its weight is a length, and it takes `parallelEdges` from the layout,
 so a layout that cannot store a repeated edge is only ever handed a network that has none. When such a layout is handed
-a repeated pair anyway, the build throws instead of returning a graph with a road missing: `@knotkit/graph` reports
+a repeated pair anyway, the build throws instead of returning a graph with a road missing: `knotkit/graph` reports
 `PARALLEL_EDGE` for a pair repeated at two weights, and this package reports its own `PARALLEL_EDGE` for a pair repeated
 at one weight, which the matrix would otherwise merge silently.
 
@@ -119,10 +119,10 @@ bun --bun run --filter @knotkit/problem-road-network bench
 Six checks run over the two vendored networks, and each one shares no code with the thing it judges.
 
 1. `baselineDijkstra` in `src/baseline-dijkstra.ts` builds its own compressed rows and walks them with its own binary
-   heap and decrease-key table. It shares no algorithm code with `@knotkit/graph`, only the parsed columns and the
-   vertex guard. Every conformance query compares the package's distances against it. Parents are excluded from that
-   comparison on purpose: two heaps that break an equal-distance tie differently produce two valid parent arrays, so the
-   search compares what is actually unique.
+   heap and decrease-key table. It shares no algorithm code with `knotkit/graph`, only the parsed columns and the vertex
+   guard. Every conformance query compares the package's distances against it. Parents are excluded from that comparison
+   on purpose: two heaps that break an equal-distance tie differently produce two valid parent arrays, so the search
+   compares what is actually unique.
 2. `distanceViolations` in `__tests__/support/optimality.ts` proves an answer rather than comparing it. It checks that
    every source is at zero, that no edge offers a shorter route than the one reported, and that every reported distance
    is the weight sum of a real path along the parent column from a declared source. Together they mean the answer is
@@ -170,7 +170,7 @@ York's single-source packed-rows row ranged from 78.4 to 81.2 ms, its adjacency-
 packed-rows build from 21.4 to 24.6 ms. The rows within a run share the noise, but treat the numbers as one machine's
 evidence about the shape of the cost.
 
-Vitest's module runner also warns on the New York rows that `@knotkit/graph` reads its own internal validation exports
+Vitest's module runner also warns on the New York rows that `knotkit/graph` reads its own internal validation exports
 too often during the timed call: `assertEdge` in the build rows and `assertCost` in the search rows. That adds per-edge
 and per-relaxation overhead the hand-written baseline does not pay, so the package rows are if anything worse than the
 code's own cost. No profile was taken to size that overhead.
@@ -204,7 +204,7 @@ does not, so the build gap to the floor column measures more than storage alone.
 fixtures/    two challenge networks and their provenance record
 src/
   road-network.ts   DIMACS `.gr` parser and the parsed network shape
-  road-graph.ts     network plus layout to a `@knotkit/graph` graph
+  road-graph.ts     network plus layout to a `knotkit/graph` graph
   injection.ts      the layout contract and the shape that selects layouts
   injectables.ts    the preset table and the filter over it
   baseline-dijkstra.ts  the hand-written baseline, rows and search

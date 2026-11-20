@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict'
-import { BITSET_LAYOUTS } from '@knotkit/bitset'
-import { contentAddressedStore } from '@knotkit/cas'
-import { DEQUE_LAYOUTS } from '@knotkit/deque'
-import { GROWABLE_DISJOINT_SET_LAYOUTS, indexedDisjointSet } from '@knotkit/disjoint-set'
-import { FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from '@knotkit/frequency-table'
-import { GRAPH_LAYOUTS, gridAdjacency } from '@knotkit/graph'
+import { BITSET_LAYOUTS } from 'knotkit/bitset'
+import { contentAddressedStore } from 'knotkit/cas'
+import { DEQUE_LAYOUTS } from 'knotkit/deque'
+import { GROWABLE_DISJOINT_SET_LAYOUTS, indexedDisjointSet } from 'knotkit/disjoint-set'
+import { FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from 'knotkit/frequency-table'
+import { GRAPH_LAYOUTS, gridAdjacency } from 'knotkit/graph'
 import {
   BINARY_HEAP_LAYOUTS,
   K_HEAP_LAYOUTS,
   BINARY_PRIORITY_QUEUE_LAYOUTS,
   K_PRIORITY_QUEUE_LAYOUTS,
   numberOrder,
-} from '@knotkit/heap'
-import { invertedIndex } from '@knotkit/inverted-index'
-import { ORDERED_MAP_LAYOUTS } from '@knotkit/ordered-map'
-import { reservoirSampler } from '@knotkit/sampling'
-import { SNAPSHOT_SET_LAYOUTS } from '@knotkit/snapshot-set'
-import { SEGMENTED_TRIE_LAYOUTS } from '@knotkit/trie'
+} from 'knotkit/heap'
+import { invertedIndex } from 'knotkit/inverted-index'
+import { ORDERED_MAP_LAYOUTS } from 'knotkit/ordered-map'
+import { reservoirSampler } from 'knotkit/sampling'
+import { SNAPSHOT_SET_LAYOUTS } from 'knotkit/snapshot-set'
+import { SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
 import { inMemoryBackend } from '../packages/cas/__tests__/unit/helpers/in-memory-backend.ts'
 
 export const structures = []

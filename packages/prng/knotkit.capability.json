@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/prng",
+  "module": "knotkit/prng",
   "layer": "substrate",
   "oneLiner": "Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests",
-  "entrypoint": "@knotkit/prng",
   "solves": [
     "replay the same random sequence from a seed in tests, simulations, or procedural generation",
     "roll an unbiased integer in 1..n without modulo bias",
@@ -25,15 +24,15 @@
     },
     {
       "need": "derive a fingerprint or a shard key from bytes or text",
-      "use": "@knotkit/hash"
+      "use": "knotkit/hash"
     },
     {
       "need": "draw from a named distribution",
-      "use": "@knotkit/distribution"
+      "use": "knotkit/distribution"
     },
     {
       "need": "test whether draws fit a distribution",
-      "use": "@knotkit/hypothesis-test"
+      "use": "knotkit/hypothesis-test"
     }
   ],
   "factories": [

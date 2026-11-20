@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 /** Invalid detection options, a short document, or banding that needs more coordinates than the signature contains. */
 export const NEAR_DUPLICATE_DETECTION_INVALID_INPUT_ERROR_CODES = [
@@ -17,5 +17,5 @@ export const NEAR_DUPLICATE_DETECTION_ERROR_CODES: readonly NearDuplicateDetecti
 ]
 
 export class NearDuplicateDetectionInvalidInputError extends InvalidInputError<NearDuplicateDetectionInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-near-duplicate-detection' as const
+  readonly moduleName = '@knotkit/problem-near-duplicate-detection' as const
 }

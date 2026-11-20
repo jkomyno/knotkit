@@ -1,4 +1,4 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import {
   type WindowWidth,
   ORDERED_MAP_KINDS,

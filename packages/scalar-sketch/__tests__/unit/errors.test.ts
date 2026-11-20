@@ -4,7 +4,7 @@ import {
   SCALAR_SKETCH_PARSE_ERROR_CODES,
   ScalarSketchInvalidInputError,
   ScalarSketchParseError,
-} from 'src'
+} from '../../src'
 
 describe('scalar-sketch errors', () => {
   it('exports package-owned invalid-input errors with closed codes', () => {
@@ -12,7 +12,7 @@ describe('scalar-sketch errors', () => {
 
     expect(error).toMatchObject({
       name: 'ScalarSketchInvalidInputError',
-      packageName: '@knotkit/scalar-sketch',
+      moduleName: 'knotkit/scalar-sketch',
       _tag: 'InvalidInputError',
       code: 'INVALID_DIMENSION',
       message: 'invalid dimension',
@@ -38,7 +38,7 @@ describe('scalar-sketch errors', () => {
 
     expect(error).toMatchObject({
       name: 'ScalarSketchParseError',
-      packageName: '@knotkit/scalar-sketch',
+      moduleName: 'knotkit/scalar-sketch',
       _tag: 'ParseError',
       code: 'INVALID_ENVELOPE',
       message: 'invalid envelope',

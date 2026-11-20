@@ -1,11 +1,11 @@
-import { type DiscreteDistribution, type Probability, uniformDistribution } from '@knotkit/distribution'
-import { captureError } from '@knotkit/testing'
+import { type DiscreteDistribution, type Probability, uniformDistribution } from 'knotkit/distribution'
+import { captureError } from 'knotkit/testing'
 import {
   type HypothesisTestAlternative,
   HypothesisTestInvalidInputError,
   kolmogorovSmirnovTest,
   twoSampleKolmogorovSmirnovTest,
-} from 'src'
+} from '../../src'
 import fixtures from '../fixtures/reference-values.json'
 import { kolmogorovPValueTolerance } from '../support/reference-p-value'
 

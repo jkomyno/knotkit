@@ -1,4 +1,4 @@
-import { DEQUE_MAX_CAPACITY } from 'src'
+import { DEQUE_MAX_CAPACITY } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 import { applyToModel, dequeModel } from './helpers/model'
 

@@ -1,5 +1,5 @@
-import { DISJOINT_SET_KINDS } from '@knotkit/disjoint-set'
-import { benchmarkSink, layoutRows } from '@knotkit/testing'
+import { DISJOINT_SET_KINDS } from 'knotkit/disjoint-set'
+import { benchmarkSink, layoutRows } from 'knotkit/testing'
 import { test } from 'vitest'
 import { DISJOINT_SET_PRESETS, exhaustive, localitySensitiveHashing } from 'src'
 import { bandCandidates } from 'src/bands'

@@ -1,4 +1,4 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
 import { loadFixtures, wideWidths, widths } from '../support/fixtures'
 import { maintainedScans, scans } from '../support/scans'

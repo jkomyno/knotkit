@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjacencyListGraph, breadthFirstSearch, compressedSparseRowGraph, gridAdjacency } from 'src'
+import { adjacencyListGraph, breadthFirstSearch, compressedSparseRowGraph, gridAdjacency } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('breadthFirstSearch', () => {

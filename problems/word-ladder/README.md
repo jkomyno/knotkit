@@ -2,10 +2,10 @@
 
 Shortest word ladders, distance profiles, and connected components over Knuth's Stanford GraphBase five-letter words,
 solved over four representations of the same graph: an implicit adjacency that stores no edge, and the three stored
-layouts of `@knotkit/graph`.
+layouts of `knotkit/graph`.
 
-This package is **private, never published, and never built**. It exercises `@knotkit/graph` and
-`@knotkit/inverted-index` on the same dictionary and measures what representing the same edges four ways costs.
+This package is **private, never published, and never built**. It exercises `knotkit/graph` and `knotkit/inverted-index`
+on the same dictionary and measures what representing the same edges four ways costs.
 
 ## Origin
 
@@ -17,7 +17,7 @@ unmodified copy of [Knuth's file](https://www-cs-faculty.stanford.edu/~knuth/sgb
 The terms permit redistribution on one condition: the file is not changed. It is not changed here, and the dataset suite
 pins its SHA-256 so a local edit cannot pass as the upstream file.
 
-The graph definition lives in this package. `@knotkit/graph` ships algorithms and storage, not a vocabulary for
+The graph definition lives in this package. `knotkit/graph` ships algorithms and storage, not a vocabulary for
 five-letter words, and no second package needs one.
 
 ### The published figures
@@ -72,7 +72,7 @@ answers the one question the implicit representation cannot answer from storage.
 
 `WORD_GRAPH_LAYOUTS` holds one factory per representation, keyed by the `kind` it reports. Every factory takes the
 dictionary and returns a `WordGraph`: that `kind`, the `dictionary` it read, and an `adjacency` that is
-`@knotkit/graph`'s `Adjacency`. A stored layout puts its own `Graph` there unwrapped, so the algorithms read its storage
+`knotkit/graph`'s `Adjacency`. A stored layout puts its own `Graph` there unwrapped, so the algorithms read its storage
 directly.
 
 | `kind`                  | Answers a row from                      | Edges stored |
@@ -88,14 +88,14 @@ stores no edge, and it still answers every row in ascending vertex id, so a sear
 representations and the answers are byte-equal.
 
 A build assigns a numeric key to each of the 20,859 wildcard patterns. The reverse lookup holds five keys per word.
-`@knotkit/inverted-index` stores the 28,785 corresponding vertex IDs in a single array plus 20,860 row offsets. All
-three arrays fit in 16-bit integers on this fixture and total 156,860 bytes. A neighbor visit takes the ascending union
-of its word's five keys and skips its own ID. Each visit owns its cursors so the callback can start another walk. Stored
-graph layouts enumerate the pairs in each posting list during construction. [Bucket adapter](./src/internal/buckets.ts)
-· [Public posting-list API](../../packages/inverted-index/README.md)
+`knotkit/inverted-index` stores the 28,785 corresponding vertex IDs in a single array plus 20,860 row offsets. All three
+arrays fit in 16-bit integers on this fixture and total 156,860 bytes. A neighbor visit takes the ascending union of its
+word's five keys and skips its own ID. Each visit owns its cursors so the callback can start another walk. Stored graph
+layouts enumerate the pairs in each posting list during construction. [Bucket adapter](./src/internal/buckets.ts) ·
+[Public posting-list API](../../packages/inverted-index/README.md)
 
 A vertex outside `0 … size - 1` raises `INVALID_VERTEX` from every representation, but from two classes: the implicit
-one throws this package's `WordLadderInvalidInputError` and the stored layouts throw `@knotkit/graph`'s
+one throws this package's `WordLadderInvalidInputError` and the stored layouts throw `knotkit/graph`'s
 `GraphInvalidInputError`, because each package reports its own failure. Match on the code when sweeping the table.
 
 ## Correctness

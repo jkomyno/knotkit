@@ -96,7 +96,7 @@ describe('baselineDijkstra', () => {
   it.each([-1, 5, 1.5, Number.NaN])('reports INVALID_VERTEX for source %s', (source) => {
     expect(() => baselineDijkstra(rowsOf(NETWORK), { sources: [source] })).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-road-network',
+        moduleName: '@knotkit/problem-road-network',
         _tag: 'InvalidInputError',
         code: 'INVALID_VERTEX',
       }),
@@ -106,7 +106,7 @@ describe('baselineDijkstra', () => {
   it.each([-1, 5, 1.5, Number.NaN])('reports INVALID_VERTEX for target %s', (target) => {
     expect(() => baselineDijkstra(rowsOf(NETWORK), { sources: [1], target })).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-road-network',
+        moduleName: '@knotkit/problem-road-network',
         _tag: 'InvalidInputError',
         code: 'INVALID_VERTEX',
       }),
@@ -119,7 +119,7 @@ describe('baselineDijkstra', () => {
     )
     expect(() => baselineDijkstra(rowsOf(NETWORK), { sources: [1], target: 5 })).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-road-network',
+        moduleName: '@knotkit/problem-road-network',
         _tag: 'InvalidInputError',
         code: 'INVALID_VERTEX',
       }),

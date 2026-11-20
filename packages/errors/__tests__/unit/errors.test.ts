@@ -8,16 +8,16 @@ import {
   isKnotkitError,
   isParseError,
   safeString,
-} from 'src'
+} from '../../src'
 
 type Code = 'FOO' | 'BAR'
 
 class TestInvalidInputError extends InvalidInputError<Code> {
-  readonly packageName = '@knotkit/test' as const
+  readonly moduleName = 'knotkit/test' as const
 }
 
 class TestParseError extends ParseError<Code> {
-  readonly packageName = '@knotkit/test' as const
+  readonly moduleName = 'knotkit/test' as const
 }
 
 describe('InvalidInputError', () => {
@@ -28,7 +28,7 @@ describe('InvalidInputError', () => {
     expect(error).toBeInstanceOf(KnotkitError)
     expect(error).toBeInstanceOf(InvalidInputError)
     expect(error._tag).toBe('InvalidInputError')
-    expect(error.packageName).toBe('@knotkit/test')
+    expect(error.moduleName).toBe('knotkit/test')
     expect(error.code).toBe('FOO')
     expect(error.message).toBe('bad input')
     expect(error.name).toBe('TestInvalidInputError')
@@ -43,7 +43,7 @@ describe('ParseError', () => {
     expect(error).toBeInstanceOf(KnotkitError)
     expect(error).toBeInstanceOf(ParseError)
     expect(error._tag).toBe('ParseError')
-    expect(error.packageName).toBe('@knotkit/test')
+    expect(error.moduleName).toBe('knotkit/test')
     expect(error.code).toBe('BAR')
     expect(error.message).toBe('bad payload')
     expect(error.name).toBe('TestParseError')
@@ -60,7 +60,7 @@ describe('structural guards', () => {
   const parse = new TestParseError('BAR', 'bad payload')
   const input = new TestInvalidInputError('FOO', 'bad input')
   const foreign = {
-    packageName: '@knotkit/other',
+    moduleName: 'knotkit/other',
     _tag: 'ParseError',
     code: 'BAR',
     message: 'from another realm',
@@ -70,6 +70,7 @@ describe('structural guards', () => {
     expect(isKnotkitError(parse)).toBe(true)
     expect(isKnotkitError(input)).toBe(true)
     expect(isKnotkitError(foreign)).toBe(true)
+    expect(isKnotkitError({ ...foreign, moduleName: '@knotkit/problem-other' })).toBe(true)
     expect(isParseError(foreign)).toBe(true)
     expect(foreign).not.toBeInstanceOf(KnotkitError)
   })
@@ -84,7 +85,8 @@ describe('structural guards', () => {
   it('reject values that lack the Knotkit shape', () => {
     expect(isKnotkitError(null)).toBe(false)
     expect(isKnotkitError(new Error('plain'))).toBe(false)
-    expect(isKnotkitError({ ...foreign, packageName: 'other' })).toBe(false)
+    expect(isKnotkitError({ ...foreign, moduleName: 'other' })).toBe(false)
+    expect(isKnotkitError({ ...foreign, moduleName: '@knotkit/other' })).toBe(false)
     expect(isKnotkitError({ ...foreign, code: 1 })).toBe(false)
   })
 

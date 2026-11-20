@@ -1,4 +1,4 @@
-import { safeString } from '@knotkit/errors'
+import { safeString } from 'knotkit/errors'
 import { DistributionInvalidInputError } from '../errors'
 import { isProbability } from '../probability'
 

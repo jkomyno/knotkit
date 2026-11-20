@@ -1,10 +1,10 @@
-# `@knotkit/heap`
+# `knotkit/heap`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/heap?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/heap)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/heap?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fheap)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fheap&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fheap)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/heap&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fheap)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/heap` provides binary and k-ary heaps, min and max, plus indexed priority queues with O(1) lookup and in-place
+`knotkit/heap` provides binary and k-ary heaps, min and max, plus indexed priority queues with O(1) lookup and in-place
 `updateKey`, all ordered by a comparator you supply. Use it under schedulers, Dijkstra-style algorithms, event loops,
 top-k selection, and any workload that repeatedly takes the best remaining item.
 
@@ -14,15 +14,15 @@ structure serializes to a binary or JSON snapshot that restores exactly.
 ## Install
 
 ```bash
-npm install @knotkit/heap
+npm install knotkit
 ```
 
-`@knotkit/heap` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/heap` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { minBinaryHeap, numberOrder } from '@knotkit/heap'
+import { minBinaryHeap, numberOrder } from 'knotkit/heap'
 
 const heap = minBinaryHeap(numberOrder, [30, 1, 50, 20])
 
@@ -43,7 +43,7 @@ largest.peek() // 5
 An indexed priority queue tracks values by identity and orders them by key, so a key can change in place:
 
 ```ts
-import { maxPriorityQueue, numberOrder } from '@knotkit/heap'
+import { maxPriorityQueue, numberOrder } from 'knotkit/heap'
 
 const pq = maxPriorityQueue(numberOrder, [
   [5, 'a'],
@@ -76,7 +76,7 @@ Four `*_KINDS` arrays list every `kind` the package ships (`BINARY_HEAP_KINDS`, 
 factory. The k-ary tables are separate because their factories take the arity first.
 
 ```ts
-import { BINARY_PRIORITY_QUEUE_LAYOUTS, numberOrder } from '@knotkit/heap'
+import { BINARY_PRIORITY_QUEUE_LAYOUTS, numberOrder } from 'knotkit/heap'
 
 for (const [kind, create] of Object.entries(BINARY_PRIORITY_QUEUE_LAYOUTS)) {
   const queue = create<number, string>(numberOrder)
@@ -149,14 +149,14 @@ resident. Violating either leaves the structure inconsistent with no error signa
 The unsuffixed pairs are canonical binary: `serializeHeap`/`deserializeHeap` and
 `serializePriorityQueue`/`deserializePriorityQueue`. The `Json` pairs, `serializeHeapJson`/`deserializeHeapJson` and
 `serializePriorityQueueJson`/`deserializePriorityQueueJson`, produce inspectable plain objects. Binary uses the
-[`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope) and accepts
-`{ integrity: true }` for an optional CRC-32 section. Serialization lives in the `@knotkit/heap/wire` subpath, which
+[`knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope) and accepts
+`{ integrity: true }` for an optional CRC-32 section. Serialization lives in the `knotkit/heap/wire` subpath, which
 parses JSON payloads with [zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it.
 
 ```ts
-import { maxBinaryHeap, numberOrder } from '@knotkit/heap'
-import { deserializeHeap, deserializeHeapJson, serializeHeap, serializeHeapJson } from '@knotkit/heap/wire'
-import { uint32Codec } from '@knotkit/wire'
+import { maxBinaryHeap, numberOrder } from 'knotkit/heap'
+import { deserializeHeap, deserializeHeapJson, serializeHeap, serializeHeapJson } from 'knotkit/heap/wire'
+import { uint32Codec } from 'knotkit/wire'
 
 const heap = maxBinaryHeap(numberOrder, [3, 1, 2])
 const binary = serializeHeap(heap, uint32Codec)
@@ -180,18 +180,18 @@ reheapifying.
 
 ## Errors
 
-Two classes from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `HeapInvalidInputError` for
-misusing a live structure and `HeapParseError` for a rejected payload. Each carries `packageName: '@knotkit/heap'`, a
-category `_tag`, and a `code`; `HeapErrorCode` combines both category unions.
+Two classes from [`knotkit/errors`](https://www.npmjs.com/package/knotkit): `HeapInvalidInputError` for misusing a live
+structure and `HeapParseError` for a rejected payload. Each carries `moduleName: 'knotkit/heap'`, a category `_tag`, and
+a `code`; `HeapErrorCode` combines both category unions.
 
 ```ts
-import { isInvalidInputError } from '@knotkit/errors'
-import { minBinaryHeap, numberOrder } from '@knotkit/heap'
+import { isInvalidInputError } from 'knotkit/errors'
+import { minBinaryHeap, numberOrder } from 'knotkit/heap'
 
 try {
   minBinaryHeap(numberOrder).pop()
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/heap') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/heap') {
     error.code // 'EMPTY'
   }
 }
@@ -265,7 +265,7 @@ node ../../node_modules/vitest/vitest.mjs bench --run __tests__/bench/heap.bench
 ```
 
 Invoke Node directly for V8 measurements. Wrapping the command in `bun --bun run` can launch Bun benchmark workers. For
-Bun, run `bun --bun run --filter @knotkit/heap bench`. Re-measure on your deployment hardware and keep generated reports
+Bun, run `bun --bun run --filter knotkit bench heap/`. Re-measure on your deployment hardware and keep generated reports
 local.
 
 ### Fixed-size top-k replacement
@@ -313,4 +313,4 @@ stay O(1) average and every sift write refreshes one map entry. A construct-and-
 
 ## License
 
-`@knotkit/heap` is available under the [MIT License](./LICENSE).
+`knotkit/heap` is available under the [MIT License](./LICENSE).

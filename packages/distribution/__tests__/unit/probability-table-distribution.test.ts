@@ -1,5 +1,5 @@
-import { scriptedRandomSource } from '@knotkit/testing'
-import { Probability } from 'src'
+import { scriptedRandomSource } from 'knotkit/testing'
+import { Probability } from '../../src'
 import { probabilityTableDistribution } from '../../src/probability-table-distribution'
 import fixtures from '../fixtures/reference-values.json'
 import { invalidInput } from '../support/errors'

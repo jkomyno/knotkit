@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import { SpeculativeDecodingInvalidInputError } from './errors'
 import { probabilityRow, tokenDistribution } from './injectables'
 import type { TokenDistribution } from './injection'

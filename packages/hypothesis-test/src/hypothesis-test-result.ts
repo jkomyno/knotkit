@@ -1,4 +1,4 @@
-import type { Probability } from '@knotkit/distribution'
+import type { Probability } from 'knotkit/distribution'
 
 export const HYPOTHESIS_TEST_ALTERNATIVES: readonly ['two-sided', 'less', 'greater'] = Object.freeze([
   'two-sided',

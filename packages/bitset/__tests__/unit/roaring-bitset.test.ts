@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { BITSET_MAX_ID, denseBitset, roaringBitset } from 'src'
+import { BITSET_MAX_ID, denseBitset, roaringBitset } from '../../src'
 import { bitsetState } from '../../src/internal/state'
 
 function containerForms(bitset: ReturnType<typeof roaringBitset>): string[] {

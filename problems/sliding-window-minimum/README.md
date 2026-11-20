@@ -2,7 +2,7 @@
 
 Find the leftmost smallest item in each full window of a sequence. Report the first minimum, then emit a new
 `(value, position)` pair only when its position changes. This private workload compares rescanning on expiry with a
-monotonic deque backed by either storage layout from `@knotkit/deque`.
+monotonic deque backed by either storage layout from `knotkit/deque`.
 
 ## Origin
 

@@ -1,4 +1,4 @@
-import { Probability, poissonDistribution } from 'src'
+import { Probability, poissonDistribution } from '../../src'
 import { customDiscreteDistribution } from '../../src/custom-discrete-distribution'
 import { invalidInput } from '../support/errors'
 

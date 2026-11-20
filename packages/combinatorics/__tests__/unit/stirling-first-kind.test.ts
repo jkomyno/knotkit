@@ -1,4 +1,4 @@
-import { logStirlingFirstKind, stirlingFirstKind, stirlingFirstKindRow } from 'src'
+import { logStirlingFirstKind, stirlingFirstKind, stirlingFirstKindRow } from '../../src'
 import fixtures from '../fixtures/reference-values.json'
 import { assertRelative } from '../support/accuracy'
 

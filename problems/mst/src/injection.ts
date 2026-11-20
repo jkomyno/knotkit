@@ -1,5 +1,5 @@
-import type { DisjointSet } from '@knotkit/disjoint-set'
-import type { Order, PriorityQueue } from '@knotkit/heap'
+import type { DisjointSet } from 'knotkit/disjoint-set'
+import type { Order, PriorityQueue } from 'knotkit/heap'
 
 /**
  * Constructor-shaped dependency for {@link prim}: anything that builds an

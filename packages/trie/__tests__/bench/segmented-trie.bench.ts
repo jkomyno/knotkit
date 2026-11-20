@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
-import { type SegmentedTrieEntry, segmentedTrie, segmentedTrieCompressed } from 'src'
+import { type SegmentedTrieEntry, segmentedTrie, segmentedTrieCompressed } from '../../src'
 
 const sink = benchmarkSink()
 

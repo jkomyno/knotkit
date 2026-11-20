@@ -1,7 +1,7 @@
 # `@knotkit/problem-min-cut`
 
 Global minimum cut for connected, undirected, unweighted multigraphs, implemented with classic Karger and recursive
-Karger–Stein over injected `@knotkit/disjoint-set` layouts.
+Karger–Stein over injected `knotkit/disjoint-set` layouts.
 
 This package is **private, never published, and never built**. It exists to exercise published Knotkit structures inside
 a real randomized graph workload.
@@ -23,7 +23,7 @@ contract yet, so promoting one would make a shared abstraction precede its use c
 Randomness and the top-level trial budget are mandatory. Reusing a seed replays the same contractions.
 
 ```ts
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { FailureProbability, estimateKargerSteinTrials, graphFromEdges, kargerStein } from '@knotkit/problem-min-cut'
 
 const graph = graphFromEdges(4, [

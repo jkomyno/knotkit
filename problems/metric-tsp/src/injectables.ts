@@ -1,4 +1,4 @@
-import { GRAPH_LAYOUTS, type GraphKind } from '@knotkit/graph'
+import { GRAPH_LAYOUTS, type GraphKind } from 'knotkit/graph'
 import type { DistanceGraphFactory } from './injection'
 
 /**
@@ -11,11 +11,11 @@ import type { DistanceGraphFactory } from './injection'
  * Every storage layout the MST walk is benchmarked across, keyed by the `kind`
  * the constructed graph reports.
  *
- * This is `@knotkit/graph`'s own `GRAPH_LAYOUTS` record, not a copy of it: the
+ * This is `knotkit/graph`'s own `GRAPH_LAYOUTS` record, not a copy of it: the
  * problem builds a `GraphOptions` record, which is exactly what every entry
  * accepts, so a second table would only duplicate it. The conformance sweep,
  * the property suite, and the benchmark all iterate this table, so a layout
- * added to `@knotkit/graph` is enrolled here without an edit. Keys match
+ * added to `knotkit/graph` is enrolled here without an edit. Keys match
  * `GraphKind` exactly, so a benchmark row and `instance.graph.kind` read the
  * same.
  */

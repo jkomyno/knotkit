@@ -83,16 +83,6 @@ interface EvaluationManifest {
   readonly runtimeFixtureSha256: string
 }
 
-interface WorkspacePackageManifest {
-  readonly name?: unknown
-  readonly dependencies?: unknown
-}
-
-interface WorkspacePackage {
-  readonly root: string
-  readonly manifest: WorkspacePackageManifest
-}
-
 function recordReference(record: EvaluationRawRecord, repeated = false): string {
   return `raw/${repeated ? 'repeat-' : ''}${record.runtime}.json#${record.caseId}|${record.implementation}|${record.operation}`
 }
@@ -292,9 +282,9 @@ export function renderEvaluationReport(
     '## Reproduction',
     '',
     '```bash',
-    'mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate',
-    'mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate:verify',
-    'mise exec -- bun --bun run --filter @knotkit/scalar-sketch evaluate:repeat',
+    'mise exec -- bun --bun run --filter knotkit evaluate',
+    'mise exec -- bun --bun run --filter knotkit evaluate:verify',
+    'mise exec -- bun --bun run --filter knotkit evaluate:repeat',
     '```',
     '',
   )
@@ -329,45 +319,12 @@ async function recursiveTypeScriptFiles(root: string): Promise<string[]> {
   return files
 }
 
-function workspaceDependencyNames(manifest: WorkspacePackageManifest): string[] {
-  if (
-    manifest.dependencies === null ||
-    typeof manifest.dependencies !== 'object' ||
-    Array.isArray(manifest.dependencies)
-  ) {
-    return []
-  }
+const SIBLING_MODULE_IMPORT = /^(?:\}|import|export)[^\n]*?\bfrom\s+'knotkit\/([a-z0-9-]+)(?:\/wire)?'/gm
 
-  return Object.entries(manifest.dependencies)
-    .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].startsWith('workspace:'))
-    .map(([name]) => name)
-}
-
-async function workspacePackages(): Promise<ReadonlyMap<string, WorkspacePackage>> {
-  const packagesRoot = resolve(REPOSITORY_ROOT, 'packages')
-  const packages = new Map<string, WorkspacePackage>()
-
-  for (const entry of await readdir(packagesRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory()) {
-      continue
-    }
-    const root = resolve(packagesRoot, entry.name)
-    const manifestSource = await readFile(resolve(root, 'package.json'))
-    const manifest = JSON.parse(manifestSource) as WorkspacePackageManifest
-    if (typeof manifest.name === 'string') {
-      packages.set(manifest.name, { root, manifest })
-    }
-  }
-
-  return packages
-}
-
-async function workspaceDependencyClosure(packageRoot: string): Promise<WorkspacePackage[]> {
-  const packages = await workspacePackages()
-  const rootManifest = JSON.parse(await readFile(resolve(packageRoot, 'package.json'))) as WorkspacePackageManifest
-  const pending = workspaceDependencyNames(rootManifest)
+/** Every module the given one reaches through `knotkit/<name>` imports, itself excluded. */
+async function moduleDependencyClosure(packagesRoot: string, moduleName: string): Promise<string[]> {
+  const pending = [moduleName]
   const visited = new Set<string>()
-  const dependencies: WorkspacePackage[] = []
 
   while (pending.length > 0) {
     const name = pending.pop()
@@ -376,42 +333,42 @@ async function workspaceDependencyClosure(packageRoot: string): Promise<Workspac
     }
     visited.add(name)
 
-    const dependency = packages.get(name)
-    if (dependency === undefined) {
-      throw new Error(`Cannot resolve workspace dependency ${name}`)
+    for (const file of await recursiveTypeScriptFiles(resolve(packagesRoot, `${name}/src`))) {
+      for (const match of (await readFile(file)).matchAll(SIBLING_MODULE_IMPORT)) {
+        const sibling = match[1]
+        if (sibling !== undefined) {
+          pending.push(sibling)
+        }
+      }
     }
-    dependencies.push(dependency)
-    pending.push(...workspaceDependencyNames(dependency.manifest))
   }
 
-  return dependencies
+  visited.delete(moduleName)
+  return [...visited].toSorted()
 }
 
 export async function sourceConfigFiles(): Promise<string[]> {
-  const packageRoot = resolve(REPOSITORY_ROOT, 'packages/scalar-sketch')
-  const sourceRoot = resolve(packageRoot, 'src')
-  const source = await recursiveTypeScriptFiles(sourceRoot)
-  const dependencies = await workspaceDependencyClosure(packageRoot)
+  const packagesRoot = resolve(REPOSITORY_ROOT, 'packages')
+  const moduleRoot = resolve(packagesRoot, 'scalar-sketch')
+  const source = await recursiveTypeScriptFiles(resolve(moduleRoot, 'src'))
+  const dependencies = await moduleDependencyClosure(packagesRoot, 'scalar-sketch')
   const dependencySources = await Promise.all(
-    dependencies.map(async (dependency) => [
-      ...(await recursiveTypeScriptFiles(resolve(dependency.root, 'src'))),
-      resolve(dependency.root, 'package.json'),
-    ]),
+    dependencies.map((dependency) => recursiveTypeScriptFiles(resolve(packagesRoot, `${dependency}/src`))),
   )
   return [
     ...source,
     ...dependencySources.flat(),
-    resolve(packageRoot, 'package.json'),
-    resolve(packageRoot, 'tsconfig.json'),
-    resolve(packageRoot, 'tsconfig.build.json'),
-    resolve(packageRoot, 'tsdown.config.mts'),
-    resolve(packageRoot, 'vitest.config.ts'),
-    resolve(packageRoot, '__tests__/runtime/webview.test.ts'),
-    resolve(packageRoot, '__tests__/runtime/webview-page.ts'),
-    resolve(packageRoot, '__tests__/runtime/webview.d.ts'),
-    resolve(packageRoot, 'evaluation/webview.ts'),
-    resolve(packageRoot, 'evaluation/webview-page.ts'),
-    resolve(packageRoot, 'evaluation/webview.d.ts'),
+    resolve(packagesRoot, 'package.json'),
+    resolve(packagesRoot, 'tsconfig.json'),
+    resolve(packagesRoot, 'tsconfig.build.json'),
+    resolve(packagesRoot, 'tsdown.config.mts'),
+    resolve(packagesRoot, 'vitest.config.ts'),
+    resolve(moduleRoot, '__tests__/runtime/webview.test.ts'),
+    resolve(moduleRoot, '__tests__/runtime/webview-page.ts'),
+    resolve(moduleRoot, '__tests__/runtime/webview.d.ts'),
+    resolve(moduleRoot, 'evaluation/webview.ts'),
+    resolve(moduleRoot, 'evaluation/webview-page.ts'),
+    resolve(moduleRoot, 'evaluation/webview.d.ts'),
   ]
 }
 

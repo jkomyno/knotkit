@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { Probability, exponentialDistribution } from 'src'
+import { splitmix32 } from 'knotkit/prng'
+import { Probability, exponentialDistribution } from '../../src'
 import { customContinuousDistribution } from '../../src/custom-continuous-distribution'
 import { invalidInput } from '../support/errors'
 

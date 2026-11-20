@@ -1,4 +1,4 @@
-import { Probability as DistributionProbability, uniformDistribution } from '@knotkit/distribution'
+import { Probability as DistributionProbability, uniformDistribution } from 'knotkit/distribution'
 import {
   HYPOTHESIS_TEST_ERROR_CODES,
   HYPOTHESIS_TEST_INVALID_INPUT_ERROR_CODES,
@@ -7,13 +7,13 @@ import {
   chiSquaredGoodnessOfFitTest,
   kolmogorovSmirnovTest,
   twoSampleKolmogorovSmirnovTest,
-} from 'src'
+} from '../../src'
 
 describe('HypothesisTestInvalidInputError', () => {
   it('reports a code and package name', () => {
     const error = new HypothesisTestInvalidInputError('EMPTY_SAMPLE', 'A sample is empty')
     expect(error).toMatchObject({
-      packageName: '@knotkit/hypothesis-test',
+      moduleName: 'knotkit/hypothesis-test',
       _tag: 'InvalidInputError',
       code: 'EMPTY_SAMPLE',
     })
@@ -23,7 +23,7 @@ describe('HypothesisTestInvalidInputError', () => {
   it('rejects an array-like sample whose length cannot describe a sample', () => {
     const law = uniformDistribution({ lowerBound: 0, upperBound: 1 })
     expect(() => kolmogorovSmirnovTest({ length: NaN }, law)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/hypothesis-test', code: 'EMPTY_SAMPLE' }),
+      expect.objectContaining({ moduleName: 'knotkit/hypothesis-test', code: 'EMPTY_SAMPLE' }),
     )
   })
 
@@ -32,7 +32,7 @@ describe('HypothesisTestInvalidInputError', () => {
     const third = Probability.make(1 / 3)
     const probabilities = { 0: third, 1: third, 2: third, length: 2.5 }
     expect(() => chiSquaredGoodnessOfFitTest(observed, probabilities)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/hypothesis-test', code: 'TOO_FEW_CATEGORIES' }),
+      expect.objectContaining({ moduleName: 'knotkit/hypothesis-test', code: 'TOO_FEW_CATEGORIES' }),
     )
   })
 })

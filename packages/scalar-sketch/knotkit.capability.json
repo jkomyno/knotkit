@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/scalar-sketch",
+  "module": "knotkit/scalar-sketch",
   "layer": "structure",
   "oneLiner": "Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains",
-  "entrypoint": "@knotkit/scalar-sketch",
   "solves": [
     "count distinct visitors without storing every visitor",
     "check whether an id or URL was already processed, with a small false-positive rate and no false negatives",
@@ -22,11 +21,11 @@
     },
     {
       "need": "read back the values that were observed",
-      "use": "@knotkit/snapshot-set"
+      "use": "knotkit/snapshot-set"
     },
     {
       "need": "keep a bounded random sample of the stream instead of a summary of it",
-      "use": "@knotkit/sampling"
+      "use": "knotkit/sampling"
     }
   ],
   "factories": [
@@ -313,16 +312,16 @@
     {
       "what": "hash identity, the seeded XXH64 instance that produces every digest and decides whether two sketches may merge",
       "as": "bigint seed selecting an XXH64 identity",
-      "from": "@knotkit/hash"
+      "from": "knotkit/hash"
     },
     {
-      "what": "seed, defaulting to `0n` and folded into merge compatibility; an invalid seed surfaces `HashInvalidInputError` from `@knotkit/hash`",
+      "what": "seed, defaulting to `0n` and folded into merge compatibility; an invalid seed surfaces `HashInvalidInputError` from `knotkit/hash`",
       "as": "bigint",
-      "from": "@knotkit/hash"
+      "from": "knotkit/hash"
     }
   ],
   "serialization": {
-    "entrypoint": "@knotkit/scalar-sketch/wire",
+    "entrypoint": "knotkit/scalar-sketch/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeScalarSketch",

@@ -1,6 +1,6 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
-/** The canonical, ordered list of machine-readable input errors emitted by `@knotkit/graph`. */
+/** The canonical, ordered list of machine-readable input errors emitted by `knotkit/graph`. */
 export const GRAPH_INVALID_INPUT_ERROR_CODES = [
   'INVALID_VERTEX_COUNT',
   'INVALID_VERTEX',
@@ -42,16 +42,16 @@ export const GRAPH_PARSE_ERROR_CODES = [
   'INTEGRITY_MISMATCH',
 ] as const
 
-/** A machine-readable invalid-input code emitted by `@knotkit/graph`. */
+/** A machine-readable invalid-input code emitted by `knotkit/graph`. */
 export type GraphInvalidInputErrorCode = (typeof GRAPH_INVALID_INPUT_ERROR_CODES)[number]
 
-/** A machine-readable parse code emitted by `@knotkit/graph`. */
+/** A machine-readable parse code emitted by `knotkit/graph`. */
 export type GraphParseErrorCode = (typeof GRAPH_PARSE_ERROR_CODES)[number]
 
-/** A machine-readable error code emitted by `@knotkit/graph`. */
+/** A machine-readable error code emitted by `knotkit/graph`. */
 export type GraphErrorCode = GraphInvalidInputErrorCode | GraphParseErrorCode
 
-/** Every code emitted by `@knotkit/graph`, in stable category order. */
+/** Every code emitted by `knotkit/graph`, in stable category order. */
 export const GRAPH_ERROR_CODES: readonly GraphErrorCode[] = [
   ...new Set([...GRAPH_INVALID_INPUT_ERROR_CODES, ...GRAPH_PARSE_ERROR_CODES]),
 ]
@@ -63,10 +63,10 @@ export const GRAPH_ERROR_CODES: readonly GraphErrorCode[] = [
  * graph will do.
  */
 export class GraphInvalidInputError extends InvalidInputError<GraphInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/graph' as const
+  readonly moduleName = 'knotkit/graph' as const
 }
 
 /** Thrown when decoding a `serializeGraph` artifact that is malformed or internally inconsistent. */
 export class GraphParseError extends ParseError<GraphParseErrorCode> {
-  readonly packageName = '@knotkit/graph' as const
+  readonly moduleName = 'knotkit/graph' as const
 }

@@ -79,7 +79,7 @@ export function failCapacity(operation: string, detail: string): never {
 
 /** Thrown when an operation is handed an object the package did not produce. */
 export function failForeign(operation: string): never {
-  throw new BitsetInvalidInputError('FOREIGN_BITSET', `${operation} requires a Bitset produced by @knotkit/bitset`)
+  throw new BitsetInvalidInputError('FOREIGN_BITSET', `${operation} requires a Bitset produced by knotkit/bitset`)
 }
 
 /** Thrown when a comparison is handed something that is neither a bitset nor an ES set-like. */

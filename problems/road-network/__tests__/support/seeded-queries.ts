@@ -1,4 +1,4 @@
-import { splitmix32, uniformInt } from '@knotkit/prng'
+import { splitmix32, uniformInt } from 'knotkit/prng'
 
 export const SEEDED_QUERY_SEED: number = 0x5eed
 

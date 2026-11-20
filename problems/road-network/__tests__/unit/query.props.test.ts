@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { dijkstra } from '@knotkit/graph'
+import { dijkstra } from 'knotkit/graph'
 import { baselineDijkstra, baselineGraph, buildRoadGraph, layoutsFor, type RoadNetwork } from 'src'
 import { distanceViolations } from '../support/optimality'
 import { countParallelEdges } from '../support/parallel-edges'

@@ -70,7 +70,7 @@ describe('implicitWordGraph', () => {
   it('surfaces an out-of-range vertex as an invalid vertex', () => {
     expect(() => neighborsOf(dictionary, 8)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-word-ladder',
+        moduleName: '@knotkit/problem-word-ladder',
         _tag: 'InvalidInputError',
         code: 'INVALID_VERTEX',
       }),
@@ -95,7 +95,7 @@ describe('implicitWordGraph', () => {
 
     expect(() => implicitWordGraph(mismatched)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-word-ladder',
+        moduleName: '@knotkit/problem-word-ladder',
         _tag: 'InvalidInputError',
         code: 'INVALID_DICTIONARY',
       }),

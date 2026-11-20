@@ -1,4 +1,4 @@
-import { sha256Hex } from '@knotkit/testing'
+import { sha256Hex } from 'knotkit/testing'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type TspInstance, parseTspInstance } from 'src'

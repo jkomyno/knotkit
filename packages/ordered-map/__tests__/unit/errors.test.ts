@@ -1,11 +1,11 @@
-import { isInvalidInputError } from '@knotkit/errors'
-import { ORDERED_MAP_ERROR_CODES, ORDERED_MAP_INVALID_INPUT_ERROR_CODES, OrderedMapInvalidInputError } from 'src'
+import { isInvalidInputError } from 'knotkit/errors'
+import { ORDERED_MAP_ERROR_CODES, ORDERED_MAP_INVALID_INPUT_ERROR_CODES, OrderedMapInvalidInputError } from '../../src'
 
 describe('OrderedMapInvalidInputError', () => {
   it('carries the package name, the invalid-input tag, and its code', () => {
     const error = new OrderedMapInvalidInputError('INVALID_INDEX', 'invalid position')
 
-    expect(error.packageName).toBe('@knotkit/ordered-map')
+    expect(error.moduleName).toBe('knotkit/ordered-map')
     expect(error._tag).toBe('InvalidInputError')
     expect(error.code).toBe('INVALID_INDEX')
     expect(isInvalidInputError(error)).toBe(true)

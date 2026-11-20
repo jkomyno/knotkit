@@ -1,5 +1,5 @@
-import * as main from '@knotkit/scalar-sketch'
-import * as wire from '@knotkit/scalar-sketch/wire'
+import * as main from 'knotkit/scalar-sketch'
+import * as wire from 'knotkit/scalar-sketch/wire'
 import { $ } from 'bun'
 import { BLOOM_FILTERS_API } from './competitor.ts'
 import { EVALUATION_OUTPUT_RELATIVE, stableJson } from './protocol.ts'

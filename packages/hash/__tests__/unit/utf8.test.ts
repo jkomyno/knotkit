@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { encodeUtf8 } from 'src/internal/utf8'
+import { encodeUtf8 } from '../../src/internal/utf8'
 import { test } from 'vitest'
 
 const string16bits = fc

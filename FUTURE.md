@@ -13,7 +13,7 @@ Knotkit's five invariants make it predictable, but predictability only helps if 
 arrives with. Today it does not, and the missing packages are not the obscure ones: they are the structures a coding
 agent reaches for in the first minute of a task, before it has any evidence that a sketch, a trie, or an evolutionary
 search is the right shape. Where the tree has no answer it routes those callers outward, which means the invariants an
-agent learned on `@knotkit/heap` stop applying at exactly the moment it leaves.
+agent learned on `knotkit/heap` stop applying at exactly the moment it leaves.
 
 Two things are missing, and they cost differently.
 
@@ -21,13 +21,13 @@ The first is **breadth of the shipped contracts**. The candidates below are orde
 and by how cheaply they fit the existing layers. Each extends a layer of the tower that already exists, not a new
 concept.
 
-| Need                                        | Shape it would take                                                                                                | Trigger                                                                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| ordered set over comparator keys            | a set view of the indexed ordered map                                                                              | a caller needs ordered set operations over noninteger keys and carries a dummy value in the map                 |
-| range minima or maxima over a mutable array | `@knotkit/segment-tree` for aggregates beyond the frequency sums in [frequency tables](./packages/frequency-table) | a benchmarked workload needs range minima or maxima after point updates                                         |
-| budgeted monotone submodular maximization   | an L3 package of `greedy`, `lazy-greedy`, and `stochastic-greedy` solvers over an injected marginal-gain oracle    | a second problem, likely RR-set influence maximization, needs the contract `problems/budget-allocation` defines |
+| Need                                        | Shape it would take                                                                                               | Trigger                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| ordered set over comparator keys            | a set view of the indexed ordered map                                                                             | a caller needs ordered set operations over noninteger keys and carries a dummy value in the map                 |
+| range minima or maxima over a mutable array | `knotkit/segment-tree` for aggregates beyond the frequency sums in [frequency tables](./packages/frequency-table) | a benchmarked workload needs range minima or maxima after point updates                                         |
+| budgeted monotone submodular maximization   | an L3 package of `greedy`, `lazy-greedy`, and `stochastic-greedy` solvers over an injected marginal-gain oracle   | a second problem, likely RR-set influence maximization, needs the contract `problems/budget-allocation` defines |
 
-The second is **density inside the packages that do ship**. `@knotkit/heap` has no `delete`, so a scheduler can lower a
+The second is **density inside the packages that do ship**. `knotkit/heap` has no `delete`, so a scheduler can lower a
 key but cannot cancel an entry, and it exposes no iterator, so the first line a caller writes —
 `for (const value of heap)` — does not compile. Both are recorded per package in
 [`docs/deferred-work.md`](./docs/deferred-work.md) rather than here, because they need a design pass on a package that

@@ -11,7 +11,7 @@
  * `Map`, so a `-0` value is reported exactly as it was passed in. A `Map` key
  * would have been normalized to `+0`.
  *
- * Unlike `@knotkit/disjoint-set`'s `ElementRegistry`, lookups here never
+ * Unlike `knotkit/disjoint-set`'s `ElementRegistry`, lookups here never
  * throw for an unregistered value: a set query on a value that was never
  * registered simply reports absent.
  */

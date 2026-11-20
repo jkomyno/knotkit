@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { sha256Hex } from 'src'
+import { sha256Hex } from '../../src'
 
 describe('sha256Hex', () => {
   it.each([

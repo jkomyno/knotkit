@@ -335,7 +335,7 @@ const bannedMember = {
   },
 }
 
-/** Every throw is a package-scoped `@knotkit/errors` subclass, never a bare platform error. */
+/** Every throw is a package-scoped `knotkit/errors` subclass, never a bare platform error. */
 const noBareError = {
   meta: {
     type: 'problem',
@@ -370,24 +370,24 @@ const noBareError = {
 
 /**
  * A package's error classes are prefixed with the package name, not the
- * structure it ships, and they declare `packageName` for that package.
+ * structure it ships, and they declare `moduleName` for that package.
  */
 const packageErrorName = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'An error class is prefixed with its package and declares `packageName` for that package.',
+      description: 'An error class is prefixed with its package and declares `moduleName` for that package.',
     },
     schema: [],
     messages: {
-      missing: 'a Knotkit error class must declare `packageName` matching its package directory',
-      mismatch: 'packageName "{{value}}" does not match this file\'s package ({{expected}})',
+      missing: 'a Knotkit error class must declare `moduleName` matching its package directory',
+      mismatch: 'moduleName "{{value}}" does not match this file\'s package ({{expected}})',
       name: 'error class "{{name}}" must start with the package name; see AGENTS.md',
     },
   },
   create(context) {
     const directory = packageDirectoryOf(context.filename ?? '')
-    const expected = directory === undefined ? undefined : `@knotkit/${directory}`
+    const expected = directory === undefined ? undefined : `knotkit/${directory}`
 
     return {
       ClassBody(node) {
@@ -406,7 +406,7 @@ const packageErrorName = {
         const extendsKnotkit = superName !== undefined && PACKAGE_ERROR_BASES.includes(superName)
 
         const declaration = node.body.find(
-          (member) => member.type === 'PropertyDefinition' && propertyNameOf(member) === 'packageName',
+          (member) => member.type === 'PropertyDefinition' && propertyNameOf(member) === 'moduleName',
         )
         const value = declaredString(declaration?.value)
 

@@ -1,4 +1,4 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS } from 'src'
 
 describe('MINIMIZER_INDEX_LAYOUTS', () => {

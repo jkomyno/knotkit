@@ -1,5 +1,5 @@
-import { compressedSparseRowGraph, GRAPH_KINDS, type GraphEdges } from '@knotkit/graph'
-import { layoutRows } from '@knotkit/testing'
+import { compressedSparseRowGraph, GRAPH_KINDS, type GraphEdges } from 'knotkit/graph'
+import { layoutRows } from 'knotkit/testing'
 import {
   type DistanceGraphFactory,
   heldKarp,

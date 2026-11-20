@@ -1,11 +1,17 @@
-import { type LayoutRows, layoutRows } from '@knotkit/testing'
+import { type LayoutRows, layoutRows } from 'knotkit/testing'
 import { expect } from 'vitest'
-import { DEQUE_KINDS, DEQUE_LAYOUTS, type DequeFactory, type DequeInvalidInputErrorCode, type DequeKind } from 'src'
+import {
+  DEQUE_KINDS,
+  DEQUE_LAYOUTS,
+  type DequeFactory,
+  type DequeInvalidInputErrorCode,
+  type DequeKind,
+} from '../../../src'
 
 export const factories: LayoutRows<DequeKind, DequeFactory> = layoutRows(DEQUE_KINDS, DEQUE_LAYOUTS)
 
 export function invalidInput(code: DequeInvalidInputErrorCode): unknown {
-  return expect.objectContaining({ packageName: '@knotkit/deque', _tag: 'InvalidInputError', code })
+  return expect.objectContaining({ moduleName: 'knotkit/deque', _tag: 'InvalidInputError', code })
 }
 
-export { captureError } from '@knotkit/testing'
+export { captureError } from 'knotkit/testing'

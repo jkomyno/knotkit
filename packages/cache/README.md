@@ -1,10 +1,10 @@
-# `@knotkit/cache`
+# `knotkit/cache`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/cache?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/cache)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/cache?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fcache)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fcache&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fcache)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/cache&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fcache)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/cache` keeps an in-memory key-value store within a fixed bound, counted in entries or in total weight, and
+`knotkit/cache` keeps an in-memory key-value store within a fixed bound, counted in entries or in total weight, and
 evicts entries under a policy you choose by the shape of your traffic. Three policies share one `Cache<K, V>` contract:
 least-recently-used, SIEVE, and S3-FIFO (Simple, Scalable caching with three Static FIFO queues). Every policy accepts
 the same options, including optional per-cache expiry against a clock you inject, so changing policy means changing one
@@ -13,15 +13,15 @@ factory name. When none of the three fits, `customCache` runs an eviction order 
 ## Install
 
 ```bash
-npm install @knotkit/cache
+npm install knotkit
 ```
 
-`@knotkit/cache` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/cache` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { sieveCache } from '@knotkit/cache'
+import { sieveCache } from 'knotkit/cache'
 
 const cache = sieveCache<string, number>({ capacity: 2 })
 
@@ -40,7 +40,7 @@ Bound the total weight instead of the entry count by passing `weigh`, and expire
 `clock`:
 
 ```ts
-import { leastRecentlyUsedCache } from '@knotkit/cache'
+import { leastRecentlyUsedCache } from 'knotkit/cache'
 
 let now = 0
 const responses = leastRecentlyUsedCache<string, Uint8Array>({
@@ -100,7 +100,7 @@ added later without an edit. `customCache` reports `kind: 'custom'` and sits in 
 `CUSTOM_CACHE_LAYOUTS`, because it also needs a `policy` and so cannot be built from the shared options alone:
 
 ```ts
-import { CACHE_LAYOUTS } from '@knotkit/cache'
+import { CACHE_LAYOUTS } from 'knotkit/cache'
 
 for (const [kind, create] of Object.entries(CACHE_LAYOUTS)) {
   console.log(kind, create<string, number>({ capacity: 100 }).size)
@@ -152,7 +152,7 @@ iteration; the policy sees keys only and decides the order they leave in. This o
 ties going to the oldest:
 
 ```ts
-import { type CacheEvictionPolicy, customCache } from '@knotkit/cache'
+import { type CacheEvictionPolicy, customCache } from 'knotkit/cache'
 
 function leastFrequentlyUsed<K>(): CacheEvictionPolicy<K> {
   // A Map iterates in insertion order, and updating a count keeps a key's place, so ties go to the oldest key.
@@ -221,13 +221,13 @@ behind depends on the callback:
 
 ## Errors
 
-`CacheInvalidInputError` from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) carries
-`packageName: '@knotkit/cache'`, the `_tag` `'InvalidInputError'`, and a `code` from `CACHE_INVALID_INPUT_ERROR_CODES`.
+`CacheInvalidInputError` from [`knotkit/errors`](https://www.npmjs.com/package/knotkit) carries
+`moduleName: 'knotkit/cache'`, the `_tag` `'InvalidInputError'`, and a `code` from `CACHE_INVALID_INPUT_ERROR_CODES`.
 `CACHE_ERROR_CODES` and `CacheErrorCode` are derived from that list. A rejected call leaves the cache unchanged.
 
 ```ts
-import { CacheInvalidInputError, sieveCache } from '@knotkit/cache'
-import { isInvalidInputError } from '@knotkit/errors'
+import { CacheInvalidInputError, sieveCache } from 'knotkit/cache'
+import { isInvalidInputError } from 'knotkit/errors'
 
 const cache = sieveCache<string, number>({ capacity: 10, weigh: (_key, value) => value })
 
@@ -254,7 +254,7 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/cache bench` on the target hardware before using
+These figures are historical; re-run `bun --bun run --filter knotkit bench cache/` on the target hardware before using
 them for a runtime decision. The benchmark replays one seeded trace read-through against a fresh cache of capacity
 1,000, so each row includes construction. Each number is the mean over 50 samples, in milliseconds per replay. The
 baseline is a `Map` kept in recency order by deleting and reinserting a key on every use.
@@ -333,4 +333,4 @@ alive until the ghost leaves.
 
 ## License
 
-`@knotkit/cache` is available under the [MIT License](./LICENSE).
+`knotkit/cache` is available under the [MIT License](./LICENSE).

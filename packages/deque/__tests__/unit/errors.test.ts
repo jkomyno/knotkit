@@ -1,11 +1,11 @@
-import { isInvalidInputError } from '@knotkit/errors'
-import { DEQUE_ERROR_CODES, DEQUE_INVALID_INPUT_ERROR_CODES, DequeInvalidInputError } from 'src'
+import { isInvalidInputError } from 'knotkit/errors'
+import { DEQUE_ERROR_CODES, DEQUE_INVALID_INPUT_ERROR_CODES, DequeInvalidInputError } from '../../src'
 
 describe('DequeInvalidInputError', () => {
   it('carries the package name, the invalid-input tag, and its code', () => {
     const error = new DequeInvalidInputError('EMPTY', 'nothing to pop')
 
-    expect(error.packageName).toBe('@knotkit/deque')
+    expect(error.moduleName).toBe('knotkit/deque')
     expect(error._tag).toBe('InvalidInputError')
     expect(error.code).toBe('EMPTY')
     expect(isInvalidInputError(error)).toBe(true)

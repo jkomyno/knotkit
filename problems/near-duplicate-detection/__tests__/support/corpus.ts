@@ -1,5 +1,5 @@
-import { splitmix32, uniformInt } from '@knotkit/prng'
-import { shuffled, weightedChoice } from '@knotkit/sampling'
+import { splitmix32, uniformInt } from 'knotkit/prng'
+import { shuffled, weightedChoice } from 'knotkit/sampling'
 
 export interface CorpusSpec {
   readonly seed: number

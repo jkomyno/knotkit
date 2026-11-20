@@ -122,6 +122,6 @@ function priorityQueueArity<K, V>(queue: PriorityQueue<K, V>, serializer: string
 function foreignStructure(serializer: string, structures: string): HeapInvalidInputError {
   return new HeapInvalidInputError(
     'FOREIGN_STRUCTURE',
-    `${serializer} accepts only ${structures} produced by the @knotkit/heap factories`,
+    `${serializer} accepts only ${structures} produced by the knotkit/heap factories`,
   )
 }

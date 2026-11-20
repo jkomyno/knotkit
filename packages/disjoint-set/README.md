@@ -1,10 +1,10 @@
-# `@knotkit/disjoint-set`
+# `knotkit/disjoint-set`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/disjoint-set?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/disjoint-set)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/disjoint-set?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fdisjoint-set)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fdisjoint-set&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fdisjoint-set)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/disjoint-set&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fdisjoint-set)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/disjoint-set` tracks which elements belong to the same set while connections arrive one at a time. Merging two
+`knotkit/disjoint-set` tracks which elements belong to the same set while connections arrive one at a time. Merging two
 sets and asking whether two elements are connected both run in near constant time.
 
 The structure is also known as union-find. It sits under Kruskal's minimum spanning tree, cycle detection in undirected
@@ -14,17 +14,17 @@ by merging.
 ## Install
 
 ```bash
-npm install @knotkit/disjoint-set
+npm install knotkit
 ```
 
-`@knotkit/disjoint-set` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/disjoint-set` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 For dense integer IDs, pass the number of elements:
 
 ```ts
-import { indexedDisjointSet } from '@knotkit/disjoint-set'
+import { indexedDisjointSet } from 'knotkit/disjoint-set'
 
 const components = indexedDisjointSet(4) // elements 0, 1, 2, 3
 
@@ -39,7 +39,7 @@ components.setCount // 2
 Use a generic factory when identifiers are strings, objects, sparse numbers, or any other JavaScript values:
 
 ```ts
-import { objectDisjointSet } from '@knotkit/disjoint-set'
+import { objectDisjointSet } from 'knotkit/disjoint-set'
 
 const network = objectDisjointSet(['a', 'b', 'c', 'd'])
 
@@ -75,7 +75,7 @@ that translate arbitrary values into dense indices. `objectDisjointSet` keeps th
 `indexedDisjointSet` is absent from that table because it is built from an element count, not an iterable:
 
 ```ts
-import { GROWABLE_DISJOINT_SET_LAYOUTS } from '@knotkit/disjoint-set'
+import { GROWABLE_DISJOINT_SET_LAYOUTS } from 'knotkit/disjoint-set'
 
 for (const [kind, create] of Object.entries(GROWABLE_DISJOINT_SET_LAYOUTS)) {
   console.log(kind, create(['a', 'b', 'c']).size)
@@ -114,23 +114,23 @@ not share one instance across threads.
 
 ## Save and restore
 
-Serialization lives in the `@knotkit/disjoint-set/wire` subpath, which parses untrusted JSON with zod/mini; the main
+Serialization lives in the `knotkit/disjoint-set/wire` subpath, which parses untrusted JSON with zod/mini; the main
 entrypoint does not load it. The unsuffixed pair is canonical binary: `serializeDisjointSet` returns a `Uint8Array` in
-the [`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope), and
+the [`knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope), and
 `deserializeDisjointSet` validates and restores it. The `Json` pair, `serializeDisjointSetJson` and
 `deserializeDisjointSetJson`, produces and accepts an inspectable `{ schemaVersion: 1, kind, elements, labels }`
 projection, where equal labels mean the same set and nothing more. Both pairs restore the recorded `kind` unless a
 factory override is supplied, and run in O(n \* alpha(n)) time and O(n) space.
 
 ```ts
-import { objectDisjointSet, structOfArraysDisjointSet } from '@knotkit/disjoint-set'
+import { objectDisjointSet, structOfArraysDisjointSet } from 'knotkit/disjoint-set'
 import {
   deserializeDisjointSet,
   deserializeDisjointSetJson,
   serializeDisjointSet,
   serializeDisjointSetJson,
-} from '@knotkit/disjoint-set/wire'
-import { stringCodec } from '@knotkit/wire'
+} from 'knotkit/disjoint-set/wire'
+import { stringCodec } from 'knotkit/wire'
 
 const network = objectDisjointSet(['a', 'b', 'c', 'd'])
 network.unite('a', 'b')
@@ -160,19 +160,19 @@ order, and connectivity, but not which member is the representative or the inter
 
 ## Errors
 
-`@knotkit/disjoint-set` throws `DisjointSetInvalidInputError` for a caller misusing the live API and
+`knotkit/disjoint-set` throws `DisjointSetInvalidInputError` for a caller misusing the live API and
 `DisjointSetParseError` for a deserializer rejecting a malformed payload, both from
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) with `packageName: '@knotkit/disjoint-set'` and a
-`code` from `DISJOINT_SET_INVALID_INPUT_ERROR_CODES` or `DISJOINT_SET_PARSE_ERROR_CODES`.
+[`knotkit/errors`](https://www.npmjs.com/package/knotkit) with `moduleName: 'knotkit/disjoint-set'` and a `code` from
+`DISJOINT_SET_INVALID_INPUT_ERROR_CODES` or `DISJOINT_SET_PARSE_ERROR_CODES`.
 
 ```ts
-import { objectDisjointSet } from '@knotkit/disjoint-set'
-import { isInvalidInputError } from '@knotkit/errors'
+import { objectDisjointSet } from 'knotkit/disjoint-set'
+import { isInvalidInputError } from 'knotkit/errors'
 
 try {
   objectDisjointSet(['a']).find('missing')
 } catch (error) {
-  if (isInvalidInputError(error) && error.packageName === '@knotkit/disjoint-set') {
+  if (isInvalidInputError(error) && error.moduleName === 'knotkit/disjoint-set') {
     error.code // 'ELEMENT_NOT_FOUND'
   }
 }
@@ -195,11 +195,11 @@ try {
 | `DisjointSetParseError`        | `DUPLICATE_ELEMENT`                                                                                                                                                                                                       | A decoded element occurs more than once                                                                  |
 | `DisjointSetParseError`        | `INVALID_PACKAGE_HEADER`                                                                                                                                                                                                  | Binary counts, label width, or reserved bytes are not canonical                                          |
 | `DisjointSetParseError`        | `INVALID_CODEC_RESULT` / `DECODE_BUDGET_EXCEEDED`                                                                                                                                                                         | The codec rejects stored bytes, or the element count exceeds `DISJOINT_SET_MAX_DECODE_ELEMENTS`          |
-| `DisjointSetParseError`        | `INVALID_MAGIC` / `UNSUPPORTED_ENVELOPE_VERSION` / `UNSUPPORTED_PAYLOAD_VERSION` / `INVALID_SECTION_GEOMETRY` / `NONZERO_PADDING` / `MISALIGNED_SECTION` / `TRUNCATED_PAYLOAD` / `UNSTABLE_BUFFER` / `INTEGRITY_MISMATCH` | The `@knotkit/wire` envelope rejects the bytes                                                           |
+| `DisjointSetParseError`        | `INVALID_MAGIC` / `UNSUPPORTED_ENVELOPE_VERSION` / `UNSUPPORTED_PAYLOAD_VERSION` / `INVALID_SECTION_GEOMETRY` / `NONZERO_PADDING` / `MISALIGNED_SECTION` / `TRUNCATED_PAYLOAD` / `UNSTABLE_BUFFER` / `INTEGRITY_MISMATCH` | The `knotkit/wire` envelope rejects the bytes                                                            |
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/disjoint-set bench` on the target hardware before
+These figures are historical; re-run `bun --bun run --filter knotkit bench disjoint-set/` on the target hardware before
 using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes
 construction, and the lookup rows include their merges. Each number is the fastest sample of a whole workload at 100,000
 elements, in milliseconds. The lookup rows merge in doubling strides, which pairs trees of equal rank and leaves a depth
@@ -243,4 +243,4 @@ loop with no extra memory. Together they give the O(alpha(n)) amortized bound li
 
 ## License
 
-`@knotkit/disjoint-set` is available under the [MIT License](./LICENSE).
+`knotkit/disjoint-set` is available under the [MIT License](./LICENSE).

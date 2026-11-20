@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { sha256Hex } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { sha256Hex } from 'knotkit/testing'
 import {
   GAIN_HEAP_PRESETS,
   IterationLimit,

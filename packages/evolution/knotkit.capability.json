@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/evolution",
+  "module": "knotkit/evolution",
   "layer": "policy",
   "oneLiner": "Runs deterministic population evolution with index-based parent selection and immutable permutation operators",
-  "entrypoint": "@knotkit/evolution",
   "solves": [
     "find a good route or schedule where improving one position at a time gets stuck",
     "keep the best candidate seen across generations while a whole population changes",
@@ -14,11 +13,11 @@
   "notFor": [
     {
       "need": "a seeded random source, or control over the draw sequence",
-      "use": "@knotkit/prng"
+      "use": "knotkit/prng"
     },
     {
       "need": "draw a sample, a pair, or a weighted selection outside a population",
-      "use": "@knotkit/sampling"
+      "use": "knotkit/sampling"
     },
     {
       "need": "a stopping rule, a checkpoint schedule, or a per-generation trace",
@@ -130,7 +129,7 @@
     {
       "what": "randomness, drawn only by the caller's policy through the context and never allocated by the engine",
       "as": "RandomSource",
-      "from": "@knotkit/prng"
+      "from": "knotkit/prng"
     },
     {
       "what": "fitness, which decides every score and therefore every selection outcome",
@@ -145,7 +144,7 @@
     {
       "what": "objective direction, which decides what a score better than another means",
       "as": "Objective",
-      "from": "@knotkit/evolution"
+      "from": "knotkit/evolution"
     }
   ],
   "serialization": null,

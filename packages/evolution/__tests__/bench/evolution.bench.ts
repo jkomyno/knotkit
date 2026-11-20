@@ -1,7 +1,7 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { describe, test } from 'vitest'
-import { evolution, inversionMutation, rankSelection, tournamentSelection } from 'src'
-import type { EvolutionContext } from 'src'
+import { evolution, inversionMutation, rankSelection, tournamentSelection } from '../../src'
+import type { EvolutionContext } from '../../src'
 import { BENCH_OPTIONS, sink, displacement, LARGE_BENCH_OPTIONS, permutation, SEED } from './bench-support'
 
 type Candidate = readonly number[]

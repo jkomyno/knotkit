@@ -1,12 +1,12 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { numberOrder } from 'src'
+import { numberOrder } from '../../src'
 import {
   deserializeHeapJson,
   deserializePriorityQueueJson,
   serializeHeapJson,
   serializePriorityQueueJson,
-} from 'src/wire'
+} from '../../src/wire'
 import { drain, factories, isNondecreasing, pqFactories, throughJson } from './helpers/harness'
 
 const valuesArb = fc.array(fc.integer({ min: -1_000, max: 1_000 }), { maxLength: 100 })

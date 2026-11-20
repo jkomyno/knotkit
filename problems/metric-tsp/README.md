@@ -1,7 +1,7 @@
 # `@knotkit/problem-metric-tsp`
 
 Metric traveling salesperson: one exact solver and three approximations over complete distance graphs built through
-`@knotkit/graph`'s factories. Held-Karp returns the shortest tour, the MST walk returns a tour provably within twice it
+`knotkit/graph`'s factories. Held-Karp returns the shortest tour, the MST walk returns a tour provably within twice it
 when the rounded distances satisfy the triangle inequality, and closest and farthest insertion return cheap tours with
 no bound.
 
@@ -36,14 +36,14 @@ the graph walk, and the older problem measures an evolutionary search over a dif
 ## Usage
 
 An instance answers `distance(from, to)` from a dense table that stays inside the package, and holds the same values as
-a complete `@knotkit/graph` graph behind a frozen view with only the read members, so no caller can change what a solver
+a complete `knotkit/graph` graph behind a frozen view with only the read members, so no caller can change what a solver
 reads. Every solver takes the instance, and the two heuristics take a caller-owned random source for their starting
 vertex.
 
 ```ts
 // Run from problems/metric-tsp: the package is private and has no entrypoint to import by name.
 import { readFileSync } from 'node:fs'
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import {
   METRIC_TSP_GRAPH_PRESETS,
   farthestInsertion,
@@ -114,7 +114,7 @@ takes that vertex, since it is the nearest.
 ## Injected layouts
 
 Every solver takes the same instance, and the instance holds its distance graph in one storage layout from
-`@knotkit/graph`. `mstWalk` is the solver that reads it: Prim takes one row per step through `graph.forEachNeighbor`, so
+`knotkit/graph`. `mstWalk` is the solver that reads it: Prim takes one row per step through `graph.forEachNeighbor`, so
 the layout is what changes between runs and the tour is what does not. Held-Karp and both heuristics read the dense
 distance table and never touch the graph.
 
@@ -127,7 +127,7 @@ const instance = metricTspInstance({ ...input, graph: METRIC_TSP_GRAPH_PRESETS['
 mstWalk(instance).tour // the same tour every layout answers
 ```
 
-`METRIC_TSP_GRAPH_PRESETS` is `@knotkit/graph`'s own `GRAPH_LAYOUTS` record, keyed by the `kind` the graph reports, so a
+`METRIC_TSP_GRAPH_PRESETS` is `knotkit/graph`'s own `GRAPH_LAYOUTS` record, keyed by the `kind` the graph reports, so a
 layout added to `GRAPH_LAYOUTS` is enrolled in this package's suites without an edit here. The conformance sweep and the
 property suite both assert that the MST walk's tour, length, and tree weight are identical on all three layouts.
 

@@ -1,4 +1,4 @@
-import { KnotkitError, safeString } from '@knotkit/errors'
+import { KnotkitError, safeString } from 'knotkit/errors'
 
 import { WireInvalidInputError, type WireInvalidInputErrorCode } from './errors'
 import { failWire, type WireFailureFactories } from './guards'

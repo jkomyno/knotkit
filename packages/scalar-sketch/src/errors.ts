@@ -1,4 +1,4 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /** Every live-structure error code emitted by {@link ScalarSketchInvalidInputError}. */
 export const SCALAR_SKETCH_INVALID_INPUT_ERROR_CODES = [
@@ -46,17 +46,17 @@ export type ScalarSketchInvalidInputErrorCode = (typeof SCALAR_SKETCH_INVALID_IN
 export type ScalarSketchParseErrorCode = (typeof SCALAR_SKETCH_PARSE_ERROR_CODES)[number]
 export type ScalarSketchErrorCode = ScalarSketchInvalidInputErrorCode | ScalarSketchParseErrorCode
 
-/** Every code emitted by `@knotkit/scalar-sketch`, in stable category order. */
+/** Every code emitted by `knotkit/scalar-sketch`, in stable category order. */
 export const SCALAR_SKETCH_ERROR_CODES: readonly ScalarSketchErrorCode[] = [
   ...new Set([...SCALAR_SKETCH_INVALID_INPUT_ERROR_CODES, ...SCALAR_SKETCH_PARSE_ERROR_CODES]),
 ]
 
 /** Thrown for invalid options, foreign sketches, incompatibility, capacity, or arithmetic failure. */
 export class ScalarSketchInvalidInputError extends InvalidInputError<ScalarSketchInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/scalar-sketch' as const
+  readonly moduleName = 'knotkit/scalar-sketch' as const
 }
 
 /** Thrown when a scalar-sketch persistence envelope or family state is invalid. */
 export class ScalarSketchParseError extends ParseError<ScalarSketchParseErrorCode> {
-  readonly packageName = '@knotkit/scalar-sketch' as const
+  readonly moduleName = 'knotkit/scalar-sketch' as const
 }

@@ -1,5 +1,5 @@
-import type { Order } from '@knotkit/heap'
-import { type RandomSource, splitmix32 } from '@knotkit/prng'
+import type { Order } from 'knotkit/heap'
+import { type RandomSource, splitmix32 } from 'knotkit/prng'
 import { OrderedMapInvalidInputError } from './errors'
 import type { OrderedMap } from './ordered-map'
 

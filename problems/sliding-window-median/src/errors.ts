@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 export const SLIDING_WINDOW_MEDIAN_INVALID_INPUT_ERROR_CODES = ['INVALID_WIDTH', 'NAN_VALUE'] as const
 export type SlidingWindowMedianErrorCode = (typeof SLIDING_WINDOW_MEDIAN_INVALID_INPUT_ERROR_CODES)[number]
@@ -7,7 +7,7 @@ export const SLIDING_WINDOW_MEDIAN_ERROR_CODES: readonly SlidingWindowMedianErro
 ]
 
 export class SlidingWindowMedianInvalidInputError extends InvalidInputError<SlidingWindowMedianErrorCode> {
-  readonly packageName = '@knotkit/problem-sliding-window-median' as const
+  readonly moduleName = '@knotkit/problem-sliding-window-median' as const
 }
 
 export function assertOrderedValues(values: readonly number[]): void {

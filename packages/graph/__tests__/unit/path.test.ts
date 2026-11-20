@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { breadthFirstSearch, compressedSparseRowGraph, path } from 'src'
+import { breadthFirstSearch, compressedSparseRowGraph, path } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 describe('path', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRAPH_MAX_MATRIX_BYTES, adjacencyMatrixGraph, compressedSparseRowGraph, floydWarshall } from 'src'
+import { GRAPH_MAX_MATRIX_BYTES, adjacencyMatrixGraph, compressedSparseRowGraph, floydWarshall } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('floydWarshall', () => {

@@ -1,25 +1,25 @@
-# `@knotkit/testing`
+# `knotkit/testing`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/testing?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/testing)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/testing?style=flat-square&color=blue)](https://bundlejs.com/?q=%40knotkit%2Ftesting)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D%40knotkit%2Ftesting&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=%40knotkit%2Ftesting)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/testing&style=flat-square)](https://bundlejs.com/?q=knotkit%2Ftesting)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/testing` provides the handful of helpers that every property suite in this tree reimplemented: a layout sweep
+`knotkit/testing` provides the handful of helpers that every property suite in this tree reimplemented: a layout sweep
 derived from a package's own `*_KINDS` and `*_LAYOUTS` tables, a captured-error probe that keeps assertions
 unconditional, a JSON round trip that names its own failure, a scripted random source that counts its draws, and the
 optimiser barrier a benchmark body writes into.
 
-Use it in a repository that consumes `@knotkit/*`, or in your own package that follows the same contract. It imports
+Use it in a repository that consumes `knotkit`, or in your own package that follows the same contract. It imports
 neither Vitest nor fast-check: the helpers return values, and the runner is yours.
 
 ## Install
 
 ```bash
-npm install --save-dev @knotkit/testing
+npm install --save-dev knotkit
 ```
 
-`@knotkit/testing` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun. It depends on
-[`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors) and on nothing else.
+`knotkit/testing` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun. It builds on `knotkit/errors`,
+which ships in the same package, and on nothing else.
 
 ## Use
 
@@ -27,8 +27,8 @@ A layout sweep is the highest-leverage line in a Knotkit-style test suite. Deriv
 exports, and every layout is enrolled in every suite at once:
 
 ```ts
-import { layoutRows } from '@knotkit/testing'
-import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, type SegmentedTrieFactory } from '@knotkit/trie'
+import { layoutRows } from 'knotkit/testing'
+import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, type SegmentedTrieFactory } from 'knotkit/trie'
 import { describe, it } from 'vitest'
 
 const L = layoutRows(SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS)
@@ -44,8 +44,8 @@ The rest of this section is the suite shape the helpers exist for. Vitest 5 and 
 tests with; nothing here depends on either.
 
 ```ts
-import { scriptedRandomSource } from '@knotkit/testing'
-import { weightedChoice } from '@knotkit/sampling'
+import { scriptedRandomSource } from 'knotkit/testing'
+import { weightedChoice } from 'knotkit/sampling'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
@@ -102,15 +102,15 @@ fields vanish, `undefined` array slots become `null`, and a `Uint8Array` becomes
 `sha256Hex` pins fixture bytes and generated inputs. It uses Web Crypto rather than `node:crypto`, so it resolves to a
 promise in every runtime.
 
-`scriptedRandomSource` yields `draw / 2^32` per draw, the fraction shape `@knotkit/prng` produces and
-`@knotkit/sampling` consumes, and counts every call. Past the end of the script it yields `0` rather than failing, so an
-implementation that over-consumes keeps running and the `drawsConsumed()` assertion reports the overrun.
+`scriptedRandomSource` yields `draw / 2^32` per draw, the fraction shape `knotkit/prng` produces and `knotkit/sampling`
+consumes, and counts every call. Past the end of the script it yields `0` rather than failing, so an implementation that
+over-consumes keeps running and the `drawsConsumed()` assertion reports the overrun.
 
 ## Errors
 
-One class from [`@knotkit/errors`](https://www.npmjs.com/package/@knotkit/errors): `TestingInvalidInputError` for a
-harness call that cannot be measured. Each instance carries `packageName: '@knotkit/testing'`,
-`_tag: 'InvalidInputError'`, and a `code` from `TESTING_ERROR_CODES`.
+One class from [`knotkit/errors`](https://www.npmjs.com/package/knotkit): `TestingInvalidInputError` for a harness call
+that cannot be measured. Each instance carries `moduleName: 'knotkit/testing'`, `_tag: 'InvalidInputError'`, and a
+`code` from `TESTING_ERROR_CODES`.
 
 | Code         | Thrown when                                                                         |
 | ------------ | ----------------------------------------------------------------------------------- |
@@ -180,4 +180,4 @@ enough for the store to be observable while staying out of the measured body's a
 
 ## License
 
-`@knotkit/testing` is available under the [MIT License](./LICENSE).
+`knotkit/testing` is available under the [MIT License](./LICENSE).

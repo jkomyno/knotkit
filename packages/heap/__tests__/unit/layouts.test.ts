@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { serializeEnvelope, stringCodec, uint32Codec } from '@knotkit/wire'
+import { serializeEnvelope, stringCodec, uint32Codec } from 'knotkit/wire'
 import {
   BINARY_HEAP_KINDS,
   BINARY_HEAP_LAYOUTS,
@@ -15,7 +15,7 @@ import {
   type Heap,
   type PriorityQueue,
   numberOrder,
-} from 'src'
+} from '../../src'
 import {
   deserializeHeap,
   deserializePriorityQueue,
@@ -23,7 +23,7 @@ import {
   serializeHeapJson,
   serializePriorityQueue,
   serializePriorityQueueJson,
-} from 'src/wire'
+} from '../../src/wire'
 
 const SHARED_BINARY_PARSE_CODES = [
   'INVALID_MAGIC',
@@ -168,7 +168,7 @@ describe('binary layout enrollment', () => {
     expect(deserializeTruncated).toThrow(HeapParseError)
     expect(deserializeTruncated).toThrow(
       expect.objectContaining<Partial<HeapParseError>>({
-        packageName: '@knotkit/heap',
+        moduleName: 'knotkit/heap',
         code: 'TRUNCATED_PAYLOAD',
       }),
     )

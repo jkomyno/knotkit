@@ -9,7 +9,7 @@ import {
   type GraphKind,
   path,
   topologicalOrder,
-} from 'src'
+} from '../../src'
 import {
   build,
   factories,

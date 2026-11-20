@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import type { ContinuousDistribution } from './distribution'
 import { callbackProbability, callbackValue } from './internal/callback-value'
 import { continuousEvaluation } from './internal/continuous-evaluation'

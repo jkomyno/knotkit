@@ -1,4 +1,4 @@
-import { type Order, makeOrder, mapInputOrder, numberOrder, reverseOrder, stringOrder } from 'src'
+import { type Order, makeOrder, mapInputOrder, numberOrder, reverseOrder, stringOrder } from '../../src'
 
 describe('numberOrder', () => {
   it('orders the full domain with NaN last', () => {

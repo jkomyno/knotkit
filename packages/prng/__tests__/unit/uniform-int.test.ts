@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { PrngInvalidInputError, splitmix32, uniformInt } from 'src'
+import { PrngInvalidInputError, splitmix32, uniformInt } from '../../src'
 import { test } from 'vitest'
 
 function sequencesMatch(seed: number, upperExclusive: number, count: number): boolean {
@@ -60,7 +60,7 @@ describe('uniformInt', () => {
     'rejects invalid upper bound %s',
     (upperExclusive) => {
       expect(() => uniformInt(() => 0, upperExclusive)).toThrowError(
-        expect.objectContaining({ packageName: '@knotkit/prng', _tag: 'InvalidInputError', code: 'INVALID_BOUND' }),
+        expect.objectContaining({ moduleName: 'knotkit/prng', _tag: 'InvalidInputError', code: 'INVALID_BOUND' }),
       )
     },
   )
@@ -70,7 +70,7 @@ describe('uniformInt', () => {
     (value) => {
       expect(() => uniformInt(() => value, 2)).toThrowError(
         expect.objectContaining({
-          packageName: '@knotkit/prng',
+          moduleName: 'knotkit/prng',
           _tag: 'InvalidInputError',
           code: 'INVALID_SOURCE_VALUE',
         }),

@@ -3,7 +3,7 @@ import {
   type CustomDistributionParametersByKind,
   type DiscreteDistributionParametersByKind,
   Probability,
-} from 'src'
+} from '../../../src'
 
 export const discretePresets: DiscreteDistributionParametersByKind = {
   poisson: { mean: 3 },

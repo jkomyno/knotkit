@@ -21,8 +21,11 @@ unguessable.
 
 ### Module plane
 
+- A module's **address** is `knotkit/<name>`, where `<name>` is its directory under `packages/`. The import specifier,
+  the `moduleName` every error class declares, and the `module` key of the capability record are that one string.
+  `package` names only `knotkit` itself, the unit that is installed and versioned.
 - `src/index.ts` is the main public surface, and `src/wire.ts` is the second: it re-exports the package's serialization
-  as the `./wire` subpath (`@knotkit/<package>/wire`). Serialization parses untrusted input with `zod/mini`, and nothing
+  as the `./wire` subpath (`knotkit/<name>/wire`). Serialization parses untrusted input with `zod/mini`, and nothing
   `src/index.ts` reaches may load it, so a caller that never serializes never loads a parser. `src/internal/` is
   unreachable from either entrypoint except through re-exported types.
 - `src/errors.ts`, `src/serialization.ts`, and `src/layouts.ts` are reserved names with fixed meaning, present in every
@@ -87,10 +90,10 @@ the search space for every future agent.
 Where a domain has a settled verb of its own, that verb wins over the generic one. The table records those settlements
 rather than flattening them.
 
-`get` is a verb, not a prefix: `get(key)` is the read of a keyed store (`@knotkit/cas` reads by address, a cache reads
-by key), and an accessor still never carries `get` in front of its noun. On a cache, `get` counts as a use for the
-eviction policy, while `peek` and `has` read without counting as one, so a caller can inspect a cache without changing
-what it evicts next.
+`get` is a verb, not a prefix: `get(key)` is the read of a keyed store (`knotkit/cas` reads by address, a cache reads by
+key), and an accessor still never carries `get` in front of its noun. On a cache, `get` counts as a use for the eviction
+policy, while `peek` and `has` read without counting as one, so a caller can inspect a cache without changing what it
+evicts next.
 
 `replaceRoot(value)` returns the current extreme of a nonempty heap and installs the supplied value in its place.
 
@@ -107,10 +110,10 @@ what it evicts next.
   - `<THING>_LAYOUTS`, a frozen record from `kind` to factory, so an agent can construct every variant without naming
     one.
 
-  Every package shipping more than one layout exports both. `@knotkit/scalar-sketch` is the exception on the second
-  half: its four families take family-specific option types and return scalar-specific interfaces, so one table would
-  need a signature that fits none of its sixteen factories. It exports `SKETCH_KINDS` and `SCALAR_KINDS`, and derives
-  the factory names from those two axes instead.
+  Every package shipping more than one layout exports both. `knotkit/scalar-sketch` is the exception on the second half:
+  its four families take family-specific option types and return scalar-specific interfaces, so one table would need a
+  signature that fits none of its sixteen factories. It exports `SKETCH_KINDS` and `SCALAR_KINDS`, and derives the
+  factory names from those two axes instead.
 
   When a factory's parameter type varies by kind, define a `*ParametersByKind` type and map over its keys. Each row
   takes `ParametersByKind[K]` and returns the specific instance type for `K`. A generic caller can pass a preset typed
@@ -124,7 +127,7 @@ what it evicts next.
 - `describe` takes the exported name, verbatim and unquoted: `describe('weightedSample')`. Not a prose paraphrase, so
   that grepping an export name finds its contract.
 - `it` states the behavior in the third person, positively, and names the mechanism when the mechanism is the point:
-  `it('retains the largest logarithmic keys')`, `it('surfaces invalid random-source values from @knotkit/prng')`. Not
+  `it('retains the largest logarithmic keys')`, `it('surfaces invalid random-source values from knotkit/prng')`. Not
   `it('should work')`, not `it('test 3')`.
 - Benchmark `describe` names the export and its axes as `name (axis = value, axis = value)`:
   `describe('sampleIndices (N = 1,000,000, k = 1,000)')`. The axes are the ones a reader would need to reproduce the
@@ -155,7 +158,7 @@ A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, wri
 | `chooseVictim` | policy callback returning the resident key to evict next                           | `evict`, `selectVictim`, `pickVictim`, `next`  |
 | victim         | the entry an eviction removes                                                      | `target`, `loser`                              |
 
-`Clock` is time's counterpart to `RandomSource` in `@knotkit/prng`: a package that reads time takes one as a parameter
+`Clock` is time's counterpart to `RandomSource` in `knotkit/prng`: a package that reads time takes one as a parameter
 and never calls `Date.now()` or `performance.now()` itself. It is defined beside the package that first needs it and
 moves to a shared package only when a second one does. The unit is milliseconds on whatever scale the caller's clock
 uses; only differences between readings matter, so a monotonic clock and a wall clock both work.
@@ -343,7 +346,7 @@ A `ladder` is the problem's own word, from Lewis Carroll's doublets by way of Kn
 rather than vertices. The graph word for the vertices stays `path`. `from` and `to` are the graph table's `sources` and
 `target` one level up: they name words a caller holds, not vertices a search visits, which is the same carve-out that
 keeps `cost` beside `weigh`. The `kind` of an implicit word graph is `implicit`, and the stored kinds are the three
-`@knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
+`knotkit/graph` layout names, so `WORD_GRAPH_LAYOUTS` keys four kinds that a reader can already guess three of.
 
 ### Nearest-neighbor vocabulary
 
@@ -566,7 +569,7 @@ here it is one (minimizer key, representative id) pair.
 problems count it in items; a window of `windowLength` bases holds `windowLength - kmerLength + 1` k-mers. The deque the
 scan keeps candidates in is a `PositionDequeFactory`, as in `problems/sliding-window-minimum`, never a "window". The
 index kinds name what stores the postings: `inline-singleton`, `map-of-sets`, `map-of-arrays`, and
-`rebuilt-inverted-index`, the last for `@knotkit/inverted-index` rebuilt as representatives arrive.
+`rebuilt-inverted-index`, the last for `knotkit/inverted-index` rebuilt as representatives arrive.
 `MINIMIZER_INDEX_LAYOUTS` constructs them, and `clusterReads` takes one of its factories. "Preset" names an option
 record such as `NANOPORE_CLUSTER_OPTIONS`, never an index layout.
 
@@ -591,7 +594,7 @@ constructs both. Spell out locality-sensitive hashing in kind values and factory
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
 iterator — `values()` for a sequence or a set, `entries()` for a keyed store — so the two never disagree on order or on
-what they yield. It is declared as a `readonly` arrow property like every other member. `@knotkit/deque` is the first
+what they yield. It is declared as a `readonly` arrow property like every other member. `knotkit/deque` is the first
 container to do this; a container that gains an iterator later follows the same rule.
 
 An iterator over a mutable container either defines what it does when the container changes under it, as cache's
@@ -601,7 +604,7 @@ because a ring buffer that grows or rotates under a walk would otherwise skip or
 ## Error vocabulary
 
 - Constants and classes are prefixed with the **package** name, never with the structure the package ships:
-  `@knotkit/trie` throws `TrieParseError` carrying a code from `TRIE_ERROR_CODES`, even though the structure is a
+  `knotkit/trie` throws `TrieParseError` carrying a code from `TRIE_ERROR_CODES`, even though the structure is a
   `SegmentedTrie`.
 - Two categories exist. `InvalidInputError` is a caller contract violation; `ParseError` is a decode failure over
   untrusted input. A package declares the per-category list as the canonical `as const` array and derives the aggregate
@@ -636,16 +639,21 @@ because a ring buffer that grows or rotates under a walk would otherwise skip or
   `UNSUPPORTED_PAYLOAD_VERSION`, `INVALID_SECTION_GEOMETRY`, `NONZERO_PADDING`, `MISALIGNED_SECTION`,
   `TRUNCATED_PAYLOAD`, `INVALID_CODEC_RESULT`, `DECODE_BUDGET_EXCEEDED`, `UNSTABLE_BUFFER`, `WRONG_FORMAT`, and
   `INTEGRITY_MISMATCH`. Each package owns the corresponding code in its own closed list.
-- `@knotkit/wire` names failure reasons, never consumer-package error codes. Its frozen `WIRE_FAILURE_REASONS`
+- `knotkit/wire` names failure reasons, never consumer-package error codes. Its frozen `WIRE_FAILURE_REASONS`
   enumeration is mapped exhaustively to a package's `ParseError` factories at that package's boundary.
 
 ## Wire vocabulary
 
-`wire` names the L1 package that owns the reusable binary-envelope vocabulary and byte primitives. An `envelope` is the
-fixed prefix and section directory that identifies and bounds an artifact; package payloads follow it. `encode` and
-`decode` are element-codec operations only. `serialize` and `deserialize` remain whole-structure operations.
+Two versions travel in serialized output, and they answer different questions. `KNOTKIT_PACKAGE_VERSION`, exported by
+`knotkit/wire` and derived from the manifest, is the **producer version**: which release wrote the artifact. It is
+provenance, and no decoder accepts or rejects a payload by it. A `*_WIRE_VERSION` or `*_IDENTITY_VERSION` is a
+**compatibility version**: it changes only when the bytes or the mapping it names change, and it is the only version a
+decoder may gate on. `HASH_IDENTITY_VERSION` is the identity version of `xxh64`; it does not move with a release. `wire`
+names the L1 package that owns the reusable binary-envelope vocabulary and byte primitives. An `envelope` is the fixed
+prefix and section directory that identifies and bounds an artifact; package payloads follow it. `encode` and `decode`
+are element-codec operations only. `serialize` and `deserialize` remain whole-structure operations.
 
-A digest is an element, so `@knotkit/hash` spells its projection to bytes `encode` and its projection to lowercase
+A digest is an element, so `knotkit/hash` spells its projection to bytes `encode` and its projection to lowercase
 hexadecimal `encodeHex`: the unsuffixed verb is the canonical byte form, and the suffix names the alternate format. A
 hash is not a store, so `toBytes` — the spelling the verb table bans — never appears beside it.
 
@@ -655,11 +663,11 @@ for `encode`/`decode`, which stay element-codec operations, nor for `serialize`/
 whole-structure operations.
 
 A **state bridge** is how a factory hands its closure state to the package's own serializer without widening the public
-interface. `@knotkit/wire` owns the mechanism: `createStateBridge` returns a package-scoped object whose two members are
+interface. `knotkit/wire` owns the mechanism: `createStateBridge` returns a package-scoped object whose two members are
 `attach` and `stateOf`. `stateOf` is the only spelling for a bridge read — never `getState`, `readState`, or
 `internalState` — and it reads an own data property only, so an inherited key or an accessor is not state and is never
-invoked. A bridge key reads `@knotkit/<package>/<name>@<version>`; the version suffix lets a release move its state
-shape without reading state attached by an older copy loaded beside it.
+invoked. A bridge key reads `knotkit/<module>/<name>@<version>`; the version suffix lets a release move its state shape
+without reading state attached by an older copy loaded beside it.
 
 `mapWireSerializationError` names the translation of wire's caller-contract codes into a package's own invalid-input
 codes, and the record it takes is a `WireSerializationCodeMap`. That record is what keeps the two closed lists in step:
@@ -688,7 +696,7 @@ is not surface.
 | `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates            |
 | `banned-member`       | a member named for a banned verb spelling, including the past-tense `inserted` and `removed`       |
 | `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                            |
-| `package-error-name`  | an error class without `packageName`, with the wrong package, or without its prefix                |
+| `package-error-name`  | an error class without `moduleName`, with the wrong package, or without its prefix                 |
 | `error-code-spelling` | a code in an `*_ERROR_CODES` list that is not `SCREAMING_SNAKE_CASE`                               |
 | `wire-entrypoint`     | a `serialize*`, `deserialize*`, `Serialized*`, or `*_MAX_DECODE_*` export from `src/index.ts`      |
 | `parser-boundary`     | an `arktype` or classic `zod` import, or `zod/mini` outside `src/wire.ts` and `src/serialization*` |

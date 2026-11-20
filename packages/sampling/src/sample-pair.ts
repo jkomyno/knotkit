@@ -1,4 +1,4 @@
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 import { assertPairRange, validateConstrainedPair } from './internal/validation'
 import { sampleIndices } from './sample-indices'
 

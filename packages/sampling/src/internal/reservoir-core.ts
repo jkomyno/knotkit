@@ -1,4 +1,4 @@
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 import type { ReservoirSampler } from '../reservoir-sampler'
 import { assertStreamCapacity } from './validation'
 

@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { benchmarkSink } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { benchmarkSink } from 'knotkit/testing'
 import { test } from 'vitest'
 import {
   Probability,
@@ -9,7 +9,7 @@ import {
   geometricDistribution,
   hypergeometricDistribution,
   poissonDistribution,
-} from 'src'
+} from '../../src'
 
 const sink = benchmarkSink()
 const cases = [

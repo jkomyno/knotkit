@@ -1,8 +1,7 @@
 {
-  "package": "@knotkit/combinatorics",
+  "module": "knotkit/combinatorics",
   "layer": "substrate",
   "oneLiner": "Counts permutations, combinations, cycles, and set partitions exactly or in log space",
-  "entrypoint": "@knotkit/combinatorics",
   "solves": [
     "count permutations or unordered combinations exactly",
     "compute Stirling numbers for permutations by cycle count and partitions by block count",
@@ -16,7 +15,7 @@
     },
     {
       "need": "simulate selecting items without replacement",
-      "use": "@knotkit/sampling"
+      "use": "knotkit/sampling"
     }
   ],
   "factories": [

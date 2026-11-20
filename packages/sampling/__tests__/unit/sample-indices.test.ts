@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { SamplingInvalidInputError, sampleIndices } from 'src'
-import { splitmix32 } from '@knotkit/prng'
+import { SamplingInvalidInputError, sampleIndices } from '../../src'
+import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
 function samplesMatch(seed: number, populationSize: number, sampleSize: number): boolean {
@@ -100,7 +100,7 @@ describe('sampleIndices', () => {
     let calls = 0
 
     expect(() => sampleIndices(() => (calls += 1), populationSize, sampleSize)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/sampling', _tag: 'InvalidInputError', code }),
+      expect.objectContaining({ moduleName: 'knotkit/sampling', _tag: 'InvalidInputError', code }),
     )
     expect(calls).toBe(0)
   })

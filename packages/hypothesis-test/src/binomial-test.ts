@@ -1,4 +1,4 @@
-import { Probability, binomialDistribution } from '@knotkit/distribution'
+import { Probability, binomialDistribution } from 'knotkit/distribution'
 import { HypothesisTestInvalidInputError } from './errors'
 import type { AlternativeHypothesisTestResult, HypothesisTestAlternativeOptions } from './hypothesis-test-result'
 import { exactCountPValue } from './internal/exact-count-p-value'

@@ -37,14 +37,14 @@ test('a larger signature can be re-banded from the same prefix', () => {
 test('checks the sketch geometry before rejecting excessive banding', () => {
   expect(() => localitySensitiveHashing({ ...options, signatureSize: 63, bandCount: 17 })).toThrow(
     expect.objectContaining({
-      packageName: '@knotkit/scalar-sketch',
+      moduleName: 'knotkit/scalar-sketch',
       _tag: 'InvalidInputError',
       code: 'INVALID_SIGNATURE_SIZE',
     }),
   )
   expect(() => localitySensitiveHashing({ ...options, bandCount: 17 })).toThrow(
     expect.objectContaining({
-      packageName: '@knotkit/problem-near-duplicate-detection',
+      moduleName: '@knotkit/problem-near-duplicate-detection',
       _tag: 'InvalidInputError',
       code: 'BANDING_EXCEEDS_SIGNATURE',
     }),

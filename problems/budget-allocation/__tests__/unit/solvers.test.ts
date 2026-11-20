@@ -1,5 +1,5 @@
-import { splitmix32 } from '@knotkit/prng'
-import { layoutRows } from '@knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { layoutRows } from 'knotkit/testing'
 import fc from 'fast-check'
 import { expectTypeOf } from 'vitest'
 import {
@@ -182,7 +182,7 @@ describe('stochasticGreedyAllocation', () => {
 })
 
 const code = (expected: string) =>
-  expect.objectContaining({ packageName: '@knotkit/problem-budget-allocation', code: expected })
+  expect.objectContaining({ moduleName: '@knotkit/problem-budget-allocation', code: expected })
 
 describe('input validation', () => {
   it('accepts a constructed budget at the solver boundary', () => {

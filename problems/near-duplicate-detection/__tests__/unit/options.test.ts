@@ -1,9 +1,9 @@
-import { captureError } from '@knotkit/testing'
+import { captureError } from 'knotkit/testing'
 import { describe, expect, test } from 'vitest'
 import { exhaustive, localitySensitiveHashing } from 'src'
 
 const invalidOptions = {
-  packageName: '@knotkit/problem-near-duplicate-detection',
+  moduleName: '@knotkit/problem-near-duplicate-detection',
   _tag: 'InvalidInputError',
   code: 'INVALID_OPTIONS',
 }

@@ -1,4 +1,4 @@
-import { benchmarkSink, layoutRows } from '@knotkit/testing'
+import { benchmarkSink, layoutRows } from 'knotkit/testing'
 import { test } from 'vitest'
 import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS, clusterReads } from 'src'
 import { loadFixtures } from '../support/fixtures'

@@ -1,4 +1,4 @@
-import { captureError } from '@knotkit/testing'
+import { captureError } from 'knotkit/testing'
 import { parseRoadNetwork, ROAD_NETWORK_ERROR_CODES, RoadNetworkParseError } from 'src'
 
 const SAMPLE = ['c a road network', 'c', 'p sp 4 4', 'a 1 2 5', 'a 2 3 7', 'a 1 3 20', 'a 3 4 1'].join('\n')
@@ -70,7 +70,7 @@ describe('parseRoadNetwork', () => {
   ])('reports PARSE_ERROR for %s', (_case, text: string) => {
     expect(() => parseRoadNetwork(text)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-road-network',
+        moduleName: '@knotkit/problem-road-network',
         _tag: 'ParseError',
         code: 'PARSE_ERROR',
       }),
@@ -80,7 +80,7 @@ describe('parseRoadNetwork', () => {
   it('reports NEGATIVE_WEIGHT for an edge a Dijkstra search cannot walk', () => {
     expect(() => parseRoadNetwork('p sp 2 1\na 1 2 -4')).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-road-network',
+        moduleName: '@knotkit/problem-road-network',
         _tag: 'ParseError',
         code: 'NEGATIVE_WEIGHT',
       }),
@@ -92,7 +92,7 @@ describe('parseRoadNetwork', () => {
 
     expect(thrown).toBeInstanceOf(RoadNetworkParseError)
     expect(thrown).toMatchObject({
-      packageName: '@knotkit/problem-road-network',
+      moduleName: '@knotkit/problem-road-network',
       _tag: 'ParseError',
       code: 'PARSE_ERROR',
     })

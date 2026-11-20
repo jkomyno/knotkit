@@ -1,5 +1,5 @@
-import type { BinaryHeap, Order } from '@knotkit/heap'
-import type { Graph, GraphOptions } from '@knotkit/graph'
+import type { BinaryHeap, Order } from 'knotkit/heap'
+import type { Graph, GraphOptions } from 'knotkit/graph'
 
 /** A channel's cached marginal gain, valid as of the greedy round it was computed in. */
 export interface GainBound {

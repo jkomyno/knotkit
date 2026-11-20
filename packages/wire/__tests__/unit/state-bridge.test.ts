@@ -1,13 +1,13 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 
-import { stateBridge } from 'src'
+import { stateBridge } from '../../src'
 
 interface BenchState {
   readonly count: number
 }
 
-const bridge = stateBridge<BenchState>('@knotkit/wire/internal-state@1')
+const bridge = stateBridge<BenchState>('knotkit/wire/internal-state@1')
 
 describe('stateBridge', () => {
   it('reads back the exact state it attached', () => {
@@ -30,7 +30,7 @@ describe('stateBridge', () => {
   })
 
   it('shares state between two bridges carrying the same key', () => {
-    const other = stateBridge<BenchState>('@knotkit/wire/internal-state@1')
+    const other = stateBridge<BenchState>('knotkit/wire/internal-state@1')
     const structure = {}
     const state = { count: 7 }
 
@@ -48,11 +48,11 @@ describe('stateBridge', () => {
 
   it('never reads inherited or accessor-backed state', () => {
     const state = { count: 1 }
-    const inherited = Object.create({ [Symbol.for('@knotkit/wire/internal-state@1')]: state })
+    const inherited = Object.create({ [Symbol.for('knotkit/wire/internal-state@1')]: state })
 
     let accessorCalls = 0
     const accessor = {}
-    Object.defineProperty(accessor, Symbol.for('@knotkit/wire/internal-state@1'), {
+    Object.defineProperty(accessor, Symbol.for('knotkit/wire/internal-state@1'), {
       get(): BenchState {
         accessorCalls += 1
         return state
@@ -65,7 +65,7 @@ describe('stateBridge', () => {
   })
 
   it('rejects a key that does not name a package-scoped bridge', () => {
-    for (const key of ['', '@knotkit/wire', '@knotkit/wire/internal-state', 'wire/internal-state@1']) {
+    for (const key of ['', 'knotkit/wire', 'knotkit/wire/internal-state', 'wire/internal-state@1']) {
       expect(() => stateBridge(key)).toThrowError(expect.objectContaining({ code: 'INVALID_ARGUMENT' }))
     }
   })

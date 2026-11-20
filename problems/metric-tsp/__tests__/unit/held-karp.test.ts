@@ -61,7 +61,7 @@ describe('heldKarp', () => {
 
     expect(() => heldKarp(buildInstance(points))).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-metric-tsp',
+        moduleName: '@knotkit/problem-metric-tsp',
         _tag: 'InvalidInputError',
         code: 'TOO_MANY_CITIES',
       }),

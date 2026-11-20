@@ -1,4 +1,4 @@
-import type { Adjacency } from '@knotkit/graph'
+import type { Adjacency } from 'knotkit/graph'
 import type { WordDictionary } from './dictionary'
 
 /**
@@ -7,7 +7,7 @@ import type { WordDictionary } from './dictionary'
  *
  * `implicit` is first because it needs no stored edge: it answers a row by
  * generating the words one letter away. The three stored kinds are the storage
- * layouts `@knotkit/graph` builds, named exactly as that package names them, so
+ * layouts `knotkit/graph` builds, named exactly as that package names them, so
  * a row label here and the `kind` a stored graph reports read the same.
  */
 export const WORD_GRAPH_KINDS: readonly ['implicit', 'compressed-sparse-row', 'adjacency-list', 'adjacency-matrix'] =
@@ -25,7 +25,7 @@ export type WordGraphKind = (typeof WORD_GRAPH_KINDS)[number]
  * names words through `dictionary` and walks rows through `adjacency`, so it
  * cannot pair a graph with a second dictionary that numbers other words.
  *
- * `adjacency` is `@knotkit/graph`'s `Adjacency`, the smallest record the graph
+ * `adjacency` is `knotkit/graph`'s `Adjacency`, the smallest record the graph
  * algorithms read. A stored layout puts its own `Graph` there unwrapped, so the
  * algorithms keep reading its storage directly; the implicit representation
  * puts a record that generates each row. Every representation answers every
@@ -35,7 +35,7 @@ export type WordGraphKind = (typeof WORD_GRAPH_KINDS)[number]
  * A vertex outside `0 … vertexCount - 1` raises `INVALID_VERTEX` from every
  * representation, but from two classes: the implicit one throws this package's
  * `WordLadderInvalidInputError`, and the stored layouts throw
- * `@knotkit/graph`'s `GraphInvalidInputError`, because each package reports its
+ * `knotkit/graph`'s `GraphInvalidInputError`, because each package reports its
  * own failure. Match on the `code`, not on the class, when sweeping the table.
  */
 export interface WordGraph {

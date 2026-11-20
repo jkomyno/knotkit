@@ -1,4 +1,4 @@
-import { InvalidInputError, ParseError } from '@knotkit/errors'
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /** Codes carried specifically by {@link RoadNetworkInvalidInputError}. */
 export const ROAD_NETWORK_INVALID_INPUT_ERROR_CODES = ['INVALID_VERTEX', 'PARALLEL_EDGE'] as const
@@ -32,7 +32,7 @@ export const ROAD_NETWORK_ERROR_CODES: readonly RoadNetworkErrorCode[] = [
  * Dijkstra.
  */
 export class RoadNetworkParseError extends ParseError<RoadNetworkParseErrorCode> {
-  readonly packageName = '@knotkit/problem-road-network' as const
+  readonly moduleName = '@knotkit/problem-road-network' as const
 }
 
 /**
@@ -48,5 +48,5 @@ export class RoadNetworkParseError extends ParseError<RoadNetworkParseErrorCode>
  * pair it would merge instead of returning a graph with a road missing.
  */
 export class RoadNetworkInvalidInputError extends InvalidInputError<RoadNetworkInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-road-network' as const
+  readonly moduleName = '@knotkit/problem-road-network' as const
 }

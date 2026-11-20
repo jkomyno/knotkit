@@ -106,7 +106,7 @@ export interface GraphOptions {
  * or one layout's interface once `kind` has narrowed it.
  *
  * Every member is declared in property syntax so `strictFunctionTypes` keeps
- * parameters contravariant, as in `@knotkit/deque`.
+ * parameters contravariant, as in `knotkit/deque`.
  */
 interface GraphSurface extends Adjacency {
   /** The storage layout: `'adjacency-list'`, `'compressed-sparse-row'`, or `'adjacency-matrix'`. */

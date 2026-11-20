@@ -1,4 +1,4 @@
-import { safeString } from '@knotkit/errors'
+import { safeString } from 'knotkit/errors'
 import { SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { isSnapshotSetKind } from '../snapshot-set'
@@ -31,7 +31,7 @@ import { type UnknownSnapshotSetState, captureSnapshotSet, restoreSnapshotSetSta
  * between two snapshots leaves two toggle entries behind that a canonicalized
  * form would collapse away, but canonicalizing would mean renumbering
  * versions — and a caller may be holding an id minted under the old
- * numbering. `@knotkit/disjoint-set`'s serialization is canonical instead,
+ * numbering. `knotkit/disjoint-set`'s serialization is canonical instead,
  * because it exposes no ids: nothing constrains it to preserve a numbering
  * scheme, so two structures with the same partition always serialize
  * identically.

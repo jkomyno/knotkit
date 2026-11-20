@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@knotkit/errors'
+import { InvalidInputError } from 'knotkit/errors'
 
 /**
  * Codes carried by {@link BudgetAllocationInvalidInputError}.
@@ -26,5 +26,5 @@ export const BUDGET_ALLOCATION_ERROR_CODES: readonly BudgetAllocationErrorCode[]
 
 /** Thrown when an instance, a budget, or a solver option breaks its documented contract. */
 export class BudgetAllocationInvalidInputError extends InvalidInputError<BudgetAllocationInvalidInputErrorCode> {
-  readonly packageName = '@knotkit/problem-budget-allocation' as const
+  readonly moduleName = '@knotkit/problem-budget-allocation' as const
 }

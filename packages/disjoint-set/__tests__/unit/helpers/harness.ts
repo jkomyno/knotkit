@@ -1,12 +1,12 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import {
   GROWABLE_DISJOINT_SET_KINDS,
   GROWABLE_DISJOINT_SET_LAYOUTS,
   type GrowableDisjointSetFactory,
   type GrowableDisjointSetKind,
-} from 'src'
+} from '../../../src'
 
 export const factories: readonly (readonly [kind: GrowableDisjointSetKind, create: GrowableDisjointSetFactory])[] =
   layoutRows(GROWABLE_DISJOINT_SET_KINDS, GROWABLE_DISJOINT_SET_LAYOUTS)
 
-export { captureError, throughJson } from '@knotkit/testing'
+export { captureError, throughJson } from 'knotkit/testing'

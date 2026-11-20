@@ -1,5 +1,5 @@
-import { splitmix32, uniformInt } from '@knotkit/prng'
-import { sampleIndices } from '@knotkit/sampling'
+import { splitmix32, uniformInt } from 'knotkit/prng'
+import { sampleIndices } from 'knotkit/sampling'
 import {
   Budget,
   type BudgetAllocationInstance,

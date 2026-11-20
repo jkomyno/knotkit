@@ -1,10 +1,10 @@
-# `@knotkit/hash`
+# `knotkit/hash`
 
-[![npm version](https://img.shields.io/npm/v/@knotkit/hash?style=flat-square&color=blue)](https://www.npmjs.com/package/@knotkit/hash)
-[![bundle size](https://img.shields.io/bundlejs/size/@knotkit/hash?style=flat-square)](https://bundlejs.com/?q=@knotkit%2Fhash)
-[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3D@knotkit%2Fhash&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=@knotkit%2Fhash)
+[![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
+[![bundle size](https://deno.bundlejs.com/badge?q=knotkit/hash&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fhash)
+[![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
 
-`@knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers, Node.js, and Bun. It currently
+`knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers, Node.js, and Bun. It currently
 ships seeded XXH64 with one-shot paths for bytes, strings, unsigned 32-bit integers, and unsigned 64-bit integers, plus
 an incremental byte API and a serializable compatibility identity.
 
@@ -14,17 +14,17 @@ passwords, signatures, MACs, secret-derived identifiers, or collision resistance
 ## Install
 
 ```bash
-npm install @knotkit/hash
+npm install knotkit
 ```
 
-`@knotkit/hash` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/hash` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 Create one frozen hash value and reuse it across inputs:
 
 ```ts
-import { xxh64 } from '@knotkit/hash'
+import { xxh64 } from 'knotkit/hash'
 
 const hash = xxh64()
 const digest = hash.string('hello')
@@ -100,8 +100,8 @@ input, or invalid output leaves a valid incremental state unchanged.
 Persist the algorithm, package version, and seed when another process or a later run must reproduce hashes:
 
 ```ts
-import { hashFromIdentity, xxh64 } from '@knotkit/hash'
-import { deserializeHashIdentity, serializeHashIdentity } from '@knotkit/hash/wire'
+import { hashFromIdentity, xxh64 } from 'knotkit/hash'
+import { deserializeHashIdentity, serializeHashIdentity } from 'knotkit/hash/wire'
 
 const original = xxh64(7n)
 const serialized = serializeHashIdentity(original)
@@ -114,7 +114,7 @@ restored.string('hello') === original.string('hello') // true
 `serializeHashIdentity` returns the canonical JSON value — a parsed record, not JSON text — with the fixed field order
 `kind`, `version`, `seed`; the seed is an unsigned decimal string because JSON cannot represent a 64-bit integer
 exactly. Call `JSON.stringify` on it for the canonical text, or embed it directly in a larger payload, which is what
-`@knotkit/scalar-sketch` does. Serialization lives in the `@knotkit/hash/wire` subpath, which parses with
+`knotkit/scalar-sketch` does. Serialization lives in the `knotkit/hash/wire` subpath, which parses with
 [zod/mini](https://zod.dev/packages/mini); the main entrypoint does not load it. `deserializeHashIdentity` parses
 `unknown` and requires exactly those fields, a supported algorithm kind and package version, and a canonical seed in the
 unsigned 64-bit domain. `hashFromIdentity` restores the current implementation matching that validated identity.
@@ -126,8 +126,8 @@ changing that mapping.
 
 ## Errors
 
-Live API failures throw `HashInvalidInputError`, a `@knotkit/errors` `InvalidInputError` carrying
-`packageName: '@knotkit/hash'`, `_tag: 'InvalidInputError'`, and one of the codes in `HASH_INVALID_INPUT_ERROR_CODES`:
+Live API failures throw `HashInvalidInputError`, a `knotkit/errors` `InvalidInputError` carrying
+`moduleName: 'knotkit/hash'`, `_tag: 'InvalidInputError'`, and one of the codes in `HASH_INVALID_INPUT_ERROR_CODES`:
 
 | Code              | Thrown when                                                                |
 | ----------------- | -------------------------------------------------------------------------- |
@@ -148,7 +148,7 @@ Identity decoding failures throw `HashParseError`, a `ParseError` with `_tag: 'P
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter @knotkit/hash bench` on the target hardware before using
+These figures are historical; re-run `bun --bun run --filter knotkit bench hash/` on the target hardware before using
 them for a runtime decision. Every timed body hashes 65,536 aggregate bytes; each number is the fastest of 200 measured
 samples, in milliseconds. `xxhash-wasm` 1.1.0 is initialized outside the timed bodies and serves as a WebAssembly
 performance ceiling, not a pure-TypeScript competitor.
@@ -185,4 +185,4 @@ package.
 
 ## License
 
-`@knotkit/hash` is available under the [MIT License](./LICENSE).
+`knotkit/hash` is available under the [MIT License](./LICENSE).

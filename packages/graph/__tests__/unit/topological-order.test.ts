@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compressedSparseRowGraph, topologicalOrder } from 'src'
+import { compressedSparseRowGraph, topologicalOrder } from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('topologicalOrder', () => {

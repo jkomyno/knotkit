@@ -1,8 +1,8 @@
 import { test } from 'vitest'
-import { stringCodec } from '@knotkit/wire'
+import { stringCodec } from 'knotkit/wire'
 import fc from 'fast-check'
-import { snapshotSet } from 'src'
-import { deserializeSnapshotSet, serializeSnapshotSet } from 'src/wire'
+import { snapshotSet } from '../../src'
+import { deserializeSnapshotSet, serializeSnapshotSet } from '../../src/wire'
 
 type Operation =
   | { readonly kind: 'add'; readonly value: string }

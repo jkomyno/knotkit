@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { describe, test } from 'vitest'
-import { stringSplitBlockBloomFilter } from 'src'
+import { stringSplitBlockBloomFilter } from '../../src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
 
 const publicationCase = evaluationCase('split-block-bloom-filter', 'string')

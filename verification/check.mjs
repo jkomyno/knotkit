@@ -119,7 +119,10 @@ function selfTest() {
 
 selfTest()
 const records = new Map()
-for (const pkg of await readdir(new URL('../packages/', import.meta.url))) {
+const moduleDirectories = (await readdir(new URL('../packages/', import.meta.url), { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory() && entry.name !== 'build' && entry.name !== 'node_modules')
+  .map((entry) => entry.name)
+for (const pkg of moduleDirectories) {
   const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
   records.set(pkg, await Bun.file(record).json())
 }

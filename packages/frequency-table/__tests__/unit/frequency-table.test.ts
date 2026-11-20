@@ -1,5 +1,5 @@
-import { captureError, layoutRows } from '@knotkit/testing'
-import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from 'src'
+import { captureError, layoutRows } from 'knotkit/testing'
+import { FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS, FrequencyTableInvalidInputError } from '../../src'
 
 describe.each(layoutRows(FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS))('%s', (_kind, create) => {
   it('accepts an empty domain and empty ranges', () => {
@@ -13,7 +13,7 @@ describe.each(layoutRows(FREQUENCY_TABLE_KINDS, FREQUENCY_TABLE_LAYOUTS))('%s', 
   it.each([-1, 0.5, NaN, 2 ** 31])('rejects capacity %s', (capacity) => {
     const error = captureError(() => create(capacity))
     expect(error).toBeInstanceOf(FrequencyTableInvalidInputError)
-    expect(error).toMatchObject({ packageName: '@knotkit/frequency-table', code: 'INVALID_CAPACITY' })
+    expect(error).toMatchObject({ moduleName: 'knotkit/frequency-table', code: 'INVALID_CAPACITY' })
   })
 
   it('rejects invalid updates atomically at the uint32 limit', () => {

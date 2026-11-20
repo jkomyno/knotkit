@@ -266,7 +266,7 @@ export function failCapacity(operation: string, detail: string): never {
 
 /** Thrown when an operation is handed an object the package did not produce. */
 export function failForeign(operation: string): never {
-  throw new GraphInvalidInputError('FOREIGN_GRAPH', `${operation} requires a Graph produced by @knotkit/graph`)
+  throw new GraphInvalidInputError('FOREIGN_GRAPH', `${operation} requires a Graph produced by knotkit/graph`)
 }
 
 /** The bytes an `n × n` matrix occupies: whole 32-bit words per row unweighted, or 8 bytes per cell weighted. */

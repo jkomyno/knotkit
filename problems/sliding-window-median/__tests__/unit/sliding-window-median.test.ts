@@ -1,4 +1,4 @@
-import { captureError } from '@knotkit/testing'
+import { captureError } from 'knotkit/testing'
 import fc from 'fast-check'
 import { WindowWidth, SlidingWindowMedianInvalidInputError } from 'src'
 import { collect, scans } from '../support/scans'

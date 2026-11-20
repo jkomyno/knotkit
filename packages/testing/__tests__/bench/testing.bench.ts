@@ -1,5 +1,5 @@
 import { describe, test } from 'vitest'
-import { captureError, benchmarkSink, scriptedRandomSource, throughJson } from 'src'
+import { captureError, benchmarkSink, scriptedRandomSource, throughJson } from '../../src'
 
 const projection = {
   schemaVersion: 1,

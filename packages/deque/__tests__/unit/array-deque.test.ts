@@ -1,4 +1,4 @@
-import { arrayDeque } from 'src'
+import { arrayDeque } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 describe('arrayDeque', () => {

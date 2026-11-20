@@ -1,6 +1,6 @@
-import { uniformDistribution } from '@knotkit/distribution'
-import { splitmix32, xoroshiro128StarStar } from '@knotkit/prng'
-import { Probability, chiSquaredGoodnessOfFitTest, kolmogorovSmirnovTest } from 'src'
+import { uniformDistribution } from 'knotkit/distribution'
+import { splitmix32, xoroshiro128StarStar } from 'knotkit/prng'
+import { Probability, chiSquaredGoodnessOfFitTest, kolmogorovSmirnovTest } from '../../src'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE } from '../support/p-value-thresholds'
 
 const BYTE_VALUES = 256

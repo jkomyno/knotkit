@@ -1,4 +1,4 @@
-import { SnapshotSetInvalidInputError, snapshotSet } from 'src'
+import { SnapshotSetInvalidInputError, snapshotSet } from '../../src'
 import { captureError } from './helpers/harness'
 
 describe('add', () => {

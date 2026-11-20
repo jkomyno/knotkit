@@ -1,5 +1,5 @@
 import { test } from 'vitest'
-import { stringCodec, uint32Codec } from '@knotkit/wire'
+import { stringCodec, uint32Codec } from 'knotkit/wire'
 import fc from 'fast-check'
 import {
   BINARY_HEAP_LAYOUTS,
@@ -9,8 +9,8 @@ import {
   type Heap,
   type PriorityQueue,
   numberOrder,
-} from 'src'
-import { deserializeHeap, deserializePriorityQueue, serializeHeap, serializePriorityQueue } from 'src/wire'
+} from '../../src'
+import { deserializeHeap, deserializePriorityQueue, serializeHeap, serializePriorityQueue } from '../../src/wire'
 
 type HeapFactoryRow = readonly [string, (values: readonly number[]) => Heap<number>]
 

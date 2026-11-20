@@ -1,8 +1,8 @@
-import { factorial, stirlingSecondKindRow } from '@knotkit/combinatorics'
-import { Probability, probabilityTableDistribution } from '@knotkit/distribution'
-import { chiSquaredGoodnessOfFitTest } from '@knotkit/hypothesis-test'
-import { type RandomSource, splitmix32, uniformInt } from '@knotkit/prng'
-import { weightedChoice } from 'src'
+import { factorial, stirlingSecondKindRow } from 'knotkit/combinatorics'
+import { Probability, probabilityTableDistribution } from 'knotkit/distribution'
+import { chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'
+import { type RandomSource, splitmix32, uniformInt } from 'knotkit/prng'
+import { weightedChoice } from '../../src'
 import { assert } from 'vitest'
 import { ACCEPT_P_VALUE, REJECT_P_VALUE, STUDY_SEED, countsOf, fitEvidence } from './helpers/fit'
 

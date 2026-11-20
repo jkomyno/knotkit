@@ -1,4 +1,4 @@
-import { splitmix32 } from '@knotkit/prng'
+import { splitmix32 } from 'knotkit/prng'
 import { TrialCount, kargerStein } from 'src'
 import { loadFixtures } from '../support/fixtures'
 

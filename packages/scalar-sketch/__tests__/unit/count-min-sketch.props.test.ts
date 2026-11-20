@@ -1,8 +1,8 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { uint32CountMinSketch } from 'src'
-import type { CountMinSketchData } from 'src/internal/count-min-sketch'
-import { readInternalState } from 'src/internal/state'
+import { uint32CountMinSketch } from '../../src'
+import type { CountMinSketchData } from '../../src/internal/count-min-sketch'
+import { readInternalState } from '../../src/internal/state'
 import {
   countMinSketchModel,
   modelEstimateUint32,

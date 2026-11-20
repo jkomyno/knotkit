@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { sampleConstrainedPair, samplePair } from 'src'
-import { splitmix32 } from '@knotkit/prng'
+import { sampleConstrainedPair, samplePair } from '../../src'
+import { splitmix32 } from 'knotkit/prng'
 import { sourceFromDraws } from './helpers/scripted-source'
 
 describe('samplePair', () => {
@@ -27,7 +27,7 @@ describe('samplePair', () => {
     [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
   ])('rejects invalid pair range [%s, %s)', (lowerBound, upperExclusive) => {
     expect(() => samplePair(() => 0, lowerBound, upperExclusive)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/sampling', _tag: 'InvalidInputError', code: 'INVALID_RANGE' }),
+      expect.objectContaining({ moduleName: 'knotkit/sampling', _tag: 'InvalidInputError', code: 'INVALID_RANGE' }),
     )
   })
 })
@@ -102,7 +102,7 @@ describe('sampleConstrainedPair', () => {
     [{ lowerBound: 0, upperExclusive: 100_000, minimumGap: 1, maximumGap: 99_999 }, 'INVALID_RANGE'],
   ])('rejects unsupported constrained options with %s', (options, code) => {
     expect(() => sampleConstrainedPair(() => 0, options)).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/sampling', _tag: 'InvalidInputError', code }),
+      expect.objectContaining({ moduleName: 'knotkit/sampling', _tag: 'InvalidInputError', code }),
     )
   })
 })

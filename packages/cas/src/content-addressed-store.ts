@@ -6,7 +6,7 @@ import {
   mapWireSerializationError,
   serializeEnvelope,
   wireFailureFactories,
-} from '@knotkit/wire'
+} from 'knotkit/wire'
 
 import type { Artifact, ArtifactBackend, ContentAddressedStore } from './artifact'
 import { type CasInvalidInputErrorCode, CasInvalidInputError, CasParseError } from './errors'
@@ -58,8 +58,8 @@ export interface ContentAddressedStoreOptions {
   readonly hash: (bytes: Uint8Array) => string
   /**
    * The four-byte family marker this store accepts and writes. One store
-   * addresses one family of artifacts, so a `@knotkit/heap` artifact read through
-   * a `@knotkit/trie` store fails as `INVALID_MAGIC` rather than decoding under
+   * addresses one family of artifacts, so a `knotkit/heap` artifact read through
+   * a `knotkit/trie` store fails as `INVALID_MAGIC` rather than decoding under
    * the wrong package's rules.
    */
   readonly magic: Uint8Array

@@ -1,4 +1,4 @@
-import { type RandomSource, uniformInt } from '@knotkit/prng'
+import { type RandomSource, uniformInt } from 'knotkit/prng'
 import type { Probability } from '../probability'
 
 const WORD_RANGE = 2 ** 32

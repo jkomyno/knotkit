@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { GRAPH_LAYOUTS } from 'src'
+import { GRAPH_LAYOUTS } from '../../src'
 import {
   build,
   edgeTuples,

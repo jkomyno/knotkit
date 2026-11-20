@@ -1,4 +1,4 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import { WORD_GRAPH_KINDS, WORD_GRAPH_LAYOUTS, type WordDictionary, parseWords } from 'src'
 
 function handBuilt(words: readonly unknown[], overrides: Partial<WordDictionary> = {}): WordDictionary {
@@ -65,7 +65,7 @@ describe('parseWords', () => {
   ])('rejects $name with a parse error', ({ text, detail }) => {
     expect(() => parseWords(text)).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-word-ladder',
+        moduleName: '@knotkit/problem-word-ladder',
         _tag: 'ParseError',
         code: 'PARSE_ERROR',
       }),
@@ -100,7 +100,7 @@ describe('WORD_GRAPH_LAYOUTS over a hand-built dictionary', () => {
     it.each(cases)('rejects $name as an invalid dictionary', ({ dictionary, detail }) => {
       expect(() => factory(dictionary)).toThrowError(
         expect.objectContaining({
-          packageName: '@knotkit/problem-word-ladder',
+          moduleName: '@knotkit/problem-word-ladder',
           _tag: 'InvalidInputError',
           code: 'INVALID_DICTIONARY',
         }),

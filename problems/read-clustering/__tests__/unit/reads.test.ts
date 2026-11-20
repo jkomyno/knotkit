@@ -1,7 +1,7 @@
 import { parseFastq } from 'src'
 
 const parseError = expect.objectContaining({
-  packageName: '@knotkit/problem-read-clustering',
+  moduleName: '@knotkit/problem-read-clustering',
   _tag: 'ParseError',
   code: 'PARSE_ERROR',
 })

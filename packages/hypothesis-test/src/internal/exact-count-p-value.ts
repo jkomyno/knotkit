@@ -1,4 +1,4 @@
-import { type DiscreteDistribution, Probability } from '@knotkit/distribution'
+import { type DiscreteDistribution, Probability } from 'knotkit/distribution'
 import type { HypothesisTestAlternative } from '../hypothesis-test-result'
 import { kahanSum } from './kahan-sum'
 import { clampPValue } from './validation'

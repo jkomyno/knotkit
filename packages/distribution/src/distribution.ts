@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import type { Probability } from './probability'
 
 /** The endpoints of a distribution's support. An unbounded end is infinite. */

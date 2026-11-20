@@ -1,4 +1,4 @@
-import type { EvolutionSnapshot } from '@knotkit/evolution'
+import type { EvolutionSnapshot } from 'knotkit/evolution'
 import type { Tour } from './tour'
 
 /** One immutable tour paired with the cost computed for that exact array. */

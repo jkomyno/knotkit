@@ -1,4 +1,4 @@
-import { float64ArrayDeque } from 'src'
+import { float64ArrayDeque } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 describe('float64ArrayDeque', () => {

@@ -1,4 +1,4 @@
-# `@knotkit/distribution`
+# `knotkit/distribution`
 
 Evaluate named probability distributions, look up quantiles, calculate raw moments, and draw values with a seed you
 supply. Provide a probability table or your own callbacks to use the same operations with a caller-defined distribution.
@@ -6,16 +6,16 @@ supply. Provide a probability table or your own callbacks to use the same operat
 ## Install
 
 ```bash
-npm install @knotkit/distribution
+npm install knotkit
 ```
 
-`@knotkit/distribution` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
+`knotkit/distribution` is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 
 ## Use
 
 ```ts
-import { Probability, poissonDistribution } from '@knotkit/distribution'
-import { splitmix32 } from '@knotkit/prng'
+import { Probability, poissonDistribution } from 'knotkit/distribution'
+import { splitmix32 } from 'knotkit/prng'
 
 const calls = poissonDistribution({ mean: 3 })
 const atMostFive = calls.cumulativeProbability(5)
@@ -100,8 +100,8 @@ a non-monotone custom CDF is unspecified.
 
 ## Errors
 
-Use the `code` on a `DistributionInvalidInputError` to distinguish these failures. Its `packageName` is
-`'@knotkit/distribution'`.
+Use the `code` on a `DistributionInvalidInputError` to distinguish these failures. Its `moduleName` is
+`'knotkit/distribution'`.
 
 | Code                     | Condition                                                            |
 | ------------------------ | -------------------------------------------------------------------- |
@@ -130,7 +130,7 @@ that point.
 | Gamma, chi-squared, and beta                                                                     | Variable                                                                       |
 
 Discrete point masses use two words. Uniform draws include the lower bound and exclude the upper bound, including on an
-interval between adjacent floats. Run `bun --bun run --filter @knotkit/distribution bench` to exercise both sides of the
+interval between adjacent floats. Run `bun --bun run --filter knotkit bench distribution/` to exercise both sides of the
 rejection thresholds. [Benchmark cases](./__tests__/bench/distribution.bench.ts)
 
 ## How it works

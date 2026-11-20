@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import {
   type LadderDistribution,
   type WordDictionary,

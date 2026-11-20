@@ -1,4 +1,4 @@
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows } from 'knotkit/testing'
 import { expect, test } from 'vitest'
 import { CANDIDATE_GENERATION_KINDS, CANDIDATE_GENERATION_LAYOUTS } from 'src'
 

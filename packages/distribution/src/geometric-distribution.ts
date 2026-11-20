@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import type { DiscreteDistribution, DistributionMoments } from './distribution'
 import { discreteMembers, rawDiscreteMoment } from './internal/discrete-members'
 import { openUnitUniform } from './internal/uniform'

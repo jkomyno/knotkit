@@ -1,4 +1,4 @@
-import { safeString } from '@knotkit/errors'
+import { safeString } from 'knotkit/errors'
 import * as z from 'zod/mini'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { SEGMENTED_TRIE_KINDS } from '../segmented-trie'

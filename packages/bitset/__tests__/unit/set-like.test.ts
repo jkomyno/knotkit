@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { denseBitset, roaringBitset } from 'src'
+import { denseBitset, roaringBitset } from '../../src'
 
 describe('set-like conformance', () => {
   it('builds a native Set from the ascending ids', () => {

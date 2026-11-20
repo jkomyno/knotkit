@@ -1,13 +1,21 @@
 /**
+ * Where an error was thrown: the address of a published module, `knotkit/<name>`, or the name of one of this
+ * repository's private problem workspaces.
+ */
+type ModuleName = `knotkit/${string}` | `@knotkit/problem-${string}`
+
+const MODULE_NAME_PREFIXES = ['knotkit/', '@knotkit/problem-'] as const
+
+/**
  * Base class for every error thrown by a knotkit package.
  *
- * `packageName`, `_tag`, and `code` let callers inspect a failure without
+ * `moduleName`, `_tag`, and `code` let callers inspect a failure without
  * depending on a package-specific subclass identity. This matters when more
  * than one copy of a package is loaded and concrete `instanceof` checks are
  * unreliable.
  */
 export abstract class KnotkitError extends Error {
-  abstract readonly packageName: `@knotkit/${string}`
+  abstract readonly moduleName: ModuleName
   abstract readonly _tag: string
   abstract readonly code: string
 
@@ -61,7 +69,7 @@ export abstract class ParseError<Code extends string> extends KnotkitError {
  * a duplicate bundle copy, so `instanceof` would report a false negative.
  */
 export interface KnotkitErrorShape {
-  readonly packageName: `@knotkit/${string}`
+  readonly moduleName: ModuleName
   readonly _tag: string
   readonly code: string
   readonly message: string
@@ -78,7 +86,7 @@ export interface ParseErrorShape extends KnotkitErrorShape {
 }
 
 /**
- * Whether `value` carries the `packageName`, `_tag`, `code`, and `message` fields every Knotkit error
+ * Whether `value` carries the `moduleName`, `_tag`, `code`, and `message` fields every Knotkit error
  * exposes. Structural, so it recognises an error from another realm or a duplicate bundle copy.
  */
 export function isKnotkitError(value: unknown): value is KnotkitErrorShape {
@@ -87,12 +95,16 @@ export function isKnotkitError(value: unknown): value is KnotkitErrorShape {
   }
   const candidate = value as Record<string, unknown>
   return (
-    typeof candidate.packageName === 'string' &&
-    candidate.packageName.startsWith('@knotkit/') &&
+    typeof candidate.moduleName === 'string' &&
+    hasModuleNamePrefix(candidate.moduleName) &&
     typeof candidate._tag === 'string' &&
     typeof candidate.code === 'string' &&
     typeof candidate.message === 'string'
   )
+}
+
+function hasModuleNamePrefix(moduleName: string): boolean {
+  return MODULE_NAME_PREFIXES.some((prefix) => moduleName.startsWith(prefix))
 }
 
 /** Whether `value` is a Knotkit error in the `InvalidInputError` category. */

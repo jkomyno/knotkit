@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { test } from 'vitest'
-import { type Order, numberOrder, stringOrder } from 'src'
+import { type Order, numberOrder, stringOrder } from '../../src'
 
 const numericValueArb = fc.oneof(fc.double(), fc.constant(-0), fc.constant(Number.NaN))
 

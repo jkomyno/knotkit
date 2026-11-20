@@ -1,5 +1,5 @@
-import { GRAPH_LAYOUTS } from '@knotkit/graph'
-import { maxBinaryHeap, maxKHeap } from '@knotkit/heap'
+import { GRAPH_LAYOUTS } from 'knotkit/graph'
+import { maxBinaryHeap, maxKHeap } from 'knotkit/heap'
 import type { GainHeapFactory, InstanceGraphFactory } from './injection'
 
 /**
@@ -7,12 +7,12 @@ import type { GainHeapFactory, InstanceGraphFactory } from './injection'
  * {@link GainHeapFactory} and the instance its graph as an {@link InstanceGraphFactory}.
  */
 
-/** Lazy greedy over `@knotkit/heap`'s binary max-heap. */
+/** Lazy greedy over `knotkit/heap`'s binary max-heap. */
 export const binaryGainHeap: GainHeapFactory = (order, entries) => maxBinaryHeap(order, entries)
 
 /**
  * Lazy greedy over a k-ary max-heap: fewer levels for `replaceRoot` to sift through, more comparisons per level.
- * Arity validation belongs to `@knotkit/heap`, which throws `HeapInvalidInputError` with `INVALID_ARITY`.
+ * Arity validation belongs to `knotkit/heap`, which throws `HeapInvalidInputError` with `INVALID_ARITY`.
  */
 export function kGainHeap(k: number): GainHeapFactory {
   return (order, entries) => maxKHeap(k, order, entries)

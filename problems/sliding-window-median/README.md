@@ -105,8 +105,8 @@ module at build time. Each runtime checks every output against the sorted-array 
 [Benchmark](./__tests__/bench/bounded-median.ts) ·
 [Dataset and property checks](./__tests__/dataset/bounded-scans.test.ts)
 
-The runner also measures the validated `@knotkit/frequency-table` factories under `public-fenwick` and `public-flat`.
-The historical Fenwick column uses the private unchecked baseline.
+The runner also measures the validated `knotkit/frequency-table` factories under `public-fenwick` and `public-flat`. The
+historical Fenwick column uses the private unchecked baseline.
 
 The table shows microseconds per scan of 16,384 items with width 32 on an Apple M1 Pro. Each cell is the median of three
 fresh process medians under Bun 1.4.0 or headless Chrome 157.0.8103.79. Each process calibrates batches, rotates the

@@ -1,4 +1,4 @@
-import type { RandomSource } from '@knotkit/prng'
+import type { RandomSource } from 'knotkit/prng'
 import { discreteQuantile } from '../quantile-search'
 import { regularizedBetaUpper } from '../special/incomplete-beta'
 import { logBinomialMass } from '../special/loader'

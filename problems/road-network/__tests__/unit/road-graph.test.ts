@@ -45,13 +45,13 @@ describe('buildRoadGraph', () => {
     const looped: RoadNetwork = networkOf({ vertexTotal: 2, edges: [[1, 1, 4]] })
 
     expect(() => buildRoadGraph(looped, ROAD_NETWORK_PRESETS['compressed-sparse-row'])).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/graph', code: 'SELF_LOOP' }),
+      expect.objectContaining({ moduleName: 'knotkit/graph', code: 'SELF_LOOP' }),
     )
   })
 
   it('reports PARALLEL_EDGE when a layout that cannot hold repeated edges is handed one', () => {
     expect(() => buildRoadGraph(NETWORK, ROAD_NETWORK_PRESETS['adjacency-matrix'])).toThrowError(
-      expect.objectContaining({ packageName: '@knotkit/graph', code: 'PARALLEL_EDGE' }),
+      expect.objectContaining({ moduleName: 'knotkit/graph', code: 'PARALLEL_EDGE' }),
     )
   })
 
@@ -66,7 +66,7 @@ describe('buildRoadGraph', () => {
 
     expect(() => buildRoadGraph(repeated, ROAD_NETWORK_PRESETS['adjacency-matrix'])).toThrowError(
       expect.objectContaining({
-        packageName: '@knotkit/problem-road-network',
+        moduleName: '@knotkit/problem-road-network',
         _tag: 'InvalidInputError',
         code: 'PARALLEL_EDGE',
       }),

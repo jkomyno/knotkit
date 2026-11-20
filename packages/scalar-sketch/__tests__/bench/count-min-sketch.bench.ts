@@ -1,6 +1,6 @@
-import { benchmarkSink } from '@knotkit/testing'
+import { benchmarkSink } from 'knotkit/testing'
 import { describe, test } from 'vitest'
-import { uint32CountMinSketch } from 'src'
+import { uint32CountMinSketch } from '../../src'
 import { createScalarStream, evaluationCase } from '../../evaluation/cases'
 
 const publicationCase = evaluationCase('count-min-sketch', 'uint32')

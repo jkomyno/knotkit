@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { benchmarkSink } from 'src'
+import { benchmarkSink } from '../../src'
 
 describe('benchmarkSink', () => {
   it('returns a one-element float slot a timed body can write', () => {
