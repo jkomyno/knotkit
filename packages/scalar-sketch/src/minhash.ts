@@ -1,7 +1,6 @@
 import type { SeedScheduleIdentity } from './internal/compatibility'
 import { bindScalarHash } from './internal/hash'
-import { MINHASH_SEED_DOMAIN, createMinHash, resolveMinHashOptions } from './internal/minhash'
-import { deriveSplitMix64Seeds } from './internal/seed-schedule'
+import { buildMinHash, resolveMinHashOptions } from './internal/minhash'
 
 /** Construction options shared by the four scalar-specialized MinHash factories. */
 export interface MinHashOptions {
@@ -102,11 +101,7 @@ export interface Uint64MinHash extends MinHashMetadata, MinHashOperations<bigint
  */
 export function stringMinHash(options: MinHashOptions = {}): StringMinHash {
   const resolved = resolveMinHashOptions(options)
-  const baseHash = bindScalarHash('string', resolved.seed)
-  const coordinateHashes = deriveSplitMix64Seeds(resolved.seed, MINHASH_SEED_DOMAIN, resolved.signatureSize).map(
-    (seed) => bindScalarHash('string', seed),
-  )
-  return createMinHash(baseHash, coordinateHashes)
+  return buildMinHash((seed) => bindScalarHash('string', seed), resolved)
 }
 
 /**
@@ -118,11 +113,7 @@ export function stringMinHash(options: MinHashOptions = {}): StringMinHash {
  */
 export function bytesMinHash(options: MinHashOptions = {}): BytesMinHash {
   const resolved = resolveMinHashOptions(options)
-  const baseHash = bindScalarHash('bytes', resolved.seed)
-  const coordinateHashes = deriveSplitMix64Seeds(resolved.seed, MINHASH_SEED_DOMAIN, resolved.signatureSize).map(
-    (seed) => bindScalarHash('bytes', seed),
-  )
-  return createMinHash(baseHash, coordinateHashes)
+  return buildMinHash((seed) => bindScalarHash('bytes', seed), resolved)
 }
 
 /**
@@ -134,11 +125,7 @@ export function bytesMinHash(options: MinHashOptions = {}): BytesMinHash {
  */
 export function uint32MinHash(options: MinHashOptions = {}): Uint32MinHash {
   const resolved = resolveMinHashOptions(options)
-  const baseHash = bindScalarHash('uint32', resolved.seed)
-  const coordinateHashes = deriveSplitMix64Seeds(resolved.seed, MINHASH_SEED_DOMAIN, resolved.signatureSize).map(
-    (seed) => bindScalarHash('uint32', seed),
-  )
-  return createMinHash(baseHash, coordinateHashes)
+  return buildMinHash((seed) => bindScalarHash('uint32', seed), resolved)
 }
 
 /**
@@ -150,9 +137,5 @@ export function uint32MinHash(options: MinHashOptions = {}): Uint32MinHash {
  */
 export function uint64MinHash(options: MinHashOptions = {}): Uint64MinHash {
   const resolved = resolveMinHashOptions(options)
-  const baseHash = bindScalarHash('uint64', resolved.seed)
-  const coordinateHashes = deriveSplitMix64Seeds(resolved.seed, MINHASH_SEED_DOMAIN, resolved.signatureSize).map(
-    (seed) => bindScalarHash('uint64', seed),
-  )
-  return createMinHash(baseHash, coordinateHashes)
+  return buildMinHash((seed) => bindScalarHash('uint64', seed), resolved)
 }

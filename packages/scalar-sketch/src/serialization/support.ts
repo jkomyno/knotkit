@@ -9,9 +9,8 @@ import type { CountMinSketchData } from '../internal/count-min-sketch'
 import { bindScalarHash } from '../internal/hash'
 import { createHyperLogLog } from '../internal/hyperloglog'
 import type { HyperLogLogData } from '../internal/hyperloglog'
-import { createMinHash, MINHASH_SEED_DOMAIN } from '../internal/minhash'
+import { buildMinHash } from '../internal/minhash'
 import type { MinHashData } from '../internal/minhash'
-import { deriveSplitMix64Seeds } from '../internal/seed-schedule'
 import { createSplitBlockBloomFilter } from '../internal/split-block-bloom-filter'
 import type { SplitBlockBloomFilterData } from '../internal/split-block-bloom-filter'
 import { readInternalState } from '../internal/state'
@@ -148,36 +147,17 @@ function restoreCountMin(state: PersistedCountMinState): ScalarSketch {
 
 function restoreMinHash(state: PersistedMinHashState): ScalarSketch {
   const { scalarKind, hash, config } = state.identity
+  const options = { signatureSize: config.signatureSize, seed: hash.seed }
   const data = { signatureWords: state.signatureWords, observed: state.observed }
   switch (scalarKind) {
-    case 'string': {
-      const baseHash = bindScalarHash('string', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('string', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
-    case 'bytes': {
-      const baseHash = bindScalarHash('bytes', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('bytes', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
-    case 'uint32': {
-      const baseHash = bindScalarHash('uint32', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('uint32', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
-    case 'uint64': {
-      const baseHash = bindScalarHash('uint64', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('uint64', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
+    case 'string':
+      return buildMinHash((seed) => bindScalarHash('string', seed), options, data)
+    case 'bytes':
+      return buildMinHash((seed) => bindScalarHash('bytes', seed), options, data)
+    case 'uint32':
+      return buildMinHash((seed) => bindScalarHash('uint32', seed), options, data)
+    case 'uint64':
+      return buildMinHash((seed) => bindScalarHash('uint64', seed), options, data)
   }
 }
 

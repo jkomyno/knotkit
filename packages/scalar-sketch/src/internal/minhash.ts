@@ -3,7 +3,7 @@ import type { MinHashMetadata, MinHashOptions } from '../minhash'
 import { ScalarSketchInvalidInputError } from '../errors'
 import { assertSketchesCompatible, SPLITMIX64_SEED_SCHEDULE } from './compatibility'
 import type { ScalarKind, SketchCompatibilityIdentity } from './compatibility'
-import type { BoundBytesHash, BoundStringHash, BoundUint32Hash, BoundUint64Hash } from './hash'
+import { deriveSplitMix64Seeds } from './seed-schedule'
 import { attachInternalState, readInternalState } from './state'
 import {
   DEFAULT_HASH_SEED,
@@ -19,7 +19,7 @@ const BYTES_PER_COORDINATE = WORDS_PER_COORDINATE * Uint32Array.BYTES_PER_ELEMEN
 const MAXIMUM_STANDARD_ERROR_FACTOR = 0.5
 
 /** The v1 SplitMix64 domain, encoded as the bytes `MINHASH` followed by version byte 1. */
-export const MINHASH_SEED_DOMAIN = 0x4d49_4e48_4153_4801n
+const MINHASH_SEED_DOMAIN = 0x4d49_4e48_4153_4801n
 
 export interface MinHashData {
   readonly signatureWords: Uint32Array
@@ -58,28 +58,17 @@ export function resolveMinHashOptions(options: MinHashOptions): ResolvedMinHashO
   return { signatureSize, seed: options.seed ?? DEFAULT_HASH_SEED }
 }
 
-export function createMinHash(
-  baseHash: BoundStringHash,
-  coordinateHashes: readonly BoundStringHash[],
-): InternalMinHash<string, 'string'>
-export function createMinHash(
-  baseHash: BoundBytesHash,
-  coordinateHashes: readonly BoundBytesHash[],
-): InternalMinHash<Uint8Array, 'bytes'>
-export function createMinHash(
-  baseHash: BoundUint32Hash,
-  coordinateHashes: readonly BoundUint32Hash[],
-): InternalMinHash<number, 'uint32'>
-export function createMinHash(
-  baseHash: BoundUint64Hash,
-  coordinateHashes: readonly BoundUint64Hash[],
-): InternalMinHash<bigint, 'uint64'>
-export function createMinHash<Value, Kind extends ScalarKind>(
-  baseHash: BoundMinHash<Value, Kind>,
-  coordinateHashes: readonly BoundMinHash<Value, Kind>[],
+export function buildMinHash<Value, Kind extends ScalarKind>(
+  bindHash: (seed: bigint) => BoundMinHash<Value, Kind>,
+  { signatureSize, seed }: ResolvedMinHashOptions,
   initialData?: MinHashData,
-): InternalMinHash<Value, Kind>
-export function createMinHash<Value, Kind extends ScalarKind>(
+): InternalMinHash<Value, Kind> {
+  const baseHash = bindHash(seed)
+  const coordinateHashes = deriveSplitMix64Seeds(seed, MINHASH_SEED_DOMAIN, signatureSize).map(bindHash)
+  return createMinHash(baseHash, coordinateHashes, initialData)
+}
+
+function createMinHash<Value, Kind extends ScalarKind>(
   baseHash: BoundMinHash<Value, Kind>,
   coordinateHashes: readonly BoundMinHash<Value, Kind>[],
   initialData?: MinHashData,
