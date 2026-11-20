@@ -356,6 +356,7 @@
         "@knotkit/prng": "workspace:*",
       },
       "devDependencies": {
+        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },
@@ -473,6 +474,7 @@
         "@knotkit/sampling": "workspace:*",
       },
       "devDependencies": {
+        "@knotkit/testing": "workspace:*",
         "fast-check": "catalog:",
       },
     },

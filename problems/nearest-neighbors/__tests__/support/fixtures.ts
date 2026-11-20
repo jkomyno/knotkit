@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { splitmix32, uniformInt } from '@knotkit/prng'
 
@@ -14,10 +13,6 @@ export interface Fixture {
 }
 
 export const FIXTURES_DIRECTORY: URL = new URL('../../fixtures/', import.meta.url)
-
-export function sha256Hex(bytes: string | Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex')
-}
 
 function sample(centers: readonly number[][], count: number, seed: number): number[][] {
   const random = splitmix32(seed)

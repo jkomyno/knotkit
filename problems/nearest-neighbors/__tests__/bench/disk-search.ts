@@ -11,7 +11,7 @@ const {
   vectors,
   calibration: { queries: calibration, truth: calibrationTruth },
   heldOut: { queries: heldOut, truth: heldOutTruth },
-} = searchDataset(directory)
+} = await searchDataset(directory)
 const uncached = process.platform === 'darwin' && !process.argv.includes('--buffered')
 const options = {
   ...(sift ? { clusters: 32, iterations: 6, subquantizers: 16, codewords: 32 } : TRAINING),

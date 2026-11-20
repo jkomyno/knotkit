@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@knotkit/testing'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
@@ -82,6 +82,6 @@ export function decompressedByteLength(fileName: string): number {
   return parsedFixture(fileName).decompressedBytes
 }
 
-export function fixtureSha256(fileName: string): string {
-  return createHash('sha256').update(fileBytes(fileName)).digest('hex')
+export function fixtureSha256(fileName: string): Promise<string> {
+  return sha256Hex(fileBytes(fileName))
 }

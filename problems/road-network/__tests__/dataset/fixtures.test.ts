@@ -54,10 +54,10 @@ describe('challenge 9 road networks', () => {
     expect(listFixtureFiles()).toEqual(['PROVENANCE.md', 'USA-road-d.NY.gr.gz', 'rome99.gr'])
   })
 
-  it.each(INVENTORY)('pins $fileName at its upstream bytes', (inventory) => {
+  it.each(INVENTORY)('pins $fileName at its upstream bytes', async (inventory) => {
     expect(fixtureByteLength(inventory.fileName)).toBe(inventory.fileBytes)
     expect(decompressedByteLength(inventory.fileName)).toBe(inventory.decompressedBytes)
-    expect(fixtureSha256(inventory.fileName)).toBe(inventory.sha256)
+    expect(await fixtureSha256(inventory.fileName)).toBe(inventory.sha256)
   })
 
   it.each(INVENTORY)('parses $fileName into the shape its header declares', (inventory) => {

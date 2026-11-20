@@ -84,6 +84,7 @@ describe('weightedChoice', () => {
 | `throughJson(projection)`     | Round-trip a projection through `JSON.stringify`/`JSON.parse` |
 | `scriptedRandomSource(draws)` | Drive a sampler from an exact list of unsigned 32-bit draws   |
 | `benchmarkSink()`             | Allocate the one-element slot a timed body writes into        |
+| `sha256Hex(value)`            | Hash a string's UTF-8 bytes or a byte array to lowercase hex  |
 
 `layoutRows` returns a frozen array in the order the `*_KINDS` array declares, paired with the factory the `*_LAYOUTS`
 table keys to each value. The type system requires the two arguments to agree; from untyped JavaScript a table missing
@@ -97,6 +98,9 @@ Capture first, assert after.
 `throughJson` types its result as the caller's projection type rather than widening to `unknown`; the assertions that
 follow are the check. It reports the coercions a text round trip really performs — `-0` becomes `0`, `undefined` object
 fields vanish, `undefined` array slots become `null`, and a `Uint8Array` becomes an object with numeric keys.
+
+`sha256Hex` pins fixture bytes and generated inputs. It uses Web Crypto rather than `node:crypto`, so it resolves to a
+promise in every runtime.
 
 `scriptedRandomSource` yields `draw / 2^32` per draw, the fraction shape `@knotkit/prng` produces and
 `@knotkit/sampling` consumes, and counts every call. Past the end of the script it yields `0` rather than failing, so an
@@ -114,7 +118,7 @@ harness call that cannot be measured. Each instance carries `packageName: '@knot
 | `NOT_JSON`   | `throughJson` was given a value `JSON.stringify` rejects, such as a circular object |
 
 Both are harness mistakes, so they fail as such instead of surfacing a platform `TypeError` that reads like a defect in
-the code under test. `layoutRows`, `scriptedRandomSource`, and `benchmarkSink` never throw.
+the code under test. `layoutRows`, `scriptedRandomSource`, `benchmarkSink`, and `sha256Hex` never throw.
 
 ## Performance
 

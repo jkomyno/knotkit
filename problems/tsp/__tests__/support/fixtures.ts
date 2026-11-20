@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@knotkit/testing'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type TspInstance, parseTspInstance } from 'src'
@@ -52,8 +52,6 @@ export function listFixtureFiles(): readonly string[] {
   return readdirSync(fixturesDirectory).toSorted()
 }
 
-export function fixtureSha256(fileName: string): string {
-  return createHash('sha256')
-    .update(readFixture(`${fixturesDirectory}${fileName}`))
-    .digest('hex')
+export function fixtureSha256(fileName: string): Promise<string> {
+  return sha256Hex(readFixture(`${fixturesDirectory}${fileName}`))
 }

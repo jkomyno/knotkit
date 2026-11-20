@@ -7,7 +7,7 @@ import { K } from '../support/workloads'
 type Search = (query: Vector) => SearchResult
 
 const directory = siftDirectory(process.argv)
-const { vectors, calibration, heldOut } = searchDataset(directory)
+const { vectors, calibration, heldOut } = await searchDataset(directory)
 const graph = hnsw(vectors, { degree: 16, buildWidth: 100, seed: 20_261_118 })
 const clusters = directory === undefined ? 16 : 32
 const ivf = invertedFileFlatClustered(vectors, { clusters, iterations: 6 })

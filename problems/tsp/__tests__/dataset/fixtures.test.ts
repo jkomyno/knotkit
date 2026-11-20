@@ -21,8 +21,8 @@ describe('TSP fixture inventory', () => {
     ['sim-grid-B-200.tsp', '022716fd7932e3c9ad5e9a89092aca6d1409b1abd3fb3ea5769a43636b847e04'],
     ['d198.tsp', 'd4383f7a91eabb83f8b1be9b4b7bf98bf15f8c87851ad99e6aa6719046d414df'],
     ['d1655.tsp', 'd0467ac6193c1fcc09038c40691f7cc8bd061004a6ebfaf443e2675e9211f384'],
-  ])('pins %s to the copied source bytes', (fileName, expectedHash) => {
-    expect(fixtureSha256(fileName)).toBe(expectedHash)
+  ])('pins %s to the copied source bytes', async (fileName, expectedHash) => {
+    expect(await fixtureSha256(fileName)).toBe(expectedHash)
   })
 
   it.each(loadTspFixtures())('parses $fileName with its source name and dimension', (fixture) => {

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { sha256Hex } from '@knotkit/testing'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { GraphKind } from '@knotkit/graph'
@@ -101,6 +101,6 @@ export function countFixtureFiles(): number {
   return readdirSync(fixturesDirectory).filter((fileName) => FIXTURE_PATTERN.test(fileName)).length
 }
 
-export function fixtureSha256(fileName: string): string {
-  return createHash('sha256').update(readFixture(fileName)).digest('hex')
+export function fixtureSha256(fileName: string): Promise<string> {
+  return sha256Hex(readFixture(fileName))
 }

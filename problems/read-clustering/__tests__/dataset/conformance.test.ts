@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto'
-import { layoutRows } from '@knotkit/testing'
+import { layoutRows, sha256Hex } from '@knotkit/testing'
 import { MINIMIZER_INDEX_KINDS, MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads } from 'src'
 import { agreement } from '../support/agreement'
 import { loadFixtures } from '../support/fixtures'
@@ -9,12 +8,12 @@ import { referenceClusters } from '../support/oracle'
 const corpus = loadFixtures()[0].load()
 const expected = referenceClusters(corpus.reads, NANOPORE_CLUSTER_OPTIONS)
 
-it('replays the pinned corpus inventory', () => {
+it('replays the pinned corpus inventory', async () => {
   expect({
     reads: corpus.reads.length,
     bases: corpus.reads.reduce((sum, read) => sum + read.sequence.length, 0),
     genes: new Set(corpus.genes).size,
-    sha256: createHash('sha256').update(corpus.text).digest('hex'),
+    sha256: await sha256Hex(corpus.text),
   }).toEqual({
     reads: 4000,
     bases: 3_855_527,

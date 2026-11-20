@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { sha256Hex } from '@knotkit/testing'
 import { exhaustiveFlat, type Vector } from '../../src/index'
-import { loadFixtures, sha256Hex } from './fixtures'
+import { loadFixtures } from './fixtures'
 import { K } from './workloads'
 
 export interface LabeledQueries {
@@ -15,41 +16,42 @@ interface Dataset {
   readonly heldOut: LabeledQueries
 }
 
-function siftRows(dir: string, name: string, dimensions: number, sha256: string): number[][] {
+async function siftRows(dir: string, name: string, dimensions: number, sha256: string): Promise<number[][]> {
   const bytes = readFileSync(join(dir, name))
-  if (sha256Hex(bytes) !== sha256) {
+  if ((await sha256Hex(bytes)) !== sha256) {
     throw new Error(`Unexpected SIFT10K file: ${name}`)
   }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const rows: number[][] = []
   for (let pos = 0; pos < bytes.length; pos += 4 * (dimensions + 1)) {
-    if (bytes.readInt32LE(pos) !== dimensions) {
+    if (view.getInt32(pos, true) !== dimensions) {
       throw new Error(`Invalid row at byte ${pos} in ${name}`)
     }
     rows.push(
       Array.from({ length: dimensions }, (_, i) => {
         const offset = pos + 4 * (1 + i)
-        return name.endsWith('.ivecs') ? bytes.readInt32LE(offset) : bytes.readFloatLE(offset)
+        return name.endsWith('.ivecs') ? view.getInt32(offset, true) : view.getFloat32(offset, true)
       }),
     )
   }
   return rows
 }
 
-export function searchDataset(directory?: string): Dataset {
+export async function searchDataset(directory?: string): Promise<Dataset> {
   if (directory !== undefined) {
-    const vectors = siftRows(
+    const vectors = await siftRows(
       directory,
       'siftsmall_base.fvecs',
       128,
       '1e90414a3254361aba48a0d58e461f7661fb135dabb3da985290e94de8f60fe0',
     )
-    const queries = siftRows(
+    const queries = await siftRows(
       directory,
       'siftsmall_query.fvecs',
       128,
       '095af38bda2741be721447ba97e9286fa918ece946be92a9ae133276eddc1a10',
     )
-    const labels = siftRows(
+    const labels = await siftRows(
       directory,
       'siftsmall_groundtruth.ivecs',
       100,

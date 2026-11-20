@@ -39,7 +39,7 @@ describe('algorithms-hw3 fixtures', () => {
     },
   ])(
     'pins fixture $index at its upstream bytes and graph shape',
-    ({ index, vertices, edges, inputHash, outputHash }) => {
+    async ({ index, vertices, edges, inputHash, outputHash }) => {
       const fixture = fixtures.find((candidate) => candidate.index === index)
 
       if (fixture === undefined) {
@@ -51,8 +51,8 @@ describe('algorithms-hw3 fixtures', () => {
       expect(fixture.vertexCount).toBe(vertices)
       expect(graph.vertexCount).toBe(vertices)
       expect(graph.edgeCount).toBe(edges)
-      expect(fixtureSha256(fixture.name)).toBe(inputHash)
-      expect(fixtureSha256(`output${fixture.name.slice('input'.length)}`)).toBe(outputHash)
+      expect(await fixtureSha256(fixture.name)).toBe(inputHash)
+      expect(await fixtureSha256(`output${fixture.name.slice('input'.length)}`)).toBe(outputHash)
     },
   )
 })
