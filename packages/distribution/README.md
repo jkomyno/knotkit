@@ -75,12 +75,13 @@ and can be reused in memory.
 
 ## API
 
-Every factory returns a `kind`, frozen `parameters`, and closed `support` bounds. Discrete distributions expose
-`probability(x)` and `logProbability(x)`. Continuous distributions expose `density(x)` and `logDensity(x)`. All expose
-`cumulativeProbability(x)`, `survivalProbability(x)`, `quantile(p)`, and `draw(random)`. Named distributions and
-probability tables also expose `mean`, `variance`, and `rawMoment(order)` for integer orders from zero through
-`DISTRIBUTION_MAX_MOMENT_ORDER`. Moment zero is one. Moment one equals the mean. Values beyond binary64's magnitude
-range return an infinity.
+Every factory returns a `kind`, its captured `parameters`, and closed `support` bounds. The returned object is
+`readonly` in its types and is not frozen at runtime; writing to it or to its `parameters` is unsupported. Discrete
+distributions expose `probability(x)` and `logProbability(x)`. Continuous distributions expose `density(x)` and
+`logDensity(x)`. All expose `cumulativeProbability(x)`, `survivalProbability(x)`, `quantile(p)`, and `draw(random)`.
+Named distributions and probability tables also expose `mean`, `variance`, and `rawMoment(order)` for integer orders
+from zero through `DISTRIBUTION_MAX_MOMENT_ORDER`. Moment zero is one. Moment one equals the mean. Values beyond
+binary64's magnitude range return an infinity.
 
 Cumulative probability is P(X ≤ x), and survival probability is P(X > x). Off-support masses and densities are zero,
 with logarithm `-Infinity`. Integer-lattice distributions evaluate the CDF at `Math.floor(x)` and return zero mass at
@@ -106,12 +107,16 @@ Use the `code` on a `DistributionInvalidInputError` to distinguish these failure
 | Code                     | Condition                                                            |
 | ------------------------ | -------------------------------------------------------------------- |
 | `INVALID_PARAMETER`      | A factory parameter lies outside its domain                          |
-| `INVALID_ARGUMENT`       | An evaluation point is `NaN`                                         |
-| `INVALID_PROBABILITY`    | `Probability.make` receives a value outside [0, 1]                   |
+| `INVALID_ARGUMENT`       | An evaluation point is `NaN` or not a number                         |
+| `INVALID_PROBABILITY`    | `Probability.make` or `quantile` receives a value outside [0, 1]     |
 | `INVALID_MOMENT_ORDER`   | A requested moment order is outside the supported integer range      |
 | `INVALID_TABLE`          | A probability table has invalid rows or total mass                   |
 | `INVALID_CALLBACK_VALUE` | A custom callback returns a value outside its range                  |
 | `QUANTILE_NOT_BRACKETED` | A custom CDF fails to reach the requested probability on its support |
+
+Each message names where the failure happened, what is accepted, and what was received. A member call reads
+`poisson.quantile: p must be in [0, 1], received 1.5`, and a factory call reads
+`poissonDistribution: mean must be a finite number in [0, 100000], received -1`.
 
 An invalid draw from `RandomSource` surfaces `PrngInvalidInputError` with `INVALID_SOURCE_VALUE`.
 

@@ -468,7 +468,7 @@ rather than restating the sum rule.
 | `logProbability`        | natural logarithm of the discrete mass            | `logPmf`                   |
 | `logDensity`            | natural logarithm of the continuous density       | `logPdf`                   |
 | `rawMoment(order)`      | expected value of the variate raised to `order`   | `moment`, `nthMoment`      |
-| `parameters`, `support` | frozen factory inputs and bounds                  | `params`, `domain`         |
+| `parameters`, `support` | captured factory inputs and bounds                | `params`, `domain`         |
 | distribution            | one probability model built by a factory          | `law`                      |
 | point mass              | a distribution whose support is a single value    | `degenerate`, `constant`   |
 
@@ -499,8 +499,8 @@ uses a package prefix, as in `DISTRIBUTION_MAX_MOMENT_ORDER`. A probability tabl
 | Custom continuous | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, optional `survivalProbability` and `quantile` | `min`, `max`, `cdf`, `pdf`, `sf`, `ppf` |
 
 `DistributionInvalidInputError` carries `INVALID_PARAMETER` for a factory parameter, `INVALID_ARGUMENT` for an invalid
-evaluation point, `INVALID_PROBABILITY` for `Probability.make`, `INVALID_MOMENT_ORDER` for a moment order,
-`INVALID_TABLE` for an invalid table, `INVALID_CALLBACK_VALUE` for a custom callback result, and
+evaluation point, `INVALID_PROBABILITY` for `Probability.make` and a quantile probability, `INVALID_MOMENT_ORDER` for a
+moment order, `INVALID_TABLE` for an invalid table, `INVALID_CALLBACK_VALUE` for a custom callback result, and
 `QUANTILE_NOT_BRACKETED` for an unsuccessful custom quantile bracket search.
 
 ## Combinatorics vocabulary
