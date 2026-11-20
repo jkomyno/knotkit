@@ -4,21 +4,16 @@ import { baselineDijkstra, baselineGraph, buildRoadGraph, layoutsFor } from 'src
 import { fixtureNamed } from '../support/fixtures'
 import { SEEDED_QUERY_SEED, seededQueries } from '../support/seeded-queries'
 
-/** Writes each body's answer into one slot, so no optimizer can drop the work it timed. */
 const sink = benchmarkSink()
 
-/**
- * Fixed counts rather than a time budget, so a row replays the same work on
- * every machine: fewer for the two heavy New York workloads, more for Rome's
- * millisecond bodies.
- */
+const HEAVY_NETWORK_VERTEX_COUNT = 100_000
+const HEAVY_NETWORK_OPTIONS = { iterations: 5, time: 0, warmupIterations: 1, warmupTime: 0 } as const
+const LIGHT_NETWORK_OPTIONS = { iterations: 50, time: 0, warmupIterations: 5, warmupTime: 0 } as const
+
 function optionsFor(vertexCount: number) {
-  return vertexCount > 100_000
-    ? ({ iterations: 5, time: 0, warmupIterations: 1, warmupTime: 0 } as const)
-    : ({ iterations: 50, time: 0, warmupIterations: 5, warmupTime: 0 } as const)
+  return vertexCount > HEAVY_NETWORK_VERTEX_COUNT ? HEAVY_NETWORK_OPTIONS : LIGHT_NETWORK_OPTIONS
 }
 
-/** Run `answer` once per row before any timing, so a row whose search silently returns nothing cannot publish a number. */
 function expectAgreement(answers: readonly number[], label: string): void {
   const [first] = answers
 
@@ -33,8 +28,6 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
   const fixture = fixtureNamed(fileName)
   const network = fixture.load()
   const layouts = layoutsFor({ vertexCount: network.vertexCount, hasParallelEdges: fixture.hasParallelEdges })
-  // Everything a search reads is built before any body is timed, so a search
-  // row measures the search and never the conversion.
   const graphs = layouts.map((layout) => [layout.kind, buildRoadGraph(network, layout)] as const)
   const baselineRows = baselineGraph(network)
   const [querySource, queryTarget] = seededQueries(SEEDED_QUERY_SEED, 1, network.vertexCount - 1)[0]
@@ -90,9 +83,6 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
   describe(`dijkstra to one target (${label}, ${querySource} to ${queryTarget})`, () => {
     test('every layout against hand-written rows', async ({ bench }) => {
       const query = { sources: [querySource], target: queryTarget }
-      // Two correct searches can return routes of different vertex counts at
-      // one cost, so the rows must agree on the target's cost, and each row's
-      // route must run from the source to the target.
       const answers = [
         ...graphs.map(([kind, graph]) => [kind, dijkstra(graph, query)] as const),
         ['hand-written rows', baselineDijkstra(baselineRows, query)] as const,
@@ -104,8 +94,6 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
       )
 
       for (const [kind, answer] of answers) {
-        // `path` reads only a result's distance and parent arrays, so every row
-        // reconstructs the route through the same call and the row units match.
         const route = path(answer, queryTarget)
 
         if (route?.[0] !== querySource || route.at(-1) !== queryTarget) {

@@ -1,6 +1,7 @@
 import { serializeEnvelope, writeSemver } from '@knotkit/wire'
 import { describe, expect, it } from 'vitest'
 import {
+  BITSET_MAX_DECODE_DENSE_BYTES,
   BITSET_MAX_ID,
   BITSET_PACKAGE_VERSION,
   denseBitset,
@@ -10,18 +11,19 @@ import {
 } from 'src'
 import { captureError, factories, invalidInput, parseFailure, sortedIds } from './helpers/harness'
 
+const IDS_PER_CHUNK = 65_536
+const DENSE_CHUNK_BITMAP_BYTES = 8192
+const CHUNK_CARDINALITY_BYTES = 4
+
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x42, 0x53)
 
-/** Offset of the kind tag: the first byte of the package header, after the 16-byte envelope prefix. */
 const KIND_TAG_OFFSET = 16
 
-/** Craft an artifact from raw parts, so a malformed payload is a value rather than a byte offset. */
 function craft(input: {
   readonly kindTag: number
   readonly keys: readonly number[]
   readonly cardinalities: readonly number[]
   readonly containers: Uint8Array
-  /** Raw key-section bytes, for a section whose geometry the key list cannot express. */
   readonly keyBytes?: Uint8Array
 }): Uint8Array {
   const keyBytes = input.keyBytes ?? new Uint8Array(input.keys.length * 2)
@@ -50,7 +52,6 @@ function craft(input: {
   })
 }
 
-/** Encode sorted array-container ids as the container section. */
 function arrayContainers(ids: readonly number[]): Uint8Array {
   const bytes = new Uint8Array(ids.length * 2)
   const view = new DataView(bytes.buffer)
@@ -67,8 +68,6 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
       [0, 1, 2, 65_536, 131_072],
       Array.from({ length: 5000 }, (_, index) => index * 3),
     ]
-    // A `dense` set over a far id would span the whole domain, which the decode
-    // budget refuses on both sides; the far-id round trip is a `roaring` case.
     const cases = kind === 'dense' ? shared : [...shared, [BITSET_MAX_ID]]
 
     for (const ids of cases) {
@@ -93,8 +92,6 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
   })
 
   it('writes and verifies an integrity section', () => {
-    // 5000 ids give an 8 KB bitmap container, so the tail is container bytes
-    // rather than the integrity field or its padding.
     const bytes = serializeBitset(create({ items: Array.from({ length: 5000 }, (_, index) => index) }), {
       integrity: true,
     })
@@ -217,8 +214,10 @@ describe('deserializeBitset failures', () => {
 
 describe('serializeBitset limits', () => {
   it('refuses to write a dense bitset its own decoder would refuse', () => {
-    // The first chunk past the budget: 64 MiB over 8 KB of bitmap plus 4 bytes of cardinality per chunk.
-    const firstOverBudget = Math.floor((64 * 1024 * 1024) / (8192 + 4)) * 65_536
+    const chunksWithinBudget = Math.floor(
+      BITSET_MAX_DECODE_DENSE_BYTES / (DENSE_CHUNK_BITMAP_BYTES + CHUNK_CARDINALITY_BYTES),
+    )
+    const firstOverBudget = chunksWithinBudget * IDS_PER_CHUNK
     const bitset = denseBitset({ items: [firstOverBudget] })
 
     expect(captureError(() => serializeBitset(bitset))).toStrictEqual(invalidInput('SERIALIZATION_LIMIT_EXCEEDED'))
@@ -233,7 +232,6 @@ describe('artifact layout', () => {
     const thousandMore = serializeBitset(roaringBitset({ items: Array.from({ length: 1001 }, (_, index) => index) }))
     const fiveThousand = serializeBitset(roaringBitset({ items: Array.from({ length: 5000 }, (_, index) => index) }))
 
-    // Sections are padded to an alignment of at most 8 bytes, so sizes are exact up to that slack.
     expect(Math.abs(thousandMore.byteLength - oneChunk - 2000)).toBeLessThan(8)
     expect(Math.abs(fiveThousand.byteLength - oneChunk - (8192 - 2))).toBeLessThan(8)
     expect(oneChunk).toBeGreaterThan(empty)
