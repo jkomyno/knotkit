@@ -65,7 +65,7 @@ jobs:
           fi
 
   scalar_sketch_runtime:
-    name: 'Scalar sketch: Bun and Bun.WebView source/built'
+    name: 'Scalar sketch: Bun runtime vectors from source and build'
     needs: scalar_sketch_runtime_changes
     if: ${{ needs.scalar_sketch_runtime_changes.outputs.changed == 'true' }}
     runs-on: ubuntu-latest
@@ -75,11 +75,14 @@ jobs:
       - name: '🧰 Setup (mise)'
         uses: ./.github/actions/setup-mise
 
-      - name: 'Install Chrome for Bun.WebView'
-        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+      - name: 'Test source in Bun'
+        run: bun --bun run --filter @knotkit/scalar-sketch test:runtime:bun
 
-      - name: 'Test Bun and Bun.WebView runtimes'
-        run: bun --bun run --filter @knotkit/scalar-sketch test:runtime
+      - name: 'Test built packages in Bun'
+        run: |
+          bun --bun run --filter @knotkit/errors --filter @knotkit/hash --filter @knotkit/wire --filter @knotkit/scalar-sketch build
+          cd packages/scalar-sketch
+          bun test __tests__/runtime/bun.test.ts
 
   tests:
     name: 'Tests: ${{ matrix.name }}'

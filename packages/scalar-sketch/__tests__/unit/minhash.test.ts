@@ -3,6 +3,10 @@ import {
   ScalarSketchInvalidInputError,
   bytesHyperLogLog,
   bytesMinHash,
+  deserializeScalarSketch,
+  deserializeScalarSketchJson,
+  serializeScalarSketch,
+  serializeScalarSketchJson,
   stringMinHash,
   uint32MinHash,
   uint64MinHash,
@@ -97,10 +101,30 @@ describe('MinHash', () => {
       modelUpdateUint64(uint64Model, value, seed)
     }
 
-    expect(snapshot(strings)).toEqual({ signatureWords: Uint32Array.from(stringModel.signatureWords), observed: true })
-    expect(snapshot(bytes)).toEqual({ signatureWords: Uint32Array.from(bytesModel.signatureWords), observed: true })
-    expect(snapshot(uint32)).toEqual({ signatureWords: Uint32Array.from(uint32Model.signatureWords), observed: true })
-    expect(snapshot(uint64)).toEqual({ signatureWords: Uint32Array.from(uint64Model.signatureWords), observed: true })
+    expect(strings.snapshot()).toEqual(Uint32Array.from(stringModel.signatureWords))
+    expect(bytes.snapshot()).toEqual(Uint32Array.from(bytesModel.signatureWords))
+    expect(uint32.snapshot()).toEqual(Uint32Array.from(uint32Model.signatureWords))
+    expect(uint64.snapshot()).toEqual(Uint32Array.from(uint64Model.signatureWords))
+  })
+
+  it('copies signature words in wire order and exposes them after deserialization', () => {
+    const sketch = uint32MinHash({ signatureSize: 16, seed: 7n })
+    updateAll(sketch, [1, 2, 3])
+
+    const json = serializeScalarSketchJson(sketch)
+    const fromJson = deserializeScalarSketchJson(json)
+    const fromBinary = deserializeScalarSketch(serializeScalarSketch(sketch))
+    const words = sketch.snapshot()
+    const expected = words.slice()
+    expect(json.kind === 'minhash' && json.state.signatureWords).toEqual([...expected])
+    expect(fromJson.kind === 'minhash' && fromJson.snapshot()).toEqual(expected)
+    expect(fromBinary.kind === 'minhash' && fromBinary.snapshot()).toEqual(expected)
+
+    const peer = uint32MinHash({ signatureSize: 16, seed: 7n })
+    updateAll(peer, [1, 2, 3])
+    words.fill(0)
+    expect(sketch.snapshot()).toEqual(expected)
+    expect(sketch.similarity(peer)).toBe(1)
   })
 
   it('freezes the v1 seed-zero domain-separated coordinate prefix', () => {
@@ -120,6 +144,7 @@ describe('MinHash', () => {
 
     observed.update(42)
 
+    expect(emptyLeft.snapshot()).toEqual(new Uint32Array(2 * emptyLeft.signatureSize).fill(0xffff_ffff))
     expect(emptyLeft.similarity(emptyRight)).toBe(1)
     expect(emptyLeft.similarity(observed)).toBe(0)
     expect(observed.similarity(emptyLeft)).toBe(0)
@@ -182,18 +207,18 @@ describe('MinHash', () => {
   it('reduces by copying an ordered prefix and remains exactly compatible with fresh construction', () => {
     const seed = 13n
     const source = uint32MinHash({ signatureSize: 128, seed })
-    const freshTarget = uint32MinHash({ signatureSize: 32, seed })
+    const freshTarget = uint32MinHash({ signatureSize: 64, seed })
     const values = Array.from({ length: 300 }, (_, index) => (index * 65_537) >>> 0)
     updateAll(source, values)
     updateAll(freshTarget, values)
 
-    const sourceBefore = snapshot(source)
-    const reduced = source.reduce(32)
+    const sourceBefore = source.snapshot()
+    const reduced = source.reduce(64)
 
     expect(reduced).not.toBe(source)
-    expect(snapshot(source)).toEqual(sourceBefore)
-    expect(snapshot(reduced)).toEqual(snapshot(freshTarget))
-    expect(minHashData(reduced).signatureWords).toEqual(sourceBefore.signatureWords.slice(0, 64))
+    expect(source.snapshot()).toEqual(sourceBefore)
+    expect(reduced.snapshot()).toEqual(freshTarget.snapshot())
+    expect(reduced.snapshot()).toEqual(sourceBefore.slice(0, 2 * freshTarget.signatureSize))
     expect(() => reduced.merge(freshTarget)).not.toThrow()
 
     const sameSizeCopy = source.reduce(source.signatureSize)

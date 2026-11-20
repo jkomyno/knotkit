@@ -2924,6 +2924,7 @@
           "summary": "Jaccard-estimate signature over strings: `signatureSize` ordered coordinate minima, prefix-stable under `reduce`.",
           "complexity": {
             "update": "O(signatureSize * length)",
+            "snapshot": "O(signatureSize)",
             "similarity": "O(signatureSize)",
             "merge": "O(signatureSize)",
             "reduce": "O(signatureSize)"
@@ -2938,6 +2939,7 @@
           "summary": "Jaccard-estimate signature over `Uint8Array` values; `signatureSize` defaults to 128.",
           "complexity": {
             "update": "O(signatureSize * length)",
+            "snapshot": "O(signatureSize)",
             "similarity": "O(signatureSize)",
             "merge": "O(signatureSize)",
             "reduce": "O(signatureSize)"
@@ -2952,6 +2954,7 @@
           "summary": "Jaccard-estimate signature over integers in `0..2^32 - 1`.",
           "complexity": {
             "update": "O(signatureSize)",
+            "snapshot": "O(signatureSize)",
             "similarity": "O(signatureSize)",
             "merge": "O(signatureSize)",
             "reduce": "O(signatureSize)"
@@ -2966,6 +2969,7 @@
           "summary": "Jaccard-estimate signature over `bigint` values in `0n..2^64 - 1n`.",
           "complexity": {
             "update": "O(signatureSize)",
+            "snapshot": "O(signatureSize)",
             "similarity": "O(signatureSize)",
             "merge": "O(signatureSize)",
             "reduce": "O(signatureSize)"

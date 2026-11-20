@@ -562,6 +562,23 @@ index kinds name what stores the postings: `inline-singleton`, `map-of-sets`, `m
 `MINIMIZER_INDEX_LAYOUTS` constructs them, and `clusterReads` takes one of its factories. "Preset" names an option
 record such as `NANOPORE_CLUSTER_OPTIONS`, never an index layout.
 
+## Near-duplicate detection vocabulary
+
+| Name                  | Means                                                               | Never spelled     |
+| --------------------- | ------------------------------------------------------------------- | ----------------- |
+| word window           | a fixed-length run of consecutive words in a document               | gram              |
+| `wordWindowLength`    | number of words per window                                          | `k`, `windowSize` |
+| band                  | a contiguous slice of MinHash coordinates                           | bucket            |
+| `bandCount`           | number of bands in a signature prefix                               | `b`               |
+| `rowsPerBand`         | MinHash coordinates per band                                        | `r`, `bandSize`   |
+| band key              | a band index paired with the ordered coordinate words at that index | hash              |
+| candidate pair        | a document pair scheduled for exact verification                    | match             |
+| near-duplicate group  | connected component of verified pairs, with singletons omitted      | cluster           |
+| `similarityThreshold` | inclusive lower bound on exact Jaccard similarity                   | `threshold`       |
+
+The candidate-generation kinds are `exhaustive` and `locality-sensitive-hashing`. `CANDIDATE_GENERATION_LAYOUTS`
+constructs both. Spell out locality-sensitive hashing in kind values and factory names.
+
 ## Iteration
 
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
