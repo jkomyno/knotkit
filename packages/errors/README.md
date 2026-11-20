@@ -26,7 +26,7 @@ serialize an explicit error envelope when these fields must cross a process or r
 
 ```ts
 import { isKnotkitError, isParseError } from '@knotkit/errors'
-import { deserializeSnapshotSet } from '@knotkit/snapshot-set'
+import { deserializeSnapshotSet } from '@knotkit/snapshot-set/wire'
 
 try {
   deserializeSnapshotSet(payload)

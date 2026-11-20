@@ -30,26 +30,4 @@ export {
   minKPriorityQueue,
   minPriorityQueue,
 } from './priority-queue'
-export type {
-  DeserializeHeapJsonOptions,
-  DeserializePriorityQueueJsonOptions,
-  SerializedBinaryHeap,
-  SerializedBinaryPriorityQueue,
-  SerializedHeap,
-  SerializedKHeap,
-  SerializedKPriorityQueue,
-  SerializedPriorityQueue,
-} from './serialization'
-export type { DeserializeHeapOptions, DeserializePriorityQueueOptions, SerializeHeapOptions } from './serialization'
-export {
-  HEAP_MAX_DECODE_ELEMENTS,
-  deserializeHeap,
-  deserializeHeapJson,
-  deserializePriorityQueue,
-  deserializePriorityQueueJson,
-  serializeHeap,
-  serializeHeapJson,
-  serializePriorityQueue,
-  serializePriorityQueueJson,
-} from './serialization'
 export { HEAP_PACKAGE_VERSION } from './version'

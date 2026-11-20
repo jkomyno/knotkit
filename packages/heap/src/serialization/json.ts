@@ -25,7 +25,8 @@
  * `./serialization/priority-queue.ts`.
  */
 
-import { HeapInvalidInputError, HeapParseError } from '../errors'
+import { isBinaryHeapKind } from '../binary-heap'
+import { HeapInvalidInputError } from '../errors'
 import type { Heap } from '../k-heap'
 import type { Order } from '../order'
 import {
@@ -35,7 +36,7 @@ import {
   serializeBinaryHeap,
 } from './families/binary-heap'
 import { type SerializedKHeap, deserializeKHeap, serializeKHeap } from './families/k-heap'
-import { asRecord, safeString } from './families/support'
+import { parseArity, parseHeapKind, parseNodes, parsePayloadFields } from './families/payload'
 
 export type { DeserializeHeapJsonOptions, SerializedBinaryHeap } from './families/binary-heap'
 export type { SerializedKHeap } from './families/k-heap'
@@ -128,21 +129,13 @@ export function deserializeHeapJson<A>(
   order: Order<A>,
   options?: DeserializeHeapJsonOptions<A>,
 ): Heap<A> {
-  // Valid family payloads are routed by a non-invoking field read, then the
-  // selected family validates the complete shape exactly once.
-  if (typeof payload === 'object' && payload !== null && !(payload instanceof Uint8Array)) {
-    const kind = (payload as Record<string, unknown>).kind
+  const fields = parsePayloadFields(payload, 'heap')
+  const kind = parseHeapKind(fields.kind)
+  const nodes = parseNodes(fields.nodes, kind)
 
-    if (kind === 'binary-min' || kind === 'binary-max') {
-      return deserializeBinaryHeap(payload, order, options)
-    }
-
-    if (kind === 'k-min' || kind === 'k-max') {
-      return deserializeKHeap(payload, order, options)
-    }
+  if (isBinaryHeapKind(kind)) {
+    return deserializeBinaryHeap(kind, nodes, order, options)
   }
 
-  const { kind } = asRecord(payload, 'heap')
-
-  throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
+  return deserializeKHeap(kind, parseArity(fields.arity, 'k-heap'), nodes, order, options)
 }

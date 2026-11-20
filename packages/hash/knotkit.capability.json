@@ -68,6 +68,7 @@
   "kinds": [],
   "injects": [],
   "serialization": {
+    "entrypoint": "@knotkit/hash/wire",
     "formats": ["json"],
     "functions": ["serializeHashIdentity", "deserializeHashIdentity"],
     "wireVersion": null,

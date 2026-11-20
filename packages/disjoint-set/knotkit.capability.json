@@ -124,6 +124,7 @@
     }
   ],
   "serialization": {
+    "entrypoint": "@knotkit/disjoint-set/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeDisjointSet",

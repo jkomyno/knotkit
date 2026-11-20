@@ -19,6 +19,7 @@ import {
   writeSemver,
   writeUnsigned,
 } from '@knotkit/wire'
+import * as z from 'zod/mini'
 import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
 import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
 import { TRIE_PACKAGE_VERSION } from '../version'
@@ -152,7 +153,7 @@ interface DecodedArtifact {
 
 function decodeArtifact(value: unknown): DecodedArtifact {
   if (!(value instanceof Uint8Array)) {
-    if (isJsonProjection(value)) {
+    if ((jsonProjectionSchema ??= jsonProjectionSchemaOf()).safeParse(value).success) {
       throw new TrieParseError(
         'WRONG_FORMAT',
         'deserializeSegmentedTrie accepts binary artifacts; use deserializeSegmentedTrieJson for object projections',
@@ -613,6 +614,8 @@ function kindFromTag(tag: number): SegmentedTrieKind | undefined {
   return undefined
 }
 
-function isJsonProjection(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'schemaVersion' in value
+function jsonProjectionSchemaOf() {
+  return z.looseObject({ schemaVersion: z.unknown() })
 }
+
+let jsonProjectionSchema: ReturnType<typeof jsonProjectionSchemaOf> | undefined

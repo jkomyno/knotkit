@@ -114,16 +114,22 @@ not share one instance across threads.
 
 ## Save and restore
 
-The unsuffixed pair is canonical binary: `serializeDisjointSet` returns a `Uint8Array` in the
-[`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope), and
+Serialization lives in the `@knotkit/disjoint-set/wire` subpath, which parses untrusted JSON with zod/mini; the main
+entrypoint does not load it. The unsuffixed pair is canonical binary: `serializeDisjointSet` returns a `Uint8Array` in
+the [`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope), and
 `deserializeDisjointSet` validates and restores it. The `Json` pair, `serializeDisjointSetJson` and
 `deserializeDisjointSetJson`, produces and accepts an inspectable `{ schemaVersion: 1, kind, elements, labels }`
 projection, where equal labels mean the same set and nothing more. Both pairs restore the recorded `kind` unless a
 factory override is supplied, and run in O(n \* alpha(n)) time and O(n) space.
 
 ```ts
-import { deserializeDisjointSet, deserializeDisjointSetJson, objectDisjointSet } from '@knotkit/disjoint-set'
-import { serializeDisjointSet, serializeDisjointSetJson, structOfArraysDisjointSet } from '@knotkit/disjoint-set'
+import { objectDisjointSet, structOfArraysDisjointSet } from '@knotkit/disjoint-set'
+import {
+  deserializeDisjointSet,
+  deserializeDisjointSetJson,
+  serializeDisjointSet,
+  serializeDisjointSetJson,
+} from '@knotkit/disjoint-set/wire'
 import { stringCodec } from '@knotkit/wire'
 
 const network = objectDisjointSet(['a', 'b', 'c', 'd'])

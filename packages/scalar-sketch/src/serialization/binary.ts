@@ -8,22 +8,22 @@ import {
   wireFailureFactories,
   writeSemver,
 } from '@knotkit/wire'
+import * as z from 'zod/mini'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
-import { requireEnvelopeProvenance } from '../internal/compatibility'
-import type { EnvelopeProvenance, ScalarKind, SketchKind } from '../internal/compatibility'
+import type { ScalarKind, SketchKind } from '../internal/compatibility'
+import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { validateCountMinDimensions, validateCountMinState } from './families/count-min-sketch'
 import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
 import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
 import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
-import type { ScalarSketch } from './support'
+import { requireEnvelopeProvenance } from './provenance'
+import type { EnvelopeProvenance } from './provenance'
 import {
   CURRENT_PRODUCER_VERSION,
   assertFamilySchedule,
   captureScalarSketchState,
   makeIdentity,
-  requireScalarKind,
-  requireSketchKind,
   restoreScalarSketchState,
 } from './support'
 
@@ -55,6 +55,12 @@ export interface SerializeScalarSketchOptions {
   /** Include a CRC-32 integrity section for accidental corruption detection. */
   readonly integrity?: boolean
 }
+
+function jsonProjectionSchemaOf() {
+  return z.object({ wireVersion: z.unknown(), kind: z.unknown() })
+}
+
+let jsonProjectionSchema: ReturnType<typeof jsonProjectionSchemaOf> | undefined
 
 const wireFailures = wireFailureFactories((code, detail) => new ScalarSketchParseError(code, detail))
 
@@ -93,7 +99,7 @@ export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeS
  */
 export function deserializeScalarSketch(value: unknown): ScalarSketch {
   if (!(value instanceof Uint8Array)) {
-    if (isJsonProjection(value)) {
+    if ((jsonProjectionSchema ??= jsonProjectionSchemaOf()).safeParse(value).success) {
       throw new ScalarSketchParseError(
         'WRONG_FORMAT',
         'deserializeScalarSketch accepts binary artifacts; use deserializeScalarSketchJson for JSON projections',
@@ -210,8 +216,8 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     )
   }
 
-  const kind = requireSketchKind(sketchKindFromTag(view.getUint8(0)))
-  const scalarKind = requireScalarKind(scalarKindFromTag(view.getUint8(1)))
+  const kind = sketchKindFromTag(view.getUint8(0))
+  const scalarKind = scalarKindFromTag(view.getUint8(1))
   const producerVersion = readSemver(view, 8)
   const hashVersion = readSemver(view, 14)
   const hashTag = view.getUint8(2)
@@ -368,7 +374,7 @@ function sketchKindTag(kind: SketchKind): number {
   }
 }
 
-function sketchKindFromTag(tag: number): unknown {
+function sketchKindFromTag(tag: number): SketchKind {
   switch (tag) {
     case 1:
       return 'split-block-bloom-filter'
@@ -379,7 +385,7 @@ function sketchKindFromTag(tag: number): unknown {
     case 4:
       return 'minhash'
     default:
-      return tag
+      throw new ScalarSketchParseError('UNKNOWN_KIND', 'Scalar-sketch envelope names an unknown sketch kind')
   }
 }
 
@@ -396,7 +402,7 @@ function scalarKindTag(kind: ScalarKind): number {
   }
 }
 
-function scalarKindFromTag(tag: number): unknown {
+function scalarKindFromTag(tag: number): ScalarKind {
   switch (tag) {
     case 1:
       return 'string'
@@ -407,7 +413,7 @@ function scalarKindFromTag(tag: number): unknown {
     case 4:
       return 'uint64'
     default:
-      return tag
+      throw new ScalarSketchParseError('UNKNOWN_SCALAR_KIND', 'Scalar-sketch envelope names an unknown scalar kind')
   }
 }
 
@@ -423,8 +429,4 @@ function scheduleKindFromTag(tag: number): unknown {
     return 'splitmix64'
   }
   return `unknown-${tag}`
-}
-
-function isJsonProjection(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'wireVersion' in value && 'kind' in value
 }

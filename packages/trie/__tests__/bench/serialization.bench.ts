@@ -2,16 +2,13 @@ import { splitmix32 } from '@knotkit/prng'
 import { benchmarkSink } from '@knotkit/testing'
 import { uint32Codec } from '@knotkit/wire'
 import { assert, test } from 'vitest'
+import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, type SegmentedTrie, type SegmentedTrieEntry } from 'src'
 import {
-  SEGMENTED_TRIE_KINDS,
-  SEGMENTED_TRIE_LAYOUTS,
-  type SegmentedTrie,
-  type SegmentedTrieEntry,
   deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
   serializeSegmentedTrie,
   serializeSegmentedTrieJson,
-} from 'src'
+} from 'src/wire'
 
 const sink = benchmarkSink()
 const utf8 = new TextEncoder()

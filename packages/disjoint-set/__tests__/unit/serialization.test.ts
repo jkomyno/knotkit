@@ -1,15 +1,13 @@
 import {
-  type DeserializedDisjointSet,
   type DisjointSet,
   type GrowableDisjointSet,
   DisjointSetInvalidInputError,
   DisjointSetParseError,
   objectDisjointSet,
   structOfArraysDisjointSet,
-  deserializeDisjointSetJson,
   indexedDisjointSet,
-  serializeDisjointSetJson,
 } from 'src'
+import { type DeserializedDisjointSet, deserializeDisjointSetJson, serializeDisjointSetJson } from 'src/wire'
 import { captureError, factories, throughJson } from './helpers/harness'
 import { canonicalPartition } from './helpers/model'
 

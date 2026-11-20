@@ -1,15 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { serializeEnvelope, encodeStringTable, uint32Codec } from '@knotkit/wire'
+import { SEGMENTED_TRIE_KINDS, SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES, TrieInvalidInputError } from 'src'
 import {
-  SEGMENTED_TRIE_KINDS,
-  SEGMENTED_TRIE_LAYOUTS,
-  TRIE_PARSE_ERROR_CODES,
-  TrieInvalidInputError,
   deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
   serializeSegmentedTrie,
   serializeSegmentedTrieJson,
-} from 'src'
+} from 'src/wire'
 
 describe('binary segmented-trie serialization', () => {
   it.each(Object.entries(SEGMENTED_TRIE_LAYOUTS))('round-trips %s with exact entry order', (_kind, create) => {

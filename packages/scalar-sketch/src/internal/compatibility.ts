@@ -1,8 +1,5 @@
-import { HashParseError, deserializeHashIdentity } from '@knotkit/hash'
 import type { AnyHashIdentity } from '@knotkit/hash'
-import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
-import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
-import { UINT64_DECIMAL_MAX_LENGTH } from './validation'
+import { ScalarSketchInvalidInputError } from '../errors'
 
 export const SKETCH_KINDS = ['split-block-bloom-filter', 'hyperloglog', 'count-min-sketch', 'minhash'] as const
 
@@ -110,83 +107,4 @@ function sameEffectiveConfiguration(left: object, right: object): boolean {
   const rightValues = right as Record<string, unknown>
 
   return leftKeys.every((key) => Object.hasOwn(right, key) && Object.is(leftValues[key], rightValues[key]))
-}
-
-export interface EnvelopeProvenanceInput {
-  readonly wireVersion: unknown
-  readonly producerVersion: unknown
-  readonly hashIdentity: unknown
-  readonly seedSchedule: unknown
-}
-
-export interface EnvelopeProvenance {
-  readonly producerVersion: string
-  readonly hashIdentity: AnyHashIdentity
-  readonly seedSchedule: SeedScheduleIdentity
-}
-
-/**
- * Validate the format version and identity fields of a persisted envelope.
- *
- * Producer SemVer is diagnostic provenance, so any string is accepted. Hash
- * identity validation deliberately remains owned by `@knotkit/hash`.
- *
- * @throws {ScalarSketchParseError} With `UNSUPPORTED_WIRE_VERSION`,
- * `UNSUPPORTED_PRODUCER_VERSION`, or `UNSUPPORTED_SCHEDULE` for a format
- * version this package does not read or malformed provenance. `HashParseError`
- * from `@knotkit/hash` surfaces unchanged for an invalid hash identity.
- */
-export function requireEnvelopeProvenance(input: EnvelopeProvenanceInput): EnvelopeProvenance {
-  if (input.wireVersion !== SCALAR_SKETCH_WIRE_VERSION) {
-    throw new ScalarSketchParseError(
-      'UNSUPPORTED_WIRE_VERSION',
-      'Scalar-sketch envelope has an unsupported wire version',
-    )
-  }
-  if (typeof input.producerVersion !== 'string') {
-    throw new ScalarSketchParseError(
-      'UNSUPPORTED_PRODUCER_VERSION',
-      'Scalar-sketch envelope producer package version must be a string',
-    )
-  }
-
-  rejectOversizedHashSeed(input.hashIdentity)
-  return {
-    producerVersion: input.producerVersion,
-    hashIdentity: deserializeHashIdentity(input.hashIdentity),
-    seedSchedule: parseSeedSchedule(input.seedSchedule),
-  }
-}
-
-function rejectOversizedHashSeed(value: unknown): void {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return
-  }
-  const descriptor = Object.getOwnPropertyDescriptor(value, 'seed')
-  if (
-    descriptor !== undefined &&
-    Object.hasOwn(descriptor, 'value') &&
-    typeof descriptor.value === 'string' &&
-    descriptor.value.length > UINT64_DECIMAL_MAX_LENGTH
-  ) {
-    throw new HashParseError('INVALID_SEED', 'Hash identity seed is outside the unsigned 64-bit domain')
-  }
-}
-
-function parseSeedSchedule(value: unknown): SeedScheduleIdentity {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new ScalarSketchParseError('UNSUPPORTED_SCHEDULE', 'Seed schedule identity is unsupported')
-  }
-
-  const record = value as Record<string, unknown>
-  const keys = Object.keys(record)
-  if (keys.length !== 2 || !Object.hasOwn(record, 'kind') || !Object.hasOwn(record, 'version')) {
-    throw new ScalarSketchParseError('UNSUPPORTED_SCHEDULE', 'Seed schedule identity is unsupported')
-  }
-
-  if ((record.kind !== 'single' && record.kind !== 'splitmix64') || record.version !== 1) {
-    throw new ScalarSketchParseError('UNSUPPORTED_SCHEDULE', 'Seed schedule identity is unsupported')
-  }
-
-  return record.kind === 'single' ? SINGLE_SEED_SCHEDULE : SPLITMIX64_SEED_SCHEDULE
 }

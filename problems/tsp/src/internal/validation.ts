@@ -1,4 +1,5 @@
 import { safeString } from '@knotkit/errors'
+import * as z from 'zod/mini'
 import { TspInvalidInputError, TspParseError } from '../errors'
 import type { LocalSearchResult } from '../injection'
 import type { Point, TspInstance } from '../tsp-instance'
@@ -16,72 +17,99 @@ export const MAX_DIMENSION = 1_000_000
 /** The fewest points that describe a closed Euclidean tour. */
 export const MINIMUM_POINTS = 3
 
+let schemaCache: ReturnType<typeof createSchemas> | undefined
+
 /** Report malformed TSPLIB input through the package parse class. */
 export function parseFailure(message: string): never {
   throw new TspParseError('PARSE_ERROR', message)
 }
 
-/** Validate a direct instance name. */
-export function assertInstanceName(name: unknown): asserts name is string {
-  if (typeof name !== 'string' || name.trim().length === 0) {
-    throw new TspInvalidInputError('INVALID_INSTANCE', 'Instance name must be a non-empty string')
+function summarize(error: z.core.$ZodError): string {
+  return error.issues
+    .map((issue) => (issue.path.length === 0 ? issue.message : `${issue.path.join('.')} ${issue.message}`))
+    .join('\n')
+}
+
+function schemas() {
+  schemaCache ??= createSchemas()
+  return schemaCache
+}
+
+function createSchemas() {
+  const instanceName = z
+    .string()
+    .check(z.refine((value) => value.trim().length > 0, { message: 'must be a non-empty string' }))
+
+  return {
+    instanceName,
+    point: z.looseObject({ x: z.number(), y: z.number() }),
+    instance: z.looseObject({ kind: z.literal('tsp-euc-2d'), name: instanceName, points: z.array(z.unknown()) }),
+    points: z.array(z.unknown()),
+    localSearchResult: z.looseObject({ tour: z.unknown(), improvements: z.number() }),
   }
 }
 
-/** Validate one finite two-dimensional point. */
-export function assertPoint(point: unknown, index: number): asserts point is Point {
-  if (typeof point !== 'object' || point === null) {
-    throw new TspInvalidInputError('INVALID_INSTANCE', `Point ${index} must be an object with finite x and y values`)
+/**
+ * Parse a direct instance name.
+ *
+ * @throws {TspInvalidInputError} `INVALID_INSTANCE` when the name is not a non-blank string.
+ */
+export function parseInstanceName(name: unknown): string {
+  const parsed = schemas().instanceName.safeParse(name)
+
+  if (!parsed.success) {
+    throw new TspInvalidInputError('INVALID_INSTANCE', `Instance name ${summarize(parsed.error)}`)
   }
 
-  const candidate: { readonly x?: unknown; readonly y?: unknown } = point
-
-  if (typeof candidate.x !== 'number' || !Number.isFinite(candidate.x)) {
-    throw new TspInvalidInputError('INVALID_INSTANCE', `Point ${index} x must be finite`)
-  }
-
-  if (typeof candidate.y !== 'number' || !Number.isFinite(candidate.y)) {
-    throw new TspInvalidInputError('INVALID_INSTANCE', `Point ${index} y must be finite`)
-  }
+  return parsed.data
 }
 
-/** Validate that an instance's points are an array of at least the minimum supported size. */
-export function assertPointsShape(points: unknown): asserts points is readonly unknown[] {
-  if (!Array.isArray(points)) {
-    throw new TspInvalidInputError('INVALID_INSTANCE', 'Instance points must be an array')
+/**
+ * Parse one finite two-dimensional point.
+ *
+ * @throws {TspInvalidInputError} `INVALID_INSTANCE` when the value is not an object with finite `x` and `y`.
+ */
+export function parsePoint(point: unknown, index: number): Point {
+  const parsed = schemas().point.safeParse(point)
+
+  if (!parsed.success) {
+    throw new TspInvalidInputError('INVALID_INSTANCE', `Point ${index} ${summarize(parsed.error)}`)
   }
 
-  if (points.length < MINIMUM_POINTS) {
+  return parsed.data
+}
+
+/**
+ * Parse an instance's points: an array of at least the minimum supported size whose elements are finite points.
+ *
+ * @throws {TspInvalidInputError} `INVALID_INSTANCE` for a non-array or an invalid point, or `TOO_FEW_POINTS`.
+ */
+export function parsePoints(points: unknown): readonly Point[] {
+  const parsed = schemas().points.safeParse(points)
+
+  if (!parsed.success) {
+    throw new TspInvalidInputError('INVALID_INSTANCE', `Instance points ${summarize(parsed.error)}`)
+  }
+
+  if (parsed.data.length < MINIMUM_POINTS) {
     throw new TspInvalidInputError(
       'TOO_FEW_POINTS',
-      `A TSP instance requires at least ${MINIMUM_POINTS} points, found ${points.length}`,
+      `A TSP instance requires at least ${MINIMUM_POINTS} points, found ${parsed.data.length}`,
     )
   }
+
+  return parsed.data.map((point, index) => parsePoint(point, index))
 }
 
 /** Validate an instance at every public algorithm boundary. */
 export function assertTspInstance(instance: unknown): asserts instance is TspInstance {
-  if (typeof instance !== 'object' || instance === null) {
-    throw new TspInvalidInputError('INVALID_INSTANCE', 'Instance must be a tsp-euc-2d object')
+  const parsed = schemas().instance.safeParse(instance)
+
+  if (!parsed.success) {
+    throw new TspInvalidInputError('INVALID_INSTANCE', `Instance ${summarize(parsed.error)}`)
   }
 
-  const candidate: {
-    readonly kind?: unknown
-    readonly name?: unknown
-    readonly points?: unknown
-  } = instance
-
-  if (candidate.kind !== 'tsp-euc-2d') {
-    throw new TspInvalidInputError('INVALID_INSTANCE', 'Instance kind must be tsp-euc-2d')
-  }
-
-  assertInstanceName(candidate.name)
-
-  assertPointsShape(candidate.points)
-
-  for (const [index, point] of candidate.points.entries()) {
-    assertPoint(point, index)
-  }
+  parsePoints(parsed.data.points)
 }
 
 /** Validate a full dense permutation over an instance's city indices. */
@@ -221,13 +249,11 @@ export function assertLocalSearchImprovements(value: number, attempts: number): 
 
 /** Validate the record returned by an injected local-search policy before reading its tour. */
 export function assertLocalSearchResult(value: unknown, attempts: number): asserts value is LocalSearchResult {
-  if (typeof value !== 'object' || value === null || !('tour' in value) || !('improvements' in value)) {
-    throw new TspInvalidInputError('INVALID_POLICY', 'Local search must return a tour and improvement count')
+  const parsed = schemas().localSearchResult.safeParse(value)
+
+  if (!parsed.success) {
+    throw new TspInvalidInputError('INVALID_POLICY', `Local search result ${summarize(parsed.error)}`)
   }
 
-  if (typeof value.improvements !== 'number') {
-    throw new TspInvalidInputError('INVALID_POLICY', 'Local search improvements must be a number')
-  }
-
-  assertLocalSearchImprovements(value.improvements, attempts)
+  assertLocalSearchImprovements(parsed.data.improvements, attempts)
 }

@@ -121,15 +121,6 @@ export const DISJOINT_SET_KINDS = ['indexed', 'object', 'struct-of-arrays'] as c
 export type DisjointSetKind = (typeof DISJOINT_SET_KINDS)[number]
 
 /**
- * Narrow an untrusted value to a {@link DisjointSetKind}, against
- * {@link DISJOINT_SET_KINDS} rather than a second copy of the list. Internal
- * to this package: deserialization is the only caller.
- */
-export function isDisjointSetKind(value: unknown): value is DisjointSetKind {
-  return DISJOINT_SET_KINDS.some((kind) => kind === value)
-}
-
-/**
  * The layouts whose element domain can grow after construction, and which
  * therefore share the {@link GrowableDisjointSetFactory} construction
  * contract.

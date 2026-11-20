@@ -44,6 +44,12 @@
       "import": "./build/index.mjs",
       "default": "./build/index.mjs"
     },
+    "./wire": {
+      "@knotkit/source": "./src/wire.ts",
+      "types": "./build/wire.d.mts",
+      "import": "./build/wire.mjs",
+      "default": "./build/wire.mjs"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -54,7 +60,8 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@knotkit/errors": "workspace:*"
+    "@knotkit/errors": "workspace:*",
+    "zod": "catalog:"
   },
   "scripts": {
     "clean": "rimraf build",

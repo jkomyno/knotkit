@@ -139,6 +139,7 @@
       ],
       "injects": [],
       "serialization": {
+        "entrypoint": "@knotkit/bitset/wire",
         "formats": ["binary"],
         "functions": ["serializeBitset", "deserializeBitset"],
         "wireVersion": 1,
@@ -908,6 +909,7 @@
         }
       ],
       "serialization": {
+        "entrypoint": "@knotkit/disjoint-set/wire",
         "formats": ["binary", "json"],
         "functions": [
           "serializeDisjointSet",
@@ -1794,6 +1796,7 @@
       ],
       "injects": [],
       "serialization": {
+        "entrypoint": "@knotkit/graph/wire",
         "formats": ["binary"],
         "functions": ["serializeGraph", "deserializeGraph"],
         "wireVersion": 1,
@@ -1915,6 +1918,7 @@
       "kinds": [],
       "injects": [],
       "serialization": {
+        "entrypoint": "@knotkit/hash/wire",
         "formats": ["json"],
         "functions": ["serializeHashIdentity", "deserializeHashIdentity"],
         "wireVersion": null,
@@ -2188,6 +2192,7 @@
         }
       ],
       "serialization": {
+        "entrypoint": "@knotkit/heap/wire",
         "formats": ["binary", "json"],
         "functions": [
           "serializeHeap",
@@ -3041,6 +3046,7 @@
         }
       ],
       "serialization": {
+        "entrypoint": "@knotkit/scalar-sketch/wire",
         "formats": ["binary", "json"],
         "functions": [
           "serializeScalarSketch",
@@ -3171,6 +3177,7 @@
         }
       ],
       "serialization": {
+        "entrypoint": "@knotkit/snapshot-set/wire",
         "formats": ["binary", "json"],
         "functions": [
           "serializeSnapshotSet",
@@ -3436,6 +3443,7 @@
         }
       ],
       "serialization": {
+        "entrypoint": "@knotkit/trie/wire",
         "formats": ["binary", "json"],
         "functions": [
           "serializeSegmentedTrie",

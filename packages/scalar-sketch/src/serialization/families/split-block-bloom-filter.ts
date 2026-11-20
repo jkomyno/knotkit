@@ -1,14 +1,13 @@
 import { ScalarSketchParseError } from '../../errors'
-import { MAX_UINT32, checkedProductStateByteLength, isPowerOfTwo, requireUnsignedInteger } from '../support'
+import { checkedProductStateByteLength, isPowerOfTwo } from '../support'
 
 const BLOOM_WORDS_PER_BLOCK = 8
 
 /** Validate a persisted block count and derive the word count its state must carry. */
-export function validateBloomDimensions(blockCountValue: unknown): {
+export function validateBloomDimensions(blockCount: number): {
   readonly blockCount: number
   readonly wordCount: number
 } {
-  const blockCount = requireUnsignedInteger(blockCountValue, MAX_UINT32, 'Bloom blockCount')
   if (blockCount < 1 || !isPowerOfTwo(blockCount)) {
     throw new ScalarSketchParseError('INVALID_STATE', 'Bloom blockCount must be a positive power of two')
   }

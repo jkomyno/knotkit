@@ -2,16 +2,14 @@ import { serializeEnvelope, writeSemver } from '@knotkit/wire'
 import fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
-  GRAPH_MAX_DECODE_VERTICES,
   GRAPH_PACKAGE_VERSION,
   type MutableGraph,
   adjacencyListGraph,
   compressedSparseRowGraph,
-  deserializeGraph,
   gridAdjacency,
   type Graph,
-  serializeGraph,
 } from 'src'
+import { GRAPH_MAX_DECODE_VERTICES, deserializeGraph, serializeGraph } from 'src/wire'
 import {
   build,
   captureError,

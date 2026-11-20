@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { xxh64 } from '@knotkit/hash'
-import * as sketchesApi from '@knotkit/scalar-sketch'
+import * as sketchesMain from '@knotkit/scalar-sketch'
+import * as sketchesWire from '@knotkit/scalar-sketch/wire'
+
+const sketchesApi = { ...sketchesMain, ...sketchesWire }
 import * as bloom from '../packages/scalar-sketch/__tests__/unit/helpers/split-block-bloom-filter-model.ts'
 import * as hll from '../packages/scalar-sketch/__tests__/unit/helpers/hyperloglog-model.ts'
 import * as mh from '../packages/scalar-sketch/__tests__/unit/helpers/minhash-model.ts'

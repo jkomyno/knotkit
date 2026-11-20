@@ -116,11 +116,18 @@ The unsuffixed pair is canonical binary: `serializeSegmentedTrie` returns a `Uin
 [`@knotkit/wire` envelope](https://github.com/jkomyno/knotkit/tree/main/packages/wire#binary-envelope), and
 `deserializeSegmentedTrie` validates and restores it. The `Json` pair, `serializeSegmentedTrieJson` and
 `deserializeSegmentedTrieJson`, produces and accepts an inspectable `{ schemaVersion: 1, kind, entries }` projection in
-`entries()` order. Both pairs work with both layouts, dispatch on the recorded `kind`, and run in O(k).
+`entries()` order. Both pairs work with both layouts, dispatch on the recorded `kind`, and run in O(k). Serialization
+lives in the `@knotkit/trie/wire` subpath, which parses with [zod/mini](https://zod.dev/packages/mini); the main
+entrypoint does not load it.
 
 ```ts
-import { deserializeSegmentedTrie, deserializeSegmentedTrieJson, segmentedTrie } from '@knotkit/trie'
-import { serializeSegmentedTrie, serializeSegmentedTrieJson, segmentedTrieCompressed } from '@knotkit/trie'
+import { segmentedTrie, segmentedTrieCompressed } from '@knotkit/trie'
+import {
+  deserializeSegmentedTrie,
+  deserializeSegmentedTrieJson,
+  serializeSegmentedTrie,
+  serializeSegmentedTrieJson,
+} from '@knotkit/trie/wire'
 import { uint32Codec } from '@knotkit/wire'
 
 const catalog = segmentedTrie([{ segments: ['google'], value: 0 }])

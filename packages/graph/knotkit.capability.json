@@ -232,6 +232,7 @@
   ],
   "injects": [],
   "serialization": {
+    "entrypoint": "@knotkit/graph/wire",
     "formats": ["binary"],
     "functions": ["serializeGraph", "deserializeGraph"],
     "wireVersion": 1,

@@ -9,11 +9,10 @@ import {
   type GraphEdges,
   type GraphKind,
   breadthFirstSearch,
-  deserializeGraph,
   dijkstra,
   gridAdjacency,
-  serializeGraph,
 } from 'src'
+import { deserializeGraph, serializeGraph } from 'src/wire'
 
 const sink = benchmarkSink()
 

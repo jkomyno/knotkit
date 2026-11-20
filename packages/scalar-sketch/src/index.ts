@@ -64,20 +64,5 @@ export {
   uint32SplitBlockBloomFilter,
   uint64SplitBlockBloomFilter,
 } from './split-block-bloom-filter'
-export type {
-  CountMinJson,
-  HyperLogLogJson,
-  MinHashJson,
-  ScalarSketch,
-  ScalarSketchJson,
-  ScalarSketchJsonHashIdentity,
-  SerializeScalarSketchOptions,
-  SplitBlockBloomJson,
-} from './serialization'
-export {
-  deserializeScalarSketch,
-  deserializeScalarSketchJson,
-  serializeScalarSketch,
-  serializeScalarSketchJson,
-} from './serialization'
+export type { ScalarSketch } from './scalar-sketch'
 export { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from './version'

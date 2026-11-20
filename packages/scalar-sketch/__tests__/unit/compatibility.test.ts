@@ -1,15 +1,11 @@
 import { HASH_PACKAGE_VERSION, HashInvalidInputError, HashParseError } from '@knotkit/hash'
 import packageJson from '../../package.json'
 import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from 'src'
-import {
-  SINGLE_SEED_SCHEDULE,
-  SPLITMIX64_SEED_SCHEDULE,
-  assertSketchesCompatible,
-  requireEnvelopeProvenance,
-} from 'src/internal/compatibility'
+import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE, assertSketchesCompatible } from 'src/internal/compatibility'
 import type { SketchCompatibilityIdentity } from 'src/internal/compatibility'
 import { bindScalarHash } from 'src/internal/hash'
 import { attachInternalState, readInternalState } from 'src/internal/state'
+import { requireEnvelopeProvenance } from 'src/serialization/provenance'
 
 const bloomIdentity = (): SketchCompatibilityIdentity<'split-block-bloom-filter'> => ({
   kind: 'split-block-bloom-filter',

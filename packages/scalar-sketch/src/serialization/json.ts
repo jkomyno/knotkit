@@ -1,27 +1,31 @@
-import { requireEnvelopeProvenance } from '../internal/compatibility'
-import type { EnvelopeProvenance, SeedScheduleIdentity } from '../internal/compatibility'
-import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
+import * as z from 'zod/mini'
 import { ScalarSketchParseError } from '../errors'
+import type { SeedScheduleIdentity } from '../internal/compatibility'
+import type { ScalarSketch } from '../scalar-sketch'
+import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
 import { validateCountMinDimensions, validateCountMinState } from './families/count-min-sketch'
 import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
 import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
 import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
-import type { ScalarSketch } from './support'
+import { requireEnvelopeProvenance } from './provenance'
+import type { EnvelopeProvenance } from './provenance'
+import {
+  parseAs,
+  parseCanonicalUint64,
+  parseRecord,
+  parseScalarKind,
+  parseSketchKind,
+  parseUint32,
+  parseUint32Array,
+  parseUint8Array,
+} from './schemas'
 import {
   CURRENT_PRODUCER_VERSION,
-  MAX_UINT32,
   assertFamilySchedule,
   canonicalHashRecord,
   canonicalScheduleRecord,
   captureScalarSketchState,
   makeIdentity,
-  requireCanonicalUint64,
-  requirePlainRecord,
-  requireScalarKind,
-  requireSketchKind,
-  requireUint32Array,
-  requireUint8Array,
-  requireUnsignedInteger,
   restoreScalarSketchState,
 } from './support'
 
@@ -144,14 +148,44 @@ function copyNumbers(source: Uint8Array | Uint32Array): number[] {
   return values
 }
 
+function jsonSchemasOf() {
+  return {
+    envelope: z.strictObject({
+      wireVersion: z.unknown(),
+      producerVersion: z.unknown(),
+      kind: z.unknown(),
+      scalarKind: z.unknown(),
+      hash: z.unknown(),
+      seedSchedule: z.unknown(),
+      config: z.unknown(),
+      state: z.unknown(),
+    }),
+    hash: z.strictObject({ kind: z.unknown(), version: z.unknown(), seed: z.unknown() }),
+    seedSchedule: z.strictObject({ kind: z.unknown(), version: z.unknown() }),
+    bloomConfig: z.strictObject({ blockCount: z.unknown() }),
+    bloomState: z.strictObject({ updateCount: z.unknown(), words: z.unknown() }),
+    hyperLogLogConfig: z.strictObject({ precision: z.unknown(), indexBits: z.unknown(), rankBits: z.unknown() }),
+    hyperLogLogBitAllocation: z.object({ indexBits: z.literal('high'), rankBits: z.literal('remaining') }),
+    hyperLogLogState: z.strictObject({ registers: z.unknown() }),
+    countMinConfig: z.strictObject({ width: z.unknown(), depth: z.unknown(), counterBits: z.unknown() }),
+    countMinState: z.strictObject({ totalWeight: z.unknown(), counters: z.unknown() }),
+    minHashConfig: z.strictObject({ signatureSize: z.unknown() }),
+    minHashState: z.strictObject({ observed: z.unknown(), signatureWords: z.unknown() }),
+    boolean: z.boolean(),
+  }
+}
+
+let jsonSchemas: ReturnType<typeof jsonSchemasOf> | undefined
+
 /**
  * Deserialize exact state from an untrusted logical JSON value.
- * Records must have exact own-data keys. State arrays must use
- * `Array.prototype`, have the exact expected length, and contain own,
- * enumerable numeric data elements at every index without holes, enumerable
- * extras, or symbol properties. Non-enumerable string metadata on an array is
- * ignored because it cannot affect logical restoration. Accessors at logical
- * fields or array indices are rejected through descriptors without invocation.
+ * Records must have exactly the documented keys as own data properties. State
+ * arrays must use `Array.prototype`, have the exact expected length, and
+ * contain own, enumerable numeric data elements at every index without holes,
+ * enumerable extras, or symbol properties. Non-enumerable string metadata on
+ * an array is ignored because it cannot affect logical restoration. Accessors
+ * at logical fields or array indices are rejected through descriptors without
+ * invocation.
  *
  * @throws {ScalarSketchParseError} For malformed envelopes, unsupported
  * scalar-sketch versions, unknown discriminants, or invalid family state.
@@ -164,20 +198,17 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
       'deserializeScalarSketchJson accepts JSON projections; use deserializeScalarSketch for binary artifacts',
     )
   }
-  const envelope = requirePlainRecord(
-    value,
-    ['wireVersion', 'producerVersion', 'kind', 'scalarKind', 'hash', 'seedSchedule', 'config', 'state'],
-    'Scalar-sketch JSON envelope',
-  )
-  const kind = requireSketchKind(envelope.kind)
-  const scalarKind = requireScalarKind(envelope.scalarKind)
-  const hash = requirePlainRecord(envelope.hash, ['kind', 'version', 'seed'], 'Scalar-sketch hash identity')
-  const schedule = requirePlainRecord(envelope.seedSchedule, ['kind', 'version'], 'Scalar-sketch seed schedule')
+  const json = (jsonSchemas ??= jsonSchemasOf())
+  const envelope = parseRecord(json.envelope, value, 'Scalar-sketch JSON envelope')
+  const kind = parseSketchKind(envelope.kind)
+  const scalarKind = parseScalarKind(envelope.scalarKind)
+  const hash = parseRecord(json.hash, envelope.hash, 'Scalar-sketch hash identity')
+  const schedule = parseRecord(json.seedSchedule, envelope.seedSchedule, 'Scalar-sketch seed schedule')
   const provenance = requireEnvelopeProvenance({
     wireVersion: envelope.wireVersion,
     producerVersion: envelope.producerVersion,
-    hashIdentity: { kind: hash.kind, version: hash.version, seed: hash.seed },
-    seedSchedule: { kind: schedule.kind, version: schedule.version },
+    hashIdentity: hash,
+    seedSchedule: schedule,
   })
   assertFamilySchedule(kind, provenance.seedSchedule)
 
@@ -199,11 +230,12 @@ function restoreBloom(
   scalarKind: ScalarSketch['scalarKind'],
   provenance: EnvelopeProvenance,
 ): ScalarSketch {
-  const config = requirePlainRecord(configValue, ['blockCount'], 'Bloom config')
-  const state = requirePlainRecord(stateValue, ['updateCount', 'words'], 'Bloom state')
-  const { blockCount, wordCount } = validateBloomDimensions(config.blockCount)
-  const updateCount = requireCanonicalUint64(state.updateCount, 'Bloom updateCount')
-  const words = requireUint32Array(state.words, wordCount, 'Bloom words')
+  const json = (jsonSchemas ??= jsonSchemasOf())
+  const config = parseRecord(json.bloomConfig, configValue, 'Bloom config')
+  const state = parseRecord(json.bloomState, stateValue, 'Bloom state')
+  const { blockCount, wordCount } = validateBloomDimensions(parseUint32(config.blockCount, 'Bloom blockCount'))
+  const updateCount = parseCanonicalUint64(state.updateCount, 'Bloom updateCount')
+  const words = parseUint32Array(state.words, wordCount, 'Bloom words')
   validateBloomState(words, updateCount)
 
   return restoreScalarSketchState({
@@ -222,13 +254,14 @@ function restoreHyperLogLog(
   scalarKind: ScalarSketch['scalarKind'],
   provenance: EnvelopeProvenance,
 ): ScalarSketch {
-  const config = requirePlainRecord(configValue, ['precision', 'indexBits', 'rankBits'], 'HyperLogLog config')
-  const state = requirePlainRecord(stateValue, ['registers'], 'HyperLogLog state')
-  const { precision, registerCount } = validateHyperLogLogDimensions(config.precision)
-  if (config.indexBits !== 'high' || config.rankBits !== 'remaining') {
-    throwInvalidState('HyperLogLog bit allocation is invalid')
-  }
-  const registers = requireUint8Array(state.registers, registerCount, 'HyperLogLog registers')
+  const json = (jsonSchemas ??= jsonSchemasOf())
+  const config = parseRecord(json.hyperLogLogConfig, configValue, 'HyperLogLog config')
+  const state = parseRecord(json.hyperLogLogState, stateValue, 'HyperLogLog state')
+  const { precision, registerCount } = validateHyperLogLogDimensions(
+    parseUint32(config.precision, 'HyperLogLog precision'),
+  )
+  parseAs(json.hyperLogLogBitAllocation, config, 'INVALID_STATE', 'HyperLogLog bit allocation')
+  const registers = parseUint8Array(state.registers, registerCount, 'HyperLogLog registers')
   validateHyperLogLogState(registers, precision)
 
   return restoreScalarSketchState({
@@ -248,11 +281,16 @@ function restoreCountMin(
   scalarKind: ScalarSketch['scalarKind'],
   provenance: EnvelopeProvenance,
 ): ScalarSketch {
-  const config = requirePlainRecord(configValue, ['width', 'depth', 'counterBits'], 'Count-Min config')
-  const state = requirePlainRecord(stateValue, ['totalWeight', 'counters'], 'Count-Min state')
-  const { width, depth, counterCount } = validateCountMinDimensions(config.width, config.depth, config.counterBits)
-  const totalWeight = requireUnsignedInteger(state.totalWeight, MAX_UINT32, 'Count-Min totalWeight')
-  const counters = requireUint32Array(state.counters, counterCount, 'Count-Min counters')
+  const json = (jsonSchemas ??= jsonSchemasOf())
+  const config = parseRecord(json.countMinConfig, configValue, 'Count-Min config')
+  const state = parseRecord(json.countMinState, stateValue, 'Count-Min state')
+  const { width, depth, counterCount } = validateCountMinDimensions(
+    parseUint32(config.width, 'Count-Min width'),
+    parseUint32(config.depth, 'Count-Min depth'),
+    parseUint32(config.counterBits, 'Count-Min counterBits'),
+  )
+  const totalWeight = parseUint32(state.totalWeight, 'Count-Min totalWeight')
+  const counters = parseUint32Array(state.counters, counterCount, 'Count-Min counters')
   validateCountMinState(counters, width, depth, totalWeight)
 
   return restoreScalarSketchState({
@@ -273,14 +311,15 @@ function restoreMinHash(
   scalarKind: ScalarSketch['scalarKind'],
   provenance: EnvelopeProvenance,
 ): ScalarSketch {
-  const config = requirePlainRecord(configValue, ['signatureSize'], 'MinHash config')
-  const state = requirePlainRecord(stateValue, ['observed', 'signatureWords'], 'MinHash state')
-  const { signatureSize, wordCount } = validateMinHashDimensions(config.signatureSize)
-  if (typeof state.observed !== 'boolean') {
-    throwInvalidState('MinHash observed must be a boolean')
-  }
-  const signatureWords = requireUint32Array(state.signatureWords, wordCount, 'MinHash signatureWords')
-  validateMinHashState(signatureWords, state.observed)
+  const json = (jsonSchemas ??= jsonSchemasOf())
+  const config = parseRecord(json.minHashConfig, configValue, 'MinHash config')
+  const state = parseRecord(json.minHashState, stateValue, 'MinHash state')
+  const { signatureSize, wordCount } = validateMinHashDimensions(
+    parseUint32(config.signatureSize, 'MinHash signatureSize'),
+  )
+  const observed = parseAs(json.boolean, state.observed, 'INVALID_STATE', 'MinHash observed')
+  const signatureWords = parseUint32Array(state.signatureWords, wordCount, 'MinHash signatureWords')
+  validateMinHashState(signatureWords, observed)
 
   return restoreScalarSketchState({
     kind: 'minhash',
@@ -288,10 +327,6 @@ function restoreMinHash(
       signatureSize,
     }),
     signatureWords,
-    observed: state.observed,
+    observed,
   })
-}
-
-function throwInvalidState(message: string): never {
-  throw new ScalarSketchParseError('INVALID_STATE', message)
 }

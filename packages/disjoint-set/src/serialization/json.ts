@@ -1,11 +1,12 @@
 import { assertElements, safeString } from '@knotkit/errors'
+import * as z from 'zod/mini'
 import type {
   DisjointSetKind,
   GrowableDisjointSet,
   GrowableDisjointSetFactory,
   GrowableDisjointSetKind,
 } from '../disjoint-set'
-import { isDisjointSetKind } from '../disjoint-set'
+import { DISJOINT_SET_KINDS } from '../disjoint-set'
 import { DisjointSetParseError } from '../errors'
 import { type IndexedDisjointSet, indexedDisjointSet } from '../indexed-disjoint-set'
 import { GROWABLE_DISJOINT_SET_LAYOUTS } from '../layouts'
@@ -84,37 +85,80 @@ interface ValidatedSerializedDisjointSet {
   readonly labels: readonly number[]
 }
 
-function validateSerialized(value: unknown): asserts value is ValidatedSerializedDisjointSet {
+interface SerializedShape {
+  readonly schemaVersion?: unknown
+  readonly kind?: unknown
+  readonly elements?: unknown
+  readonly labels?: unknown
+}
+
+function serializedSchemasOf() {
+  return {
+    shape: z.custom<SerializedShape>((value) => typeof value === 'object' && value !== null, {
+      message: 'must be a JSON object',
+    }),
+    schemaVersion: z.literal(SERIALIZED_SCHEMA_VERSION),
+    kind: z.enum(DISJOINT_SET_KINDS),
+    elements: z.array(z.unknown()),
+    labels: z.array(z.custom<number>((value) => typeof value === 'number', { message: 'must be a number' })),
+  }
+}
+
+function summarize(error: z.core.$ZodError): string {
+  return error.issues
+    .map((issue) => (issue.path.length === 0 ? issue.message : `${issue.path.map(String).join('.')} ${issue.message}`))
+    .join('\n')
+}
+
+let serializedSchemas: ReturnType<typeof serializedSchemasOf> | undefined
+
+function parseSerialized(value: unknown): ValidatedSerializedDisjointSet {
   if (value instanceof Uint8Array) {
     throw new DisjointSetParseError(
       'WRONG_FORMAT',
       'deserializeDisjointSetJson accepts JSON projections; use deserializeDisjointSet for binary artifacts',
     )
   }
-  if (typeof value !== 'object' || value === null) {
-    throw new DisjointSetParseError('INVALID_SHAPE', 'A serialized disjoint set must be an object')
+
+  const schemas = (serializedSchemas ??= serializedSchemasOf())
+  const shapeResult = schemas.shape.safeParse(value)
+  if (!shapeResult.success) {
+    throw new DisjointSetParseError(
+      'INVALID_SHAPE',
+      `A serialized disjoint set must be an object: ${summarize(shapeResult.error)}`,
+    )
   }
-
-  const candidate = value as Record<string, unknown>
-
-  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
+  const shape = shapeResult.data
+  const schemaVersion = schemas.schemaVersion.safeParse(shape.schemaVersion)
+  if (!schemaVersion.success) {
     throw new DisjointSetParseError(
       'UNSUPPORTED_SCHEMA_VERSION',
-      `Unsupported disjoint-set schema version: ${safeString(candidate.schemaVersion)}`,
+      `Unsupported disjoint-set schema version: ${safeString(shape.schemaVersion)} (${summarize(schemaVersion.error)})`,
+    )
+  }
+  const kind = schemas.kind.safeParse(shape.kind)
+  if (!kind.success) {
+    throw new DisjointSetParseError(
+      'UNKNOWN_KIND',
+      `Unknown disjoint-set kind: ${safeString(shape.kind)} (${summarize(kind.error)})`,
+    )
+  }
+  const elements = schemas.elements.safeParse(shape.elements)
+  if (!elements.success) {
+    throw new DisjointSetParseError(
+      'MISSING_ELEMENTS',
+      `A serialized disjoint set must carry an elements array: ${summarize(elements.error)}`,
+    )
+  }
+  const labels = schemas.labels.safeParse(shape.labels)
+  if (!labels.success) {
+    throw new DisjointSetParseError(
+      'INVALID_LABELS',
+      `A serialized disjoint set must carry a numeric labels array: ${summarize(labels.error)}`,
     )
   }
 
-  if (!isDisjointSetKind(candidate.kind)) {
-    throw new DisjointSetParseError('UNKNOWN_KIND', `Unknown disjoint-set kind: ${safeString(candidate.kind)}`)
-  }
-
-  if (!Array.isArray(candidate.elements)) {
-    throw new DisjointSetParseError('MISSING_ELEMENTS', 'A serialized disjoint set must carry an elements array')
-  }
-
-  if (!Array.isArray(candidate.labels) || !candidate.labels.every((label) => typeof label === 'number')) {
-    throw new DisjointSetParseError('INVALID_LABELS', 'A serialized disjoint set must carry a numeric labels array')
-  }
+  return { schemaVersion: schemaVersion.data, kind: kind.data, elements: elements.data, labels: labels.data }
 }
 
 function validateIndexedElements(elements: readonly unknown[]): asserts elements is readonly number[] {
@@ -205,10 +249,10 @@ export function deserializeDisjointSetJson<T>(
   serialized: unknown,
   createOrOptions?: GrowableDisjointSetFactory | DeserializeDisjointSetJsonOptions<T>,
 ): GrowableDisjointSet<T> | IndexedDisjointSet | GrowableDisjointSet<unknown> {
-  validateSerialized(serialized)
+  const parsed = parseSerialized(serialized)
 
   if (typeof createOrOptions === 'object' && createOrOptions !== null) {
-    const elements = serialized.elements
+    const elements = parsed.elements
     assertElements(
       elements,
       createOrOptions.isElement,
@@ -219,13 +263,13 @@ export function deserializeDisjointSetJson<T>(
     return restore(
       {
         schemaVersion: SERIALIZED_SCHEMA_VERSION,
-        kind: serialized.kind,
+        kind: parsed.kind,
         elements,
-        labels: serialized.labels,
+        labels: parsed.labels,
       },
       createOrOptions.create,
     )
   }
 
-  return restore(serialized, createOrOptions)
+  return restore(parsed, createOrOptions)
 }

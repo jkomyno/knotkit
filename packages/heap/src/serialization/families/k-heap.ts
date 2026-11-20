@@ -6,18 +6,9 @@
  * reheapified contract every serialization module in this package shares.
  */
 
-import { HeapParseError } from '../../errors'
-import { type KHeap, type KHeapKind, isKHeapKind, restoreKHeap } from '../../k-heap'
+import { type KHeap, type KHeapKind, restoreKHeap } from '../../k-heap'
 import type { Order } from '../../order'
-import {
-  SERIALIZED_SCHEMA_VERSION,
-  asRecord,
-  assertSerializedHeapInvariant,
-  copyAndValidateNodes,
-  isSafeArity,
-  requireArray,
-  safeString,
-} from './support'
+import { SERIALIZED_SCHEMA_VERSION, assertSerializedHeapInvariant, copyAndValidateNodes } from './support'
 import type { DeserializeHeapJsonOptions } from './support'
 import { captureHeap } from '../support'
 
@@ -37,28 +28,6 @@ export interface SerializedKHeap<A> {
   readonly nodes: readonly A[]
 }
 
-/** Validate the untyped shape of a k-ary heap payload: object, k-ary kind, safe arity, array `nodes`. */
-function validateKHeapPayload(value: unknown): { kind: KHeapKind; arity: number; nodes: readonly unknown[] } {
-  const candidate = asRecord(value, 'heap')
-  const { kind } = candidate
-
-  if (!isKHeapKind(kind)) {
-    throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
-  }
-
-  const nodes = requireArray(candidate, 'nodes', kind, 'MISSING_NODES', 'heap')
-  const { arity } = candidate
-
-  if (!isSafeArity(arity)) {
-    throw new HeapParseError(
-      'INVALID_ARITY',
-      `Serialized k-heap arity must be a safe integer >= 2, got ${safeString(arity)}`,
-    )
-  }
-
-  return { kind, arity, nodes }
-}
-
 /**
  * Capture a {@link KHeap} as a {@link SerializedKHeap}. O(n) time and
  * space — a copy of the internal node array plus the discriminants,
@@ -72,26 +41,21 @@ export function serializeKHeap<A>(heap: KHeap<A>): SerializedKHeap<A> {
 }
 
 /**
- * Rebuild a {@link KHeap} from a {@link SerializedKHeap}. O(n) time: one
- * validation pass plus one array copy — the layout is adopted exactly,
- * never reheapified.
+ * Rebuild a {@link KHeap} from the parsed `kind`, `arity`, and `nodes` of a
+ * {@link SerializedKHeap}. O(n) time: one validation pass plus one array copy
+ * — the layout is adopted exactly, never reheapified.
  *
- * @throws {HeapParseError} When the payload is malformed or fails
- * validation: not an object (`INVALID_SHAPE`), a missing or unsupported
- * schema version (`UNSUPPORTED_SCHEMA_VERSION`), a non-k-ary `kind`
- * (`UNKNOWN_KIND`), a missing or mistyped `nodes` array (`MISSING_NODES`),
- * an unsafe or missing `arity` (`INVALID_ARITY`), an element failing
- * `options.isElement` (`INVALID_ELEMENT`), or a parent-child pair violating
- * the heap invariant (`HEAP_INVARIANT_VIOLATION`, naming the offending
- * index).
+ * @throws {HeapParseError} With `INVALID_ELEMENT` for an element failing
+ * `options.isElement`, or `HEAP_INVARIANT_VIOLATION` for a parent-child pair
+ * violating the heap invariant, naming the offending index.
  */
 export function deserializeKHeap<A>(
-  payload: unknown,
+  kind: KHeapKind,
+  arity: number,
+  nodes: readonly unknown[],
   order: Order<A>,
   options?: DeserializeHeapJsonOptions<A>,
 ): KHeap<A> {
-  const { kind, arity, nodes } = validateKHeapPayload(payload)
-
   const elements = copyAndValidateNodes(nodes, options?.isElement)
 
   assertSerializedHeapInvariant(kind, arity, order, elements)

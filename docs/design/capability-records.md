@@ -78,6 +78,7 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   "injects": [{ "what": "ordering", "as": "Order<T>", "from": "@knotkit/heap" }],
 
   "serialization": {
+    "entrypoint": "@knotkit/heap/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeHeap",
@@ -130,7 +131,8 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 - **`serialization` lists every public format and pair.** `binary` precedes `json`; the canonical binary pair is
   unsuffixed, and the inspectable projection carries the `Json` suffix. A package with multiple structure families, such
   as heap and priority queue, lists each pair. `wireVersion` is the current package payload version inside the shared
-  envelope, not the envelope version or package SemVer.
+  envelope, not the envelope version or package SemVer. `entrypoint` names the `./wire` subpath the functions ship from;
+  the main entrypoint must not export them, so a caller that never serializes never loads their zod/mini parsers.
 
 ## Relationship to other artifacts
 

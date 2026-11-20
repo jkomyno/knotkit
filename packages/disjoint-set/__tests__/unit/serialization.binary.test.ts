@@ -6,11 +6,9 @@ import {
   DisjointSetParseError,
   GROWABLE_DISJOINT_SET_KINDS,
   GROWABLE_DISJOINT_SET_LAYOUTS,
-  deserializeDisjointSet,
-  deserializeDisjointSetJson,
   indexedDisjointSet,
-  serializeDisjointSet,
 } from 'src'
+import { deserializeDisjointSet, deserializeDisjointSetJson, serializeDisjointSet } from 'src/wire'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 

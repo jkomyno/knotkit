@@ -1,16 +1,14 @@
 import { ScalarSketchParseError } from '../../errors'
 import { COUNT_MIN_MAX_DEPTH } from '../../internal/validation'
-import { MAX_UINT32, checkedProductStateByteLength, isPowerOfTwo, requireUnsignedInteger } from '../support'
+import { checkedProductStateByteLength, isPowerOfTwo } from '../support'
 
 /** Validate persisted grid dimensions and counter width, and derive the counter count its state must carry. */
 export function validateCountMinDimensions(
-  widthValue: unknown,
-  depthValue: unknown,
-  counterBitsValue: unknown,
+  width: number,
+  depth: number,
+  counterBits: number,
 ): { readonly width: number; readonly depth: number; readonly counterCount: number } {
-  const width = requireUnsignedInteger(widthValue, MAX_UINT32, 'Count-Min width')
-  const depth = requireUnsignedInteger(depthValue, MAX_UINT32, 'Count-Min depth')
-  if (width < 4 || !isPowerOfTwo(width) || depth < 1 || depth > COUNT_MIN_MAX_DEPTH || counterBitsValue !== 32) {
+  if (width < 4 || !isPowerOfTwo(width) || depth < 1 || depth > COUNT_MIN_MAX_DEPTH || counterBits !== 32) {
     throw new ScalarSketchParseError('INVALID_STATE', 'Count-Min dimensions or counter width are invalid')
   }
   checkedProductStateByteLength(width, depth, Uint32Array.BYTES_PER_ELEMENT, 'Count-Min state')

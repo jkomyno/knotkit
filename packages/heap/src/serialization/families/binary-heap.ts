@@ -6,17 +6,9 @@
  * reheapified contract every serialization module in this package shares.
  */
 
-import { type BinaryHeap, type BinaryHeapKind, isBinaryHeapKind, restoreBinaryHeap } from '../../binary-heap'
-import { HeapParseError } from '../../errors'
+import { type BinaryHeap, type BinaryHeapKind, restoreBinaryHeap } from '../../binary-heap'
 import type { Order } from '../../order'
-import {
-  SERIALIZED_SCHEMA_VERSION,
-  asRecord,
-  assertSerializedHeapInvariant,
-  copyAndValidateNodes,
-  requireArray,
-  safeString,
-} from './support'
+import { SERIALIZED_SCHEMA_VERSION, assertSerializedHeapInvariant, copyAndValidateNodes } from './support'
 import type { DeserializeHeapJsonOptions } from './support'
 import { captureHeap } from '../support'
 
@@ -37,20 +29,6 @@ export interface SerializedBinaryHeap<A> {
   readonly nodes: readonly A[]
 }
 
-/** Validate the untyped shape of a binary-heap payload: object, binary kind, array `nodes`. */
-function validateBinaryHeapPayload(value: unknown): { kind: BinaryHeapKind; nodes: readonly unknown[] } {
-  const candidate = asRecord(value, 'heap')
-  const { kind } = candidate
-
-  if (!isBinaryHeapKind(kind)) {
-    throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
-  }
-
-  const nodes = requireArray(candidate, 'nodes', kind, 'MISSING_NODES', 'heap')
-
-  return { kind, nodes }
-}
-
 /**
  * Capture a {@link BinaryHeap} as a {@link SerializedBinaryHeap}. O(n) time
  * and space — a copy of the internal node array plus the discriminant,
@@ -64,25 +42,20 @@ export function serializeBinaryHeap<A>(heap: BinaryHeap<A>): SerializedBinaryHea
 }
 
 /**
- * Rebuild a {@link BinaryHeap} from a {@link SerializedBinaryHeap}. O(n)
- * time: one validation pass plus one array copy — the layout is adopted
- * exactly, never reheapified.
+ * Rebuild a {@link BinaryHeap} from the parsed `kind` and `nodes` of a
+ * {@link SerializedBinaryHeap}. O(n) time: one validation pass plus one array
+ * copy — the layout is adopted exactly, never reheapified.
  *
- * @throws {HeapParseError} When the payload is malformed or fails
- * validation: not an object (`INVALID_SHAPE`), a missing or unsupported
- * schema version (`UNSUPPORTED_SCHEMA_VERSION`), a non-binary `kind`
- * (`UNKNOWN_KIND`), a missing or mistyped `nodes` array (`MISSING_NODES`),
- * an element failing `options.isElement` (`INVALID_ELEMENT`), or a
- * parent-child pair violating the heap invariant
- * (`HEAP_INVARIANT_VIOLATION`, naming the offending index).
+ * @throws {HeapParseError} With `INVALID_ELEMENT` for an element failing
+ * `options.isElement`, or `HEAP_INVARIANT_VIOLATION` for a parent-child pair
+ * violating the heap invariant, naming the offending index.
  */
 export function deserializeBinaryHeap<A>(
-  payload: unknown,
+  kind: BinaryHeapKind,
+  nodes: readonly unknown[],
   order: Order<A>,
   options?: DeserializeHeapJsonOptions<A>,
 ): BinaryHeap<A> {
-  const { kind, nodes } = validateBinaryHeapPayload(payload)
-
   // The copy is built from the payload array's iterator BEFORE any
   // element-level validation runs, and every later stage reads that same
   // copy: an exotic array-like (a Proxy, say) can make its iterator yield

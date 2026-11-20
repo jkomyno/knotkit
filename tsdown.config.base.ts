@@ -37,3 +37,9 @@ export const baseConfig = {
     level: 'error',
   },
 } satisfies UserConfig
+
+/** Adds the `./wire` subpath that holds a package's serialization, so the main entrypoint never loads zod/mini. */
+export const wireEntryConfig = {
+  entry: ['src/index.ts', 'src/wire.ts'],
+  attw: { ...baseConfig.attw, entrypoints: ['.', './wire'] },
+} satisfies UserConfig

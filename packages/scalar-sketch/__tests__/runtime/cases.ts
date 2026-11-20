@@ -1,12 +1,12 @@
+import { SCALAR_SKETCH_PACKAGE_VERSION, SCALAR_SKETCH_WIRE_VERSION } from '@knotkit/scalar-sketch'
 import {
   serializeScalarSketchJson,
   deserializeScalarSketch,
   deserializeScalarSketchJson,
-  SCALAR_SKETCH_PACKAGE_VERSION,
-  SCALAR_SKETCH_WIRE_VERSION,
   serializeScalarSketch,
-} from '@knotkit/scalar-sketch'
-import type { ScalarSketch, ScalarSketchJson, SketchKind } from '@knotkit/scalar-sketch'
+} from '@knotkit/scalar-sketch/wire'
+import type { ScalarSketch, SketchKind } from '@knotkit/scalar-sketch'
+import type { ScalarSketchJson } from '@knotkit/scalar-sketch/wire'
 import reviewedVectorsJson from '../fixtures/sketch-vectors.json'
 import { persistenceFactoryCases } from '../unit/helpers/factories'
 import expectedJson from './expected.json'

@@ -322,6 +322,7 @@
     }
   ],
   "serialization": {
+    "entrypoint": "@knotkit/scalar-sketch/wire",
     "formats": ["binary", "json"],
     "functions": [
       "serializeScalarSketch",

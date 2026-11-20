@@ -1,20 +1,6 @@
 import { HASH_PACKAGE_VERSION } from '@knotkit/hash'
 import type { AnyHashIdentity } from '@knotkit/hash'
-import type {
-  BytesCountMinSketch,
-  StringCountMinSketch,
-  Uint32CountMinSketch,
-  Uint64CountMinSketch,
-} from '../count-min-sketch'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
-import type { BytesHyperLogLog, StringHyperLogLog, Uint32HyperLogLog, Uint64HyperLogLog } from '../hyperloglog'
-import type { BytesMinHash, StringMinHash, Uint32MinHash, Uint64MinHash } from '../minhash'
-import type {
-  BytesSplitBlockBloomFilter,
-  StringSplitBlockBloomFilter,
-  Uint32SplitBlockBloomFilter,
-  Uint64SplitBlockBloomFilter,
-} from '../split-block-bloom-filter'
 import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
 import type { ScalarKind, SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
 import { COUNT_MIN_SEED_DOMAIN, createCountMinSketch } from '../internal/count-min-sketch'
@@ -28,29 +14,9 @@ import { deriveSplitMix64Seeds } from '../internal/seed-schedule'
 import { createSplitBlockBloomFilter } from '../internal/split-block-bloom-filter'
 import type { SplitBlockBloomFilterData } from '../internal/split-block-bloom-filter'
 import { readInternalState } from '../internal/state'
-import { SCALAR_SKETCH_STATE_CAP_BYTES, UINT64_DECIMAL_MAX_LENGTH } from '../internal/validation'
+import { SCALAR_SKETCH_STATE_CAP_BYTES } from '../internal/validation'
+import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_PACKAGE_VERSION } from '../version'
-
-const UINT32_MAX = 0xffff_ffff
-const UINT64_MAX = 0xffff_ffff_ffff_ffffn
-
-export type ScalarSketch =
-  | StringSplitBlockBloomFilter
-  | BytesSplitBlockBloomFilter
-  | Uint32SplitBlockBloomFilter
-  | Uint64SplitBlockBloomFilter
-  | StringHyperLogLog
-  | BytesHyperLogLog
-  | Uint32HyperLogLog
-  | Uint64HyperLogLog
-  | StringCountMinSketch
-  | BytesCountMinSketch
-  | Uint32CountMinSketch
-  | Uint64CountMinSketch
-  | StringMinHash
-  | BytesMinHash
-  | Uint32MinHash
-  | Uint64MinHash
 
 export interface PersistedSplitBlockBloomState {
   readonly kind: 'split-block-bloom-filter'
@@ -254,120 +220,6 @@ export function assertFamilySchedule(
   }
 }
 
-export function requireSketchKind(value: unknown): PersistedScalarSketchState['identity']['kind'] {
-  if (
-    value !== 'split-block-bloom-filter' &&
-    value !== 'hyperloglog' &&
-    value !== 'count-min-sketch' &&
-    value !== 'minhash'
-  ) {
-    throw new ScalarSketchParseError('UNKNOWN_KIND', 'Scalar-sketch envelope names an unknown sketch kind')
-  }
-  return value
-}
-
-export function requireScalarKind(value: unknown): ScalarKind {
-  if (value !== 'string' && value !== 'bytes' && value !== 'uint32' && value !== 'uint64') {
-    throw new ScalarSketchParseError('UNKNOWN_SCALAR_KIND', 'Scalar-sketch envelope names an unknown scalar kind')
-  }
-  return value
-}
-
-export function requirePlainRecord(
-  value: unknown,
-  exactKeys: readonly string[],
-  context: string,
-): Record<string, unknown> {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must be a plain object with exact keys`)
-  }
-  const prototype = Object.getPrototypeOf(value)
-  if (prototype !== Object.prototype && prototype !== null) {
-    throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must not have inherited fields`)
-  }
-  const keys = Reflect.ownKeys(value)
-  if (keys.length !== exactKeys.length || keys.some((key) => typeof key !== 'string' || !exactKeys.includes(key))) {
-    throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must contain exactly the documented own fields`)
-  }
-
-  const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>
-  for (const key of exactKeys) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key)
-    if (descriptor === undefined || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) {
-      throw new ScalarSketchParseError('INVALID_SHAPE', `${context}.${key} must be an own data property`)
-    }
-    result[key] = descriptor.value
-  }
-  return result
-}
-
-export function requireUint32Array(value: unknown, expectedLength: number, context: string): Uint32Array {
-  return requireDenseUnsignedIntegerArray(value, expectedLength, UINT32_MAX, context, Uint32Array)
-}
-
-export function requireUint8Array(value: unknown, expectedLength: number, context: string): Uint8Array {
-  return requireDenseUnsignedIntegerArray(value, expectedLength, 0xff, context, Uint8Array)
-}
-
-function requireDenseUnsignedIntegerArray<ArrayType extends Uint8Array | Uint32Array>(
-  value: unknown,
-  expectedLength: number,
-  maximum: number,
-  context: string,
-  create: { new (length: number): ArrayType },
-): ArrayType {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
-    throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must be a plain dense array`)
-  }
-  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, 'length')
-  if (
-    lengthDescriptor === undefined ||
-    !Object.hasOwn(lengthDescriptor, 'value') ||
-    lengthDescriptor.value !== expectedLength
-  ) {
-    throw new ScalarSketchParseError('INVALID_STATE', `${context} has an invalid length`)
-  }
-
-  if (Object.keys(value).length !== expectedLength || Object.getOwnPropertySymbols(value).length !== 0) {
-    throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must not contain holes or extra fields`)
-  }
-
-  const result = new create(expectedLength)
-  for (let index = 0; index < expectedLength; index += 1) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
-    if (descriptor === undefined || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) {
-      throw new ScalarSketchParseError('INVALID_SHAPE', `${context} must contain only own data elements`)
-    }
-    result[index] = requireUnsignedInteger(descriptor.value, maximum, `${context}[${index}]`)
-  }
-  return result
-}
-
-export function requireUnsignedInteger(value: unknown, maximum: number, context: string): number {
-  if (
-    typeof value !== 'number' ||
-    !Number.isFinite(value) ||
-    !Number.isSafeInteger(value) ||
-    Object.is(value, -0) ||
-    value < 0 ||
-    value > maximum
-  ) {
-    throw new ScalarSketchParseError('INVALID_STATE', `${context} must be a canonical unsigned integer`)
-  }
-  return value
-}
-
-export function requireCanonicalUint64(value: unknown, context: string): bigint {
-  if (typeof value !== 'string' || value.length > UINT64_DECIMAL_MAX_LENGTH || !/^(0|[1-9][0-9]*)$/.test(value)) {
-    throw new ScalarSketchParseError('INVALID_STATE', `${context} must be a canonical unsigned decimal string`)
-  }
-  const parsed = BigInt(value)
-  if (parsed > UINT64_MAX) {
-    throw new ScalarSketchParseError('INVALID_STATE', `${context} is outside the unsigned 64-bit domain`)
-  }
-  return parsed
-}
-
 export function checkedStateByteLength(elementCount: number, bytesPerElement: number, context: string): number {
   if (elementCount > Math.floor(SCALAR_SKETCH_STATE_CAP_BYTES / bytesPerElement)) {
     throw new ScalarSketchParseError(
@@ -407,7 +259,7 @@ export function canonicalScheduleRecord(identity: SeedScheduleIdentity): SeedSch
 }
 
 export const CURRENT_PRODUCER_VERSION: string = SCALAR_SKETCH_PACKAGE_VERSION
-export const MAX_UINT32: number = UINT32_MAX
+export const MAX_UINT32: number = 0xffff_ffff
 
 export function isPowerOfTwo(value: number): boolean {
   return Number.isInteger(Math.log2(value))

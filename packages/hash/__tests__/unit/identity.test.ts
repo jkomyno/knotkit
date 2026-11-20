@@ -1,11 +1,5 @@
-import {
-  HASH_PACKAGE_VERSION,
-  HashParseError,
-  deserializeHashIdentity,
-  hashFromIdentity,
-  serializeHashIdentity,
-  xxh64,
-} from 'src'
+import { HASH_PACKAGE_VERSION, HashParseError, hashFromIdentity, xxh64 } from 'src'
+import { deserializeHashIdentity, serializeHashIdentity } from 'src/wire'
 
 describe('hash identity', () => {
   it('round-trips the canonical serialized identity', () => {

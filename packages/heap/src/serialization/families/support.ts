@@ -1,45 +1,15 @@
 /*
  * Shared, family-agnostic helpers used by all three serialization modules
- * (./binary-heap.ts, ./k-heap.ts, ./priority-queue.ts): payload shape
- * guards, safe stringification, and the direction-aware invariant walks
- * both heap and priority-queue payloads share.
+ * (./binary-heap.ts, ./k-heap.ts, ./priority-queue.ts): safe stringification
+ * and the direction-aware invariant walks both heap and priority-queue
+ * payloads share. Payload parsing lives in ./payload.ts.
  */
 
 import { safeString } from '@knotkit/errors'
 import { HeapParseError } from '../../errors'
-import { isSafeArity as isSafeArityOf } from '../../internal/heap-kernel'
 import type { Order } from '../../order'
 
 export const SERIALIZED_SCHEMA_VERSION = 1
-
-/** Reject a payload that is not an object, with the family named in the message. */
-export function requireObject(value: unknown, family: string): void {
-  if (typeof value !== 'object' || value === null) {
-    throw new HeapParseError('INVALID_SHAPE', `A serialized ${family} must be an object`)
-  }
-}
-
-/** Reject a non-object payload, then hand back its fields for shape narrowing. */
-export function asRecord(value: unknown, family: string): Record<string, unknown> {
-  if (value instanceof Uint8Array) {
-    throw new HeapParseError(
-      'WRONG_FORMAT',
-      `The ${family} JSON deserializer accepts object projections; use the canonical binary deserializer for Uint8Array artifacts`,
-    )
-  }
-  requireObject(value, family)
-
-  const candidate = value as Record<string, unknown>
-
-  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
-    throw new HeapParseError(
-      'UNSUPPORTED_SCHEMA_VERSION',
-      `Unsupported ${family} schema version: ${safeString(candidate.schemaVersion)}`,
-    )
-  }
-
-  return candidate
-}
 
 /** Runtime decoding options for heap payloads whose element type is not yet known. */
 export interface DeserializeHeapJsonOptions<A> {
@@ -80,27 +50,6 @@ export function copyAndValidateNodes<A>(nodes: readonly unknown[], isElement?: (
 }
 
 /**
- * Read `candidate[fieldName]` and reject it unless it is an array, naming the
- * carrying kind and field in the error. Shared by every payload validator's
- * "must carry a nodes/entries array" check.
- */
-export function requireArray(
-  candidate: Record<string, unknown>,
-  fieldName: 'nodes' | 'entries',
-  kind: string,
-  code: 'MISSING_NODES' | 'MISSING_ENTRIES',
-  family: string,
-): readonly unknown[] {
-  const value = candidate[fieldName]
-
-  if (!Array.isArray(value)) {
-    throw new HeapParseError(code, `A serialized ${family} of kind ${kind} must carry a ${fieldName} array`)
-  }
-
-  return value
-}
-
-/**
  * Stringify a payload-derived value for an error message without letting
  * its `toString`/`Symbol.toPrimitive` throw: a hostile payload can define
  * either, and an unguarded `String(x)` would escape the validation path as
@@ -109,15 +58,6 @@ export function requireArray(
  * stringification fails, so the message still says something was rejected.
  */
 export { safeString }
-
-/**
- * Whether a serialized arity is usable: a safe integer of at least 2.
- * Delegates to the kernel predicate the live factories use, so the parse-
- * time rule can never drift from the factory-time one.
- */
-export function isSafeArity(value: unknown): value is number {
-  return typeof value === 'number' && isSafeArityOf(value)
-}
 
 /**
  * Whether `kind` extracts the minimum first — the four `-min` discriminants

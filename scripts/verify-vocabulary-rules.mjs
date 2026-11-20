@@ -32,6 +32,9 @@ const EXPECTED = {
   'package-name.ts': { 'package-error-name': 2 },
   'error-code.ts': { 'error-code-spelling': 1 },
   'indirect-error-codes.ts': { 'error-code-spelling': 1 },
+  'index.ts': { 'wire-entrypoint': 5 },
+  'serialization.ts': { 'parse-unknown': 3, 'no-bare-error': 1, 'parser-boundary': 1 },
+  'parser-outside-wire.ts': { 'parser-boundary': 2 },
 }
 
 const lint =

@@ -21,7 +21,10 @@ unguessable.
 
 ### Module plane
 
-- `src/index.ts` is the only public surface. `src/internal/` is unreachable from it except through re-exported types.
+- `src/index.ts` is the main public surface, and `src/wire.ts` is the second: it re-exports the package's serialization
+  as the `./wire` subpath (`@knotkit/<package>/wire`). Serialization parses untrusted input with `zod/mini`, and nothing
+  `src/index.ts` reaches may load it, so a caller that never serializes never loads a parser. `src/internal/` is
+  unreachable from either entrypoint except through re-exported types.
 - `src/errors.ts`, `src/serialization.ts`, and `src/layouts.ts` are reserved names with fixed meaning, present in every
   package that needs them. `layouts.ts` holds the `*_LAYOUTS` construction tables; the matching `*_KINDS` arrays stay
   beside the type they define, in the contract module, because the type is derived from the array and the table depends
@@ -679,14 +682,17 @@ The following rules are enforced mechanically by `oxlint-plugins/knotkit-vocabul
 calls while proving it. `src/internal/` is exempt from the accessor rule, because a module the entrypoint cannot reach
 is not surface.
 
-| Rule                  | What it rejects                                                                              |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| `scalar-constructor`  | a same-named object literal for a branded primitive that omits `make`                        |
-| `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates      |
-| `banned-member`       | a member named for a banned verb spelling, including the past-tense `inserted` and `removed` |
-| `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                      |
-| `package-error-name`  | an error class without `packageName`, with the wrong package, or without its prefix          |
-| `error-code-spelling` | a code in an `*_ERROR_CODES` list that is not `SCREAMING_SNAKE_CASE`                         |
+| Rule                  | What it rejects                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `scalar-constructor`  | a same-named object literal for a branded primitive that omits `make`                              |
+| `kind-spelling`       | a `kind` value or `*_KINDS` entry that is not lowercase kebab-case, or that abbreviates            |
+| `banned-member`       | a member named for a banned verb spelling, including the past-tense `inserted` and `removed`       |
+| `no-bare-error`       | a `throw new Error`, `TypeError`, `RangeError`, or sibling, from `src/`                            |
+| `package-error-name`  | an error class without `packageName`, with the wrong package, or without its prefix                |
+| `error-code-spelling` | a code in an `*_ERROR_CODES` list that is not `SCREAMING_SNAKE_CASE`                               |
+| `wire-entrypoint`     | a `serialize*`, `deserialize*`, `Serialized*`, or `*_MAX_DECODE_*` export from `src/index.ts`      |
+| `parser-boundary`     | an `arktype` or classic `zod` import, or `zod/mini` outside `src/wire.ts` and `src/serialization*` |
+| `parse-unknown`       | `typeof x === 'object'`, `'key' in x`, or an `isRecord` guard where untrusted input is parsed      |
 
 `bun --bun run check:vocabulary` lints a fixture per rule and fails if one stops reporting, so a rule cannot rot into a
 comment. Prose still covers what a regex cannot: whether a name is _right_, not merely well-formed.

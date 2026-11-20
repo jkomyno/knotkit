@@ -2,9 +2,14 @@ import { safeString } from '@knotkit/errors'
 import { SnapshotSetParseError } from '../errors'
 import type { SnapshotSet, SnapshotSetKind } from '../snapshot-set'
 import { isSnapshotSetKind } from '../snapshot-set'
-import { captureSnapshotSet, restoreSnapshotSetState } from './support'
-
-const SERIALIZED_SCHEMA_VERSION = 1
+import {
+  SERIALIZED_SCHEMA_VERSION,
+  isSupportedSchemaVersion,
+  parseArray,
+  parseJsonShape,
+  summarizeIssues,
+} from './schemas'
+import { type UnknownSnapshotSetState, captureSnapshotSet, restoreSnapshotSetState } from './support'
 
 /**
  * A plain, inert description of a {@link SnapshotSet}. It holds no behavior
@@ -72,51 +77,68 @@ export function serializeSnapshotSetJson<T>(set: SnapshotSet<T>): SerializedSnap
   }
 }
 
-function validateSerialized(value: unknown): asserts value is SerializedSnapshotSet<unknown> {
+function parseSerializedSnapshotSet(value: unknown): UnknownSnapshotSetState {
   if (value instanceof Uint8Array) {
     throw new SnapshotSetParseError(
       'WRONG_FORMAT',
       'deserializeSnapshotSetJson accepts object projections; use deserializeSnapshotSet for binary artifacts',
     )
   }
-  if (typeof value !== 'object' || value === null) {
-    throw new SnapshotSetParseError('INVALID_SHAPE', 'A serialized snapshot set must be an object')
+
+  const parsedShape = parseJsonShape(value)
+  if (!parsedShape.success) {
+    throw new SnapshotSetParseError(
+      'INVALID_SHAPE',
+      `A serialized snapshot set must be an object: ${summarizeIssues(parsedShape.error)}`,
+    )
   }
+  const shape = parsedShape.data
 
-  const candidate = value as Record<string, unknown>
-
-  if (candidate.schemaVersion !== SERIALIZED_SCHEMA_VERSION) {
+  if (!isSupportedSchemaVersion(shape.schemaVersion)) {
     throw new SnapshotSetParseError(
       'UNSUPPORTED_SCHEMA_VERSION',
-      `Unsupported snapshot-set schema version: ${safeString(candidate.schemaVersion)}`,
+      `Unsupported snapshot-set schema version: ${safeString(shape.schemaVersion)}`,
     )
   }
 
-  if (!isSnapshotSetKind(candidate.kind)) {
-    throw new SnapshotSetParseError('UNKNOWN_KIND', `Unknown snapshot-set kind: ${safeString(candidate.kind)}`)
+  if (!isSnapshotSetKind(shape.kind)) {
+    throw new SnapshotSetParseError('UNKNOWN_KIND', `Unknown snapshot-set kind: ${safeString(shape.kind)}`)
   }
 
-  if (!Array.isArray(candidate.values)) {
-    throw new SnapshotSetParseError('MISSING_VALUES', 'A serialized snapshot set must carry a values array')
+  const parsedValues = parseArray(shape.values)
+  if (!parsedValues.success) {
+    throw new SnapshotSetParseError(
+      'MISSING_VALUES',
+      `A serialized snapshot set must carry a values array: ${summarizeIssues(parsedValues.error)}`,
+    )
   }
+  const values = parsedValues.data
 
-  if (!Array.isArray(candidate.history)) {
-    throw new SnapshotSetParseError('MISSING_HISTORY', 'A serialized snapshot set must carry a history array')
+  const parsedHistory = parseArray(shape.history)
+  if (!parsedHistory.success) {
+    throw new SnapshotSetParseError(
+      'MISSING_HISTORY',
+      `A serialized snapshot set must carry a history array: ${summarizeIssues(parsedHistory.error)}`,
+    )
   }
+  const history = parsedHistory.data
 
-  if (candidate.values.length !== candidate.history.length) {
+  if (values.length !== history.length) {
     throw new SnapshotSetParseError(
       'VALUES_HISTORY_LENGTH_MISMATCH',
-      `A serialized snapshot set must carry one history entry per value, but value count ${candidate.values.length} and history count ${candidate.history.length} differ`,
+      `A serialized snapshot set must carry one history entry per value, but value count ${values.length} and history count ${history.length} differ`,
     )
   }
 
-  if (!Array.isArray(candidate.snapshots)) {
+  const parsedSnapshots = parseArray(shape.snapshots)
+  if (!parsedSnapshots.success) {
     throw new SnapshotSetParseError(
       'INVALID_SNAPSHOTS',
-      'A serialized snapshot set must carry a snapshots array of non-negative safe integers',
+      `A serialized snapshot set must carry a snapshots array of non-negative safe integers: ${summarizeIssues(parsedSnapshots.error)}`,
     )
   }
+
+  return { values, history, snapshots: parsedSnapshots.data, version: shape.version }
 }
 
 /**
@@ -156,11 +178,11 @@ export function deserializeSnapshotSetJson<T>(
   serialized: unknown,
   options?: DeserializeSnapshotSetJsonOptions<T>,
 ): SnapshotSet<T> | SnapshotSet<unknown> {
-  validateSerialized(serialized)
+  const state = parseSerializedSnapshotSet(serialized)
 
   if (options !== undefined) {
-    return restoreSnapshotSetState(serialized, options.isValue)
+    return restoreSnapshotSetState(state, options.isValue)
   }
 
-  return restoreSnapshotSetState(serialized)
+  return restoreSnapshotSetState(state)
 }
