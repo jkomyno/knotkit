@@ -142,6 +142,8 @@ built. They exist to measure the shipped structures inside a real workload rathe
   checking every assignment against an independent string-based reference.
 - [`problems/near-duplicate-detection`](./problems/near-duplicate-detection) finds repeated text chunks with MinHash
   banding and exact Jaccard verification, comparing candidate work and recall with an exhaustive baseline.
+- [`problems/speculative-decoding`](./problems/speculative-decoding) checks the exact sequence law of a sampler built on
+  `@knotkit/distribution` and measures when drafting reduces single-sequence CUDA decoding latency.
 
 ## Development
 
