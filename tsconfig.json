@@ -102,6 +102,9 @@
       "path": "problems/sliding-window-minimum"
     },
     {
+      "path": "problems/speculative-decoding"
+    },
+    {
       "path": "problems/tsp"
     },
     {

@@ -1,0 +1,38 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-speculative-decoding",
+  "version": "0.0.0",
+  "description": "Exact speculative sampling and a paired latency study for causal language models",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/speculative-decoding"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@knotkit/distribution": "workspace:*",
+    "@knotkit/errors": "workspace:*",
+    "@knotkit/prng": "workspace:*",
+    "zod": "catalog:"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench",
+    "quality": "bun --conditions=@knotkit/source __tests__/bench/sampler-quality.ts"
+  },
+  "devDependencies": {
+    "@knotkit/hypothesis-test": "workspace:*",
+    "@knotkit/testing": "workspace:*",
+    "fast-check": "catalog:"
+  }
+}
