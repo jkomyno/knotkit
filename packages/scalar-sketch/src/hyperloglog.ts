@@ -1,5 +1,4 @@
-import { createHyperLogLog, resolveHyperLogLogOptions } from './internal/hyperloglog'
-import { bindScalarHash } from './internal/hash'
+import { buildHyperLogLog, resolveHyperLogLogOptions } from './internal/hyperloglog'
 
 /** Construction options shared by the four scalar-specialized HyperLogLog factories. */
 export interface HyperLogLogOptions {
@@ -149,7 +148,7 @@ export interface Uint64HyperLogLog extends HyperLogLogMetadata {
  */
 export function stringHyperLogLog(options: HyperLogLogOptions = {}): StringHyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
-  return createHyperLogLog(bindScalarHash('string', resolved.seed), resolved.precision)
+  return buildHyperLogLog('string', resolved)
 }
 
 /**
@@ -161,7 +160,7 @@ export function stringHyperLogLog(options: HyperLogLogOptions = {}): StringHyper
  */
 export function bytesHyperLogLog(options: HyperLogLogOptions = {}): BytesHyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
-  return createHyperLogLog(bindScalarHash('bytes', resolved.seed), resolved.precision)
+  return buildHyperLogLog('bytes', resolved)
 }
 
 /**
@@ -173,7 +172,7 @@ export function bytesHyperLogLog(options: HyperLogLogOptions = {}): BytesHyperLo
  */
 export function uint32HyperLogLog(options: HyperLogLogOptions = {}): Uint32HyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
-  return createHyperLogLog(bindScalarHash('uint32', resolved.seed), resolved.precision)
+  return buildHyperLogLog('uint32', resolved)
 }
 
 /**
@@ -185,5 +184,5 @@ export function uint32HyperLogLog(options: HyperLogLogOptions = {}): Uint32Hyper
  */
 export function uint64HyperLogLog(options: HyperLogLogOptions = {}): Uint64HyperLogLog {
   const resolved = resolveHyperLogLogOptions(options)
-  return createHyperLogLog(bindScalarHash('uint64', resolved.seed), resolved.precision)
+  return buildHyperLogLog('uint64', resolved)
 }
