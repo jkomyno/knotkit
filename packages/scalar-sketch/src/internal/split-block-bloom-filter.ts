@@ -3,7 +3,7 @@ import type { SplitBlockBloomFilterMetadata, SplitBlockBloomFilterOptions } from
 import { ScalarSketchInvalidInputError } from '../errors'
 import { assertSketchesCompatible, SINGLE_SEED_SCHEDULE } from './compatibility'
 import type { ScalarKind, SketchCompatibilityIdentity } from './compatibility'
-import type { BoundBytesHash, BoundStringHash, BoundUint32Hash, BoundUint64Hash } from './hash'
+import { bindScalarHash } from './hash'
 import { attachInternalState, readInternalState } from './state'
 import {
   DEFAULT_HASH_SEED,
@@ -72,28 +72,36 @@ export function resolveSplitBlockBloomFilterOptions(
   return { blockCount, seed: options.seed ?? DEFAULT_HASH_SEED }
 }
 
-export function createSplitBlockBloomFilter(
-  hash: BoundStringHash,
-  blockCount: number,
-): InternalSplitBlockBloomFilter<string, 'string'>
-export function createSplitBlockBloomFilter(
-  hash: BoundBytesHash,
-  blockCount: number,
-): InternalSplitBlockBloomFilter<Uint8Array, 'bytes'>
-export function createSplitBlockBloomFilter(
-  hash: BoundUint32Hash,
-  blockCount: number,
-): InternalSplitBlockBloomFilter<number, 'uint32'>
-export function createSplitBlockBloomFilter(
-  hash: BoundUint64Hash,
-  blockCount: number,
-): InternalSplitBlockBloomFilter<bigint, 'uint64'>
-export function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
-  hash: BoundBloomHash<Value, Kind>,
-  blockCount: number,
+type SplitBlockBloomFilterByScalarKind = {
+  readonly string: InternalSplitBlockBloomFilter<string, 'string'>
+  readonly bytes: InternalSplitBlockBloomFilter<Uint8Array, 'bytes'>
+  readonly uint32: InternalSplitBlockBloomFilter<number, 'uint32'>
+  readonly uint64: InternalSplitBlockBloomFilter<bigint, 'uint64'>
+}
+
+export function buildSplitBlockBloomFilter<Kind extends ScalarKind>(
+  scalarKind: Kind,
+  options: ResolvedSplitBlockBloomFilterOptions,
   initialData?: SplitBlockBloomFilterData,
-): InternalSplitBlockBloomFilter<Value, Kind>
-export function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
+): SplitBlockBloomFilterByScalarKind[Kind]
+export function buildSplitBlockBloomFilter(
+  scalarKind: ScalarKind,
+  { blockCount, seed }: ResolvedSplitBlockBloomFilterOptions,
+  initialData?: SplitBlockBloomFilterData,
+): SplitBlockBloomFilterByScalarKind[ScalarKind] {
+  switch (scalarKind) {
+    case 'string':
+      return createSplitBlockBloomFilter(bindScalarHash('string', seed), blockCount, initialData)
+    case 'bytes':
+      return createSplitBlockBloomFilter(bindScalarHash('bytes', seed), blockCount, initialData)
+    case 'uint32':
+      return createSplitBlockBloomFilter(bindScalarHash('uint32', seed), blockCount, initialData)
+    case 'uint64':
+      return createSplitBlockBloomFilter(bindScalarHash('uint64', seed), blockCount, initialData)
+  }
+}
+
+function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
   hash: BoundBloomHash<Value, Kind>,
   blockCount: number,
   initialData?: SplitBlockBloomFilterData,

@@ -3,16 +3,10 @@ import { HASH_IDENTITY_VERSION } from 'knotkit/hash'
 import type { AnyHashIdentity } from 'knotkit/hash'
 import { ScalarSketchInvalidInputError, ScalarSketchParseError } from '../errors'
 import { SINGLE_SEED_SCHEDULE, SPLITMIX64_SEED_SCHEDULE } from '../internal/compatibility'
-import type { ScalarKind, SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
-import { COUNT_MIN_SEED_DOMAIN, createCountMinSketch } from '../internal/count-min-sketch'
+import type { SeedScheduleIdentity, SketchCompatibilityIdentity } from '../internal/compatibility'
 import type { CountMinSketchData } from '../internal/count-min-sketch'
-import { bindScalarHash } from '../internal/hash'
-import { createHyperLogLog } from '../internal/hyperloglog'
 import type { HyperLogLogData } from '../internal/hyperloglog'
-import { createMinHash, MINHASH_SEED_DOMAIN } from '../internal/minhash'
 import type { MinHashData } from '../internal/minhash'
-import { deriveSplitMix64Seeds } from '../internal/seed-schedule'
-import { createSplitBlockBloomFilter } from '../internal/split-block-bloom-filter'
 import type { SplitBlockBloomFilterData } from '../internal/split-block-bloom-filter'
 import { readInternalState } from '../internal/state'
 import { SCALAR_SKETCH_STATE_CAP_BYTES } from '../internal/validation'
@@ -87,129 +81,6 @@ export function captureScalarSketchState(sketch: ScalarSketch): PersistedScalarS
   }
 }
 
-export function restoreScalarSketchState(state: PersistedScalarSketchState): ScalarSketch {
-  switch (state.kind) {
-    case 'split-block-bloom-filter':
-      return restoreBloom(state)
-    case 'hyperloglog':
-      return restoreHyperLogLog(state)
-    case 'count-min-sketch':
-      return restoreCountMin(state)
-    case 'minhash':
-      return restoreMinHash(state)
-  }
-}
-
-function restoreBloom(state: PersistedSplitBlockBloomState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const data = { words: state.words, updateAttempts: state.updateCount }
-  switch (scalarKind) {
-    case 'string':
-      return createSplitBlockBloomFilter(bindScalarHash('string', hash.seed), config.blockCount, data)
-    case 'bytes':
-      return createSplitBlockBloomFilter(bindScalarHash('bytes', hash.seed), config.blockCount, data)
-    case 'uint32':
-      return createSplitBlockBloomFilter(bindScalarHash('uint32', hash.seed), config.blockCount, data)
-    case 'uint64':
-      return createSplitBlockBloomFilter(bindScalarHash('uint64', hash.seed), config.blockCount, data)
-  }
-}
-
-function restoreHyperLogLog(state: PersistedHyperLogLogState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const data = { registers: state.registers }
-  switch (scalarKind) {
-    case 'string':
-      return createHyperLogLog(bindScalarHash('string', hash.seed), config.precision, data)
-    case 'bytes':
-      return createHyperLogLog(bindScalarHash('bytes', hash.seed), config.precision, data)
-    case 'uint32':
-      return createHyperLogLog(bindScalarHash('uint32', hash.seed), config.precision, data)
-    case 'uint64':
-      return createHyperLogLog(bindScalarHash('uint64', hash.seed), config.precision, data)
-  }
-}
-
-function restoreCountMin(state: PersistedCountMinState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const data = { counters: state.counters, totalWeight: state.totalWeight }
-  switch (scalarKind) {
-    case 'string': {
-      const baseHash = bindScalarHash('string', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('string', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
-    case 'bytes': {
-      const baseHash = bindScalarHash('bytes', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('bytes', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
-    case 'uint32': {
-      const baseHash = bindScalarHash('uint32', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('uint32', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
-    case 'uint64': {
-      const baseHash = bindScalarHash('uint64', hash.seed)
-      const rows = deriveSplitMix64Seeds(hash.seed, COUNT_MIN_SEED_DOMAIN, config.depth).map((seed) =>
-        bindScalarHash('uint64', seed),
-      )
-      return createCountMinSketch(baseHash, rows, config.width, data)
-    }
-  }
-}
-
-function restoreMinHash(state: PersistedMinHashState): ScalarSketch {
-  const { scalarKind, hash, config } = state.identity
-  const data = { signatureWords: state.signatureWords, observed: state.observed }
-  switch (scalarKind) {
-    case 'string': {
-      const baseHash = bindScalarHash('string', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('string', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
-    case 'bytes': {
-      const baseHash = bindScalarHash('bytes', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('bytes', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
-    case 'uint32': {
-      const baseHash = bindScalarHash('uint32', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('uint32', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
-    case 'uint64': {
-      const baseHash = bindScalarHash('uint64', hash.seed)
-      const coordinates = deriveSplitMix64Seeds(hash.seed, MINHASH_SEED_DOMAIN, config.signatureSize).map((seed) =>
-        bindScalarHash('uint64', seed),
-      )
-      return createMinHash(baseHash, coordinates, data)
-    }
-  }
-}
-
-export function makeIdentity<Kind extends PersistedScalarSketchState['identity']['kind']>(
-  kind: Kind,
-  scalarKind: ScalarKind,
-  hashIdentity: AnyHashIdentity,
-  seedSchedule: SeedScheduleIdentity,
-  config: SketchCompatibilityIdentity<Kind>['config'],
-): SketchCompatibilityIdentity<Kind> {
-  return { kind, scalarKind, hash: hashIdentity, seedSchedule, config } as SketchCompatibilityIdentity<Kind>
-}
-
 export function assertFamilySchedule(
   kind: PersistedScalarSketchState['identity']['kind'],
   schedule: SeedScheduleIdentity,
@@ -244,6 +115,27 @@ export function checkedProductStateByteLength(
     )
   }
   return left * right * bytesPerElement
+}
+
+export function assertStateLength(state: Uint8Array, expected: number): void {
+  if (state.byteLength !== expected) {
+    throw new ScalarSketchParseError('INVALID_SECTION_GEOMETRY', 'Scalar-sketch state section length is invalid')
+  }
+}
+
+export function writeUint32Values(view: DataView, offset: number, values: Uint32Array): void {
+  for (let index = 0; index < values.length; index += 1) {
+    view.setUint32(offset + index * Uint32Array.BYTES_PER_ELEMENT, values[index], true)
+  }
+}
+
+export function copyNumbers(source: Uint8Array | Uint32Array): number[] {
+  // oxlint-disable-next-line unicorn/no-new-array
+  const values = new Array<number>(source.length)
+  for (let index = 0; index < source.length; index += 1) {
+    values[index] = source[index]
+  }
+  return values
 }
 
 export function canonicalHashRecord(identity: AnyHashIdentity): {

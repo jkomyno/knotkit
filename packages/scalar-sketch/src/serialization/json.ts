@@ -1,32 +1,20 @@
 import * as z from 'zod/mini'
 import { ScalarSketchParseError } from '../errors'
-import type { SeedScheduleIdentity } from '../internal/compatibility'
+import type { SeedScheduleIdentity, SketchCompatibilityIdentity, SketchKind } from '../internal/compatibility'
 import type { ScalarSketch } from '../scalar-sketch'
 import { SCALAR_SKETCH_WIRE_VERSION } from '../version'
-import { validateCountMinDimensions, validateCountMinState } from './families/count-min-sketch'
-import { validateHyperLogLogDimensions, validateHyperLogLogState } from './families/hyperloglog'
-import { validateMinHashDimensions, validateMinHashState } from './families/minhash'
-import { validateBloomDimensions, validateBloomState } from './families/split-block-bloom-filter'
+import { parseCountMinJsonState, restoreCountMin, serializeCountMinJsonState } from './families/count-min-sketch'
+import { parseHyperLogLogJsonState, restoreHyperLogLog, serializeHyperLogLogJsonState } from './families/hyperloglog'
+import { parseMinHashJsonState, restoreMinHash, serializeMinHashJsonState } from './families/minhash'
+import { parseBloomJsonState, restoreBloom, serializeBloomJsonState } from './families/split-block-bloom-filter'
 import { requireEnvelopeProvenance } from './provenance'
-import type { EnvelopeProvenance } from './provenance'
-import {
-  parseAs,
-  parseCanonicalUint64,
-  parseRecord,
-  parseScalarKind,
-  parseSketchKind,
-  parseUint32,
-  parseUint32Array,
-  parseUint8Array,
-} from './schemas'
+import { parseRecord, parseScalarKind, parseSketchKind } from './schemas'
 import {
   CURRENT_PRODUCER_VERSION,
   assertFamilySchedule,
   canonicalHashRecord,
   canonicalScheduleRecord,
   captureScalarSketchState,
-  makeIdentity,
-  restoreScalarSketchState,
 } from './support'
 
 export interface ScalarSketchJsonHashIdentity {
@@ -80,72 +68,30 @@ export type ScalarSketchJson = SplitBlockBloomJson | HyperLogLogJson | CountMinJ
  */
 export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJson {
   const captured = captureScalarSketchState(sketch)
-  const hash = canonicalHashRecord(captured.identity.hash)
-  const seedSchedule = canonicalScheduleRecord(captured.identity.seedSchedule)
-
   switch (captured.kind) {
     case 'split-block-bloom-filter':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        config: { blockCount: captured.identity.config.blockCount },
-        state: { updateCount: captured.updateCount.toString(), words: copyNumbers(captured.words) },
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeBloomJsonState(captured))
     case 'hyperloglog':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        config: {
-          precision: captured.identity.config.precision,
-          indexBits: captured.identity.config.indexBits,
-          rankBits: captured.identity.config.rankBits,
-        },
-        state: { registers: copyNumbers(captured.registers) },
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeHyperLogLogJsonState(captured))
     case 'count-min-sketch':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        config: {
-          width: captured.identity.config.width,
-          depth: captured.identity.config.depth,
-          counterBits: captured.identity.config.counterBits,
-        },
-        state: { totalWeight: captured.totalWeight, counters: copyNumbers(captured.counters) },
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeCountMinJsonState(captured))
     case 'minhash':
-      return {
-        wireVersion: SCALAR_SKETCH_WIRE_VERSION,
-        producerVersion: CURRENT_PRODUCER_VERSION,
-        kind: captured.kind,
-        scalarKind: captured.identity.scalarKind,
-        hash,
-        seedSchedule,
-        config: { signatureSize: captured.identity.config.signatureSize },
-        state: { observed: captured.observed, signatureWords: copyNumbers(captured.signatureWords) },
-      }
+      return Object.assign(jsonHeader(captured.kind, captured.identity), serializeMinHashJsonState(captured))
   }
 }
 
-function copyNumbers(source: Uint8Array | Uint32Array): number[] {
-  // oxlint-disable-next-line unicorn/no-new-array
-  const values = new Array<number>(source.length)
-  for (let index = 0; index < source.length; index += 1) {
-    values[index] = source[index]
+function jsonHeader<Kind extends SketchKind>(
+  kind: Kind,
+  identity: SketchCompatibilityIdentity,
+): ScalarSketchJsonBase & { readonly kind: Kind } {
+  return {
+    wireVersion: SCALAR_SKETCH_WIRE_VERSION,
+    producerVersion: CURRENT_PRODUCER_VERSION,
+    kind,
+    scalarKind: identity.scalarKind,
+    hash: canonicalHashRecord(identity.hash),
+    seedSchedule: canonicalScheduleRecord(identity.seedSchedule),
   }
-  return values
 }
 
 function jsonSchemasOf() {
@@ -162,16 +108,6 @@ function jsonSchemasOf() {
     }),
     hash: z.strictObject({ kind: z.unknown(), version: z.unknown(), seed: z.unknown() }),
     seedSchedule: z.strictObject({ kind: z.unknown(), version: z.unknown() }),
-    bloomConfig: z.strictObject({ blockCount: z.unknown() }),
-    bloomState: z.strictObject({ updateCount: z.unknown(), words: z.unknown() }),
-    hyperLogLogConfig: z.strictObject({ precision: z.unknown(), indexBits: z.unknown(), rankBits: z.unknown() }),
-    hyperLogLogBitAllocation: z.object({ indexBits: z.literal('high'), rankBits: z.literal('remaining') }),
-    hyperLogLogState: z.strictObject({ registers: z.unknown() }),
-    countMinConfig: z.strictObject({ width: z.unknown(), depth: z.unknown(), counterBits: z.unknown() }),
-    countMinState: z.strictObject({ totalWeight: z.unknown(), counters: z.unknown() }),
-    minHashConfig: z.strictObject({ signatureSize: z.unknown() }),
-    minHashState: z.strictObject({ observed: z.unknown(), signatureWords: z.unknown() }),
-    boolean: z.boolean(),
   }
 }
 
@@ -214,119 +150,12 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
 
   switch (kind) {
     case 'split-block-bloom-filter':
-      return restoreBloom(envelope.config, envelope.state, scalarKind, provenance)
+      return restoreBloom(parseBloomJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'hyperloglog':
-      return restoreHyperLogLog(envelope.config, envelope.state, scalarKind, provenance)
+      return restoreHyperLogLog(parseHyperLogLogJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'count-min-sketch':
-      return restoreCountMin(envelope.config, envelope.state, scalarKind, provenance)
+      return restoreCountMin(parseCountMinJsonState(envelope.config, envelope.state, scalarKind, provenance))
     case 'minhash':
-      return restoreMinHash(envelope.config, envelope.state, scalarKind, provenance)
+      return restoreMinHash(parseMinHashJsonState(envelope.config, envelope.state, scalarKind, provenance))
   }
-}
-
-function restoreBloom(
-  configValue: unknown,
-  stateValue: unknown,
-  scalarKind: ScalarSketch['scalarKind'],
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  const json = (jsonSchemas ??= jsonSchemasOf())
-  const config = parseRecord(json.bloomConfig, configValue, 'Bloom config')
-  const state = parseRecord(json.bloomState, stateValue, 'Bloom state')
-  const { blockCount, wordCount } = validateBloomDimensions(parseUint32(config.blockCount, 'Bloom blockCount'))
-  const updateCount = parseCanonicalUint64(state.updateCount, 'Bloom updateCount')
-  const words = parseUint32Array(state.words, wordCount, 'Bloom words')
-  validateBloomState(words, updateCount)
-
-  return restoreScalarSketchState({
-    kind: 'split-block-bloom-filter',
-    identity: makeIdentity('split-block-bloom-filter', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      blockCount,
-    }),
-    words,
-    updateCount,
-  })
-}
-
-function restoreHyperLogLog(
-  configValue: unknown,
-  stateValue: unknown,
-  scalarKind: ScalarSketch['scalarKind'],
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  const json = (jsonSchemas ??= jsonSchemasOf())
-  const config = parseRecord(json.hyperLogLogConfig, configValue, 'HyperLogLog config')
-  const state = parseRecord(json.hyperLogLogState, stateValue, 'HyperLogLog state')
-  const { precision, registerCount } = validateHyperLogLogDimensions(
-    parseUint32(config.precision, 'HyperLogLog precision'),
-  )
-  parseAs(json.hyperLogLogBitAllocation, config, 'INVALID_STATE', 'HyperLogLog bit allocation')
-  const registers = parseUint8Array(state.registers, registerCount, 'HyperLogLog registers')
-  validateHyperLogLogState(registers, precision)
-
-  return restoreScalarSketchState({
-    kind: 'hyperloglog',
-    identity: makeIdentity('hyperloglog', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      precision,
-      indexBits: 'high',
-      rankBits: 'remaining',
-    }),
-    registers,
-  })
-}
-
-function restoreCountMin(
-  configValue: unknown,
-  stateValue: unknown,
-  scalarKind: ScalarSketch['scalarKind'],
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  const json = (jsonSchemas ??= jsonSchemasOf())
-  const config = parseRecord(json.countMinConfig, configValue, 'Count-Min config')
-  const state = parseRecord(json.countMinState, stateValue, 'Count-Min state')
-  const { width, depth, counterCount } = validateCountMinDimensions(
-    parseUint32(config.width, 'Count-Min width'),
-    parseUint32(config.depth, 'Count-Min depth'),
-    parseUint32(config.counterBits, 'Count-Min counterBits'),
-  )
-  const totalWeight = parseUint32(state.totalWeight, 'Count-Min totalWeight')
-  const counters = parseUint32Array(state.counters, counterCount, 'Count-Min counters')
-  validateCountMinState(counters, width, depth, totalWeight)
-
-  return restoreScalarSketchState({
-    kind: 'count-min-sketch',
-    identity: makeIdentity('count-min-sketch', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      width,
-      depth,
-      counterBits: 32,
-    }),
-    counters,
-    totalWeight,
-  })
-}
-
-function restoreMinHash(
-  configValue: unknown,
-  stateValue: unknown,
-  scalarKind: ScalarSketch['scalarKind'],
-  provenance: EnvelopeProvenance,
-): ScalarSketch {
-  const json = (jsonSchemas ??= jsonSchemasOf())
-  const config = parseRecord(json.minHashConfig, configValue, 'MinHash config')
-  const state = parseRecord(json.minHashState, stateValue, 'MinHash state')
-  const { signatureSize, wordCount } = validateMinHashDimensions(
-    parseUint32(config.signatureSize, 'MinHash signatureSize'),
-  )
-  const observed = parseAs(json.boolean, state.observed, 'INVALID_STATE', 'MinHash observed')
-  const signatureWords = parseUint32Array(state.signatureWords, wordCount, 'MinHash signatureWords')
-  validateMinHashState(signatureWords, observed)
-
-  return restoreScalarSketchState({
-    kind: 'minhash',
-    identity: makeIdentity('minhash', scalarKind, provenance.hashIdentity, provenance.seedSchedule, {
-      signatureSize,
-    }),
-    signatureWords,
-    observed,
-  })
 }
