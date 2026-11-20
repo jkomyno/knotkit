@@ -1,7 +1,7 @@
 import type { ContinuousDistribution, DistributionMoments } from './distribution'
 import { gammaMembers } from './internal/gamma-members'
+import { assertFiniteRange } from './internal/parameters'
 import { assertRate, MAX_RATE, MIN_RATE } from './internal/rate-parameter'
-import { assertFiniteRange } from './internal/validation'
 
 /** The supported shape range includes small, highly skewed gamma distributions. */
 export const GAMMA_MIN_SHAPE = 0.001
@@ -29,7 +29,7 @@ export interface GammaDistribution
  */
 export function gammaDistribution(parameters: GammaDistributionParameters): GammaDistribution {
   const { shape, rate } = parameters
-  assertFiniteRange('shape', shape, GAMMA_MIN_SHAPE, GAMMA_MAX_SHAPE)
-  assertRate(rate)
-  return { kind: 'gamma', parameters: Object.freeze({ shape, rate }), ...gammaMembers(shape, rate) }
+  assertFiniteRange('gammaDistribution', 'shape', shape, GAMMA_MIN_SHAPE, GAMMA_MAX_SHAPE)
+  assertRate('gammaDistribution', rate)
+  return gammaMembers('gamma', { shape, rate }, shape, rate)
 }

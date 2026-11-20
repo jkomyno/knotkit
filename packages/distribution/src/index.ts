@@ -12,7 +12,7 @@ export {
   type DistributionErrorCode,
   type DistributionInvalidInputErrorCode,
 } from './errors'
-export { DISTRIBUTION_MAX_MOMENT_ORDER } from './internal/validation'
+export { DISTRIBUTION_MAX_MOMENT_ORDER } from './internal/members/checks'
 export { Probability, isProbability } from './probability'
 export { PROBABILITY_TABLE_SUM_TOLERANCE, isProbabilityVector } from './probability-vector'
 export {

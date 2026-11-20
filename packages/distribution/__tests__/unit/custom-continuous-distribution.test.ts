@@ -36,7 +36,13 @@ describe('customContinuousDistribution', () => {
     expect(law.cumulativeProbability(-1)).toBe(0)
     expect(law.cumulativeProbability(Infinity)).toBe(1)
     expect(law.quantile(Probability.make(0))).toBe(0)
-    expect(() => law.cumulativeProbability(0.5)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
+    expect(() => law.cumulativeProbability(0.5)).toThrowError(
+      expect.objectContaining({
+        code: 'INVALID_CALLBACK_VALUE',
+        message:
+          'custom-continuous: the cumulativeProbability callback must return a probability in [0, 1], received 1.2 at 0.5',
+      }),
+    )
     expect(() => law.logDensity(0.5)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
     expect(() => law.quantile(Probability.make(0.5))).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
     expect(() => law.density(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
@@ -49,6 +55,37 @@ describe('customContinuousDistribution', () => {
       cumulativeProbability: () => 0.25,
       density: () => 0,
     })
-    expect(() => law.quantile(Probability.make(0.5))).toThrowError(invalidInput('QUANTILE_NOT_BRACKETED'))
+    expect(() => law.quantile(Probability.make(0.5))).toThrowError(
+      expect.objectContaining({
+        code: 'QUANTILE_NOT_BRACKETED',
+        message: 'custom-continuous.quantile: the cumulative probability never reaches 0.5 on [0, Infinity]',
+      }),
+    )
+  })
+
+  it('finds the first point of a flat region', () => {
+    const law = customContinuousDistribution({
+      lowerBound: 0,
+      upperBound: 3,
+      cumulativeProbability: (x) => (x < 1 ? 0.5 * x : x <= 2 ? 0.5 : 0.5 + 0.5 * (x - 2)),
+      density: (x) => (x > 1 && x < 2 ? 0 : 0.5),
+    })
+    expect(law.quantile(Probability.make(0.5))).toBe(1)
+  })
+
+  it('reaches the first point of a jump using points inside the support', () => {
+    const evaluations: number[] = []
+    const law = customContinuousDistribution({
+      lowerBound: 0,
+      upperBound: 4,
+      cumulativeProbability: (x) => {
+        evaluations.push(x)
+        return x < 1.25 ? 0.5 : 1
+      },
+      density: () => 0,
+    })
+    expect(law.quantile(Probability.make(0.7))).toBe(1.25)
+    expect(evaluations.length).toBeLessThan(64)
+    expect(evaluations.every((x) => x >= 0 && x <= 4)).toBe(true)
   })
 })

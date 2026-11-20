@@ -1,10 +1,10 @@
 import type { ContinuousDistribution, DistributionMoments } from './distribution'
-import { continuousEvaluation, NONNEGATIVE_SUPPORT } from './internal/continuous-evaluation'
-import { inverseTransform } from './internal/inverse-transform'
+import { continuousMembers } from './internal/members/continuous'
 import { standardNormalLogDensity } from './internal/normal-density'
+import { assertFiniteRange, assertParameter } from './internal/parameters'
 import { standardNormalLower, standardNormalUpper } from './internal/special/error-function'
 import { inverseNormal } from './internal/special/inverse-normal'
-import { assertFiniteRange, assertMomentOrder, assertParameter } from './internal/validation'
+import { NONNEGATIVE_SUPPORT } from './internal/support'
 
 /** The maximum absolute mean of the underlying normal distribution. */
 export const LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN = 100
@@ -29,20 +29,27 @@ export interface LogNormalDistribution
  */
 export function logNormalDistribution(parameters: LogNormalDistributionParameters): LogNormalDistribution {
   const { logMean, logStandardDeviation } = parameters
-  assertFiniteRange('logMean', logMean, -LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN, LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN)
+  assertFiniteRange(
+    'logNormalDistribution',
+    'logMean',
+    logMean,
+    -LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN,
+    LOG_NORMAL_MAX_ABSOLUTE_LOG_MEAN,
+  )
   assertParameter(
+    'logNormalDistribution',
     'logStandardDeviation',
     logStandardDeviation,
     Number.isFinite(logStandardDeviation) &&
       logStandardDeviation > 0 &&
       logStandardDeviation <= LOG_NORMAL_MAX_LOG_STANDARD_DEVIATION,
+    `a finite number in (0, ${LOG_NORMAL_MAX_LOG_STANDARD_DEVIATION}]`,
   )
   const logVariance = logStandardDeviation * logStandardDeviation
   const mean = Math.exp(logMean + logVariance / 2)
   const variance = Math.expm1(logVariance) * Math.exp(2 * logMean + logVariance)
   const logScale = Math.log(logStandardDeviation)
   const standardized = (x: number): number => (Math.log(x) - logMean) / logStandardDeviation
-  const inverse = (p: number): number => Math.exp(logMean + logStandardDeviation * inverseNormal(p))
   const tail = (x: number, upper: boolean): number => {
     const logX = Math.log(x)
     const centered = logX - logMean
@@ -63,22 +70,18 @@ export function logNormalDistribution(parameters: LogNormalDistributionParameter
     return upper ? probability - correction : probability + correction
   }
 
-  return {
+  return continuousMembers({
     kind: 'log-normal',
-    parameters: Object.freeze({ logMean, logStandardDeviation }),
+    parameters: { logMean, logStandardDeviation },
     support: NONNEGATIVE_SUPPORT,
-    mean,
-    variance,
-    ...continuousEvaluation(
-      NONNEGATIVE_SUPPORT,
-      (x) => (x === 0 ? -Infinity : standardNormalLogDensity(standardized(x)) - logScale - Math.log(x)),
-      (x) => tail(x, false),
-      (x) => tail(x, true),
-    ),
-    rawMoment: (order) => {
-      assertMomentOrder(order)
-      return Math.exp(order * (logMean + (order * logVariance) / 2))
+    logDensity: (x) => (x === 0 ? -Infinity : standardNormalLogDensity(standardized(x)) - logScale - Math.log(x)),
+    lowerTail: (x) => tail(x, false),
+    upperTail: (x) => tail(x, true),
+    quantile: { inverse: (p) => Math.exp(logMean + logStandardDeviation * inverseNormal(p)) },
+    moments: {
+      mean,
+      variance,
+      rawMomentFromOrderTwo: (order) => Math.exp(order * (logMean + (order * logVariance) / 2)),
     },
-    ...inverseTransform(inverse),
-  }
+  })
 }

@@ -1,5 +1,6 @@
 import type { DiscreteDistribution, DistributionMoments } from './distribution'
-import { discreteMembers, pointMassDraw, rawDiscreteMoment } from './internal/discrete-members'
+import { integerLatticeMembers } from './internal/members/integer-lattice'
+import { assertIntegerRange } from './internal/parameters'
 import {
   type HypergeometricMassRatio,
   hypergeometricInversionDraw,
@@ -9,7 +10,6 @@ import {
 } from './internal/samplers/hypergeometric'
 import { inverseNormal } from './internal/special/inverse-normal'
 import { logHypergeometricMass } from './internal/special/loader'
-import { assertIntegerRange } from './internal/validation'
 
 /** The largest supported hypergeometric population size. */
 export const HYPERGEOMETRIC_MAX_POPULATION_SIZE = 100_000
@@ -70,52 +70,47 @@ export function hypergeometricDistribution({
   successCount,
   sampleSize,
 }: HypergeometricDistributionParameters): HypergeometricDistribution {
-  assertIntegerRange('populationSize', populationSize, 0, HYPERGEOMETRIC_MAX_POPULATION_SIZE)
-  assertIntegerRange('successCount', successCount, 0, populationSize)
-  assertIntegerRange('sampleSize', sampleSize, 0, populationSize)
+  assertIntegerRange(
+    'hypergeometricDistribution',
+    'populationSize',
+    populationSize,
+    0,
+    HYPERGEOMETRIC_MAX_POPULATION_SIZE,
+  )
+  assertIntegerRange('hypergeometricDistribution', 'successCount', successCount, 0, populationSize)
+  assertIntegerRange('hypergeometricDistribution', 'sampleSize', sampleSize, 0, populationSize)
 
   const lower = Math.max(0, sampleSize - (populationSize - successCount))
   const upper = Math.min(sampleSize, successCount)
-  const pointMass = lower === upper ? lower : undefined
+  const singleOutcome = lower === upper
   const successFraction = populationSize === 0 ? 0 : successCount / populationSize
-  const mean = pointMass ?? sampleSize * successFraction
-  const variance =
-    pointMass === undefined ? mean * (1 - successFraction) * ((populationSize - sampleSize) / (populationSize - 1)) : 0
+  const mean = singleOutcome ? lower : sampleSize * successFraction
+  const variance = singleOutcome
+    ? 0
+    : mean * (1 - successFraction) * ((populationSize - sampleSize) / (populationSize - 1))
   const deviation = Math.sqrt(variance)
   const mode = hypergeometricMode(populationSize, successCount, sampleSize)
   const ratio = hypergeometricMassRatio(populationSize, successCount, sampleSize)
   const logMass = (k: number): number => logHypergeometricMass(k, populationSize, successCount, sampleSize)
   const lowerTail = (k: number): number => sumTail(k, lower, -1, ratio, logMass)
   const upperTail = (k: number): number => sumTail(k + 1, upper, 1, ratio, logMass)
-  const members = discreteMembers(
-    lower,
-    upper,
+
+  return integerLatticeMembers({
+    kind: 'hypergeometric',
+    parameters: { populationSize, successCount, sampleSize },
+    support: { lowerBound: lower, upperBound: upper },
     logMass,
-    (k) => (k < mode ? lowerTail(k) : 1 - upperTail(k)),
-    (k) => (k < mode ? 1 - lowerTail(k) : upperTail(k)),
-    (p) => pointMass ?? mean + deviation * inverseNormal(p),
-  )
-
-  const draw =
-    pointMass === undefined
-      ? Math.min(sampleSize, populationSize - sampleSize) < 10
+    lowerTail: (k) => (k < mode ? lowerTail(k) : 1 - upperTail(k)),
+    upperTail: (k) => (k < mode ? 1 - lowerTail(k) : upperTail(k)),
+    quantileEstimate: (p) => mean + deviation * inverseNormal(p),
+    moments: {
+      mean,
+      variance,
+      factorialMomentRatio: (k) => (sampleSize - k + 1) * ((successCount - k + 1) / (populationSize - k + 1)),
+    },
+    createDraw: () =>
+      Math.min(sampleSize, populationSize - sampleSize) < 10
         ? hypergeometricInversionDraw(lower, upper, mode, ratio)
-        : hypergeometricRejectionDraw(populationSize, successCount, sampleSize)
-      : pointMassDraw(pointMass)
-
-  return Object.freeze({
-    kind: 'hypergeometric' as const,
-    parameters: Object.freeze({ populationSize, successCount, sampleSize }),
-    ...members,
-    mean,
-    variance,
-    rawMoment: (order: number) =>
-      rawDiscreteMoment(
-        order,
-        mean,
-        pointMass,
-        (k) => (sampleSize - k + 1) * ((successCount - k + 1) / (populationSize - k + 1)),
-      ),
-    draw,
+        : hypergeometricRejectionDraw(populationSize, successCount, sampleSize),
   })
 }

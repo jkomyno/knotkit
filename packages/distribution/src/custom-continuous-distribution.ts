@@ -1,10 +1,7 @@
-import type { RandomSource } from 'knotkit/prng'
 import type { ContinuousDistribution } from './distribution'
 import { callbackProbability, callbackValue } from './internal/callback-value'
-import { continuousEvaluation } from './internal/continuous-evaluation'
-import { continuousQuantile } from './internal/quantile-search'
-import { openUnitUniform } from './internal/uniform'
-import { assertEvaluationPoint, assertParameter } from './internal/validation'
+import { continuousMembers } from './internal/members/continuous'
+import { assertParameter } from './internal/parameters'
 import type { Probability } from './probability'
 
 export interface CustomContinuousDistributionParameters {
@@ -20,7 +17,7 @@ export interface CustomContinuousDistribution extends ContinuousDistribution<
   'custom-continuous',
   CustomContinuousDistributionParameters
 > {
-  /** @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT`, `INVALID_CALLBACK_VALUE`, or `QUANTILE_NOT_BRACKETED`. */
+  /** @throws {DistributionInvalidInputError} With `INVALID_PROBABILITY`, `INVALID_CALLBACK_VALUE`, or `QUANTILE_NOT_BRACKETED`. */
   readonly quantile: (p: Probability) => number
 }
 
@@ -44,52 +41,81 @@ export function customContinuousDistribution(
     survivalProbability: survivalAt,
     quantile: quantileAt,
   } = parameters
-  assertParameter('lowerBound', lowerBound, typeof lowerBound === 'number' && lowerBound < Infinity)
-  assertParameter('upperBound', upperBound, typeof upperBound === 'number' && upperBound > lowerBound)
-  assertParameter('cumulativeProbability', cumulativeAt, typeof cumulativeAt === 'function')
-  assertParameter('density', densityAt, typeof densityAt === 'function')
-  assertParameter('survivalProbability', survivalAt, survivalAt === undefined || typeof survivalAt === 'function')
-  assertParameter('quantile', quantileAt, quantileAt === undefined || typeof quantileAt === 'function')
-  const support = Object.freeze({ lowerBound, upperBound })
-  const density = (x: number): number => {
-    const value = densityAt(x)
-    return callbackValue('density', value, typeof value === 'number' && value >= 0)
-  }
-  const lowerTail = (x: number): number => callbackProbability('cumulativeProbability', cumulativeAt(x))
-  const evaluation = continuousEvaluation(
-    support,
-    (x) => Math.log(density(x)),
-    lowerTail,
-    (x) => (survivalAt === undefined ? 1 - lowerTail(x) : callbackProbability('survivalProbability', survivalAt(x))),
-    density,
+  assertParameter(
+    'customContinuousDistribution',
+    'lowerBound',
+    lowerBound,
+    typeof lowerBound === 'number' && lowerBound < Infinity,
+    'a number below Infinity',
+  )
+  assertParameter(
+    'customContinuousDistribution',
+    'upperBound',
+    upperBound,
+    typeof upperBound === 'number' && upperBound > lowerBound,
+    'a number above lowerBound',
+  )
+  assertParameter(
+    'customContinuousDistribution',
+    'cumulativeProbability',
+    cumulativeAt,
+    typeof cumulativeAt === 'function',
+    'a function',
+  )
+  assertParameter('customContinuousDistribution', 'density', densityAt, typeof densityAt === 'function', 'a function')
+  assertParameter(
+    'customContinuousDistribution',
+    'survivalProbability',
+    survivalAt,
+    survivalAt === undefined || typeof survivalAt === 'function',
+    'a function or undefined',
+  )
+  assertParameter(
+    'customContinuousDistribution',
+    'quantile',
+    quantileAt,
+    quantileAt === undefined || typeof quantileAt === 'function',
+    'a function or undefined',
   )
 
-  const quantile = (p: Probability): number => {
-    if (quantileAt === undefined) {
-      return continuousQuantile(
-        p,
-        lowerBound,
-        upperBound,
-        evaluation.cumulativeProbability,
-        evaluation.density,
-        undefined,
-        survivalAt === undefined ? undefined : evaluation.survivalProbability,
-      )
-    }
-    assertEvaluationPoint(p)
-    if (p === 0 || p === 1) {
-      return p === 0 ? lowerBound : upperBound
-    }
-    const x = quantileAt(p)
-    return callbackValue('quantile', x, Number.isFinite(x) && x >= lowerBound && x <= upperBound)
+  const density = (x: number): number => {
+    const value = densityAt(x)
+    return callbackValue(
+      'custom-continuous',
+      'density',
+      x,
+      value,
+      typeof value === 'number' && value >= 0,
+      'a nonnegative number',
+    )
   }
 
-  return Object.freeze({
-    kind: 'custom-continuous' as const,
-    parameters: Object.freeze({ ...parameters }),
-    support,
-    ...evaluation,
-    quantile,
-    draw: (random: RandomSource) => quantile(openUnitUniform(random)),
+  return continuousMembers({
+    kind: 'custom-continuous',
+    parameters: { ...parameters },
+    support: { lowerBound, upperBound },
+    logDensity: (x) => Math.log(density(x)),
+    density,
+    lowerTail: (x) => callbackProbability('custom-continuous', 'cumulativeProbability', x, cumulativeAt(x)),
+    upperTail:
+      survivalAt === undefined
+        ? undefined
+        : (x) => callbackProbability('custom-continuous', 'survivalProbability', x, survivalAt(x)),
+    quantile:
+      quantileAt === undefined
+        ? { search: {} }
+        : {
+            inverse: (p) => {
+              const x = quantileAt(p)
+              return callbackValue(
+                'custom-continuous',
+                'quantile',
+                p,
+                x,
+                Number.isFinite(x) && x >= lowerBound && x <= upperBound,
+                `a finite number in [${lowerBound}, ${upperBound}]`,
+              )
+            },
+          },
   })
 }

@@ -1,11 +1,8 @@
-import type { RandomSource } from 'knotkit/prng'
 import type { DiscreteDistribution } from './distribution'
 import { callbackProbability } from './internal/callback-value'
 import { compensatedSum } from './internal/compensated-sum'
-import { clampProbability, ONE_PROBABILITY, ZERO_PROBABILITY } from './internal/probability-clamp'
-import { discreteQuantile } from './internal/quantile-search'
-import { openUnitUniform } from './internal/uniform'
-import { assertEvaluationPoint, assertParameter } from './internal/validation'
+import { discreteMembers } from './internal/members/discrete'
+import { assertParameter } from './internal/parameters'
 import type { Probability } from './probability'
 
 export interface CustomDiscreteDistributionParameters {
@@ -19,7 +16,7 @@ export interface CustomDiscreteDistribution extends DiscreteDistribution<
   'custom-discrete',
   CustomDiscreteDistributionParameters
 > {
-  /** @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT`, `INVALID_CALLBACK_VALUE`, or `QUANTILE_NOT_BRACKETED`. */
+  /** @throws {DistributionInvalidInputError} With `INVALID_PROBABILITY`, `INVALID_CALLBACK_VALUE`, or `QUANTILE_NOT_BRACKETED`. */
   readonly quantile: (p: Probability) => number
 }
 
@@ -36,20 +33,30 @@ export function customDiscreteDistribution(
   parameters: CustomDiscreteDistributionParameters,
 ): CustomDiscreteDistribution {
   const { lowerBound, upperBound, probability: massAt, cumulativeProbability: cumulativeAt } = parameters
-  assertParameter('lowerBound', lowerBound, Number.isSafeInteger(lowerBound))
   assertParameter(
+    'customDiscreteDistribution',
+    'lowerBound',
+    lowerBound,
+    Number.isSafeInteger(lowerBound),
+    'a safe integer',
+  )
+  assertParameter(
+    'customDiscreteDistribution',
     'upperBound',
     upperBound,
     upperBound === Infinity || (Number.isSafeInteger(upperBound) && upperBound >= lowerBound),
+    'Infinity or a safe integer at or above lowerBound',
   )
-  assertParameter('probability', massAt, typeof massAt === 'function')
+  assertParameter('customDiscreteDistribution', 'probability', massAt, typeof massAt === 'function', 'a function')
   assertParameter(
+    'customDiscreteDistribution',
     'cumulativeProbability',
     cumulativeAt,
     typeof cumulativeAt === 'function' || (cumulativeAt === undefined && upperBound !== Infinity),
+    'a function, which an infinite upperBound requires',
   )
 
-  const mass = (x: number): number => callbackProbability('probability', massAt(x))
+  const mass = (k: number): number => callbackProbability('custom-discrete', 'probability', k, massAt(k))
   const rangeMass = (from: number, to: number): number => {
     const add = compensatedSum()
     let total = 0
@@ -58,47 +65,20 @@ export function customDiscreteDistribution(
     }
     return total
   }
-  const cumulativeProbability = (x: number): Probability => {
-    assertEvaluationPoint(x)
-    if (x < lowerBound) {
-      return ZERO_PROBABILITY
-    }
-    if (x >= upperBound) {
-      return ONE_PROBABILITY
-    }
+  const lowerTail = (x: number): number => {
     const k = Math.floor(x)
-    return clampProbability(
-      cumulativeAt === undefined
-        ? rangeMass(lowerBound, k)
-        : callbackProbability('cumulativeProbability', cumulativeAt(k)),
-    )
+    return cumulativeAt === undefined
+      ? rangeMass(lowerBound, k)
+      : callbackProbability('custom-discrete', 'cumulativeProbability', k, cumulativeAt(k))
   }
-  const probability = (x: number): Probability => {
-    assertEvaluationPoint(x)
-    return clampProbability(Number.isSafeInteger(x) && x >= lowerBound && x <= upperBound ? mass(x) : 0)
-  }
-  const quantile = (p: Probability): number => discreteQuantile(p, lowerBound, upperBound, cumulativeProbability)
 
-  return Object.freeze({
-    kind: 'custom-discrete' as const,
-    parameters: Object.freeze({ ...parameters }),
-    support: Object.freeze({ lowerBound, upperBound }),
-    probability,
-    logProbability: (x: number) => Math.log(probability(x)),
-    cumulativeProbability,
-    survivalProbability: (x: number) => {
-      assertEvaluationPoint(x)
-      if (x < lowerBound) {
-        return ONE_PROBABILITY
-      }
-      if (x >= upperBound) {
-        return ZERO_PROBABILITY
-      }
-      return clampProbability(
-        upperBound === Infinity ? 1 - cumulativeProbability(x) : rangeMass(Math.floor(x) + 1, upperBound),
-      )
-    },
-    quantile,
-    draw: (random: RandomSource) => quantile(openUnitUniform(random)),
+  return discreteMembers({
+    kind: 'custom-discrete',
+    parameters: { ...parameters },
+    support: { lowerBound, upperBound },
+    mass: { linear: (x) => (Number.isSafeInteger(x) ? mass(x) : 0) },
+    lowerTail,
+    upperTail: (x) => (upperBound === Infinity ? 1 - lowerTail(x) : rangeMass(Math.floor(x) + 1, upperBound)),
+    quantile: { integerSearch: {} },
   })
 }

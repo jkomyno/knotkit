@@ -11,23 +11,23 @@ export interface DistributionSupport {
 export interface CumulativeDistribution<K extends string = string, P extends object = object> {
   /** The serializable name of the family. */
   readonly kind: K
-  /** The captured, frozen input parameters. */
+  /** The captured input parameters. */
   readonly parameters: Readonly<P>
   /** The closed bounds of the represented outcomes. */
   readonly support: DistributionSupport
   /**
    * The probability of an outcome at or below `x`.
-   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` for `NaN`.
+   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` when `x` is `NaN` or not a number.
    */
   readonly cumulativeProbability: (x: number) => Probability
   /**
    * The probability of an outcome strictly above `x`.
-   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` for `NaN`.
+   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` when `x` is `NaN` or not a number.
    */
   readonly survivalProbability: (x: number) => Probability
   /**
    * The first support value whose cumulative probability reaches `p`. At 0 and 1, returns the support endpoints.
-   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` for `NaN`.
+   * @throws {DistributionInvalidInputError} With `INVALID_PROBABILITY` when `p` is outside [0, 1] or is `NaN`.
    */
   readonly quantile: (p: Probability) => number
   /**
@@ -46,12 +46,12 @@ export interface DiscreteDistribution<
 > extends CumulativeDistribution<K, P> {
   /**
    * The probability of the outcome `x`, or 0 if `x` is absent from the support.
-   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` for `NaN`.
+   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` when `x` is `NaN` or not a number.
    */
   readonly probability: (x: number) => Probability
   /**
    * The natural logarithm of the probability of `x`, with `-Infinity` for zero mass.
-   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` for `NaN`.
+   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` when `x` is `NaN` or not a number.
    */
   readonly logProbability: (x: number) => number
 }
@@ -63,12 +63,12 @@ export interface ContinuousDistribution<
 > extends CumulativeDistribution<K, P> {
   /**
    * The density at `x`, with zero outside the support and the interior limit at a finite endpoint.
-   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` for `NaN`.
+   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` when `x` is `NaN` or not a number.
    */
   readonly density: (x: number) => number
   /**
    * The natural logarithm of the density at `x`, with `-Infinity` for zero density.
-   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` for `NaN`.
+   * @throws {DistributionInvalidInputError} With `INVALID_ARGUMENT` when `x` is `NaN` or not a number.
    */
   readonly logDensity: (x: number) => number
 }

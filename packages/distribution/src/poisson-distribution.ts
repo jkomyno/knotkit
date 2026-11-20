@@ -1,10 +1,10 @@
 import type { DiscreteDistribution, DistributionMoments } from './distribution'
-import { discreteMembers, rawDiscreteMoment } from './internal/discrete-members'
+import { integerLatticeMembers } from './internal/members/integer-lattice'
+import { assertFiniteRange } from './internal/parameters'
 import { poissonInversionDraw, poissonRejectionDraw } from './internal/samplers/poisson'
 import { regularizedGammaLower, regularizedGammaUpper } from './internal/special/incomplete-gamma'
 import { inverseNormal } from './internal/special/inverse-normal'
 import { logPoissonMass } from './internal/special/loader'
-import { assertFiniteRange } from './internal/validation'
 
 /** The largest supported Poisson mean. */
 export const POISSON_MAX_MEAN = 100_000
@@ -27,25 +27,18 @@ export interface PoissonDistribution
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported mean.
  */
 export function poissonDistribution({ mean }: PoissonDistributionParameters): PoissonDistribution {
-  assertFiniteRange('mean', mean, 0, POISSON_MAX_MEAN)
+  assertFiniteRange('poissonDistribution', 'mean', mean, 0, POISSON_MAX_MEAN)
   const deviation = Math.sqrt(mean)
-  const pointMass = mean === 0 ? 0 : undefined
-  const members = discreteMembers(
-    0,
-    pointMass ?? Infinity,
-    (k) => logPoissonMass(k, mean),
-    (k) => regularizedGammaUpper(k + 1, mean),
-    (k) => regularizedGammaLower(k + 1, mean),
-    (p) => pointMass ?? mean + deviation * inverseNormal(p),
-  )
-  const draw = mean < 10 ? poissonInversionDraw(mean, members.quantile) : poissonRejectionDraw(mean)
-  return Object.freeze({
-    kind: 'poisson' as const,
-    parameters: Object.freeze({ mean }),
-    ...members,
-    mean,
-    variance: mean,
-    rawMoment: (order: number) => rawDiscreteMoment(order, mean, pointMass, () => mean),
-    draw,
+
+  return integerLatticeMembers({
+    kind: 'poisson',
+    parameters: { mean },
+    support: { lowerBound: 0, upperBound: mean === 0 ? 0 : Infinity },
+    logMass: (k) => logPoissonMass(k, mean),
+    lowerTail: (k) => regularizedGammaUpper(k + 1, mean),
+    upperTail: (k) => regularizedGammaLower(k + 1, mean),
+    quantileEstimate: (p) => mean + deviation * inverseNormal(p),
+    moments: { mean, variance: mean, factorialMomentRatio: () => mean },
+    createDraw: (quantile) => (mean < 10 ? poissonInversionDraw(mean, quantile) : poissonRejectionDraw(mean)),
   })
 }

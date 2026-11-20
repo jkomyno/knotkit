@@ -1,31 +1,28 @@
 import { DistributionInvalidInputError } from '../errors'
 import type { Probability } from '../probability'
-import { assertEvaluationPoint } from './validation'
 
 type Evaluate = (x: number) => number
 
-function notBracketed(probability: Probability): DistributionInvalidInputError {
+function notBracketed(
+  kind: string,
+  probability: Probability,
+  lowerBound: number,
+  upperBound: number,
+): DistributionInvalidInputError {
   return new DistributionInvalidInputError(
     'QUANTILE_NOT_BRACKETED',
-    `the cumulative probability did not bracket ${probability} on the support`,
+    `${kind}.quantile: the cumulative probability never reaches ${probability} on [${lowerBound}, ${upperBound}]`,
   )
 }
 
 export function discreteQuantile(
+  kind: string,
   probability: Probability,
   lowerBound: number,
   upperBound: number,
   cumulativeProbability: Evaluate,
   estimate: number = lowerBound,
 ): number {
-  assertEvaluationPoint(probability)
-  if (probability === 0) {
-    return lowerBound
-  }
-  if (probability === 1) {
-    return upperBound
-  }
-
   let lower = lowerBound - 1
   let upper = Math.min(upperBound, Number.MAX_SAFE_INTEGER)
   const candidate = Math.max(lowerBound, Math.min(upper, Math.floor(estimate)))
@@ -48,7 +45,7 @@ export function discreteQuantile(
   }
 
   if (lower === upper) {
-    throw notBracketed(probability)
+    throw notBracketed(kind, probability, lowerBound, upperBound)
   }
   while (lower + 1 < upper) {
     const middle = lower + Math.floor((upper - lower) / 2)
@@ -71,6 +68,7 @@ function midpoint(lower: number, upper: number): number {
  * The bracket never depends on the density, so a flat region or a jump is safe.
  */
 export function continuousQuantile(
+  kind: string,
   probability: Probability,
   lowerBound: number,
   upperBound: number,
@@ -80,14 +78,6 @@ export function continuousQuantile(
   survivalProbability?: Evaluate,
   logDensityDerivative?: Evaluate,
 ): number {
-  assertEvaluationPoint(probability)
-  if (probability === 0) {
-    return lowerBound
-  }
-  if (probability === 1) {
-    return upperBound
-  }
-
   const residual =
     probability > 0.5 && survivalProbability !== undefined
       ? (x: number) => 1 - probability - survivalProbability(x)
@@ -129,7 +119,7 @@ export function continuousQuantile(
     }
   }
   if (residual(lower) >= 0 || residual(upper) < 0) {
-    throw notBracketed(probability)
+    throw notBracketed(kind, probability, lowerBound, upperBound)
   }
 
   let point = midpoint(lower, upper)

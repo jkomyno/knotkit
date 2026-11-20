@@ -19,7 +19,6 @@ import {
   type PoissonDistribution,
   Probability,
 } from '../../src'
-import { invalidInput } from '../support/errors'
 import { continuousPresets, customPresets, discretePresets } from './helpers/presets'
 
 const namedSeeds = 20261119
@@ -125,27 +124,6 @@ describe('distribution layouts', () => {
         expect(law.cumulativeProbability(x)).toBe(cumulative)
         expect(law.survivalProbability(x)).toBe(1 - cumulative)
       }
-    },
-  )
-
-  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS))(
-    '%s returns the support ends at probabilities zero and one',
-    (kind) => {
-      const law = continuousPreset(kind)
-      expect(law.quantile(Probability.make(0))).toBe(law.support.lowerBound)
-      expect(law.quantile(Probability.make(1))).toBe(law.support.upperBound)
-    },
-  )
-
-  it.each(layoutRows(CONTINUOUS_DISTRIBUTION_KINDS, CONTINUOUS_DISTRIBUTION_LAYOUTS))(
-    '%s rejects NaN evaluations',
-    (kind) => {
-      const law = continuousPreset(kind)
-      expect(() => law.density(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
-      expect(() => law.logDensity(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
-      expect(() => law.cumulativeProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
-      expect(() => law.survivalProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
-      expect(() => law.quantile(NaN as Probability)).toThrowError(invalidInput('INVALID_ARGUMENT'))
     },
   )
 

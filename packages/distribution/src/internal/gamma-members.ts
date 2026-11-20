@@ -1,16 +1,18 @@
-import type { GammaDistribution } from '../gamma-distribution'
+import type { ContinuousDistribution, DistributionMoments } from '../distribution'
 import { MIN_NORMAL } from './binary64'
-import { continuousEvaluation, NONNEGATIVE_SUPPORT } from './continuous-evaluation'
-import { continuousQuantile } from './quantile-search'
+import { continuousMembers } from './members/continuous'
 import { drawGamma } from './samplers/gamma'
 import { logGammaPrefix, regularizedGammaLower, regularizedGammaUpper } from './special/incomplete-gamma'
 import { inverseNormal } from './special/inverse-normal'
 import { logGammaOnePlus } from './special/log-gamma'
-import { assertMomentOrder } from './validation'
+import { NONNEGATIVE_SUPPORT } from './support'
 
-type GammaMembers = Omit<GammaDistribution, 'kind' | 'parameters'>
-
-export function gammaMembers(shape: number, rate: number): GammaMembers {
+export function gammaMembers<K extends string, P extends object>(
+  kind: K,
+  parameters: P,
+  shape: number,
+  rate: number,
+): ContinuousDistribution<K, P> & DistributionMoments {
   const mean = shape / rate
   const variance = mean / rate
   const logRate = Math.log(rate)
@@ -47,46 +49,37 @@ export function gammaMembers(shape: number, rate: number): GammaMembers {
     return logGammaPrefix(shape, scaled) - Math.log(x)
   }
 
-  const evaluation = continuousEvaluation(
-    NONNEGATIVE_SUPPORT,
-    logDensityAt,
-    (x) => {
+  return continuousMembers({
+    kind,
+    parameters,
+    support: NONNEGATIVE_SUPPORT,
+    logDensity: logDensityAt,
+    density: (x) => (x === 0 ? zeroDensity : Math.exp(logDensityAt(x))),
+    lowerTail: (x) => {
       const scaled = x * rate
       return scaled < MIN_NORMAL ? Math.exp(logLowerAtSmallScaled(x)) : regularizedGammaLower(shape, scaled)
     },
-    (x) => {
+    upperTail: (x) => {
       const scaled = x * rate
       return scaled < MIN_NORMAL ? -Math.expm1(logLowerAtSmallScaled(x)) : regularizedGammaUpper(shape, scaled)
     },
-    (x) => (x === 0 ? zeroDensity : Math.exp(logDensityAt(x))),
-  )
-
-  return {
-    support: NONNEGATIVE_SUPPORT,
-    mean,
-    variance,
-    ...evaluation,
-    rawMoment: (order) => {
-      assertMomentOrder(order)
-      let moment = 1
-      for (let i = 0; i < order; i += 1) {
-        moment *= (shape + i) / rate
-      }
-      return moment
-    },
-    quantile: (p) => {
-      const estimate = (shape + Math.sqrt(shape) * inverseNormal(p)) / rate
-      return continuousQuantile(
-        p,
-        0,
-        Infinity,
-        evaluation.cumulativeProbability,
-        evaluation.density,
-        estimate,
-        evaluation.survivalProbability,
-        (x) => (shape - 1) / x - rate,
-      )
+    quantile: {
+      search: {
+        estimate: (p) => (shape + Math.sqrt(shape) * inverseNormal(p)) / rate,
+        logDensityDerivative: (x) => (shape - 1) / x - rate,
+      },
     },
     draw: (random) => drawGamma(shape, rate, random),
-  }
+    moments: {
+      mean,
+      variance,
+      rawMomentFromOrderTwo: (order) => {
+        let moment = 1
+        for (let i = 0; i < order; i += 1) {
+          moment *= (shape + i) / rate
+        }
+        return moment
+      },
+    },
+  })
 }

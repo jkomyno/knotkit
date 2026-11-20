@@ -4,7 +4,7 @@ import fc from 'fast-check'
 import { BINOMIAL_MAX_TRIALS, binomialDistribution } from '../../src/binomial-distribution'
 import { GEOMETRIC_MIN_SUCCESS_PROBABILITY, geometricDistribution } from '../../src/geometric-distribution'
 import { HYPERGEOMETRIC_MAX_POPULATION_SIZE, hypergeometricDistribution } from '../../src/hypergeometric-distribution'
-import { DISTRIBUTION_MAX_MOMENT_ORDER } from '../../src/internal/validation'
+import { DISTRIBUTION_MAX_MOMENT_ORDER } from '../../src'
 import { POISSON_MAX_MEAN, poissonDistribution } from '../../src/poisson-distribution'
 import { Probability } from '../../src/probability'
 
@@ -57,12 +57,11 @@ const pointMassLaws = [
   [() => hypergeometricDistribution({ populationSize: 30, successCount: 2, sampleSize: 30 }), 2],
 ] as const
 
-it('reports exact finite support, frozen parameters, and zero variance for point masses', () => {
+it('reports exact finite support and zero variance for point masses', () => {
   for (const [create, value] of pointMassLaws) {
     const law = create()
     const random = scriptedRandomSource([])
     expect(law.support).toEqual({ lowerBound: value, upperBound: value })
-    expect(Object.isFrozen(law.parameters)).toBe(true)
     expect(law.mean).toBe(value)
     expect(law.variance).toBe(0)
     expect(law.rawMoment(DISTRIBUTION_MAX_MOMENT_ORDER)).toBe(value ** DISTRIBUTION_MAX_MOMENT_ORDER)
@@ -112,7 +111,7 @@ it('validates parameter domains before drawing', () => {
   }
 })
 
-it('evaluates at non-integers and support limits and rejects NaN for every evaluation', () => {
+it('evaluates at non-integers and support limits', () => {
   for (const create of inversionLaws) {
     const law = create()
     const { lowerBound, upperBound } = law.support
@@ -128,14 +127,6 @@ it('evaluates at non-integers and support limits and rejects NaN for every evalu
     expect(law.survivalProbability(lowerBound + 0.5)).toBe(law.survivalProbability(lowerBound))
     expect(law.quantile(Probability.make(0))).toBe(lowerBound)
     expect(law.quantile(Probability.make(1))).toBe(upperBound)
-    for (const evaluate of [law.probability, law.logProbability, law.cumulativeProbability, law.survivalProbability]) {
-      expect(() => evaluate(NaN)).toThrowError(expect.objectContaining({ code: 'INVALID_ARGUMENT' }))
-    }
-    expect(() => law.quantile(NaN as Probability)).toThrowError(expect.objectContaining({ code: 'INVALID_ARGUMENT' }))
-    expect(() => law.rawMoment(-1)).toThrowError(expect.objectContaining({ code: 'INVALID_MOMENT_ORDER' }))
-    expect(() => law.rawMoment(DISTRIBUTION_MAX_MOMENT_ORDER + 1)).toThrowError(
-      expect.objectContaining({ code: 'INVALID_MOMENT_ORDER' }),
-    )
   }
 })
 

@@ -28,7 +28,10 @@ describe('uniformDistribution', () => {
 
   it('rejects equal bounds and names the field', () => {
     expect(() => uniformDistribution({ lowerBound: 1, upperBound: 1 })).toThrowError(
-      expect.objectContaining({ code: 'INVALID_PARAMETER', message: expect.stringContaining('upperBound') }),
+      expect.objectContaining({
+        code: 'INVALID_PARAMETER',
+        message: 'uniformDistribution: upperBound must be a finite number above lowerBound, received 1',
+      }),
     )
   })
 })

@@ -1,5 +1,5 @@
 import { scriptedRandomSource } from 'knotkit/testing'
-import { Probability } from '../../src'
+import { PROBABILITY_TABLE_SUM_TOLERANCE, Probability } from '../../src'
 import { probabilityTableDistribution } from '../../src/probability-table-distribution'
 import fixtures from '../fixtures/reference-values.json'
 import { invalidInput } from '../support/errors'
@@ -29,7 +29,12 @@ describe('probabilityTableDistribution', () => {
   it('rejects a table whose probabilities total 0.9', () => {
     expect(() =>
       probabilityTableDistribution({ values: [1, 2], probabilities: [probability(0.4), probability(0.5)] }),
-    ).toThrowError(invalidInput('INVALID_TABLE'))
+    ).toThrowError(
+      expect.objectContaining({
+        code: 'INVALID_TABLE',
+        message: `probabilityTableDistribution: probabilities must sum to one within ${PROBABILITY_TABLE_SUM_TOLERANCE}, received a total of 0.9`,
+      }),
+    )
   })
 
   it.each([
@@ -64,16 +69,13 @@ describe('probabilityTableDistribution', () => {
     ).toThrowError(invalidInput('INVALID_TABLE'))
   })
 
-  it('captures immutable parameters, computes moments, and draws from the captured table', () => {
+  it('copies its parameters, computes moments, and draws from the copied table', () => {
     const values = [1, 2, 3]
     const probabilities = [probability(0.5), probability(0.25), probability(0.25)]
     const law = probabilityTableDistribution({ values, probabilities })
     values[0] = -99
     probabilities[0] = probability(0)
     expect(law.parameters.values).toEqual([1, 2, 3])
-    expect(Object.isFrozen(law.parameters)).toBe(true)
-    expect(Object.isFrozen(law.parameters.values)).toBe(true)
-    expect(Object.isFrozen(law.parameters.probabilities)).toBe(true)
     expect(law.mean).toBe(1.75)
     expect(law.variance).toBe(0.6875)
     expect(law.rawMoment(0)).toBe(1)

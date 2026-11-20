@@ -1,8 +1,7 @@
-import type { RandomSource } from 'knotkit/prng'
 import type { DiscreteDistribution, DistributionMoments } from './distribution'
-import { discreteMembers, rawDiscreteMoment } from './internal/discrete-members'
+import { integerLatticeMembers } from './internal/members/integer-lattice'
+import { assertFiniteRange } from './internal/parameters'
 import { openUnitUniform } from './internal/uniform'
-import { assertFiniteRange } from './internal/validation'
 import type { Probability } from './probability'
 
 /** The smallest supported geometric success probability. */
@@ -27,27 +26,27 @@ export interface GeometricDistribution
  * @throws {DistributionInvalidInputError} With `INVALID_PARAMETER` for an unsupported success probability.
  */
 export function geometricDistribution({ successProbability }: GeometricDistributionParameters): GeometricDistribution {
-  assertFiniteRange('successProbability', successProbability, GEOMETRIC_MIN_SUCCESS_PROBABILITY, 1)
+  assertFiniteRange(
+    'geometricDistribution',
+    'successProbability',
+    successProbability,
+    GEOMETRIC_MIN_SUCCESS_PROBABILITY,
+    1,
+  )
   const mean = (1 - successProbability) / successProbability
-  const pointMass = successProbability === 1 ? 0 : undefined
   const logSuccess = Math.log(successProbability)
   const logFailure = Math.log1p(-successProbability)
-  const inversion = (p: Probability): number => pointMass ?? Math.floor(Math.log1p(-p) / logFailure)
-  const members = discreteMembers(
-    0,
-    pointMass ?? Infinity,
-    (k) => logSuccess + k * logFailure,
-    (k) => -Math.expm1((k + 1) * logFailure),
-    (k) => Math.exp((k + 1) * logFailure),
-    inversion,
-  )
-  return Object.freeze({
-    kind: 'geometric' as const,
-    parameters: Object.freeze({ successProbability }),
-    ...members,
-    mean,
-    variance: mean / successProbability,
-    rawMoment: (order: number) => rawDiscreteMoment(order, mean, pointMass, (k) => k * mean),
-    draw: (random: RandomSource) => inversion(openUnitUniform(random)),
+  const inversion = (p: Probability): number => Math.floor(Math.log1p(-p) / logFailure)
+
+  return integerLatticeMembers({
+    kind: 'geometric',
+    parameters: { successProbability },
+    support: { lowerBound: 0, upperBound: successProbability === 1 ? 0 : Infinity },
+    logMass: (k) => logSuccess + k * logFailure,
+    lowerTail: (k) => -Math.expm1((k + 1) * logFailure),
+    upperTail: (k) => Math.exp((k + 1) * logFailure),
+    quantileEstimate: inversion,
+    moments: { mean, variance: mean / successProbability, factorialMomentRatio: (k) => k * mean },
+    createDraw: () => (random) => inversion(openUnitUniform(random)),
   })
 }

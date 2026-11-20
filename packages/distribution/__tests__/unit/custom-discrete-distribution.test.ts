@@ -29,6 +29,26 @@ describe('customDiscreteDistribution', () => {
     expect(law.quantile(Probability.make(0.5 + 2 ** -53))).toBe(2)
   })
 
+  it.each([
+    [
+      [0.25, 0.5, 1],
+      [1, 1, 2],
+    ],
+    [
+      [0.5, 0.5, 1],
+      [0, 0, 2],
+    ],
+  ] as const)('uses the first rounded cutoff in %j', (cumulative, expected) => {
+    const law = customDiscreteDistribution({
+      lowerBound: 0,
+      upperBound: 2,
+      probability: (value) => cumulative[value] - (cumulative[value - 1] ?? 0),
+      cumulativeProbability: (value) => cumulative[value],
+    })
+    const probabilities = [0.5 - 2 ** -54, 0.5, 0.5 + Number.EPSILON / 2].map(Probability.make)
+    expect(probabilities.map(law.quantile)).toEqual(expected)
+  })
+
   it('requires a CDF for infinite support', () => {
     expect(() =>
       customDiscreteDistribution({ lowerBound: 0, upperBound: Infinity, probability: () => 0 }),
@@ -53,7 +73,12 @@ describe('customDiscreteDistribution', () => {
     })
     expect(law.probability(-1)).toBe(0)
     expect(law.cumulativeProbability(Infinity)).toBe(1)
-    expect(() => law.probability(2)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
+    expect(() => law.probability(2)).toThrowError(
+      expect.objectContaining({
+        code: 'INVALID_CALLBACK_VALUE',
+        message: 'custom-discrete: the probability callback must return a probability in [0, 1], received NaN at 2',
+      }),
+    )
     expect(() => law.cumulativeProbability(1.5)).toThrowError(invalidInput('INVALID_CALLBACK_VALUE'))
     expect(() => law.survivalProbability(NaN)).toThrowError(invalidInput('INVALID_ARGUMENT'))
   })

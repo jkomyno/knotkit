@@ -1,11 +1,11 @@
 import type { ContinuousDistribution, DistributionMoments } from './distribution'
 import { MIN_NORMAL } from './internal/binary64'
-import { continuousEvaluation, REAL_SUPPORT } from './internal/continuous-evaluation'
-import { inverseTransform } from './internal/inverse-transform'
+import { continuousMembers } from './internal/members/continuous'
 import { standardNormalLogDensity } from './internal/normal-density'
+import { assertFiniteRange, assertParameter } from './internal/parameters'
 import { standardNormalLower, standardNormalUpper } from './internal/special/error-function'
 import { inverseNormal } from './internal/special/inverse-normal'
-import { assertFiniteRange, assertMomentOrder, assertParameter } from './internal/validation'
+import { REAL_SUPPORT } from './internal/support'
 
 /** The maximum absolute normal mean. */
 export const NORMAL_MAX_ABSOLUTE_MEAN = 1e6
@@ -30,65 +30,58 @@ export interface NormalDistribution
  */
 export function normalDistribution(parameters: NormalDistributionParameters): NormalDistribution {
   const { mean, standardDeviation } = parameters
-  assertFiniteRange('mean', mean, -NORMAL_MAX_ABSOLUTE_MEAN, NORMAL_MAX_ABSOLUTE_MEAN)
+  assertFiniteRange('normalDistribution', 'mean', mean, -NORMAL_MAX_ABSOLUTE_MEAN, NORMAL_MAX_ABSOLUTE_MEAN)
   assertParameter(
+    'normalDistribution',
     'standardDeviation',
     standardDeviation,
     Number.isFinite(standardDeviation) && standardDeviation > 0 && standardDeviation <= NORMAL_MAX_STANDARD_DEVIATION,
+    `a finite number in (0, ${NORMAL_MAX_STANDARD_DEVIATION}]`,
   )
   const variance = standardDeviation * standardDeviation
   const logDeviation = Math.log(standardDeviation)
   const standardized = (x: number): number => (x - mean) / standardDeviation
-  const inverse = (p: number): number => mean + standardDeviation * inverseNormal(p)
 
-  return {
+  return continuousMembers({
     kind: 'normal',
-    parameters: Object.freeze({ mean, standardDeviation }),
+    parameters: { mean, standardDeviation },
     support: REAL_SUPPORT,
-    mean,
-    variance,
-    ...continuousEvaluation(
-      REAL_SUPPORT,
-      (x) => standardNormalLogDensity(standardized(x)) - logDeviation,
-      (x) => standardNormalLower(standardized(x)),
-      (x) => standardNormalUpper(standardized(x)),
-    ),
-    rawMoment: (order) => {
-      assertMomentOrder(order)
-      if (order === 0) {
-        return 1
-      }
-      if (order === 1) {
-        return mean
-      }
-      const oddOrder = order % 2 === 1
-      if (oddOrder && mean === 0) {
-        return 0
-      }
-      // Keep the recurrence dimensionless and factor the mean out of every
-      // odd moment. An even intermediate can overflow even when a tiny mean
-      // keeps the requested odd moment representable.
-      const scale = Math.max(Math.abs(mean), standardDeviation)
-      const squaredLocation = (mean / scale) ** 2
-      const scaledVariance = (standardDeviation / scale) ** 2
-      let even = 1
-      let odd = 1
-      for (let i = 2; i <= order; i += 1) {
-        if (i % 2 === 0) {
-          even = squaredLocation * odd + (i - 1) * scaledVariance * even
-        } else {
-          odd = even + (i - 1) * scaledVariance * odd
+    logDensity: (x) => standardNormalLogDensity(standardized(x)) - logDeviation,
+    lowerTail: (x) => standardNormalLower(standardized(x)),
+    upperTail: (x) => standardNormalUpper(standardized(x)),
+    quantile: { inverse: (p) => mean + standardDeviation * inverseNormal(p) },
+    moments: {
+      mean,
+      variance,
+      rawMomentFromOrderTwo: (order) => {
+        const oddOrder = order % 2 === 1
+        if (oddOrder && mean === 0) {
+          return 0
         }
-      }
-      const factor = oddOrder ? Math.abs(mean) * odd : even
-      const power = oddOrder ? order - 1 : order
-      const scalePower = scale ** power
-      const magnitude =
-        scalePower >= MIN_NORMAL && Number.isFinite(scalePower)
-          ? factor * scalePower
-          : Math.exp(Math.log(factor) + power * Math.log(scale))
-      return oddOrder && mean < 0 ? -magnitude : magnitude
+        // Keep the recurrence dimensionless and factor the mean out of every
+        // odd moment. An even intermediate can overflow even when a tiny mean
+        // keeps the requested odd moment representable.
+        const scale = Math.max(Math.abs(mean), standardDeviation)
+        const squaredLocation = (mean / scale) ** 2
+        const scaledVariance = (standardDeviation / scale) ** 2
+        let even = 1
+        let odd = 1
+        for (let i = 2; i <= order; i += 1) {
+          if (i % 2 === 0) {
+            even = squaredLocation * odd + (i - 1) * scaledVariance * even
+          } else {
+            odd = even + (i - 1) * scaledVariance * odd
+          }
+        }
+        const factor = oddOrder ? Math.abs(mean) * odd : even
+        const power = oddOrder ? order - 1 : order
+        const scalePower = scale ** power
+        const magnitude =
+          scalePower >= MIN_NORMAL && Number.isFinite(scalePower)
+            ? factor * scalePower
+            : Math.exp(Math.log(factor) + power * Math.log(scale))
+        return oddOrder && mean < 0 ? -magnitude : magnitude
+      },
     },
-    ...inverseTransform(inverse),
-  }
+  })
 }

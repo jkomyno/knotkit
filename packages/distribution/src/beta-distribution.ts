@@ -1,10 +1,10 @@
 import type { ContinuousDistribution, DistributionMoments } from './distribution'
-import { continuousEvaluation, UNIT_INTERVAL_SUPPORT } from './internal/continuous-evaluation'
-import { continuousQuantile } from './internal/quantile-search'
+import { continuousMembers } from './internal/members/continuous'
+import { assertFiniteRange } from './internal/parameters'
 import { drawBeta } from './internal/samplers/beta'
 import { logBetaPrefix, regularizedBetaLower, regularizedBetaUpper } from './internal/special/incomplete-beta'
 import { inverseNormal } from './internal/special/inverse-normal'
-import { assertFiniteRange, assertMomentOrder } from './internal/validation'
+import { UNIT_INTERVAL_SUPPORT } from './internal/support'
 
 /** The supported range of each beta shape. */
 export const BETA_MIN_SHAPE = 0.001
@@ -32,14 +32,15 @@ function endpointDensity(shape: number, other: number): number {
  */
 export function betaDistribution(parameters: BetaDistributionParameters): BetaDistribution {
   const { alpha, beta } = parameters
-  assertFiniteRange('alpha', alpha, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
-  assertFiniteRange('beta', beta, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
+  assertFiniteRange('betaDistribution', 'alpha', alpha, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
+  assertFiniteRange('betaDistribution', 'beta', beta, BETA_MIN_SHAPE, BETA_MAX_SHAPE)
   const total = alpha + beta
   const mean = alpha / total
   const variance = (mean * (beta / total)) / (total + 1)
+  const deviation = Math.sqrt(variance)
   const zeroDensity = endpointDensity(alpha, beta)
   const oneDensity = endpointDensity(beta, alpha)
-  const logDensityAt = (x: number): number => {
+  const logDensity = (x: number): number => {
     if (x === 0) {
       return Math.log(zeroDensity)
     }
@@ -48,40 +49,32 @@ export function betaDistribution(parameters: BetaDistributionParameters): BetaDi
     }
     return logBetaPrefix(alpha, beta, x) - Math.log(x) - Math.log1p(-x)
   }
-  const evaluation = continuousEvaluation(
-    UNIT_INTERVAL_SUPPORT,
-    logDensityAt,
-    (x) => regularizedBetaLower(alpha, beta, x),
-    (x) => regularizedBetaUpper(alpha, beta, x),
-    (x) => (x === 0 ? zeroDensity : x === 1 ? oneDensity : Math.exp(logDensityAt(x))),
-  )
 
-  return {
+  return continuousMembers({
     kind: 'beta',
-    parameters: Object.freeze({ alpha, beta }),
+    parameters: { alpha, beta },
     support: UNIT_INTERVAL_SUPPORT,
-    mean,
-    variance,
-    ...evaluation,
-    rawMoment: (order) => {
-      assertMomentOrder(order)
-      let moment = 1
-      for (let i = 0; i < order; i += 1) {
-        moment *= (alpha + i) / (total + i)
-      }
-      return moment
+    logDensity,
+    density: (x) => (x === 0 ? zeroDensity : x === 1 ? oneDensity : Math.exp(logDensity(x))),
+    lowerTail: (x) => regularizedBetaLower(alpha, beta, x),
+    upperTail: (x) => regularizedBetaUpper(alpha, beta, x),
+    quantile: {
+      search: {
+        estimate: (p) => mean + deviation * inverseNormal(p),
+        logDensityDerivative: (x) => (alpha - 1) / x - (beta - 1) / (1 - x),
+      },
     },
-    quantile: (p) =>
-      continuousQuantile(
-        p,
-        0,
-        1,
-        evaluation.cumulativeProbability,
-        evaluation.density,
-        mean + Math.sqrt(variance) * inverseNormal(p),
-        evaluation.survivalProbability,
-        (x) => (alpha - 1) / x - (beta - 1) / (1 - x),
-      ),
     draw: (random) => drawBeta(alpha, beta, random),
-  }
+    moments: {
+      mean,
+      variance,
+      rawMomentFromOrderTwo: (order) => {
+        let moment = 1
+        for (let i = 0; i < order; i += 1) {
+          moment *= (alpha + i) / (total + i)
+        }
+        return moment
+      },
+    },
+  })
 }

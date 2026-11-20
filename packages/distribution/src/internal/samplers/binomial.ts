@@ -17,7 +17,7 @@ function inversionDraw(trials: number, p: number): (random: RandomSource) => num
       }
       const next = remaining - mass
       if (next === remaining) {
-        return discreteQuantile(probability, 0, trials, (x) =>
+        return discreteQuantile('binomial', probability, 0, trials, (x) =>
           x >= trials ? 1 : regularizedBetaUpper(x + 1, trials - x, p),
         )
       }
