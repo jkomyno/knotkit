@@ -44,6 +44,15 @@ describe('betaDistribution', () => {
     expect(distribution.logDensity(1)).toBe(Math.log(upper))
   })
 
+  it('rejects a shape outside its range and states the range', () => {
+    expect(() => betaDistribution({ alpha: 0, beta: 1 })).toThrowError(
+      expect.objectContaining({
+        code: 'INVALID_PARAMETER',
+        message: 'betaDistribution: alpha must be a finite number in [0.001, 100000], received 0',
+      }),
+    )
+  })
+
   it('draws inside the support when both small-shape factors can underflow', () => {
     const distribution = betaDistribution({ alpha: 0.001, beta: 0.001 })
     const random = splitmix32(20261119)
