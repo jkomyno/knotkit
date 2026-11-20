@@ -1,0 +1,33 @@
+{
+  "topicCount": 10000,
+  "rowsPerSource": 11000,
+  "deliveryCap": 100000,
+  "replays": [
+    {
+      "name": "same hot topic",
+      "events": [{ "start": 0, "end": 1, "extra": 1000 }],
+      "subscriptions": [{ "start": 0, "end": 1, "extra": 1000 }]
+    },
+    {
+      "name": "hot topics in different ranges",
+      "events": [{ "start": 0, "end": 1, "extra": 1000 }],
+      "subscriptions": [{ "start": 100, "end": 101, "extra": 1000 }]
+    },
+    {
+      "name": "hot topics in the same range",
+      "events": [{ "start": 0, "end": 1, "extra": 1000 }],
+      "subscriptions": [{ "start": 1, "end": 2, "extra": 1000 }]
+    },
+    {
+      "name": "same moderately hot topic",
+      "events": [
+        { "start": 0, "end": 1, "extra": 200 },
+        { "start": 1, "end": 801, "extra": 1 }
+      ],
+      "subscriptions": [
+        { "start": 0, "end": 1, "extra": 150 },
+        { "start": 1, "end": 851, "extra": 1 }
+      ]
+    }
+  ]
+}

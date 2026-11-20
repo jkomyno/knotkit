@@ -144,6 +144,8 @@ built. They exist to measure the shipped structures inside a real workload rathe
   banding and exact Jaccard verification, comparing candidate work and recall with an exhaustive baseline.
 - [`problems/speculative-decoding`](./problems/speculative-decoding) checks the exact sequence law of a sampler built on
   `knotkit/distribution` and measures when drafting reduces single-sequence CUDA decoding latency.
+- [`problems/notification-replay`](./problems/notification-replay) bounds how many webhook deliveries a replay would
+  create from per-topic summaries and checks the cap before streaming deliveries.
 
 ## Development
 
