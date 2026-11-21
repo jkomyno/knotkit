@@ -131,3 +131,18 @@ export {
   type CustomContinuousDistributionParameters,
   customContinuousDistribution,
 } from './custom-continuous-distribution'
+export {
+  type Histogram,
+  type HistogramBinsOptions,
+  type HistogramEdgesOptions,
+  type HistogramOptions,
+  type NumericSample,
+  type SampleMomentOptions,
+  covariance,
+  histogram,
+  median,
+  pearsonCorrelation,
+  sampleMean,
+  sampleQuantile,
+  sampleVariance,
+} from './sample-statistics'

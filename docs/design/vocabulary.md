@@ -535,10 +535,29 @@ its `student` qualifier, so its export is `studentTDistribution`, and the F expo
 | Custom discrete   | `lowerBound`, `upperBound`, `probability`, optional `cumulativeProbability`                                   | `min`, `max`, `pmf`, `cdf`              |
 | Custom continuous | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, optional `survivalProbability` and `quantile` | `min`, `max`, `cdf`, `pdf`, `sf`, `ppf` |
 
-`DistributionInvalidInputError` carries `INVALID_PARAMETER` for a factory parameter, `INVALID_ARGUMENT` for an invalid
-evaluation point, `INVALID_PROBABILITY` for `Probability.make` and a quantile probability, `INVALID_MOMENT_ORDER` for a
-moment order, `INVALID_TABLE` for an invalid table, `INVALID_CALLBACK_VALUE` for a custom callback result, and
-`QUANTILE_NOT_BRACKETED` for an unsuccessful custom quantile bracket search.
+### Sample statistics
+
+`knotkit/distribution` also describes a sample of observed numbers, as `NumericSample` (`ArrayLike<number>`, so a plain
+array or a typed array). These functions are plain functions, not factories, and never mutate their input.
+
+| Name                                   | Means                                                                         | Never spelled                              |
+| -------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
+| `sampleMean`, `sampleVariance`         | mean and variance of observed values, apart from a distribution's own `mean`  | `mean(values)`, `var`, `variance(values)`  |
+| `sampleQuantile(values, probability)`  | Hyndman and Fan type 7 interpolation between order statistics                 | `percentile`, `quantileOf`, `ppf`          |
+| `median(values)`                       | `sampleQuantile(values, 0.5)`                                                 | `middle`                                   |
+| `histogram(values, { bins \| edges })` | counts per half-open bin, last bin closed, as `np.histogram`                  | `bin`, `hist`, `buckets`                   |
+| `covariance`, `pearsonCorrelation`     | sample covariance and the product-moment coefficient `r`                      | `cov`, `corr`, `corrcoef`, `correlation`   |
+| `degreesOfFreedomCorrection`           | integer subtracted from the length in a divisor; `1` unbiased, `0` population | `ddof`, `bessel`, `unbiased`, `population` |
+
+`sample` is the noun for observed values and `distribution` for a model, so `sampleMean` never collides with the `mean`
+of a distribution.
+
+`DistributionInvalidInputError` carries `INVALID_PARAMETER` for a factory parameter, a histogram `bins` or `edges`, and
+a `degreesOfFreedomCorrection`, `INVALID_ARGUMENT` for an invalid evaluation point, `INVALID_PROBABILITY` for
+`Probability.make` and a quantile probability, `INVALID_MOMENT_ORDER` for a moment order, `INVALID_TABLE` for an invalid
+table, `INVALID_CALLBACK_VALUE` for a custom callback result, and `QUANTILE_NOT_BRACKETED` for an unsuccessful custom
+quantile bracket search, `INVALID_SAMPLE` for an empty, too short, mismatched, or non-finite sample, and `ZERO_VARIANCE`
+for a correlation over a constant sample. A quantile probability outside [0, 1] stays `INVALID_PROBABILITY`.
 
 ## Combinatorics vocabulary
 

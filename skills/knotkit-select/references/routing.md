@@ -146,6 +146,7 @@ Computes probabilities, quantiles, moments, and seeded draws for named and calle
 - compute probability below a threshold in a named distribution
 - find a quantile for a distribution
 - draw values from an injected source according to a distribution
+- summarize observed numbers with a mean, variance, quantile, histogram, or correlation
 
 Use another option for these cases.
 

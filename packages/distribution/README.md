@@ -150,20 +150,48 @@ survival sums the upper side of a finite support. On infinite upper support it u
 Custom continuous survival uses its callback when supplied and uses the complement of its CDF otherwise. The quantile of
 a non-monotone custom CDF is unspecified.
 
+## Sample statistics
+
+Describe observed numbers with plain functions over a `NumericSample`, a number array or typed array. None mutates its
+input, and each rejects empty or non-finite values.
+
+```ts
+import { histogram, median, pearsonCorrelation, sampleQuantile, sampleVariance } from 'knotkit/distribution'
+
+const latencies = [12, 15, 11, 90, 14, 13]
+median(latencies) // 13.5
+sampleQuantile(latencies, 0.95) // type 7, as NumPy, SciPy, and R
+sampleVariance(latencies, { degreesOfFreedomCorrection: 0 }) // population variance
+histogram(latencies, { bins: 4 }) // { counts, edges }
+pearsonCorrelation([1, 2, 3], [2, 4, 7])
+```
+
+- `sampleMean(values)` is a running mean, so large values cannot overflow a sum.
+- `sampleVariance(values, options?)` and `covariance(first, second, options?)` use Welford's one-pass updates. The
+  divisor is `length - degreesOfFreedomCorrection`, default `1` (unbiased); `0` gives the population form.
+- `median(values)` and `sampleQuantile(values, probability)` sort a copy and interpolate linearly (type 7), so `median`
+  equals `sampleQuantile(values, 0.5)`.
+- `histogram(values, { bins })` spans the sample's range; `{ edges }` takes strictly increasing edges and ignores values
+  outside them. Bins are half-open `[edge[i], edge[i + 1])` and the last bin is closed, as `np.histogram`. A constant
+  sample is widened by 0.5 on each side.
+- `pearsonCorrelation(first, second)` clamps `r` to [-1, 1] and rejects a constant sample with `ZERO_VARIANCE`.
+
 ## Errors
 
 Use the `code` on a `DistributionInvalidInputError` to distinguish these failures. Its `moduleName` is
 `'knotkit/distribution'`.
 
-| Code                     | Condition                                                            |
-| ------------------------ | -------------------------------------------------------------------- |
-| `INVALID_PARAMETER`      | A factory parameter lies outside its domain                          |
-| `INVALID_ARGUMENT`       | An evaluation point is `NaN` or not a number                         |
-| `INVALID_PROBABILITY`    | `Probability.make` or `quantile` receives a value outside [0, 1]     |
-| `INVALID_MOMENT_ORDER`   | A requested moment order is outside the supported integer range      |
-| `INVALID_TABLE`          | A probability table has invalid rows or total mass                   |
-| `INVALID_CALLBACK_VALUE` | A custom callback returns a value outside its range                  |
-| `QUANTILE_NOT_BRACKETED` | A custom CDF fails to reach the requested probability on its support |
+| Code                     | Condition                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `INVALID_PARAMETER`      | A factory parameter lies outside its domain                                   |
+| `INVALID_ARGUMENT`       | An evaluation point is `NaN` or not a number                                  |
+| `INVALID_PROBABILITY`    | `Probability.make` or `quantile` receives a value outside [0, 1]              |
+| `INVALID_MOMENT_ORDER`   | A requested moment order is outside the supported integer range               |
+| `INVALID_TABLE`          | A probability table has invalid rows or total mass                            |
+| `INVALID_CALLBACK_VALUE` | A custom callback returns a value outside its range                           |
+| `QUANTILE_NOT_BRACKETED` | A custom CDF fails to reach the requested probability on its support          |
+| `INVALID_SAMPLE`         | A sample is empty, too short, mismatched in length, or has a non-finite value |
+| `ZERO_VARIANCE`          | A correlation is requested over a constant sample                             |
 
 Each message names where the failure happened, what is accepted, and what was received. A member call reads
 `poisson.quantile: p must be in [0, 1], received 1.5`, and a factory call reads

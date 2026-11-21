@@ -1200,7 +1200,8 @@
       "solves": [
         "compute probability below a threshold in a named distribution",
         "find a quantile for a distribution",
-        "draw values from an injected source according to a distribution"
+        "draw values from an injected source according to a distribution",
+        "summarize observed numbers with a mean, variance, quantile, histogram, or correlation"
       ],
       "notFor": [
         {
@@ -1348,6 +1349,76 @@
           "summary": "Uses an optional caller-supplied survival function and quantile.",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
+        },
+        {
+          "name": "sampleMean",
+          "returns": "number",
+          "summary": "Running arithmetic mean of a finite sample.",
+          "complexity": {
+            "compare": "O(n) time"
+          },
+          "mutates": false,
+          "throws": ["INVALID_SAMPLE"]
+        },
+        {
+          "name": "sampleVariance",
+          "returns": "number",
+          "summary": "Welford variance; degreesOfFreedomCorrection defaults to 1.",
+          "complexity": {
+            "compare": "O(n) time"
+          },
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER", "INVALID_SAMPLE"]
+        },
+        {
+          "name": "median",
+          "returns": "number",
+          "summary": "Exact median of a sorted copy.",
+          "complexity": {
+            "compare": "O(n log n) time and O(n) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_SAMPLE"]
+        },
+        {
+          "name": "sampleQuantile",
+          "returns": "number",
+          "summary": "Type 7 linear-interpolation quantile of a sorted copy.",
+          "complexity": {
+            "compare": "O(n log n) time and O(n) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_SAMPLE", "INVALID_PROBABILITY"]
+        },
+        {
+          "name": "histogram",
+          "returns": "Histogram",
+          "summary": "Counts per half-open bin, last bin closed, as np.histogram.",
+          "complexity": {
+            "compare": "O(n log n + n log k) time"
+          },
+          "mutates": false,
+          "throws": ["INVALID_SAMPLE", "INVALID_PARAMETER"]
+        },
+        {
+          "name": "covariance",
+          "returns": "number",
+          "summary": "Welford co-moment covariance; degreesOfFreedomCorrection defaults to 1.",
+          "complexity": {
+            "compare": "O(n) time"
+          },
+          "mutates": false,
+          "throws": ["INVALID_PARAMETER", "INVALID_SAMPLE"]
+        },
+        {
+          "name": "pearsonCorrelation",
+          "returns": "number",
+          "summary": "Product-moment correlation clamped to [-1, 1].",
+          "complexity": {
+            "compare": "O(n) time"
+          },
+          "mutates": false,
+          "throws": ["INVALID_SAMPLE", "ZERO_VARIANCE"]
         }
       ],
       "kinds": [
@@ -1470,7 +1541,9 @@
           "INVALID_MOMENT_ORDER",
           "INVALID_TABLE",
           "INVALID_CALLBACK_VALUE",
-          "QUANTILE_NOT_BRACKETED"
+          "QUANTILE_NOT_BRACKETED",
+          "INVALID_SAMPLE",
+          "ZERO_VARIANCE"
         ]
       },
       "evidence": {

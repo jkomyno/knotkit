@@ -9,6 +9,8 @@ export const DISTRIBUTION_INVALID_INPUT_ERROR_CODES = [
   'INVALID_TABLE',
   'INVALID_CALLBACK_VALUE',
   'QUANTILE_NOT_BRACKETED',
+  'INVALID_SAMPLE',
+  'ZERO_VARIANCE',
 ] as const
 
 /** Every machine-readable error code emitted by `knotkit/distribution`. */
