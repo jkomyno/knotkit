@@ -1,3 +1,4 @@
+import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
 import { benchmarkSink } from 'knotkit/testing'
 import { assert, describe, test, type TestContext } from 'vitest'
 import {
@@ -79,14 +80,16 @@ for (const benchGraph of benchGraphs) {
         interfaceTax: {
           ...shape,
           phase: 'build',
+          invocationsPerSample: BUILD_INVOCATIONS_PER_SAMPLE,
           workload,
           rows: rows.map(({ preset, kind, arity }) => ({ preset, kind, arity })),
         },
       })
       const buildRow = (name: string, build: () => State) =>
-        bench(name, () => {
-          emit(build().size)
-        })
+        bench(
+          name,
+          buildBatch(() => build().size, emit),
+        )
       await bench.compare(
         ...rows.map(({ preset, build }) => buildRow(preset, build)),
         buildRow('baseline', buildBaseline),
@@ -99,7 +102,7 @@ for (const benchGraph of benchGraphs) {
       for (const { preset, build } of rows) {
         assert.strictEqual(query(build()), expected, preset)
       }
-      Object.assign(task.meta, { interfaceTax: { ...shape, phase: 'query', workload } })
+      Object.assign(task.meta, { interfaceTax: { ...shape, phase: 'query', invocationsPerSample: 1, workload } })
       await bench.compare(
         ...rows.map(({ preset, build }) => queryRow(bench, preset, build, query)),
         queryRow(bench, 'baseline', buildBaseline, query),

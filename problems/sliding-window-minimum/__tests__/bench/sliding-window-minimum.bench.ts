@@ -1,3 +1,4 @@
+import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
 import { benchmarkSink } from 'knotkit/testing'
 import { assert, test } from 'vitest'
 import type { MinimumScan } from 'src'
@@ -34,33 +35,41 @@ for (const { name: fixture, load } of loadFixtures()) {
       await bench.compare(...rows, { iterations: 20, time: 0, warmupIterations: 5, warmupTime: 0 })
     })
 
-    const [baseline, ...layouts] = scans
+    const [rescan, baseline, ...layouts] = scans
     const options = { iterations: 20, time: 0, warmupIterations: 5, warmupTime: 0 } as const
+    const firstWindowValues = values.slice(0, width)
     for (const phase of ['build', 'query'] as const) {
+      const input = phase === 'build' ? firstWindowValues : values
       test(`interface tax / minimum ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, task }) => {
         let firstWindow: number | undefined
         let checksum = 0
         const emit = (value: number, position: number): void => {
           checksum = (Math.imul(checksum, 31) + value) | 0
           checksum = (Math.imul(checksum, 31) + position) | 0
-          firstWindow ??= performance.now()
+          if (phase === 'query') {
+            firstWindow ??= performance.now()
+          }
         }
-        function checkedScan(scan: MinimumScan) {
+        function scanChecksum(scan: MinimumScan) {
           checksum = 0
           firstWindow = undefined
-          scan(values, width, compare, emit)
-          assert.isDefined(firstWindow, 'first-window timing boundary')
+          scan(input, width, compare, emit)
           return checksum
         }
 
-        const expected = checkedScan(baseline[1])
+        const expected = scanChecksum(baseline[1])
+        if (phase === 'query') {
+          assert.isDefined(firstWindow, 'first-window timing boundary')
+        }
+        assert.strictEqual(scanChecksum(rescan[1]), expected, 'rescan')
         for (const [kind, scan] of layouts) {
-          assert.strictEqual(checkedScan(scan), expected, kind)
+          assert.strictEqual(scanChecksum(scan), expected, kind)
         }
         Object.assign(task.meta, {
           interfaceTax: {
             fixture,
             phase,
+            invocationsPerSample: phase === 'build' ? BUILD_INVOCATIONS_PER_SAMPLE : 1,
             workload: 'minimum',
             values: values.length,
             width,
@@ -71,17 +80,21 @@ for (const { name: fixture, load } of loadFixtures()) {
           },
         })
 
-        const rows = [...layouts, ['baseline', baseline[1]] as const].map(([kind, scan]) =>
-          bench(kind, () => {
-            checksum = 0
-            firstWindow = undefined
-            const start = performance.now()
-            scan(values, width, compare, emit)
-            const end = performance.now()
-            sink[0] = checksum
-            const boundary = firstWindow!
-            return { overriddenDuration: phase === 'build' ? boundary - start : end - boundary }
-          }),
+        const rows = [...layouts, rescan, ['baseline', baseline[1]] as const].map(([kind, scan]) =>
+          bench(
+            kind,
+            phase === 'build'
+              ? buildBatch(
+                  () => scanChecksum(scan),
+                  (value) => {
+                    sink[0] = value
+                  },
+                )
+              : () => {
+                  sink[0] = scanChecksum(scan)
+                  return { overriddenDuration: performance.now() - firstWindow! }
+                },
+          ),
         )
         await bench.compare(...rows, options)
       })

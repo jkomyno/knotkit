@@ -286,6 +286,7 @@ build/
 /docs/evaluations/*
 !/docs/evaluations/scalar-sketch/
 !/docs/evaluations/interface-tax/
+/docs/evaluations/interface-tax/*/*/raw/
 /docs/evaluations/scalar-sketch/*/*-dirty/
 
 # Build cache manifests

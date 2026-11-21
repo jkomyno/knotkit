@@ -7,9 +7,7 @@ import { weightOrder } from './weight-order'
 /** Dependencies {@link prim} takes by injection. */
 export interface PrimOptions {
   /** Builds the min priority queue the algorithm runs over. */
-  readonly priorityQueue: (
-    ...parameters: Parameters<PriorityQueueFactory>
-  ) => Pick<ReturnType<PriorityQueueFactory>, 'size' | 'popEntry' | 'keyOf' | 'updateKey'>
+  readonly priorityQueue: PriorityQueueFactory
 }
 
 /** Seed every vertex: the source at key `0`, everything else at `Infinity`. */

@@ -7,9 +7,11 @@ import {
   monotonicDequeMinima,
   rescanMinima,
 } from 'src'
+import { monotonicRingMinima } from 'src/monotonic-ring-minima'
 
 export const scans: ReadonlyArray<readonly [string, MinimumScan]> = [
   ['rescan', rescanMinima],
+  ['int32-ring', monotonicRingMinima],
   ...layoutRows(DEQUE_KINDS, POSITION_DEQUE_PRESETS).map(
     ([kind, create]) => [kind, monotonicDequeMinima(create)] as const,
   ),

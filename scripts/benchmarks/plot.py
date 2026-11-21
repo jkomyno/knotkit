@@ -24,7 +24,9 @@ from matplotlib.ticker import LogLocator, MaxNLocator, NullFormatter
 class Row(TypedDict):
     label: str
     baseline: bool
-    milliseconds: list[float]
+    milliseconds: NotRequired[list[float]]
+    medianMs: NotRequired[float]
+    rangeMs: NotRequired[list[float]]
 
 
 class Workload(TypedDict):
@@ -70,14 +72,18 @@ def duration(milliseconds: float) -> str:
 def plot_workload(axis: Axes, workload: Workload, repeats: int, unit: str) -> None:
     lows, highs = [], []
     for index, row in enumerate(workload["rows"]):
-        times = row["milliseconds"]
-        if len(times) != repeats or any(
-            not isfinite(time) or time <= 0 for time in times
-        ):
-            raise ValueError(
-                f"Invalid timings for {workload['title']} / {row['label']}"
-            )
-        low, middle, high = min(times), median(times), max(times)
+        if "milliseconds" in row:
+            times = row["milliseconds"]
+            if len(times) != repeats:
+                raise ValueError(f"Invalid sample count for {workload['title']} / {row['label']}")
+            low, middle, high = min(times), median(times), max(times)
+            values = times
+        else:
+            low, high = row["rangeMs"]
+            middle = row["medianMs"]
+            values = (low, middle, high)
+        if not all(isfinite(time) and time > 0 for time in values) or not low <= middle <= high:
+            raise ValueError(f"Invalid timings for {workload['title']} / {row['label']}")
         lows.append(low)
         highs.append(high)
         color = BASELINE_COLOR if row["baseline"] else KNOTKIT_COLOR
@@ -234,7 +240,11 @@ def main() -> None:
     )
     parser.add_argument("report", type=Path)
     path = parser.parse_args().report
-    report: Report = json.loads(path.read_text(encoding="utf-8"))
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if "comparisons" not in report:
+        from interface_tax import comparison_charts
+
+        report["comparisons"] = comparison_charts(report["cells"], report["algorithmAudit"])
     style = Path(__file__).resolve().parent.parent / "demos" / "knotkit.mplstyle"
     with plt.style.context(
         [style, {"font.family": "DejaVu Sans", "text.parse_math": False}]

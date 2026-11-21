@@ -1,3 +1,4 @@
+import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
 import { dijkstra, path } from 'knotkit/graph'
 import { benchmarkSink } from 'knotkit/testing'
 import { assert, test } from 'vitest'
@@ -44,10 +45,25 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
       assert.strictEqual(checksum, expected, kind)
     }
     assert.strictEqual(baselineRows.offsets[vertices], edges)
-    Object.assign(task.meta, { interfaceTax: { ...metadata, phase: 'build', workload: 'graph' } })
+    Object.assign(task.meta, {
+      interfaceTax: {
+        ...metadata,
+        phase: 'build',
+        invocationsPerSample: BUILD_INVOCATIONS_PER_SAMPLE,
+        workload: 'graph',
+      },
+    })
 
-    const baseline = bench('baseline', () => emit(baselineGraph(network).offsets[vertices]))
-    const rows = layouts.map((layout) => bench(layout.kind, () => emit(buildRoadGraph(network, layout).edgeCount)))
+    const baseline = bench(
+      'baseline',
+      buildBatch(() => baselineGraph(network).offsets[vertices], emit),
+    )
+    const rows = layouts.map((layout) =>
+      bench(
+        layout.kind,
+        buildBatch(() => buildRoadGraph(network, layout).edgeCount, emit),
+      ),
+    )
     await bench.compare(baseline, ...rows, options)
   })
 
@@ -76,6 +92,7 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
         interfaceTax: {
           ...metadata,
           phase: 'query',
+          invocationsPerSample: 1,
           workload,
           queries: 1,
           seed: SEEDED_QUERY_SEED,
