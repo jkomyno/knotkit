@@ -16,17 +16,19 @@
  *   but not exported, or is exported but not described;
  * - a `chooseWhen` is advice rather than a predicate, or a `notFor` entry does
  *   not route;
- * - the record is not listed in the package's `files`, or its evidence paths are gone;
+ * - the record is not listed in the package's `files`, or its evidence is missing or differs from the artifact;
  * - the capability index or the selection skill's preinstall routing guide is stale;
  * - `docs/CHOOSING.md` does not mention every package.
  *
  * Usage:
  *   bun scripts/capabilities.mjs build [--package=<name>]
  *   bun scripts/capabilities.mjs check [--package=<name>]
+ *   bun scripts/capabilities.mjs publish-evaluation <repository-relative path to claims.json>
  */
 
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { isDeepStrictEqual } from 'node:util'
 
 const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/+$/, '')
 const packagesRoot = `${repositoryRoot}/packages`
@@ -137,15 +139,15 @@ const EVALUATION_MEASUREMENT_KEYS = [
 ]
 const EVALUATION_METRICS = ['false-positive-rate', 'relative-error', 'normalized-overestimate', 'absolute-error']
 const BLOOM_COUNT_KEYS = ['falsePositives', 'absentQueries']
-const EVALUATION_ARTIFACT_PATH =
-  /^docs\/evaluations\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/
+const EVALUATION_REVISION = /^[0-9a-f]{7,64}$/
+const EVALUATION_ARTIFACT_PATH = /^docs\/evaluations\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)+claims\.json$/
 
 const args = process.argv.slice(2)
 const command = args.find((argument) => !argument.startsWith('-'))
 const packageFilter = args.find((argument) => argument.startsWith('--package='))?.slice('--package='.length)
 
-if (command !== 'build' && command !== 'check') {
-  console.error('usage: bun scripts/capabilities.mjs <build|check> [--package=<name>]')
+if (command !== 'build' && command !== 'check' && command !== 'publish-evaluation') {
+  console.error('usage: bun scripts/capabilities.mjs <build|check|publish-evaluation>')
   process.exit(2)
 }
 
@@ -358,7 +360,7 @@ function validateEvaluationRuntimes(entries, label) {
       problem(`${environmentLabel}: expected an object`)
       continue
     }
-    assertKeys(environment, EVALUATION_ENVIRONMENT_KEYS, environmentLabel)
+    assertKeys(environment, [...EVALUATION_ENVIRONMENT_KEYS, 'runtimeVersionSource'], environmentLabel)
     requireKeys(environment, EVALUATION_ENVIRONMENT_KEYS, environmentLabel)
     for (const key of ['os', 'cpu', 'powerPolicy', 'runtimeVersion', 'engine']) {
       requireString(environment[key], `${environmentLabel}.${key}`)
@@ -366,6 +368,9 @@ function validateEvaluationRuntimes(entries, label) {
     requirePositiveInteger(environment.logicalCores, `${environmentLabel}.logicalCores`)
     if (environment.memoryBytes !== null) {
       requirePositiveInteger(environment.memoryBytes, `${environmentLabel}.memoryBytes`)
+    }
+    if (environment.runtimeVersionSource !== undefined && environment.runtimeVersionSource !== 'user-agent') {
+      problem(`${environmentLabel}.runtimeVersionSource: expected "user-agent"`)
     }
   }
   return runtimes
@@ -386,6 +391,10 @@ function validateEvaluationSample(measurement, label) {
   if (measurement.sampleSize === 1 && measurement.observation !== 'single-sample') {
     problem(`${label}.observation: expected "single-sample"`)
   }
+}
+
+function evaluationPair({ family, runtime }) {
+  return `${family}/${runtime}`
 }
 
 function validateEvaluationMeasurements(measurements, runtimes, label) {
@@ -409,13 +418,13 @@ function validateEvaluationMeasurements(measurements, runtimes, label) {
       requireString(measurement[key], `${entryLabel}.${key}`)
     }
     if (typeof measurement.artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(measurement.artifact)) {
-      problem(`${entryLabel}.artifact: expected a repository-relative JSON path under docs/evaluations/`)
+      problem(`${entryLabel}.artifact: expected a repository-relative claims.json path under docs/evaluations/`)
     }
     if (!runtimes.has(measurement.runtime)) {
       problem(`${entryLabel}.runtime: expected a declared measured runtime`)
     }
     measuredRuntimes.add(measurement.runtime)
-    const familyRuntime = `${measurement.family}/${measurement.runtime}`
+    const familyRuntime = evaluationPair(measurement)
     if (familyRuntimes.has(familyRuntime)) {
       problem(`${entryLabel}: duplicate family and runtime "${familyRuntime}"`)
     }
@@ -451,7 +460,7 @@ function validateEvaluationShape(evaluations, label) {
   }
   assertKeys(evaluations, EVALUATION_KEYS, label)
   requireKeys(evaluations, EVALUATION_KEYS, label)
-  if (typeof evaluations.sourceRevision !== 'string' || !/^[0-9a-f]{7,64}$/.test(evaluations.sourceRevision)) {
+  if (typeof evaluations.sourceRevision !== 'string' || !EVALUATION_REVISION.test(evaluations.sourceRevision)) {
     problem(`${label}.sourceRevision: expected a Git commit hash`)
   }
   if (typeof evaluations.harnessSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(evaluations.harnessSha256)) {
@@ -460,6 +469,131 @@ function validateEvaluationShape(evaluations, label) {
   const runtimes = validateEvaluationRuntimes(evaluations.runtimes, `${label}.runtimes`)
   validateEvaluationScope(evaluations.scope, `${label}.scope`)
   validateEvaluationMeasurements(evaluations.measurements, runtimes, `${label}.measurements`)
+}
+
+function evaluationRuntimeFromManifest(entry, artifact) {
+  const { runtime, environment } = entry
+  if (runtime !== 'webview' || environment.engine !== environment.runtimeVersion) {
+    return entry
+  }
+  const version = /(?:^|\s)AppleWebKit\/(\d+(?:\.\d+)*)(?=\s|$)/.exec(environment.runtimeVersion)?.[1]
+  if (version === undefined) {
+    throw new Error(`${artifact}: cannot read an AppleWebKit version from the WebView user agent`)
+  }
+  return {
+    runtime,
+    environment: { ...environment, runtimeVersion: version, engine: 'WebKit', runtimeVersionSource: 'user-agent' },
+  }
+}
+
+/** Project the retained claims and the adjoining manifest onto the capability schema. */
+async function evaluationFromArtifact(record, artifact) {
+  if (typeof artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(artifact)) {
+    throw new Error('Expected a repository-relative claims.json path under docs/evaluations/')
+  }
+  const pathRevision = artifact.split('/').at(-2)
+  const expectedRevision = record.evidence.evaluations?.sourceRevision ?? pathRevision
+  if (!EVALUATION_REVISION.test(pathRevision) || pathRevision !== expectedRevision) {
+    throw new Error(`${artifact}: revision segment must match record sourceRevision "${expectedRevision}"`)
+  }
+  const claimsPath = `${repositoryRoot}/${artifact}`
+  const manifestPath = `${claimsPath.slice(0, -'claims.json'.length)}manifest.json`
+  for (const file of [claimsPath, manifestPath]) {
+    if (!statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      throw new Error(`${file}: evaluation artifact is missing`)
+    }
+  }
+  const manifest = await readJson(manifestPath)
+  if (manifest.sourceRevision !== expectedRevision) {
+    throw new Error(
+      `${artifact}: manifest sourceRevision "${manifest.sourceRevision}" must match "${expectedRevision}"`,
+    )
+  }
+  if (manifest.package !== record.module || manifest.workingTree !== 'clean') {
+    throw new Error(`${artifact}: expected a clean evaluation for ${record.module}`)
+  }
+  const claimsText = await Bun.file(claimsPath).text()
+  const claimsDigest = new Bun.CryptoHasher('sha256').update(claimsText).digest('hex')
+  if (claimsDigest !== manifest.files?.['claims.json']) {
+    throw new Error(`${artifact}: claims.json digest disagrees with manifest.json`)
+  }
+  const { accuracy } = JSON.parse(claimsText)
+  if (!Array.isArray(accuracy) || !Array.isArray(manifest.environments)) {
+    throw new Error(`${artifact}: expected accuracy claims and measured environments`)
+  }
+  const runtimes = manifest.environments.map((entry) => evaluationRuntimeFromManifest(entry, artifact))
+  if (
+    record.module === 'knotkit/scalar-sketch' &&
+    !['bun', 'webview'].every((runtime) => runtimes.some((entry) => entry.runtime === runtime))
+  ) {
+    throw new Error(`${artifact}: scalar-sketch publication requires Bun and Bun.WebView`)
+  }
+
+  const namedKinds = new Set(record.kinds.map(({ value }) => value))
+  const families = new Set(record.factories.map(({ kind }) => kind).filter((kind) => namedKinds.has(kind)))
+  const measurements = accuracy.map(({ rawRecords: _rawRecords, ...measurement }) => {
+    if (!families.has(measurement.family)) {
+      throw new Error(`${artifact}: family "${measurement.family}" has no entry in the capability record`)
+    }
+    return { ...measurement, artifact }
+  })
+  for (const family of families) {
+    for (const { runtime } of runtimes) {
+      if (measurements.filter((row) => row.family === family && row.runtime === runtime).length !== 1) {
+        throw new Error(`${artifact}: expected one claim for ${family}/${runtime}`)
+      }
+    }
+  }
+  return {
+    sourceRevision: manifest.sourceRevision,
+    harnessSha256: manifest.harnessSha256,
+    runtimes,
+    scope: { ...manifest.scope, measuredRepetitions: manifest.protocol.measuredRepetitions },
+    measurements,
+  }
+}
+
+async function validateEvaluationAgreement(record, label) {
+  const actual = record.evidence.evaluations
+  if (actual === null) {
+    return
+  }
+  const artifact = actual.measurements[0].artifact
+  if (actual.measurements.some((measurement) => measurement.artifact !== artifact)) {
+    problem(`${label}: all measurements must reference the same artifact`)
+    return
+  }
+  let expected
+  try {
+    expected = await evaluationFromArtifact(record, artifact)
+  } catch (error) {
+    problem(`${label}: ${error.message}`)
+    return
+  }
+  for (const field of ['harnessSha256', 'runtimes', 'scope']) {
+    if (!isDeepStrictEqual(actual[field], expected[field])) {
+      problem(`${label}.${field}: disagrees with the artifact manifest`)
+    }
+  }
+  const claims = new Map(expected.measurements.map((row) => [evaluationPair(row), row]))
+  for (const measurement of actual.measurements) {
+    const pair = evaluationPair(measurement)
+    const claim = claims.get(pair)
+    if (claim === undefined) {
+      problem(`${label}: no artifact claim for ${pair}`)
+      continue
+    }
+    const fields = new Set([...Object.keys(measurement), ...Object.keys(claim)])
+    for (const field of fields) {
+      if (!isDeepStrictEqual(measurement[field], claim[field])) {
+        problem(`${label}: ${pair}.${field} disagrees with the artifact claim`)
+      }
+    }
+    claims.delete(pair)
+  }
+  for (const pair of claims.keys()) {
+    problem(`${label}: no record measurement for artifact claim ${pair}`)
+  }
 }
 
 /** Validate structure, and report whether the record is usable enough to check against a package. */
@@ -836,12 +970,7 @@ async function validateRecordAgainstPackage(record, workspace, label) {
     problem(`${label}.evidence.bench: expected a repository-relative path`)
   }
 
-  const measurements = record.evidence.evaluations?.measurements ?? []
-  for (const [index, { artifact }] of measurements.entries()) {
-    if (!statSync(`${repositoryRoot}/${artifact}`, { throwIfNoEntry: false })?.isFile()) {
-      problem(`${label}.evidence.evaluations.measurements[${index}].artifact: ${artifact} is not a file`)
-    }
-  }
+  await validateEvaluationAgreement(record, `${label}.evidence.evaluations`)
 }
 
 function renderIndex(modules, manifest) {
@@ -1198,7 +1327,39 @@ function selfTest() {
   return true
 }
 
+async function publishEvaluation() {
+  const [subcommand, artifact] = args
+  if (
+    subcommand !== 'publish-evaluation' ||
+    args.length !== 2 ||
+    !artifact.startsWith('docs/evaluations/scalar-sketch/')
+  ) {
+    throw new Error(
+      'Usage: bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json',
+    )
+  }
+  const label = 'scalar-sketch/knotkit.capability.json'
+  const recordPath = `${packagesRoot}/${label}`
+  const record = await readJson(recordPath)
+  if (!validateRecordShape(record, label)) {
+    throw new Error(problems.join('\n'))
+  }
+  const evaluations = await evaluationFromArtifact(record, artifact)
+  validateEvaluationShape(evaluations, `${label}.evidence.evaluations`)
+  if (problems.length > 0) {
+    throw new Error(problems.join('\n'))
+  }
+  record.evidence.evaluations = evaluations
+  const text = formatGeneratedText(`${JSON.stringify(record, null, 2)}\n`, 'knotkit.capability.json')
+  await Bun.write(recordPath, text)
+  console.log(`Published ${evaluations.measurements.length} accuracy claims from ${artifact}`)
+}
+
 async function main() {
+  if (command === 'publish-evaluation') {
+    await publishEvaluation()
+    return
+  }
   const workspaces = await listPackages()
   const packageManifest = await readJson(`${packagesRoot}/package.json`)
   const filtered = packageFilter

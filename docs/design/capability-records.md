@@ -149,7 +149,10 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 | `measurements`   | Non-empty array with one row per measured family and runtime and at least one row for every declared runtime. |
 
 Each `environment` has non-empty string fields `os`, `cpu`, `runtimeVersion`, `engine`, and `powerPolicy`.
-`logicalCores` is a positive safe integer and `memoryBytes` is a positive safe integer or `null` if unavailable.
+`logicalCores` is a positive safe integer and `memoryBytes` is a positive safe integer or `null` if unavailable. When
+the WebView artifact supplies a user agent for both the engine and runtime version, the published environment names
+`WebKit` as the engine, uses the version from the `AppleWebKit/` token, and records
+`runtimeVersionSource: "user-agent"`. The artifact retains the full user agent.
 
 `scope` requires string `dataset` and `seed`, positive safe integer `inputSize`, `batchSize`, `accuracyRepetitions`, and
 `measuredRepetitions`, and a non-empty `scalarKinds` array of strings. `measuredRepetitions` and `batchSize` describe
@@ -163,16 +166,21 @@ environment above. `metric` is one of `false-positive-rate`, `relative-error`, `
 `targetMaximum` is the case's predeclared acceptance threshold. Both are finite nonnegative numbers, in `[0, 1]` for a
 false-positive rate. Retain and report measurements that exceed their targets. `sampleSize` is a positive safe integer
 counting the accuracy queries or estimates in the scalar case that produced the maximum. `artifact` is a
-repository-relative JSON file under `docs/evaluations/`, resolved against the Knotkit source tree by the checker.
-Together, `family` and `runtime` identify the row in that artifact. A false-positive rate also carries integer
-`falsePositives` and `absentQueries` for the scalar case that produced the maximum. The denominator equals `sampleSize`
-and the quotient equals `measured`. A row with `sampleSize: 1` carries `observation: "single-sample"`.
+repository-relative `claims.json` file under `docs/evaluations/` whose parent directory is named for `sourceRevision`.
+Together, `family` and `runtime` identify the row in that artifact. Each family names a kind declared by a factory in
+the record. A false-positive rate also carries integer `falsePositives` and `absentQueries` for the scalar case that
+produced the maximum. The denominator equals `sampleSize` and the quotient equals `measured`. A row with `sampleSize: 1`
+carries `observation: "single-sample"`.
 
-The scalar-sketch record takes its measurements from `claims.json` and its provenance and common scope from
-`manifest.json`. The report and raw records retain per-case results and the manifest records their digests.
-Model-derived claims use the term _estimate_ and state the model's scope wherever they are documented. `evaluations`
-names published evidence. The [solver vocabulary](./vocabulary.md#submodular-maximization-vocabulary) uses `oracleCalls`
-for the number of marginal-gain computations.
+Regenerate the scalar-sketch record from a verified snapshot with
+`bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json`, then
+run `bun --bun run capabilities:build`. The publisher reads measurements from `claims.json` and provenance and scope
+from `manifest.json`. When a record already names a revision, the publisher requires that revision. The checker compares
+every family and runtime row with its claim and checks the revision, scope, and provenance against the manifest. The
+report and raw records retain per-case results and the manifest records their digests. Model-derived claims use the term
+_estimate_ and state the model's scope wherever they are documented. `evaluations` names published evidence. The
+[solver vocabulary](./vocabulary.md#submodular-maximization-vocabulary) uses `oracleCalls` for the number of
+marginal-gain computations.
 
 ## Relationship to other artifacts
 

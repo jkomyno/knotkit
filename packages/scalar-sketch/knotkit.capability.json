@@ -372,7 +372,145 @@
   },
   "evidence": {
     "bench": "packages/scalar-sketch/__tests__/bench",
-    "evaluations": null
+    "evaluations": {
+      "sourceRevision": "246f1e933746",
+      "harnessSha256": "e886ea50aa07572236331e7d12495b64171145625701488d960998d784eec05c",
+      "runtimes": [
+        {
+          "runtime": "bun",
+          "environment": {
+            "os": "Darwin 23.4.0 arm64",
+            "cpu": "Apple M1 Pro",
+            "logicalCores": 10,
+            "memoryBytes": 34359738368,
+            "powerPolicy": "system performance policy not independently pinned",
+            "runtimeVersion": "Bun 1.4.4",
+            "engine": "JavaScriptCore"
+          }
+        },
+        {
+          "runtime": "webview",
+          "environment": {
+            "os": "Darwin 23.4.0 arm64",
+            "cpu": "Apple M1 Pro",
+            "logicalCores": 10,
+            "memoryBytes": 34359738368,
+            "powerPolicy": "system performance policy not independently pinned",
+            "runtimeVersion": "605.1.15",
+            "engine": "WebKit",
+            "runtimeVersionSource": "user-agent"
+          }
+        }
+      ],
+      "scope": {
+        "dataset": "deterministic-mixed-v1",
+        "seed": "7",
+        "inputSize": 256,
+        "batchSize": 32,
+        "scalarKinds": ["string", "bytes", "uint32", "uint64"],
+        "accuracyRepetitions": 1,
+        "aggregation": "maximum-across-scalar-kinds",
+        "measuredRepetitions": 7
+      },
+      "measurements": [
+        {
+          "family": "count-min-sketch",
+          "runtime": "bun",
+          "metric": "normalized-overestimate",
+          "targetMaximum": 0.02,
+          "measured": 0,
+          "sampleSize": 32,
+          "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+          "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        },
+        {
+          "family": "count-min-sketch",
+          "runtime": "webview",
+          "metric": "normalized-overestimate",
+          "targetMaximum": 0.02,
+          "measured": 0,
+          "sampleSize": 32,
+          "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+          "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        },
+        {
+          "family": "hyperloglog",
+          "runtime": "bun",
+          "metric": "relative-error",
+          "targetMaximum": 0.12,
+          "measured": 0.026502399190302395,
+          "sampleSize": 1,
+          "observation": "single-sample",
+          "configuration": "precision=10,registerCount=1024",
+          "workload": "single-sample observation of cardinality after 256 distinct updates",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        },
+        {
+          "family": "hyperloglog",
+          "runtime": "webview",
+          "metric": "relative-error",
+          "targetMaximum": 0.12,
+          "measured": 0.026502399190302395,
+          "sampleSize": 1,
+          "observation": "single-sample",
+          "configuration": "precision=10,registerCount=1024",
+          "workload": "single-sample observation of cardinality after 256 distinct updates",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        },
+        {
+          "family": "minhash",
+          "runtime": "bun",
+          "metric": "absolute-error",
+          "targetMaximum": 0.18,
+          "measured": 0.0390625,
+          "sampleSize": 1,
+          "observation": "single-sample",
+          "configuration": "signatureSize=128",
+          "workload": "single-sample observation of Jaccard similarity for two 192-element sets sharing 128 elements",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        },
+        {
+          "family": "minhash",
+          "runtime": "webview",
+          "metric": "absolute-error",
+          "targetMaximum": 0.18,
+          "measured": 0.0390625,
+          "sampleSize": 1,
+          "observation": "single-sample",
+          "configuration": "signatureSize=128",
+          "workload": "single-sample observation of Jaccard similarity for two 192-element sets sharing 128 elements",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        },
+        {
+          "family": "split-block-bloom-filter",
+          "runtime": "bun",
+          "metric": "false-positive-rate",
+          "targetMaximum": 0.03,
+          "measured": 0.001708984375,
+          "sampleSize": 4096,
+          "falsePositives": 7,
+          "absentQueries": 4096,
+          "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+          "workload": "256 inserted values and 4096 known-absent queries starting at stream offset 10000",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        },
+        {
+          "family": "split-block-bloom-filter",
+          "runtime": "webview",
+          "metric": "false-positive-rate",
+          "targetMaximum": 0.03,
+          "measured": 0.001708984375,
+          "sampleSize": 4096,
+          "falsePositives": 7,
+          "absentQueries": 4096,
+          "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+          "workload": "256 inserted values and 4096 known-absent queries starting at stream offset 10000",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/246f1e933746/claims.json"
+        }
+      ]
+    }
   },
   "since": "0.1.0"
 }
