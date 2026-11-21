@@ -30,6 +30,12 @@ import {
   type ChiSquaredDistributionParameters,
   chiSquaredDistribution,
 } from './chi-squared-distribution'
+import {
+  type StudentTDistribution,
+  type StudentTDistributionParameters,
+  studentTDistribution,
+} from './student-t-distribution'
+import { type FDistribution, type FDistributionParameters, fDistribution } from './f-distribution'
 import { type BetaDistribution, type BetaDistributionParameters, betaDistribution } from './beta-distribution'
 import {
   type UniformDistribution,
@@ -105,8 +111,20 @@ export const CONTINUOUS_DISTRIBUTION_KINDS: readonly [
   'exponential',
   'chi-squared',
   'beta',
+  'student-t',
+  'f',
   'uniform',
-] = Object.freeze(['normal', 'log-normal', 'gamma', 'exponential', 'chi-squared', 'beta', 'uniform'] as const)
+] = Object.freeze([
+  'normal',
+  'log-normal',
+  'gamma',
+  'exponential',
+  'chi-squared',
+  'beta',
+  'student-t',
+  'f',
+  'uniform',
+] as const)
 
 export type ContinuousDistributionKind = (typeof CONTINUOUS_DISTRIBUTION_KINDS)[number]
 
@@ -117,6 +135,8 @@ export interface ContinuousDistributionParametersByKind {
   readonly exponential: ExponentialDistributionParameters
   readonly 'chi-squared': ChiSquaredDistributionParameters
   readonly beta: BetaDistributionParameters
+  readonly 'student-t': StudentTDistributionParameters
+  readonly f: FDistributionParameters
   readonly uniform: UniformDistributionParameters
 }
 
@@ -127,6 +147,8 @@ interface ContinuousDistributionByKind {
   readonly exponential: ExponentialDistribution
   readonly 'chi-squared': ChiSquaredDistribution
   readonly beta: BetaDistribution
+  readonly 'student-t': StudentTDistribution
+  readonly f: FDistribution
   readonly uniform: UniformDistribution
 }
 
@@ -142,6 +164,8 @@ export const __CONTINUOUS_DISTRIBUTION_LAYOUTS: {
   exponential: exponentialDistribution,
   'chi-squared': chiSquaredDistribution,
   beta: betaDistribution,
+  'student-t': studentTDistribution,
+  f: fDistribution,
   uniform: uniformDistribution,
 })
 

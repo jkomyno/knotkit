@@ -46,27 +46,30 @@ table's mass rule without building a distribution, so a caller can reject a row 
 
 ## Choose an implementation
 
-| Factory                        | Use when                                                                  | Parameters                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `poissonDistribution`          | You count independent events in a fixed interval at a known rate          | `mean` in [0, 100,000]                                                                                            |
-| `binomialDistribution`         | You count successes in a fixed number of independent trials               | `trials` up to 200,000 and a branded `successProbability`                                                         |
-| `geometricDistribution`        | You count failures before the first success                               | Branded `successProbability` in [1e-8, 1]                                                                         |
-| `hypergeometricDistribution`   | You count successes in a sample drawn without replacement                 | Nonnegative `populationSize` up to 100,000 and nonnegative `successCount` and `sampleSize` within it              |
-| `probabilityTableDistribution` | You have an ordered list of finite outcome values and masses              | Strictly increasing `values` and branded `probabilities`                                                          |
-| `normalDistribution`           | A real-valued quantity is symmetric around its mean with normal tails     | `mean` in [−1e6, 1e6] and positive `standardDeviation` up to 1e6                                                  |
-| `logNormalDistribution`        | A positive quantity has a normal natural logarithm                        | `logMean` in [−100, 100] and positive `logStandardDeviation` up to 10                                             |
-| `gammaDistribution`            | You model a positive waiting time with a gamma shape and rate             | `shape` in [0.001, 100,000] and `rate` in [1e-300, 100,000]                                                       |
-| `exponentialDistribution`      | You model a memoryless waiting time                                       | `rate` in [1e-300, 100,000]                                                                                       |
-| `chiSquaredDistribution`       | You evaluate a sum of squared standard normals or a chi-squared statistic | `degreesOfFreedom` in [0.002, 200,000]                                                                            |
-| `betaDistribution`             | You model a continuous quantity on [0, 1] with two shape parameters       | `alpha` and `beta` each in [0.001, 100,000]                                                                       |
-| `uniformDistribution`          | All values in a finite interval have equal density                        | Finite `lowerBound < upperBound`                                                                                  |
-| `customDiscreteDistribution`   | You have a mass function on integer outcomes                              | `lowerBound`, `upperBound`, `probability`, and `cumulativeProbability` for infinite upper support                 |
-| `customContinuousDistribution` | You have a CDF and density for a distribution on an interval              | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, and optional `survivalProbability` and `quantile` |
+| Factory                        | Use when                                                                    | Parameters                                                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `poissonDistribution`          | You count independent events in a fixed interval at a known rate            | `mean` in [0, 100,000]                                                                                            |
+| `binomialDistribution`         | You count successes in a fixed number of independent trials                 | `trials` up to 200,000 and a branded `successProbability`                                                         |
+| `geometricDistribution`        | You count failures before the first success                                 | Branded `successProbability` in [1e-8, 1]                                                                         |
+| `hypergeometricDistribution`   | You count successes in a sample drawn without replacement                   | Nonnegative `populationSize` up to 100,000 and nonnegative `successCount` and `sampleSize` within it              |
+| `probabilityTableDistribution` | You have an ordered list of finite outcome values and masses                | Strictly increasing `values` and branded `probabilities`                                                          |
+| `normalDistribution`           | A real-valued quantity is symmetric around its mean with normal tails       | `mean` in [−1e6, 1e6] and positive `standardDeviation` up to 1e6                                                  |
+| `logNormalDistribution`        | A positive quantity has a normal natural logarithm                          | `logMean` in [−100, 100] and positive `logStandardDeviation` up to 10                                             |
+| `gammaDistribution`            | You model a positive waiting time with a gamma shape and rate               | `shape` in [0.001, 100,000] and `rate` in [1e-300, 100,000]                                                       |
+| `exponentialDistribution`      | You model a memoryless waiting time                                         | `rate` in [1e-300, 100,000]                                                                                       |
+| `chiSquaredDistribution`       | You evaluate a sum of squared standard normals or a chi-squared statistic   | `degreesOfFreedom` in [0.002, 200,000]                                                                            |
+| `betaDistribution`             | You model a continuous quantity on [0, 1] with two shape parameters         | `alpha` and `beta` each in [0.001, 100,000]                                                                       |
+| `studentTDistribution`         | You model a mean estimated from few samples or a heavy-tailed real quantity | `degreesOfFreedom` in [0.1, 100,000]                                                                              |
+| `fDistribution`                | You compare two variance estimates or an ANOVA statistic                    | `numeratorDegreesOfFreedom` and `denominatorDegreesOfFreedom` each in [0.1, 100,000]                              |
+| `uniformDistribution`          | All values in a finite interval have equal density                          | Finite `lowerBound < upperBound`                                                                                  |
+| `customDiscreteDistribution`   | You have a mass function on integer outcomes                                | `lowerBound`, `upperBound`, `probability`, and `cumulativeProbability` for infinite upper support                 |
+| `customContinuousDistribution` | You have a CDF and density for a distribution on an interval                | `lowerBound`, `upperBound`, `cumulativeProbability`, `density`, and optional `survivalProbability` and `quantile` |
 
 Gamma and exponential use rates. For SciPy's `scale`, pass its reciprocal. The geometric outcome matches R's count of
 failures and corresponds to SciPy's `geom` with `loc: -1`. The log-normal options apply to the logarithm of the value,
 as with R's `meanlog` and `sdlog`. SciPy uses the log standard deviation as `s` and `Math.exp(logMean)` as `scale`. The
-hypergeometric options map to SciPy's `M`, `n`, and `N`, in order.
+hypergeometric options map to SciPy's `M`, `n`, and `N`, in order. Student's t takes SciPy's `df`. The F distribution
+takes SciPy's `dfn` and `dfd`, in order. One degree of freedom makes Student's t the Cauchy distribution.
 
 `__DISCRETE_DISTRIBUTION_LAYOUTS`, `__CONTINUOUS_DISTRIBUTION_LAYOUTS`, and `__CUSTOM_DISTRIBUTION_LAYOUTS` pair each
 kind with its parameter type. The corresponding frozen `*_KINDS` arrays enumerate the tables. Named distributions and
@@ -130,6 +133,12 @@ with logarithm `-Infinity`. Integer-lattice distributions evaluate the CDF at `M
 fractional points. Probability tables accept noninteger outcome values. Continuous densities at finite endpoints take
 their interior limits, which can be infinite.
 
+Where a moment does not exist, the value says so. Student's t has `mean` `NaN` up to one degree of freedom and
+`variance` `Infinity` above one and up to two (`NaN` at or below one). The F distribution has `mean` `Infinity` up to
+two denominator degrees, `variance` `Infinity` above two and up to four, and `NaN` at or below two. An even Student's t
+moment or any F moment of order at least half the denominator degrees is `Infinity`; an odd Student's t moment of order
+at least the degrees of freedom is `NaN`.
+
 The endpoint probabilities zero and one select the support bounds. For probability tables the bounds are the first and
 last positive masses. In a discrete quantile search the first outcome whose public CDF reaches the original `p` wins.
 Equal rounded CDF values select the first outcome in that plateau, so a CDF-to-quantile round trip can return an earlier
@@ -174,7 +183,7 @@ that point.
 | Poisson                                                                                          | Two below mean 10, variable at or above 10                                     |
 | Binomial                                                                                         | Two below ten expected outcomes of the less likely outcome, variable otherwise |
 | Hypergeometric                                                                                   | Two within nine draws of zero or the full population, variable otherwise       |
-| Gamma, chi-squared, and beta                                                                     | Variable                                                                       |
+| Gamma, chi-squared, beta, Student's t, and F                                                     | Variable                                                                       |
 
 Discrete point masses use two words. Uniform draws include the lower bound and exclude the upper bound, including on an
 interval between adjacent floats. Run `bun --bun run --filter knotkit bench distribution/` to exercise both sides of the
@@ -189,11 +198,11 @@ with safeguarded derivative steps. Discrete factorial moments convert to raw mom
 second kind.
 
 Two 32-bit words produce an open uniform with 52 bits of precision for inversion. Larger discrete samplers use
-transformed rejection or ratio of uniforms. Gamma and chi-squared use Marsaglia–Tsang rejection, and beta draws from two
-gammas. Small-shape draws operate in log space where exponentiating an intermediate gamma could underflow.
-High-precision references cover masses, densities, tails, and quantiles. The hypothesis-test integration suite checks
-seeded draws against their distributions and tests shifted-parameter controls.
-[Reference fixture provenance](./__tests__/fixtures/PROVENANCE.md) ·
+transformed rejection or ratio of uniforms. Gamma and chi-squared use Marsaglia–Tsang rejection, beta and F draw from
+gammas, and Student's t divides a normal by the square root of a scaled chi-squared draw. Small-shape draws operate in
+log space where exponentiating an intermediate gamma could underflow. High-precision references cover masses, densities,
+tails, and quantiles. The hypothesis-test integration suite checks seeded draws against their distributions and tests
+shifted-parameter controls. [Reference fixture provenance](./__tests__/fixtures/PROVENANCE.md) ·
 [Sampler-fit tests](../hypothesis-test/__tests__/integration/distribution-samplers.test.ts)
 
 ## References

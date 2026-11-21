@@ -4,11 +4,13 @@ import { test } from 'vitest'
 import {
   Probability,
   betaDistribution,
+  fDistribution,
   binomialDistribution,
   gammaDistribution,
   geometricDistribution,
   hypergeometricDistribution,
   poissonDistribution,
+  studentTDistribution,
 } from '../../src'
 
 const sink = benchmarkSink()
@@ -39,6 +41,11 @@ const cases = [
   ),
   ['betaDistribution.draw (alpha = 0.5, beta = 0.5)', betaDistribution({ alpha: 0.5, beta: 0.5 })],
   ['betaDistribution.draw (alpha = 2, beta = 3)', betaDistribution({ alpha: 2, beta: 3 })],
+  ['studentTDistribution.draw (degreesOfFreedom = 5)', studentTDistribution({ degreesOfFreedom: 5 })],
+  [
+    'fDistribution.draw (numeratorDegreesOfFreedom = 5, denominatorDegreesOfFreedom = 12)',
+    fDistribution({ numeratorDegreesOfFreedom: 5, denominatorDegreesOfFreedom: 12 }),
+  ],
 ] as const
 
 for (const [name, distribution] of cases) {

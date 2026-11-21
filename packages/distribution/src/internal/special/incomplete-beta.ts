@@ -13,7 +13,8 @@ export function logBetaPrefix(a: number, b: number, x: number): number {
   return logBinomialParts(a, b, x) + Math.log((a / (a + b)) * b)
 }
 
-function logGammaRatio(large: number, increment: number): number {
+/** log(Γ(large) / Γ(large + increment)), accurate for large arguments. */
+export function logGammaRatio(large: number, increment: number): number {
   if (large < 8) {
     return logGamma(large) - logGamma(large + increment)
   }

@@ -2700,6 +2700,852 @@
         }
       ]
     },
+    "studentT": {
+      "evaluation": [
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "x": -1000000.0,
+          "value": "1.6035048770705131873729050639489e-10",
+          "logValue": "-22.553659148278254656477122172808",
+          "cumulativeProbability": "0.00032070097541419884776720523289098",
+          "survivalProbability": "0.99967929902458580115223279476711"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "x": -3,
+          "value": "0.029633133748884072270260455420034",
+          "logValue": "-3.5188621602863398632590456572206",
+          "cumulativeProbability": "0.18365407799297172409924286433064",
+          "survivalProbability": "0.81634592200702827590075713566936"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "x": -0.01,
+          "value": "0.26963585622680586657590223061569",
+          "logValue": "-1.3106829109135092183065108404383",
+          "cumulativeProbability": "0.49730337181805224822840531947940",
+          "survivalProbability": "0.50269662818194775177159468052060"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "x": 0,
+          "value": "0.26967630059418967833396786117778",
+          "logValue": "-1.3105329259115095182522750833047",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "x": 0.7,
+          "value": "0.16156373673950538769516178834767",
+          "logValue": "-1.8228555594413423723271667895561",
+          "cumulativeProbability": "0.65729966873961673300089922323825",
+          "survivalProbability": "0.34270033126038326699910077676175"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "x": 25,
+          "value": "0.0012820347576987286632495352156331",
+          "logValue": "-6.6593068087616928732367316278452",
+          "cumulativeProbability": "0.93586749874887501563660724494327",
+          "survivalProbability": "0.064132501251124984363392755056728"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "x": 100000.0,
+          "value": "0.0000000050707276505428764131976873336595",
+          "logValue": "-19.099781508824311130449197584531",
+          "cumulativeProbability": "0.99898585446986100035145754332330",
+          "survivalProbability": "0.0010141455301389996485424566767011"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1 },
+          "x": -10000000000.0,
+          "value": "3.1830988618379067153458442788319e-21",
+          "logValue": "-47.196431745730313854513256445040",
+          "cumulativeProbability": "3.1830988618379067153670649379108e-11",
+          "survivalProbability": "0.99999999996816901138162093284633"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1 },
+          "x": -2,
+          "value": "0.063661977236758134307553505349006",
+          "logValue": "-2.7541677982835005487441866845792",
+          "cumulativeProbability": "0.14758361765043327417540107622474",
+          "survivalProbability": "0.85241638234956672582459892377526"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1 },
+          "x": 0,
+          "value": "0.31830988618379067153776752674503",
+          "logValue": "-1.1447298858494001741434273513531",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1 },
+          "x": 0.25,
+          "value": "0.29958577523180298497672237811297",
+          "logValue": "-1.2053545076658350167240334833935",
+          "cumulativeProbability": "0.57797913037736932546051288977313",
+          "survivalProbability": "0.42202086962263067453948711022687"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1 },
+          "x": 6,
+          "value": "0.0086029698968592073388585818039197",
+          "logValue": "-4.7556477984936246185115230223845",
+          "cumulativeProbability": "0.94743154328874657004922183032366",
+          "survivalProbability": "0.052568456711253429950778169676345"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1 },
+          "x": 100000000.0,
+          "value": "3.1830988618379063970677890836596e-17",
+          "logValue": "-37.986091373754131218431290626303",
+          "cumulativeProbability": "0.99999999681690113816209339072562",
+          "survivalProbability": "0.0000000031830988618379066092743798728534"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 2 },
+          "x": -50,
+          "value": "0.0000079904095910480569098248769250386",
+          "logValue": "-11.737268536540284674094761271268",
+          "cumulativeProbability": "0.00019988007994404029045394833883727",
+          "survivalProbability": "0.99980011992005595970954605166116"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 2 },
+          "x": -1,
+          "value": "0.19245008972987525483638292683399",
+          "logValue": "-1.6479184330021645370928678553838",
+          "cumulativeProbability": "0.21132486540518711774542560974902",
+          "survivalProbability": "0.78867513459481288225457439025098"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 2 },
+          "x": 0,
+          "value": "0.35355339059327376220042218105242",
+          "logValue": "-1.0397207708399179641258481821873",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 2 },
+          "x": 0.5,
+          "value": "0.29629629629629629629629629629630",
+          "logValue": "-1.2163953243244931459340393463930",
+          "cumulativeProbability": "0.66666666666666666666666666666667",
+          "survivalProbability": "0.33333333333333333333333333333333"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 2 },
+          "x": 4,
+          "value": "0.013094570021973102303719340038979",
+          "logValue": "-4.3355576368442470383115838929548",
+          "cumulativeProbability": "0.97140452079103168293389624140323",
+          "survivalProbability": "0.028595479208968317066103758596767"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 2 },
+          "x": 10000.0,
+          "value": "9.9999997000000074999998250000039e-13",
+          "logValue": "-27.631021145928547908215901456212",
+          "cumulativeProbability": "0.99999999500000007499999875000002",
+          "survivalProbability": "0.0000000049999999250000012499999781250004"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "x": -100,
+          "value": "0.0000000062242672565759100891865958437168",
+          "logValue": "-18.894810111310982911866368589750",
+          "cumulativeProbability": "0.00000017788713077747285963168249745228",
+          "survivalProbability": "0.99999982211286922252714036831750"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "x": -2,
+          "value": "0.066917905068630840352715215031034",
+          "logValue": "-2.7042887083650196466595132750119",
+          "cumulativeProbability": "0.063069261287956767260053245094198",
+          "survivalProbability": "0.93693073871204323273994675490580"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "x": 0,
+          "value": "0.37177234373209533291012925184931",
+          "logValue": "-0.98947359125950193465554666492443",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "x": 1e-8,
+          "value": "0.37177234373209530901047858335746",
+          "logValue": "-0.98947359125950199894126095063872",
+          "cumulativeProbability": "0.50000000371772343732095332722009",
+          "survivalProbability": "0.49999999628227656267904667277991"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "x": 1.5,
+          "value": "0.12166832482454229785785140358182",
+          "logValue": "-2.1064565854657568562949245904693",
+          "cumulativeProbability": "0.89109090649232738263476984810599",
+          "survivalProbability": "0.10890909350767261736523015189401"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "x": 12,
+          "value": "0.000082157673647421976474180310102420",
+          "logValue": "-9.4068703076496416049063248328055",
+          "cumulativeProbability": "0.99971273290357193606998920546254",
+          "survivalProbability": "0.00028726709642806393001079453746463"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "x": -40,
+          "value": "5.0554892861733147855143420327894e-28",
+          "logValue": "-62.851907963527961612298962715135",
+          "cumulativeProbability": "6.8630225972032013935749175702671e-28",
+          "survivalProbability": "0.99999999999999999999999999931370"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "x": -2.5,
+          "value": "0.021057019220621631722977565575770",
+          "logValue": "-3.8605213197760359677319338940683",
+          "cumulativeProbability": "0.0090578245340333470508913191941179",
+          "survivalProbability": "0.99094217546596665294910868080588"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "x": 0,
+          "value": "0.39563218489409775802625240489374",
+          "logValue": "-0.92727032537884565091881221256300",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "x": 0.1,
+          "value": "0.39359369563267929529080745867881",
+          "logValue": "-0.93243613112571140498663603247845",
+          "cumulativeProbability": "0.53949519410486442414496140194966",
+          "survivalProbability": "0.46050480589513557585503859805034"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "x": 1.7,
+          "value": "0.095100110953271654296453845121963",
+          "logValue": "-2.3528251427304041055928673692978",
+          "cumulativeProbability": "0.95026106220574155740395045405645",
+          "survivalProbability": "0.049738937794258442596049545943547"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "x": 8,
+          "value": "0.0000000081131467552180150982366160467262",
+          "logValue": "-18.629780034800497723705476756727",
+          "cumulativeProbability": "0.99999999686708876214962052831912",
+          "survivalProbability": "0.0000000031329112378503794716808808928066"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "x": -10,
+          "value": "7.6517816843875262808545067600770e-22",
+          "logValue": "-48.621933525227598577111548986909",
+          "cumulativeProbability": "8.3353514793000331542372621889749e-23",
+          "survivalProbability": "0.99999999999999999999991664648521"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "x": -1,
+          "value": "0.24184978955233823605328164368878",
+          "logValue": "-1.4194384498713144751016154446135",
+          "cumulativeProbability": "0.15877620904233615354120413715498",
+          "survivalProbability": "0.84122379095766384645879586284502"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "x": 0,
+          "value": "0.39884255731385815500111605923665",
+          "logValue": "-0.91918853316300612511351128488577",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "x": 0.3,
+          "value": "0.38127609547338125163251244828283",
+          "logValue": "-0.96423150625961941291959773729312",
+          "cumulativeProbability": "0.61788024791637797778580822451713",
+          "survivalProbability": "0.38211975208362202221419177548287"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "x": 2,
+          "value": "0.054085174009755932818312557059507",
+          "logValue": "-2.9171951785665013511506077795784",
+          "cumulativeProbability": "0.97711482675337417997560313537534",
+          "survivalProbability": "0.022885173246625820024396864624662"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "x": 9,
+          "value": "4.6885836482190051857769927814388e-18",
+          "logValue": "-39.901401131027154524764944618289",
+          "cumulativeProbability": "0.99999999999999999944354614140642",
+          "survivalProbability": "5.5645385859357501286336470252908e-19"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "x": -5,
+          "value": "0.0000014888541243250867753186787446123",
+          "logValue": "-13.417503777950124683854312979101",
+          "cumulativeProbability": "0.00000028713508393208364266428467530806",
+          "survivalProbability": "0.99999971286491606791635733571532"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "x": -1,
+          "value": "0.24196951467056179571882680683350",
+          "logValue": "-1.4189435331963394084467464097389",
+          "cumulativeProbability": "0.15865646378205500803398173499615",
+          "survivalProbability": "0.84134353621794499196601826500385"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "x": 0,
+          "value": "0.39894128304697838456814760625825",
+          "logValue": "-0.91894103320467270011366307473895",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "x": 0.5,
+          "value": "0.35206406153226331524506149731651",
+          "logValue": "-1.0439421269533706188962112518300",
+          "cumulativeProbability": "0.69146191117279098053118154683659",
+          "survivalProbability": "0.30853808882720901946881845316341"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "x": 3,
+          "value": "0.0044325353568058632544651940182406",
+          "logValue": "-5.4187835433289741259575751870694",
+          "cumulativeProbability": "0.99864976955796764040496328064096",
+          "survivalProbability": "0.0013502304420323595950367193590408"
+        }
+      ],
+      "quantiles": [
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "probability": 0.001,
+          "value": "-102849.11563017554974843478287506"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "probability": 0.3,
+          "value": "-1.0095258786071661155970313608023"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "probability": 0.5,
+          "value": "1.3988856281276149037297565452102e-36"
+        },
+        { "parameters": { "degreesOfFreedom": 0.5 }, "probability": 0.9, "value": "10.270324410234510723565493136299" },
+        {
+          "parameters": { "degreesOfFreedom": 0.5 },
+          "probability": 0.999,
+          "value": "102849.11563017537133365941069660"
+        },
+        { "parameters": { "degreesOfFreedom": 1 }, "probability": 1e-8, "value": "-31830988.618379056015815445057361" },
+        { "parameters": { "degreesOfFreedom": 1 }, "probability": 0.2, "value": "-1.3763819204711734372533953892287" },
+        {
+          "parameters": { "degreesOfFreedom": 1 },
+          "probability": 0.5,
+          "value": "2.0127225341826822907326244803855e-36"
+        },
+        { "parameters": { "degreesOfFreedom": 1 }, "probability": 0.75, "value": "1.0000000000000000000000000000000" },
+        { "parameters": { "degreesOfFreedom": 1 }, "probability": 0.99, "value": "31.820515953773929758439561977966" },
+        { "parameters": { "degreesOfFreedom": 2 }, "probability": 1e-6, "value": "-707.10572052593381853093919644732" },
+        { "parameters": { "degreesOfFreedom": 2 }, "probability": 0.3, "value": "-0.61721339984836768183274259027212" },
+        {
+          "parameters": { "degreesOfFreedom": 2 },
+          "probability": 0.5,
+          "value": "2.0707450062037004024872166835948e-36"
+        },
+        { "parameters": { "degreesOfFreedom": 2 }, "probability": 0.95, "value": "2.9199855803537241703125599551196" },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "probability": 0.001,
+          "value": "-8.3155676045161172843617282964302"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "probability": 0.25,
+          "value": "-0.75093702939407865914537476933335"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "probability": 0.6,
+          "value": "0.27326545405577961851224044642737"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 3.5 },
+          "probability": 0.99,
+          "value": "4.0607113593000825144884821732162"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "probability": 1e-10,
+          "value": "-9.3774897804071431809849072214380"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "probability": 0.3,
+          "value": "-0.53001900390650450976496733801887"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 30 },
+          "probability": 0.975,
+          "value": "2.0422724563012378878349987321494"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "probability": 0.01,
+          "value": "-2.3300826747555129740195823319293"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "probability": 0.5,
+          "value": "1.7195301968792732903357788945549e-36"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 1000 },
+          "probability": 0.995,
+          "value": "2.5807546980659507706132623748786"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "probability": 0.01,
+          "value": "-2.3263851653552680457620956025189"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "probability": 0.4,
+          "value": "-0.25334777715717988551974143326578"
+        },
+        {
+          "parameters": { "degreesOfFreedom": 100000 },
+          "probability": 0.999,
+          "value": "3.0903138094272373499439836948205"
+        }
+      ]
+    },
+    "f": {
+      "evaluation": [
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "x": 1e-12,
+          "value": "318309.88618347236485272350633964",
+          "logValue": "12.670780672113873940021198062145",
+          "cumulativeProbability": "0.00000063661977236736913008246708313327",
+          "survivalProbability": "0.99999936338022763263086991753292"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "x": 0.01,
+          "value": "3.1515830315226798827632102247386",
+          "logValue": "1.1479048762914774164119021304042",
+          "cumulativeProbability": "0.063451034861107139686009245755310",
+          "survivalProbability": "0.93654896513889286031399075424469"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "x": 1,
+          "value": "0.15915494309189533576888376337251",
+          "logValue": "-1.8378770664093454835606594728112",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "x": 30,
+          "value": "0.0018746828488146684585570869733280",
+          "logValue": "-6.2793157811656241077792100216989",
+          "cumulativeProbability": "0.88503588204896684696760142070858",
+          "survivalProbability": "0.11496411795103315303239857929142"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "x": 1000000.0,
+          "value": "3.1830956787422279731497021177482e-10",
+          "logValue": "-21.867996722795311330638683526846",
+          "cumulativeProbability": "0.99936338043983888212225471806645",
+          "survivalProbability": "0.00063661956016111787774528193354900"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "x": 1e-6,
+          "value": "0.99999871428672448917061245178421",
+          "logValue": "-0.0000012857141020408512537648734372258",
+          "cumulativeProbability": "0.00000099999935714319383214284937413448",
+          "survivalProbability": "0.99999900000064285680616785715063"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "x": 0.3,
+          "value": "0.69068498491215947100266496642420",
+          "logValue": "-0.37007144206637439059328572185234",
+          "cumulativeProbability": "0.25011344495251257653086195934618",
+          "survivalProbability": "0.74988655504748742346913804065382"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "x": 1,
+          "value": "0.32273783965178489091065281839597",
+          "logValue": "-1.1309149272640773495831197868084",
+          "cumulativeProbability": "0.58505134901913371168630351920518",
+          "survivalProbability": "0.41494865098086628831369648079482"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "x": 4.5,
+          "value": "0.024232669440712287932565229127838",
+          "logValue": "-3.7200535793301056965360908407529",
+          "cumulativeProbability": "0.94461104127837191329699376199351",
+          "survivalProbability": "0.055388958721628086703006238006486"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "x": 60,
+          "value": "0.0000021668279840731701028941341460633",
+          "logValue": "-13.042246218314750855739396289229",
+          "cumulativeProbability": "0.99996068754943181534241892070906",
+          "survivalProbability": "0.000039312450568184657581079290935719"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "x": 0.001,
+          "value": "0.00057371882134749745551239032843100",
+          "logValue": "-7.4633711399440926171536805250445",
+          "cumulativeProbability": "0.00000022992472857669974954706332735323",
+          "survivalProbability": "0.99999977007527142330025045293667"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "x": 0.5,
+          "value": "0.57158556363012635742086170677796",
+          "logValue": "-0.55934108931582236558442668528617",
+          "cumulativeProbability": "0.23262391800007855584152974632074",
+          "survivalProbability": "0.76737608199992144415847025367926"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "x": 1,
+          "value": "0.36117447894228504232322407871688",
+          "logValue": "-1.0183941162415471758865181345692",
+          "cumulativeProbability": "0.46485478999363503022751848813908",
+          "survivalProbability": "0.53514521000636496977248151186092"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "x": 9,
+          "value": "0.0075244683112976050484005016399350",
+          "logValue": "-4.8895951271494381049506918573244",
+          "cumulativeProbability": "0.94989892703196825877055499748288",
+          "survivalProbability": "0.050101072968031741229445002517125"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "x": 200,
+          "value": "0.0000041344549517103972354123144850667",
+          "logValue": "-12.396155051547890570162250097202",
+          "cumulativeProbability": "0.99944608988540335068025758790176",
+          "survivalProbability": "0.00055391011459664931974241209824060"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "x": 0.05,
+          "value": "0.0024172834358167405093833399231781",
+          "logValue": "-6.0251109165247054368700802884921",
+          "cumulativeProbability": "0.000026245882783704158963271251363013",
+          "survivalProbability": "0.99997375411721629584103672874864"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "x": 0.5,
+          "value": "0.68282274043590916018899557994208",
+          "logValue": "-0.38151998393584668553522496850360",
+          "cumulativeProbability": "0.14484580602550424223949601178682",
+          "survivalProbability": "0.85515419397449575776050398821318"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "x": 1,
+          "value": "0.61523437500000000000000000000000",
+          "logValue": "-0.48575198621387472225848654260917",
+          "cumulativeProbability": "0.50000000000000000000000000000000",
+          "survivalProbability": "0.50000000000000000000000000000000"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "x": 2,
+          "value": "0.17070568510897729004724889498552",
+          "logValue": "-1.7678143450557373043696892114200",
+          "cumulativeProbability": "0.85515419397449575776050398821318",
+          "survivalProbability": "0.14484580602550424223949601178682"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "x": 12,
+          "value": "0.000094761518313351267945945915757136",
+          "logValue": "-9.2641471560777877477022018243251",
+          "cumulativeProbability": "0.99973943314975949690218346529012",
+          "survivalProbability": "0.00026056685024050309781653470988422"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "x": 1e-9,
+          "value": "1050662.9081115700655532460087966",
+          "logValue": "13.864931863980420804909723352859",
+          "cumulativeProbability": "0.0042026516333802031090065279856849",
+          "survivalProbability": "0.99579734836661979689099347201432"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "x": 0.2,
+          "value": "0.59132686350660948529712582295074",
+          "logValue": "-0.52538634592297260851972185863118",
+          "cumulativeProbability": "0.49434645527729475565543421695228",
+          "survivalProbability": "0.50565354472270524434456578304772"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "x": 1,
+          "value": "0.14357197485430203610127284432567",
+          "logValue": "-1.9409188025961754908069321287098",
+          "cumulativeProbability": "0.70985123918823972606113690643781",
+          "survivalProbability": "0.29014876081176027393886309356219"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "x": 7,
+          "value": "0.010302584555532921000044747671794",
+          "logValue": "-4.5753604875019993537632892641630",
+          "cumulativeProbability": "0.94142447652656382459514089985080",
+          "survivalProbability": "0.058575523473436175404859100149203"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "x": 10000.0,
+          "value": "4.5299452294277646235604496361568e-12",
+          "logValue": "-26.120311267140745405519579338804",
+          "cumulativeProbability": "0.99999997985297401148356793806842",
+          "survivalProbability": "0.000000020147025988516432061931583070782"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "x": 0.3,
+          "value": "0.0053737986128769976516135515337699",
+          "logValue": "-5.2262202438347106161337347541705",
+          "cumulativeProbability": "0.00015814643996485731352002789606913",
+          "survivalProbability": "0.99984185356003514268647997210393"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "x": 0.9,
+          "value": "1.4302340700679212373563929647755",
+          "logValue": "0.35783811623901138805903045938781",
+          "cumulativeProbability": "0.38142406888781522940351020116544",
+          "survivalProbability": "0.61857593111218477059648979883456"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "x": 1,
+          "value": "1.3739396728789588096947325696421",
+          "logValue": "0.31768228663462096910211905383545",
+          "cumulativeProbability": "0.52308090974100302205560962294946",
+          "survivalProbability": "0.47691909025899697794439037705054"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "x": 1.4,
+          "value": "0.47531169703174546768498242545725",
+          "logValue": "-0.74378448587802203224713275449589",
+          "cumulativeProbability": "0.89562271464587958832333545432829",
+          "survivalProbability": "0.10437728535412041167666454567171"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "x": 3,
+          "value": "0.000072121135251754951710416499006460",
+          "logValue": "-9.5371634186028131392089533955236",
+          "cumulativeProbability": "0.99998805605381649588480489153583",
+          "survivalProbability": "0.000011943946183504115195108464171836"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "x": 0.8,
+          "value": "0.0028119239285618589012900034340519",
+          "logValue": "-5.8738863578314135849293977051897",
+          "cumulativeProbability": "0.000029877702510159644905257856828917",
+          "survivalProbability": "0.99997012229748984035509474214317"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "x": 0.95,
+          "value": "4.9568085330185672151995171034477",
+          "logValue": "1.6007620927162078191442031798961",
+          "cumulativeProbability": "0.17682663425773013786687935997361",
+          "survivalProbability": "0.82317336574226986213312064002639"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "x": 1,
+          "value": "7.2822400753228059172811245338874",
+          "logValue": "1.9854385175320734227512149155101",
+          "cumulativeProbability": "0.50242813243195050033408566300047",
+          "survivalProbability": "0.49757186756804949966591433699953"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "x": 1.1,
+          "value": "1.4340233216563593000543353312712",
+          "logValue": "0.36048400540387012541958555483771",
+          "cumulativeProbability": "0.96035840969126109780412390420185",
+          "survivalProbability": "0.039641590308738902195876095798150"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "x": 1.3,
+          "value": "0.000042753340739685533528653695567797",
+          "logValue": "-10.060063219677184817144131002484",
+          "cumulativeProbability": "0.99999941229901763672784296913931",
+          "survivalProbability": "0.00000058770098236327215703086069010092"
+        }
+      ],
+      "quantiles": [
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "probability": 0.01,
+          "value": "0.00024678070282409452518851136289085"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "probability": 0.5,
+          "value": "1.0000000000000000000000000000000"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "probability": 0.9,
+          "value": "39.863458189061418970370876318880"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1, "denominatorDegreesOfFreedom": 1 },
+          "probability": 0.999,
+          "value": "405284.06790284819264964987658813"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "probability": 1e-6,
+          "value": "0.0000010000006428576326082116108409893"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "probability": 0.3,
+          "value": "0.37548220605300736757165802846370"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "probability": 0.5,
+          "value": "0.76654778971566404319091850907396"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 2, "denominatorDegreesOfFreedom": 7 },
+          "probability": 0.95,
+          "value": "4.7374141277758812916404656635687"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "probability": 0.01,
+          "value": "0.082919058030231852356225526075084"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "probability": 0.5,
+          "value": "1.1023581184073127763231700948483"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 5, "denominatorDegreesOfFreedom": 3 },
+          "probability": 0.99,
+          "value": "28.237080837755040946063989155171"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "probability": 0.001,
+          "value": "0.11423523829748045543586229736002"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "probability": 0.5,
+          "value": "1.0000000000000000000000000000000"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 10, "denominatorDegreesOfFreedom": 10 },
+          "probability": 0.975,
+          "value": "3.7167918645973649214643886829453"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "probability": 0.05,
+          "value": "0.000020034955546236337588567835865196"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "probability": 0.5,
+          "value": "0.20974658198181778584062859426254"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 0.5, "denominatorDegreesOfFreedom": 4.5 },
+          "probability": 0.95,
+          "value": "7.9361239302987288743473195041467"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "probability": 0.001,
+          "value": "0.36238056491796584333907616181266"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "probability": 0.5,
+          "value": "0.98333193562166770702597846636164"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 30, "denominatorDegreesOfFreedom": 120 },
+          "probability": 0.99,
+          "value": "1.8600052837171070945274342343470"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "probability": 0.01,
+          "value": "0.87921346221964962666004269446994"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "probability": 0.5,
+          "value": "0.99966662144678844432237644107222"
+        },
+        {
+          "parameters": { "numeratorDegreesOfFreedom": 1000, "denominatorDegreesOfFreedom": 2000 },
+          "probability": 0.99,
+          "value": "1.1345712132422121138253699649622"
+        }
+      ]
+    },
     "uniform": {
       "evaluation": [
         {

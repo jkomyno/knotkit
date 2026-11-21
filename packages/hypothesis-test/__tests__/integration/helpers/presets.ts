@@ -144,6 +144,25 @@ const continuousPresets: FitPresets<ContinuousDistributionParametersByKind> = {
     { label: 'one shape below one', reference: { alpha: 0.4, beta: 3 }, shifted: { alpha: 0.9, beta: 3 } },
     { label: 'both shapes below one', reference: { alpha: 0.3, beta: 0.4 }, shifted: { alpha: 0.7, beta: 0.3 } },
   ],
+  'student-t': [
+    {
+      label: 'normal over square root of chi-squared',
+      reference: { degreesOfFreedom: 4 },
+      shifted: { degreesOfFreedom: 0.5 },
+    },
+    {
+      label: 'heavy tail below two degrees',
+      reference: { degreesOfFreedom: 1.5 },
+      shifted: { degreesOfFreedom: 0.5 },
+    },
+  ],
+  f: [
+    {
+      label: 'ratio of scaled chi-squared draws',
+      reference: { numeratorDegreesOfFreedom: 5, denominatorDegreesOfFreedom: 12 },
+      shifted: { numeratorDegreesOfFreedom: 12, denominatorDegreesOfFreedom: 12 },
+    },
+  ],
   uniform: [
     {
       label: 'inversion',

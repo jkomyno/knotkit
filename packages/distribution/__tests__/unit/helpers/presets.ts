@@ -20,6 +20,8 @@ export const continuousPresets: ContinuousDistributionParametersByKind = {
   exponential: { rate: 2 },
   'chi-squared': { degreesOfFreedom: 5 },
   beta: { alpha: 2, beta: 3 },
+  'student-t': { degreesOfFreedom: 4 },
+  f: { numeratorDegreesOfFreedom: 3, denominatorDegreesOfFreedom: 7 },
   uniform: { lowerBound: -1, upperBound: 3 },
 }
 

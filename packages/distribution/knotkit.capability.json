@@ -21,7 +21,7 @@
       "use": "knotkit/hypothesis-test"
     },
     {
-      "need": "evaluate Student’s t, F, or multivariate distributions",
+      "need": "evaluate a multivariate distribution",
       "use": "SciPy or R"
     }
   ],
@@ -103,6 +103,22 @@
       "returns": "BetaDistribution",
       "kind": "beta",
       "summary": "Alpha and beta define the bounded distribution.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
+    },
+    {
+      "name": "studentTDistribution",
+      "returns": "StudentTDistribution",
+      "kind": "student-t",
+      "summary": "Degrees of freedom define the heavy-tailed real-valued distribution.",
+      "mutates": false,
+      "throws": ["INVALID_PARAMETER"]
+    },
+    {
+      "name": "fDistribution",
+      "returns": "FDistribution",
+      "kind": "f",
+      "summary": "Numerator and denominator degrees of freedom define the nonnegative ratio distribution.",
       "mutates": false,
       "throws": ["INVALID_PARAMETER"]
     },
@@ -198,6 +214,18 @@
       "value": "beta",
       "factory": "betaDistribution",
       "chooseWhen": "The quantity is a continuous proportion on the unit interval with two shape parameters.",
+      "cost": "Incomplete-beta tails and a bracketed quantile."
+    },
+    {
+      "value": "student-t",
+      "factory": "studentTDistribution",
+      "chooseWhen": "The quantity is a standardized mean of a normal sample whose variance is estimated, or a real value with heavier tails than normal.",
+      "cost": "Incomplete-beta tails and a bracketed quantile."
+    },
+    {
+      "value": "f",
+      "factory": "fDistribution",
+      "chooseWhen": "The quantity is a ratio of two independent chi-squared variables each divided by its degrees of freedom, such as a variance ratio or ANOVA statistic.",
       "cost": "Incomplete-beta tails and a bracketed quantile."
     },
     {

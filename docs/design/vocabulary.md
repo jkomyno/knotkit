@@ -510,9 +510,11 @@ uses a package prefix, as in `DISTRIBUTION_MAX_MOMENT_ORDER`. A probability tabl
 `PROBABILITY_TABLE_SUM_TOLERANCE`.
 
 `random` keeps its meaning as a supplied `RandomSource`. Kind strings spell out `normal`, `log-normal`, `poisson`,
-`binomial`, `geometric`, `hypergeometric`, `chi-squared`, and `uniform`; `norm`, `lnorm`, `pois`, `binom`, `geom`,
-`hyper`, `chisq`, and `unif` are banned kind segments. The caller-defined kinds are `probability-table`,
-`custom-discrete`, and `custom-continuous`.
+`binomial`, `geometric`, `hypergeometric`, `chi-squared`, `student-t`, `f`, and `uniform`; `norm`, `lnorm`, `pois`,
+`binom`, `geom`, `hyper`, `chisq`, and `unif` are banned kind segments. `student-t` and `f` keep their published
+letters: a kind is the literature name lowercased, and the F distribution has no longer name. The Student's t kind keeps
+its `student` qualifier, so its export is `studentTDistribution`, and the F export `fDistribution` agrees with the kind
+`f`. The caller-defined kinds are `probability-table`, `custom-discrete`, and `custom-continuous`.
 
 | Factory family    | Parameters                                                                                                    | Never spelled                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
@@ -526,6 +528,8 @@ uses a package prefix, as in `DISTRIBUTION_MAX_MOMENT_ORDER`. A probability tabl
 | Exponential       | `rate`                                                                                                        | `lambda`, `scale`                       |
 | Chi-squared       | `degreesOfFreedom`                                                                                            | `df`, `dof`                             |
 | Beta              | `alpha`, `beta`                                                                                               | `a`, `b`                                |
+| Student's t       | `degreesOfFreedom`                                                                                            | `df`, `nu`, `v`                         |
+| F                 | `numeratorDegreesOfFreedom`, `denominatorDegreesOfFreedom`                                                    | `dfn`, `dfd`, `d1`, `d2`                |
 | Uniform           | `lowerBound`, `upperBound`                                                                                    | `min`, `max`, `a`, `b`                  |
 | Probability table | `values`, `probabilities`                                                                                     | `x`, `weights`                          |
 | Custom discrete   | `lowerBound`, `upperBound`, `probability`, optional `cumulativeProbability`                                   | `min`, `max`, `pmf`, `cdf`              |

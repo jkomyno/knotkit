@@ -152,7 +152,7 @@ Use another option for these cases.
 - shuffle or sample from an array → knotkit/sampling
 - fit a distribution's parameters to data → SciPy or R
 - test whether draws fit a distribution → knotkit/hypothesis-test
-- evaluate Student’s t, F, or multivariate distributions → SciPy or R
+- evaluate a multivariate distribution → SciPy or R
 
 ## `knotkit/errors`
 

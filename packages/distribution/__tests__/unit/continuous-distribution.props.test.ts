@@ -2,10 +2,12 @@ import fc from 'fast-check'
 import { betaDistribution } from '../../src/beta-distribution'
 import { chiSquaredDistribution } from '../../src/chi-squared-distribution'
 import { exponentialDistribution } from '../../src/exponential-distribution'
+import { fDistribution } from '../../src/f-distribution'
 import { gammaDistribution } from '../../src/gamma-distribution'
 import { logNormalDistribution } from '../../src/log-normal-distribution'
 import { normalDistribution } from '../../src/normal-distribution'
 import { Probability } from '../../src/probability'
+import { studentTDistribution } from '../../src/student-t-distribution'
 import { uniformDistribution } from '../../src/uniform-distribution'
 import { invalidInput } from '../support/errors'
 
@@ -23,6 +25,15 @@ const cases = [
   ],
   ['beta', (offset: number, scale: number) => betaDistribution({ alpha: Math.abs(offset) + 0.25, beta: scale })],
   [
+    'student-t',
+    (offset: number, scale: number) => studentTDistribution({ degreesOfFreedom: Math.abs(offset) + scale + 4 }),
+  ],
+  [
+    'f',
+    (offset: number, scale: number) =>
+      fDistribution({ numeratorDegreesOfFreedom: scale, denominatorDegreesOfFreedom: Math.abs(offset) + 4.5 }),
+  ],
+  [
     'uniform',
     (offset: number, scale: number) => uniformDistribution({ lowerBound: offset, upperBound: offset + scale }),
   ],
@@ -38,6 +49,15 @@ describe('continuous distributions', () => {
     ['degreesOfFreedom', () => chiSquaredDistribution({ degreesOfFreedom: numericString })],
     ['alpha', () => betaDistribution({ alpha: numericString, beta: 3 })],
     ['beta', () => betaDistribution({ alpha: 3, beta: numericString })],
+    ['degreesOfFreedom', () => studentTDistribution({ degreesOfFreedom: numericString })],
+    [
+      'numeratorDegreesOfFreedom',
+      () => fDistribution({ numeratorDegreesOfFreedom: numericString, denominatorDegreesOfFreedom: 3 }),
+    ],
+    [
+      'denominatorDegreesOfFreedom',
+      () => fDistribution({ numeratorDegreesOfFreedom: 3, denominatorDegreesOfFreedom: numericString }),
+    ],
   ] as const)('rejects a numeric string for %s', (field, create) => {
     expect(create).toThrowError(invalidInput('INVALID_PARAMETER'))
     expect(create).toThrowError(field)

@@ -98,6 +98,20 @@ export {
   betaDistribution,
 } from './beta-distribution'
 export {
+  STUDENT_T_MIN_DEGREES_OF_FREEDOM,
+  STUDENT_T_MAX_DEGREES_OF_FREEDOM,
+  type StudentTDistribution,
+  type StudentTDistributionParameters,
+  studentTDistribution,
+} from './student-t-distribution'
+export {
+  F_MIN_DEGREES_OF_FREEDOM,
+  F_MAX_DEGREES_OF_FREEDOM,
+  type FDistribution,
+  type FDistributionParameters,
+  fDistribution,
+} from './f-distribution'
+export {
   type UniformDistribution,
   type UniformDistributionParameters,
   uniformDistribution,

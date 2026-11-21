@@ -453,6 +453,71 @@ def beta_reference():
     )
 
 
+def student_t_tails(v, x):
+    # The tail beyond |x| is half of an incomplete beta in v / (v + x^2).
+    tail = beta_tails(v / 2, mp.mpf("0.5"), v / (v + x * x))[0] / 2
+    return (tail, 1 - tail) if x < 0 else (1 - tail, tail)
+
+
+def student_t_log_density(v, x):
+    return (
+        mp.loggamma((v + 1) / 2) - mp.loggamma(v / 2) - mp.log(v * mp.pi) / 2 - (v + 1) / 2 * mp.log1p(x * x / v)
+    )
+
+
+def student_t_reference():
+    def quantile(v, p):
+        estimate = stats.t.ppf(float(p), float(v))
+        return inverse_tail(lambda x: student_t_tails(v, x), p, mp.mpf(estimate), lambda y: y)
+
+    return family_fixtures(
+        ["degreesOfFreedom"],
+        [
+            ((0.5,), (-1e6, -3, -0.01, 0, 0.7, 25, 1e5), (0.001, 0.3, 0.5, 0.9, 0.999)),
+            ((1,), (-1e10, -2, 0, 0.25, 6, 1e8), (1e-8, 0.2, 0.5, 0.75, 0.99)),
+            ((2,), (-50, -1, 0, 0.5, 4, 1e4), (1e-6, 0.3, 0.5, 0.95)),
+            ((3.5,), (-100, -2, 0, 1e-8, 1.5, 12), (0.001, 0.25, 0.6, 0.99)),
+            ((30,), (-40, -2.5, 0, 0.1, 1.7, 8), (1e-10, 0.3, 0.975)),
+            ((1000,), (-10, -1, 0, 0.3, 2, 9), (0.01, 0.5, 0.995)),
+            ((100000,), (-5, -1, 0, 0.5, 3), (0.01, 0.4, 0.999)),
+        ],
+        lambda v, x: (student_t_log_density(v, x), *student_t_tails(v, x)),
+        quantile,
+    )
+
+
+def f_tails(d1, d2, x):
+    return beta_tails(d1 / 2, d2 / 2, d1 * x / (d1 * x + d2))
+
+
+def f_log_density(d1, d2, x):
+    a, b = d1 / 2, d2 / 2
+    return a * mp.log(d1 / d2) + (a - 1) * mp.log(x) - (a + b) * mp.log1p(d1 * x / d2) - (
+        mp.loggamma(a) + mp.loggamma(b) - mp.loggamma(a + b)
+    )
+
+
+def f_reference():
+    def quantile(d1, d2, p):
+        estimate = stats.f.ppf(float(p), float(d1), float(d2))
+        return inverse_tail(lambda x: f_tails(d1, d2, x), p, mp.log(estimate), mp.exp)
+
+    return family_fixtures(
+        ["numeratorDegreesOfFreedom", "denominatorDegreesOfFreedom"],
+        [
+            ((1, 1), (1e-12, 0.01, 1, 30, 1e6), (0.01, 0.5, 0.9, 0.999)),
+            ((2, 7), (1e-6, 0.3, 1, 4.5, 60), (1e-6, 0.3, 0.5, 0.95)),
+            ((5, 3), (0.001, 0.5, 1, 9, 200), (0.01, 0.5, 0.99)),
+            ((10, 10), (0.05, 0.5, 1, 2, 12), (0.001, 0.5, 0.975)),
+            ((0.5, 4.5), (1e-9, 0.2, 1, 7, 1e4), (0.05, 0.5, 0.95)),
+            ((30, 120), (0.3, 0.9, 1, 1.4, 3), (0.001, 0.5, 0.99)),
+            ((1000, 2000), (0.8, 0.95, 1, 1.1, 1.3), (0.01, 0.5, 0.99)),
+        ],
+        lambda d1, d2, x: (f_log_density(d1, d2, x), *f_tails(d1, d2, x)),
+        quantile,
+    )
+
+
 def uniform_reference():
     return family_fixtures(
         ["lowerBound", "upperBound"],
@@ -505,6 +570,8 @@ def cross_check(families):
         "exponential": lambda p: stats.expon(scale=1 / p["rate"]),
         "chiSquared": lambda p: stats.chi2(df=p["degreesOfFreedom"]),
         "beta": lambda p: stats.beta(a=p["alpha"], b=p["beta"]),
+        "studentT": lambda p: stats.t(df=p["degreesOfFreedom"]),
+        "f": lambda p: stats.f(dfn=p["numeratorDegreesOfFreedom"], dfd=p["denominatorDegreesOfFreedom"]),
         "uniform": lambda p: stats.uniform(loc=p["lowerBound"], scale=p["upperBound"] - p["lowerBound"]),
     }
     for family, make in scipy_distributions.items():
@@ -536,6 +603,8 @@ def main():
         "exponential": exponential_reference(),
         "chiSquared": chi_squared_reference(),
         "beta": beta_reference(),
+        "studentT": student_t_reference(),
+        "f": f_reference(),
         "uniform": uniform_reference(),
         "probabilityTable": table_reference(),
     }
