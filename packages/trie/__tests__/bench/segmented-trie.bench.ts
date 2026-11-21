@@ -1,4 +1,5 @@
 import { benchmarkSink } from 'knotkit/testing'
+import assert from 'node:assert/strict'
 import { test } from 'vitest'
 import { type SegmentedTrieEntry, segmentedTrie, segmentedTrieCompressed } from '../../src'
 
@@ -193,6 +194,10 @@ function makeNaivePrefixMatcher(
   return (query: string) => {
     const segments = query.split(delimiter)
 
+    if (known.has(query)) {
+      return query
+    }
+
     for (let end = segments.length - 1; end >= 1; end -= 1) {
       const candidate = segments.slice(0, end).join(delimiter)
 
@@ -242,7 +247,15 @@ for (const { size, construct, lookup } of CONFIGS) {
   test(`longestPrefix slug queries (N = ${label})`, async ({ bench }) => {
     const trie = segmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = segmentedTrieCompressed(trieEntriesOf(slugs, '_'))
-    const naiveHits = makeNaivePrefixMatcher(slugs, '_')
+    const naive = makeNaivePrefixMatcher(slugs, '_')
+    for (const queries of [slugHits, slugMisses, exactQueries]) {
+      for (const query of queries) {
+        const segments = query.split('_')
+        const expected = naive(query)
+        assert.equal(trie.longestPrefix(segments)?.segments.join('_'), expected, query)
+        assert.equal(compressedSlugTrie.longestPrefix(segments)?.segments.join('_'), expected, query)
+      }
+    }
 
     await bench.compare(
       bench('segmentedTrie, hits', () => {
@@ -271,7 +284,7 @@ for (const { size, construct, lookup } of CONFIGS) {
         let resolved = 0
 
         for (const query of slugHits) {
-          if (naiveHits(query) !== undefined) {
+          if (naive(query) !== undefined) {
             resolved += 1
           }
         }
@@ -304,7 +317,7 @@ for (const { size, construct, lookup } of CONFIGS) {
         let resolved = 0
 
         for (const query of slugMisses) {
-          if (naiveHits(query) !== undefined) {
+          if (naive(query) !== undefined) {
             resolved += 1
           }
         }

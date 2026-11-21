@@ -1,0 +1,121 @@
+{
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro · Darwin 23.4.0 arm64",
+  "revision": "knotkit@0.1.0+246f1e933746",
+  "repeats": 7,
+  "repetitionLabel": "measured batches",
+  "unit": "operation",
+  "exclusions": [
+    {
+      "caseId": "hyperloglog/string/default-v1",
+      "implementation": "bloom-filters@3.0.4",
+      "reason": "accuracy admission failed",
+      "accuracy": {
+        "metric": "relative-error",
+        "observed": 0.5234931543121032,
+        "sampleSize": 1,
+        "targetMaximum": 0.12,
+        "admitted": false,
+        "elapsedMilliseconds": 17.662667000000056
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "scalar-sketch",
+      "title": "Scalar sketch queries",
+      "workloads": [
+        {
+          "title": "Bloom filter membership",
+          "detail": "32 known-key queries after inserting 256 strings. False-positive rate was 0.15% for Knotkit and 1.32% for the baseline against a 3% ceiling.",
+          "caseId": "split-block-bloom-filter/string/default-v1",
+          "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+          "timedBoundary": "membership query including scalar hashing",
+          "rows": [
+            {
+              "label": "Knotkit",
+              "baseline": false,
+              "milliseconds": [
+                0.0021831459960937605, 0.0021947221679687323, 0.0034774375000000135, 0.002151225097656251,
+                0.002055948730468743, 0.001974568359374984, 0.002016987792968772
+              ],
+              "accuracy": {
+                "metric": "false-positive-rate",
+                "observed": 0.00146484375,
+                "sampleSize": 4096,
+                "targetMaximum": 0.03,
+                "admitted": true,
+                "elapsedMilliseconds": 16.62383299999999,
+                "bloomCounts": {
+                  "falsePositives": 6,
+                  "absentQueries": 4096
+                }
+              }
+            },
+            {
+              "label": "bloom-filters@3.0.4",
+              "baseline": true,
+              "milliseconds": [
+                0.0017679443359375213, 0.0026279296874999747, 0.0018184609374999883, 0.0019267983398437716,
+                0.0017484741210938015, 0.0017271318359374788, 0.0019397993164062544
+              ],
+              "accuracy": {
+                "metric": "false-positive-rate",
+                "observed": 0.01318359375,
+                "sampleSize": 4096,
+                "targetMaximum": 0.03,
+                "admitted": true,
+                "elapsedMilliseconds": 15.299375000000055,
+                "bloomCounts": {
+                  "falsePositives": 54,
+                  "absentQueries": 4096
+                }
+              }
+            }
+          ]
+        },
+        {
+          "title": "Count-Min Sketch frequency",
+          "detail": "32 frequency queries after inserting 256 strings. Maximum overestimate as a share of the accuracy stream was 0.00% for Knotkit and 0.00% for the baseline against a 2% ceiling.",
+          "caseId": "count-min-sketch/string/default-v1",
+          "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+          "timedBoundary": "frequency query including scalar hashing",
+          "rows": [
+            {
+              "label": "Knotkit",
+              "baseline": false,
+              "milliseconds": [
+                0.011433023925780716, 0.010218424804687487, 0.011719563964843971, 0.011610961914062301,
+                0.010450378417968587, 0.011877136230468821, 0.011709818847656095
+              ],
+              "accuracy": {
+                "metric": "normalized-overestimate",
+                "observed": 0,
+                "sampleSize": 32,
+                "targetMaximum": 0.02,
+                "admitted": true,
+                "elapsedMilliseconds": 4.7465420000007725
+              }
+            },
+            {
+              "label": "bloom-filters@3.0.4",
+              "baseline": true,
+              "milliseconds": [
+                0.0029897255859374634, 0.0017744956054688286, 0.0018445234374997452, 0.001722249511718843,
+                0.0017298173828121932, 0.001970947265625078, 0.0020021972656252274
+              ],
+              "accuracy": {
+                "metric": "normalized-overestimate",
+                "observed": 0,
+                "sampleSize": 32,
+                "targetMaximum": 0.02,
+                "admitted": true,
+                "elapsedMilliseconds": 1.1588340000016615
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
