@@ -1,7 +1,13 @@
 import { readdir, readFile as readTextFile, writeFile as writeTextFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { EVALUATION_CASES, EVALUATION_CASE_SCOPE, EVALUATION_SCALAR_KINDS } from './cases.ts'
+import {
+  BLOOM_ACCURACY_ABSENT_OFFSET,
+  BLOOM_ACCURACY_ABSENT_QUERIES,
+  EVALUATION_CASES,
+  EVALUATION_CASE_SCOPE,
+  EVALUATION_SCALAR_KINDS,
+} from './cases.ts'
 import type { EvaluationFamily, EvaluationRuntime } from './cases.ts'
 import type { EvaluationAccuracyClaim, EvaluationClaim, EvaluationClaims, EvaluationRawRecord } from './protocol.ts'
 import {
@@ -25,10 +31,10 @@ const OUTPUT_ROOT = `${REPOSITORY_ROOT}/${EVALUATION_OUTPUT_RELATIVE}`
 const RAW_ROOT = `${OUTPUT_ROOT}/raw`
 const RUNTIMES = ['bun', 'webview'] as const
 const ACCURACY_WORKLOADS: Readonly<Record<EvaluationFamily, string>> = {
-  'split-block-bloom-filter': '256 inserted values; 256 known-absent queries starting at stream offset 10,000',
-  hyperloglog: 'one cardinality estimate after 256 distinct updates',
+  'split-block-bloom-filter': `${EVALUATION_CASE_SCOPE.inputSize} inserted values and ${BLOOM_ACCURACY_ABSENT_QUERIES} known-absent queries starting at stream offset ${BLOOM_ACCURACY_ABSENT_OFFSET}`,
+  hyperloglog: 'single-sample observation of cardinality after 256 distinct updates',
   'count-min-sketch': '32 frequency queries after eight unit updates per key; maximum overestimate divided by 256',
-  minhash: 'one Jaccard estimate for two 192-element sets sharing 128 elements',
+  minhash: 'single-sample observation of Jaccard similarity for two 192-element sets sharing 128 elements',
 }
 
 interface EvaluationRuntimeGap {
@@ -74,7 +80,7 @@ async function jsonFileNames(path: string): Promise<string[]> {
 }
 
 interface EvaluationManifest {
-  readonly schemaVersion: 1
+  readonly schemaVersion: typeof EVALUATION_SCHEMA_VERSION
   readonly package: 'knotkit/scalar-sketch'
   readonly packageVersion: string
   readonly sourceRevision: string
@@ -82,7 +88,7 @@ interface EvaluationManifest {
   readonly workingTree: 'clean' | 'dirty'
   readonly sourceConfigSha256: string
   readonly harnessSha256: string
-  readonly scope: typeof WORKLOAD_SCOPE & { readonly unmeasuredRuntimes: readonly EvaluationRuntimeGap[] }
+  readonly scope: typeof WORKLOAD_SCOPE & { readonly unmeasuredRuntimes?: readonly EvaluationRuntimeGap[] }
   readonly protocol: {
     readonly warmups: 10
     readonly measuredRepetitions: 7
@@ -241,6 +247,8 @@ export function generateAccuracyClaims(records: readonly EvaluationRawRecord[]):
       targetMaximum: worst.accuracy.targetMaximum,
       measured: worst.accuracy.observed,
       sampleSize: worst.accuracy.sampleSize,
+      ...worst.accuracy.bloomCounts,
+      ...(worst.accuracy.sampleSize === 1 ? { observation: 'single-sample' as const } : {}),
       configuration: worst.configuration,
       workload: ACCURACY_WORKLOADS[worst.family],
       rawRecords: group.map((record) => recordReference(record)),
@@ -255,6 +263,12 @@ export function renderEvaluationReport(
 ): string {
   const primary = sortedRecords(records)
   const environments = new Map(primary.map(({ runtime, environment }) => [runtime, environment]))
+  const accuracyMilliseconds = new Map<EvaluationRuntime, number>()
+  for (const { runtime, accuracy: observation, operation } of records) {
+    if (operation === 'query') {
+      accuracyMilliseconds.set(runtime, (accuracyMilliseconds.get(runtime) ?? 0) + observation.elapsedMilliseconds)
+    }
+  }
   const lines = [
     `# \`knotkit/scalar-sketch\` ${EVALUATION_PACKAGE_VERSION} evaluation`,
     '',
@@ -270,12 +284,17 @@ export function renderEvaluationReport(
     ),
     ...gaps.map(({ runtime, reason }) => `- **${runtime} unmeasured.** ${reason}`),
     '',
-    '| Family | Runtime | Metric | Target maximum | Measured | Sample size per scalar case | Configuration | Accuracy workload | Target result |',
-    '| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |',
+    'Accuracy wall time sums case execution for Knotkit and the baseline, including setup and excluding bundling and timing samples.',
+    '',
+    ...[...accuracyMilliseconds].map(([runtime, milliseconds]) => `- ${runtime}: ${milliseconds.toFixed(3)} ms.`),
+    '',
+    '| Family | Runtime | Metric | Target maximum | Measured | False positives / absent queries | Sample size per scalar case | Configuration | Accuracy workload | Target result |',
+    '| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |',
   ]
   for (const claim of accuracy) {
+    const counts = claim.absentQueries === undefined ? '—' : `${claim.falsePositives} / ${claim.absentQueries}`
     lines.push(
-      `| ${claim.family} | ${claim.runtime} | ${claim.metric} | ${claim.targetMaximum} | ${claim.measured} | ${claim.sampleSize} | \`${claim.configuration}\` | ${claim.workload} | ${claim.measured > claim.targetMaximum ? '**MISSED TARGET**' : 'Met'} |`,
+      `| ${claim.family} | ${claim.runtime} | ${claim.metric} | ${claim.targetMaximum} | ${claim.measured} | ${counts} | ${claim.sampleSize} | \`${claim.configuration}\` | ${claim.workload} | ${claim.measured > claim.targetMaximum ? '**MISSED TARGET**' : 'Met'} |`,
     )
   }
   const baselineMisses = primary.filter(
@@ -492,10 +511,25 @@ function validateRawRecords(records: readonly EvaluationRawRecord[], runtimes: r
       accuracy.targetMaximum !== evaluationCase.accuracy.targetMaximum ||
       !Number.isFinite(accuracy.observed) ||
       accuracy.observed < 0 ||
+      !Number.isFinite(accuracy.elapsedMilliseconds) ||
+      accuracy.elapsedMilliseconds < 0 ||
       !Number.isSafeInteger(accuracy.sampleSize) ||
       accuracy.sampleSize < 1
     ) {
       throw new Error(`Invalid accuracy data for ${record.caseId}/${record.runtime}/${record.operation}`)
+    }
+    const counts = accuracy.bloomCounts
+    if (
+      accuracy.metric === 'false-positive-rate' &&
+      (counts === undefined ||
+        counts.absentQueries !== BLOOM_ACCURACY_ABSENT_QUERIES ||
+        counts.absentQueries !== accuracy.sampleSize ||
+        !Number.isSafeInteger(counts.falsePositives) ||
+        counts.falsePositives < 0 ||
+        counts.falsePositives > counts.absentQueries ||
+        accuracy.observed !== counts.falsePositives / counts.absentQueries)
+    ) {
+      throw new Error(`Invalid Bloom counts for ${record.caseId}/${record.runtime}/${record.operation}`)
     }
   }
   for (const evaluationCase of EVALUATION_CASES) {
@@ -553,7 +587,7 @@ async function createManifest(
   ]
   const sourceConfigSha256 = await treeDigest(await sourceConfigFiles())
   return {
-    schemaVersion: 1,
+    schemaVersion: EVALUATION_SCHEMA_VERSION,
     package: 'knotkit/scalar-sketch',
     packageVersion: EVALUATION_PACKAGE_VERSION,
     sourceRevision: EVALUATION_SOURCE_REVISION,
@@ -561,7 +595,7 @@ async function createManifest(
     workingTree: EVALUATION_SOURCE_REVISION.endsWith('-dirty') ? 'dirty' : 'clean',
     sourceConfigSha256,
     harnessSha256: await treeDigest(await harnessFiles()),
-    scope: { ...WORKLOAD_SCOPE, unmeasuredRuntimes },
+    scope: { ...WORKLOAD_SCOPE, ...(unmeasuredRuntimes.length > 0 ? { unmeasuredRuntimes } : {}) },
     protocol: {
       warmups: EVALUATION_WARMUP_REPETITIONS,
       measuredRepetitions: EVALUATION_MEASURED_REPETITIONS,

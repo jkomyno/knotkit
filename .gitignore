@@ -282,13 +282,10 @@ dist
 
 build/
 
-# Local evaluation runs and the retained scalar-sketch publication snapshot
+# Local evaluation runs and published scalar-sketch snapshots from commits
 /docs/evaluations/*
 !/docs/evaluations/scalar-sketch/
-/docs/evaluations/scalar-sketch/*
-!/docs/evaluations/scalar-sketch/0.1.0/
-/docs/evaluations/scalar-sketch/0.1.0/*
-!/docs/evaluations/scalar-sketch/0.1.0/fa46d773d545-dirty/
+/docs/evaluations/scalar-sketch/*/*-dirty/
 
 # Build cache manifests
 *.tsbuildinfo

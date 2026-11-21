@@ -6,18 +6,31 @@ import type {
   EvaluationScalarKind,
   EvaluationScalarValue,
 } from './cases.ts'
-import { EVALUATION_CASES, EVALUATION_CASE_SCOPE, createScalarStream } from './cases.ts'
+import {
+  BLOOM_ACCURACY_ABSENT_OFFSET,
+  BLOOM_ACCURACY_ABSENT_QUERIES,
+  EVALUATION_CASES,
+  EVALUATION_CASE_SCOPE,
+  createScalarStream,
+} from './cases.ts'
 import { admitEvaluationRecord } from './admission.ts'
 import {
   EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE,
   EVALUATION_MEASURED_REPETITIONS,
   EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE,
   EVALUATION_SCALAR_INVOCATIONS_PER_SAMPLE,
+  EVALUATION_SCHEMA_VERSION,
   EVALUATION_WARMUP_REPETITIONS,
   median,
   medianAbsoluteDeviation,
 } from './protocol.ts'
-import type { EvaluationAccuracy, EvaluationEnvironment, EvaluationOperation, EvaluationRawRecord } from './protocol.ts'
+import type {
+  BloomAccuracyCounts,
+  EvaluationAccuracy,
+  EvaluationEnvironment,
+  EvaluationOperation,
+  EvaluationRawRecord,
+} from './protocol.ts'
 
 interface GenericSketch {
   readonly stateByteLength: number
@@ -284,7 +297,44 @@ function timingInvocations(evaluationCase: EvaluationCase, operation: Evaluation
   return EVALUATION_SCALAR_INVOCATIONS_PER_SAMPLE
 }
 
+function measureBloomAccuracy(
+  evaluationCase: EvaluationCase,
+  started: number,
+  query: (value: EvaluationScalarValue) => number,
+): EvaluationAccuracy {
+  const absent = createScalarStream(
+    evaluationCase.scalarKind,
+    BLOOM_ACCURACY_ABSENT_QUERIES,
+    BLOOM_ACCURACY_ABSENT_OFFSET,
+  )
+  const bloomCounts = {
+    falsePositives: absent.reduce<number>((count, value) => count + query(value), 0),
+    absentQueries: absent.length,
+  }
+  return accuracyResult(evaluationCase, started, bloomCounts.falsePositives / absent.length, absent.length, bloomCounts)
+}
+
+function accuracyResult(
+  evaluationCase: EvaluationCase,
+  started: number,
+  observed: number,
+  sampleSize: number,
+  bloomCounts?: BloomAccuracyCounts,
+): EvaluationAccuracy {
+  const { metric, targetMaximum } = evaluationCase.accuracy
+  return {
+    metric,
+    observed,
+    sampleSize,
+    targetMaximum,
+    admitted: observed <= targetMaximum,
+    elapsedMilliseconds: performance.now() - started,
+    ...(bloomCounts === undefined ? {} : { bloomCounts }),
+  }
+}
+
 function measureAccuracy(api: KnotkitApi, evaluationCase: EvaluationCase): EvaluationAccuracy {
+  const started = performance.now()
   const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
   const sketch = createKnotkit(api, evaluationCase)
   let observed = 0
@@ -312,20 +362,12 @@ function measureAccuracy(api: KnotkitApi, evaluationCase: EvaluationCase): Evalu
       knotkitUpdate(sketch, value, evaluationCase.family)
     }
     if (evaluationCase.family === 'split-block-bloom-filter') {
-      const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
-      sampleSize = absent.length
-      observed = absent.reduce<number>((count, value) => count + knotkitQuery(sketch, value), 0) / absent.length
+      return measureBloomAccuracy(evaluationCase, started, (value) => knotkitQuery(sketch, value))
     } else {
       observed = Math.abs(knotkitQuery(sketch, stream[0] as EvaluationScalarValue) - stream.length) / stream.length
     }
   }
-  return {
-    metric: evaluationCase.accuracy.metric,
-    observed,
-    sampleSize,
-    targetMaximum: evaluationCase.accuracy.targetMaximum,
-    admitted: observed <= evaluationCase.accuracy.targetMaximum,
-  }
+  return accuracyResult(evaluationCase, started, observed, sampleSize)
 }
 
 function reductionArguments(sketch: GenericSketch, family: EvaluationFamily): number[] {
@@ -372,7 +414,7 @@ function rawRecord(
 ): EvaluationRawRecord {
   const center = median(samples)
   const record: EvaluationRawRecord = {
-    schemaVersion: 1,
+    schemaVersion: EVALUATION_SCHEMA_VERSION,
     caseId: evaluationCase.id,
     family: evaluationCase.family,
     scalarKind: evaluationCase.scalarKind,
@@ -492,6 +534,7 @@ function measureCompetitorAccuracy(
   options: RuntimeEvaluationOptions,
   evaluationCase: EvaluationCase,
 ): EvaluationAccuracy {
+  const started = performance.now()
   const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
   const sketch = createCompetitor(options.bloomFilters, evaluationCase)
   let observed = 0
@@ -510,24 +553,14 @@ function measureCompetitorAccuracy(
       competitorUpdate(sketch, value, evaluationCase)
     }
     if (evaluationCase.family === 'split-block-bloom-filter') {
-      const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
-      sampleSize = absent.length
-      observed =
-        absent.reduce<number>((count, value) => count + competitorQuery(sketch, value, evaluationCase), 0) /
-        absent.length
+      return measureBloomAccuracy(evaluationCase, started, (value) => competitorQuery(sketch, value, evaluationCase))
     } else {
       observed =
         Math.abs(competitorQuery(sketch, stream[0] as EvaluationScalarValue, evaluationCase) - stream.length) /
         stream.length
     }
   }
-  return {
-    metric: evaluationCase.accuracy.metric,
-    observed,
-    sampleSize,
-    targetMaximum: evaluationCase.accuracy.targetMaximum,
-    admitted: observed <= evaluationCase.accuracy.targetMaximum,
-  }
+  return accuracyResult(evaluationCase, started, observed, sampleSize)
 }
 
 function collectCompetitorCase(

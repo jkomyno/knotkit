@@ -140,13 +140,13 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 
 `evidence.evaluations` is `null` or an object with these required fields.
 
-| Field            | Meaning                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `sourceRevision` | Non-empty Git revision label for the measured source, with `-dirty` when the tracked tree had uncommitted changes. |
-| `harnessSha256`  | The manifest's 64-character lowercase SHA-256 digest of the evaluation harness.                                    |
-| `runtimes`       | Non-empty array of unique `{ runtime, environment }` entries for runtimes that produced measurements.              |
-| `scope`          | The common dataset, seed, input sizes, repetitions, scalar kinds, aggregation, and coverage gaps.                  |
-| `measurements`   | Non-empty array with one row per measured family and runtime and at least one row for every declared runtime.      |
+| Field            | Meaning                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `sourceRevision` | Git commit hash for the measured source and harness.                                                          |
+| `harnessSha256`  | The manifest's 64-character lowercase SHA-256 digest of the evaluation harness.                               |
+| `runtimes`       | Non-empty array of unique `{ runtime, environment }` entries for runtimes that produced measurements.         |
+| `scope`          | The common dataset, seed, input sizes, repetitions, scalar kinds, and aggregation.                            |
+| `measurements`   | Non-empty array with one row per measured family and runtime and at least one row for every declared runtime. |
 
 Each `environment` has non-empty string fields `os`, `cpu`, `runtimeVersion`, `engine`, and `powerPolicy`.
 `logicalCores` is a positive safe integer and `memoryBytes` is a positive safe integer or `null` if unavailable.
@@ -154,8 +154,8 @@ Each `environment` has non-empty string fields `os`, `cpu`, `runtimeVersion`, `e
 `scope` requires string `dataset` and `seed`, positive safe integer `inputSize`, `batchSize`, `accuracyRepetitions`, and
 `measuredRepetitions`, and a non-empty `scalarKinds` array of strings. `measuredRepetitions` and `batchSize` describe
 timing. Accuracy uses its own repetitions and workload counts. `aggregation` is `maximum-across-scalar-kinds`.
-`unmeasuredRuntimes` contains `{ runtime, reason }` string pairs for missing runtime coverage and is empty when the
-declared runtime coverage is complete.
+Scalar-sketch publishes after both runtimes pass full verification from a clean checkout. A local report can record
+missing runtime coverage with `unmeasuredRuntimes`.
 
 Each measurement requires string `family`, `runtime`, `configuration`, and `workload`. Its `runtime` selects the
 environment above. `metric` is one of `false-positive-rate`, `relative-error`, `normalized-overestimate`, or
@@ -164,7 +164,9 @@ environment above. `metric` is one of `false-positive-rate`, `relative-error`, `
 false-positive rate. Retain and report measurements that exceed their targets. `sampleSize` is a positive safe integer
 counting the accuracy queries or estimates in the scalar case that produced the maximum. `artifact` is a
 repository-relative JSON file under `docs/evaluations/`, resolved against the Knotkit source tree by the checker.
-Together, `family` and `runtime` identify the row in that artifact.
+Together, `family` and `runtime` identify the row in that artifact. A false-positive rate also carries integer
+`falsePositives` and `absentQueries` for the scalar case that produced the maximum. The denominator equals `sampleSize`
+and the quotient equals `measured`. A row with `sampleSize: 1` carries `observation: "single-sample"`.
 
 The scalar-sketch record takes its measurements from `claims.json` and its provenance and common scope from
 `manifest.json`. The report and raw records retain per-case results and the manifest records their digests.

@@ -10,7 +10,7 @@ import {
   renderEvaluationReport,
   sourceConfigFiles,
 } from '../../evaluation/report'
-import { accuracyObservationsEqual } from '../../evaluation/protocol'
+import { EVALUATION_SCHEMA_VERSION, accuracyObservationsEqual } from '../../evaluation/protocol'
 import type { EvaluationRawRecord } from '../../evaluation/protocol'
 import {
   assertCompetitorMethods,
@@ -20,7 +20,7 @@ import {
 
 function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawRecord {
   return {
-    schemaVersion: 1,
+    schemaVersion: EVALUATION_SCHEMA_VERSION,
     caseId: 'split-block-bloom-filter/string/default-v1',
     family: 'split-block-bloom-filter',
     scalarKind: 'string',
@@ -45,7 +45,15 @@ function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawR
     samples: [100, 101, 99, 100, 100],
     median: 100,
     uncertainty: { method: 'median-absolute-deviation', value: 1 },
-    accuracy: { metric: 'false-positive-rate', observed: 0.009, sampleSize: 256, targetMaximum: 0.02, admitted: true },
+    accuracy: {
+      metric: 'false-positive-rate',
+      observed: 8 / 4096,
+      sampleSize: 4096,
+      targetMaximum: 0.02,
+      admitted: true,
+      elapsedMilliseconds: 1,
+      bloomCounts: { falsePositives: 8, absentQueries: 4096 },
+    },
     memory: { typedStateBytes: 2_560, serializedBytes: 2_624, bundleBytes: 18_000, observedHeapDeltaBytes: null },
     hashCost: 'included',
     timedBoundary: 'update method including scalar hashing',
@@ -100,10 +108,8 @@ describe('publication evaluation contract', () => {
       admitEvaluationRecord(
         rawRecord({
           accuracy: {
-            metric: 'false-positive-rate',
+            ...rawRecord().accuracy,
             observed: 0.03,
-            sampleSize: 256,
-            targetMaximum: 0.02,
             admitted: false,
           },
         }),
@@ -231,7 +237,12 @@ describe('publication evaluation contract', () => {
       caseId: 'split-block-bloom-filter/bytes/default-v1',
       scalarKind: 'bytes',
       operation: 'query',
-      accuracy: { ...passing.accuracy, observed: 0.04, admitted: false },
+      accuracy: {
+        ...passing.accuracy,
+        observed: 164 / 4096,
+        admitted: false,
+        bloomCounts: { falsePositives: 164, absentQueries: 4096 },
+      },
       admitted: false,
     })
     const records = [passing, failing]
@@ -239,9 +250,11 @@ describe('publication evaluation contract', () => {
 
     expect(accuracy).toEqual([
       expect.objectContaining({
-        measured: 0.04,
+        measured: 164 / 4096,
         targetMaximum: 0.02,
-        sampleSize: 256,
+        sampleSize: 4096,
+        falsePositives: 164,
+        absentQueries: 4096,
         rawRecords: [
           'raw/bun.json#split-block-bloom-filter/bytes/default-v1|knotkit|query',
           'raw/bun.json#split-block-bloom-filter/string/default-v1|knotkit|query',
@@ -249,6 +262,24 @@ describe('publication evaluation contract', () => {
       }),
     ])
     expect(renderEvaluationReport(records, { accuracy, timing: [] })).toContain('**MISSED TARGET**')
+  })
+
+  it('labels one accuracy estimate per scalar case as a single-sample observation', () => {
+    const record = rawRecord({
+      operation: 'query',
+      family: 'hyperloglog',
+      accuracy: {
+        metric: 'relative-error',
+        observed: 0.01,
+        sampleSize: 1,
+        targetMaximum: 0.12,
+        admitted: true,
+        elapsedMilliseconds: 1,
+      },
+    })
+    expect(generateAccuracyClaims([record])).toEqual([
+      expect.objectContaining({ sampleSize: 1, observation: 'single-sample' }),
+    ])
   })
 
   it('labels serialized and bundle byte columns as non-like-for-like evidence', () => {

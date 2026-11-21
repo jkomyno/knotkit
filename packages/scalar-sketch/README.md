@@ -357,10 +357,8 @@ smallest power of two whose model estimate meets the target rate; `estimatedFals
 eight-lane block probability over the binomially distributed block load, counting update attempts rather than distinct
 values. Reduction ORs adjacent blocks together, sound because a set bit is never cleared.
 
-The measured false-positive rate peaked at 0.390625% against the 3% acceptance target on Bun 1.4.4 with JavaScriptCore
-on an Apple M1 Pro (seed 7, 256 inserts and 256 absent queries per scalar case, one accuracy run per case and seven
-timing repetitions with batch size 32), a measurement limited to that workload and environment that carries no
-false-positive guarantee ([evaluation report](../../docs/evaluations/scalar-sketch/0.1.0/fa46d773d545-dirty/report.md)).
+The Bloom accuracy workload uses 4,096 known-absent queries after 256 inserts per scalar case and an acceptance target
+of 3%. HyperLogLog and MinHash accuracy values are single-sample observations per scalar case.
 
 HyperLogLog keeps one byte per register, `2 ** precision` of them; the digest's top `precision` bits index a register
 that holds the maximum leading-zero rank of the remaining bits. Estimation applies Otmar Ertl's improved raw estimator

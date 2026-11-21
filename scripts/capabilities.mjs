@@ -113,10 +113,8 @@ const EVALUATION_SCOPE_KEYS = [
   'accuracyRepetitions',
   'measuredRepetitions',
   'aggregation',
-  'unmeasuredRuntimes',
 ]
 const EVALUATION_RUNTIME_KEYS = ['runtime', 'environment']
-const EVALUATION_GAP_KEYS = ['runtime', 'reason']
 const EVALUATION_ENVIRONMENT_KEYS = [
   'os',
   'cpu',
@@ -138,6 +136,7 @@ const EVALUATION_MEASUREMENT_KEYS = [
   'artifact',
 ]
 const EVALUATION_METRICS = ['false-positive-rate', 'relative-error', 'normalized-overestimate', 'absolute-error']
+const BLOOM_COUNT_KEYS = ['falsePositives', 'absentQueries']
 const EVALUATION_ARTIFACT_PATH =
   /^docs\/evaluations\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/
 
@@ -316,7 +315,7 @@ function requirePositiveInteger(value, label) {
   }
 }
 
-function validateEvaluationScope(scope, runtimes, label) {
+function validateEvaluationScope(scope, label) {
   if (!isPlainObject(scope)) {
     problem(`${label}: expected an object`)
     return
@@ -331,25 +330,6 @@ function validateEvaluationScope(scope, runtimes, label) {
   requireStringArray(scope.scalarKinds, `${label}.scalarKinds`, { min: 1 })
   if (scope.aggregation !== 'maximum-across-scalar-kinds') {
     problem(`${label}.aggregation: expected "maximum-across-scalar-kinds"`)
-  }
-
-  if (!Array.isArray(scope.unmeasuredRuntimes)) {
-    problem(`${label}.unmeasuredRuntimes: expected an array`)
-    return
-  }
-  for (const [index, gap] of scope.unmeasuredRuntimes.entries()) {
-    const gapLabel = `${label}.unmeasuredRuntimes[${index}]`
-    if (!isPlainObject(gap)) {
-      problem(`${gapLabel}: expected an object`)
-      continue
-    }
-    assertKeys(gap, EVALUATION_GAP_KEYS, gapLabel)
-    requireKeys(gap, EVALUATION_GAP_KEYS, gapLabel)
-    requireString(gap.runtime, `${gapLabel}.runtime`)
-    requireString(gap.reason, `${gapLabel}.reason`)
-    if (runtimes.has(gap.runtime)) {
-      problem(`${gapLabel}.runtime: "${gap.runtime}" already has a measured environment`)
-    }
   }
 }
 
@@ -391,6 +371,23 @@ function validateEvaluationRuntimes(entries, label) {
   return runtimes
 }
 
+function validateEvaluationSample(measurement, label) {
+  if (measurement.metric === 'false-positive-rate') {
+    const { falsePositives, absentQueries, measured, sampleSize } = measurement
+    requireKeys(measurement, BLOOM_COUNT_KEYS, label)
+    requirePositiveInteger(absentQueries, `${label}.absentQueries`)
+    if (!Number.isSafeInteger(falsePositives) || falsePositives < 0 || falsePositives > absentQueries) {
+      problem(`${label}.falsePositives: expected an integer from zero through absentQueries`)
+    }
+    if (sampleSize !== absentQueries || measured !== falsePositives / absentQueries) {
+      problem(`${label}: sampleSize and measured must agree with the false-positive counts`)
+    }
+  }
+  if (measurement.sampleSize === 1 && measurement.observation !== 'single-sample') {
+    problem(`${label}.observation: expected "single-sample"`)
+  }
+}
+
 function validateEvaluationMeasurements(measurements, runtimes, label) {
   if (!Array.isArray(measurements) || measurements.length === 0) {
     problem(`${label}: expected a non-empty array`)
@@ -404,7 +401,9 @@ function validateEvaluationMeasurements(measurements, runtimes, label) {
       problem(`${entryLabel}: expected an object`)
       continue
     }
-    assertKeys(measurement, EVALUATION_MEASUREMENT_KEYS, entryLabel)
+    const sampleKeys = measurement.metric === 'false-positive-rate' ? BLOOM_COUNT_KEYS : []
+    const observationKeys = measurement.sampleSize === 1 ? ['observation'] : []
+    assertKeys(measurement, [...EVALUATION_MEASUREMENT_KEYS, ...sampleKeys, ...observationKeys], entryLabel)
     requireKeys(measurement, EVALUATION_MEASUREMENT_KEYS, entryLabel)
     for (const key of ['family', 'runtime', 'configuration', 'workload']) {
       requireString(measurement[key], `${entryLabel}.${key}`)
@@ -433,6 +432,7 @@ function validateEvaluationMeasurements(measurements, runtimes, label) {
       }
     }
     requirePositiveInteger(measurement.sampleSize, `${entryLabel}.sampleSize`)
+    validateEvaluationSample(measurement, entryLabel)
   }
   for (const runtime of runtimes) {
     if (!measuredRuntimes.has(runtime)) {
@@ -451,12 +451,14 @@ function validateEvaluationShape(evaluations, label) {
   }
   assertKeys(evaluations, EVALUATION_KEYS, label)
   requireKeys(evaluations, EVALUATION_KEYS, label)
-  requireString(evaluations.sourceRevision, `${label}.sourceRevision`)
+  if (typeof evaluations.sourceRevision !== 'string' || !/^[0-9a-f]{7,64}$/.test(evaluations.sourceRevision)) {
+    problem(`${label}.sourceRevision: expected a Git commit hash`)
+  }
   if (typeof evaluations.harnessSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(evaluations.harnessSha256)) {
     problem(`${label}.harnessSha256: expected a lowercase SHA-256 hex digest`)
   }
   const runtimes = validateEvaluationRuntimes(evaluations.runtimes, `${label}.runtimes`)
-  validateEvaluationScope(evaluations.scope, runtimes, `${label}.scope`)
+  validateEvaluationScope(evaluations.scope, `${label}.scope`)
   validateEvaluationMeasurements(evaluations.measurements, runtimes, `${label}.measurements`)
 }
 
@@ -1040,6 +1042,27 @@ function selfTest() {
   }
 
   const cases = [
+    {
+      name: 'false-positive rate that disagrees with the counts',
+      record: {
+        ...empty,
+        evidence: {
+          ...empty.evidence,
+          evaluations: {
+            measurements: [
+              {
+                metric: 'false-positive-rate',
+                measured: 0.01,
+                sampleSize: 4096,
+                falsePositives: 1,
+                absentQueries: 4096,
+              },
+            ],
+          },
+        },
+      },
+      expected: 'sampleSize and measured must agree with the false-positive counts',
+    },
     {
       name: 'false-positive rate above one',
       record: {

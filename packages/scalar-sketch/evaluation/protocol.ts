@@ -6,7 +6,7 @@ import type {
   EvaluationScalarKind,
 } from './cases.ts'
 
-export const EVALUATION_SCHEMA_VERSION = 1 as const
+export const EVALUATION_SCHEMA_VERSION = 2 as const
 export const EVALUATION_WARMUP_REPETITIONS = 10 as const
 export const EVALUATION_MEASURED_REPETITIONS = 7 as const
 export const EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE = 64 as const
@@ -31,16 +31,23 @@ export interface EvaluationEnvironment {
   readonly engine: string
 }
 
+export interface BloomAccuracyCounts {
+  readonly falsePositives: number
+  readonly absentQueries: number
+}
+
 export interface EvaluationAccuracy {
   readonly metric: EvaluationCase['accuracy']['metric']
   readonly observed: number
   readonly sampleSize: number
   readonly targetMaximum: number
   readonly admitted: boolean
+  readonly elapsedMilliseconds: number
+  readonly bloomCounts?: BloomAccuracyCounts
 }
 
 export interface EvaluationRawRecord {
-  readonly schemaVersion: 1
+  readonly schemaVersion: typeof EVALUATION_SCHEMA_VERSION
   readonly caseId: string
   readonly family: EvaluationFamily
   readonly scalarKind: EvaluationScalarKind
@@ -103,6 +110,9 @@ export interface EvaluationAccuracyClaim {
   readonly targetMaximum: number
   readonly measured: number
   readonly sampleSize: number
+  readonly falsePositives?: number
+  readonly absentQueries?: number
+  readonly observation?: 'single-sample'
   readonly configuration: string
   readonly workload: string
   readonly rawRecords: readonly string[]

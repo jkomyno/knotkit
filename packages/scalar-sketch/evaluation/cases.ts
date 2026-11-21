@@ -11,6 +11,9 @@ export const EVALUATION_CASE_SCOPE = {
   batchSize: 32,
 } as const
 
+export const BLOOM_ACCURACY_ABSENT_QUERIES = 4096
+export const BLOOM_ACCURACY_ABSENT_OFFSET = 10_000
+
 export type EvaluationFamily = (typeof EVALUATION_FAMILIES)[number]
 export type EvaluationScalarKind = (typeof EVALUATION_SCALAR_KINDS)[number]
 export type EvaluationRuntime = 'bun' | 'webview'
