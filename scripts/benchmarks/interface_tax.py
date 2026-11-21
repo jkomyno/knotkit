@@ -30,7 +30,7 @@ PHASES = ("build", "query")
 DIRECTIONS = {"knotkit-slower", "knotkit-faster"}
 PROTOCOL = "packages/scalar-sketch/evaluation/protocol.ts"
 SOURCE_LOADER = "scripts/benchmarks/native-source.mjs"
-SUPERSEDED = ROOT / "docs/evaluations/interface-tax/0.1.0/ee2b95661328"
+SUPERSEDED = ROOT / "docs/evaluations/interface-tax/0.1.0/c650c8ca4030"
 BUILD_CONSTANT = "EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE"
 # Each audit describes the algorithm at the timed boundary.
 ALGORITHM_AUDIT = {
@@ -176,6 +176,7 @@ def protocol():
         "buildBatchSource": BUILD_CONSTANT,
         "buildInvocationsPerSample": build_invocations,
         "queryInvocationsPerSample": 1,
+        "frontierInvocationsPerSample": 1,
         "rawEncoding": "sorted keys, compact UTF-8 JSON, trailing LF",
         "p50Repeats": REPEATS,
         "moduleLoading": "Native ESM with @knotkit/source exports, transpiled on load",
@@ -230,6 +231,8 @@ def environment(version, revision):
     added = [
         str(Path(__file__).resolve().relative_to(ROOT)),
         SOURCE_LOADER,
+        "packages/heap/src/dense-integer-priority-queue.ts",
+        "problems/road-network/src/frontier-dijkstra.ts",
         "scripts/benchmarks/tax-build.mjs",
         "scripts/benchmarks/tax-build.d.mts",
         "problems/sliding-window-minimum/src/monotonic-ring-minima.ts",
@@ -656,6 +659,170 @@ def compare_runs(previous, cells, run, rules):
     }
 
 
+FRONTIER_PAIRS = {
+    "generic / handwritten": ("generic-checked", "baseline"),
+    "dense / handwritten": ("dense-checked", "baseline"),
+    "dense / generic": ("dense-checked", "generic-checked"),
+    "checked / trusted dense": ("dense-checked", "dense-trusted"),
+}
+FRONTIER_TARGET_RATIO = 1.5
+
+
+def frontier_controls(raw, rules):
+    controls = []
+    for (fixture, _, workload, phase), group in comparisons(
+        raw, PANELS["road-network"], rules
+    ).items():
+        if phase != "frontier":
+            continue
+        metadata, rows = group
+        expected = {name for pair in FRONTIER_PAIRS.values() for name in pair}
+        if rows.keys() != expected:
+            raise ValueError(f"Unexpected frontier control rows for {fixture}")
+        comparisons_by_pair = {
+            pair: measure(
+                actual, baseline, group, {"inside": False}, {"sameAlgorithm": True}, rules
+            )
+            for pair, (actual, baseline) in FRONTIER_PAIRS.items()
+        }
+        controls.append(
+            {
+                "fixture": fixture,
+                "workload": workload,
+                "vertices": metadata["vertices"],
+                "edges": metadata["edges"],
+                "source": metadata["source"],
+                "target": metadata.get("target"),
+                "checksumEqual": True,
+                "iterations": metadata["options"]["iterations"],
+                "warmupIterations": metadata["options"]["warmupIterations"],
+                "runs": [comparisons_by_pair],
+            }
+        )
+    if len(controls) != 4:
+        raise ValueError("Expected one frontier control per road fixture and search")
+    return controls
+
+
+def compare_frontiers(previous, controls, rules):
+    if previous is None:
+        return controls
+    reference = {(c["fixture"], c["workload"]): c for c in previous["roadFrontier"]}
+    if len(reference) != len(controls):
+        raise ValueError("Frontier control count changed between captures")
+    for control in controls:
+        first = reference[(control["fixture"], control["workload"])]
+        if {key: value for key, value in first.items() if key != "runs"} != {
+            key: value for key, value in control.items() if key != "runs"
+        }:
+            raise ValueError("Frontier control changed between captures")
+        control["runs"].insert(0, first["runs"][0])
+        control["verdicts"] = {
+            pair: published_stage(first_run, control["runs"][1][pair], rules["repeatabilityFloor"])
+            for pair, first_run in first["runs"][0].items()
+        }
+    return controls
+
+
+def ratio_range(ratios):
+    return [min(ratios), max(ratios)]
+
+
+def frontier_findings(controls):
+    def ranges(pair):
+        by_run = [
+            [run[pair]["ratio"] for run in runs]
+            for runs in zip(*(c["runs"] for c in controls), strict=True)
+        ]
+        return {
+            "range": ratio_range([ratio for ratios in by_run for ratio in ratios]),
+            "byRun": [ratio_range(ratios) for ratios in by_run],
+        }
+
+    dense_to_handwritten = ranges("dense / handwritten")
+    dense_to_generic = ranges("dense / generic")
+    by_fixture = {}
+    for control in controls:
+        by_fixture.setdefault(control["fixture"], []).extend(
+            run["dense / handwritten"]["ratio"] for run in control["runs"]
+        )
+    outcome = "met" if dense_to_handwritten["range"][1] < FRONTIER_TARGET_RATIO else "missed"
+    generic_min, generic_max = dense_to_generic["range"]
+    handwritten_min, handwritten_max = dense_to_handwritten["range"]
+    target = {
+        "preregistered": f"knotkit / baseline < {FRONTIER_TARGET_RATIO}",
+        "phase": "query",
+        "workload": "matched packed-road replay",
+        "threshold": FRONTIER_TARGET_RATIO,
+        "measuredRange": dense_to_handwritten["range"],
+        "measuredByFixture": {fixture: ratio_range(ratios) for fixture, ratios in by_fixture.items()},
+        "outcome": outcome,
+        "residual": {
+            "denseToGeneric": dense_to_generic,
+            "denseToHandwritten": dense_to_handwritten,
+            "summary": (
+                f"The dense frontier took {generic_min:.2f}–{generic_max:.2f}× the generic frontier's "
+                f"time and {handwritten_min:.2f}–{handwritten_max:.2f}× the handwritten baseline's time."
+            ),
+        },
+    }
+    checked_pair = "checked / trusted dense"
+    checked_to_trusted = ranges(checked_pair)
+    checked_min, checked_max = checked_to_trusted["range"]
+    decisions = {
+        "assertCost": {
+            "decision": "retain",
+            "checkedToTrusted": checked_to_trusted,
+            "verdictsByFixtureAndSearch": {
+                f"{c['fixture']} / {c['workload']}": c["verdicts"][checked_pair]["verdict"]
+                for c in controls
+            },
+            "evidence": (
+                f"Checked/trusted measured {checked_min:.2f}–{checked_max:.2f}× on the nonnegative road fixtures. "
+                "Graph construction accepts finite negative weights, and Dijkstra validates custom costs."
+            ),
+        },
+        "shippedDijkstraFrontier": {
+            "decision": "retain generic",
+            "evidence": (
+                "Road-network injects graph layouts into the shipped Dijkstra. "
+                "The matched packed-road replay injects queue factories into a separate search loop."
+            ),
+        },
+    }
+    return target, decisions
+
+
+def regression_check(cells, rules):
+    old = {cell_key(cell): cell for cell in read_json(SUPERSEDED / "cells.json")["cells"]}
+    matched = 0
+    regressions = []
+    for cell in cells:
+        prior = old.get(cell_key(cell))
+        if not prior:
+            continue
+        for phase in PHASES:
+            if (
+                not cell[phase]["sameAlgorithm"]
+                or cell[phase]["verdict"] == "invalid"
+                or prior[phase]["verdict"] == "invalid"
+            ):
+                continue
+            matched += 1
+            before = [run[phase]["ratio"] for run in prior["runs"]]
+            after = [run[phase]["ratio"] for run in cell["runs"]]
+            # Require both new ratios to exceed both old ratios by the bound.
+            # This is stricter than comparing one selected pair of runs.
+            if (
+                min(after) / max(before) - 1 > rules["repeatabilityFloor"]
+                and 1 - max(before) / min(after) >= rules["materialityFloor"]
+            ):
+                regressions.append(
+                    {"cell": cell_key(cell), "phase": phase, "before": before, "after": after}
+                )
+    return {"matchedPhases": matched, "regressions": regressions}
+
+
 VERDICT_LABELS = {
     "knotkit-slower": "slower",
     "knotkit-faster": "faster",
@@ -698,7 +865,20 @@ def build_stability(cells):
     }
 
 
-def markdown(cells, quotes, run, times, output, previous, consistency, stability, rules):
+def markdown(
+    cells,
+    quotes,
+    run,
+    times,
+    output,
+    previous,
+    consistency,
+    stability,
+    rules,
+    controls,
+    regressions,
+    frontier_target,
+):
     lines = [
         "# Knotkit interface tax",
         "",
@@ -741,6 +921,87 @@ def markdown(cells, quotes, run, times, output, previous, consistency, stability
     ]
     lines += [
         "",
+        "## Dense integer frontier",
+        "",
+        (
+            "`dense-integer-priority-queue-min` names the domain that indexes the position table. "
+            "`dense-indexed-priority-queue-min` repeats the indexing property shared by all priority queues, "
+            "and `typed-array-priority-queue-min` describes storage without identifying the value domain."
+        ),
+        (
+            "`denseIntegerMinPriorityQueue(capacity, keyOrder, entries?)` accepts capacities from 0 through "
+            "2³¹ − 1. Out-of-domain pushes throw `INVALID_VALUE`. Pushing a resident value throws "
+            "`DUPLICATE_VALUE`. Binary and JSON retain capacity and exact heap order, with a one-million-slot "
+            "wire capacity budget."
+        ),
+    ]
+    if frontier_target:
+        low, high = frontier_target["measuredRange"]
+        lines += [
+            "",
+            (
+                f"The matched packed-road replay {frontier_target['outcome']} its preregistered query target of "
+                f"`{frontier_target['preregistered']}`, measuring {low:.2f}–{high:.2f}× the handwritten baseline."
+            ),
+            "",
+            (
+                "Adopting the dense frontier in `knotkit/graph` requires a guarantee of dense integer vertex IDs, "
+                "a contract change outside this pass."
+            ),
+        ]
+    if controls:
+        lines += [
+            "",
+            "## Road frontier control",
+            "",
+            (
+                "Every row uses the same packed rows and seeded queries. The generic and dense checked arms share "
+                "one loop and differ only in the injected queue. The trusted arm omits the cost predicate on the "
+                "already-validated nonnegative road fixtures. The shipped graph Dijkstra rows still use the default "
+                "frontier and include the graph reader and public API work."
+            ),
+            "",
+            "| Fixture | Search | Comparison | Run 1 ratio and p50 ranges (ms) | Run 2 ratio and p50 ranges (ms) | Published verdict |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        for control in controls:
+            for pair in FRONTIER_PAIRS:
+                one = display_stage(control["runs"][0][pair])
+                two = display_stage(control["runs"][1][pair]) if previous else "—"
+                result = control["verdicts"][pair]["verdict"] if previous else "—"
+                lines.append(
+                    f"| {control['fixture']} | {control['workload']} | {pair} | {one} | {two} | {result} |"
+                )
+        if previous:
+            lines += [
+                "",
+                (
+                    "Graph construction accepts finite negative edge weights. Removing the generic cost check "
+                    "would change how Dijkstra rejects such edges. A custom cost callback also needs validation."
+                ),
+            ]
+    if regressions:
+        lines += [
+            "",
+            "## Comparison with the superseded pilot",
+            "",
+            (
+                f"{len(regressions['regressions'])} of {regressions['matchedPhases']} matched tax phases showed "
+                "a ratio increase past both floors in both fresh captures relative to both previous captures."
+            ),
+        ]
+        for row in regressions["regressions"]:
+            panel, fixture, width, workload, layout, baseline = row["cell"]
+            detail = f", width {width}" if width is not None else ""
+            before = sorted(row["before"])
+            after = sorted(row["after"])
+            lines.append(
+                f"- {panel}, {fixture}{detail}, {workload}, {layout} vs {baseline}, {row['phase']} "
+                f"moved from {before[0]:.3g}–{before[-1]:.3g}× to {after[0]:.3g}–{after[-1]:.3g}×."
+            )
+
+    lines += [
+        "",
         "## Algorithm audit",
         "",
         "| Panel | Scope | Baseline algorithm | Knotkit algorithm | Same algorithm | Evidence |",
@@ -760,14 +1021,14 @@ def markdown(cells, quotes, run, times, output, previous, consistency, stability
             "",
             "| Scope | Stable directional builds | Total build cells |",
             "| --- | ---: | ---: |",
-            f"| Superseded single-invocation pilot | {stability['pilotDirectional']} | {stability['pilotCells']} |",
+            f"| Superseded pilot | {stability['pilotDirectional']} | {stability['pilotCells']} |",
             f"| Batched builds admitted by the algorithm audit | {stability['batchedTaxDirectional']} | {stability['batchedTaxCells']} |",
-            f"| Overlapping comparisons, single invocation | {stability['matchedPilotDirectional']} | {stability['matchedCells']} |",
+            f"| Overlapping comparisons, prior | {stability['matchedPilotDirectional']} | {stability['matchedCells']} |",
             f"| Overlapping comparisons, batched | {stability['matchedBatchedDirectional']} | {stability['matchedCells']} |",
             "",
             (
-                f"The audit, minimum baseline and MST factory surface also changed between pilots. "
-                f"The counts describe the two protocols. [Superseded pilot]({prior_report})"
+                f"Both pilots batch the build phase. This run adds a dense Prim row and the road frontier controls. "
+                f"[Superseded pilot]({prior_report})"
             ),
         ]
     for same_algorithm, section in ((True, "Interface tax"), (False, "Algorithm choice")):
@@ -944,7 +1205,7 @@ def verify_baseline_quotes(document, quotes):
         raise ValueError(f"Missing baseline quote in {document}: {expected}")
 
 
-def write_raw_samples(staging, cells, number):
+def write_raw_samples(staging, cells, number, controls):
     relative = f"raw/run-{number}.json"
     path = staging / relative
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -957,7 +1218,15 @@ def write_raw_samples(staging, cells, number):
     rows.sort(
         key=lambda row: (row["cell"][0], row["cell"][1], row["cell"][2] or 0, *row["cell"][3:])
     )
-    raw = {"sampleUnit": "milliseconds per timed batch", "cells": rows}
+    frontier = [
+        {
+            "fixture": control["fixture"],
+            "workload": control["workload"],
+            "samples": {pair: stage.pop("samples") for pair, stage in control["runs"][0].items()},
+        }
+        for control in controls
+    ]
+    raw = {"sampleUnit": "milliseconds per timed batch", "cells": rows, "roadFrontier": frontier}
     path.write_bytes(
         json.dumps(raw, sort_keys=True, separators=(",", ":"), allow_nan=False).encode() + b"\n"
     )
@@ -968,6 +1237,85 @@ def write_report(document, text, quotes):
     document.write_text(text, encoding="utf-8")
     subprocess.run([str(ROOT / "node_modules/.bin/oxfmt"), str(document)], cwd=ROOT, check=True)
     verify_baseline_quotes(document, quotes)
+
+
+def write_evaluation(staging, output, report, manifest, quotes):
+    controls = report["roadFrontier"]
+    previous = report.get("firstRun")
+    target = None
+    if previous and controls:
+        target, decisions = frontier_findings(controls)
+        manifest.update(frontierTarget=target, decisions=decisions)
+    document = staging / "report.md"
+    write_report(
+        document,
+        markdown(
+            report["cells"],
+            quotes,
+            report["run"],
+            report["panelWallSeconds"],
+            output,
+            previous,
+            report["consistency"],
+            report["buildStability"],
+            manifest["protocol"],
+            controls,
+            report["regressionCheck"],
+            target,
+        ),
+        quotes,
+    )
+    manifest["reportGeneratorSha256"] = digest(Path(__file__))
+    manifest["digests"][document.name] = digest(document)
+    manifest_path = staging / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(
+        [str(ROOT / "node_modules/.bin/oxfmt"), str(manifest_path)], cwd=ROOT, check=True
+    )
+
+
+def regenerate_evaluation(output):
+    manifest = read_json(output / "manifest.json")
+    data = output / "cells.json"
+    if manifest["digests"][data.name] != digest(data):
+        raise ValueError("The saved cell summaries do not match their digest")
+    report = read_json(data)
+    captures = manifest["rawCaptures"]
+    if len(captures) != 2 or captures != report["rawCaptures"] or "firstRun" not in report:
+        raise ValueError("Report regeneration requires both retained capture receipts")
+    controls = {(c["fixture"], c["workload"]): c["runs"] for c in report["roadFrontier"]}
+    for index, capture_info in enumerate(captures):
+        relative = f"raw/run-{index + 1}.json"
+        path = output / relative
+        if capture_info["path"] != relative or capture_info["sha256"] != digest(path):
+            raise ValueError(f"The retained raw samples do not match their digest: {path}")
+        raw = read_json(path)
+        retained = {(c["fixture"], c["workload"]): c["samples"] for c in raw["roadFrontier"]}
+        if retained.keys() != controls.keys():
+            raise ValueError(f"The retained frontier controls differ from the summaries: {path}")
+        for key, pairs in retained.items():
+            for pair, stage in controls[key][index].items():
+                samples = pairs[pair]
+                actual = median(sample["knotkitMs"] for sample in samples)
+                baseline = median(sample["baselineMs"] for sample in samples)
+                if actual / baseline != stage["ratio"]:
+                    raise ValueError(f"The retained ratio differs for {key} / {pair}: {path}")
+    quotes = {}
+    for cell in report["cells"]:
+        reference = cell["baseline"]
+        if reference["label"] in quotes:
+            continue
+        workload = "rescan" if reference["label"] == BASELINES["rescan"][0] else cell["workload"]
+        baseline, source = excerpt(cell["panel"], workload)
+        if baseline != reference:
+            raise ValueError(f"The baseline source span changed for {reference['label']}")
+        quotes[baseline["label"]] = (baseline, source)
+    verify_baseline_quotes(output / "report.md", quotes)
+    with TemporaryDirectory(prefix="knotkit-tax-report-") as directory:
+        staging = Path(directory)
+        write_evaluation(staging, output, report, manifest, quotes)
+        for filename in ("report.md", "manifest.json"):
+            shutil.copyfile(staging / filename, output / filename)
 
 
 def main():
@@ -982,7 +1330,19 @@ def main():
         metavar="CELLS_JSON",
         help="Check a first run and retain its samples.",
     )
+    parser.add_argument(
+        "--regenerate-report",
+        type=Path,
+        metavar="DIRECTORY",
+        help="Render the report and manifest from a paired artifact's retained captures.",
+    )
     args = parser.parse_args()
+    if args.regenerate_report:
+        if args.panel or args.output or args.compare_with:
+            parser.error("--regenerate-report takes only the paired artifact directory.")
+        regenerate_evaluation(args.regenerate_report)
+        print(args.regenerate_report.resolve())
+        return 0
     selected = [panel for panel in PANELS if not args.panel or panel in args.panel]
     version = read_json(ROOT / "packages/package.json")["version"]
     revision = git("rev-parse", "HEAD")
@@ -999,7 +1359,7 @@ def main():
     previous = read_json(args.compare_with) if args.compare_with else None
     rules = protocol()
     run = environment(version, revision)
-    cells, quotes, times = [], {}, {}
+    cells, quotes, times, controls = [], {}, {}, []
     with TemporaryDirectory(prefix="knotkit-tax-") as directory:
         staging = Path(directory)
         for panel in selected:
@@ -1021,11 +1381,13 @@ def main():
                 },
             )
             times[panel] = round(monotonic() - started, 3)
+            if panel == "road-network":
+                controls = frontier_controls(raw, rules)
             entries, sources = panel_cells(panel, raw, rules)
             cells.extend(entries)
             quotes.update(sources)
             print(f"{panel} produced {len(entries)} cells in {times[panel]:.2f} s", flush=True)
-        raw_captures = [write_raw_samples(staging, cells, 2 if previous else 1)]
+        raw_captures = [write_raw_samples(staging, cells, 2 if previous else 1, controls)]
         if previous:
             (first_raw,) = previous["rawCaptures"]
             first_path = args.compare_with.parent / "raw/run-1.json"
@@ -1034,6 +1396,8 @@ def main():
             shutil.copyfile(first_path, staging / first_raw["path"])
             raw_captures.insert(0, first_raw)
         cells, consistency = compare_runs(previous, cells, run, rules)
+        controls = compare_frontiers(previous, controls, rules)
+        regressions = regression_check(cells, rules) if previous else None
         stability = build_stability(cells) if previous else None
         report = {
             "runtime": f"{run['runtime']} {run['runtimeVersion']}",
@@ -1044,6 +1408,8 @@ def main():
             "run": run,
             "panelWallSeconds": times,
             "cells": cells,
+            "roadFrontier": controls,
+            "regressionCheck": regressions,
             "consistency": consistency,
             "algorithmAudit": {
                 key: audit for key, audit in ALGORITHM_AUDIT.items() if audit["panel"] in selected
@@ -1056,12 +1422,6 @@ def main():
             report["supersedes"] = SUPERSEDED.relative_to(ROOT).as_posix()
         data = staging / "cells.json"
         save_and_render(report, data)
-        document = staging / "report.md"
-        write_report(
-            document,
-            markdown(cells, quotes, run, times, output, previous, consistency, stability, rules),
-            quotes,
-        )
         manifest = {
             "protocol": rules,
             "run": run,
@@ -1070,24 +1430,20 @@ def main():
             "consistency": consistency,
             "buildStability": stability,
             "rawCaptures": raw_captures,
-            "reportGeneratorSha256": digest(Path(__file__)),
-            "digests": {path.name: digest(path) for path in (data, document)},
+            "regressionCheck": regressions,
+            "digests": {data.name: digest(data)},
         }
         if previous:
             manifest["firstRun"] = {key: previous[key] for key in ("run", "panelWallSeconds")}
             manifest["supersedes"] = report["supersedes"]
-        manifest_path = staging / "manifest.json"
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        subprocess.run(
-            [str(ROOT / "node_modules/.bin/oxfmt"), str(manifest_path)], cwd=ROOT, check=True
-        )
+        write_evaluation(staging, output, report, manifest, quotes)
         output.mkdir(parents=True, exist_ok=True)
         (output / "raw").mkdir(exist_ok=True)
         for capture_info in raw_captures:
             path = capture_info["path"]
             shutil.copyfile(staging / path, output / path)
-        for file in (data, document, manifest_path):
-            shutil.copyfile(file, output / file.name)
+        for filename in ("cells.json", "report.md", "manifest.json"):
+            shutil.copyfile(staging / filename, output / filename)
     print(output.resolve())
     return 0
 
