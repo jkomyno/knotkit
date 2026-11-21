@@ -52,6 +52,15 @@ for the ranked-query replays against HNSW, DiskANN, both IVF-Flat layouts and IV
 and reachability cases. Changes to HNSW heap admission, the early-stop comparison or final ranking also require the
 [symbolic proof](../../../verification/proofs/README.md#hnsw-search).
 
+The private LSM compaction workload uses `bun run check:structures lsm-compaction` to compare both policies with a
+newest-value map through writes, deletes, flushes, and compactions. Its
+[coverage record](../../../problems/lsm-compaction/README.md#formal-verification) names the bounds and the older-run
+starting state that exposes premature tombstone removal.
+
+The sorted merge uses `bun run check:structures sorted-merge` to compare a lazy stream with ordered buckets for two keys
+and two sources. Up to five additions per history give 1,365 histories. Tagged items expose source order, order within a
+source, and multiplicity when keys compare equal.
+
 The scope is stored collections, their layouts, a grid view, a content-addressed store and a reservoir sampler. The
 factory inventory in `verification/check.mjs` also classifies the remaining algorithms and utilities. A new classified
 factory or kind changes that check. Limits include unbounded sizes, wire formats, adversarial callbacks, arbitrary

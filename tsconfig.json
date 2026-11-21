@@ -18,6 +18,9 @@
       "path": "problems/budget-allocation"
     },
     {
+      "path": "problems/lsm-compaction"
+    },
+    {
       "path": "problems/nearest-neighbors"
     },
     {

@@ -73,6 +73,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   injected randomness
 - [`knotkit/scalar-sketch`](./scalar-sketch/README.md): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
   and MinHash sketches over four scalar domains
+- [`knotkit/sorted-merge`](./sorted-merge/README.md): Lazily merges sorted iterables in comparator order, preserving
+  duplicates and source order on ties
 - [`knotkit/snapshot-set`](./snapshot-set/README.md): Keeps every snapshot readable for the lifetime of the set, at O(1)
   mutation and snapshot cost
 - [`knotkit/testing`](./testing/README.md): Provides the layout sweeps, model oracles, and scripted sources that keep

@@ -49,6 +49,7 @@ From the repository root after `bun install`:
 
 ```bash
 bun run demo:problem:near-duplicate-detection --no-input
+bun run demo:problem:lsm-compaction --no-input
 bun run demo:frequency-table
 bun run demo
 ```
@@ -98,6 +99,8 @@ Node.js 24+ and npm. Use `bun run demo --no-input` to list all commands. See the
   randomness
 - [`knotkit/scalar-sketch`](./packages/scalar-sketch): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
   and MinHash sketches over four scalar domains
+- [`knotkit/sorted-merge`](./packages/sorted-merge): Lazily merges sorted iterables in comparator order, preserving
+  duplicates and source order on ties
 - [`knotkit/snapshot-set`](./packages/snapshot-set): Keeps every snapshot readable for the lifetime of the set, at O(1)
   mutation and snapshot cost
 - [`knotkit/testing`](./packages/testing): Provides the layout sweeps, model oracles, and scripted sources that keep
@@ -164,6 +167,8 @@ built. They exist to measure the shipped structures inside a real workload rathe
   checking every assignment against an independent string-based reference.
 - [`problems/near-duplicate-detection`](./problems/near-duplicate-detection) finds repeated text chunks with MinHash
   banding and exact Jaccard verification, comparing candidate work and recall with an exhaustive baseline.
+- [`problems/lsm-compaction`](./problems/lsm-compaction) replays identical writes, point lookups, and range scans
+  through size-tiered and leveled compaction, counting bytes written and sorted runs searched.
 - [`problems/speculative-decoding`](./problems/speculative-decoding) checks the exact sequence law of a sampler built on
   `knotkit/distribution` and measures when drafting reduces single-sequence CUDA decoding latency.
 
