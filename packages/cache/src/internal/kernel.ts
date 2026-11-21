@@ -77,6 +77,7 @@ export function createCache<K, V>(
   createPolicy: (store: SlotStore<K, V>, capacity: number) => CachePolicy,
 ): Cache<K, V> {
   const { capacity, weigh, expiry } = resolveCacheOptions(options)
+  const trace = options.trace
   const store = createSlotStore<K, V>(expiry?.timeToLive)
   const policy = createPolicy(store, capacity)
   let size = 0
@@ -93,7 +94,8 @@ export function createCache<K, V>(
   }
 
   /** Remove a live slot outside of eviction: a delete or an expired read. */
-  function drop(slot: number): void {
+  function drop(slot: number, reason: 'delete' | 'expire'): void {
+    trace?.push({ kind: reason, key: store.keyAt(slot) })
     policy.detach(slot)
     releaseWeight(slot)
     store.free(slot)
@@ -106,7 +108,7 @@ export function createCache<K, V>(
     }
 
     if (store.isExpired(slot, at)) {
-      drop(slot)
+      drop(slot, 'expire')
       return 0
     }
 
@@ -144,9 +146,11 @@ export function createCache<K, V>(
       const slot = liveSlotOf(key, now())
 
       if (slot === 0) {
+        trace?.push({ kind: 'miss', key })
         return undefined
       }
 
+      trace?.push({ kind: 'hit', key })
       policy.hit(slot)
       return store.valueAt(slot)
     },
@@ -176,6 +180,7 @@ export function createCache<K, V>(
         const victim = policy.evict(protect, at)
         const expired = store.isExpired(victim, at)
         releaseWeight(victim)
+        trace?.push({ kind: expired ? 'expire' : 'evict', key: store.keyAt(victim) })
 
         if (expired) {
           store.free(victim)
@@ -189,6 +194,8 @@ export function createCache<K, V>(
           store.free(victim)
         }
       }
+
+      trace?.push({ kind: protect !== 0 ? 'update' : 'insert', key })
 
       if (protect !== 0) {
         store.setValue(protect, value)
@@ -224,7 +231,7 @@ export function createCache<K, V>(
       }
 
       const expired = store.isExpired(slot, now())
-      drop(slot)
+      drop(slot, expired ? 'expire' : 'delete')
       return !expired
     },
     clear: () => {
@@ -243,7 +250,7 @@ export function createCache<K, V>(
 
       for (let slot = 1; slot < store.extent; slot += 1) {
         if (store.stateAt(slot) >= SLOT_LIVE && store.isExpired(slot, at)) {
-          drop(slot)
+          drop(slot, 'expire')
           removed += 1
         }
       }

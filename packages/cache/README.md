@@ -131,6 +131,7 @@ for (const [kind, create] of Object.entries(__CACHE_LAYOUTS)) {
 | `weigh`      | `(key, value) => number`, a positive finite weight no larger than `capacity`, called once per `set` before the cache changes. Omitted, every entry weighs 1 |
 | `timeToLive` | Milliseconds of `clock` an entry stays readable after its `set`. Requires `clock`                                                                           |
 | `clock`      | `() => number`, the time source for `timeToLive`, in any millisecond scale where only differences matter                                                    |
+| `trace`      | An array (anything with `push`) that receives `{ kind, key }` for each `hit`, `miss`, `insert`, `update`, `evict`, `delete`, and `expire`, in order         |
 
 | Member                              | Description                                                                                                 | Complexity                       |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------- |
@@ -156,6 +157,11 @@ Weighted capacity is checked against the exact sum of the binary floating-point 
 rounding tolerance. `totalWeight` reports that sum rounded to the nearest representable number; removing or replacing a
 large entry still preserves the contributions of small entries. Decimal fractions can exceed a decimal-looking bound:
 weights `0.1` and `0.2` do not fit together at capacity `0.3`. Use integer units when a decimal budget must be exact.
+
+`trace` makes a run replayable: a `get` reports `hit` or `miss`, a `set` reports the `evict` and `expire` events it
+caused and then `insert` or `update`, `delete` reports `delete`, and an entry dropped for age reports `expire` whichever
+member found it. `peek`, `has`, and `clear` report no hit, miss, or removal. The type is `CacheTraceEvent<K>`. Omitted,
+the cache allocates no event objects, and a traced cache behaves identically.
 
 ### Bring your own policy
 

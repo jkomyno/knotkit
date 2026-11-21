@@ -5,7 +5,7 @@ export { breadthFirstSearch } from './breadth-first-search'
 export { compressedSparseRowGraph } from './compressed-sparse-row-graph'
 export type { ConnectedComponentsResult } from './connected-components'
 export { connectedComponents } from './connected-components'
-export type { DijkstraOptions, DijkstraResult } from './dijkstra'
+export type { DijkstraOptions, DijkstraResult, DijkstraStep } from './dijkstra'
 export { dijkstra } from './dijkstra'
 export type { GraphErrorCode, GraphInvalidInputErrorCode, GraphParseErrorCode } from './errors'
 export {

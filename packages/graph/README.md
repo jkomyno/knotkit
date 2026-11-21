@@ -245,15 +245,15 @@ a failing edge leaves no graph behind.
 | `edges()`                                                           | fresh `{ sources, targets, weights }` columns; an undirected edge once, `source <= target`       |
 | `addVertex()`, `addEdge(from, to, weight?)`, `deleteEdge(from, to)` | `adjacencyListGraph` only                                                                        |
 
-| Algorithm                                                           | Answer                                                                                        |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `breadthFirstSearch(adjacency, { sources, target? })`               | `{ distance, parent, visitOrder }`, all `Int32Array`; `-1` marks unreached                    |
-| `dijkstra(adjacency, { sources, target?, targets?, cost? })`        | `{ distance: Float64Array, parent }`; `Infinity` marks unreached                              |
-| `topologicalOrder(adjacency)`                                       | `{ acyclic: true, order }` or `{ acyclic: false, cycle }`                                     |
-| `connectedComponents(adjacency)`                                    | `{ count, component }`, labels numbered by each component's smallest vertex                   |
-| `floydWarshall(graph)`                                              | `{ negativeCycle: false, distance }` (row-major `n × n`) or `{ negativeCycle: true, vertex }` |
-| `path(result, target)`                                              | the vertices from a source to `target`, or `undefined` when unreached                         |
-| `gridAdjacency({ rows, columns, connectivity?, open?, passable? })` | an `Adjacency` over cells `row * columns + column`, with `cell(row, column)`                  |
+| Algorithm                                                            | Answer                                                                                        |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `breadthFirstSearch(adjacency, { sources, target? })`                | `{ distance, parent, visitOrder }`, all `Int32Array`; `-1` marks unreached                    |
+| `dijkstra(adjacency, { sources, target?, targets?, cost?, trace? })` | `{ distance: Float64Array, parent }`; `Infinity` marks unreached                              |
+| `topologicalOrder(adjacency)`                                        | `{ acyclic: true, order }` or `{ acyclic: false, cycle }`                                     |
+| `connectedComponents(adjacency)`                                     | `{ count, component }`, labels numbered by each component's smallest vertex                   |
+| `floydWarshall(graph)`                                               | `{ negativeCycle: false, distance }` (row-major `n × n`) or `{ negativeCycle: true, vertex }` |
+| `path(result, target)`                                               | the vertices from a source to `target`, or `undefined` when unreached                         |
+| `gridAdjacency({ rows, columns, connectivity?, open?, passable? })`  | an `Adjacency` over cells `row * columns + column`, with `cell(row, column)`                  |
 
 `dijkstra(graph, { sources: [0], targets: [4, 8] })` runs one search from vertex `0` and stops once both requested
 distances are final. It treats `target` and `targets` as a union, ignores duplicates, and exhausts the frontier if there
@@ -272,6 +272,11 @@ and keeps the grid undirected, and `passable` refuses single moves and makes it 
 `bun run check:structures graph` includes a bounded model of multi-target Dijkstra. Across all three graph layouts, it
 checks distances, parents, and which rows are expanded for all 32 edge subsets and 8 goal subsets of a four-vertex
 directed graph. The model computes its answers by enumerating paths on that graph.
+
+Pass `trace: []` to `dijkstra` to record each step for replay: `{ kind: 'settle', vertex, distance }` when a vertex
+leaves the frontier, and `{ kind: 'relax', from, to, weight, distance, improved }` for each edge into an unsettled
+vertex, where `distance` is the total offered and `improved` says it beat the best known. Settles come in non-decreasing
+distance. The result is the same with or without `trace`, and omitting it allocates no step objects.
 
 Every algorithm is deterministic: sources are taken in the order given, and neighbors in ascending id, so equal inputs
 give byte-equal results on every layout and on a hand-written `Adjacency`.

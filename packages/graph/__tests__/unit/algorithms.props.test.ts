@@ -4,6 +4,7 @@ import {
   breadthFirstSearch,
   connectedComponents,
   dijkstra,
+  type DijkstraStep,
   floydWarshall,
   type Graph,
   type GraphKind,
@@ -146,6 +147,45 @@ describe('dijkstra', () => {
 
         for (const [, graph] of everyLayout(spec)) {
           expect(dijkstra(graph, { sources })).toStrictEqual(reference)
+        }
+      }),
+    )
+  })
+})
+
+describe('dijkstra trace', () => {
+  it('leaves the result unchanged, settles in non-decreasing distance, and records only real improvements', () => {
+    fc.assert(
+      fc.property(graphSpecArbitrary({ minWeight: 0 }), sourcesArbitrary, (spec, rawSources) => {
+        const model = modelOf(spec)
+        const sources = spec.vertexCount === 0 ? [] : rawSources.map((source) => source % spec.vertexCount)
+        const adjacency = modelAdjacency(model)
+        const trace: DijkstraStep[] = []
+        const result = dijkstra(adjacency, { sources, trace })
+
+        expect(result).toStrictEqual(dijkstra(adjacency, { sources }))
+
+        const best = new Map<number, number>(sources.map((source) => [source, 0]))
+        const violations: string[] = []
+        let last = 0
+        for (const step of trace) {
+          if (step.kind === 'settle') {
+            if (step.distance < last || step.distance !== best.get(step.vertex)) {
+              violations.push(`settle ${step.vertex}`)
+            }
+            last = step.distance
+          } else if (step.improved) {
+            if (!(step.distance < (best.get(step.to) ?? Infinity))) {
+              violations.push(`improvement ${step.from}->${step.to}`)
+            }
+            best.set(step.to, step.distance)
+          } else if (step.distance < (best.get(step.to) ?? Infinity)) {
+            violations.push(`missed improvement ${step.from}->${step.to}`)
+          }
+        }
+        expect(violations).toStrictEqual([])
+        for (let vertex = 0; vertex < spec.vertexCount; vertex += 1) {
+          expect(best.get(vertex) ?? Infinity).toBe(result.distance[vertex])
         }
       }),
     )

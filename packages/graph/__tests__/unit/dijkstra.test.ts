@@ -1,8 +1,39 @@
 import { describe, expect, it } from 'vitest'
-import { type Adjacency, adjacencyListGraph, compressedSparseRowGraph, dijkstra, path } from '../../src'
+import {
+  type Adjacency,
+  adjacencyListGraph,
+  compressedSparseRowGraph,
+  dijkstra,
+  type DijkstraStep,
+  path,
+} from '../../src'
 import { captureError, factories, invalidInput } from './helpers/harness'
 
 describe('dijkstra', () => {
+  it('reports settles and relaxations in search order', () => {
+    const graph = compressedSparseRowGraph({
+      vertexCount: 3,
+      directed: true,
+      weighted: true,
+      edges: [
+        [0, 1, 4],
+        [0, 2, 1],
+        [2, 1, 2],
+      ],
+    })
+    const trace: DijkstraStep[] = []
+    dijkstra(graph, { sources: [0], trace })
+
+    expect(trace).toStrictEqual([
+      { kind: 'settle', vertex: 0, distance: 0 },
+      { kind: 'relax', from: 0, to: 1, weight: 4, distance: 4, improved: true },
+      { kind: 'relax', from: 0, to: 2, weight: 1, distance: 1, improved: true },
+      { kind: 'settle', vertex: 2, distance: 1 },
+      { kind: 'relax', from: 2, to: 1, weight: 2, distance: 3, improved: true },
+      { kind: 'settle', vertex: 1, distance: 3 },
+    ])
+  })
+
   it.each(factories)('solves Network Delay Time with 1-based vertices on %s', (_, create) => {
     const graph = create({
       vertexCount: 5,

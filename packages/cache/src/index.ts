@@ -6,6 +6,7 @@ export type {
   CacheFactory,
   CacheKind,
   CacheOptions,
+  CacheTraceEvent,
   CacheVictimContext,
   Clock,
   CustomCacheFactory,

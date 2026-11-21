@@ -17,6 +17,30 @@ export interface CacheEntry<out K, out V> {
 }
 
 /**
+ * One thing a cache did, reported to {@link CacheOptions.trace} in the order it
+ * happened.
+ *
+ * - `hit` and `miss`: a `get` found the key, or did not (an expired key
+ *   reports `expire` first, then `miss`). `peek` and `has` report neither.
+ * - `insert` and `update`: a `set` stored a key the cache did not hold, or
+ *   replaced one it did. It follows the `evict` and `expire` events the same
+ *   `set` caused.
+ * - `evict`: the policy chose the key to make room; it is one of the entries
+ *   `set` returns.
+ * - `delete`: `delete` removed an unexpired key.
+ * - `expire`: an entry was dropped because it had expired, by any member that
+ *   found it, including `deleteExpired` and an eviction that reached it.
+ *
+ * `clear` reports nothing.
+ */
+export interface CacheTraceEvent<out K> {
+  /** What the cache did. */
+  readonly kind: 'hit' | 'miss' | 'insert' | 'update' | 'evict' | 'delete' | 'expire'
+  /** The key it did it to. */
+  readonly key: K
+}
+
+/**
  * The options every cache factory accepts, whatever its eviction policy.
  *
  * The record is the same for every policy, so a caller can switch policy by
@@ -44,6 +68,13 @@ export interface CacheOptions<in K, in V> {
   readonly timeToLive?: number
   /** The time source that {@link timeToLive} is measured against. */
   readonly clock?: Clock
+  /**
+   * Receive a {@link CacheTraceEvent} for each hit, miss, insert, update,
+   * eviction, delete, and expiry, in order, so a caller can replay or scrub
+   * the policy's behavior. Any array fits. Omitted, the cache allocates no
+   * event objects. Events are immutable; the sink is not read by the cache.
+   */
+  readonly trace?: { readonly push: (event: CacheTraceEvent<K>) => unknown }
 }
 
 /**

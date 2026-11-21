@@ -4,6 +4,26 @@ import type { Adjacency } from './graph'
 import { viewOf } from './internal/storage'
 import { assertCost, assertVertex } from './internal/validation'
 
+/**
+ * One event of a shortest-path search, in the order it happened.
+ *
+ * - `settle`: a vertex left the frontier with its final `distance`.
+ * - `relax`: the edge `from → to`, costing `weight`, offers `to` the total
+ *   `distance` through `from`; `improved` is true when that beat the best
+ *   distance known for `to`. An edge into an already settled vertex is priced
+ *   and checked but not reported, since it cannot improve.
+ */
+export type DijkstraStep =
+  | { readonly kind: 'settle'; readonly vertex: number; readonly distance: number }
+  | {
+      readonly kind: 'relax'
+      readonly from: number
+      readonly to: number
+      readonly weight: number
+      readonly distance: number
+      readonly improved: boolean
+    }
+
 /** Where a shortest-path search starts, where it may stop, and what an edge costs. */
 export interface DijkstraOptions {
   /** Start vertices, all at distance `0`. */
@@ -20,6 +40,12 @@ export interface DijkstraOptions {
    * number and leave the graph unchanged. `Infinity` skips the edge.
    */
   readonly cost?: (from: number, to: number, weight: number) => number
+  /**
+   * Receives a {@link DijkstraStep} for each settle and relaxation, in order,
+   * so a caller can replay the search. Omitted, the search allocates no step
+   * objects. A relaxation's `weight` is the cost the search used, after `cost`.
+   */
+  readonly trace?: DijkstraStep[]
 }
 
 /** A shortest-path search's answer, as arrays indexed by vertex. */
@@ -81,6 +107,7 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
     }
   }
   const cost = options.cost
+  const trace = options.trace
   const distance = new Float64Array(vertexCount).fill(Infinity)
   const parent = new Int32Array(vertexCount).fill(-1)
   const settled = new Uint8Array(vertexCount)
@@ -98,6 +125,7 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
   while (frontier.size > 0) {
     const vertex = frontier.pop()
     settled[vertex] = 1
+    trace?.push({ kind: 'settle', vertex, distance: distance[vertex] })
     const reachedLastTarget =
       pendingTargets === undefined ? vertex === target : pendingTargets.delete(vertex) && pendingTargets.size === 0
     if (reachedLastTarget) {
@@ -123,7 +151,9 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
         continue
       }
       const candidate = base + step
-      if (candidate >= distance[neighbor]) {
+      const improved = candidate < distance[neighbor]
+      trace?.push({ kind: 'relax', from: vertex, to: neighbor, weight: step, distance: candidate, improved })
+      if (!improved) {
         continue
       }
       const queued = distance[neighbor] !== Infinity
