@@ -91,6 +91,8 @@ Node.js 24+ and npm. Use `bun run demo --no-input` to list all commands. See the
   simulations and tests
 - [`knotkit/combinatorics`](./packages/combinatorics): Counts permutations, combinations, cycles, and set partitions
   exactly or in log space
+- [`knotkit/distance`](./packages/distance): Compares vectors, probability distributions, and sets and exposes each
+  rule’s mathematical guarantees
 - [`knotkit/distribution`](./packages/distribution): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
 - [`knotkit/hypothesis-test`](./packages/hypothesis-test): Computes goodness-of-fit and exact-test p-values for counts,
@@ -169,6 +171,9 @@ built. They exist to measure the shipped structures inside a real workload rathe
   banding and exact Jaccard verification, comparing candidate work and recall with an exhaustive baseline.
 - [`problems/lsm-compaction`](./problems/lsm-compaction) replays identical writes, point lookups, and range scans
   through size-tiered and leveled compaction, counting bytes written and sorted runs searched.
+- [`problems/diverse-subset-selection`](./problems/diverse-subset-selection) measures quality and topic coverage with
+  greedy determinant selection, top scores, and uniform subsets. Tiny pools check the determinant-weighted sampling law
+  and quantify the effect of importance correction.
 - [`problems/speculative-decoding`](./problems/speculative-decoding) checks the exact sequence law of a sampler built on
   `knotkit/distribution` and measures when drafting reduces single-sequence CUDA decoding latency.
 

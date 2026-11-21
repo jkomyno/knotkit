@@ -1,10 +1,10 @@
+import { jaccardSimilarity } from 'knotkit/distance'
 import { binomialDistribution, Probability } from 'knotkit/distribution'
 import { binomialTest } from 'knotkit/hypothesis-test'
 import { expect, test } from 'vitest'
 import { bandCandidates } from 'src/bands'
 import { createSignature } from 'src/injectables'
 import { signDocuments } from 'src/signatures'
-import { scorePair } from 'src/verify'
 import { wordWindowIds } from 'src/word-windows'
 import { BAND_SETTINGS, candidateProbability, PINNED_OPTIONS } from '../support/curve'
 import { loadFixtures } from '../support/fixtures'
@@ -50,8 +50,7 @@ test('planted-pair candidacy is within four standard deviations of the Poisson-b
   let expected = 0
   let variance = 0
   for (const [left, right] of corpus.plantedPairs) {
-    const { intersection, union } = scorePair(windowIds[left], windowIds[right])
-    const probability = candidateProbability(intersection / union, setting)
+    const probability = candidateProbability(jaccardSimilarity(windowIds[left], windowIds[right]), setting)
     expected += probability
     variance += probability * (1 - probability)
   }

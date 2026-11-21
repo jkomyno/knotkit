@@ -1,8 +1,12 @@
+import { type NumericVector, uncheckedSquaredEuclideanDistance } from 'knotkit/distance'
 import type { NeighborCount } from './neighbor-count'
 import { neighborHeap } from './injectables'
 
 /** Coordinates in dimension order. Plain arrays and numerical typed arrays both work. */
-export type Vector = ArrayLike<number>
+export type Vector = NumericVector
+
+// Bind the distance function once for the per-row scoring loops.
+export const squaredDistance: typeof uncheckedSquaredEuclideanDistance = uncheckedSquaredEuclideanDistance
 
 export const ENTRY_ID_BYTES: number = Uint32Array.BYTES_PER_ELEMENT
 
@@ -50,15 +54,6 @@ export function snapshotCoordinates(vectors: readonly Vector[], dimensions: numb
     coordinates.set(vectors[id], id * dimensions)
   }
   return coordinates
-}
-
-export function squaredDistance(a: Vector, b: Vector, offset = 0): number {
-  let total = 0
-  for (let i = 0; i < a.length; i += 1) {
-    const delta = a[i] - b[offset + i]
-    total += delta * delta
-  }
-  return total
 }
 
 export function topK(k: number): { add: (id: number, squaredDistance: number) => void; neighbors: () => Neighbor[] } {

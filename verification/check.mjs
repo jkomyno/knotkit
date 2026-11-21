@@ -39,6 +39,12 @@ const otherFactories = {
     'bellNumber',
     'logBellNumber',
   ],
+  distance: [
+    'jaccardOverlap',
+    'uncheckedEuclideanDistance2D',
+    'uncheckedSquaredEuclideanDistance',
+    'uncheckedSquaredEuclideanDistance2D',
+  ],
   errors: ['safeString'],
   evolution: [
     'evolution',
@@ -98,9 +104,9 @@ const otherFactories = {
   ],
 }
 
-// Distribution values hold parameters but have no operation history. Their
-// numerical behavior is checked against reference fixtures and sampler-fit tests.
-const statelessPackages = new Set(['distribution'])
+// Distance rules and distribution values have no operation history. Numerical
+// behavior is checked with properties, reference fixtures, and sampler-fit tests.
+const statelessPackages = new Set(['distance', 'distribution'])
 
 function checkInventory(records, models, utilities, stateless) {
   for (const [pkg, { kinds, factories }] of records) {
