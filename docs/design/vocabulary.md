@@ -580,25 +580,30 @@ discriminant.
 
 ## Hypothesis test vocabulary
 
-| Name                                              | Means                                                                      | Never spelled               |
-| ------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- |
-| `chiSquaredGoodnessOfFitTest`                     | observed category counts against specified probabilities                   | `chisq`, `chiSquareTest`    |
-| `kolmogorovSmirnovTest`                           | one sample against a continuous distribution                               | `ksTest`, `oneSampleKsTest` |
-| `twoSampleKolmogorovSmirnovTest`                  | two unpaired samples against one another                                   | `ks2Test`                   |
-| `binomialTest`, `fisherExactTest`                 | exact tests of a success count or a 2×2 table                              | `binomTest`, `fisherTest`   |
-| `statistic`, `pValue`, `method`                   | measured statistic, null tail probability, calculation method              | `score`, `p`, `mode`        |
-| `alternative`                                     | one of `HYPOTHESIS_TEST_ALTERNATIVES`: `two-sided`, `less`, `greater`      | `tail`, `two-tailed`        |
-| `minimumExpectedCount`, `estimatedParameterCount` | pooling threshold option and count of estimated parameters                 | `minExpected`, `ddof`       |
-| `smallestExpectedCount`                           | smallest expected count among the categories kept after pooling            | `minimumExpectedCount`      |
-| `successProbability`                              | the binomial test's null success probability, as in `binomialDistribution` | `probability`, `p`          |
-| mass allowance                                    | relative slack under which two outcomes count as equally likely            | `tie tolerance`             |
-| repeated values                                   | equal values within a sample; they force the asymptotic method             | `ties`                      |
+| Name                                              | Means                                                                       | Never spelled                 |
+| ------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
+| `chiSquaredGoodnessOfFitTest`                     | observed category counts against specified probabilities                    | `chisq`, `chiSquareTest`      |
+| `kolmogorovSmirnovTest`                           | one sample against a continuous distribution                                | `ksTest`, `oneSampleKsTest`   |
+| `twoSampleKolmogorovSmirnovTest`                  | two unpaired samples against one another                                    | `ks2Test`                     |
+| `oneSampleTTest`, `twoSampleTTest`                | t-test of one mean, and the pooled-variance t-test of two independent means | `ttest1`, `studentTTest`      |
+| `welchTTest`, `pairedTTest`                       | unequal-variance t-test, and the t-test of paired differences               | `unequalVarTTest`, `ttestRel` |
+| `oneWayAnova`                                     | F-test of the means of `k >= 2` independent groups; upper tail only         | `anova`, `fOneway`            |
+| `degreesOfFreedom`, `numeratorDegreesOfFreedom`   | t-test result field, and the two F fields of an ANOVA result                | `df`, `dof`                   |
+| `binomialTest`, `fisherExactTest`                 | exact tests of a success count or a 2×2 table                               | `binomTest`, `fisherTest`     |
+| `statistic`, `pValue`, `method`                   | measured statistic, null tail probability, calculation method               | `score`, `p`, `mode`          |
+| `alternative`                                     | one of `HYPOTHESIS_TEST_ALTERNATIVES`: `two-sided`, `less`, `greater`       | `tail`, `two-tailed`          |
+| `minimumExpectedCount`, `estimatedParameterCount` | pooling threshold option and count of estimated parameters                  | `minExpected`, `ddof`         |
+| `smallestExpectedCount`                           | smallest expected count among the categories kept after pooling             | `minimumExpectedCount`        |
+| `successProbability`                              | the binomial test's null success probability, as in `binomialDistribution`  | `probability`, `p`            |
+| mass allowance                                    | relative slack under which two outcomes count as equally likely             | `tie tolerance`               |
+| repeated values                                   | equal values within a sample; they force the asymptotic method              | `ties`                        |
 
 `HypothesisTestInvalidInputError` uses `EMPTY_SAMPLE`, `NON_FINITE_SAMPLE`, `INVALID_COUNT`, `INVALID_PROBABILITIES`,
 `LENGTH_MISMATCH`, `TOO_FEW_CATEGORIES`, `INVALID_TABLE`, `SUCCESSES_EXCEED_TRIALS`, `INVALID_DEGREES_OF_FREEDOM`,
-`ZERO_TOTAL_COUNT`, and `INVALID_OPTION` for invalid test inputs. `method` is `exact` or `asymptotic`. Two-sided exact
-tests use the documented relative allowance when comparing outcome probabilities. A caller supplies no convergence or
-comparison allowance.
+`ZERO_TOTAL_COUNT`, `INVALID_OPTION`, `TOO_SMALL_SAMPLE`, `TOO_FEW_GROUPS`, and `ZERO_VARIANCE` for invalid test inputs.
+`ZERO_VARIANCE` is thrown where SciPy returns NaN for a t-test or ANOVA whose denominator is zero. `method` is `exact`
+or `asymptotic`. Two-sided exact tests use the documented relative allowance when comparing outcome probabilities. A
+caller supplies no convergence or comparison allowance.
 
 ## Read clustering vocabulary
 

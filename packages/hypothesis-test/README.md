@@ -1,7 +1,8 @@
 # `knotkit/hypothesis-test`
 
-Calculate p-values for category counts, continuous samples, and 2×2 tables. Each result records its statistic and the
-method used to evaluate the null distribution. The caller chooses a significance level and compares it with `pValue`.
+Calculate t-test, ANOVA, goodness-of-fit, and exact-test p-values for category counts, continuous samples, and 2×2
+tables. Each result records its statistic and the method used to evaluate the null distribution. The caller chooses a
+significance level and compares it with `pValue`.
 
 ## Install
 
@@ -14,11 +15,23 @@ npm install knotkit
 ## Use
 
 ```ts
-import { Probability, binomialTest, chiSquaredGoodnessOfFitTest } from 'knotkit/hypothesis-test'
+import {
+  Probability,
+  binomialTest,
+  chiSquaredGoodnessOfFitTest,
+  oneWayAnova,
+  welchTTest,
+} from 'knotkit/hypothesis-test'
 
 const fairCoin = binomialTest(63, 100)
 const ratio = binomialTest(682, 925, { successProbability: Probability.make(0.75) })
 const fit = chiSquaredGoodnessOfFitTest([23, 21, 30, 26], [0.25, 0.25, 0.25, 0.25].map(Probability.make))
+const means = welchTTest([2.1, 3.4, 1.9, 5.6], [1.2, 2.9, 3.1, 0.8, 2.2], { alternative: 'greater' })
+const groups = oneWayAnova([
+  [6, 8, 4, 5],
+  [8, 12, 9, 11],
+  [13, 9, 11, 8],
+])
 ```
 
 `Probability` is the constructor from `knotkit/distribution`, re-exported for use with test options and p-values.
@@ -46,6 +59,11 @@ observed samples, and the count-based tests below for category counts or conting
 | `chiSquaredGoodnessOfFitTest(observed, probabilities, options?)` | Nonnegative category counts and null probabilities in the same order                    | Pearson's chi-squared statistic                                 |
 | `kolmogorovSmirnovTest(sample, distribution, options?)`          | A finite sample and a continuous distribution                                           | The greatest CDF difference in the selected direction           |
 | `twoSampleKolmogorovSmirnovTest(first, second, options?)`        | Two finite unpaired samples                                                             | The greatest empirical CDF difference in the selected direction |
+| `oneSampleTTest(sample, expectedMean, options?)`                 | A sample of at least two values and the mean it is tested against                       | Student's t, as `scipy.stats.ttest_1samp`                       |
+| `twoSampleTTest(first, second, options?)`                        | Two independent samples, assumed to share a variance                                    | Pooled-variance t, as `ttest_ind(equal_var=True)`               |
+| `welchTTest(first, second, options?)`                            | Two independent samples of at least two values each                                     | Welch's t, as `ttest_ind(equal_var=False)`                      |
+| `pairedTTest(first, second, options?)`                           | Two equal-length samples of paired measurements                                         | t of the differences, as `ttest_rel`                            |
+| `oneWayAnova(groups)`                                            | At least two independent groups of finite values                                        | The F ratio, as `scipy.stats.f_oneway`                          |
 | `binomialTest(successes, trials, options?)`                      | A success count and fixed trial count, with null `successProbability` defaulting to 0.5 | The observed number of successes                                |
 | `fisherExactTest(table, options?)`                               | A 2×2 table of nonnegative counts                                                       | The top-left count under fixed margins                          |
 
@@ -53,6 +71,17 @@ Each test returns `statistic`, a branded `pValue`, and `method` set to `exact` o
 uses the upper tail and adds `degreesOfFreedom` and `smallestExpectedCount`. It accepts a count of fitted parameters via
 `estimatedParameterCount`, defaulting to zero. Set `minimumExpectedCount` to pool adjacent categories from the tails
 inward before computing the degrees of freedom.
+
+The t-tests report `degreesOfFreedom`, which is fractional for `welchTTest`, and `method: 'exact'`. `oneWayAnova`
+reports `numeratorDegreesOfFreedom` and `denominatorDegreesOfFreedom`. Its p-value is the upper F tail, so it takes no
+`alternative`. For the t-tests, `greater` tests a (first) mean above the expected or second mean, and `less` the
+reverse.
+
+**Zero variance.** SciPy returns NaN, or an infinite statistic, when a t-test or ANOVA denominator is zero. These
+functions throw `ZERO_VARIANCE` instead: a constant sample, two constant samples, constant paired differences, or
+constant groups. `welchTTest` still accepts one constant sample beside a varying one. Samples too small for a variance
+throw `TOO_SMALL_SAMPLE`, and fewer than two groups throw `TOO_FEW_GROUPS`. Degrees of freedom above 100,000 surface
+`DistributionInvalidInputError`.
 
 The other tests accept and report an `alternative` of `two-sided`, `less`, or `greater`. The default is `two-sided`. For
 count tests, `less` and `greater` correspond to lower and upper counts. For Kolmogorov–Smirnov, `greater` uses the
@@ -86,8 +115,9 @@ CDF is the first CDF.
 
 Invalid test inputs throw `HypothesisTestInvalidInputError`, whose `moduleName` is `'knotkit/hypothesis-test'`. Inspect
 `HYPOTHESIS_TEST_ERROR_CODES` for its closed list. The codes identify empty or non-finite samples, invalid counts and
-tables, invalid or mismatched category probabilities, insufficient categories or degrees of freedom, and invalid
-options. Distribution parameter bounds surface as `DistributionInvalidInputError` with `INVALID_PARAMETER`.
+tables, groups, zero variance, invalid or mismatched category probabilities, insufficient categories or degrees of
+freedom, and invalid options. Distribution parameter bounds surface as `DistributionInvalidInputError` with
+`INVALID_PARAMETER`.
 
 ## Performance
 
@@ -95,6 +125,12 @@ Run `bun --bun run --filter knotkit bench hypothesis-test/` for representative e
 [Benchmark cases](./__tests__/bench/hypothesis-test.bench.ts)
 
 ## How it works
+
+The t-tests take means and variances from `sampleMean` and `sampleVariance` in `knotkit/distribution`, which use
+Welford's running updates, and evaluate the tail with `studentTDistribution`. Welch's degrees of freedom are
+`(s₁²/m + s₂²/n)² / ((s₁²/m)²/(m − 1) + (s₂²/n)²/(n − 1))`. `pairedTTest` is `oneSampleTTest` of the differences.
+`oneWayAnova` forms the between-group and within-group sums of squares around a running grand mean and evaluates the
+upper tail of `fDistribution`. All p-values match SciPy to a relative 1e-9 in the fixtures.
 
 The goodness-of-fit test scales category probabilities by the observed total, with a total-probability allowance of
 1e-12. Categories with zero observations and zero expected counts are dropped. A positive count when the expected count
@@ -115,6 +151,7 @@ result reports a sample odds ratio. A zero-trial binomial test or zero-margin Fi
 
 ## References
 
+- [SciPy t-tests and f_oneway](https://docs.scipy.org/doc/scipy-1.15.3/reference/stats.html#hypothesis-tests-and-related-functions)
 - [R binomial test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html)
 - [R Fisher test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/fisher.test.html)
 - [R Kolmogorov–Smirnov tests](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ks.test.html)

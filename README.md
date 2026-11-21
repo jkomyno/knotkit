@@ -92,8 +92,8 @@ The gallery also records the panels where native JavaScript wins.
 
 - [`knotkit/distribution`](./packages/distribution): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
-- [`knotkit/hypothesis-test`](./packages/hypothesis-test): Computes goodness-of-fit and exact-test p-values for counts,
-  samples, and contingency tables
+- [`knotkit/hypothesis-test`](./packages/hypothesis-test): Computes t-test, ANOVA, goodness-of-fit, and exact-test
+  p-values for counts, samples, and contingency tables
 - [`knotkit/distance`](./packages/distance): Compares vectors, probability distributions, and sets and exposes each
   rule’s mathematical guarantees
 - [`knotkit/combinatorics`](./packages/combinatorics): Counts permutations, combinations, cycles, and set partitions

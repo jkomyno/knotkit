@@ -1,17 +1,21 @@
 {
   "module": "knotkit/hypothesis-test",
   "layer": "policy",
-  "oneLiner": "Computes goodness-of-fit and exact-test p-values for counts, samples, and contingency tables",
+  "oneLiner": "Computes t-test, ANOVA, goodness-of-fit, and exact-test p-values for counts, samples, and contingency tables",
   "solves": [
     "compute a chi-square p-value for observed counts against category probabilities",
     "test whether draws fit a continuous distribution with Kolmogorov-Smirnov",
     "compare the distributions of two samples",
+    "test one sample mean, two sample means, or paired measurements with a t-test, or three or more group means with a one-way ANOVA",
     "test an observed success count using an exact binomial p-value",
     "calculate a two-sided or directional Fisher exact p-value for a 2-by-2 table"
   ],
   "notFor": [
     { "need": "evaluate a probability or draw from a named distribution", "use": "knotkit/distribution" },
-    { "need": "analyze regression, ANOVA, t-tests, or F-tests", "use": "SciPy or R" },
+    {
+      "need": "analyze regression, multi-factor or repeated-measures ANOVA, or nonparametric rank tests",
+      "use": "SciPy or R"
+    },
     { "need": "test chi-squared independence or Fisher exact on a larger contingency table", "use": "SciPy or R" }
   ],
   "factories": [
@@ -46,6 +50,77 @@
       "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
     },
     {
+      "name": "oneSampleTTest",
+      "returns": "OneSampleTTestResult",
+      "summary": "Student's t-test of a sample mean against an expected mean, as scipy.stats.ttest_1samp. A constant sample throws ZERO_VARIANCE where SciPy returns NaN.",
+      "mutates": false,
+      "throws": [
+        "EMPTY_SAMPLE",
+        "TOO_SMALL_SAMPLE",
+        "NON_FINITE_SAMPLE",
+        "ZERO_VARIANCE",
+        "INVALID_OPTION",
+        "INVALID_PARAMETER"
+      ]
+    },
+    {
+      "name": "twoSampleTTest",
+      "returns": "TwoSampleTTestResult",
+      "summary": "Pooled-variance t-test of two independent samples, as scipy.stats.ttest_ind with equal_var=True. Choose welchTTest when the variances may differ.",
+      "mutates": false,
+      "throws": [
+        "EMPTY_SAMPLE",
+        "TOO_SMALL_SAMPLE",
+        "NON_FINITE_SAMPLE",
+        "ZERO_VARIANCE",
+        "INVALID_OPTION",
+        "INVALID_PARAMETER"
+      ]
+    },
+    {
+      "name": "welchTTest",
+      "returns": "WelchTTestResult",
+      "summary": "Unequal-variance t-test with Welch-Satterthwaite degrees of freedom, as scipy.stats.ttest_ind with equal_var=False.",
+      "mutates": false,
+      "throws": [
+        "EMPTY_SAMPLE",
+        "TOO_SMALL_SAMPLE",
+        "NON_FINITE_SAMPLE",
+        "ZERO_VARIANCE",
+        "INVALID_OPTION",
+        "INVALID_PARAMETER"
+      ]
+    },
+    {
+      "name": "pairedTTest",
+      "returns": "PairedTTestResult",
+      "summary": "t-test of paired measurements, as scipy.stats.ttest_rel: oneSampleTTest of the differences against zero.",
+      "mutates": false,
+      "throws": [
+        "EMPTY_SAMPLE",
+        "LENGTH_MISMATCH",
+        "TOO_SMALL_SAMPLE",
+        "NON_FINITE_SAMPLE",
+        "ZERO_VARIANCE",
+        "INVALID_OPTION",
+        "INVALID_PARAMETER"
+      ]
+    },
+    {
+      "name": "oneWayAnova",
+      "returns": "OneWayAnovaResult",
+      "summary": "One-way ANOVA F-test of k >= 2 independent groups, as scipy.stats.f_oneway. The p-value is the upper tail, so it takes no alternative.",
+      "mutates": false,
+      "throws": [
+        "TOO_FEW_GROUPS",
+        "EMPTY_SAMPLE",
+        "TOO_SMALL_SAMPLE",
+        "NON_FINITE_SAMPLE",
+        "ZERO_VARIANCE",
+        "INVALID_PARAMETER"
+      ]
+    },
+    {
       "name": "binomialTest",
       "returns": "BinomialTestResult",
       "summary": "Test a success count under a binomial null. Construct the null successProbability with Probability.make. Trial counts above BINOMIAL_MAX_TRIALS surface DistributionInvalidInputError.",
@@ -76,7 +151,10 @@
       "SUCCESSES_EXCEED_TRIALS",
       "INVALID_DEGREES_OF_FREEDOM",
       "ZERO_TOTAL_COUNT",
-      "INVALID_OPTION"
+      "INVALID_OPTION",
+      "TOO_SMALL_SAMPLE",
+      "TOO_FEW_GROUPS",
+      "ZERO_VARIANCE"
     ]
   },
   "evidence": { "bench": "packages/hypothesis-test/__tests__/bench", "evaluations": null },

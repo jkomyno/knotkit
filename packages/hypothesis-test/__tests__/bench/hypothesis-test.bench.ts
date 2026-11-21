@@ -8,7 +8,9 @@ import {
   chiSquaredGoodnessOfFitTest,
   fisherExactTest,
   kolmogorovSmirnovTest,
+  oneWayAnova,
   twoSampleKolmogorovSmirnovTest,
+  welchTTest,
 } from '../../src'
 
 const sink = benchmarkSink()
@@ -59,5 +61,21 @@ test('fisherExactTest (table = tea tasting)', async ({ bench }) => {
   ] as const
   await bench('Fisher exact', () => {
     sink[0] = fisherExactTest(table).pValue
+  }).run(options)
+})
+
+test('welchTTest (size = 2048, 2048)', async ({ bench }) => {
+  await bench('welch t', () => {
+    sink[0] = welchTTest(
+      sample,
+      sample.map((value) => value + 0.01),
+    ).pValue
+  }).run(options)
+})
+
+test('oneWayAnova (groups = 4, size = 512 each)', async ({ bench }) => {
+  const groups = [0, 1, 2, 3].map((index) => sample.subarray(index * 512, (index + 1) * 512))
+  await bench('one-way anova', () => {
+    sink[0] = oneWayAnova(groups).pValue
   }).run(options)
 })

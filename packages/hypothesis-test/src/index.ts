@@ -36,3 +36,9 @@ export {
   type TwoSampleKolmogorovSmirnovTestResult,
   twoSampleKolmogorovSmirnovTest,
 } from './two-sample-kolmogorov-smirnov-test'
+export { type OneSampleTTestOptions, type OneSampleTTestResult, oneSampleTTest } from './one-sample-t-test'
+export { type OneWayAnovaResult, oneWayAnova } from './one-way-anova'
+export { type PairedTTestOptions, type PairedTTestResult, pairedTTest } from './paired-t-test'
+export type { TTestResult } from './t-test-result'
+export { type TwoSampleTTestOptions, type TwoSampleTTestResult, twoSampleTTest } from './two-sample-t-test'
+export { type WelchTTestOptions, type WelchTTestResult, welchTTest } from './welch-t-test'

@@ -31,3 +31,10 @@ consumers only need the checked-in JSON.
 Reference results are decimal strings. The exact rationals and high-precision calculations are written with up to 32
 significant digits. SciPy references preserve the supplied binary64 result. In the public one-sample fixtures the
 reference distribution is uniform on [0, 1].
+
+- Parametric references call SciPy directly: `ttest_1samp`, `ttest_ind` with `equal_var=True` and `False`, `ttest_rel`,
+  and `f_oneway`, for all three alternatives of the t-tests. SciPy's statistic, degrees of freedom, and p-value are
+  stored as the binary64 value it returned. Rows where SciPy returns NaN for zero variance are omitted, because the
+  library throws `ZERO_VARIANCE` there. Large-offset rows (values near 1e6) exercise numerical stability.
+  [SciPy `ttest_ind`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.ttest_ind.html) ·
+  [SciPy `f_oneway`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.f_oneway.html)

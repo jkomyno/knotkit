@@ -278,18 +278,20 @@ Use another option for these cases.
 
 ## `knotkit/hypothesis-test`
 
-Computes goodness-of-fit and exact-test p-values for counts, samples, and contingency tables
+Computes t-test, ANOVA, goodness-of-fit, and exact-test p-values for counts, samples, and contingency tables
 
 - compute a chi-square p-value for observed counts against category probabilities
 - test whether draws fit a continuous distribution with Kolmogorov-Smirnov
 - compare the distributions of two samples
+- test one sample mean, two sample means, or paired measurements with a t-test, or three or more group means with a
+  one-way ANOVA
 - test an observed success count using an exact binomial p-value
 - calculate a two-sided or directional Fisher exact p-value for a 2-by-2 table
 
 Use another option for these cases.
 
 - evaluate a probability or draw from a named distribution → knotkit/distribution
-- analyze regression, ANOVA, t-tests, or F-tests → SciPy or R
+- analyze regression, multi-factor or repeated-measures ANOVA, or nonparametric rank tests → SciPy or R
 - test chi-squared independence or Fisher exact on a larger contingency table → SciPy or R
 
 ## `knotkit/inverted-index`

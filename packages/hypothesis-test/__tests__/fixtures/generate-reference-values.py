@@ -7,7 +7,7 @@
 """Generate independent p-value references for the public hypothesis tests."""
 
 from fractions import Fraction
-from math import comb, factorial, isclose
+from math import comb, factorial, isclose, isnan
 from pathlib import Path
 import json
 import subprocess
@@ -288,6 +288,78 @@ def two_sample_references():
     return rows
 
 
+T_SAMPLES = [
+    ([2.1, 3.4, 1.9, 5.6, 4.4, 3.8, 2.7], [1.2, 2.9, 3.1, 0.8, 2.2, 1.7, 2.5, 3.3, 1.4]),
+    ([5.1, 4.9, 5.3, 5.0, 5.2], [7.8, 2.1, 9.4, 0.3, 6.6, 4.0, 8.8]),
+    ([10.0, 12.5, 11.1], [10.2, 10.1, 10.3, 10.0, 10.4, 10.2, 10.1, 10.3, 10.0, 10.2]),
+    ([1e6 + 0.1, 1e6 + 0.4, 1e6 + 0.2, 1e6 + 0.9], [1e6 + 0.5, 1e6 + 0.3, 1e6 + 0.8, 1e6 + 0.6, 1e6 + 0.7]),
+    ([0.0, 1.0], [0.5, 1.5, 2.5]),
+    ([-3.2, -1.1, -2.4, -0.5, -4.0, -2.2], [-2.9, -0.3, -1.8, 0.4, -3.3, -1.0]),
+    ([1.0, 2.0, 3.0, 4.0, 5.0], [1.0, 2.0, 3.0, 4.0, 5.0]),
+    ([12.1, 14.3, 11.8, 13.5, 15.0], [11.2, 13.9, 12.0, 12.4, 13.8]),
+    ([0.3, 0.1, 0.9, 0.4, 0.8, 0.2, 0.7, 0.5], [0.6, 0.2, 1.1, 0.3, 1.0, 0.5, 0.8, 0.9]),
+    ([100.0, 101.0, 99.0, 100.5, 100.2, 99.8], [100.4, 100.9, 99.2, 100.1, 99.7, 100.6]),
+]
+ONE_SAMPLE_MEANS = [0.0, 3.0, 2.5, 5.1]
+
+
+def t_row(result, extra):
+    return {
+        **extra,
+        "statistic": decimal(mp.mpf(float(result.statistic))),
+        "degreesOfFreedom": decimal(mp.mpf(float(result.df))),
+        "pValue": decimal(mp.mpf(float(result.pvalue))),
+    }
+
+
+def t_test_references():
+    rows = {"oneSample": [], "twoSample": [], "welch": [], "paired": []}
+    for alternative in ALTERNATIVES:
+        for first, second in T_SAMPLES:
+            for expected in ONE_SAMPLE_MEANS:
+                result = stats.ttest_1samp(first, expected, alternative=alternative)
+                rows["oneSample"].append(t_row(result, {
+                    "sample": first, "expectedMean": expected, "alternative": alternative,
+                }))
+            pair = {"first": first, "second": second, "alternative": alternative}
+            rows["twoSample"].append(t_row(
+                stats.ttest_ind(first, second, equal_var=True, alternative=alternative), pair))
+            rows["welch"].append(t_row(
+                stats.ttest_ind(first, second, equal_var=False, alternative=alternative), pair))
+            # Constant differences give SciPy a NaN; the library throws ZERO_VARIANCE instead.
+            if len(first) == len(second):
+                paired = stats.ttest_rel(first, second, alternative=alternative)
+                if not isnan(float(paired.statistic)):
+                    rows["paired"].append(t_row(paired, pair))
+    return rows
+
+
+ANOVA_GROUPS = [
+    [[6.0, 8.0, 4.0, 5.0, 3.0, 4.0], [8.0, 12.0, 9.0, 11.0, 6.0, 8.0], [13.0, 9.0, 11.0, 8.0, 7.0, 12.0]],
+    [[2.1, 3.4, 1.9], [5.6, 4.4, 3.8, 2.7, 3.0], [1.2, 2.9]],
+    [[1.0, 2.0], [3.0, 4.0]],
+    [[1.0], [2.0], [3.0, 5.0]],
+    [[10.0, 10.1, 9.9, 10.2], [10.0, 10.2, 9.8, 10.1], [10.1, 9.9, 10.0, 10.2], [9.9, 10.0, 10.1, 10.0]],
+    [[1e6 + 0.1, 1e6 + 0.4, 1e6 + 0.2], [1e6 + 0.5, 1e6 + 0.3, 1e6 + 0.8], [1e6 + 0.9, 1e6 + 1.4, 1e6 + 1.1]],
+    [[0.0, 1.0, 2.0], [100.0, 101.0, 102.0, 103.0]],
+]
+
+
+def anova_references():
+    rows = []
+    for groups in ANOVA_GROUPS:
+        result = stats.f_oneway(*groups)
+        n = sum(len(group) for group in groups)
+        rows.append({
+            "groups": groups,
+            "statistic": decimal(mp.mpf(float(result.statistic))),
+            "numeratorDegreesOfFreedom": len(groups) - 1,
+            "denominatorDegreesOfFreedom": n - len(groups),
+            "pValue": decimal(mp.mpf(float(result.pvalue))),
+        })
+    return rows
+
+
 def main():
     references = {
         "chiSquared": chi_squared_references(),
@@ -297,6 +369,8 @@ def main():
         "oneSampleAsymptotic": one_sample_asymptotic_references(),
         "oneSample": one_sample_references(),
         "twoSample": two_sample_references(),
+        "tTest": t_test_references(),
+        "anova": anova_references(),
     }
     target = Path(__file__).with_name("reference-values.json")
     repository = target.resolve().parents[4]
