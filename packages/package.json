@@ -53,6 +53,7 @@
     "*/figures/*.png",
     "*/knotkit.capability.json",
     "capabilities.json",
+    "CHANGELOG.md",
     "LICENSE",
     "README.md",
     "THIRD-PARTY-NOTICES.md"

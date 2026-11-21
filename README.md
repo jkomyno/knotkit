@@ -18,6 +18,9 @@ nondeterminism is injected, and every claim has an address. A reader who has lea
 npm install knotkit
 ```
 
+TypeScript consumers need TypeScript 5.x with `moduleResolution` set to `"bundler"` or `"nodenext"`. Subpath re-exports
+resolve through hashed ESM chunks, which legacy `node10` resolution does not follow.
+
 ```ts
 import { minPriorityQueue, numberOrder } from 'knotkit/heap'
 

@@ -75,10 +75,14 @@ function verifyPackedManifest(manifest, packedManifest) {
   }
 }
 
-function verifyPackedFiles(manifest, files) {
+async function verifyPackedFiles(manifest, files) {
   const shipped = new Set(files.map((file) => file.slice('package/'.length)))
+  const requiredRootFiles = [...SHIPPED_ROOT_FILES]
+  if (await Bun.file(`${packageRoot}/CHANGELOG.md`).exists()) {
+    requiredRootFiles.push('CHANGELOG.md')
+  }
 
-  for (const file of SHIPPED_ROOT_FILES) {
+  for (const file of requiredRootFiles) {
     assert(shipped.has(file), `${manifest.name} is missing ${file}`)
   }
 
@@ -195,7 +199,7 @@ try {
   const packedManifest = JSON.parse(await run(['tar', '-xOf', tarball, 'package/package.json'], repositoryRoot))
   const files = (await run(['tar', '-tzf', tarball], repositoryRoot)).trim().split('\n')
   verifyPackedManifest(manifest, packedManifest)
-  verifyPackedFiles(packedManifest, files)
+  await verifyPackedFiles(packedManifest, files)
   const subpaths = await verifyInstalledConsumer(packedManifest, tarball, temporaryRoot)
   const bytes = Bun.file(tarball).size
   console.info(

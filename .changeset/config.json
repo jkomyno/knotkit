@@ -7,7 +7,7 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@knotkit/problem-min-cut", "@knotkit/problem-mst"],
+  "ignore": [],
   "privatePackages": {
     "version": false,
     "tag": false

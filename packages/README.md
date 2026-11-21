@@ -13,6 +13,9 @@ bundle carries only the modules it imports.
 npm install knotkit
 ```
 
+TypeScript consumers need TypeScript 5.x with `moduleResolution` set to `"bundler"` or `"nodenext"`. Subpath re-exports
+resolve through hashed ESM chunks, which legacy `node10` resolution does not follow.
+
 ## Use
 
 ```ts
