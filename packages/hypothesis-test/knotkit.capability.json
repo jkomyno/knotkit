@@ -1,19 +1,19 @@
 {
   "module": "knotkit/hypothesis-test",
   "layer": "policy",
-  "oneLiner": "Computes t-test, ANOVA, goodness-of-fit, and exact-test p-values for counts, samples, and contingency tables",
+  "oneLiner": "Computes t-test, ANOVA, rank-test, goodness-of-fit, and exact-test p-values for counts, samples, and contingency tables",
   "solves": [
     "compute a chi-square p-value for observed counts against category probabilities",
     "test whether draws fit a continuous distribution with Kolmogorov-Smirnov",
     "compare the distributions of two samples",
-    "test one sample mean, two sample means, or paired measurements with a t-test, or three or more group means with a one-way ANOVA",
+    "test one sample mean, two sample means, or paired measurements with a t-test, or three or more group means with a one-way ANOVA, or compare samples by rank with Mann-Whitney U, Wilcoxon signed-rank, or Kruskal-Wallis",
     "test an observed success count using an exact binomial p-value",
     "calculate a two-sided or directional Fisher exact p-value for a 2-by-2 table"
   ],
   "notFor": [
     { "need": "evaluate a probability or draw from a named distribution", "use": "knotkit/distribution" },
     {
-      "need": "analyze regression, multi-factor or repeated-measures ANOVA, or nonparametric rank tests",
+      "need": "analyze regression, multi-factor or repeated-measures ANOVA, or paired-group rank tests such as Friedman",
       "use": "SciPy or R"
     },
     { "need": "test chi-squared independence or Fisher exact on a larger contingency table", "use": "SciPy or R" }
@@ -119,6 +119,27 @@
         "ZERO_VARIANCE",
         "INVALID_PARAMETER"
       ]
+    },
+    {
+      "name": "mannWhitneyUTest",
+      "returns": "MannWhitneyUTestResult",
+      "summary": "Mann-Whitney U rank test of two independent samples, as scipy.stats.mannwhitneyu. Exact without ties when the smaller sample has at most 8 values, else a tie-corrected normal approximation. All-equal values throw ZERO_VARIANCE where SciPy returns NaN.",
+      "mutates": false,
+      "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "ZERO_VARIANCE", "INVALID_OPTION"]
+    },
+    {
+      "name": "wilcoxonSignedRankTest",
+      "returns": "WilcoxonSignedRankTestResult",
+      "summary": "Wilcoxon signed-rank test of paired differences, as scipy.stats.wilcoxon with zero_method wilcox: zeros are dropped and ties take average ranks. All-zero differences throw ZERO_VARIANCE.",
+      "mutates": false,
+      "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "ZERO_VARIANCE", "INVALID_OPTION"]
+    },
+    {
+      "name": "kruskalWallisTest",
+      "returns": "KruskalWallisTestResult",
+      "summary": "Tie-corrected Kruskal-Wallis H-test of k >= 2 independent groups, as scipy.stats.kruskal, with a chi-squared upper-tail p-value. It takes no alternative.",
+      "mutates": false,
+      "throws": ["TOO_FEW_GROUPS", "EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "ZERO_VARIANCE", "INVALID_PARAMETER"]
     },
     {
       "name": "binomialTest",

@@ -360,6 +360,104 @@ def anova_references():
     return rows
 
 
+MWU_SAMPLES = [
+    ([1.1, 2.4, 3.7, 5.2, 6.8], [0.4, 2.9, 4.1, 7.5, 8.3, 9.6]),
+    ([0.3, 0.9, 1.4], [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2]),
+    ([4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5], [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1]),
+    ([5.0], [1.0, 2.0, 3.0, 4.0, 6.0, 7.0]),
+    ([1, 2, 2, 3, 3, 3, 4], [2, 3, 4, 4, 5, 5, 6, 6]),
+    ([0, 0, 1, 1, 1, 2], [1, 2, 2, 3, 3]),
+    ([1.0, 2.0, 2.0], [2.0, 2.0, 3.0, 4.0]),
+    ([float(x) + 0.37 * (x % 7) for x in range(0, 40)], [float(x) + 0.61 * (x % 5) + 3 for x in range(0, 35)]),
+    ([float(x * 3 % 41) for x in range(30)], [float(x * 5 % 37) + 2 for x in range(25)]),
+]
+
+
+def mwu_references():
+    rows = []
+    for first, second in MWU_SAMPLES:
+        configurations = [("exact", True), ("asymptotic", True), ("asymptotic", False)]
+        # The exact null distribution is built by BigInt dynamic programming; keep it within the library's work limit.
+        if min(len(first), len(second)) ** 2 * max(len(first), len(second)) > 2e7 or min(len(first), len(second)) > 20:
+            configurations = configurations[1:]
+        for alternative in ALTERNATIVES:
+            for method, continuity in configurations:
+                result = stats.mannwhitneyu(
+                    first, second, use_continuity=continuity, alternative=alternative, method=method)
+                rows.append({
+                    "first": first,
+                    "second": second,
+                    "alternative": alternative,
+                    "method": method,
+                    "continuityCorrection": continuity,
+                    "statistic": decimal(mp.mpf(float(result.statistic))),
+                    "pValue": decimal(mp.mpf(float(result.pvalue))),
+                })
+    return rows
+
+
+WILCOXON_DIFFERENCES = [
+    [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+    [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+    [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+    [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+    [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+    [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+    [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+    [float(((i * 7) % 23) - 9) + 0.01 * i for i in range(1, 61)],
+    [float(((i * 5) % 11) - 4) for i in range(1, 41)],
+]
+
+
+def wilcoxon_references():
+    rows = []
+    for differences in WILCOXON_DIFFERENCES:
+        nonzero = sum(1 for d in differences if d != 0)
+        configurations = [("exact", False), ("asymptotic", False), ("asymptotic", True)]
+        if nonzero > 500:
+            configurations = configurations[1:]
+        for alternative in ALTERNATIVES:
+            for method, correction in configurations:
+                result = stats.wilcoxon(
+                    differences, zero_method="wilcox", correction=correction, alternative=alternative,
+                    method=method)
+                rows.append({
+                    "differences": differences,
+                    "alternative": alternative,
+                    "method": method,
+                    "continuityCorrection": correction,
+                    "statistic": decimal(mp.mpf(float(result.statistic))),
+                    "nonzeroCount": nonzero,
+                    "pValue": decimal(mp.mpf(float(result.pvalue))),
+                })
+    return rows
+
+
+KRUSKAL_GROUPS = [
+    [[2.9, 3.0, 2.5, 2.6, 3.2], [3.8, 2.7, 4.0, 2.4], [2.8, 3.4, 3.7, 2.2, 2.0]],
+    [[1.1, 4.2, 3.3, 5.9], [2.6, 7.1, 6.4]],
+    [[6.4, 6.8, 7.2, 8.3, 8.4, 9.1, 9.4, 9.7], [2.5, 3.7, 4.9, 5.4, 5.9, 6.0, 7.5, 7.8], [1.3, 4.1, 4.6, 5.2, 8.0, 9.2]],
+    [[1, 2, 2, 3], [2, 3, 3, 4, 4], [4, 5, 5, 5, 6, 6]],
+    [[1, 1, 2], [1, 2, 2, 3]],
+    [[0.5, 1.5, 2.5, 3.5], [1.0, 2.0, 3.0], [4.0, 5.0, 6.0, 7.0, 8.0], [2.2, 4.4, 6.6]],
+    [[1, 1, 1, 2, 2], [1, 2, 2, 3, 3, 3], [2, 3, 3, 4], [3, 4, 4, 4, 5, 5]],
+    [[5.0], [1.0], [3.0, 9.0]],
+]
+
+
+def kruskal_references():
+    rows = []
+    for groups in KRUSKAL_GROUPS:
+        result = stats.kruskal(*groups)
+        rows.append({
+            "groups": groups,
+            "statistic": decimal(mp.mpf(float(result.statistic))),
+            "degreesOfFreedom": len(groups) - 1,
+            "pValue": decimal(mp.mpf(float(result.pvalue))),
+        })
+    return rows
+
+
 def main():
     references = {
         "chiSquared": chi_squared_references(),
@@ -371,6 +469,9 @@ def main():
         "twoSample": two_sample_references(),
         "tTest": t_test_references(),
         "anova": anova_references(),
+        "mannWhitney": mwu_references(),
+        "wilcoxon": wilcoxon_references(),
+        "kruskal": kruskal_references(),
     }
     target = Path(__file__).with_name("reference-values.json")
     repository = target.resolve().parents[4]

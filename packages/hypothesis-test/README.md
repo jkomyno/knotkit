@@ -1,8 +1,8 @@
 # `knotkit/hypothesis-test`
 
-Calculate t-test, ANOVA, goodness-of-fit, and exact-test p-values for category counts, continuous samples, and 2×2
-tables. Each result records its statistic and the method used to evaluate the null distribution. The caller chooses a
-significance level and compares it with `pValue`.
+Calculate t-test, ANOVA, rank-test, goodness-of-fit, and exact-test p-values for category counts, continuous samples,
+and 2×2 tables. Each result records its statistic and the method used to evaluate the null distribution. The caller
+chooses a significance level and compares it with `pValue`.
 
 ## Install
 
@@ -19,6 +19,8 @@ import {
   Probability,
   binomialTest,
   chiSquaredGoodnessOfFitTest,
+  kruskalWallisTest,
+  mannWhitneyUTest,
   oneWayAnova,
   welchTTest,
 } from 'knotkit/hypothesis-test'
@@ -31,6 +33,12 @@ const groups = oneWayAnova([
   [6, 8, 4, 5],
   [8, 12, 9, 11],
   [13, 9, 11, 8],
+])
+const ranks = mannWhitneyUTest([19, 22, 16, 29, 24], [20, 11, 17, 12])
+const medians = kruskalWallisTest([
+  [2.9, 3.0, 2.5, 2.6],
+  [3.8, 2.7, 4.0, 2.4],
+  [2.8, 3.4, 3.7, 2.2],
 ])
 ```
 
@@ -64,6 +72,9 @@ observed samples, and the count-based tests below for category counts or conting
 | `welchTTest(first, second, options?)`                            | Two independent samples of at least two values each                                     | Welch's t, as `ttest_ind(equal_var=False)`                      |
 | `pairedTTest(first, second, options?)`                           | Two equal-length samples of paired measurements                                         | t of the differences, as `ttest_rel`                            |
 | `oneWayAnova(groups)`                                            | At least two independent groups of finite values                                        | The F ratio, as `scipy.stats.f_oneway`                          |
+| `mannWhitneyUTest(first, second, options?)`                      | Two independent samples                                                                 | U of `first`, as `scipy.stats.mannwhitneyu`                     |
+| `wilcoxonSignedRankTest(differences, options?)`                  | Paired differences, or values minus a hypothesized median                               | Rank sum of positive differences, as `scipy.stats.wilcoxon`     |
+| `kruskalWallisTest(groups)`                                      | At least two independent groups of finite values                                        | Tie-corrected H, as `scipy.stats.kruskal`                       |
 | `binomialTest(successes, trials, options?)`                      | A success count and fixed trial count, with null `successProbability` defaulting to 0.5 | The observed number of successes                                |
 | `fisherExactTest(table, options?)`                               | A 2×2 table of nonnegative counts                                                       | The top-left count under fixed margins                          |
 
@@ -77,11 +88,29 @@ reports `numeratorDegreesOfFreedom` and `denominatorDegreesOfFreedom`. Its p-val
 `alternative`. For the t-tests, `greater` tests a (first) mean above the expected or second mean, and `less` the
 reverse.
 
+**Rank tests.** `mannWhitneyUTest` and `wilcoxonSignedRankTest` take `method` (`auto`, `exact`, or `asymptotic`) and
+`continuityCorrection`, which only the normal approximation uses; it defaults to `true` for Mann–Whitney and `false` for
+Wilcoxon, as in SciPy. `mannWhitneyUTest` also reports `secondStatistic`, the U of `second`, and
+`wilcoxonSignedRankTest` reports `nonzeroCount`. `kruskalWallisTest` reports `degreesOfFreedom`, uses the upper
+chi-squared tail with `method: 'asymptotic'`, and takes no `alternative`. For paired samples pass
+`first.map((x, i) => x - second[i])` to `wilcoxonSignedRankTest`.
+
+- `auto` Mann–Whitney is `exact` when there are no repeated values and the smaller sample has at most 8 values, which is
+  SciPy's rule, and `asymptotic` otherwise. The exact distribution costs `O(m² n)` time for sample sizes `m <= n`;
+  beyond `m² n = 2e7` `auto` falls back to `asymptotic` and an explicit `exact` throws `INVALID_OPTION`.
+- `auto` Wilcoxon is `exact` when no difference is zero or tied in absolute value and there are at most 50 differences,
+  else `asymptotic`. SciPy runs a permutation test for zeros or ties at 13 differences or fewer; this package uses the
+  normal approximation. Zero differences are dropped (`zero_method='wilcox'`), and an explicit `exact` accepts up to 500
+  nonzero differences.
+- With repeated values an explicit `exact` follows SciPy: the null distribution assumes no ties, and the statistic is
+  rounded conservatively.
+
 **Zero variance.** SciPy returns NaN, or an infinite statistic, when a t-test or ANOVA denominator is zero. These
 functions throw `ZERO_VARIANCE` instead: a constant sample, two constant samples, constant paired differences, or
-constant groups. `welchTTest` still accepts one constant sample beside a varying one. Samples too small for a variance
-throw `TOO_SMALL_SAMPLE`, and fewer than two groups throw `TOO_FEW_GROUPS`. Degrees of freedom above 100,000 surface
-`DistributionInvalidInputError`.
+constant groups. The rank tests throw it where every observation is equal, and `wilcoxonSignedRankTest` where every
+difference is zero. `welchTTest` still accepts one constant sample beside a varying one. Samples too small for a
+variance throw `TOO_SMALL_SAMPLE`, and fewer than two groups throw `TOO_FEW_GROUPS`. Degrees of freedom above 100,000
+surface `DistributionInvalidInputError`.
 
 The other tests accept and report an `alternative` of `two-sided`, `less`, or `greater`. The default is `two-sided`. For
 count tests, `less` and `greater` correspond to lower and upper counts. For Kolmogorov–Smirnov, `greater` uses the
@@ -115,9 +144,9 @@ CDF is the first CDF.
 
 Invalid test inputs throw `HypothesisTestInvalidInputError`, whose `moduleName` is `'knotkit/hypothesis-test'`. Inspect
 `HYPOTHESIS_TEST_ERROR_CODES` for its closed list. The codes identify empty or non-finite samples, invalid counts and
-tables, groups, zero variance, invalid or mismatched category probabilities, insufficient categories or degrees of
-freedom, and invalid options. Distribution parameter bounds surface as `DistributionInvalidInputError` with
-`INVALID_PARAMETER`.
+tables, groups, zero variance, too many exact-test values, invalid or mismatched category probabilities, insufficient
+categories or degrees of freedom, and invalid options. Distribution parameter bounds surface as
+`DistributionInvalidInputError` with `INVALID_PARAMETER`.
 
 ## Performance
 
@@ -131,6 +160,13 @@ Welford's running updates, and evaluate the tail with `studentTDistribution`. We
 `(s₁²/m + s₂²/n)² / ((s₁²/m)²/(m − 1) + (s₂²/n)²/(n − 1))`. `pairedTTest` is `oneSampleTTest` of the differences.
 `oneWayAnova` forms the between-group and within-group sums of squares around a running grand mean and evaluates the
 upper tail of `fDistribution`. All p-values match SciPy to a relative 1e-9 in the fixtures.
+
+The rank tests average the ranks of tied values. `mannWhitneyUTest` builds the exact null distribution of U from the
+Gaussian binomial coefficient `∏ (1 − q^(n+k)) / (1 − q^k)` in BigInt, so counts never round, and uses the tie-corrected
+normal approximation otherwise. `wilcoxonSignedRankTest` builds the signed-rank distribution by dynamic programming over
+the ranks `1..n` with probability one half each. `kruskalWallisTest` divides H by `1 − Σ(t³ − t) / (N³ − N)` and
+evaluates `chiSquaredDistribution`. Rank tests depend only on order, so a strictly increasing transform of the data (an
+odd one for Wilcoxon) leaves their results unchanged.
 
 The goodness-of-fit test scales category probabilities by the observed total, with a total-probability allowance of
 1e-12. Categories with zero observations and zero expected counts are dropped. A positive count when the expected count
@@ -151,6 +187,9 @@ result reports a sample odds ratio. A zero-trial binomial test or zero-margin Fi
 
 ## References
 
+- [SciPy `mannwhitneyu`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.mannwhitneyu.html),
+  [`wilcoxon`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.wilcoxon.html), and
+  [`kruskal`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.kruskal.html)
 - [SciPy t-tests and f_oneway](https://docs.scipy.org/doc/scipy-1.15.3/reference/stats.html#hypothesis-tests-and-related-functions)
 - [R binomial test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/binom.test.html)
 - [R Fisher test](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/fisher.test.html)

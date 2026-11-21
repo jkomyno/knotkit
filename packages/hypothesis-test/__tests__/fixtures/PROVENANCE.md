@@ -38,3 +38,11 @@ reference distribution is uniform on [0, 1].
   library throws `ZERO_VARIANCE` there. Large-offset rows (values near 1e6) exercise numerical stability.
   [SciPy `ttest_ind`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.ttest_ind.html) ·
   [SciPy `f_oneway`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.f_oneway.html)
+
+- Rank-test references call SciPy directly: `mannwhitneyu` (`exact` and `asymptotic`, with and without continuity
+  correction), `wilcoxon` with `zero_method='wilcox'` (`exact` and `asymptotic`, with and without correction, including
+  zero and tied differences), and `kruskal`, for tie-free and tied samples. Every row names its method explicitly, so
+  the `auto` rule is tested separately. SciPy's statistic and p-value are stored as the binary64 value it returned.
+  [SciPy `mannwhitneyu`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.mannwhitneyu.html) ·
+  [SciPy `wilcoxon`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.wilcoxon.html) ·
+  [SciPy `kruskal`](https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.stats.kruskal.html)

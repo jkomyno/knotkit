@@ -28,3 +28,6 @@ export interface AlternativeHypothesisTestResult extends HypothesisTestResult {
   /** The alternative hypothesis used to order outcomes. */
   readonly alternative: HypothesisTestAlternative
 }
+
+/** The p-value method a rank test may be asked for. `auto` picks `exact` or `asymptotic` from the input. */
+export type HypothesisTestMethodOption = 'auto' | HypothesisTestMethod

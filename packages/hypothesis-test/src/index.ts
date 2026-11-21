@@ -24,8 +24,10 @@ export {
   type HypothesisTestAlternative,
   type HypothesisTestAlternativeOptions,
   type HypothesisTestMethod,
+  type HypothesisTestMethodOption,
   type HypothesisTestResult,
 } from './hypothesis-test-result'
+export { type KruskalWallisTestResult, kruskalWallisTest } from './kruskal-wallis-test'
 export {
   type KolmogorovSmirnovTestOptions,
   type KolmogorovSmirnovTestResult,
@@ -42,3 +44,9 @@ export { type PairedTTestOptions, type PairedTTestResult, pairedTTest } from './
 export type { TTestResult } from './t-test-result'
 export { type TwoSampleTTestOptions, type TwoSampleTTestResult, twoSampleTTest } from './two-sample-t-test'
 export { type WelchTTestOptions, type WelchTTestResult, welchTTest } from './welch-t-test'
+export { type MannWhitneyUTestOptions, type MannWhitneyUTestResult, mannWhitneyUTest } from './mann-whitney-u-test'
+export {
+  type WilcoxonSignedRankTestOptions,
+  type WilcoxonSignedRankTestResult,
+  wilcoxonSignedRankTest,
+} from './wilcoxon-signed-rank-test'

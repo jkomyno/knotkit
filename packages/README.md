@@ -58,8 +58,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
 
 - [`knotkit/distribution`](./distribution/README.md): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
-- [`knotkit/hypothesis-test`](./hypothesis-test/README.md): Computes t-test, ANOVA, goodness-of-fit, and exact-test
-  p-values for counts, samples, and contingency tables
+- [`knotkit/hypothesis-test`](./hypothesis-test/README.md): Computes t-test, ANOVA, rank-test, goodness-of-fit, and
+  exact-test p-values for counts, samples, and contingency tables
 - [`knotkit/distance`](./distance/README.md): Compares vectors, probability distributions, and sets and exposes each
   rule’s mathematical guarantees
 - [`knotkit/combinatorics`](./combinatorics/README.md): Counts permutations, combinations, cycles, and set partitions

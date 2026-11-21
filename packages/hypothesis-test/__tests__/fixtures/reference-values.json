@@ -2889,5 +2889,1647 @@
       "denominatorDegreesOfFreedom": 5,
       "pValue": "0.0000000011148320991701941365775974215934"
     }
+  ],
+  "mannWhitney": [
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.42857142857142854763807804374665"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.41131379177625893017733460510499"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.36131042852617867300324405732681"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.21428571428571427381903902187332"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.20565689588812946508866730255249"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.18065521426308933650162202866341"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.83549783549783551706013895454817"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.84234877395912732822580437641591"
+    },
+    {
+      "first": [1.1, 2.4, 3.7, 5.2, 6.8],
+      "second": [0.4, 2.9, 4.1, 7.5, 8.3, 9.6],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "10.000000000000000000000000000000",
+      "pValue": "0.81934478573691071900952920259442"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "pValue": "0.0069930069930069930009275402937874"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "pValue": "0.014248079672347164353896076249839"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "pValue": "0.011229886652916666600621198313092"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "pValue": "0.0034965034965034965004637701468937"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "pValue": "0.0071240398361735821769480381249195"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "pValue": "0.0056149433264583333003105991565462"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "pValue": "1.0000000000000000000000000000000"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "pValue": "0.99560323046217047426864610315533"
+    },
+    {
+      "first": [0.3, 0.9, 1.4],
+      "second": [2.2, 2.8, 3.1, 3.9, 4.4, 5.0, 5.8, 6.1, 7.7, 8.2],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "pValue": "0.99438505667354171180249977624044"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.54570135746606329707475424584118"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.53649946931945635686389550755848"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.50780064827527326976053245743969"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.75528589058000827893835094073438"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.76003565392702143732606145931641"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.74609967586236336511973377128015"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.27285067873303164853737712292059"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.26824973465972817843194775377924"
+    },
+    {
+      "first": [4.5, 1.2, 8.8, 3.3, 7.1, 6.4, 2.6, 9.9, 5.5],
+      "second": [3.9, 0.7, 6.9, 2.1, 8.1, 4.8, 1.9, 7.7, 5.1],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "48.000000000000000000000000000000",
+      "pValue": "0.25390032413763663488026622871985"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.85714285714285709527615608749329"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.80258734863415259752628116984852"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.61707507745197376358703422738472"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.71428571428571419055231217498658"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.77337264762313173704910695960280"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.69146246127401311820648288630764"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.42857142857142854763807804374665"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.40129367431707629876314058492426"
+    },
+    {
+      "first": [5.0],
+      "second": [1.0, 2.0, 3.0, 4.0, 6.0, 7.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "4.0000000000000000000000000000000",
+      "pValue": "0.30853753872598688179351711369236"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.028904428904428902669110357237514"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.025144761173357368239100750884063"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.021556266760016300904068131671920"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.014452214452214451334555178618757"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.012572380586678684119550375442032"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.010778133380008150452034065835960"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.99300699300699302174422200550907"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.99078893727295047622050105928793"
+    },
+    {
+      "first": [1, 2, 2, 3, 3, 3, 4],
+      "second": [2, 3, 4, 4, 5, 5, 6, 6],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "8.5000000000000000000000000000000",
+      "pValue": "0.98922186661999189638549978553783"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.051948051948051951476337251278892"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.037016048456937303279268292044435"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.029228829459242450933276202817979"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.025974025974025975738168625639446"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.018508024228468651639634146022217"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.014614414729621225466638101408989"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.99134199134199130210021166931256"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.98855260790843768603508578962646"
+    },
+    {
+      "first": [0, 0, 1, 1, 1, 2],
+      "second": [1, 2, 2, 3, 3],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "3.5000000000000000000000000000000",
+      "pValue": "0.98538558527037878320697927847505"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.22857142857142856429142341312399"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.17214884482446179969628019534866"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.11867034556458321004068778847795"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.11428571428571428214571170656200"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.086074422412230899848140097674332"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.059335172782291605020343894238977"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": true,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.94285714285714283811046243499732"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.96040679757775404556952025814098"
+    },
+    {
+      "first": [1.0, 2.0, 2.0],
+      "second": [2.0, 2.0, 3.0, 4.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "2.0000000000000000000000000000000",
+      "pValue": "0.94066482721770838804076220185379"
+    },
+    {
+      "first": [
+        0.0, 1.37, 2.74, 4.109999999999999, 5.48, 6.85, 8.219999999999999, 7.0, 8.37, 9.74, 11.11, 12.48, 13.85,
+        15.219999999999999, 14.0, 15.37, 16.74, 18.11, 19.48, 20.85, 22.22, 21.0, 22.37, 23.74, 25.11, 26.48, 27.85,
+        29.22, 28.0, 29.37, 30.74, 32.11, 33.48, 34.85, 36.22, 35.0, 36.37, 37.74, 39.11, 40.48
+      ],
+      "second": [
+        3.0, 4.609999999999999, 6.22, 7.83, 9.44, 8.0, 9.61, 11.22, 12.83, 14.44, 13.0, 14.61, 16.22, 17.83, 19.44,
+        18.0, 19.61, 21.22, 22.83, 24.44, 23.0, 24.61, 26.22, 27.83, 29.44, 28.0, 29.61, 31.22, 32.83, 34.44, 33.0,
+        34.61, 36.22, 37.83, 39.44
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "679.00000000000000000000000000000",
+      "pValue": "0.82765449744941965715128162628389"
+    },
+    {
+      "first": [
+        0.0, 1.37, 2.74, 4.109999999999999, 5.48, 6.85, 8.219999999999999, 7.0, 8.37, 9.74, 11.11, 12.48, 13.85,
+        15.219999999999999, 14.0, 15.37, 16.74, 18.11, 19.48, 20.85, 22.22, 21.0, 22.37, 23.74, 25.11, 26.48, 27.85,
+        29.22, 28.0, 29.37, 30.74, 32.11, 33.48, 34.85, 36.22, 35.0, 36.37, 37.74, 39.11, 40.48
+      ],
+      "second": [
+        3.0, 4.609999999999999, 6.22, 7.83, 9.44, 8.0, 9.61, 11.22, 12.83, 14.44, 13.0, 14.61, 16.22, 17.83, 19.44,
+        18.0, 19.61, 21.22, 22.83, 24.44, 23.0, 24.61, 26.22, 27.83, 29.44, 28.0, 29.61, 31.22, 32.83, 34.44, 33.0,
+        34.61, 36.22, 37.83, 39.44
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "679.00000000000000000000000000000",
+      "pValue": "0.82351935317503022204732587852050"
+    },
+    {
+      "first": [
+        0.0, 1.37, 2.74, 4.109999999999999, 5.48, 6.85, 8.219999999999999, 7.0, 8.37, 9.74, 11.11, 12.48, 13.85,
+        15.219999999999999, 14.0, 15.37, 16.74, 18.11, 19.48, 20.85, 22.22, 21.0, 22.37, 23.74, 25.11, 26.48, 27.85,
+        29.22, 28.0, 29.37, 30.74, 32.11, 33.48, 34.85, 36.22, 35.0, 36.37, 37.74, 39.11, 40.48
+      ],
+      "second": [
+        3.0, 4.609999999999999, 6.22, 7.83, 9.44, 8.0, 9.61, 11.22, 12.83, 14.44, 13.0, 14.61, 16.22, 17.83, 19.44,
+        18.0, 19.61, 21.22, 22.83, 24.44, 23.0, 24.61, 26.22, 27.83, 29.44, 28.0, 29.61, 31.22, 32.83, 34.44, 33.0,
+        34.61, 36.22, 37.83, 39.44
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "679.00000000000000000000000000000",
+      "pValue": "0.41382724872470982857564081314194"
+    },
+    {
+      "first": [
+        0.0, 1.37, 2.74, 4.109999999999999, 5.48, 6.85, 8.219999999999999, 7.0, 8.37, 9.74, 11.11, 12.48, 13.85,
+        15.219999999999999, 14.0, 15.37, 16.74, 18.11, 19.48, 20.85, 22.22, 21.0, 22.37, 23.74, 25.11, 26.48, 27.85,
+        29.22, 28.0, 29.37, 30.74, 32.11, 33.48, 34.85, 36.22, 35.0, 36.37, 37.74, 39.11, 40.48
+      ],
+      "second": [
+        3.0, 4.609999999999999, 6.22, 7.83, 9.44, 8.0, 9.61, 11.22, 12.83, 14.44, 13.0, 14.61, 16.22, 17.83, 19.44,
+        18.0, 19.61, 21.22, 22.83, 24.44, 23.0, 24.61, 26.22, 27.83, 29.44, 28.0, 29.61, 31.22, 32.83, 34.44, 33.0,
+        34.61, 36.22, 37.83, 39.44
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "679.00000000000000000000000000000",
+      "pValue": "0.41175967658751511102366293926025"
+    },
+    {
+      "first": [
+        0.0, 1.37, 2.74, 4.109999999999999, 5.48, 6.85, 8.219999999999999, 7.0, 8.37, 9.74, 11.11, 12.48, 13.85,
+        15.219999999999999, 14.0, 15.37, 16.74, 18.11, 19.48, 20.85, 22.22, 21.0, 22.37, 23.74, 25.11, 26.48, 27.85,
+        29.22, 28.0, 29.37, 30.74, 32.11, 33.48, 34.85, 36.22, 35.0, 36.37, 37.74, 39.11, 40.48
+      ],
+      "second": [
+        3.0, 4.609999999999999, 6.22, 7.83, 9.44, 8.0, 9.61, 11.22, 12.83, 14.44, 13.0, 14.61, 16.22, 17.83, 19.44,
+        18.0, 19.61, 21.22, 22.83, 24.44, 23.0, 24.61, 26.22, 27.83, 29.44, 28.0, 29.61, 31.22, 32.83, 34.44, 33.0,
+        34.61, 36.22, 37.83, 39.44
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "679.00000000000000000000000000000",
+      "pValue": "0.59030544849432331488969794008881"
+    },
+    {
+      "first": [
+        0.0, 1.37, 2.74, 4.109999999999999, 5.48, 6.85, 8.219999999999999, 7.0, 8.37, 9.74, 11.11, 12.48, 13.85,
+        15.219999999999999, 14.0, 15.37, 16.74, 18.11, 19.48, 20.85, 22.22, 21.0, 22.37, 23.74, 25.11, 26.48, 27.85,
+        29.22, 28.0, 29.37, 30.74, 32.11, 33.48, 34.85, 36.22, 35.0, 36.37, 37.74, 39.11, 40.48
+      ],
+      "second": [
+        3.0, 4.609999999999999, 6.22, 7.83, 9.44, 8.0, 9.61, 11.22, 12.83, 14.44, 13.0, 14.61, 16.22, 17.83, 19.44,
+        18.0, 19.61, 21.22, 22.83, 24.44, 23.0, 24.61, 26.22, 27.83, 29.44, 28.0, 29.61, 31.22, 32.83, 34.44, 33.0,
+        34.61, 36.22, 37.83, 39.44
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "679.00000000000000000000000000000",
+      "pValue": "0.58824032341248488897633706073975"
+    },
+    {
+      "first": [
+        0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 36.0, 39.0, 1.0, 4.0, 7.0, 10.0, 13.0, 16.0,
+        19.0, 22.0, 25.0, 28.0, 31.0, 34.0, 37.0, 40.0, 2.0, 5.0
+      ],
+      "second": [
+        2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 3.0, 8.0, 13.0, 18.0,
+        23.0, 28.0, 33.0, 38.0, 6.0, 11.0
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "368.50000000000000000000000000000",
+      "pValue": "0.91919354567650191079053456633119"
+    },
+    {
+      "first": [
+        0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 36.0, 39.0, 1.0, 4.0, 7.0, 10.0, 13.0, 16.0,
+        19.0, 22.0, 25.0, 28.0, 31.0, 34.0, 37.0, 40.0, 2.0, 5.0
+      ],
+      "second": [
+        2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 3.0, 8.0, 13.0, 18.0,
+        23.0, 28.0, 33.0, 38.0, 6.0, 11.0
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "368.50000000000000000000000000000",
+      "pValue": "0.91248570140994633703712679562159"
+    },
+    {
+      "first": [
+        0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 36.0, 39.0, 1.0, 4.0, 7.0, 10.0, 13.0, 16.0,
+        19.0, 22.0, 25.0, 28.0, 31.0, 34.0, 37.0, 40.0, 2.0, 5.0
+      ],
+      "second": [
+        2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 3.0, 8.0, 13.0, 18.0,
+        23.0, 28.0, 33.0, 38.0, 6.0, 11.0
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "368.50000000000000000000000000000",
+      "pValue": "0.45959677283825095539526728316559"
+    },
+    {
+      "first": [
+        0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 36.0, 39.0, 1.0, 4.0, 7.0, 10.0, 13.0, 16.0,
+        19.0, 22.0, 25.0, 28.0, 31.0, 34.0, 37.0, 40.0, 2.0, 5.0
+      ],
+      "second": [
+        2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 3.0, 8.0, 13.0, 18.0,
+        23.0, 28.0, 33.0, 38.0, 6.0, 11.0
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "368.50000000000000000000000000000",
+      "pValue": "0.45624285070497316851856339781079"
+    },
+    {
+      "first": [
+        0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 36.0, 39.0, 1.0, 4.0, 7.0, 10.0, 13.0, 16.0,
+        19.0, 22.0, 25.0, 28.0, 31.0, 34.0, 37.0, 40.0, 2.0, 5.0
+      ],
+      "second": [
+        2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 3.0, 8.0, 13.0, 18.0,
+        23.0, 28.0, 33.0, 38.0, 6.0, 11.0
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "368.50000000000000000000000000000",
+      "pValue": "0.54710795662672861983111260997248"
+    },
+    {
+      "first": [
+        0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 36.0, 39.0, 1.0, 4.0, 7.0, 10.0, 13.0, 16.0,
+        19.0, 22.0, 25.0, 28.0, 31.0, 34.0, 37.0, 40.0, 2.0, 5.0
+      ],
+      "second": [
+        2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 3.0, 8.0, 13.0, 18.0,
+        23.0, 28.0, 33.0, 38.0, 6.0, 11.0
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "368.50000000000000000000000000000",
+      "pValue": "0.54375714929502683148143660218921"
+    }
+  ],
+  "wilcoxon": [
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "8.0000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.19531250000000000000000000000000"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "8.0000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.16142946236708322071962129484746"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "8.0000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.18343061898217827287993486606865"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "28.000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.92578125000000000000000000000000"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "28.000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.91928526881645833412903812131844"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "28.000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.92925893925860325595067479298450"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "28.000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.097656250000000000000000000000000"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "28.000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.080714731183541610359810647423728"
+    },
+    {
+      "differences": [1.5, -0.7, 2.3, 3.1, -1.2, 0.4, 2.8, -0.2],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "28.000000000000000000000000000000",
+      "nonzeroCount": 8,
+      "pValue": "0.091715309491089136439967433034326"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "14.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.052246093750000000000000000000000"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "14.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.049860203756906952554661671683789"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "14.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.054613543950689132089326704999621"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "64.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.97875976562500000000000000000000"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "64.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.97506989812154654106990392392618"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "64.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.97727062382809015694817844632780"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "64.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.026123046875000000000000000000000"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "64.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.024930101878453476277330835841894"
+    },
+    {
+      "differences": [0.9, 2.1, -1.4, 3.3, 0.6, 1.8, -2.5, 4.2, 1.1, 2.7, -0.3, 3.9],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "64.000000000000000000000000000000",
+      "nonzeroCount": 12,
+      "pValue": "0.027306771975344566044663352499811"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "13.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.19335937500000000000000000000000"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "13.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.15116584269690097608318524180504"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "13.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.16630933273408576855700857777265"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "41.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.93457031250000000000000000000000"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "41.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.92441707865154953971398299472639"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "41.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.93145175924488410323931475431891"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "41.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.096679687500000000000000000000000"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "41.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.075582921348450488041592620902520"
+    },
+    {
+      "differences": [1.0, -2.0, 2.0, 3.0, -3.0, 3.0, 4.0, 1.0, -1.0, 5.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "41.500000000000000000000000000000",
+      "nonzeroCount": 10,
+      "pValue": "0.083154666367042884278504288886325"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "4.5000000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.15625000000000000000000000000000"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "4.5000000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.10768889629273505070816696616021"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "4.5000000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.12750833049058282742116432473267"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "23.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.96093750000000000000000000000000"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "23.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.94615555185363242607365918956930"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "23.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.95480414271876978826725235194317"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "23.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.078125000000000000000000000000000"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "23.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.053844448146367525354083483080103"
+    },
+    {
+      "differences": [0.0, 1.5, -0.5, 0.0, 2.5, 3.5, -1.5, 4.5, 0.0, 0.8],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "23.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.063754165245291413710582162366336"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "12.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.25000000000000000000000000000000"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "12.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.21110534568480343597940418476355"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "12.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.23366038889458673466492655279581"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "33.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.89843750000000000000000000000000"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "33.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.89444732715759833752144913887605"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "33.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.90491577140357359887445909407688"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "33.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.12500000000000000000000000000000"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "33.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.10555267284240171798970209238178"
+    },
+    {
+      "differences": [0.0, 1.0, -1.0, 2.0, 2.0, 0.0, -3.0, 3.0, 4.0, 5.0, -2.0],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "33.000000000000000000000000000000",
+      "nonzeroCount": 9,
+      "pValue": "0.11683019444729336733246327639790"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "1.5000000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.046875000000000000000000000000000"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "1.5000000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.034287967973591744474948228571520"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "1.5000000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.042153450235705457183055244740899"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "26.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.99218750000000000000000000000000"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "26.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.98285601601320415898754845329677"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "26.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.98614386048742008750167542530107"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "26.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.023437500000000000000000000000000"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "26.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.017143983986795872237474114285760"
+    },
+    {
+      "differences": [2.5, 1.5, 3.5, -0.5, 4.5, 0.5, 5.5],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "26.500000000000000000000000000000",
+      "nonzeroCount": 7,
+      "pValue": "0.021076725117852728591527622370450"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.031250000000000000000000000000000"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.027707849358079867513326988159861"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.036031686218233591190163167539140"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.015625000000000000000000000000000"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.013853924679039933756663494079930"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.018015843109116795595081583769570"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "1.0000000000000000000000000000000"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.98614607532096010267252950143302"
+    },
+    {
+      "differences": [-1.1, -2.3, -0.4, -3.8, -0.9, -1.7],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "0.0",
+      "nonzeroCount": 6,
+      "pValue": "0.98945101413761082920217404534924"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "575.00000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.011713324062139207626387360505760"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "575.00000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.012316467522287696811922330653033"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "575.00000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.012445148366273365431178277162871"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "1255.0000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.99426986373795578355583302254672"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "1255.0000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.99384176623885611689956931513734"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "1255.0000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.99390551662538373367539179525920"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "1255.0000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.0058566620310696038131936802528799"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "1255.0000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.0061582337611438484059611653265165"
+    },
+    {
+      "differences": [
+        -1.99, 5.02, 12.03, -3.96, 3.05, 10.06, -5.93, 1.08, 8.09, -7.9, -0.89, 6.12, 13.13, -2.86, 4.15, 11.16, -4.83,
+        2.18, 9.19, -6.8, 0.21, 7.22, -8.77, -1.76, 5.25, 12.26, -3.73, 3.2800000000000002, 10.29, -5.7, 1.31, 8.32,
+        -7.67, -0.6599999999999999, 6.35, 13.36, -2.63, 4.38, 11.39, -4.6, 2.41, 9.42, -6.57, 0.44, 7.45, -8.54, -1.53,
+        5.48, 12.49, -3.5, 3.51, 10.52, -5.47, 1.54, 8.55, -7.4399999999999995, -0.42999999999999994, 6.58, 13.59, -2.4
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "1255.0000000000000000000000000000",
+      "nonzeroCount": 60,
+      "pValue": "0.0062225741831366827155891385814357"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "two-sided",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "196.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.032095424656290560960769653320313"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "196.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.031330819284757602249946728534269"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "two-sided",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "196.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.031956072090658052542444522714504"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "less",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "469.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.98522922066331375390291213989258"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "469.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.98433459035762116418055711619672"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "less",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "469.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.98464195410182553391820192700834"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "greater",
+      "method": "exact",
+      "continuityCorrection": false,
+      "statistic": "469.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.016047712328145280480384826660156"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": false,
+      "statistic": "469.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.015665409642378801124973364267134"
+    },
+    {
+      "differences": [
+        1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0,
+        -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0, 3.0, -3.0, 2.0, -4.0, 1.0, 6.0, 0.0, 5.0, -1.0, 4.0, -2.0
+      ],
+      "alternative": "greater",
+      "method": "asymptotic",
+      "continuityCorrection": true,
+      "statistic": "469.50000000000000000000000000000",
+      "nonzeroCount": 36,
+      "pValue": "0.015978036045329026271222261357252"
+    }
+  ],
+  "kruskal": [
+    {
+      "groups": [
+        [2.9, 3.0, 2.5, 2.6, 3.2],
+        [3.8, 2.7, 4.0, 2.4],
+        [2.8, 3.4, 3.7, 2.2, 2.0]
+      ],
+      "statistic": "0.77142857142857224062026944011450",
+      "degreesOfFreedom": 2,
+      "pValue": "0.67996477357889362203025029884884"
+    },
+    {
+      "groups": [
+        [1.1, 4.2, 3.3, 5.9],
+        [2.6, 7.1, 6.4]
+      ],
+      "statistic": "1.1250000000000000000000000000000",
+      "degreesOfFreedom": 1,
+      "pValue": "0.28884436634648180675100093139918"
+    },
+    {
+      "groups": [
+        [6.4, 6.8, 7.2, 8.3, 8.4, 9.1, 9.4, 9.7],
+        [2.5, 3.7, 4.9, 5.4, 5.9, 6.0, 7.5, 7.8],
+        [1.3, 4.1, 4.6, 5.2, 8.0, 9.2]
+      ],
+      "statistic": "7.8478260869565161783611983992159",
+      "degreesOfFreedom": 2,
+      "pValue": "0.019763607382560478831212691375185"
+    },
+    {
+      "groups": [
+        [1, 2, 2, 3],
+        [2, 3, 3, 4, 4],
+        [4, 5, 5, 5, 6, 6]
+      ],
+      "statistic": "10.968815224063847679758509912062",
+      "degreesOfFreedom": 2,
+      "pValue": "0.0041509933496023491972248820047753"
+    },
+    {
+      "groups": [
+        [1, 1, 2],
+        [1, 2, 2, 3]
+      ],
+      "statistic": "1.3125000000000000000000000000000",
+      "degreesOfFreedom": 1,
+      "pValue": "0.25194251515680493591631261551811"
+    },
+    {
+      "groups": [
+        [0.5, 1.5, 2.5, 3.5],
+        [1.0, 2.0, 3.0],
+        [4.0, 5.0, 6.0, 7.0, 8.0],
+        [2.2, 4.4, 6.6]
+      ],
+      "statistic": "9.1433333333333450809732312336564",
+      "degreesOfFreedom": 3,
+      "pValue": "0.027444661059455286583608213391017"
+    },
+    {
+      "groups": [
+        [1, 1, 1, 2, 2],
+        [1, 2, 2, 3, 3, 3],
+        [2, 3, 3, 4],
+        [3, 4, 4, 4, 5, 5]
+      ],
+      "statistic": "14.280851548269584583294999902137",
+      "degreesOfFreedom": 3,
+      "pValue": "0.0025467525921872473729234975792224"
+    },
+    {
+      "groups": [[5.0], [1.0], [3.0, 9.0]],
+      "statistic": "1.8000000000000007105427357601002",
+      "degreesOfFreedom": 2,
+      "pValue": "0.40656965974059910973181786175701"
+    }
   ]
 }
