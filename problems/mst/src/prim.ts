@@ -7,11 +7,13 @@ import { weightOrder } from './weight-order'
 /** Dependencies {@link prim} takes by injection. */
 export interface PrimOptions {
   /** Builds the min priority queue the algorithm runs over. */
-  readonly priorityQueue: PriorityQueueFactory
+  readonly priorityQueue: (
+    ...parameters: Parameters<PriorityQueueFactory>
+  ) => Pick<ReturnType<PriorityQueueFactory>, 'size' | 'popEntry' | 'keyOf' | 'updateKey'>
 }
 
 /** Seed every vertex: the source at key `0`, everything else at `Infinity`. */
-function* seedEntries(vertexCount: number, source: number): IterableIterator<readonly [number, number]> {
+export function* seedEntries(vertexCount: number, source: number): IterableIterator<readonly [number, number]> {
   yield [0, source]
 
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {

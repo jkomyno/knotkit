@@ -7,7 +7,7 @@ import type { MstResult } from './mst-result'
 /** Dependencies {@link kruskal} takes by injection. */
 export interface KruskalOptions {
   /** Builds the disjoint set the algorithm tracks components in. */
-  readonly disjointSet: DisjointSetFactory
+  readonly disjointSet: (vertexCount: number) => Pick<ReturnType<DisjointSetFactory>, 'unite'>
 }
 
 /**

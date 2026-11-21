@@ -135,3 +135,17 @@ lines show the range across batches. The HyperLogLog string baseline exceeded th
 [recorded samples](./sketch-results.json) record the exclusion.
 
 ![Scalar sketch query timings against bloom-filters with observed errors and accuracy targets](./scalar-sketch.png)
+
+## Interface tax
+
+The [caller-workload pilot](../evaluations/interface-tax/0.1.0/ee2b95661328/report.md) compares public Knotkit subpaths
+with handwritten JavaScript on road routing, sliding-window minimum and median, and minimum spanning trees. It reports
+build and query separately and shows the retained p50 ranges, capability exclusions, and rerun agreement. The pilot uses
+native Node.js modules with the public `@knotkit/source` export condition. The loader transpiles TypeScript before
+timing.
+
+```bash
+bun run bench:tax --output /tmp/knotkit-tax-first
+bun run bench:tax --compare-with /tmp/knotkit-tax-first/cells.json
+bun run bench:tax --panel mst --output /tmp/knotkit-tax-mst
+```

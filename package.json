@@ -26,6 +26,7 @@
     "test:integration": "bun run --workspaces --sequential --bun --if-present test:integration",
     "bench": "bun run --workspaces --parallel --bun --if-present bench",
     "bench:figures": "python3 -B scripts/benchmarks/collect.py",
+    "bench:tax": "python3 -B scripts/benchmarks/interface_tax.py",
     "bench:watch": "bun run --workspaces --parallel --bun --if-present bench:watch",
     "demo": "bun --conditions=@knotkit/source scripts/demos/run.ts",
     "demo:setup": "bun scripts/demos/setup.ts",

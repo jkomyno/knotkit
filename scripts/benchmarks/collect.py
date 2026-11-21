@@ -399,21 +399,23 @@ COMPARISONS = [
 ]
 
 
-def capture(runtime, report_path):
-    filenames = list(
-        {
-            f"{module}/__tests__/bench/{bench}.bench.ts": None
-            for module, bench, _, _ in COMPARISONS
-        }
-    )
-    test_names = sorted(
-        {row.test for _, _, _, workloads in COMPARISONS for row in workloads}
-    )
-    pattern = "(?:" + "|".join(re.escape(title) for title in test_names) + ")$"
+def capture(runtime, report_path, *, directory=PACKAGES, filenames=None, pattern=None, options=(), env=None):
+    if filenames is None:
+        filenames = list(
+            {
+                f"{module}/__tests__/bench/{bench}.bench.ts": None
+                for module, bench, _, _ in COMPARISONS
+            }
+        )
+    if pattern is None:
+        test_names = sorted(
+            {row.test for _, _, _, workloads in COMPARISONS for row in workloads}
+        )
+        pattern = "(?:" + "|".join(re.escape(title) for title in test_names) + ")$"
     subprocess.run(
         [
             runtime,
-            "../node_modules/vitest/vitest.mjs",
+            str(ROOT / "node_modules/vitest/vitest.mjs"),
             "bench",
             "--run",
             "--config",
@@ -431,10 +433,11 @@ def capture(runtime, report_path):
             str(report_path),
             "--testNamePattern",
             pattern,
+            *options,
             *filenames,
         ],
-        cwd=PACKAGES,
-        env={**os.environ, "KNOTKIT_BENCH_SUMMARY": "1", "LC_ALL": "en_US.UTF-8"},
+        cwd=directory,
+        env={**os.environ, "KNOTKIT_BENCH_SUMMARY": "1", "LC_ALL": "en_US.UTF-8", **(env or {})},
         check=True,
     )
     return json.loads(report_path.read_text())

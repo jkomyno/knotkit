@@ -285,6 +285,7 @@ build/
 # Local evaluation runs and published scalar-sketch snapshots from commits
 /docs/evaluations/*
 !/docs/evaluations/scalar-sketch/
+!/docs/evaluations/interface-tax/
 /docs/evaluations/scalar-sketch/*/*-dirty/
 
 # Build cache manifests

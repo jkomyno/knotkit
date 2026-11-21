@@ -1,13 +1,50 @@
 import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
-import { loadFixtures, wideWidths, widths } from '../support/fixtures'
+import type { FrequencyTable } from 'knotkit/frequency-table'
+import { assert, test } from 'vitest'
+import {
+  FREQUENCY_TABLE_KINDS,
+  FREQUENCY_TABLE_PRESETS,
+  type MedianScan,
+  sortWindowMedians,
+  sortedArrayMedians,
+} from 'src'
+import { assertOrderedValues } from 'src/errors'
+import { boundedFixtures, loadFixtures, wideWidths, widths } from '../support/fixtures'
 import { maintainedScans, scans } from '../support/scans'
 
 const sink = benchmarkSink()
-for (const { name, load } of loadFixtures()) {
+const boundedKeyCounts = new Map(boundedFixtures().map(({ name, keyCount }) => [name, keyCount]))
+
+function frequencyMedians(create: (capacity: number) => FrequencyTable, keyCount: number): MedianScan {
+  return (values, width, emit) => {
+    assertOrderedValues(values)
+    const table = create(keyCount)
+    const rank = Math.floor((width - 1) / 2)
+    for (let index = 0; index < values.length; index++) {
+      if (index >= width) {
+        table.add(values[index - width], -1)
+      }
+      table.add(values[index])
+      if (index >= width - 1) {
+        emit(table.at(rank))
+      }
+    }
+  }
+}
+
+for (const { name: fixture, load } of loadFixtures()) {
   const values = load()
+  const keyCount = boundedKeyCounts.get(fixture)
+  const frequencyRows =
+    keyCount === undefined
+      ? []
+      : FREQUENCY_TABLE_KINDS.map((kind) => [kind, frequencyMedians(FREQUENCY_TABLE_PRESETS[kind], keyCount)] as const)
+  const [, ...orderedRows] = maintainedScans
+  const layouts = [...orderedRows, ...frequencyRows]
+  const options = { iterations: 10, time: 0, warmupIterations: 3, warmupTime: 0 } as const
+
   for (const width of widths) {
-    test(`sliding-window median (input = ${name}, width = ${width})`, async ({ bench }) => {
+    test(`sliding-window median (input = ${fixture}, width = ${width})`, async ({ bench }) => {
       const algorithms = wideWidths.includes(width) ? maintainedScans : scans
       const rows = algorithms.map(([algorithm, scan]) =>
         bench(algorithm, () => {
@@ -20,5 +57,60 @@ for (const { name, load } of loadFixtures()) {
       )
       await bench.compare(...rows, { iterations: 10, time: 0, warmupIterations: 3, warmupTime: 0 })
     })
+
+    let oracle: number | undefined
+    for (const phase of ['build', 'query'] as const) {
+      test(`interface tax / median ${phase} (input = ${fixture}, width = ${width})`, async ({ bench, task }) => {
+        let firstWindow: number | undefined
+        let checksum = 0
+        const emit = (value: number): void => {
+          checksum = (Math.imul(checksum, 31) + value) | 0
+          firstWindow ??= performance.now()
+        }
+        function checkedScan(scan: MedianScan) {
+          checksum = 0
+          firstWindow = undefined
+          scan(values, width, emit)
+          assert.isDefined(firstWindow, 'first-window timing boundary')
+          return checksum
+        }
+
+        const expected = checkedScan(sortedArrayMedians)
+        if (!wideWidths.includes(width)) {
+          oracle ??= checkedScan(sortWindowMedians)
+          assert.strictEqual(expected, oracle, 'sort-each-window oracle')
+        }
+        for (const [kind, scan] of layouts) {
+          assert.strictEqual(checkedScan(scan), expected, kind)
+        }
+        Object.assign(task.meta, {
+          interfaceTax: {
+            fixture,
+            phase,
+            workload: 'median',
+            values: values.length,
+            width,
+            keyCount,
+            queries: values.length - width,
+            options,
+            order: 'baseline-first',
+          },
+        })
+
+        const rows = [['baseline', sortedArrayMedians] as const, ...layouts].map(([kind, scan]) =>
+          bench(kind, () => {
+            checksum = 0
+            firstWindow = undefined
+            const start = performance.now()
+            scan(values, width, emit)
+            const end = performance.now()
+            sink[0] = checksum
+            const boundary = firstWindow!
+            return { overriddenDuration: phase === 'build' ? boundary - start : end - boundary }
+          }),
+        )
+        await bench.compare(...rows, options)
+      })
+    }
   }
 }
