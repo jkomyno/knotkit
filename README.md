@@ -4,13 +4,25 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![ESM only](https://img.shields.io/badge/module-ESM%20only-blue?style=flat-square)](#modules)
 
-Knotkit is a collection of data structures, algorithms, and utilities written in TypeScript for browsers, Node.js 22.12
-and later, and Bun. It ships as one ESM-only package, `knotkit`, that targets ES2023 and installs with no dependencies.
-Every module is its own entrypoint, such as `knotkit/heap`, so a bundle carries only the modules it imports. The
-collection grew out of the interactive, animated explanations published on [jkomyno.dev](https://jkomyno.dev).
+Fast data structures, probability distributions, and SciPy-verified statistical tests in one zero-dependency TypeScript
+package. Knotkit runs in browsers, Node.js 22.12+, and Bun, so TypeScript developers can handle real algorithmic and
+statistical workloads without reaching for Python, NumPy, or SciPy.
 
-Every package follows the same contract: a capability is a factory, a variant is a `kind`, a failure is a code,
-nondeterminism is injected, and every claim has an address. A reader who has learned one package can predict the rest.
+- **Statistical parity.** p-values are verified to `1e-9` against SciPy 1.15.3
+  ([provenance](./packages/hypothesis-test/__tests__/fixtures/PROVENANCE.md)).
+- **Measured speedups, with named baselines.** Bitset intersection cardinality is 528× faster than a manual `Set` loop,
+  a 32-ID sorted-merge prefix is 408× faster than materialize-and-sort, an indexed priority queue key update is 272×
+  faster than `heap-js` linear remove + push, and disjoint-set construction is 164× faster than a `Map` of `Set`s. These
+  are algorithmic-class comparisons, not the same algorithm in faster code; native operations win some panels. See
+  [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
+- **Formally verified.** 21 TLA+ models are replayed against the actual implementations
+  ([`verification/`](./verification)).
+- **Browser verified.** All 33 subpaths (25 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
+  `knotkit/heap`, so a bundle carries only the modules it imports.
+
+Knotkit grew out of BSc and MSc computer science coursework, [`jkomyno/jkds`](https://github.com/jkomyno/jkds),
+conference talks, and the interactive visual explainers on [jkomyno.dev](https://jkomyno.dev).
 
 ## Quick start
 
@@ -48,9 +60,11 @@ Run an example to see what an algorithm does, how the inputs change the result, 
 On this [pinned fixture](./problems/near-duplicate-detection/README.md#benchmarks), MinHash banding scored **77 of
 79,800 pairs** and recovered **all 62 reference matches** at Jaccard similarity ≥ 0.6.
 
-From the repository root after `bun install`:
+Clone the repository and install, then run from the repository root:
 
 ```bash
+git clone https://github.com/jkomyno/knotkit.git && cd knotkit
+bun install
 bun run demo:problem:near-duplicate-detection --no-input
 bun run demo:problem:lsm-compaction --no-input
 bun run demo:frequency-table
@@ -67,58 +81,89 @@ Node.js 24+ and npm. Use `bun run demo --no-input` to list all commands. See the
 The [benchmark gallery](./docs/benchmarks/README.md) compares Knotkit with native JavaScript and npm libraries on
 matched workloads. Each figure shows elapsed time, the range across repeats, and the runtime and machine used.
 
-[![Frequency table timings for prefix sums and point reads against a Uint32Array](./docs/benchmarks/frequency-table.png)](./docs/benchmarks/README.md#frequency-table)
+[![Sorted merge reading a 32-ID prefix across eight lists in 0.0055 ms, against 2.25 ms for materializing and sorting the full input](./docs/benchmarks/sorted-merge.png)](./docs/benchmarks/README.md#sorted-merge)
+
+Above, a lazy sorted merge reads a 32-ID prefix 408× faster than the baseline that materializes and sorts every list.
+The gallery also records the panels where native JavaScript wins.
 
 ## Modules
 
-- [`knotkit/bitset`](./packages/bitset): Provides exact membership, cardinality, set algebra, and order statistics over
-  unsigned 32-bit ids, in one flat bitmap or 65,536-id chunks
-- [`knotkit/cache`](./packages/cache): Bounds an in-memory key-value store by entry count or total weight, with
-  least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry
-- [`knotkit/cas`](./packages/cas): Addresses wire-envelope artifacts by content hash and stores them through an injected
-  backend
-- [`knotkit/deque`](./packages/deque): Queues elements at both ends in O(1) amortized time, over array and Float64Array
-  ring buffers, with an optional fixed capacity that turns the queue into a sliding window
-- [`knotkit/disjoint-set`](./packages/disjoint-set): Tracks which elements belong to the same set, with dense-index,
-  object, and struct-of-arrays layouts
-- [`knotkit/errors`](./packages/errors): Provides the base error classes every Knotkit package throws from,
-  discriminated by package, category, and cause
-- [`knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent selection
-  and immutable permutation operators
-- [`knotkit/graph`](./packages/graph): Provides breadth-first search, Dijkstra, topological order, and connected
-  components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
-- [`knotkit/hash`](./packages/hash): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
-  Node.js, and Bun
-- [`knotkit/heap`](./packages/heap): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by
-  caller-supplied comparators
-- [`knotkit/inverted-index`](./packages/inverted-index): Indexes records by exact keys and scans sorted record IDs for
-  one key or the union of several, using packed posting lists
-- [`knotkit/frequency-table`](./packages/frequency-table): Maintains exact counts, prefix sums, range sums, and rank
-  selection over a fixed integer domain
-- [`knotkit/ordered-map`](./packages/ordered-map): Stores keys in comparator order with indexed skip-list insertion,
-  deletion, rank, selection, and range scans
-- [`knotkit/prng`](./packages/prng): Generates seeded pseudorandom numbers and unbiased integers for reproducible
-  simulations and tests
-- [`knotkit/combinatorics`](./packages/combinatorics): Counts permutations, combinations, cycles, and set partitions
-  exactly or in log space
-- [`knotkit/distance`](./packages/distance): Compares vectors, probability distributions, and sets and exposes each
-  rule’s mathematical guarantees
+### Probability & statistics
+
 - [`knotkit/distribution`](./packages/distribution): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
 - [`knotkit/hypothesis-test`](./packages/hypothesis-test): Computes goodness-of-fit and exact-test p-values for counts,
   samples, and contingency tables
-- [`knotkit/sampling`](./packages/sampling): Draws unbiased subsets, pairs, shuffles, and weighted samples over injected
-  randomness
-- [`knotkit/scalar-sketch`](./packages/scalar-sketch): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
-  and MinHash sketches over four scalar domains
-- [`knotkit/sorted-merge`](./packages/sorted-merge): Lazily merges sorted iterables in comparator order, preserving
-  duplicates and source order on ties
+- [`knotkit/distance`](./packages/distance): Compares vectors, probability distributions, and sets and exposes each
+  rule’s mathematical guarantees
+- [`knotkit/combinatorics`](./packages/combinatorics): Counts permutations, combinations, cycles, and set partitions
+  exactly or in log space
+
+### Membership, sets & sketches
+
+- [`knotkit/bitset`](./packages/bitset): Provides exact membership, cardinality, set algebra, and order statistics over
+  unsigned 32-bit ids, in one flat bitmap or 65,536-id chunks
 - [`knotkit/snapshot-set`](./packages/snapshot-set): Keeps every snapshot readable for the lifetime of the set, at O(1)
   mutation and snapshot cost
+- [`knotkit/scalar-sketch`](./packages/scalar-sketch): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
+  and MinHash sketches over four scalar domains
+- [`knotkit/trie`](./packages/trie): Resolves delimiter-separated token keys by longest prefix in a single walk
+
+### Ordering, queues & caches
+
+- [`knotkit/heap`](./packages/heap): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by
+  caller-supplied comparators
+- [`knotkit/deque`](./packages/deque): Queues elements at both ends in O(1) amortized time, over array and Float64Array
+  ring buffers, with an optional fixed capacity that turns the queue into a sliding window
+- [`knotkit/ordered-map`](./packages/ordered-map): Stores keys in comparator order with indexed skip-list insertion,
+  deletion, rank, selection, and range scans
+- [`knotkit/frequency-table`](./packages/frequency-table): Maintains exact counts, prefix sums, range sums, and rank
+  selection over a fixed integer domain
+- [`knotkit/sorted-merge`](./packages/sorted-merge): Lazily merges sorted iterables in comparator order, preserving
+  duplicates and source order on ties
+- [`knotkit/cache`](./packages/cache): Bounds an in-memory key-value store by entry count or total weight, with
+  least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry
+
+### Graphs, search & hashing
+
+- [`knotkit/graph`](./packages/graph): Provides breadth-first search, Dijkstra, topological order, and connected
+  components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
+- [`knotkit/disjoint-set`](./packages/disjoint-set): Tracks which elements belong to the same set, with dense-index,
+  object, and struct-of-arrays layouts
+- [`knotkit/inverted-index`](./packages/inverted-index): Indexes records by exact keys and scans sorted record IDs for
+  one key or the union of several, using packed posting lists
+- [`knotkit/hash`](./packages/hash): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
+  Node.js, and Bun
+
+### Randomness & optimization
+
+- [`knotkit/prng`](./packages/prng): Generates seeded pseudorandom numbers and unbiased integers for reproducible
+  simulations and tests
+- [`knotkit/sampling`](./packages/sampling): Draws unbiased subsets, pairs, shuffles, and weighted samples over injected
+  randomness
+- [`knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent selection
+  and immutable permutation operators
+
+### Serialization, errors, and contributor tooling
+
+Supporting modules, separate from the domain modules above.
+
+- [`knotkit/errors`](./packages/errors): Provides the base error classes every Knotkit package throws from,
+  discriminated by package, category, and cause
+- [`knotkit/wire`](./packages/wire): Encodes bounded binary envelopes and element codecs for Knotkit structures
+- [`knotkit/cas`](./packages/cas): Addresses wire-envelope artifacts by content hash and stores them through an injected
+  backend
 - [`knotkit/testing`](./packages/testing): Provides the layout sweeps, model oracles, and scripted sources that keep
   Knotkit's Vitest and fast-check suites uniform
-- [`knotkit/trie`](./packages/trie): Resolves delimiter-separated token keys by longest prefix in a single walk
-- [`knotkit/wire`](./packages/wire): Encodes bounded binary envelopes and element codecs for Knotkit structures
+
+## Verification & Research
+
+- [`verification/`](./verification) holds 21 TLA+ models, replayed against the real implementations.
+- [`problems/speculative-decoding/docs/RESULTS.md`](./problems/speculative-decoding/docs/RESULTS.md) reports a 39.1%
+  paired-latency reduction (95% CI 36.1–42.0%) on one NVIDIA A10, with 50 of 50 held-out continuations token-identical
+  to the target-only output.
+- [`docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md`](./docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
+  is an openly audited same-algorithm interface-tax study, including the losses.
 
 ## Choosing a module
 
@@ -132,62 +177,21 @@ generated routing guide for choosing a module before installation.
 
 ## Problems
 
-The `problems/` directory holds benchmarked solutions to concrete algorithmic problems. Most port an assignment or
-project the author wrote as a university student; `word-ladder` ports Knuth's Stanford GraphBase, and `road-network` the
-9th DIMACS Implementation Challenge road networks. The nearest-neighbor and read-clustering workloads use seeded
-synthetic corpora, and budget allocation uses seeded synthetic instances shaped like the KONECT ratings its upstream
-used. These packages consume `knotkit/*` through its public entrypoints and are private, never published, and never
-built. They exist to measure the shipped structures inside a real workload rather than a micro-benchmark.
+The `problems/` directory holds 16 benchmarked solutions to concrete algorithmic problems. Most port an assignment or
+project the author wrote as a university student. They consume `knotkit/*` through public entrypoints, are private, and
+exist to measure the shipped structures inside a real workload rather than a micro-benchmark. Figures are historical,
+from one machine each.
 
-- [`problems/mst`](./problems/mst) solves the minimum spanning tree problem seven ways over the 68 graphs vendored from
-  [`jkomyno/algorithms-hw1`](https://github.com/jkomyno/algorithms-hw1), injecting each `knotkit/heap` priority-queue
-  layout into Prim and each `knotkit/disjoint-set` layout into Kruskal.
-- [`problems/min-cut`](./problems/min-cut) solves global minimum cut with classic Karger and Karger–Stein over the 40
-  graphs vendored from a pinned
-  [`jkomyno/algorithms-hw3`](https://github.com/jkomyno/algorithms-hw3/tree/80d1368442196017615f0824db4503d8c35d7606)
-  revision, with reproducible randomness and interchangeable disjoint-set layouts.
-- [`problems/road-network`](./problems/road-network) answers seeded shortest-path queries over the Rome and New York
-  networks from the [9th DIMACS Implementation Challenge](http://www.diag.uniroma1.it/~challenge9/), injecting each
-  `knotkit/graph` storage layout into `dijkstra` and checking every distance against a hand-written baseline that shares
-  no algorithm code with it.
-- [`problems/tsp`](./problems/tsp) evolves Euclidean traveling-salesperson tours over 20 synthetic fixtures from a
-  pinned
-  [`jkomyno/combinatorial-optimization-tsp`](https://github.com/jkomyno/combinatorial-optimization-tsp/tree/76c13d207cb52e7a3d2dfb1a90d490deb38856d5)
-  revision, using deterministic farthest insertion, injected policies, and independent exact oracles.
-- [`problems/metric-tsp`](./problems/metric-tsp) solves metric traveling-salesperson instances exactly with Held-Karp
-  and approximately with an MST walk and two insertion heuristics over the 13 TSPLIB instances vendored from a pinned
-  [`jkomyno/algorithms-hw2`](https://github.com/jkomyno/algorithms-hw2/tree/5ff4cfda8cf1e23bb693034746938f545ac34952)
-  revision, injecting each `knotkit/graph` storage layout into the tree walk and checking every tour against the
-  library's known optimum.
-- [`problems/word-ladder`](./problems/word-ladder) finds shortest word ladders, distance profiles, and connected
-  components over the 5,757 five-letter words of Knuth's Stanford GraphBase, injecting the graph as an implicit
-  adjacency that stores no edge or as one of the three stored `knotkit/graph` layouts.
-- [`problems/nearest-neighbors`](./problems/nearest-neighbors) compares in-memory HNSW and IVF searches with exhaustive
-  rankings on synthetic vectors and SIFT image descriptors. Its file-backed workload compares DiskANN, clustered
-  IVF-Flat, and reranked IVF-PQ under a shared resident memory budget.
-- [`problems/sliding-window-minimum`](./problems/sliding-window-minimum) compares rescanning a window with maintaining
-  its leftmost minimum using the array and Float64 layouts of `knotkit/deque`.
-- [`problems/sliding-window-median`](./problems/sliding-window-median) finds the lower median of each full window by
-  sorting each window or maintaining a sorted array or indexed skip list as items enter and expire.
-- [`problems/budget-allocation`](./problems/budget-allocation) maximizes a monotone DR-submodular budget allocation on
-  the integer lattice, ported from
-  [`jkomyno/lattice-submodular-maximization`](https://github.com/jkomyno/lattice-submodular-maximization/tree/e03c8bcc5fcf5bf79a6ae81f145757cf3fdff7cb),
-  comparing full-scan greedy, lazy greedy over each `knotkit/heap` max-heap, and stochastic greedy against an enumerated
-  optimum.
-- [`problems/read-clustering`](./problems/read-clustering) clusters simulated long transcriptome reads with isONclust's
-  greedy minimizer mapping, injecting four growing minimizer indexes, one rebuilt from `knotkit/inverted-index`, and
-  checking every assignment against an independent string-based reference.
-- [`problems/near-duplicate-detection`](./problems/near-duplicate-detection) finds repeated text chunks with MinHash
-  banding and exact Jaccard verification, comparing candidate work and recall with an exhaustive baseline.
-- [`problems/lsm-compaction`](./problems/lsm-compaction) replays identical writes, point lookups, and range scans
-  through size-tiered and leveled compaction, counting bytes written and sorted runs searched.
-- [`problems/diverse-subset-selection`](./problems/diverse-subset-selection) measures quality and topic coverage with
-  greedy determinant selection, top scores, and uniform subsets. Tiny pools check the determinant-weighted sampling law
-  and quantify the effect of importance correction.
-- [`problems/speculative-decoding`](./problems/speculative-decoding) checks the exact sequence law of a sampler built on
-  `knotkit/distribution` and measures when drafting reduces single-sequence CUDA decoding latency.
-- [`problems/notification-replay`](./problems/notification-replay) bounds how many webhook deliveries a replay would
-  create from per-topic summaries and checks the cap before streaming deliveries.
+| Problem                                                           | Result                                                                                                    |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`speculative-decoding`](./problems/speculative-decoding)         | 39.1% paired-latency reduction on one NVIDIA A10; 50 of 50 held-out continuations token-identical         |
+| [`nearest-neighbors`](./problems/nearest-neighbors)               | On SIFT10K, HNSW reaches 99.4% held-out recall@10 at 0.219 ms p95, against 1.583 ms for exhaustive search |
+| [`near-duplicate-detection`](./problems/near-duplicate-detection) | MinHash banding scores 77 of 79,800 pairs and recovers all 62 reference matches                           |
+| [`mst`](./problems/mst)                                           | At 100,000 vertices, Kruskal over the `indexed` disjoint set takes 26.04 ms against 52.22 ms for `object` |
+| [`sliding-window-median`](./problems/sliding-window-median)       | Width 128, random input: sorting each window takes 147.19 ms, a sorted array 4.04 ms                      |
+| [`road-network`](./problems/road-network)                         | Shortest paths on the 9th DIMACS Rome and New York networks, checked against a hand-written baseline      |
+
+See [`problems/README.md`](./problems/README.md) for all 16.
 
 ## Development
 
@@ -216,6 +220,11 @@ bun --bun run check:packed
 [CONTRIBUTING.md](./CONTRIBUTING.md) documents the remaining scripts, the checklists for adding a package or a problem,
 and the error, testing, and documentation conventions. [`RELEASING.md`](./RELEASING.md) documents how versions are cut
 and published.
+
+## Design contract
+
+Every package follows the same contract: a capability is a factory, a variant is a `kind`, a failure is a code,
+nondeterminism is injected, and every claim has an address. A reader who has learned one package can predict the rest.
 
 ## Design
 

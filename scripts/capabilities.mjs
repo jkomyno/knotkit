@@ -1176,6 +1176,20 @@ async function checkRoutingCoverage(records) {
       }
     }
   }
+  const moduleOrders = readmes.map((readme) => {
+    const section = readme.text.slice(readme.text.indexOf('## Modules'))
+    const positions = records.map((record) => ({
+      module: record.module,
+      index: section.indexOf(`\`${record.module}\``),
+    }))
+    return positions
+      .filter((entry) => entry.index >= 0)
+      .toSorted((left, right) => left.index - right.index)
+      .map((entry) => entry.module)
+  })
+  if (moduleOrders[0].join() !== moduleOrders[1].join()) {
+    problem(`${readmes[0].name} and ${readmes[1].name}: must list modules in the same order`)
+  }
 }
 
 /** An import or re-export statement, not a specifier quoted in a doc comment. */
