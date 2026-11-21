@@ -25,6 +25,7 @@ import {
   serializePriorityQueue,
   serializePriorityQueueJson,
 } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 interface HeapCase {
   readonly kind: string
@@ -132,7 +133,7 @@ describe('binary layout enrollment', () => {
 
     expect(restored.kind).toBe(kind)
     expect(serializeHeapJson(restored)).toEqual(serializeHeapJson(source))
-    expect(bytes).toEqual(fixture)
+    expect(bytes).toEqual(withCurrentProducerVersion(fixture))
   })
 
   it.each(priorityQueueCases)(
@@ -152,7 +153,7 @@ describe('binary layout enrollment', () => {
 
       expect(restored.kind).toBe(kind)
       expect(serializePriorityQueueJson(restored)).toEqual(serializePriorityQueueJson(source))
-      expect(bytes).toEqual(fixture)
+      expect(bytes).toEqual(withCurrentProducerVersion(fixture))
     },
   )
 

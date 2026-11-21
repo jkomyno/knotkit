@@ -9,6 +9,7 @@ import {
   indexedDisjointSet,
 } from '../../src'
 import { deserializeDisjointSet, serializeDisjointSet } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 describe('DISJOINT_SET_KINDS', () => {
   it('covers every kind a factory in this package reports', () => {
@@ -70,7 +71,7 @@ describe('binary layout enrollment', () => {
       const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
       expect(restoredKind).toBe(kind)
       expect(observation).toEqual(expected)
-      expect(bytes).toEqual(fixture)
+      expect(bytes).toEqual(withCurrentProducerVersion(fixture))
     }
   })
 

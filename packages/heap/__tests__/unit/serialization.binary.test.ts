@@ -28,6 +28,7 @@ import {
   serializePriorityQueue,
   serializePriorityQueueJson,
 } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 const isNumber = (value: unknown): value is number => typeof value === 'number'
 const isString = (value: unknown): value is string => typeof value === 'string'
@@ -322,6 +323,7 @@ describe('binary heap serialization', () => {
     ...heapCases.map(({ kind, create }) => ({
       kind,
       bytes: () => serializeHeap(create([5, 1, 3]), uint32Codec),
+      restore: (fixture: Uint8Array) => deserializeHeap(fixture, numberOrder, { codec: uint32Codec }).kind,
     })),
     ...priorityQueueCases.map(({ kind, create }) => ({
       kind,
@@ -335,13 +337,16 @@ describe('binary heap serialization', () => {
           uint32Codec,
           stringCodec,
         ),
+      restore: (fixture: Uint8Array) =>
+        deserializePriorityQueue(fixture, numberOrder, { keyCodec: uint32Codec, valueCodec: stringCodec }).kind,
     })),
   ]
 
-  it.each(goldenCases)('matches the $kind golden fixture', async ({ kind, bytes }) => {
+  it.each(goldenCases)('matches the $kind golden fixture', async ({ kind, bytes, restore }) => {
     const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
-    expect(bytes()).toEqual(fixture)
+    expect(bytes()).toEqual(withCurrentProducerVersion(fixture))
+    expect(restore(fixture)).toBe(kind)
   })
 })
 

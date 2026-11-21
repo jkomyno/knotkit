@@ -13,6 +13,7 @@ import {
   serializeSnapshotSet,
   serializeSnapshotSetJson,
 } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 describe('binary round trip', () => {
   it('preserves current and historical membership for every minted snapshot', () => {
@@ -266,7 +267,8 @@ describe('binary round trip', () => {
     set.createSnapshot()
     const fixture = new Uint8Array(await readFile(new URL('../fixtures/golden/version-chain.bin', import.meta.url)))
 
-    expect(serializeSnapshotSet(set, stringCodec)).toEqual(fixture)
+    expect(serializeSnapshotSet(set, stringCodec)).toEqual(withCurrentProducerVersion(fixture))
+    expect(deserializeSnapshotSet(fixture, { codec: stringCodec }).size).toBe(set.size)
   })
 })
 

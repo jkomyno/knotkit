@@ -13,6 +13,7 @@ import {
   serializeSegmentedTrie,
   serializeSegmentedTrieJson,
 } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 describe('binary segmented-trie serialization', () => {
   it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))('round-trips %s with exact entry order', (_kind, create) => {
@@ -260,7 +261,8 @@ describe('binary segmented-trie serialization', () => {
     ])
     const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
-    expect(serializeSegmentedTrie(source, uint32Codec)).toEqual(fixture)
+    expect(serializeSegmentedTrie(source, uint32Codec)).toEqual(withCurrentProducerVersion(fixture))
+    expect(deserializeSegmentedTrie(fixture, { codec: uint32Codec }).kind).toBe(kind)
   })
 })
 

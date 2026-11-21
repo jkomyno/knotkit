@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { WIRE_FAILURE_CODES, serializeEnvelope, stringCodec } from 'knotkit/wire'
 import { SNAPSHOT_SET_KINDS, __SNAPSHOT_SET_LAYOUTS, SNAPSHOT_SET_PARSE_ERROR_CODES, snapshotSet } from '../../src'
 import { deserializeSnapshotSet, serializeSnapshotSet, serializeSnapshotSetJson } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 describe('SNAPSHOT_SET_KINDS', () => {
   it('covers every kind a factory in this package reports', () => {
@@ -32,7 +33,7 @@ describe('binary layout enrollment', () => {
 
       expect(restored.kind).toBe(kind)
       expect(serializeSnapshotSetJson(restored)).toEqual(serializeSnapshotSetJson(source))
-      expect(bytes).toEqual(fixture)
+      expect(bytes).toEqual(withCurrentProducerVersion(fixture))
     },
   )
 

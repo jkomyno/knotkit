@@ -10,6 +10,7 @@ import {
   indexedDisjointSet,
 } from '../../src'
 import { deserializeDisjointSet, deserializeDisjointSetJson, serializeDisjointSet } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 
@@ -202,7 +203,12 @@ describe('binary disjoint-set serialization', () => {
   it.each(goldenCases)('matches the $kind golden fixture', async ({ kind, bytes }) => {
     const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
-    expect(bytes()).toEqual(fixture)
+    expect(bytes()).toEqual(withCurrentProducerVersion(fixture))
+    expect(
+      kind === 'indexed'
+        ? deserializeDisjointSet(fixture).size
+        : deserializeDisjointSet(fixture, { codec: stringCodec }).size,
+    ).toBe(3)
   })
 })
 

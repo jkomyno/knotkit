@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { WIRE_FAILURE_CODES, serializeEnvelope, uint32Codec } from 'knotkit/wire'
 import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES } from '../../src'
 import { deserializeSegmentedTrie, serializeSegmentedTrie } from '../../src/wire'
+import { withCurrentProducerVersion } from './helpers/golden'
 
 describe('__SEGMENTED_TRIE_LAYOUTS', () => {
   it('holds one factory per kind', () => {
@@ -35,7 +36,7 @@ describe('binary layout enrollment', () => {
 
       expect(restored.kind).toBe(kind)
       expect([...restored.entries()]).toEqual([...source.entries()])
-      expect(bytes).toEqual(fixture)
+      expect(bytes).toEqual(withCurrentProducerVersion(fixture))
     },
   )
 
