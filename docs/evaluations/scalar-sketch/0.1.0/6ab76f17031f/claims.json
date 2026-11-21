@@ -1,0 +1,235 @@
+{
+  "accuracy": [
+    {
+      "family": "count-min-sketch",
+      "runtime": "bun",
+      "metric": "normalized-overestimate",
+      "targetMaximum": 0.02,
+      "measured": 0,
+      "sampleSize": 1024,
+      "repetitions": 32,
+      "median": 0,
+      "worstRepetition": {
+        "scalarKind": "bytes",
+        "index": 0,
+        "offset": 0
+      },
+      "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+      "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
+      "rawRecords": [
+        "raw/bun.json#count-min-sketch/bytes/default-v1|knotkit|query",
+        "raw/bun.json#count-min-sketch/string/default-v1|knotkit|query",
+        "raw/bun.json#count-min-sketch/uint32/default-v1|knotkit|query",
+        "raw/bun.json#count-min-sketch/uint64/default-v1|knotkit|query"
+      ]
+    },
+    {
+      "family": "count-min-sketch",
+      "runtime": "webview",
+      "metric": "normalized-overestimate",
+      "targetMaximum": 0.02,
+      "measured": 0,
+      "sampleSize": 1024,
+      "repetitions": 32,
+      "median": 0,
+      "worstRepetition": {
+        "scalarKind": "bytes",
+        "index": 0,
+        "offset": 0
+      },
+      "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+      "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
+      "rawRecords": [
+        "raw/webview.json#count-min-sketch/bytes/default-v1|knotkit|query",
+        "raw/webview.json#count-min-sketch/string/default-v1|knotkit|query",
+        "raw/webview.json#count-min-sketch/uint32/default-v1|knotkit|query",
+        "raw/webview.json#count-min-sketch/uint64/default-v1|knotkit|query"
+      ]
+    },
+    {
+      "family": "hyperloglog",
+      "runtime": "bun",
+      "metric": "relative-error",
+      "targetMaximum": 0.12,
+      "measured": 0.05208953993257215,
+      "sampleSize": 32,
+      "repetitions": 32,
+      "median": 0.012774933772351393,
+      "worstRepetition": {
+        "scalarKind": "uint64",
+        "index": 19,
+        "offset": 4864
+      },
+      "configuration": "precision=10,registerCount=1024",
+      "workload": "cardinality error after 256 distinct updates per repetition",
+      "rawRecords": [
+        "raw/bun.json#hyperloglog/bytes/default-v1|knotkit|query",
+        "raw/bun.json#hyperloglog/string/default-v1|knotkit|query",
+        "raw/bun.json#hyperloglog/uint32/default-v1|knotkit|query",
+        "raw/bun.json#hyperloglog/uint64/default-v1|knotkit|query"
+      ]
+    },
+    {
+      "family": "hyperloglog",
+      "runtime": "webview",
+      "metric": "relative-error",
+      "targetMaximum": 0.12,
+      "measured": 0.05208953993257215,
+      "sampleSize": 32,
+      "repetitions": 32,
+      "median": 0.012774933772351393,
+      "worstRepetition": {
+        "scalarKind": "uint64",
+        "index": 19,
+        "offset": 4864
+      },
+      "configuration": "precision=10,registerCount=1024",
+      "workload": "cardinality error after 256 distinct updates per repetition",
+      "rawRecords": [
+        "raw/webview.json#hyperloglog/bytes/default-v1|knotkit|query",
+        "raw/webview.json#hyperloglog/string/default-v1|knotkit|query",
+        "raw/webview.json#hyperloglog/uint32/default-v1|knotkit|query",
+        "raw/webview.json#hyperloglog/uint64/default-v1|knotkit|query"
+      ]
+    },
+    {
+      "family": "minhash",
+      "runtime": "bun",
+      "metric": "absolute-error",
+      "targetMaximum": 0.18,
+      "measured": 0.1484375,
+      "sampleSize": 96,
+      "repetitions": 32,
+      "median": 0.0234375,
+      "worstRepetition": {
+        "scalarKind": "bytes",
+        "index": 12,
+        "offset": 3072,
+        "overlap": 0.5
+      },
+      "overlaps": [
+        {
+          "leftSize": 160,
+          "rightSize": 160,
+          "shared": 64,
+          "jaccard": 0.25
+        },
+        {
+          "leftSize": 192,
+          "rightSize": 192,
+          "shared": 128,
+          "jaccard": 0.5
+        },
+        {
+          "leftSize": 224,
+          "rightSize": 224,
+          "shared": 192,
+          "jaccard": 0.75
+        }
+      ],
+      "configuration": "signatureSize=128",
+      "workload": "Jaccard error across three overlap ratios within each 256-value window",
+      "rawRecords": [
+        "raw/bun.json#minhash/bytes/default-v1|knotkit|query",
+        "raw/bun.json#minhash/string/default-v1|knotkit|query",
+        "raw/bun.json#minhash/uint32/default-v1|knotkit|query",
+        "raw/bun.json#minhash/uint64/default-v1|knotkit|query"
+      ]
+    },
+    {
+      "family": "minhash",
+      "runtime": "webview",
+      "metric": "absolute-error",
+      "targetMaximum": 0.18,
+      "measured": 0.1484375,
+      "sampleSize": 96,
+      "repetitions": 32,
+      "median": 0.0234375,
+      "worstRepetition": {
+        "scalarKind": "bytes",
+        "index": 12,
+        "offset": 3072,
+        "overlap": 0.5
+      },
+      "overlaps": [
+        {
+          "leftSize": 160,
+          "rightSize": 160,
+          "shared": 64,
+          "jaccard": 0.25
+        },
+        {
+          "leftSize": 192,
+          "rightSize": 192,
+          "shared": 128,
+          "jaccard": 0.5
+        },
+        {
+          "leftSize": 224,
+          "rightSize": 224,
+          "shared": 192,
+          "jaccard": 0.75
+        }
+      ],
+      "configuration": "signatureSize=128",
+      "workload": "Jaccard error across three overlap ratios within each 256-value window",
+      "rawRecords": [
+        "raw/webview.json#minhash/bytes/default-v1|knotkit|query",
+        "raw/webview.json#minhash/string/default-v1|knotkit|query",
+        "raw/webview.json#minhash/uint32/default-v1|knotkit|query",
+        "raw/webview.json#minhash/uint64/default-v1|knotkit|query"
+      ]
+    },
+    {
+      "family": "split-block-bloom-filter",
+      "runtime": "bun",
+      "metric": "false-positive-rate",
+      "targetMaximum": 0.03,
+      "measured": 0.002685546875,
+      "sampleSize": 131072,
+      "repetitions": 32,
+      "median": 0.0009765625,
+      "worstRepetition": {
+        "scalarKind": "uint64",
+        "index": 21,
+        "offset": 5376
+      },
+      "falsePositives": 11,
+      "absentQueries": 4096,
+      "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+      "workload": "256 inserted values and 4096 known-absent queries per repetition in disjoint windows starting at stream offset 10000",
+      "rawRecords": [
+        "raw/bun.json#split-block-bloom-filter/bytes/default-v1|knotkit|query",
+        "raw/bun.json#split-block-bloom-filter/string/default-v1|knotkit|query",
+        "raw/bun.json#split-block-bloom-filter/uint32/default-v1|knotkit|query",
+        "raw/bun.json#split-block-bloom-filter/uint64/default-v1|knotkit|query"
+      ]
+    },
+    {
+      "family": "split-block-bloom-filter",
+      "runtime": "webview",
+      "metric": "false-positive-rate",
+      "targetMaximum": 0.03,
+      "measured": 0.002685546875,
+      "sampleSize": 131072,
+      "repetitions": 32,
+      "median": 0.0009765625,
+      "worstRepetition": {
+        "scalarKind": "uint64",
+        "index": 21,
+        "offset": 5376
+      },
+      "falsePositives": 11,
+      "absentQueries": 4096,
+      "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+      "workload": "256 inserted values and 4096 known-absent queries per repetition in disjoint windows starting at stream offset 10000",
+      "rawRecords": [
+        "raw/webview.json#split-block-bloom-filter/bytes/default-v1|knotkit|query",
+        "raw/webview.json#split-block-bloom-filter/string/default-v1|knotkit|query",
+        "raw/webview.json#split-block-bloom-filter/uint32/default-v1|knotkit|query",
+        "raw/webview.json#split-block-bloom-filter/uint64/default-v1|knotkit|query"
+      ]
+    }
+  ],
+  "timing": []
+}

@@ -357,13 +357,14 @@ smallest power of two whose model estimate meets the target rate; `estimatedFals
 eight-lane block probability over the binomially distributed block load, counting update attempts rather than distinct
 values. Reduction ORs adjacent blocks together, sound because a set bit is never cleared.
 
-At revision `246f1e933746`, Bun 1.4.4 (JavaScriptCore) and Bun.WebView (WebKit 605.1.15, from its user agent) on an
-Apple M1 Pro measured the same highest Bloom false-positive rate across four scalar cases, 0.1708984375% (7 of 4,096
-known-absent queries in each runtime), against the 3% acceptance target after 256 inserts per case in the
-`deterministic-mixed-v1` workload with seed 7. This measurement applies to that workload and environment and carries no
-correctness guarantee. All four families' accuracy values agreed across runtimes, with single-sample observations per
-scalar case for HyperLogLog and MinHash.
-[Evaluation report](../../docs/evaluations/scalar-sketch/0.1.0/246f1e933746/report.md)
+At revision `6ab76f17031f`, Bun 1.4.4 (JavaScriptCore) and Bun.WebView (WebKit 605.1.15 from its user agent) on an Apple
+M1 Pro agreed across all four scalar kinds using seed 7 and 32 disjoint 256-value windows per kind. The worst and median
+results were 0.2686% (11 of 4,096) and 0.0977% false positives for Bloom (131,072 absent queries per kind, 3% target),
+5.21% and 1.28% relative error for HyperLogLog (32 estimates per kind, 12% target), zero normalized overestimate for
+Count-Min in both cases (1,024 queries per kind, 2% target), and 14.84 and 2.34 percentage points of absolute Jaccard
+error for MinHash (19/128 and 3/128, 96 draws per kind at exact Jaccard ratios 0.25, 0.5, and 0.75, 18-point target),
+all measured on this workload and environment without a correctness guarantee.
+[Evaluation report](../../docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/report.md)
 
 HyperLogLog keeps one byte per register, `2 ** precision` of them; the digest's top `precision` bits index a register
 that holds the maximum leading-zero rank of the remaining bits. Estimation applies Otmar Ertl's improved raw estimator

@@ -196,12 +196,12 @@ Regenerate the scalar-sketch record from a verified snapshot with
 `bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json`, then
 run `bun --bun run capabilities:build`. The publisher reads measurements from `claims.json` and provenance and scope
 from `manifest.json`. When a record already names a revision, the publisher requires that revision unless the caller
-passes `--replace-revision` to publish a new verified snapshot. The checker compares every family and runtime row with
-its claim and checks the revision, scope, and provenance against the manifest. The report and raw records retain
-per-case results and the manifest records their digests. Model-derived claims use the term _estimate_ and state the
-model's scope wherever they are documented. `evaluations` names published evidence. The
-[solver vocabulary](./vocabulary.md#submodular-maximization-vocabulary) uses `oracleCalls` for the number of
-marginal-gain computations.
+passes `--replace-revision` to publish a new verified snapshot. An optional revision after that flag must match the
+artifact's revision. The checker compares every family and runtime row with its claim and checks the revision, scope,
+and provenance against the manifest. The report and raw records retain per-case results and the manifest records their
+digests. Model-derived claims use the term _estimate_ and state the model's scope wherever they are documented.
+`evaluations` names published evidence. The [solver vocabulary](./vocabulary.md#submodular-maximization-vocabulary) uses
+`oracleCalls` for the number of marginal-gain computations.
 
 ## Relationship to other artifacts
 

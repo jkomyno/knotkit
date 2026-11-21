@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 3,
+  "package": "knotkit/scalar-sketch",
+  "packageVersion": "0.1.0",
+  "sourceRevision": "6ab76f17031f",
+  "gitHead": "6ab76f17031f2d0e52373b5c42588447963e639f",
+  "workingTree": "clean",
+  "sourceConfigSha256": "cf59a14e087d83979ce8f00b2773ef5ea0eeb3198a416e9ca39f412253f6799c",
+  "harnessSha256": "4b0c4a10780d4c6c2a7ee99ee7286d0e8720f1ee4d8830dd9b8bcd2af45440fe",
+  "scope": {
+    "dataset": "deterministic-mixed-v1",
+    "seed": "7",
+    "inputSize": 256,
+    "batchSize": 32,
+    "scalarKinds": [
+      "string",
+      "bytes",
+      "uint32",
+      "uint64"
+    ],
+    "accuracyRepetitions": 32,
+    "aggregation": "maximum-across-repetitions-overlaps-and-scalar-kinds"
+  },
+  "protocol": {
+    "warmups": 10,
+    "measuredRepetitions": 7,
+    "invocationsPerSample": "64 for batched update/query, 512 for scalar operations, and 16 for MinHash construction",
+    "isolation": "fresh process or page per runtime pass",
+    "contenderOrder": "seeded xorshift32 permutation by case index",
+    "invalidRunRules": [
+      "accuracy or deterministic correctness fails admission for timing claims",
+      "hash cost or timed boundary differs",
+      "sample is non-finite or negative",
+      "Bun.WebView main-thread workload exceeds its case budget"
+    ],
+    "materialityFloor": 0.1,
+    "repeatabilityFloor": 0.35,
+    "allocationPolicy": "Construction, serialization, and restoration include allocation; steady update/query setup is outside timing.",
+    "garbageCollectionPolicy": "No forced GC; fresh runtime isolation and raw outlier retention are used.",
+    "runtimeFlags": {
+      "bun": "--conditions=@knotkit/source",
+      "webview": "Bun.WebView on the main page thread"
+    },
+    "bundlePolicy": "Vite 8 browser build with write=false, minify=false, target=esnext, and identical dependency inclusion policy."
+  },
+  "competitors": [
+    {
+      "package": "bloom-filters",
+      "version": "3.0.4",
+      "status": "selected",
+      "classification": "qualifying except MinHash",
+      "reason": "Pure JavaScript xxhashjs path; MinHash schedule cannot be deterministically matched."
+    },
+    {
+      "package": "bloomfilter",
+      "version": "1.1.0",
+      "status": "inventory-only",
+      "classification": "not admitted or timed",
+      "reason": "Not selected after the pinned cross-family baseline covered the applicable structure; no report claim relies on it."
+    },
+    {
+      "package": "hyperloglog-lite",
+      "version": "1.0.2",
+      "status": "inventory-only",
+      "classification": "not admitted or timed",
+      "reason": "Not selected after the pinned cross-family baseline covered the applicable structure; no report claim relies on it."
+    },
+    {
+      "package": "faster-count-min-sketch",
+      "version": "1.0.2",
+      "status": "inventory-only",
+      "classification": "not admitted or timed",
+      "reason": "Not selected after the pinned cross-family baseline covered the applicable structure; no report claim relies on it."
+    },
+    {
+      "package": "minhash",
+      "version": "0.0.9",
+      "status": "inventory-only",
+      "classification": "not admitted or timed",
+      "reason": "Not selected after the pinned cross-family baseline covered the applicable structure; no report claim relies on it."
+    }
+  ],
+  "environments": [
+    {
+      "runtime": "bun",
+      "environment": {
+        "os": "Darwin 23.4.0 arm64",
+        "cpu": "Apple M1 Pro",
+        "logicalCores": 10,
+        "memoryBytes": 34359738368,
+        "powerPolicy": "system performance policy not independently pinned",
+        "runtimeVersion": "Bun 1.4.4",
+        "engine": "JavaScriptCore"
+      }
+    },
+    {
+      "runtime": "webview",
+      "environment": {
+        "os": "Darwin 23.4.0 arm64",
+        "cpu": "Apple M1 Pro",
+        "logicalCores": 10,
+        "memoryBytes": 34359738368,
+        "powerPolicy": "system performance policy not independently pinned",
+        "runtimeVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+        "engine": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+      }
+    }
+  ],
+  "files": {
+    "raw/bun.json": "bd026989d37624e80326c36737e3b3ad964caddc41bacf2eb6d6317d81d09dae",
+    "raw/webview.json": "c1fdbe610613b0a5e29cd1dba48e67f241db85adfceae75c9cbfeafe25f4d459",
+    "claims.json": "6ffc8aa7d1b869477a6ff5fd602ebc85a3b9483d04592dd5bbfdb5dc92c6b710",
+    "report.md": "ef9ce8f6dfbb3e96a43556ab8deeb195d052c7c0ea9bd90fcb89c6f8d0d22e71"
+  },
+  "lockfileSha256": "0ab31906f8b148818bc71b09f744d362404d76dada7a82121c429d070c75e98e",
+  "runtimeFixtureSha256": "86a8f016568a2c6f899ba617f41debb2ad5de4c659ecb750e32ff8afb6f8ba0e"
+}

@@ -23,7 +23,7 @@
  * Usage:
  *   bun scripts/capabilities.mjs build [--package=<name>]
  *   bun scripts/capabilities.mjs check [--package=<name>]
- *   bun scripts/capabilities.mjs publish-evaluation <repository-relative path to claims.json> [--replace-revision]
+ *   bun scripts/capabilities.mjs publish-evaluation <repository-relative path to claims.json> [--replace-revision [<revision>]]
  */
 
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -583,12 +583,13 @@ function evaluationRuntimeFromManifest(entry, artifact) {
 }
 
 /** Project the retained claims and the adjoining manifest onto the capability schema. */
-async function evaluationFromArtifact(record, artifact, { replaceRevision = false } = {}) {
+async function evaluationFromArtifact(record, artifact, { replaceRevision = false, replacementRevision } = {}) {
   if (typeof artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(artifact)) {
     throw new Error('Expected a repository-relative claims.json path under docs/evaluations/')
   }
   const pathRevision = artifact.split('/').at(-2)
-  const expectedRevision = (replaceRevision ? undefined : record.evidence.evaluations?.sourceRevision) ?? pathRevision
+  const expectedRevision =
+    (replaceRevision ? replacementRevision : record.evidence.evaluations?.sourceRevision) ?? pathRevision
   if (!EVALUATION_REVISION.test(pathRevision) || pathRevision !== expectedRevision) {
     throw new Error(`${artifact}: revision segment must match record sourceRevision "${expectedRevision}"`)
   }
@@ -1455,15 +1456,15 @@ function selfTest() {
 }
 
 async function publishEvaluation() {
-  const [subcommand, artifact, option] = args
+  const [subcommand, artifact, option, replacementRevision] = args
   const replaceRevision = option === '--replace-revision'
   if (
     subcommand !== 'publish-evaluation' ||
     !artifact?.startsWith('docs/evaluations/scalar-sketch/') ||
-    (args.length !== 2 && !(args.length === 3 && replaceRevision))
+    (args.length !== 2 && !(replaceRevision && (args.length === 3 || args.length === 4)))
   ) {
     throw new Error(
-      'Usage: bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json [--replace-revision]',
+      'Usage: bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json [--replace-revision [<revision>]]',
     )
   }
   const label = 'scalar-sketch/knotkit.capability.json'
@@ -1472,7 +1473,7 @@ async function publishEvaluation() {
   if (!validateRecordShape(record, label)) {
     throw new Error(problems.join('\n'))
   }
-  const evaluations = await evaluationFromArtifact(record, artifact, { replaceRevision })
+  const evaluations = await evaluationFromArtifact(record, artifact, { replaceRevision, replacementRevision })
   validateEvaluationShape(evaluations, `${label}.evidence.evaluations`)
   if (problems.length > 0) {
     throw new Error(problems.join('\n'))
