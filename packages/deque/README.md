@@ -25,12 +25,11 @@ A first-in first-out queue pushes at the back and pops at the front:
 ```ts
 import { arrayDeque } from 'knotkit/deque'
 
-const frontier = arrayDeque({ items: ['root'] })
-
-while (frontier.size > 0) {
-  const node = frontier.popFront()
-  for (const child of childrenOf(node)) frontier.pushBack(child)
-}
+const frontier = arrayDeque({ items: ['parse', 'layout'] })
+frontier.pushBack('render')
+frontier.popFront() // 'parse'
+frontier.popFront() // 'layout'
+frontier.popFront() // 'render'
 ```
 
 A bounded deque keeps the last `capacity` elements and returns the one a push evicts, so a running statistic subtracts
@@ -78,6 +77,18 @@ recent.at(0) // 'a'
 recent.at(-1) // 'c'
 for (const item of recent) console.log(item)
 ```
+
+### Demo
+
+Use the stream and smoothed value to see how a bounded queue handles a moving window.
+
+Run `bun run demo:deque` from the repository root and choose a five- or ten-reading window.
+
+![On a fixed latency trace, a rolling mean damps two brief spikes and drops them as the window advances.](./figures/rolling-mean.png)
+
+This example computes the rolling mean over a fixed trace. The bounded deque returns the oldest value on eviction, so
+the update subtracts that value in constant time. Use the numeric buffer for readings and the array layout for objects
+or mixed values. [Moving-window workload](../../problems/sliding-window-minimum/README.md)
 
 ## Choose an implementation
 

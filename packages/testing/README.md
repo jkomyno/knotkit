@@ -53,7 +53,7 @@ describe('weightedChoice', () => {
   it('draws proportionally to weight', () => {
     const scripted = scriptedRandomSource([0x8000_0000])
 
-    expect(weightedChoice(scripted.source, ['a', 'b'], [1, 1])).toBe('b')
+    expect(weightedChoice(scripted.source, [1, 1])).toBe(1)
     expect(scripted.drawsConsumed()).toBe(1)
   })
 
@@ -61,11 +61,7 @@ describe('weightedChoice', () => {
     fc.assert(
       fc.property(fc.array(fc.integer({ min: 1, max: 1_000 }), { minLength: 1 }), (weights) => {
         const scripted = scriptedRandomSource([0])
-        const index = weightedChoice(
-          scripted.source,
-          weights.map((_, at) => at),
-          weights,
-        )
+        const index = weightedChoice(scripted.source, weights)
 
         return index >= 0 && index < weights.length
       }),
@@ -74,6 +70,21 @@ describe('weightedChoice', () => {
   })
 })
 ```
+
+### Demo
+
+Compare accepted faces and draw counts to catch a broken rejection path.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:testing
+```
+
+![The accepted die roll uses one source draw. A scripted rejection followed by the same accepted draw uses two.](./figures/scripted-rejection.png)
+
+Script both sides of the integer sampler's rejection path and assert the output and the separate draw count. In this
+fixture the result is face 2 in both cases.
 
 ## API
 

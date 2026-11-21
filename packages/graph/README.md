@@ -149,6 +149,23 @@ const ids = new Map<string, number>()
 const id = (key: string) => ids.get(key) ?? (ids.set(key, ids.size), ids.size - 1)
 ```
 
+### Demo
+
+Compare the modeled buffer sizes, then run a traversal over a grid whose neighbors are computed on demand.
+
+Run `bun run demo:graph` from the repository root to compare graph layouts and explore an implicit grid.
+
+![For a fixed vertex count, adjacency matrix storage stays constant and row storage grows with outgoing edges.](./figures/layout-storage.png)
+
+The formulas model buffers for 2,048 vertices with directed, unweighted edges. The list includes reverse rows and packed
+rows exclude the lazy transpose. List storage supports edits. A matrix uses direct edge lookups.
+[Storage formulas](#performance)
+
+![Breadth-first search on a grid reaches cells in layers by number of steps around obstacles.](./figures/grid-frontier.png)
+
+The second plot counts the reachable cells at each distance in a fixed 5 × 5 grid with three blocked cells. Use an
+implicit grid when a small neighbor rule can replace stored edges.
+
 ## Choose an implementation
 
 All three layouts store the same edges and answer the same calls. Pick on two facts you have: whether edges arrive after

@@ -28,6 +28,20 @@ counts.add(2, -1)
 counts.at(-1) // 9, the largest observed key
 ```
 
+### Demo
+
+Compare how many counters each layout visits for a prefix sum and a point update.
+
+Run `bun run demo:frequency-table` from the repository root to compare prefix sums or point updates.
+
+![For a prefix of length capacity minus one, the flat table scans every key while Fenwick reads one counter per set bit.](./figures/prefix-sum-growth.png)
+
+![Updating key zero writes one counter in the flat table and a logarithmic number of counters in Fenwick.](./figures/point-update-growth.png)
+
+The model counts counters visited for power-of-two capacities. A prefix just below capacity keeps every low bit set, so
+Fenwick reads one counter per bit. Point updates show the trade-off in the opposite direction.
+[Layout bounds](#performance)
+
 ## Choose an implementation
 
 Use `fenwickFrequencyTable(capacity)` when range sums or rank selections repeatedly span many keys. Use

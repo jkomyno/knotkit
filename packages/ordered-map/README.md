@@ -27,6 +27,18 @@ scores.rank(25) // 2
 Array.from(scores.entries(10, 30)) // [[10, 'Lin'], [20, 'Sam']]
 ```
 
+### Demo
+
+Compare the work of a rank query with walking the sorted keys to its bound.
+
+Run `bun run demo:ordered-map` from the repository root to compare rank-query work.
+
+![Comparisons for indexed rank queries grow slowly as a sequential scan visits longer prefixes.](./figures/rank-comparisons.png)
+
+For each size the demo counts comparisons over 128 bounds generated with SplitMix32 seed 42. The baseline walks sorted
+keys to the bound. An indexed map also maintains order through insertion and deletion.
+[Indexed reads and median benchmarks](#performance)
+
 ## API
 
 `indexedSkipListOrderedMap<K, V>(order, random?)` creates an empty map. Comparator equality identifies a key. Keep the

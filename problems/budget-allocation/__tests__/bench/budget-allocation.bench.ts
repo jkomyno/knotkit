@@ -67,6 +67,7 @@ for (const budget of exactBudgets) {
     const solvers: [string, AllocationSolver][] = [
       ['greedy', greedyAllocation],
       ['lazy-greedy', lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)],
+      ['stochastic-greedy (seed 42)', (instance, units) => stochasticGreedyAllocation(splitmix32(42))(instance, units)],
       ['branch-and-bound', branchAndBoundAllocation()],
     ]
     const rows = solvers.map(([name, solve]) => {

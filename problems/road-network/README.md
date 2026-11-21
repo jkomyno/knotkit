@@ -79,6 +79,20 @@ truncated file fails at load instead of producing a smaller graph, and a header 
 after it can hold at eight characters per record, so a truncated file cannot reserve more memory than its records
 justify.
 
+### Terminal demo
+
+Compare storage layouts that preserve the same parallel roads and return the same route distance.
+
+```sh
+bun run demo:problem:road-network
+```
+
+![Cumulative distance along the 42-road shortest path through Rome reaches 24,652 metres](./figures/rome-shortest-path.png)
+
+The demo runs Dijkstra on the [Rome fixture](./fixtures/PROVENANCE.md) from vertex 1425 to 789. Packed rows and
+adjacency lists both find a route of 24,652 metres. The network has parallel edges, so the weighted matrix cannot
+represent the input faithfully.
+
 ## Injected layouts
 
 A search takes its storage from a `RoadGraphLayout` row, never from a name. The preset table states every row's facts,
@@ -91,7 +105,7 @@ and `layoutsFor` filters on those facts:
 | `adjacency-matrix`      | yes                         | no                   |                         5,792 |
 
 ```ts
-import { layoutsFor } from '@knotkit/problem-road-network'
+import { layoutsFor } from './src'
 
 layoutsFor({ vertexCount: 3_354, hasParallelEdges: true }) // packed rows and the list
 layoutsFor({ vertexCount: 264_347, hasParallelEdges: false }) // still no matrix

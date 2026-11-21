@@ -47,9 +47,10 @@ the corpus is simulated here, and the upstream SIRV sample below was read from a
 ## Usage
 
 ```ts
-import { __MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads, parseFastq } from 'src'
+import { __MINIMIZER_INDEX_LAYOUTS, NANOPORE_CLUSTER_OPTIONS, clusterReads, parseFastq } from './src'
 
-const reads = parseFastq(fastqText)
+const sequence = 'ACTGCATCGTACGATCGTGAATCGGCA'
+const reads = parseFastq(`@read1\n${sequence}\n+\n${'I'.repeat(sequence.length)}\n`)
 const { clusters, representatives, index } = clusterReads(
   reads,
   __MINIMIZER_INDEX_LAYOUTS['inline-singleton'],
@@ -65,6 +66,19 @@ candidates within 80% of the best count, and more than 70% of the read mapped. `
 hand-built read outside uppercase `ACGT` or Phred+33, and with `INVALID_OPTIONS` for an option outside its range.
 Clustering is deterministic: ties in read order fall to input position, and ties among candidates fall to the lower
 representative id.
+
+### Terminal demo
+
+Use the index distribution to see how often a feature points to just one group.
+
+```sh
+bun run demo:problem:read-clustering
+```
+
+![Nearly three quarters of minimizer keys have a single posting in the simulated corpus](./figures/posting-lengths.png)
+
+On the pinned simulated corpus, 73.4% of the 74,391 minimizers in the index point to a single representative. That shape
+is where the inline-singleton layout saves an allocation per singleton key. [Corpus and index benchmark](#benchmarks)
 
 ## Differences from isONclust
 

@@ -60,6 +60,32 @@ if (restored.kind === 'split-block-bloom-filter' && restored.scalarKind === 'str
 }
 ```
 
+### Demo
+
+Choose a sketch to see how close its answer comes to the exact result.
+
+Run `bun run demo:scalar-sketch` from the repository root to choose a sketch and compare against exact counts or sets.
+
+![A split-block Bloom filter's observed and modeled false-positive rates rise as the number of inserted IDs grows.](./figures/bloom-filter.png)
+
+The Bloom filter starts with a design load of 1,024 IDs. The observed rate probes the same 8,192 absent IDs at every
+load. Use it for membership checks when a positive can tolerate further verification.
+
+![On this trace, HyperLogLog at precision 12 makes smaller cardinality errors than precision 8.](./figures/hyperloglog.png)
+
+HyperLogLog counts distinct IDs from a stream even when every ID arrives twice. The two precisions show the error on
+this stream for 256 and 4,096 registers.
+
+![Increasing Count-Min counter state lowers mean and maximum overcount across IDs in this weighted stream.](./figures/count-min.png)
+
+Count-Min Sketch estimates frequencies on a skewed stream of 1,024 IDs. The plotted maximum belongs to this stream. The
+advertised probabilistic error factor is a separate model. [Metadata](#metadata)
+
+![MinHash estimates Jaccard similarity for two sets of 128 IDs with increasing overlap.](./figures/minhash.png)
+
+MinHash compares ordered signature coordinates when exact intersection is expensive. The curves show one pair per
+overlap with 32 and 256 coordinates. All four examples hash with seed 7.
+
 ## Choose an implementation
 
 Pick the family by the question asked, then the factory by the value type.

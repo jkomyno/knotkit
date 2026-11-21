@@ -23,7 +23,8 @@ data structure and nothing else.
 ## Usage
 
 ```ts
-import { DISJOINT_SET_PRESETS, PRIORITY_QUEUE_PRESETS, kruskal, parseGraph, prim } from '@knotkit/problem-mst'
+import { readFile } from 'node:fs/promises'
+import { DISJOINT_SET_PRESETS, PRIORITY_QUEUE_PRESETS, kruskal, parseGraph, prim } from './src'
 
 const graph = parseGraph(await readFile('fixtures/input_random_1_10.txt', 'utf8'))
 
@@ -48,6 +49,20 @@ bun --bun run --filter @knotkit/problem-mst test:unit         # fast: examples a
 bun --bun run --filter @knotkit/problem-mst test:integration  # the 68-graph sweep, ~25s
 bun --bun run --filter @knotkit/problem-mst bench
 ```
+
+### Terminal demo
+
+See how many sorted edges Kruskal tests for cycles before it has enough edges to connect the graph.
+
+```sh
+bun run demo:problem:mst
+```
+
+![Kruskal may reject edges that join vertices in the same component before accepting a spanning tree](./figures/kruskal-edge-work.png)
+
+The plot counts calls to the indexed disjoint set on eight [vendored graphs](./fixtures). Kruskal stops once it accepts
+enough edges for the tree. The demo also runs eager Prim on the same inputs. Both return weight −7,430 on the ten-vertex
+example.
 
 ## Injected layouts
 

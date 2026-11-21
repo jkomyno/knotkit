@@ -36,6 +36,28 @@ queue.size // 1
 Every package README opens with an Install and a Use section like this one, then documents how to choose a layout, the
 full API with complexities, save and restore, error codes, performance evidence, and how the structure works.
 
+## Terminal demos
+
+Run an example to see what an algorithm does, how the inputs change the result, and when the trade-off matters.
+
+[![Terminal demo comparing exhaustive scoring and MinHash banding on 400 simulated documents, recovering 62 of 62 matches after scoring 77 of 79,800 pairs](./docs/media/near-duplicate-detection.png)](./docs/media/near-duplicate-detection.mp4)
+
+On this [pinned fixture](./problems/near-duplicate-detection/README.md#benchmarks), MinHash banding scored **77 of
+79,800 pairs** and recovered **all 62 reference matches** at Jaccard similarity ≥ 0.6.
+
+From the repository root after `bun install`:
+
+```bash
+bun run demo:problem:near-duplicate-detection --no-input
+bun run demo:frequency-table
+bun run demo
+```
+
+Ghostty, Kitty, and iTerm2 display the Matplotlib figure inline. Use `--text-plot` to draw with your terminal font.
+Other color terminals use the text chart by default. The first chart sets up [mpl](https://github.com/ivarvong/mpl) with
+Node.js 24+ and npm. Use `bun run demo --no-input` to list all commands. See the
+[contributor guide](./CONTRIBUTING.md#terminal-demos-and-figures) for regenerating figures and recording a demo.
+
 ## Modules
 
 - [`knotkit/bitset`](./packages/bitset): Provides exact membership, cardinality, set algebra, and order statistics over

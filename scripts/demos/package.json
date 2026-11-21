@@ -1,0 +1,8 @@
+{
+  "name": "knotkit-demo-tooling",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "mpl": "git+https://github.com/ivarvong/mpl.git#117503cc96a3a9ec583e90a97026b720c0699d5d"
+  }
+}

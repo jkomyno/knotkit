@@ -50,6 +50,7 @@
   "files": [
     "build",
     "*/README.md",
+    "*/figures/*.png",
     "*/knotkit.capability.json",
     "capabilities.json",
     "LICENSE",

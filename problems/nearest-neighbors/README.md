@@ -18,7 +18,7 @@ top-k selection. The coarse inverted file and residual encoding follow the algor
 From a test or workload in this directory:
 
 ```ts
-import { NeighborCount, exhaustiveFlat, invertedFileFlat, invertedFileProductQuantization } from 'src'
+import { NeighborCount, exhaustiveFlat, invertedFileFlat, invertedFileProductQuantization } from './src'
 
 const vectors = [
   [0, 0],
@@ -47,6 +47,20 @@ finite coordinates of magnitude at most `sqrt(Number.MAX_VALUE / d) / 8`, to kee
 queries, and options raise `NearestNeighborsInvalidInputError` with `INVALID_VECTORS`, `INVALID_QUERY`, or
 `INVALID_OPTIONS`. Oversized posting lists propagate `InvertedIndexInvalidInputError` with `MAX_CAPACITY_EXCEEDED`.
 
+### Terminal demo
+
+Compare held-out recall and latency across methods on the same set of queries.
+
+```sh
+bun run demo:problem:nearest-neighbors
+```
+
+![On the held-out SIFT10K queries, HNSW at width 32 nearly matches exhaustive recall at lower p95 latency](./figures/sift10k-recall-latency.png)
+
+The historical comparison uses the same 50 held-out SIFT10K queries for every setting. HNSW at width 32 reached 99.4%
+recall at 0.219 ms p95 on the recorded Apple M1 Pro and Bun 1.4.0 run. The demo also runs a small local query through
+IVF-Flat and exhaustive search. [Benchmark settings and results](#in-memory-hnsw)
+
 ## Layouts
 
 | Factory                           | Retained vector payload                                               | Candidate scoring                                                                   |
@@ -74,7 +88,7 @@ preparation.
 ## HNSW
 
 ```ts
-import { NeighborCount, hnsw } from 'src'
+import { NeighborCount, hnsw } from './src'
 
 const index = hnsw(vectors)
 const { neighbors, candidates } = index.search(query, { k: NeighborCount.make(10) })
@@ -98,7 +112,7 @@ base entry, even at width 12. Callers that need exactly k neighbors for every va
 ## DiskANN
 
 ```ts
-import { NeighborCount, diskAnn } from 'src'
+import { NeighborCount, diskAnn } from './src'
 
 await using index = await diskAnn(vectors, { ramBudgetBytes: 512 * 1024 })
 const { neighbors, pageReads } = await index.search(query, { k: NeighborCount.make(10) })
@@ -127,7 +141,7 @@ after close reject with `INDEX_CLOSED`. Short files reject with `INCOMPLETE_IO`.
 ## Filtered disk IVF-PQ
 
 ```ts
-import { NeighborCount, diskInvertedFileProductQuantization } from 'src'
+import { NeighborCount, diskInvertedFileProductQuantization } from './src'
 
 await using index = await diskInvertedFileProductQuantization(vectors, {
   clusters: 16,

@@ -26,15 +26,19 @@ A membership filter over row ids replaces a `Set<number>` with one bit or two by
 ```ts
 import { roaringBitset } from 'knotkit/bitset'
 
+const rows = [{ id: 7 }, { id: 4 }, { id: 7 }]
 const seen = roaringBitset()
+const unique = []
 
 for (const row of rows) {
-  if (seen.has(row.id)) continue
+  if (seen.has(row.id)) {
+    continue
+  }
   seen.add(row.id)
-  consume(row)
+  unique.push(row)
 }
 
-seen.size // exact, O(1)
+seen.size // 2, exact and O(1)
 ```
 
 Set algebra is in place and reports how many memberships changed, so a hot loop never allocates a result set:
@@ -109,6 +113,18 @@ const b = roaringBitset({ items: [2, 3] })
 const union = __BITSET_LAYOUTS[a.kind]({ items: a })
 union.addAll(b) // a ∪ b; a and b are untouched
 ```
+
+### Demo
+
+Compare space for sparse and dense IDs within the same range.
+
+Run `bun run demo:bitset` from the repository root to intersect two sets and select an ID by rank.
+
+![In a fixed 65,536-ID span, dense uses 8,192 payload bytes throughout, and sparse Roaring grows from two bytes to a bitmap.](./figures/density-and-storage.png)
+
+The payload model fixes the highest occupied ID at 65,535 and excludes directory entries and headers. Dense pays for the
+entire span. Roaring uses two-byte offsets up to 4,096 entries in the container, then uses a bitmap.
+[Storage and workload trade-offs](#performance)
 
 ## Choose an implementation
 

@@ -54,6 +54,18 @@ network.sets() // Map { 'a' => ['a', 'b', 'c'], 'd' => ['d'] }
 Every element starts in its own singleton set. `unite` returns `true` only when it merged two distinct sets, so counting
 successful merges is enough to run Kruskal's algorithm or to detect a cycle.
 
+### Demo
+
+Compare successful unions with repeats to see when extra edges add no connectivity.
+
+Run `bun run demo:disjoint-set` from the repository root to add edges to an eight-node network.
+
+![Across ten edges, seven successful unions reduce eight components to one and three edges close cycles.](./figures/connectivity.png)
+
+This fixed edge sequence starts with eight singleton sets. All three layouts finish in one component. They differ in how
+they store the elements, so pick the indexed layout if the IDs are dense and fixed.
+[Layout guide](#choose-an-implementation)
+
 ## Choose an implementation
 
 | Situation                                                                                 | Choose                      |

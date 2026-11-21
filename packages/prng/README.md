@@ -45,6 +45,21 @@ random.next() // 0x16c3804380n
 uniformInt64(random.next, 6n) + 1n // a fair die roll as a bigint
 ```
 
+### Demo
+
+Use the replay to check that a seed reproduces the same face counts in a simulation.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:prng
+```
+
+![Six die faces each occur about 1,000 times in 6,000 seeded rolls.](./figures/seeded-die-rolls.png)
+
+This simulation draws integers through `uniformInt` using SplitMix32 at seed 42. Choose the xoroshiro128\*\* scenario to
+repeat the die-roll experiment with `uniformInt64`.
+
 ## API
 
 | Export                                 | Returns                | Description                                                          | Complexity                  |

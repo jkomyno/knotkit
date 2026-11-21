@@ -39,6 +39,17 @@ consumes the returned iterable once. Keys use the same equality as `Map`. `NaN` 
 identity. Repeating a key on one record contributes one posting. Records with no keys still occupy an ID. Keep the
 original record order if you resolve IDs with `issues[id]`. To reflect edited keys, build a new index.
 
+### Demo
+
+Compare how many entries the query visits with the number of unique records it returns.
+
+Run `bun run demo:inverted-index` from the repository root to query two overlapping labels.
+
+![With 2,048 records, two tag lists contain far fewer entries than the collection, and their union removes duplicate IDs.](./figures/postings-union.png)
+
+The fixed fixture reports records in a full scan, entries across the two posting lists, and unique IDs emitted by
+`forEachAny`. These counts describe a query after index construction. [Index cost](#performance)
+
 ## API
 
 ```ts

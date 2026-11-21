@@ -59,6 +59,21 @@ const envelope = await store.get(address) // re-hashed, then decoded
 `add` frames the artifact with its integrity section, hashes the whole envelope, and writes only when the address is
 new. `get` reads, re-hashes, and refuses to decode bytes that do not hash to the address they were read from.
 
+### Demo
+
+Compare add requests with the number of stored artifacts as duplicates arrive.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:cas
+```
+
+![Twelve add requests for three distinct artifacts leave three blobs in the backend.](./figures/duplicate-writes.png)
+
+This fixed sequence adds repeated artifacts to an in-memory backend. Equal bytes share an address, so storage increases
+only on the first occurrence of each artifact.
+
 ## API
 
 | Export                                                                      | Purpose                                                |

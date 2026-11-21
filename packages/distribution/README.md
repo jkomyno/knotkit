@@ -73,6 +73,48 @@ kind with its parameter type. The corresponding frozen `*_KINDS` arrays enumerat
 probability tables can be reconstructed from their `kind` and `parameters`. Custom parameters carry function references
 and can be reused in memory.
 
+### Demo
+
+Compare what each model predicts when you change how you sample, count events, or measure a quantity.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:distribution
+```
+
+The figures evaluate Knotkit's mass and density methods at fixed inputs.
+
+![Binomial and hypergeometric probability masses. Drawing without replacement gives a narrower spread.](./figures/finite-draws.png)
+
+**Sampling a finite population.** Compare 10 independent draws at probability 0.3 with 10 draws without replacement from
+20 items containing 6 successes. Both models average 3 successes. Their variances are 2.10 and 1.11, respectively.
+
+![Poisson mass peaks near three arrivals. Geometric mass is highest at zero failures and declines thereafter.](./figures/event-counts.png)
+
+**Counting events and failures.** Use Poisson for calls per minute and geometric for misses before the first hit.
+
+![The exponential waiting-time density falls immediately. The gamma density for three arrivals peaks later.](./figures/waiting-times.png)
+
+**Waiting for arrivals.** Use exponential for the first arrival and gamma with shape 3 for the third arrival in a
+Poisson process with rate 1 per minute.
+
+![Normal density is symmetric. Log-normal density is positive and right-skewed. The chi-squared panel shows a sum of squares.](./figures/measurement-models.png)
+
+**Modeling measurements.** Use normal for symmetric measurement errors, log-normal for positive skewed latencies with
+normal logarithms, and chi-squared for a sum of squared standard normals.
+
+![Uniform density stays flat between zero and one. Beta density peaks toward the lower end.](./figures/bounded-values.png)
+
+**Modeling bounded values.** Use uniform when every interval of the same length is equally likely. Use beta when a rate
+on [0, 1] favors part of that interval.
+
+![A probability table gives masses at three payouts. The custom discrete panel gives masses for five counts. A custom continuous density increases toward one.](./figures/custom-models.png)
+
+**Supplying your own model.** Use a probability table for known payout masses, a custom discrete distribution when you
+have a count mass function, and a custom continuous distribution when you have a density and CDF, such as a bounded
+triangular model.
+
 ## API
 
 Every factory returns a `kind`, its captured `parameters`, and closed `support` bounds. The returned object is

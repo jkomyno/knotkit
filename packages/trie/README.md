@@ -58,6 +58,18 @@ Keys and queries are arrays of strings, so splitting, the delimiter, and any nor
 caller policy. Segments compare by exact string equality: `'Google'` and `'google'` are different tokens, and the empty
 string is a legal one. `['a_b', 'c']` and `['a', 'b_c']` are different keys, though both join to `'a_b_c'` on `'_'`.
 
+### Demo
+
+Compare node counts as the unbranched part of each route gets longer.
+
+Run `bun run demo:trie` from the repository root to route a query through both layouts.
+
+![The uncompressed trie adds a node per segment on each suffix, while the compressed trie keeps one endpoint per route.](./figures/route-storage.png)
+
+The node-count model uses 32 routes sharing only an `api` prefix. With long unbranched suffixes, compression folds the
+suffix into one edge label per route. Both layouts resolve the same longest prefix and serialize the same logical
+entries. [Layout guide](#choose-an-implementation)
+
 ## Choose an implementation
 
 | Situation                                                                    | Choose                    |

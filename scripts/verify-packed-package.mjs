@@ -110,6 +110,7 @@ function verifyPackedFiles(manifest, files) {
       `${manifest.name} packs non-ESM build output: ${file}`,
     )
     assert(!file.includes('/src/') && !file.includes('/__tests__/'), `${manifest.name} packs unbuilt sources: ${file}`)
+    assert(!file.endsWith('/demo.ts'), `${manifest.name} packs checkout-only demo code: ${file}`)
   }
 }
 
@@ -135,6 +136,20 @@ async function verifyInstalledConsumer(manifest, tarball, temporaryRoot) {
     manifest.name,
     `Installing ${manifest.name} must add no other package`,
   )
+
+  const moduleDirectories = moduleSubpaths(manifest)
+    .map(([subpath]) => subpath.slice(2))
+    .filter((directory) => !directory.includes('/'))
+  for (const directory of moduleDirectories) {
+    const moduleRoot = `${consumerDirectory}/node_modules/${manifest.name}/${directory}`
+    const readme = await Bun.file(`${moduleRoot}/README.md`).text()
+    for (const [image] of readme.matchAll(/(?<=\()\.\/figures\/[\w-]+\.png(?=\))/g)) {
+      assert(
+        await Bun.file(`${moduleRoot}/${image}`).exists(),
+        `${directory} README points to a missing image: ${image}`,
+      )
+    }
+  }
 
   const indexSpecifier = JSON.stringify(`${manifest.name}/capabilities.json`)
   const indexPath = (await run(['node', '-p', `require.resolve(${indexSpecifier})`], consumerDirectory)).trim()

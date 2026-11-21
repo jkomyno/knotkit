@@ -15,7 +15,7 @@ finds the value and position in one pass.
 ## Usage
 
 ```ts
-import { WindowWidth, monotonicDequeMinima, POSITION_DEQUE_PRESETS } from 'src'
+import { WindowWidth, monotonicDequeMinima, POSITION_DEQUE_PRESETS } from './src'
 
 const scan = monotonicDequeMinima(POSITION_DEQUE_PRESETS.array)
 const minima: [number, number][] = []
@@ -32,6 +32,20 @@ The two equal values produce separate events when the older position expires. A 
 A width larger than the sequence emits nothing. `WindowWidth.make` rejects an invalid width with
 `SlidingWindowMinimumInvalidInputError` with code `INVALID_WIDTH`. Keep the input stable during the scan and supply a
 comparator that defines a total order.
+
+### Terminal demo
+
+Use comparator calls to choose a minimum method when every window minimum expires.
+
+```sh
+bun run demo:problem:sliding-window-minimum
+```
+
+![When the oldest value is always smallest, rescanning needs more comparisons as the window grows while the deque stays flat](./figures/minimum-comparisons.png)
+
+On an increasing sequence of 4,096 items, the minimum expires at every step. At width 512 the rescan makes 1,831,935
+comparisons and the monotonic deque makes 4,095. These are comparator counts for the constructed input. The rescan
+remains useful when minima rarely expire or extra storage is constrained.
 
 ## Injected layouts
 

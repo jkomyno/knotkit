@@ -100,3 +100,21 @@ describe('heldKarp (instance = burma14, n = 14; instance = ulysses16, n = 16)', 
     )
   })
 })
+
+test('demo solvers on ulysses16', async ({ bench }) => {
+  await bench.compare(
+    bench('held-karp', () => {
+      sink[0] = exactTour(ulysses16).length
+    }),
+    bench('mst walk', () => {
+      sink[0] = walkTree(ulysses16).length
+    }),
+    bench('closest insertion', () => {
+      sink[0] = insertClosest(ulysses16, { random: seededSource(42) }).length
+    }),
+    bench('farthest insertion', () => {
+      sink[0] = insertFarthest(ulysses16, { random: seededSource(42) }).length
+    }),
+    HELD_KARP_OPTIONS,
+  )
+})
