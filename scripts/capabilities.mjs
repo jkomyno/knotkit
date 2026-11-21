@@ -30,6 +30,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { z } from 'zod/mini'
 
 const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/+$/, '')
 const packagesRoot = `${repositoryRoot}/packages`
@@ -80,32 +81,8 @@ const ADVICE_WORDS = ['prefer', 'consider', 'usually', 'generally', 'probably', 
 /** A `notFor.use` that does not route anywhere, so the record would answer "no". */
 const DEAD_ENDS = ['nothing', 'none', 'n/a', 'na', 'not applicable', 'no']
 
-const RECORD_KEYS = [
-  'module',
-  'layer',
-  'oneLiner',
-  'solves',
-  'notFor',
-  'factories',
-  'kinds',
-  'injects',
-  'serialization',
-  'errors',
-  'evidence',
-  'since',
-]
-const FACTORY_KEYS = ['name', 'returns', 'kind', 'summary', 'complexity', 'mutates', 'throws']
-const FACTORY_REQUIRED = ['name', 'returns', 'summary', 'mutates', 'throws']
-const KIND_KEYS = ['value', 'factory', 'chooseWhen', 'cost']
-const NOT_FOR_KEYS = ['need', 'use']
-const INJECT_KEYS = ['what', 'as', 'from']
-const SERIALIZATION_KEYS = ['entrypoint', 'formats', 'functions', 'wireVersion', 'stability']
-const SERIALIZATION_REQUIRED = ['formats', 'functions', 'wireVersion', 'stability']
-
 /** The package whose main entrypoint is itself the wire format; every other package serializes through `./wire`. */
 const WIRE_PACKAGE = 'knotkit/wire'
-const ERRORS_KEYS = ['classes', 'codes']
-const EVIDENCE_KEYS = ['bench', 'evaluations']
 const EVALUATION_KEYS = ['sourceRevision', 'harnessSha256', 'runtimes', 'scope', 'measurements']
 const EVALUATION_SCOPE_KEYS = [
   'dataset',
@@ -699,140 +676,137 @@ async function validateEvaluationAgreement(record, label) {
   }
 }
 
+/** Marks an absent required field, so a missing key reads differently from a wrong one. */
+const MISSING = '\u0000missing'
+
+/** Wrong-typed or invalid values report `text`; an absent value reports `MISSING`. */
+function shapeError(text) {
+  return { error: (issue) => (issue.input === undefined ? MISSING : text) }
+}
+
+let recordSchema
+
+/** The record schema, built on first use so a run that never parses a record never builds it. */
+function getRecordSchema() {
+  if (recordSchema !== undefined) {
+    return recordSchema
+  }
+
+  const nonEmptyString = z
+    .string(shapeError('expected a non-empty string'))
+    .check(z.refine((value) => value.trim().length > 0, shapeError('expected a non-empty string')))
+  const stringArray = z.array(nonEmptyString, shapeError('expected an array'))
+  const present = z.custom((value) => value !== undefined, shapeError('expected a value'))
+  const object = (shape) => z.strictObject(shape, shapeError('expected an object'))
+
+  const notFor = object({
+    need: nonEmptyString,
+    use: nonEmptyString.check(
+      z.refine((value) => !DEAD_ENDS.includes(value.trim().toLowerCase()), {
+        error: (issue) => `"${issue.input}" is not a destination`,
+      }),
+    ),
+  })
+  const factory = object({
+    name: nonEmptyString,
+    returns: nonEmptyString,
+    kind: z.optional(z.unknown()),
+    summary: nonEmptyString,
+    complexity: z.optional(z.nullable(z.record(z.string(), z.unknown(), shapeError('expected an object or null')))),
+    mutates: z.boolean(shapeError('expected a boolean')),
+    throws: stringArray,
+  })
+  const kind = object({
+    value: nonEmptyString,
+    factory: nonEmptyString,
+    chooseWhen: nonEmptyString.check(
+      z.superRefine((value, context) => {
+        const lowered = value.toLowerCase()
+        for (const word of ADVICE_WORDS) {
+          if (lowered.includes(word)) {
+            context.addIssue({
+              message: `"${word}" is advice, not a predicate over facts the caller has`,
+            })
+          }
+        }
+      }),
+    ),
+    cost: nonEmptyString,
+  })
+  const inject = object({ what: nonEmptyString, as: nonEmptyString, from: nonEmptyString })
+  const serialization = object({
+    entrypoint: z.optional(z.unknown()),
+    formats: stringArray,
+    functions: stringArray,
+    wireVersion: z
+      .nullable(z.number(shapeError('expected a safe integer or null')))
+      .check(
+        z.refine(
+          (value) => value === null || Number.isSafeInteger(value),
+          shapeError('expected a safe integer or null'),
+        ),
+      ),
+    stability: nonEmptyString,
+  })
+
+  recordSchema = object({
+    module: nonEmptyString,
+    layer: z.enum(LAYERS, `expected one of ${LAYERS.join(', ')}`),
+    oneLiner: nonEmptyString,
+    solves: stringArray.check(
+      z.minLength(3, { error: (issue) => `expected at least 3 entries, found ${issue.input.length}` }),
+      z.maxLength(6, {
+        error: (issue) => `${issue.input.length} entries; more than six means the package is doing two jobs`,
+      }),
+    ),
+    notFor: z
+      .array(notFor, shapeError('a record with no near miss is claiming its boundary is obvious'))
+      .check(z.minLength(1, 'a record with no near miss is claiming its boundary is obvious')),
+    factories: z.array(factory, shapeError('expected an array')),
+    kinds: z.array(kind, shapeError('expected an array')),
+    injects: z.array(inject, shapeError('expected an array')),
+    serialization: z.nullable(serialization),
+    errors: object({ classes: stringArray, codes: stringArray }),
+    evidence: object({ bench: present, evaluations: present }),
+    since: nonEmptyString,
+  })
+
+  return recordSchema
+}
+
+/** Join a zod issue path onto a label: `notFor[0].use` becomes `<label>.notFor[0].use`. */
+function pathLabel(label, path) {
+  return path.reduce(
+    (text, segment) => (typeof segment === 'number' ? `${text}[${segment}]` : `${text}.${segment}`),
+    label,
+  )
+}
+
+/** Report every issue zod found in the record's shape. */
+function reportShapeIssues(issues, label) {
+  for (const issue of issues) {
+    if (issue.code === 'unrecognized_keys') {
+      for (const key of issue.keys) {
+        problem(`${pathLabel(label, issue.path)}: unknown field "${key}"`)
+      }
+    } else if (issue.message === MISSING) {
+      problem(`${pathLabel(label, issue.path.slice(0, -1))}: missing field "${String(issue.path.at(-1))}"`)
+    } else {
+      problem(`${pathLabel(label, issue.path)}: ${issue.message}`)
+    }
+  }
+}
+
 /** Validate structure, and report whether the record is usable enough to check against a package. */
 function validateRecordShape(record, label) {
   const before = problems.length
-  assertKeys(record, RECORD_KEYS, label)
-  requireKeys(record, RECORD_KEYS, label)
+  const parsed = getRecordSchema().safeParse(record)
 
-  requireString(record.module, `${label}.module`)
-  requireString(record.oneLiner, `${label}.oneLiner`)
-  requireString(record.since, `${label}.since`)
-
-  if (!LAYERS.includes(record.layer)) {
-    problem(`${label}.layer: expected one of ${LAYERS.join(', ')}`)
+  if (!parsed.success) {
+    reportShapeIssues(parsed.error.issues, label)
   }
-
-  requireStringArray(record.solves, `${label}.solves`, { min: 3 })
-  if (Array.isArray(record.solves) && record.solves.length > 6) {
-    problem(`${label}.solves: ${record.solves.length} entries; more than six means the package is doing two jobs`)
-  }
-
-  if (!Array.isArray(record.notFor) || record.notFor.length === 0) {
-    problem(`${label}.notFor: a record with no near miss is claiming its boundary is obvious`)
-  } else {
-    for (const [index, entry] of record.notFor.entries()) {
-      const entryLabel = `${label}.notFor[${index}]`
-      if (!isPlainObject(entry)) {
-        problem(`${entryLabel}: expected an object`)
-        continue
-      }
-      assertKeys(entry, NOT_FOR_KEYS, entryLabel)
-      requireKeys(entry, NOT_FOR_KEYS, entryLabel)
-      requireString(entry.need, `${entryLabel}.need`)
-      requireString(entry.use, `${entryLabel}.use`)
-      if (typeof entry.use === 'string' && DEAD_ENDS.includes(entry.use.trim().toLowerCase())) {
-        problem(`${entryLabel}.use: "${entry.use}" is not a destination`)
-      }
-    }
-  }
-
-  if (!Array.isArray(record.factories)) {
-    problem(`${label}.factories: expected an array`)
-  } else {
-    for (const [index, factory] of record.factories.entries()) {
-      const factoryLabel = `${label}.factories[${index}]`
-      if (!isPlainObject(factory)) {
-        problem(`${factoryLabel}: expected an object`)
-        continue
-      }
-      assertKeys(factory, FACTORY_KEYS, factoryLabel)
-      requireKeys(factory, FACTORY_REQUIRED, factoryLabel)
-      requireString(factory.name, `${factoryLabel}.name`)
-      requireString(factory.returns, `${factoryLabel}.returns`)
-      requireString(factory.summary, `${factoryLabel}.summary`)
-      if (typeof factory.mutates !== 'boolean') {
-        problem(`${factoryLabel}.mutates: expected a boolean`)
-      }
-      requireStringArray(factory.throws, `${factoryLabel}.throws`)
-      if ('complexity' in factory && factory.complexity !== null && !isPlainObject(factory.complexity)) {
-        problem(`${factoryLabel}.complexity: expected an object or null`)
-      }
-    }
-  }
-
-  if (!Array.isArray(record.kinds)) {
-    problem(`${label}.kinds: expected an array`)
-  } else {
-    for (const [index, kind] of record.kinds.entries()) {
-      const kindLabel = `${label}.kinds[${index}]`
-      if (!isPlainObject(kind)) {
-        problem(`${kindLabel}: expected an object`)
-        continue
-      }
-      assertKeys(kind, KIND_KEYS, kindLabel)
-      requireKeys(kind, KIND_KEYS, kindLabel)
-      requireString(kind.value, `${kindLabel}.value`)
-      requireString(kind.factory, `${kindLabel}.factory`)
-      requireString(kind.chooseWhen, `${kindLabel}.chooseWhen`)
-      requireString(kind.cost, `${kindLabel}.cost`)
-      const chooseWhen = String(kind.chooseWhen).toLowerCase()
-      for (const word of ADVICE_WORDS) {
-        if (chooseWhen.includes(word)) {
-          problem(`${kindLabel}.chooseWhen: "${word}" is advice, not a predicate over facts the caller has`)
-        }
-      }
-    }
-  }
-
-  if (!Array.isArray(record.injects)) {
-    problem(`${label}.injects: expected an array`)
-  } else {
-    for (const [index, inject] of record.injects.entries()) {
-      const injectLabel = `${label}.injects[${index}]`
-      if (!isPlainObject(inject)) {
-        problem(`${injectLabel}: expected an object`)
-        continue
-      }
-      assertKeys(inject, INJECT_KEYS, injectLabel)
-      requireKeys(inject, INJECT_KEYS, injectLabel)
-      requireString(inject.what, `${injectLabel}.what`)
-      requireString(inject.as, `${injectLabel}.as`)
-      requireString(inject.from, `${injectLabel}.from`)
-    }
-  }
-
-  if (!isPlainObject(record.errors)) {
-    problem(`${label}.errors: expected an object`)
-  } else {
-    assertKeys(record.errors, ERRORS_KEYS, `${label}.errors`)
-    requireKeys(record.errors, ERRORS_KEYS, `${label}.errors`)
-    requireStringArray(record.errors.classes, `${label}.errors.classes`)
-    requireStringArray(record.errors.codes, `${label}.errors.codes`)
-  }
-
-  if (!isPlainObject(record.evidence)) {
-    problem(`${label}.evidence: expected an object`)
-  } else {
-    assertKeys(record.evidence, EVIDENCE_KEYS, `${label}.evidence`)
-    requireKeys(record.evidence, EVIDENCE_KEYS, `${label}.evidence`)
+  if (isPlainObject(record?.evidence) && record.evidence.evaluations !== undefined) {
     validateEvaluationShape(record.evidence.evaluations, `${label}.evidence.evaluations`)
-  }
-
-  if (record.serialization !== null) {
-    if (!isPlainObject(record.serialization)) {
-      problem(`${label}.serialization: expected an object or null`)
-    } else {
-      assertKeys(record.serialization, SERIALIZATION_KEYS, `${label}.serialization`)
-      requireKeys(record.serialization, SERIALIZATION_REQUIRED, `${label}.serialization`)
-      requireStringArray(record.serialization.formats, `${label}.serialization.formats`)
-      requireStringArray(record.serialization.functions, `${label}.serialization.functions`)
-      requireString(record.serialization.stability, `${label}.serialization.stability`)
-      const { wireVersion } = record.serialization
-      if (wireVersion !== null && !Number.isSafeInteger(wireVersion)) {
-        problem(`${label}.serialization.wireVersion: expected a safe integer or null`)
-      }
-    }
   }
 
   return problems.length === before
