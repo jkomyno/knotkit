@@ -1,0 +1,137 @@
+# Benchmark comparisons
+
+These figures compare Knotkit structures with native JavaScript alternatives and npm libraries on fixed inputs. They
+include workloads where native operations win, such as direct array reads. Each workload has its own time axis. The
+figure labels logarithmic axes where timings span a wide range.
+
+## Reproduce the figures
+
+Install the workspace with `bun install --frozen-lockfile`. Use the Node.js and Bun pins in
+[`.mise.toml`](../../.mise.toml), Python 3.11 or later, and `uv`. Run from the repository root.
+
+```bash
+mise exec -- bun run bench:figures
+```
+
+The command runs the selected Vitest suites one file at a time on Node.js, then renders the PNGs with Matplotlib. Use
+`--runtime bun` to measure JavaScriptCore or `--output /tmp/knotkit-bench/results.json` to write to a separate
+directory. Render the recorded timings without running the benchmarks again.
+
+```bash
+uv run scripts/benchmarks/plot.py docs/benchmarks/results.json
+```
+
+Each point is the median of five within-run p50s. Each line spans the smallest to largest of those five p50s. Vitest
+warms the implementations and repeats each comparison in the same worker in registration order. Times cover an entire
+workload invocation, including construction where the panel says build, fill, or heapify. Read-only lookups use prebuilt
+structures. The [recorded timings](./results.json) contain the five p50s in milliseconds for every row. These are local
+microbenchmarks. Results depend on the runtime, machine, and input distribution.
+
+The scalar sketch chart uses the [published Bun evaluation](../evaluations/scalar-sketch/0.1.0/246f1e933746/report.md).
+Regenerate it with the pinned Bun or render the [recorded samples](./sketch-results.json) with the same plotting script.
+
+```bash
+mise exec -- python3 -B scripts/benchmarks/sketches.py
+uv run scripts/benchmarks/plot.py docs/benchmarks/sketch-results.json
+```
+
+## Deque
+
+`Array`, [denque 2.1.0](https://github.com/invertase/denque), and a pre-sized typed-array FIFO for the known-size
+fill-and-drain workload. The sliding-window comparison consumes each evicted value.
+
+![Deque latency for FIFO, sliding-window sum, both-end operations, and iteration](./deque.png)
+
+## Heap
+
+[heap-js 2.7.1](https://github.com/ignlg/heap-js) is the reference for heapify, repeated pushes, and draining. The drain
+workload also shows the cost of sorting an array up front and reading it in order.
+
+![Heapify, push, and heapify-and-drain timings against heap-js and array sorting](./heap.png)
+
+## Indexed priority queue
+
+The heap-js adapter locates each item by value and removes it with a linear search before pushing the replacement. The
+chart times queue construction and all updates together.
+
+![Indexed priority queue build, drain, and update timings against heap-js](./priority-queue.png)
+
+## Least-recently-used cache
+
+All rows use least-recently-used eviction and count the same hits on each trace. The baselines are an insertion-order
+`Map` and [lru-cache 11.2.5](https://github.com/isaacs/node-lru-cache).
+
+![Least-recently-used cache latency on skewed access and a sequential scan](./cache.png)
+
+## Integer bitset
+
+All rows probe 500 hits and 500 misses in the membership workload. Ascending iteration over a `Set` includes copying and
+sorting. The intersection inputs are prebuilt. The manual `Set` loop counts directly, while `Set.intersection().size`
+first materializes the intersection.
+
+![Dense and Roaring bitset timings against Set for membership, ordered iteration, and intersection](./bitset.png)
+
+## Disjoint set
+
+The `Map` baseline stores a reference to the member `Set` for each element and moves the smaller set into the larger one
+on merge. The indexed Knotkit layout accepts dense integer IDs.
+
+![Disjoint set construction and scattered merge timings against a Map of Sets](./disjoint-set.png)
+
+## Frequency table
+
+The `Uint32Array` baseline scans for a prefix sum and indexes directly to read a single count. All prefix-sum rows start
+with empty counts and reset them between invocations.
+
+![Frequency table update and prefix sum timings alongside individual count lookups](./frequency-table.png)
+
+## Graph traversal
+
+Each breadth-first search produces distances, parents, and visit order. The handwritten baseline traverses a prebuilt
+compressed sparse row graph using typed arrays. Both graph layouts retain parallel edges.
+
+![Breadth-first search timings against a typed-array implementation that returns the same outputs](./graph.png)
+
+## Inverted index
+
+The `Map` baseline stores arrays of sorted record IDs. It uses a `Set` and sort to visit a deduplicated union in
+ascending order.
+
+![Packed inverted index timings against a Map of arrays for building, posting scans, and sorted unions](./inverted-index.png)
+
+## Ordered map
+
+The sorted array baseline uses direct indexing on fixed keys. The indexed skip list also supports updates between reads.
+
+![Rank lookup latency in an indexed skip list and a pre-sorted array](./ordered-map.png)
+
+## Snapshot set
+
+The reference copies the current `Set` into a `Map` on each snapshot. The oldest-snapshot panel includes construction,
+snapshot creation, mutations, and the final membership queries.
+
+![Snapshot set timings against full Set copies across mutation and historical reads](./snapshot-set.png)
+
+## Sorted merge
+
+Both implementations consume the first 32 IDs in sorted order. The baseline materializes and sorts the full input before
+taking that prefix.
+
+![Time to read a short sorted prefix with lazy merge and with array materialization and sorting](./sorted-merge.png)
+
+## Segmented trie
+
+The `Map` receives the original string for exact matching. The tries split the string into segments inside the timer.
+The longest-prefix baseline splits and rejoins shorter candidates for `Set` lookups. A full-key miss can resolve to a
+shorter stored prefix.
+
+![Segmented trie timings against Map for exact keys and Set for longest-prefix matching](./segmented-trie.png)
+
+## Scalar sketches
+
+The string query panels compare Knotkit with [bloom-filters 3.0.4](https://github.com/Callidon/bloom-filters) when both
+implementations meet the same accuracy target. Each point is the median of seven timed batches normalized per query. The
+lines show the range across batches. The HyperLogLog string baseline exceeded the 12% relative-error ceiling. The
+[recorded samples](./sketch-results.json) record the exclusion.
+
+![Scalar sketch query timings against bloom-filters with observed errors and accuracy targets](./scalar-sketch.png)

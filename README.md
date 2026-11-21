@@ -59,6 +59,13 @@ Other color terminals use the text chart by default. The first chart sets up [mp
 Node.js 24+ and npm. Use `bun run demo --no-input` to list all commands. See the
 [contributor guide](./CONTRIBUTING.md#terminal-demos-and-figures) for regenerating figures and recording a demo.
 
+## Benchmark comparisons
+
+The [benchmark gallery](./docs/benchmarks/README.md) compares Knotkit with native JavaScript and npm libraries on
+matched workloads. Each figure shows elapsed time, the range across repeats, and the runtime and machine used.
+
+[![Frequency table timings for prefix sums and point reads against a Uint32Array](./docs/benchmarks/frequency-table.png)](./docs/benchmarks/README.md#frequency-table)
+
 ## Modules
 
 - [`knotkit/bitset`](./packages/bitset): Provides exact membership, cardinality, set algebra, and order statistics over

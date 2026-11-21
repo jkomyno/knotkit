@@ -1,0 +1,1017 @@
+{
+  "runtime": "Node.js 26.13.1",
+  "machine": "Apple M1 Pro · Darwin 23.4.0 arm64",
+  "revision": "fa46d77 + local benchmark changes",
+  "repeats": 5,
+  "repetitionLabel": "repeats",
+  "comparisons": [
+    {
+      "id": "deque",
+      "title": "Deque",
+      "workloads": [
+        {
+          "title": "Fill and drain a FIFO",
+          "detail": "1,000 numbers",
+          "rows": [
+            {
+              "label": "Array deque",
+              "baseline": false,
+              "milliseconds": [
+                0.06416699999999764, 0.047416999999995824, 0.04383350000000519, 0.047104500000017424,
+                0.04743750000000091
+              ]
+            },
+            {
+              "label": "Float64 deque",
+              "baseline": false,
+              "milliseconds": [
+                0.05479149999999322, 0.043604000000001975, 0.04279150000002119, 0.04254149999999868, 0.04327099999997586
+              ]
+            },
+            {
+              "label": "Array.push / shift",
+              "baseline": true,
+              "milliseconds": [
+                0.11029150000000243, 0.10464600000000246, 0.037332999999989624, 0.03479149999998299, 0.03737499999999727
+              ]
+            },
+            {
+              "label": "denque",
+              "baseline": true,
+              "milliseconds": [
+                0.04104199999999025, 0.04375050000000158, 0.012167000000005146, 0.0105829999999969, 0.010583999999994376
+              ]
+            },
+            {
+              "label": "Pre-sized Int32Array",
+              "baseline": true,
+              "milliseconds": [
+                0.021729499999992186, 0.007270500000004176, 0.007332999999988488, 0.006750000000010914,
+                0.009500000000002728
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Fill and drain a FIFO",
+          "detail": "100,000 numbers",
+          "rows": [
+            {
+              "label": "Array deque",
+              "baseline": false,
+              "milliseconds": [
+                4.166979500000025, 4.164895999999317, 4.071041999999579, 4.1716044999993755, 4.13477100000091
+              ]
+            },
+            {
+              "label": "Float64 deque",
+              "baseline": false,
+              "milliseconds": [
+                3.8579374999999345, 3.7477499999995416, 3.76739550000093, 3.799958500003413, 3.747229500000685
+              ]
+            },
+            {
+              "label": "Array.push / shift",
+              "baseline": true,
+              "milliseconds": [
+                821.3262919999997, 790.9200419999997, 811.497542000001, 812.7182495000015, 832.0058124999996
+              ]
+            },
+            {
+              "label": "denque",
+              "baseline": true,
+              "milliseconds": [
+                1.1880624999994325, 1.248562500000844, 1.0737710000012157, 1.0808335000001534, 1.154603999999381
+              ]
+            },
+            {
+              "label": "Pre-sized Int32Array",
+              "baseline": true,
+              "milliseconds": [
+                0.6585624999988795, 0.6495835000005172, 0.6533129999988887, 0.6541660000002594, 0.6672920000019076
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Sliding-window sum",
+          "detail": "100,000 numbers, window of 1,000",
+          "rows": [
+            {
+              "label": "Array deque",
+              "baseline": false,
+              "milliseconds": [
+                2.245270500003244, 2.2535210000023653, 2.2730829999964044, 2.230874999997468, 2.1982085000054212
+              ]
+            },
+            {
+              "label": "Float64 deque",
+              "baseline": false,
+              "milliseconds": [
+                2.15533349999896, 2.1921039999979257, 2.1741670000010345, 2.1603960000029474, 2.1315414999990026
+              ]
+            },
+            {
+              "label": "Array.push / shift",
+              "baseline": true,
+              "milliseconds": [
+                3.93689550000272, 4.0623334999982035, 4.015416999998706, 3.956104499997309, 3.951583500002016
+              ]
+            },
+            {
+              "label": "denque",
+              "baseline": true,
+              "milliseconds": [
+                0.8801665000028152, 0.8816040000019711, 0.8673750000016298, 0.8618120000028284, 0.8866460000026564
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Push and pop at both ends",
+          "detail": "100,000 input numbers",
+          "rows": [
+            {
+              "label": "Array deque",
+              "baseline": false,
+              "milliseconds": [
+                2.4867919999996957, 2.5430415000009816, 2.8182709999964572, 2.6720625000089058, 2.7011879999990924
+              ]
+            },
+            {
+              "label": "Float64 deque",
+              "baseline": false,
+              "milliseconds": [
+                2.1808119999986957, 2.2320624999993015, 2.302833500005363, 2.3678540000037174, 2.3107080000045244
+              ]
+            },
+            {
+              "label": "Array front and back methods",
+              "baseline": true,
+              "milliseconds": [
+                334.2169165000014, 446.77404200000456, 363.0976454999909, 367.0512705000001, 366.2331250000061
+              ]
+            },
+            {
+              "label": "denque",
+              "baseline": true,
+              "milliseconds": [0.863270999998349, 0.8623745000004419, 0.8436880000008387, 0.7861039999988861, 0.78125]
+            }
+          ]
+        },
+        {
+          "title": "Full iteration",
+          "detail": "100,000 stored numbers",
+          "rows": [
+            {
+              "label": "Array deque",
+              "baseline": false,
+              "milliseconds": [
+                1.9006460000018706, 1.7900209999934305, 1.7693750000034925, 1.7952704999988782, 1.7765624999956344
+              ]
+            },
+            {
+              "label": "Float64 deque",
+              "baseline": false,
+              "milliseconds": [
+                1.805375500007358, 1.7729374999980791, 1.7465415000042412, 1.7629585000031511, 1.7339375000010477
+              ]
+            },
+            {
+              "label": "Array",
+              "baseline": true,
+              "milliseconds": [
+                0.7752089999994496, 0.7273124999992433, 0.1368545000004815, 0.1351250000006985, 0.13735400000587106
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heap",
+      "title": "Heap",
+      "workloads": [
+        {
+          "title": "Heapify",
+          "detail": "10,000 unsorted numbers",
+          "rows": [
+            {
+              "label": "Binary heap",
+              "baseline": false,
+              "milliseconds": [
+                0.08843799999999646, 0.09085450000000606, 0.07547899999997298, 0.06729200000000901, 0.07427100000001019
+              ]
+            },
+            {
+              "label": "4-ary heap",
+              "baseline": false,
+              "milliseconds": [
+                0.04981249999997317, 0.0670210000000111, 0.062271000000009735, 0.060395500000026914, 0.06064650000001848
+              ]
+            },
+            {
+              "label": "heap-js",
+              "baseline": true,
+              "milliseconds": [
+                0.23879149999999072, 0.2096249999999884, 0.17935400000001778, 0.16899999999998272, 0.16204199999992852
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Repeated push",
+          "detail": "10,000 numbers",
+          "rows": [
+            {
+              "label": "Binary heap",
+              "baseline": false,
+              "milliseconds": [
+                0.5253754999999956, 0.5364169999999717, 0.5267709999999965, 0.5315204999999992, 0.5293339999999489
+              ]
+            },
+            {
+              "label": "4-ary heap",
+              "baseline": false,
+              "milliseconds": [
+                0.5402294999999526, 0.5396665000000098, 0.5404585000000566, 0.5446250000000532, 0.5473539999999275
+              ]
+            },
+            {
+              "label": "heap-js",
+              "baseline": true,
+              "milliseconds": [
+                0.3095830000000319, 0.2814999999999941, 0.2729580000000169, 0.2635624999999777, 0.2742085000000998
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Heapify and drain",
+          "detail": "10,000 numbers in sorted order",
+          "rows": [
+            {
+              "label": "Binary heap",
+              "baseline": false,
+              "milliseconds": [
+                1.0739165000001094, 1.0656454999999596, 1.085333500000047, 1.1108329999999569, 1.1136874999997417
+              ]
+            },
+            {
+              "label": "4-ary heap",
+              "baseline": false,
+              "milliseconds": [
+                1.2143539999998438, 1.2133124999999154, 1.2105414999999766, 1.2343334999999342, 1.2417499999999109
+              ]
+            },
+            {
+              "label": "heap-js",
+              "baseline": true,
+              "milliseconds": [
+                1.154354000000012, 1.0774170000000822, 1.0883540000000949, 1.1002079999998386, 1.1037085000000388
+              ]
+            },
+            {
+              "label": "Array copy, sort, and iterate",
+              "baseline": true,
+              "milliseconds": [
+                1.768521000000078, 1.7628750000000082, 1.7605624999999918, 1.7865210000002207, 1.7888334999997824
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "priority-queue",
+      "title": "Indexed priority queue",
+      "workloads": [
+        {
+          "title": "Build and drain",
+          "detail": "10,000 key-value pairs",
+          "rows": [
+            {
+              "label": "Binary indexed queue",
+              "baseline": false,
+              "milliseconds": [
+                2.7921040000001085, 2.6750209999991057, 2.6701670000002196, 2.667811999999685, 2.7021454999994603
+              ]
+            },
+            {
+              "label": "4-ary indexed queue",
+              "baseline": false,
+              "milliseconds": [
+                3.117687499994645, 3.127854500002286, 3.152333499998349, 3.073083499999484, 3.116582999999082
+              ]
+            },
+            {
+              "label": "heap-js",
+              "baseline": true,
+              "milliseconds": [
+                1.52631250000195, 1.4642500000009022, 1.4596870000023046, 1.4615415000043868, 1.448895999998058
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Build and update every key",
+          "detail": "1,000 entries, 1,000 updates",
+          "rows": [
+            {
+              "label": "Binary indexed queue",
+              "baseline": false,
+              "milliseconds": [
+                0.1670005000000856, 0.16902049999953306, 0.16758349999872735, 0.15841650000038499, 0.16214599999511847
+              ]
+            },
+            {
+              "label": "4-ary indexed queue",
+              "baseline": false,
+              "milliseconds": [
+                0.1835830000001124, 0.17491700000027777, 0.18150000000241562, 0.1742915000013454, 0.16745849999642815
+              ]
+            },
+            {
+              "label": "heap-js with linear remove + push",
+              "baseline": true,
+              "milliseconds": [
+                45.70504200000005, 45.48352100000011, 45.46156300000075, 45.46466700000019, 45.8181044999983
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "title": "Least-recently-used cache",
+      "workloads": [
+        {
+          "title": "Skewed access",
+          "detail": "50,000 requests over 10,000 keys, capacity 1,000",
+          "rows": [
+            {
+              "label": "Knotkit LRU",
+              "baseline": false,
+              "milliseconds": [
+                11.687791999999945, 10.991853999999876, 10.209125500000482, 10.284333000000515, 10.463166499998806
+              ]
+            },
+            {
+              "label": "Custom LRU policy",
+              "baseline": false,
+              "milliseconds": [
+                22.095146000000113, 19.637437500000487, 19.25268750000032, 19.63195850000011, 19.808333500001027
+              ]
+            },
+            {
+              "label": "Map with LRU eviction",
+              "baseline": true,
+              "milliseconds": [
+                8.707999999999856, 8.419458500000019, 8.465228999999454, 8.522312500000226, 8.48529199999939
+              ]
+            },
+            {
+              "label": "lru-cache",
+              "baseline": true,
+              "milliseconds": [
+                3.924145499999895, 3.8430630000002566, 3.86010399999941, 3.9030830000001515, 3.869416999999885
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Warm keys followed by a scan",
+          "detail": "22,700 requests, capacity 1,000",
+          "rows": [
+            {
+              "label": "Knotkit LRU",
+              "baseline": false,
+              "milliseconds": [
+                7.680708500000037, 7.714916999999332, 7.660249999998996, 7.666312999999718, 7.6608335000019
+              ]
+            },
+            {
+              "label": "Custom LRU policy",
+              "baseline": false,
+              "milliseconds": [
+                19.311437500000466, 18.92108349999944, 18.835520499998893, 18.67127100000107, 19.07002149999971
+              ]
+            },
+            {
+              "label": "Map with LRU eviction",
+              "baseline": true,
+              "milliseconds": [
+                10.487812500001382, 10.434999499999321, 10.481520999999702, 10.450770999999804, 10.556354500000452
+              ]
+            },
+            {
+              "label": "lru-cache",
+              "baseline": true,
+              "milliseconds": [
+                2.560208499999135, 2.500499999998283, 2.4806040000003122, 2.504020500000479, 2.523645500001294
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bitset",
+      "title": "Integer bitset",
+      "workloads": [
+        {
+          "title": "Build and probe membership",
+          "detail": "100,000 input IDs, 1,000 probes, universe of 4 million",
+          "rows": [
+            {
+              "label": "Roaring",
+              "baseline": false,
+              "milliseconds": [
+                21.60341699999998, 22.498458500001107, 22.71549999999843, 22.404916499999672, 23.452250000002095
+              ]
+            },
+            {
+              "label": "Dense",
+              "baseline": false,
+              "milliseconds": [
+                7.992854000000079, 8.299250000000029, 8.312208499999542, 8.032271000000037, 8.331500000000233
+              ]
+            },
+            {
+              "label": "Set",
+              "baseline": true,
+              "milliseconds": [
+                4.218145500000105, 4.233541499999774, 4.246416500000123, 3.9872289999984787, 4.068457999997918
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Visit IDs in ascending order",
+          "detail": "100,000 input IDs",
+          "rows": [
+            {
+              "label": "Roaring",
+              "baseline": false,
+              "milliseconds": [
+                5.204042000004847, 5.156958499996108, 5.1372080000073765, 5.148582999994687, 5.135958500002744
+              ]
+            },
+            {
+              "label": "Dense",
+              "baseline": false,
+              "milliseconds": [
+                7.2540624999965075, 7.268291499996849, 7.0471455000079, 7.163229000005231, 7.400853999999526
+              ]
+            },
+            {
+              "label": "Set copy, sort, and iterate",
+              "baseline": true,
+              "milliseconds": [
+                18.560604000005696, 18.449625000001106, 18.199625500004913, 18.288874500009115, 18.425646000003326
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Intersection cardinality",
+          "detail": "Two 100,000-ID ranges with 50,000 IDs in common",
+          "rows": [
+            {
+              "label": "Roaring",
+              "baseline": false,
+              "milliseconds": [
+                0.009541000006720424, 0.007167000003391877, 0.007167000003391877, 0.006729500004439615,
+                0.007041000004392117
+              ]
+            },
+            {
+              "label": "Dense",
+              "baseline": false,
+              "milliseconds": [
+                0.01929200001177378, 0.016833500005304813, 0.016729499999200925, 0.015916000003926456,
+                0.01654199999757111
+              ]
+            },
+            {
+              "label": "Set membership loop",
+              "baseline": true,
+              "milliseconds": [
+                3.625104000006104, 3.6465005000063684, 3.7811879999935627, 3.9424999999901047, 3.8669375000172295
+              ]
+            },
+            {
+              "label": "Set.intersection().size",
+              "baseline": true,
+              "milliseconds": [
+                3.9076665000029607, 3.9546874999941792, 4.061499999996158, 4.278187499992782, 3.9435620000003837
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disjoint-set",
+      "title": "Disjoint set",
+      "workloads": [
+        {
+          "title": "Construct singleton sets",
+          "detail": "100,000 distinct integers",
+          "rows": [
+            {
+              "label": "Object",
+              "baseline": false,
+              "milliseconds": [
+                7.370958499999972, 7.8312499999999545, 8.03991649999989, 7.418312499999729, 8.092603999999483
+              ]
+            },
+            {
+              "label": "Struct of arrays",
+              "baseline": false,
+              "milliseconds": [
+                6.947791499999994, 7.241916500000002, 6.6338954999998805, 6.5471669999997175, 6.708854500000143
+              ]
+            },
+            {
+              "label": "Dense integer index",
+              "baseline": false,
+              "milliseconds": [
+                0.10783350000002656, 0.10279149999996662, 0.1013954999998532, 0.10587500000019645, 0.09920849999980419
+              ]
+            },
+            {
+              "label": "Map of Sets",
+              "baseline": true,
+              "milliseconds": [
+                16.76077049999992, 17.300875000000133, 16.615812499999947, 16.907541499999752, 17.181583000000046
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Build and merge scattered pairs",
+          "detail": "100,000 distinct integers",
+          "rows": [
+            {
+              "label": "Object",
+              "baseline": false,
+              "milliseconds": [
+                24.231228999999985, 24.104645500000515, 27.01875000000109, 27.76733349999995, 25.35241649999989
+              ]
+            },
+            {
+              "label": "Struct of arrays",
+              "baseline": false,
+              "milliseconds": [
+                22.745354000000134, 19.533958000000894, 19.91718750000109, 20.6232919999984, 20.116791499998726
+              ]
+            },
+            {
+              "label": "Dense integer index",
+              "baseline": false,
+              "milliseconds": [
+                5.68933300000117, 5.889020999999957, 5.771041499998319, 5.620479000001069, 5.621999999999389
+              ]
+            },
+            {
+              "label": "Map of Sets",
+              "baseline": true,
+              "milliseconds": [
+                85.82493800000066, 89.04579199999989, 86.85141699999986, 85.53216649999922, 84.4114795000005
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frequency-table",
+      "title": "Frequency table",
+      "workloads": [
+        {
+          "title": "Update and sum prefixes",
+          "detail": "512 update/query pairs over 4,096 buckets",
+          "rows": [
+            {
+              "label": "Fenwick",
+              "baseline": false,
+              "milliseconds": [
+                0.0749999999998181, 0.0749999999998181, 0.0751669999990554, 0.0749999999989086, 0.0751669999990554
+              ]
+            },
+            {
+              "label": "Flat",
+              "baseline": false,
+              "milliseconds": [
+                1.0542920000002596, 1.0147080000001552, 1.0209794999991573, 1.0225420000006125, 1.0271670000001905
+              ]
+            },
+            {
+              "label": "Uint32Array with prefix scan",
+              "baseline": true,
+              "milliseconds": [
+                0.7250410000000329, 0.9458335000003899, 0.9508544999998776, 0.9505410000001575, 0.9506039999978384
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Read individual counts",
+          "detail": "512 lookups over 4,096 prefilled buckets",
+          "rows": [
+            {
+              "label": "Fenwick",
+              "baseline": false,
+              "milliseconds": [
+                0.025291999998444226, 0.025332999997772276, 0.025459000000410015, 0.025292000005720183,
+                0.025374999997438863
+              ]
+            },
+            {
+              "label": "Flat",
+              "baseline": false,
+              "milliseconds": [
+                0.02312499999970896, 0.023083000000042375, 0.02308400000038091, 0.023000000001047738,
+                0.023042000000714324
+              ]
+            },
+            {
+              "label": "Uint32Array direct read",
+              "baseline": true,
+              "milliseconds": [
+                0.0005000000019208528, 0.00079100000220933, 0.00079100000220933, 0.00079100000220933,
+                0.0007910000058473088
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "title": "Graph traversal",
+      "workloads": [
+        {
+          "title": "Breadth-first search",
+          "detail": "100,000 vertices, 1.3 outgoing edges per vertex on average",
+          "rows": [
+            {
+              "label": "Compressed sparse row",
+              "baseline": false,
+              "milliseconds": [
+                0.8077499999999418, 0.8491664999999102, 0.809208000000126, 0.7955830000000788, 0.7975210000004154
+              ]
+            },
+            {
+              "label": "Adjacency list",
+              "baseline": false,
+              "milliseconds": [
+                0.8626874999999927, 0.8405625000002601, 0.8612499999999272, 0.8330834999997023, 0.8358334999998078
+              ]
+            },
+            {
+              "label": "Typed-array CSR loop",
+              "baseline": true,
+              "milliseconds": [
+                0.773416500000053, 0.7583334999999352, 0.7403335000001334, 0.7608334999997624, 0.7556454999999005
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Breadth-first search",
+          "detail": "100,000 vertices, 10 outgoing edges per vertex on average",
+          "rows": [
+            {
+              "label": "Compressed sparse row",
+              "baseline": false,
+              "milliseconds": [
+                3.333499999999731, 3.75891700000102, 4.549062500000218, 3.562833000001774, 4.045458999999028
+              ]
+            },
+            {
+              "label": "Adjacency list",
+              "baseline": false,
+              "milliseconds": [
+                4.0616454999999405, 4.3563119999989794, 4.817708499998844, 4.18854150000152, 4.124041500001113
+              ]
+            },
+            {
+              "label": "Typed-array CSR loop",
+              "baseline": true,
+              "milliseconds": [
+                3.599416499999734, 3.6217084999998406, 4.767187500001455, 3.669312499998341, 3.721625000000131
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inverted-index",
+      "title": "Inverted index",
+      "workloads": [
+        {
+          "title": "Build the index",
+          "detail": "8,192 records, three keys per record",
+          "rows": [
+            {
+              "label": "Packed postings",
+              "baseline": false,
+              "milliseconds": [
+                1.2161669999999987, 1.1886249999999734, 1.1844994999999585, 1.2196460000000116, 1.224478999999974
+              ]
+            },
+            {
+              "label": "Map of arrays",
+              "baseline": true,
+              "milliseconds": [
+                0.9704169999999976, 0.9063960000000293, 0.861603999999943, 0.8620415000000321, 0.8653544999999667
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Walk one posting list",
+          "detail": "256 matching record IDs",
+          "rows": [
+            {
+              "label": "Packed postings",
+              "baseline": false,
+              "milliseconds": [
+                0.0051459999999678985, 0.004209000000173546, 0.0042089999999461725, 0.004229500000064945,
+                0.004249999999956344
+              ]
+            },
+            {
+              "label": "Map of arrays",
+              "baseline": true,
+              "milliseconds": [
+                0.0007499999999254214, 0.0007500000001527951, 0.0007500000001527951, 0.0007910000000492801,
+                0.00020900000004075991
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Walk the union in sorted order",
+          "detail": "Five query keys over 8,192 records",
+          "rows": [
+            {
+              "label": "Packed postings",
+              "baseline": false,
+              "milliseconds": [
+                0.011457999999947788, 0.008229499999970358, 0.008541999999920336, 0.00854099999992286,
+                0.00825000000008913
+              ]
+            },
+            {
+              "label": "Map of arrays, Set, and sort",
+              "baseline": true,
+              "milliseconds": [
+                0.036604500000066764, 0.034333000000060565, 0.0349585000000161, 0.025708500000064305,
+                0.02529200000003584
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ordered-map",
+      "title": "Ordered map",
+      "workloads": [
+        {
+          "title": "Read keys by rank",
+          "detail": "1,024 lookups over 8,192 prebuilt entries",
+          "rows": [
+            {
+              "label": "Indexed skip list",
+              "baseline": false,
+              "milliseconds": [
+                0.22233299999993505, 0.24183300000004238, 0.22064550000050076, 0.22329100000024482, 0.22433300000011513
+              ]
+            },
+            {
+              "label": "Sorted array direct read",
+              "baseline": true,
+              "milliseconds": [
+                0.0009579999999687061, 0.0014590000000680448, 0.0014590000000680448, 0.0015000000003055902,
+                0.0015000000003055902
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snapshot-set",
+      "title": "Snapshot set",
+      "workloads": [
+        {
+          "title": "Mutate without snapshots",
+          "detail": "Build and mutate 100,000 elements",
+          "rows": [
+            {
+              "label": "Snapshot set",
+              "baseline": false,
+              "milliseconds": [
+                21.682853999999907, 24.773729000000003, 20.547666500000105, 21.596208500000103, 20.358624999999847
+              ]
+            },
+            {
+              "label": "Set copies in a Map",
+              "baseline": true,
+              "milliseconds": [
+                13.210270500000206, 11.986916999999721, 12.004500000000007, 11.861249999999018, 12.995458999999755
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Mutate with snapshots",
+          "detail": "100,000 elements, one snapshot every 10,000 mutations",
+          "rows": [
+            {
+              "label": "Snapshot set",
+              "baseline": false,
+              "milliseconds": [
+                22.709875000000466, 23.302895499999977, 23.643167000000176, 23.013083499998174, 24.033187500001077
+              ]
+            },
+            {
+              "label": "Set copies in a Map",
+              "baseline": true,
+              "milliseconds": [
+                40.14524950000032, 41.28893749999952, 45.017312500000116, 40.406145499999184, 49.16704199999913
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Read oldest snapshot after churn",
+          "detail": "100,000 elements, three delete/reinsert passes",
+          "rows": [
+            {
+              "label": "Snapshot set",
+              "baseline": false,
+              "milliseconds": [
+                40.74181300000055, 44.618687500000306, 41.286457999998674, 42.714686999999685, 41.5313335000028
+              ]
+            },
+            {
+              "label": "Set copies in a Map",
+              "baseline": true,
+              "milliseconds": [
+                31.231291500000225, 34.857020999999804, 30.54443749999882, 32.781521000000794, 35.7533755000004
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sorted-merge",
+      "title": "Sorted merge",
+      "workloads": [
+        {
+          "title": "Read a short sorted prefix",
+          "detail": "First 32 IDs across eight lists with 32,768 IDs",
+          "rows": [
+            {
+              "label": "Lazy merge",
+              "baseline": false,
+              "milliseconds": [
+                0.010041999999998552, 0.005875000000003183, 0.005499999999983629, 0.0049579999999878055,
+                0.004666999999926702
+              ]
+            },
+            {
+              "label": "Array materialize and sort",
+              "baseline": true,
+              "milliseconds": [
+                2.159520999999984, 2.272291999999993, 2.2644375000000423, 2.246458000000075, 2.1636459999999715
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "segmented-trie",
+      "title": "Segmented trie",
+      "workloads": [
+        {
+          "title": "Build from string keys",
+          "detail": "100,000 keys and numeric values",
+          "rows": [
+            {
+              "label": "Segmented trie",
+              "baseline": false,
+              "milliseconds": [
+                61.68054200000029, 60.88891650000005, 61.25316650000059, 59.977437499997905, 58.22899999999936
+              ]
+            },
+            {
+              "label": "Compressed trie",
+              "baseline": false,
+              "milliseconds": [
+                69.45039600000018, 70.73364550000042, 71.58866650000073, 74.1612084999997, 72.09045849999893
+              ]
+            },
+            {
+              "label": "Map",
+              "baseline": true,
+              "milliseconds": [
+                5.885104500000125, 5.714520500000617, 5.750228999999308, 6.498270999998567, 6.155833500000881
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Exact lookup",
+          "detail": "10,000 lookups over 100,000 keys, including trie key splitting",
+          "rows": [
+            {
+              "label": "Segmented trie",
+              "baseline": false,
+              "milliseconds": [
+                6.8386459999965155, 7.25429200000508, 7.429416499995568, 6.89716700000281, 7.516021000003093
+              ]
+            },
+            {
+              "label": "Compressed trie",
+              "baseline": false,
+              "milliseconds": [
+                8.669833000007202, 9.136874999989232, 9.842083000003186, 10.084312500002852, 8.405833500000881
+              ]
+            },
+            {
+              "label": "Map",
+              "baseline": true,
+              "milliseconds": [
+                0.2061665000001085, 0.2037080000009155, 0.20049999999901047, 0.21114550000493182, 0.20087499999499414
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Look up keys with an appended segment",
+          "detail": "10,000 queries over 100,000 keys",
+          "rows": [
+            {
+              "label": "Segmented trie",
+              "baseline": false,
+              "milliseconds": [
+                9.782999999999447, 9.696500000001834, 9.847813000000315, 10.660416999995505, 11.044042000001355
+              ]
+            },
+            {
+              "label": "Compressed trie",
+              "baseline": false,
+              "milliseconds": [
+                12.119729000000007, 11.83441650000168, 10.339145999998436, 11.477104500008863, 11.270520500002021
+              ]
+            },
+            {
+              "label": "Set with split and rejoin",
+              "baseline": true,
+              "milliseconds": [
+                10.650229000002582, 10.110750499999995, 10.241771000000881, 11.211541500000749, 10.531729499998619
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Look up keys with a replaced segment",
+          "detail": "10,000 queries with an altered final segment",
+          "rows": [
+            {
+              "label": "Segmented trie",
+              "baseline": false,
+              "milliseconds": [
+                5.464958000004117, 5.315166999997018, 6.050146000001405, 5.923978999999235, 5.5486669999882
+              ]
+            },
+            {
+              "label": "Compressed trie",
+              "baseline": false,
+              "milliseconds": [
+                5.5978329999998095, 5.572166000001744, 6.7056460000058, 6.323021000003791, 5.940332999998645
+              ]
+            },
+            {
+              "label": "Set with split and rejoin",
+              "baseline": true,
+              "milliseconds": [
+                7.577312499997788, 7.949916500001564, 7.758749500000704, 7.301208500000939, 7.332687500005704
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

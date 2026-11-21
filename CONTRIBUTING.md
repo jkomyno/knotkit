@@ -13,6 +13,8 @@ mirror it; every convention below is already implemented somewhere in the tree.
 - `bun run test:node`: run the test suite with the ambient Node.js runtime instead of Bun (CI runs it on the Node.js
   versions pinned in `.mise.toml`).
 - `bun --bun run bench`: run package benchmarks.
+- `bun run bench:figures` runs the Vitest comparisons in the [benchmark gallery](./docs/benchmarks/README.md) and
+  regenerates their Matplotlib figures.
 - `bun --bun run check:exports`: validate the packed export map of `knotkit`.
 - `bun --bun run check:packed`: pack and install `knotkit`, then verify that it declares no dependencies, that every ESM
   subpath imports in Bun and Node.js and resolves its TypeScript declarations, and that the installed capability index

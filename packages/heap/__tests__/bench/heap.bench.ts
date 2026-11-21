@@ -26,7 +26,7 @@ for (const N of [1_000, 10_000]) {
         sink[0] = heap.length
       }),
       bench('copy-and-sort baseline', () => {
-        const sorted = [...data].toSorted((a, b) => a - b)
+        const sorted = data.toSorted(numberComparator)
         sink[0] = sorted.length
       }),
       options,
@@ -90,7 +90,7 @@ for (const N of [1_000, 10_000]) {
         sink[0] = checksum
       }),
       bench('copy-and-sort baseline (sort, then index-walk)', () => {
-        const sorted = [...data].toSorted((a, b) => a - b)
+        const sorted = data.toSorted(numberComparator)
         let checksum = 0
         for (let i = 0; i < sorted.length; i++) {
           checksum += sorted[i]
