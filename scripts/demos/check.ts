@@ -4,7 +4,7 @@ import rootManifest from '../../package.json' with { type: 'json' }
 import { readmeFigurePaths } from '../readme-figures'
 import { catalog, demoOwners, loadDemo } from './catalog'
 import { comparisonTable } from './comparison'
-import type { Figure } from './types'
+import type { Figure, Plot } from './types'
 
 const {
   values: { 'no-render': noRender },
@@ -61,6 +61,48 @@ function checkTerminalPlot(lines: readonly string[]): void {
   assert.equal(new Set(colors).size, colors.length, 'Series must have distinct legend colors')
 }
 
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+function checkPlot(plot: Plot, where: string): void {
+  assert(plot.title.trim() !== '', `${where} plot needs a title`)
+  assert(plot.xLabel.trim() !== '', `${where} plot needs an x label`)
+  assert(plot.yLabel.trim() !== '', `${where} plot needs a y label`)
+  assert(plot.series.length > 0, `${where} plot needs at least one series`)
+  for (const { label, x, y } of plot.series) {
+    assert(label.trim() !== '', `${where} series needs a label`)
+    assert(x.length > 0, `${where} series ${label} must not be empty`)
+    assert.equal(x.length, y.length, `${where} series ${label} x and y lengths must match`)
+    assert(
+      x.every(Number.isFinite) && y.every(Number.isFinite),
+      `${where} series ${label} must contain only finite numbers`,
+    )
+  }
+}
+
+function checkFigure(figure: Figure, where: string): void {
+  assert(figure.id.trim() !== '', `${where} figure needs an id`)
+  if ('plots' in figure) {
+    assert(figure.plots.length > 0, `${where} figure needs at least one plot`)
+    for (const plot of figure.plots) {
+      checkPlot(plot, where)
+    }
+    return
+  }
+  assert(figure.rows.length > 0, `${where} comparison needs rows`)
+  for (const metric of figure.metrics) {
+    assert(metric.title.trim() !== '', `${where} comparison metric needs a title`)
+    if ('plot' in metric) {
+      checkPlot(metric.plot, where)
+    }
+  }
+  for (const { method, values } of figure.rows) {
+    assert(method.trim() !== '', `${where} comparison row needs a method`)
+    for (const { value, label } of values) {
+      assert(Number.isFinite(value) && label.trim() !== '', `${where} ${method} needs finite labelled values`)
+    }
+  }
+}
+
 const owners = await demoOwners()
 const entries = await catalog(owners)
 const commands = new Set(entries.map(({ command }) => command))
@@ -104,6 +146,8 @@ for (const entry of owners) {
     const demo = await loadDemo(entry)
     const result = await demo.build()
     figures = result.figures
+    const again = await demo.build()
+    assert.deepEqual(again.figures, figures, `${command} figure data changed between builds`)
     assert(result.summary.length > 0 && figures.length > 0, `${command} needs a result and a figure`)
     assert.equal(stdout.trimEnd(), result.summary.join('\n'), `${command} changed its default result between runs`)
     demos.push({ entry, figures })
@@ -114,6 +158,11 @@ for (const entry of owners) {
   assert.deepEqual(onDisk, built, `${command} PNG files must match default build output`)
 
   for (const figure of figures) {
+    checkFigure(figure, `${command} ${figure.id}`)
+    const relative = `figures/${figure.id}.png`
+    const bytes = await Bun.file(new URL(relative, directory)).bytes()
+    assert(bytes.length > PNG_MAGIC.length, `${command} ${relative} is empty`)
+    assert.deepEqual([...bytes.subarray(0, PNG_MAGIC.length)], PNG_MAGIC, `${command} ${relative} is not a PNG`)
     if ('metrics' in figure) {
       const wide = comparisonTable(figure, 79)
       const narrow = comparisonTable(figure, 36)
@@ -133,9 +182,9 @@ console.log(`Verified ${commands.size} demo commands and figure paths for ${owne
 if (!noRender) {
   const { requireRenderer } = await import('./setup')
   await requireRenderer()
-  const { renderImage, renderTerminalPlot } = await import('./render')
+  const { renderTerminalPlot } = await import('./render')
   for (const {
-    entry: { command, directory },
+    entry: { command },
     figures,
   } of demos) {
     if (command === 'demo:disjoint-set') {
@@ -143,15 +192,6 @@ if (!noRender) {
       assert('plots' in figure)
       checkTerminalPlot(renderTerminalPlot(figure.plots[0], 79))
     }
-    for (const figure of figures) {
-      const relative = `figures/${figure.id}.png`
-      const file = Bun.file(new URL(relative, directory))
-      assert.deepEqual(
-        await file.bytes(),
-        renderImage(figure),
-        `${command} ${relative} drifted. Run bun run demo:figures ${command}.`,
-      )
-    }
   }
-  console.log('Verified terminal plot layout and reproducible figure bytes.')
+  console.log('Verified terminal plot layout.')
 }

@@ -53,9 +53,10 @@ bun run check:demos
 ```
 
 Run `bun run check:demos --no-render` to verify catalog and script coverage, redirected CLI output, and the default
-figure paths against README links and PNGs on disk. Run it first in a checkout without the renderer. For changes to
-demos, figures, or rendering, run `bun run demo:setup` with Node.js 24+ and npm, then `bun run check:demos` to also
-verify the terminal plots and reproduce the PNGs byte for byte. The checker never installs the renderer.
+figure paths against README links and PNGs on disk, the figure data model, and each PNG header. Run it first in a
+checkout without the renderer. For changes to demos, figures, or rendering, run `bun run demo:setup` with Node.js 24+
+and npm, then `bun run check:demos` to also verify the terminal plots. PNG bytes are not compared, so renderer updates
+do not fail the check; run `bun run demo:figures` to refresh them. The checker never installs the renderer.
 
 `bun run demo:figures` regenerates every README image. Pass a demo command to regenerate only its images. Plain runs
 skip prompts and use the default scenario. The npm tarball carries the module figures and READMEs.
