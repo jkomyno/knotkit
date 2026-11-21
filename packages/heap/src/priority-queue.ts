@@ -156,6 +156,28 @@ export interface PriorityQueueSurface<in out K, in out V> {
    * Property syntax for the same variance reason as {@link push}.
    */
   readonly has: (value: V) => boolean
+  /**
+   * Remove every entry, keeping the kind, arity, and key order. O(n): the
+   * value index is released along with the entries. Every previously
+   * resident value can be pushed again.
+   *
+   * Property syntax for the same variance reason as {@link push}.
+   */
+  readonly clear: () => void
+  /**
+   * Walk the entries lazily as fresh `readonly [key, value]` tuples in
+   * internal heap-array order, which is neither sorted nor insertion order:
+   * the extreme entry comes first and every parent precedes its children.
+   * O(n) for a full walk, O(1) extra space besides each yielded tuple. Does
+   * not mutate the queue. The walk reads the live array, so changing the
+   * queue while a walk is open is unsupported: the walk still ends, but
+   * which entries it yields is unspecified.
+   *
+   * Property syntax for the same variance reason as {@link push}.
+   */
+  readonly entries: () => IterableIterator<readonly [K, V]>
+  /** The same walk as {@link entries}, as the same function, so `for (const [key, value] of queue)` works. */
+  readonly [Symbol.iterator]: () => IterableIterator<readonly [K, V]>
 }
 
 /**
@@ -236,7 +258,7 @@ export type PriorityQueue<K, V> =
   | KPriorityQueue<K, V>
   | ([K, V] extends [number, number]
       ? [number, number] extends [K, V]
-        ? Pick<DenseIntegerPriorityQueue, 'kind' | 'capacity' | 'clear'> & PriorityQueueSurface<K, V>
+        ? Pick<DenseIntegerPriorityQueue, 'kind' | 'capacity'> & PriorityQueueSurface<K, V>
         : never
       : never)
 
@@ -419,6 +441,20 @@ function createPqMethods<K, V>(
     return nodes[index].key
   }
 
+  function clear(): void {
+    nodes.length = 0
+    values.clear()
+    valueToIndex?.clear()
+  }
+
+  function* entries(): IterableIterator<readonly [K, V]> {
+    for (let index = 0; index < nodes.length; index += 1) {
+      const { key, value } = nodes[index]
+
+      yield [key, value]
+    }
+  }
+
   return {
     peek(): V {
       return peekEntryOf().value
@@ -443,6 +479,9 @@ function createPqMethods<K, V>(
     push,
     updateKey,
     keyOf,
+    clear,
+    entries,
+    [Symbol.iterator]: entries,
 
     has(value: V): boolean {
       return values.has(value)

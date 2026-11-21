@@ -133,6 +133,17 @@ Members from `push(key, value)` down exist on priority queues only, where `n` is
 | `updateKey(key, value)` | Replaces a resident value's key, sifts one direction  | O(log n)     | O(k log_k n) |
 | `keyOf(value)`          | The key currently stored for `value`                  | O(1) average | O(1) average |
 | `has(value)`            | Whether `value` is resident                           | O(1) average | O(1) average |
+| `clear()`               | Removes every element or entry (O(n) on queues)       | O(1) / O(n)  | O(1) / O(n)  |
+| `values()`              | Lazy heap-order walk of elements (heap)               | O(n)         | O(n)         |
+| `entries()`             | Lazy heap-order walk of fresh tuples (priority queue) | O(n)         | O(n)         |
+
+`values()` and `entries()` walk the internal array in heap order: the root first, every parent before its children,
+neither sorted nor insertion order. A heap is iterable through `values()` and a priority queue through `entries()`, so
+`[...heap]` and `for (const [key, value] of queue)` work, and `[Symbol.iterator]` is the same function as the named
+walk. A walk takes O(n) time and O(1) extra space, never mutates the structure, and allocates a fresh tuple per entry.
+Changing the structure while a walk is open is unsupported: the walk still ends, but what it yields is unspecified. To
+read in priority order, `pop` instead. `clear()` empties the structure, keeping its kind, arity, and order; every
+previously resident priority-queue value can be pushed again.
 
 `peek`, `pop`, `replaceRoot`, `peekEntry`, and `popEntry` throw `EMPTY` on an empty structure rather than returning
 `undefined`. Heap elements may repeat; elements that compare equal have unspecified relative extraction order.
@@ -163,7 +174,8 @@ resident. Violating either leaves the structure inconsistent with no error signa
 example the vertices of a road graph. It keeps numeric keys in `Float64Array` and positions in `Int32Array`, using no
 hash index. Construction takes `O(capacity + entries)` time including allocation and Floyd heapify. Key reads and
 membership take constant time. Inserts, extraction, and changes to a key take logarithmic time in the number of
-residents. `clear()` releases the residents in linear time and keeps the arrays for reuse.
+residents. `clear()` releases the residents in linear time and keeps the arrays for reuse. `entries()` and iteration
+behave as on the other queues.
 
 The factory accepts a capacity from zero through 2³¹ − 1. A push outside the domain throws `INVALID_VALUE`. Pushing a
 resident id throws `DUPLICATE_VALUE`; an extracted or cleared id can be pushed again. Membership returns false for an

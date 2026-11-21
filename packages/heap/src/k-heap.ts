@@ -86,6 +86,26 @@ export interface KHeap<in out A> {
    * `Heap<Animal>` through the union's apparent members.
    */
   readonly push: (value: A) => void
+  /**
+   * Remove every element, keeping the kind, arity, and order. O(1): the
+   * backing array is truncated.
+   *
+   * Property syntax for the same variance reason as {@link push}.
+   */
+  readonly clear: () => void
+  /**
+   * Walk the elements lazily in internal heap-array order, which is neither
+   * sorted nor insertion order: the extreme element comes first and every
+   * parent precedes its children. O(n) for a full walk, O(1) extra space.
+   * Does not mutate the heap. The walk reads the live array, so changing
+   * the heap while a walk is open is unsupported: the walk still ends, but
+   * which elements it yields is unspecified.
+   *
+   * Property syntax for the same variance reason as {@link push}.
+   */
+  readonly values: () => IterableIterator<A>
+  /** The same walk as {@link values}, as the same function, so `for (const value of heap)` works. */
+  readonly [Symbol.iterator]: () => IterableIterator<A>
 }
 
 /**

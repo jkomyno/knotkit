@@ -94,6 +94,26 @@ export interface BinaryHeap<in out A> {
    * member is declared the same way, so the interface reads uniformly.
    */
   readonly push: (value: A) => void
+  /**
+   * Remove every element, keeping the kind, arity, and order. O(1) amortized: the
+   * backing array is truncated, never reallocated element by element.
+   *
+   * Property syntax for the same variance reason as {@link push}.
+   */
+  readonly clear: () => void
+  /**
+   * Walk the elements lazily in internal heap-array order, which is neither
+   * sorted nor insertion order: the extreme element comes first and every
+   * parent precedes its children. O(n) for a full walk, O(1) extra space.
+   * Does not mutate the heap. The walk reads the live array, so changing
+   * the heap while a walk is open is unsupported: the walk still ends, but
+   * which elements it yields is unspecified.
+   *
+   * Property syntax for the same variance reason as {@link push}.
+   */
+  readonly values: () => IterableIterator<A>
+  /** The same walk as {@link values}, as the same function, so `for (const value of heap)` works. */
+  readonly [Symbol.iterator]: () => IterableIterator<A>
 }
 
 /**
@@ -228,6 +248,16 @@ export function assembleHeap<A>(
     return root
   }
 
+  function clear(): void {
+    nodes.length = 0
+  }
+
+  function* values(): IterableIterator<A> {
+    for (let index = 0; index < nodes.length; index += 1) {
+      yield nodes[index]
+    }
+  }
+
   // Keep layout dispatch out of repeated pushes, without another wrapper call.
   const push =
     arity === undefined
@@ -254,6 +284,9 @@ export function assembleHeap<A>(
           pop,
           replaceRoot,
           push,
+          clear,
+          values,
+          [Symbol.iterator]: values,
         }
       : {
           kind: layout.kind,
@@ -264,6 +297,9 @@ export function assembleHeap<A>(
           pop,
           replaceRoot,
           push,
+          clear,
+          values,
+          [Symbol.iterator]: values,
         }
 
   attachState(heap, state)

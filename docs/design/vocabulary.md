@@ -660,7 +660,10 @@ constructs both. Spell out locality-sensitive hashing in kind values and factory
 A container that can be walked with `for…of` exposes `[Symbol.iterator]` as the same function as its canonical lazy
 iterator — `values()` for a sequence or a set, `entries()` for a keyed store — so the two never disagree on order or on
 what they yield. It is declared as a `readonly` arrow property like every other member. `knotkit/deque` is the first
-container to do this; a container that gains an iterator later follows the same rule.
+container to do this; a container that gains an iterator later follows the same rule. Heap follows it: a heap's
+`values()` and a priority queue's `entries()` walk the internal array in heap order, neither sorted nor insertion order,
+and a mutation during a walk is unsupported with unspecified contents rather than refused, so push and pop pay no
+version counter.
 
 An iterator over a mutable container either defines what it does when the container changes under it, as cache's
 iterators do, or refuses: a deque's iterator throws `MODIFIED_DURING_ITERATION` from its next step after any mutation,

@@ -83,6 +83,12 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
     siftDown(slot)
   }
 
+  function* heapOrderEntries(): IterableIterator<readonly [number, number]> {
+    for (const [key, vertex] of heap) {
+      yield [key, vertex]
+    }
+  }
+
   return {
     kind: 'binary-priority-queue-min',
     get size() {
@@ -111,6 +117,12 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
     },
     pop: () => popEntry()[1],
     popEntry,
+    clear: () => {
+      heap.length = 0
+      positions.clear()
+    },
+    entries: heapOrderEntries,
+    [Symbol.iterator]: heapOrderEntries,
   }
 }
 

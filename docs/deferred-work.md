@@ -16,6 +16,8 @@ This file is scoped to packages that exist. A structure the tree has not started
 
 ## `knotkit/heap`
 
+- **`delete(value)` on priority queues.** A scheduler can lower a key but cannot cancel an entry. Trigger: a workload
+  that cancels resident entries and measures lazy deletion against an indexed removal.
 - **`pushPop(value)`**. Trigger: a caller that needs to insert first and return the resulting extreme in one operation.
 - **`drain()` convenience iterator.** Destructive-iteration semantics need their own design pass.
 - **Exported `lessThan`/`greaterThan`** order-derived predicates. Internal and test-local for now.

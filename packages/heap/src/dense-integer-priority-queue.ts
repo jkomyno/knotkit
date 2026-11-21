@@ -13,8 +13,6 @@ export interface DenseIntegerPriorityQueue extends PriorityQueueSurface<number, 
   readonly kind: DenseIntegerPriorityQueueKind
   /** Exclusive upper bound on a value. O(1). */
   readonly capacity: number
-  /** Forget all resident values in O(size), keeping the allocated domain. */
-  readonly clear: () => void
   /**
    * Insert a value by key. O(log(size + 1)).
    * @throws {HeapInvalidInputError} With `INVALID_VALUE` outside the declared domain or
@@ -181,6 +179,14 @@ function buildDenseQueue(
     }
   }
 
+  function* heapOrderEntries(): IterableIterator<readonly [number, number]> {
+    for (let slot = 0; slot < size; slot++) {
+      const value = values[slot]
+
+      yield [keys[value], value]
+    }
+  }
+
   const queue: DenseIntegerPriorityQueue = {
     kind: 'dense-integer-priority-queue-min',
     capacity,
@@ -219,12 +225,9 @@ function buildDenseQueue(
       }
       size = 0
     },
+    entries: heapOrderEntries,
+    [Symbol.iterator]: heapOrderEntries,
   }
-  denseState.attach(queue, function* entriesInHeapOrder() {
-    for (let slot = 0; slot < size; slot++) {
-      const value = values[slot]
-      yield [keys[value], value]
-    }
-  })
+  denseState.attach(queue, heapOrderEntries)
   return queue
 }

@@ -46,7 +46,10 @@
         "pop": "O(log n)",
         "replaceRoot": "O(log n)",
         "push": "O(log n)",
-        "size": "O(1)"
+        "size": "O(1)",
+        "clear": "O(1)",
+        "values": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": []
@@ -61,7 +64,10 @@
         "pop": "O(log n)",
         "replaceRoot": "O(log n)",
         "push": "O(log n)",
-        "size": "O(1)"
+        "size": "O(1)",
+        "clear": "O(1)",
+        "values": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": []
@@ -76,7 +82,10 @@
         "pop": "O(k log_k n)",
         "replaceRoot": "O(k log_k n)",
         "push": "O(log_k n)",
-        "size": "O(1)"
+        "size": "O(1)",
+        "clear": "O(1)",
+        "values": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": ["INVALID_ARITY"]
@@ -91,7 +100,10 @@
         "pop": "O(k log_k n)",
         "replaceRoot": "O(k log_k n)",
         "push": "O(log_k n)",
-        "size": "O(1)"
+        "size": "O(1)",
+        "clear": "O(1)",
+        "values": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": ["INVALID_ARITY"]
@@ -106,7 +118,10 @@
         "pop": "O(log n)",
         "push": "O(log n)",
         "updateKey": "O(log n)",
-        "keyOf": "O(1) average"
+        "keyOf": "O(1) average",
+        "clear": "O(n)",
+        "entries": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": []
@@ -121,7 +136,10 @@
         "pop": "O(log n)",
         "push": "O(log n)",
         "updateKey": "O(log n)",
-        "keyOf": "O(1) average"
+        "keyOf": "O(1) average",
+        "clear": "O(n)",
+        "entries": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": []
@@ -136,7 +154,10 @@
         "pop": "O(k log_k n)",
         "push": "O(log_k n)",
         "updateKey": "O(k log_k n)",
-        "keyOf": "O(1) average"
+        "keyOf": "O(1) average",
+        "clear": "O(n)",
+        "entries": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": ["INVALID_ARITY"]
@@ -151,7 +172,10 @@
         "pop": "O(k log_k n)",
         "push": "O(log_k n)",
         "updateKey": "O(k log_k n)",
-        "keyOf": "O(1) average"
+        "keyOf": "O(1) average",
+        "clear": "O(n)",
+        "entries": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": ["INVALID_ARITY"]
@@ -197,7 +221,9 @@
         "pop": "O(log n)",
         "popEntry": "O(log n)",
         "updateKey": "O(log n)",
-        "clear": "O(n)"
+        "clear": "O(n)",
+        "entries": "O(n)",
+        "[Symbol.iterator]": "O(n)"
       },
       "mutates": true,
       "throws": ["INVALID_CAPACITY", "INVALID_VALUE", "DUPLICATE_VALUE"]

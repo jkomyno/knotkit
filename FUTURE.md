@@ -28,11 +28,9 @@ concept.
 | budgeted monotone submodular maximization   | an L3 package of `greedy`, `lazy-greedy`, and `stochastic-greedy` solvers over an injected marginal-gain oracle   | a second problem, likely RR-set influence maximization, needs the contract `problems/budget-allocation` defines |
 
 The second is **density inside the packages that do ship**. `knotkit/heap` has no `delete`, so a scheduler can lower a
-key but cannot cancel an entry, and it exposes no iterator, so the first line a caller writes —
-`for (const value of heap)` — does not compile. Both are recorded per package in
-[`docs/deferred-work.md`](./docs/deferred-work.md) rather than here, because they need a design pass on a package that
-exists, not a new package. They are named in this section only because they decide whether a caller stays, which is the
-same question the table above answers.
+key but cannot cancel an entry. It is recorded in [`docs/deferred-work.md`](./docs/deferred-work.md) rather than here,
+because it needs a design pass on a package that exists, not a new package. It is named in this section only because it
+decides whether a caller stays, which is the same question the table above answers.
 
 Triggers, not dates. A row moves when the stated evidence appears, and not because the tree looks incomplete without it:
 a package that ships because a table had a gap is a package somebody has to keep correct forever.

@@ -300,8 +300,9 @@ describe('internal state bridge', () => {
 
     const symbolKeys = Object.getOwnPropertySymbols(heap)
 
-    expect(symbolKeys).toHaveLength(1)
-    expect(Object.keys(heap)).toEqual(['kind', 'size', 'peek', 'pop', 'replaceRoot', 'push'])
+    expect(symbolKeys).toHaveLength(2)
+    expect(symbolKeys).toContain(Symbol.iterator)
+    expect(Object.keys(heap)).toEqual(['kind', 'size', 'peek', 'pop', 'replaceRoot', 'push', 'clear', 'values'])
     expect(JSON.stringify(heap)).toBe('{"kind":"binary-min","size":2}')
   })
 
