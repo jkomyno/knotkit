@@ -7,9 +7,6 @@ import type {
 } from './cases.ts'
 
 export const EVALUATION_SCHEMA_VERSION = 1 as const
-export const EVALUATION_SOURCE_REVISION = 'dirty-a00de56824be-6ee140abbb6b' as const
-export const EVALUATION_OUTPUT_RELATIVE =
-  'docs/evaluations/scalar-sketch/0.1.0/dirty-a00de56824be-6ee140abbb6b' as const
 export const EVALUATION_WARMUP_REPETITIONS = 10 as const
 export const EVALUATION_MEASURED_REPETITIONS = 7 as const
 export const EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE = 64 as const
@@ -37,6 +34,7 @@ export interface EvaluationEnvironment {
 export interface EvaluationAccuracy {
   readonly metric: EvaluationCase['accuracy']['metric']
   readonly observed: number
+  readonly sampleSize: number
   readonly targetMaximum: number
   readonly admitted: boolean
 }
@@ -96,6 +94,23 @@ export interface EvaluationClaim {
   readonly uncertainty: string
   readonly admittedRawRecords: readonly string[]
   readonly statement: string
+}
+
+export interface EvaluationAccuracyClaim {
+  readonly family: EvaluationFamily
+  readonly runtime: EvaluationRuntime
+  readonly metric: EvaluationAccuracy['metric']
+  readonly targetMaximum: number
+  readonly measured: number
+  readonly sampleSize: number
+  readonly configuration: string
+  readonly workload: string
+  readonly rawRecords: readonly string[]
+}
+
+export interface EvaluationClaims {
+  readonly accuracy: readonly EvaluationAccuracyClaim[]
+  readonly timing: readonly EvaluationClaim[]
 }
 
 export function accuracyObservationsEqual(left: number, right: number): boolean {

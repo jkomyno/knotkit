@@ -5,6 +5,7 @@ import { admitEvaluationRecord, expectedHashCost, expectedTimedBoundary } from '
 import { EVALUATION_CASES } from '../../evaluation/cases'
 import {
   assertRawEvaluationFileInventory,
+  generateAccuracyClaims,
   generateClaims,
   renderEvaluationReport,
   sourceConfigFiles,
@@ -44,7 +45,7 @@ function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawR
     samples: [100, 101, 99, 100, 100],
     median: 100,
     uncertainty: { method: 'median-absolute-deviation', value: 1 },
-    accuracy: { metric: 'false-positive-rate', observed: 0.009, targetMaximum: 0.02, admitted: true },
+    accuracy: { metric: 'false-positive-rate', observed: 0.009, sampleSize: 256, targetMaximum: 0.02, admitted: true },
     memory: { typedStateBytes: 2_560, serializedBytes: 2_624, bundleBytes: 18_000, observedHeapDeltaBytes: null },
     hashCost: 'included',
     timedBoundary: 'update method including scalar hashing',
@@ -98,7 +99,13 @@ describe('publication evaluation contract', () => {
     expect(
       admitEvaluationRecord(
         rawRecord({
-          accuracy: { metric: 'false-positive-rate', observed: 0.03, targetMaximum: 0.02, admitted: false },
+          accuracy: {
+            metric: 'false-positive-rate',
+            observed: 0.03,
+            sampleSize: 256,
+            targetMaximum: 0.02,
+            admitted: false,
+          },
         }),
       ),
     ).toMatchObject({ admitted: false })
@@ -210,7 +217,7 @@ describe('publication evaluation contract', () => {
       }),
     ]
     const claims = generateClaims(records, records)
-    const report = renderEvaluationReport(records, claims)
+    const report = renderEvaluationReport(records, { accuracy: [], timing: claims })
 
     expect(claims).not.toContainEqual(expect.objectContaining({ scope: expect.stringContaining('fastest') }))
     expect(report).toContain('bloom-filters@3.0.4')
@@ -218,8 +225,34 @@ describe('publication evaluation contract', () => {
     expect(report).toContain('crossover')
   })
 
+  it('publishes the largest observed accuracy error even when the timing record is rejected', () => {
+    const passing = rawRecord({ operation: 'query' })
+    const failing = rawRecord({
+      caseId: 'split-block-bloom-filter/bytes/default-v1',
+      scalarKind: 'bytes',
+      operation: 'query',
+      accuracy: { ...passing.accuracy, observed: 0.04, admitted: false },
+      admitted: false,
+    })
+    const records = [passing, failing]
+    const accuracy = generateAccuracyClaims(records)
+
+    expect(accuracy).toEqual([
+      expect.objectContaining({
+        measured: 0.04,
+        targetMaximum: 0.02,
+        sampleSize: 256,
+        rawRecords: [
+          'raw/bun.json#split-block-bloom-filter/bytes/default-v1|knotkit|query',
+          'raw/bun.json#split-block-bloom-filter/string/default-v1|knotkit|query',
+        ],
+      }),
+    ])
+    expect(renderEvaluationReport(records, { accuracy, timing: [] })).toContain('**MISSED TARGET**')
+  })
+
   it('labels serialized and bundle byte columns as non-like-for-like evidence', () => {
-    const report = renderEvaluationReport([rawRecord()], [])
+    const report = renderEvaluationReport([rawRecord()], { accuracy: [], timing: [] })
 
     expect(report).toContain(
       'Serialized bytes are not like-for-like: Knotkit records canonical binary v1, while `bloom-filters` records UTF-8 JSON from `saveAsJSON()`.',
@@ -246,11 +279,11 @@ describe('publication evaluation contract', () => {
   it('generates claims and reports deterministically', () => {
     const records = [rawRecord()]
     expect(generateClaims(records, records)).toEqual(generateClaims(structuredClone(records), structuredClone(records)))
-    expect(renderEvaluationReport(records, generateClaims(records, records))).toBe(
-      renderEvaluationReport(
-        structuredClone(records),
-        generateClaims(structuredClone(records), structuredClone(records)),
-      ),
+    expect(renderEvaluationReport(records, { accuracy: [], timing: generateClaims(records, records) })).toBe(
+      renderEvaluationReport(structuredClone(records), {
+        accuracy: [],
+        timing: generateClaims(structuredClone(records), structuredClone(records)),
+      }),
     )
   })
 

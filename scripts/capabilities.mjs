@@ -16,7 +16,7 @@
  *   but not exported, or is exported but not described;
  * - a `chooseWhen` is advice rather than a predicate, or a `notFor` entry does
  *   not route;
- * - the record is not listed in the package's `files`, or its bench path is gone;
+ * - the record is not listed in the package's `files`, or its evidence paths are gone;
  * - the capability index or the selection skill's preinstall routing guide is stale;
  * - `docs/CHOOSING.md` does not mention every package.
  *
@@ -103,6 +103,43 @@ const SERIALIZATION_REQUIRED = ['formats', 'functions', 'wireVersion', 'stabilit
 const WIRE_PACKAGE = 'knotkit/wire'
 const ERRORS_KEYS = ['classes', 'codes']
 const EVIDENCE_KEYS = ['bench', 'evaluations']
+const EVALUATION_KEYS = ['sourceRevision', 'harnessSha256', 'runtimes', 'scope', 'measurements']
+const EVALUATION_SCOPE_KEYS = [
+  'dataset',
+  'seed',
+  'inputSize',
+  'batchSize',
+  'scalarKinds',
+  'accuracyRepetitions',
+  'measuredRepetitions',
+  'aggregation',
+  'unmeasuredRuntimes',
+]
+const EVALUATION_RUNTIME_KEYS = ['runtime', 'environment']
+const EVALUATION_GAP_KEYS = ['runtime', 'reason']
+const EVALUATION_ENVIRONMENT_KEYS = [
+  'os',
+  'cpu',
+  'logicalCores',
+  'memoryBytes',
+  'powerPolicy',
+  'runtimeVersion',
+  'engine',
+]
+const EVALUATION_MEASUREMENT_KEYS = [
+  'family',
+  'runtime',
+  'metric',
+  'targetMaximum',
+  'measured',
+  'sampleSize',
+  'configuration',
+  'workload',
+  'artifact',
+]
+const EVALUATION_METRICS = ['false-positive-rate', 'relative-error', 'normalized-overestimate', 'absolute-error']
+const EVALUATION_ARTIFACT_PATH =
+  /^docs\/evaluations\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/
 
 const args = process.argv.slice(2)
 const command = args.find((argument) => !argument.startsWith('-'))
@@ -273,6 +310,156 @@ function requireStringArray(value, label, { min = 0 } = {}) {
   }
 }
 
+function requirePositiveInteger(value, label) {
+  if (!Number.isSafeInteger(value) || value < 1) {
+    problem(`${label}: expected a positive safe integer`)
+  }
+}
+
+function validateEvaluationScope(scope, runtimes, label) {
+  if (!isPlainObject(scope)) {
+    problem(`${label}: expected an object`)
+    return
+  }
+  assertKeys(scope, EVALUATION_SCOPE_KEYS, label)
+  requireKeys(scope, EVALUATION_SCOPE_KEYS, label)
+  requireString(scope.dataset, `${label}.dataset`)
+  requireString(scope.seed, `${label}.seed`)
+  for (const key of ['inputSize', 'batchSize', 'accuracyRepetitions', 'measuredRepetitions']) {
+    requirePositiveInteger(scope[key], `${label}.${key}`)
+  }
+  requireStringArray(scope.scalarKinds, `${label}.scalarKinds`, { min: 1 })
+  if (scope.aggregation !== 'maximum-across-scalar-kinds') {
+    problem(`${label}.aggregation: expected "maximum-across-scalar-kinds"`)
+  }
+
+  if (!Array.isArray(scope.unmeasuredRuntimes)) {
+    problem(`${label}.unmeasuredRuntimes: expected an array`)
+    return
+  }
+  for (const [index, gap] of scope.unmeasuredRuntimes.entries()) {
+    const gapLabel = `${label}.unmeasuredRuntimes[${index}]`
+    if (!isPlainObject(gap)) {
+      problem(`${gapLabel}: expected an object`)
+      continue
+    }
+    assertKeys(gap, EVALUATION_GAP_KEYS, gapLabel)
+    requireKeys(gap, EVALUATION_GAP_KEYS, gapLabel)
+    requireString(gap.runtime, `${gapLabel}.runtime`)
+    requireString(gap.reason, `${gapLabel}.reason`)
+    if (runtimes.has(gap.runtime)) {
+      problem(`${gapLabel}.runtime: "${gap.runtime}" already has a measured environment`)
+    }
+  }
+}
+
+function validateEvaluationRuntimes(entries, label) {
+  const runtimes = new Set()
+  if (!Array.isArray(entries) || entries.length === 0) {
+    problem(`${label}: expected a non-empty array`)
+    return runtimes
+  }
+  for (const [index, entry] of entries.entries()) {
+    const entryLabel = `${label}[${index}]`
+    if (!isPlainObject(entry)) {
+      problem(`${entryLabel}: expected an object`)
+      continue
+    }
+    assertKeys(entry, EVALUATION_RUNTIME_KEYS, entryLabel)
+    requireKeys(entry, EVALUATION_RUNTIME_KEYS, entryLabel)
+    requireString(entry.runtime, `${entryLabel}.runtime`)
+    if (runtimes.has(entry.runtime)) {
+      problem(`${entryLabel}.runtime: duplicate runtime "${entry.runtime}"`)
+    }
+    runtimes.add(entry.runtime)
+    const { environment } = entry
+    const environmentLabel = `${entryLabel}.environment`
+    if (!isPlainObject(environment)) {
+      problem(`${environmentLabel}: expected an object`)
+      continue
+    }
+    assertKeys(environment, EVALUATION_ENVIRONMENT_KEYS, environmentLabel)
+    requireKeys(environment, EVALUATION_ENVIRONMENT_KEYS, environmentLabel)
+    for (const key of ['os', 'cpu', 'powerPolicy', 'runtimeVersion', 'engine']) {
+      requireString(environment[key], `${environmentLabel}.${key}`)
+    }
+    requirePositiveInteger(environment.logicalCores, `${environmentLabel}.logicalCores`)
+    if (environment.memoryBytes !== null) {
+      requirePositiveInteger(environment.memoryBytes, `${environmentLabel}.memoryBytes`)
+    }
+  }
+  return runtimes
+}
+
+function validateEvaluationMeasurements(measurements, runtimes, label) {
+  if (!Array.isArray(measurements) || measurements.length === 0) {
+    problem(`${label}: expected a non-empty array`)
+    return
+  }
+  const measuredRuntimes = new Set()
+  const familyRuntimes = new Set()
+  for (const [index, measurement] of measurements.entries()) {
+    const entryLabel = `${label}[${index}]`
+    if (!isPlainObject(measurement)) {
+      problem(`${entryLabel}: expected an object`)
+      continue
+    }
+    assertKeys(measurement, EVALUATION_MEASUREMENT_KEYS, entryLabel)
+    requireKeys(measurement, EVALUATION_MEASUREMENT_KEYS, entryLabel)
+    for (const key of ['family', 'runtime', 'configuration', 'workload']) {
+      requireString(measurement[key], `${entryLabel}.${key}`)
+    }
+    if (typeof measurement.artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(measurement.artifact)) {
+      problem(`${entryLabel}.artifact: expected a repository-relative JSON path under docs/evaluations/`)
+    }
+    if (!runtimes.has(measurement.runtime)) {
+      problem(`${entryLabel}.runtime: expected a declared measured runtime`)
+    }
+    measuredRuntimes.add(measurement.runtime)
+    const familyRuntime = `${measurement.family}/${measurement.runtime}`
+    if (familyRuntimes.has(familyRuntime)) {
+      problem(`${entryLabel}: duplicate family and runtime "${familyRuntime}"`)
+    }
+    familyRuntimes.add(familyRuntime)
+
+    if (!EVALUATION_METRICS.includes(measurement.metric)) {
+      problem(`${entryLabel}.metric: expected one of ${EVALUATION_METRICS.join(', ')}`)
+    }
+    const maximum = measurement.metric === 'false-positive-rate' ? 1 : Number.POSITIVE_INFINITY
+    for (const key of ['targetMaximum', 'measured']) {
+      if (!Number.isFinite(measurement[key]) || measurement[key] < 0 || measurement[key] > maximum) {
+        const range = maximum === 1 ? 'a number in [0, 1]' : 'a finite nonnegative number'
+        problem(`${entryLabel}.${key}: expected ${range}`)
+      }
+    }
+    requirePositiveInteger(measurement.sampleSize, `${entryLabel}.sampleSize`)
+  }
+  for (const runtime of runtimes) {
+    if (!measuredRuntimes.has(runtime)) {
+      problem(`${label}: missing measurements for runtime "${runtime}"`)
+    }
+  }
+}
+
+function validateEvaluationShape(evaluations, label) {
+  if (evaluations === null) {
+    return
+  }
+  if (!isPlainObject(evaluations)) {
+    problem(`${label}: expected an object or null`)
+    return
+  }
+  assertKeys(evaluations, EVALUATION_KEYS, label)
+  requireKeys(evaluations, EVALUATION_KEYS, label)
+  requireString(evaluations.sourceRevision, `${label}.sourceRevision`)
+  if (typeof evaluations.harnessSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(evaluations.harnessSha256)) {
+    problem(`${label}.harnessSha256: expected a lowercase SHA-256 hex digest`)
+  }
+  const runtimes = validateEvaluationRuntimes(evaluations.runtimes, `${label}.runtimes`)
+  validateEvaluationScope(evaluations.scope, runtimes, `${label}.scope`)
+  validateEvaluationMeasurements(evaluations.measurements, runtimes, `${label}.measurements`)
+}
+
 /** Validate structure, and report whether the record is usable enough to check against a package. */
 function validateRecordShape(record, label) {
   const before = problems.length
@@ -390,9 +577,7 @@ function validateRecordShape(record, label) {
   } else {
     assertKeys(record.evidence, EVIDENCE_KEYS, `${label}.evidence`)
     requireKeys(record.evidence, EVIDENCE_KEYS, `${label}.evidence`)
-    if (record.evidence.evaluations !== null && !isPlainObject(record.evidence.evaluations)) {
-      problem(`${label}.evidence.evaluations: expected an object or null`)
-    }
+    validateEvaluationShape(record.evidence.evaluations, `${label}.evidence.evaluations`)
   }
 
   if (record.serialization !== null) {
@@ -648,6 +833,13 @@ async function validateRecordAgainstPackage(record, workspace, label) {
   } else {
     problem(`${label}.evidence.bench: expected a repository-relative path`)
   }
+
+  const measurements = record.evidence.evaluations?.measurements ?? []
+  for (const [index, { artifact }] of measurements.entries()) {
+    if (!statSync(`${repositoryRoot}/${artifact}`, { throwIfNoEntry: false })?.isFile()) {
+      problem(`${label}.evidence.evaluations.measurements[${index}].artifact: ${artifact} is not a file`)
+    }
+  }
 }
 
 function renderIndex(modules, manifest) {
@@ -848,6 +1040,25 @@ function selfTest() {
   }
 
   const cases = [
+    {
+      name: 'false-positive rate above one',
+      record: {
+        ...empty,
+        evidence: {
+          ...empty.evidence,
+          evaluations: { measurements: [{ metric: 'false-positive-rate', measured: 1.01 }] },
+        },
+      },
+      expected: '.measurements[0].measured: expected a number in [0, 1]',
+    },
+    {
+      name: 'evaluation metric outside the closed set',
+      record: {
+        ...empty,
+        evidence: { ...empty.evidence, evaluations: { measurements: [{ metric: 'unrecognized-metric' }] } },
+      },
+      expected: '.measurements[0].metric: expected one of',
+    },
     {
       name: 'unknown field',
       record: { ...empty, version: '0.1.0' },

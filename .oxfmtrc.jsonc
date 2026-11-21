@@ -10,7 +10,8 @@
   "singleQuote": true,
   "semi": false,
   "sortPackageJson": false,
-  "ignorePatterns": ["**/node_modules", "**/build", "**/dist", "**/.turbo", "public"],
+  // The evaluation harness generates and hashes these files.
+  "ignorePatterns": ["**/node_modules", "**/build", "**/dist", "**/.turbo", "public", "docs/evaluations/scalar-sketch"],
   "overrides": [
     {
       "files": ["**/tsconfig.*.json"],

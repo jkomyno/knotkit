@@ -6,7 +6,7 @@ import type {
   EvaluationScalarKind,
   EvaluationScalarValue,
 } from './cases.ts'
-import { EVALUATION_CASES, createScalarStream } from './cases.ts'
+import { EVALUATION_CASES, EVALUATION_CASE_SCOPE, createScalarStream } from './cases.ts'
 import { admitEvaluationRecord } from './admission.ts'
 import {
   EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE,
@@ -67,6 +67,7 @@ export interface EvaluationMeasurementMetadata {
 
 export interface RuntimeEvaluationOptions {
   readonly runtime: EvaluationRuntime
+  readonly knotkitRevision: string
   readonly environment: EvaluationEnvironment
   readonly knotkit: KnotkitApi
   readonly bloomFilters: BloomFiltersApi
@@ -287,11 +288,14 @@ function measureAccuracy(api: KnotkitApi, evaluationCase: EvaluationCase): Evalu
   const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
   const sketch = createKnotkit(api, evaluationCase)
   let observed = 0
+  let sampleSize = 1
   if (evaluationCase.family === 'count-min-sketch') {
+    const queries = stream.slice(0, 32)
+    sampleSize = queries.length
     for (let index = 0; index < stream.length; index += 1) {
       knotkitUpdate(sketch, stream[index % 32] as EvaluationScalarValue, evaluationCase.family)
     }
-    for (const value of stream.slice(0, 32)) {
+    for (const value of queries) {
       observed = Math.max(observed, (knotkitQuery(sketch, value) - 8) / stream.length)
     }
   } else if (evaluationCase.family === 'minhash') {
@@ -309,6 +313,7 @@ function measureAccuracy(api: KnotkitApi, evaluationCase: EvaluationCase): Evalu
     }
     if (evaluationCase.family === 'split-block-bloom-filter') {
       const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
+      sampleSize = absent.length
       observed = absent.reduce<number>((count, value) => count + knotkitQuery(sketch, value), 0) / absent.length
     } else {
       observed = Math.abs(knotkitQuery(sketch, stream[0] as EvaluationScalarValue) - stream.length) / stream.length
@@ -317,6 +322,7 @@ function measureAccuracy(api: KnotkitApi, evaluationCase: EvaluationCase): Evalu
   return {
     metric: evaluationCase.accuracy.metric,
     observed,
+    sampleSize,
     targetMaximum: evaluationCase.accuracy.targetMaximum,
     admitted: observed <= evaluationCase.accuracy.targetMaximum,
   }
@@ -373,14 +379,11 @@ function rawRecord(
     runtime: options.runtime,
     environment: options.environment,
     implementation,
-    implementationRevision:
-      implementation === 'knotkit'
-        ? '@knotkit/scalar-sketch@0.1.0+dirty-a00de56824be-6ee140abbb6b'
-        : 'bloom-filters@3.0.4',
+    implementationRevision: implementation === 'knotkit' ? options.knotkitRevision : 'bloom-filters@3.0.4',
     baselineClassification,
     operation,
     configuration: evaluationCase.configuration,
-    dataset: `deterministic-mixed-v1/${evaluationCase.inputSize}`,
+    dataset: `${EVALUATION_CASE_SCOPE.dataset}/${evaluationCase.inputSize}`,
     seed: evaluationCase.seed,
     sampleUnit: 'nanoseconds-per-operation',
     samples,
@@ -492,11 +495,14 @@ function measureCompetitorAccuracy(
   const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
   const sketch = createCompetitor(options.bloomFilters, evaluationCase)
   let observed = 0
+  let sampleSize = 1
   if (evaluationCase.family === 'count-min-sketch') {
+    const queries = stream.slice(0, 32)
+    sampleSize = queries.length
     for (let index = 0; index < stream.length; index += 1) {
       competitorUpdate(sketch, stream[index % 32] as EvaluationScalarValue, evaluationCase)
     }
-    for (const value of stream.slice(0, 32)) {
+    for (const value of queries) {
       observed = Math.max(observed, (competitorQuery(sketch, value, evaluationCase) - 8) / stream.length)
     }
   } else {
@@ -505,6 +511,7 @@ function measureCompetitorAccuracy(
     }
     if (evaluationCase.family === 'split-block-bloom-filter') {
       const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
+      sampleSize = absent.length
       observed =
         absent.reduce<number>((count, value) => count + competitorQuery(sketch, value, evaluationCase), 0) /
         absent.length
@@ -517,6 +524,7 @@ function measureCompetitorAccuracy(
   return {
     metric: evaluationCase.accuracy.metric,
     observed,
+    sampleSize,
     targetMaximum: evaluationCase.accuracy.targetMaximum,
     admitted: observed <= evaluationCase.accuracy.targetMaximum,
   }

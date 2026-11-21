@@ -372,7 +372,86 @@
   },
   "evidence": {
     "bench": "packages/scalar-sketch/__tests__/bench",
-    "evaluations": null
+    "evaluations": {
+      "sourceRevision": "fa46d773d545-dirty",
+      "harnessSha256": "9952c3c8c2ca743cbdde0da4fcaaec64a414b55a5a2db84a7834c679d773edcd",
+      "runtimes": [
+        {
+          "runtime": "bun",
+          "environment": {
+            "os": "Darwin 23.4.0 arm64",
+            "cpu": "Apple M1 Pro",
+            "logicalCores": 10,
+            "memoryBytes": 34359738368,
+            "powerPolicy": "system performance policy not independently pinned",
+            "runtimeVersion": "Bun 1.4.4",
+            "engine": "JavaScriptCore"
+          }
+        }
+      ],
+      "scope": {
+        "dataset": "deterministic-mixed-v1",
+        "seed": "7",
+        "inputSize": 256,
+        "batchSize": 32,
+        "scalarKinds": ["string", "bytes", "uint32", "uint64"],
+        "accuracyRepetitions": 1,
+        "aggregation": "maximum-across-scalar-kinds",
+        "unmeasuredRuntimes": [
+          {
+            "runtime": "webview",
+            "reason": "The sandbox denied loopback listening; a direct local WebView page also failed when its host exited with signal 11."
+          }
+        ],
+        "measuredRepetitions": 7
+      },
+      "measurements": [
+        {
+          "family": "count-min-sketch",
+          "runtime": "bun",
+          "metric": "normalized-overestimate",
+          "targetMaximum": 0.02,
+          "measured": 0,
+          "sampleSize": 32,
+          "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+          "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/fa46d773d545-dirty/claims.json"
+        },
+        {
+          "family": "hyperloglog",
+          "runtime": "bun",
+          "metric": "relative-error",
+          "targetMaximum": 0.12,
+          "measured": 0.026502399190302395,
+          "sampleSize": 1,
+          "configuration": "precision=10,registerCount=1024",
+          "workload": "one cardinality estimate after 256 distinct updates",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/fa46d773d545-dirty/claims.json"
+        },
+        {
+          "family": "minhash",
+          "runtime": "bun",
+          "metric": "absolute-error",
+          "targetMaximum": 0.18,
+          "measured": 0.0390625,
+          "sampleSize": 1,
+          "configuration": "signatureSize=128",
+          "workload": "one Jaccard estimate for two 192-element sets sharing 128 elements",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/fa46d773d545-dirty/claims.json"
+        },
+        {
+          "family": "split-block-bloom-filter",
+          "runtime": "bun",
+          "metric": "false-positive-rate",
+          "targetMaximum": 0.03,
+          "measured": 0.00390625,
+          "sampleSize": 256,
+          "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+          "workload": "256 inserted values; 256 known-absent queries starting at stream offset 10,000",
+          "artifact": "docs/evaluations/scalar-sketch/0.1.0/fa46d773d545-dirty/claims.json"
+        }
+      ]
+    }
   },
   "since": "0.1.0"
 }

@@ -4,6 +4,13 @@ export const EVALUATION_FAMILIES: typeof SKETCH_KINDS = SKETCH_KINDS
 
 export const EVALUATION_SCALAR_KINDS: typeof SCALAR_KINDS = SCALAR_KINDS
 
+export const EVALUATION_CASE_SCOPE = {
+  dataset: 'deterministic-mixed-v1',
+  seed: '7',
+  inputSize: 256,
+  batchSize: 32,
+} as const
+
 export type EvaluationFamily = (typeof EVALUATION_FAMILIES)[number]
 export type EvaluationScalarKind = (typeof EVALUATION_SCALAR_KINDS)[number]
 export type EvaluationRuntime = 'bun' | 'webview'
@@ -102,9 +109,9 @@ export const EVALUATION_CASES: readonly EvaluationCase[] = EVALUATION_FAMILIES.f
     id: `${family}/${scalarKind}/default-v1`,
     family,
     scalarKind,
-    seed: '7',
-    inputSize: 256,
-    batchSize: 32,
+    seed: EVALUATION_CASE_SCOPE.seed,
+    inputSize: EVALUATION_CASE_SCOPE.inputSize,
+    batchSize: EVALUATION_CASE_SCOPE.batchSize,
     runtimeCoverage,
     accuracy: accuracyFor(family),
     configuration: configurationFor(family),
