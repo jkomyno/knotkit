@@ -93,8 +93,7 @@ export function renderImage(spec: Figure, mode: 'readme' | 'terminal' = 'readme'
 
 function renderComparison(spec: ComparisonFigure, styles: string | readonly string[]): Uint8Array {
   const positions = spec.rows.map((_, index) => spec.rows.length - 1 - index)
-  const [figure, [axes]] = subplots(1, 2, {
-    squeeze: false,
+  const [figure, axes] = subplots(1, 2, {
     style: styles,
     rc: {
       'figure.figsize': [10.2, 2.2 + 0.3 * spec.rows.length],
@@ -119,7 +118,7 @@ function renderComparison(spec: ComparisonFigure, styles: string | readonly stri
     axis.set_xlim([min, right])
     axis.set_ylim([-0.65, spec.rows.length - 0.35])
     axis.set_xticks(ticks)
-    axis.set_xticklabels(ticks.map(String))
+    axis.set_xticklabels(ticks)
     axis.set_yticks(positions)
     const showMethods = index === 0 || 'plot' in spec.metrics[0]
     axis.set_yticklabels(spec.rows.map(({ method }) => (showMethods ? method : '')))

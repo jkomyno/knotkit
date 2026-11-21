@@ -1,5 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import manifest from '../../packages/package.json' with { type: 'json' }
+import { moduleDirectories } from '../package-modules'
 import type { Demo } from './types'
 
 interface DemoEntry {
@@ -11,10 +12,7 @@ const packagesRoot = new URL('../../packages/', import.meta.url)
 const problemsRoot = new URL('../../problems/', import.meta.url)
 
 export async function catalog(): Promise<readonly DemoEntry[]> {
-  const modules = Object.entries(manifest.exports)
-    .filter(([path, target]) => typeof target !== 'string' && !path.slice(2).includes('/'))
-    .map(([path]) => path.slice(2))
-    .toSorted()
+  const modules = moduleDirectories(manifest).toSorted()
   const problems = []
   for (const entry of await readdir(problemsRoot, { withFileTypes: true })) {
     if (entry.isDirectory() && (await Bun.file(new URL(`${entry.name}/package.json`, problemsRoot)).exists())) {

@@ -1,4 +1,6 @@
 import { $ } from 'bun'
+import { moduleDirectories, moduleSubpaths } from './package-modules.ts'
+import { readmeFigurePaths } from './readme-figures.ts'
 
 /**
  * Pack the one published package, then prove the tarball is what a caller installs:
@@ -42,11 +44,6 @@ async function run(command, cwd) {
 
 async function readJson(path) {
   return Bun.file(path).json()
-}
-
-/** The subpaths that are modules, as `[subpath, conditions]`; plain files such as `./package.json` are excluded. */
-function moduleSubpaths(manifest) {
-  return Object.entries(manifest.exports).filter(([, target]) => typeof target !== 'string')
 }
 
 function verifyPackedManifest(manifest, packedManifest) {
@@ -137,13 +134,10 @@ async function verifyInstalledConsumer(manifest, tarball, temporaryRoot) {
     `Installing ${manifest.name} must add no other package`,
   )
 
-  const moduleDirectories = moduleSubpaths(manifest)
-    .map(([subpath]) => subpath.slice(2))
-    .filter((directory) => !directory.includes('/'))
-  for (const directory of moduleDirectories) {
+  for (const directory of moduleDirectories(manifest)) {
     const moduleRoot = `${consumerDirectory}/node_modules/${manifest.name}/${directory}`
     const readme = await Bun.file(`${moduleRoot}/README.md`).text()
-    for (const [image] of readme.matchAll(/(?<=\()\.\/figures\/[\w-]+\.png(?=\))/g)) {
+    for (const image of readmeFigurePaths(readme)) {
       assert(
         await Bun.file(`${moduleRoot}/${image}`).exists(),
         `${directory} README points to a missing image: ${image}`,

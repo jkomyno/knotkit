@@ -25,7 +25,7 @@ export const demo: Demo = {
       history.push(solver.step())
     }
     const first = history[0]
-    const last = solver.snapshot()
+    const last = history[history.length - 1]
     const generations = history.map(({ generation }) => generation)
     const { format } = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 

@@ -18,12 +18,12 @@ export interface Plot {
   readonly xTicks?: readonly { readonly value: number; readonly label: string }[]
 }
 
-export interface PlotFigure {
+interface PlotFigure {
   readonly id: string
   readonly plots: readonly Plot[]
 }
 
-export type ComparisonMetric =
+type ComparisonMetric =
   | {
       readonly title: string
       readonly unit: string

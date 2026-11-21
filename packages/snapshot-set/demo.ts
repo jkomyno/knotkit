@@ -18,7 +18,7 @@ function replay(): DemoResult {
     historical.createSnapshot()
     current.delete(checkpoint - 1)
     current.add(replacement)
-    copied += new Set(current).size
+    copied += current.size
     checkpoints.push(checkpoint)
     copiedMemberships.push(copied)
     changes.push(2 * checkpoint)

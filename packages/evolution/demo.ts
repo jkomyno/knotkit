@@ -26,7 +26,7 @@ export const demo: Demo = {
     })
     const snapshots = [engine.snapshot(), ...Array.from({ length: 30 }, () => engine.step())]
     const x = snapshots.map(({ generation }) => generation)
-    const finalBest = engine.snapshot().best
+    const finalBest = snapshots[snapshots.length - 1].best
     return {
       summary: [
         'Evolve 12 permutations of 8 items for 30 generations, using seeds 17 and 42.',

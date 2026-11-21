@@ -14,8 +14,7 @@ function compareBands(bandCount: number, rowsPerBand: number): DemoResult {
     bandCount,
     rowsPerBand,
   })
-  const reference = new Set(exact.pairs.map(({ left, right }) => `${left}:${right}`))
-  const matched = banded.pairs.filter(({ left, right }) => reference.has(`${left}:${right}`)).length
+  const matched = banded.pairs.length
   const total = exact.pairs.length
   const pairs = `${formatCount(banded.candidateCount)} of ${formatCount(exact.candidateCount)} pairs`
   const methods = [

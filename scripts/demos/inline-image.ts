@@ -1,4 +1,4 @@
-export type ImageProtocol = 'kitty' | 'iterm'
+type ImageProtocol = 'kitty' | 'iterm'
 
 export function imageProtocol(env: NodeJS.ProcessEnv): ImageProtocol | undefined {
   if (env.TMUX || env.STY) {
