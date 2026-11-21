@@ -3,6 +3,8 @@ import { dijkstra, path } from 'knotkit/graph'
 import { benchmarkSink } from 'knotkit/testing'
 import { assert, test } from 'vitest'
 import { baselineDijkstra, baselineGraph, buildRoadGraph, ROAD_NETWORK_PRESETS } from 'src'
+import { frontierDijkstra } from 'src/frontier-dijkstra'
+import { ROAD_FRONTIER_PRESETS } from 'src/injectables'
 import { fixtureNamed } from '../support/fixtures'
 import { SEEDED_QUERY_SEED, seededQueries } from '../support/seeded-queries'
 
@@ -104,6 +106,36 @@ for (const fileName of ['rome99.gr', 'USA-road-d.NY.gr.gz']) {
       const baseline = bench('baseline', () => consume(baselineDijkstra(baselineRows, query)))
       const rows = graphs.map(([kind, graph]) => bench(kind, () => consume(dijkstra(graph, query))))
       await bench.compare(baseline, ...rows, options)
+    })
+    test(`interface tax / frontier control ${workload} (${label})`, async ({ bench, task }) => {
+      const rows = [
+        ['baseline', () => baselineDijkstra(baselineRows, query)],
+        ['generic-checked', () => frontierDijkstra(baselineRows, query, ROAD_FRONTIER_PRESETS.generic, true)],
+        ['dense-checked', () => frontierDijkstra(baselineRows, query, ROAD_FRONTIER_PRESETS['dense-integer'], true)],
+        ['dense-trusted', () => frontierDijkstra(baselineRows, query, ROAD_FRONTIER_PRESETS['dense-integer'], false)],
+      ] as const
+      const expected = rows[0][1]()
+      // The trusted arm uses only the vended, parsed networks with nonnegative weights.
+      assert.isTrue(baselineRows.weights.every((weight) => weight >= 0 && Number.isFinite(weight)))
+      for (const [name, run] of rows.slice(1)) {
+        const result = run()
+        if (query.target === undefined) {
+          assert.deepEqual(result.distance, expected.distance, name)
+        } else {
+          assert.strictEqual(result.distance[query.target], expected.distance[query.target], name)
+        }
+      }
+      Object.assign(task.meta, {
+        interfaceTax: {
+          ...metadata,
+          phase: 'frontier',
+          workload,
+          invocationsPerSample: 1,
+          source,
+          target: query.target,
+        },
+      })
+      await bench.compare(...rows.map(([name, run]) => bench(name, () => consume(run()))), options)
     })
   }
 }

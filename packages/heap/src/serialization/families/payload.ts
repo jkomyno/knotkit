@@ -1,4 +1,9 @@
 import * as z from 'zod/mini'
+import {
+  DENSE_INTEGER_PRIORITY_QUEUE_KINDS,
+  type DenseIntegerPriorityQueueKind,
+  isDenseQueueCapacity,
+} from '../../dense-integer-priority-queue'
 import { BINARY_HEAP_KINDS, type BinaryHeapKind } from '../../binary-heap'
 import { HeapParseError } from '../../errors'
 import { isSafeArity } from '../../internal/heap-kernel'
@@ -9,12 +14,13 @@ import {
   type BinaryPriorityQueueKind,
   type KPriorityQueueKind,
 } from '../../priority-queue'
-import { SERIALIZED_SCHEMA_VERSION, safeString } from './support'
+import { HEAP_MAX_DECODE_ELEMENTS, SERIALIZED_SCHEMA_VERSION, safeString } from './support'
 
 /** The fields every JSON payload may carry, left unparsed for the stage that owns each. */
 export interface PayloadFields {
   readonly kind?: unknown
   readonly arity?: unknown
+  readonly capacity?: unknown
   readonly nodes?: unknown
   readonly entries?: unknown
 }
@@ -36,7 +42,13 @@ function payloadSchemasOf() {
     shape: jsonObjectOf<PayloadFields & { readonly schemaVersion?: unknown }>(),
     schemaVersion: z.literal(SERIALIZED_SCHEMA_VERSION),
     heapKind: z.enum([...BINARY_HEAP_KINDS, ...K_HEAP_KINDS]),
-    priorityQueueKind: z.enum([...BINARY_PRIORITY_QUEUE_KINDS, ...K_PRIORITY_QUEUE_KINDS]),
+    priorityQueueKind: z.enum([
+      ...BINARY_PRIORITY_QUEUE_KINDS,
+      ...K_PRIORITY_QUEUE_KINDS,
+      ...DENSE_INTEGER_PRIORITY_QUEUE_KINDS,
+    ]),
+    denseCapacity: z.number().check(z.refine(isDenseQueueCapacity)),
+    denseKey: z.custom<number>((value) => typeof value === 'number'),
     array: z.instanceof(Array<unknown>),
     arity: z.number().check(z.refine((value) => isSafeArity(value), { message: 'must be a safe integer >= 2' })),
     pair: z.tuple([z.unknown(), z.unknown()]),
@@ -103,7 +115,9 @@ export function parseHeapKind(kind: unknown): BinaryHeapKind | KHeapKind {
  * @throws {HeapParseError} With `UNKNOWN_KIND` when `kind` is not a binary or
  * k-ary priority-queue kind.
  */
-export function parsePriorityQueueKind(kind: unknown): BinaryPriorityQueueKind | KPriorityQueueKind {
+export function parsePriorityQueueKind(
+  kind: unknown,
+): BinaryPriorityQueueKind | KPriorityQueueKind | DenseIntegerPriorityQueueKind {
   const parsed = schemas().priorityQueueKind.safeParse(kind)
   if (!parsed.success) {
     throw new HeapParseError('UNKNOWN_KIND', `Unknown priority-queue kind: ${safeString(kind)}`)
@@ -172,5 +186,30 @@ export function parseEntryPair(entry: unknown, index: number): readonly [unknown
     )
   }
 
+  return parsed.data
+}
+
+export function parseDenseCapacity(value: unknown): number {
+  const parsed = schemas().denseCapacity.safeParse(value)
+  if (!parsed.success) {
+    throw new HeapParseError(
+      'INVALID_PACKAGE_HEADER',
+      'Dense queue capacity must be a nonnegative signed 32-bit integer',
+    )
+  }
+  if (parsed.data > HEAP_MAX_DECODE_ELEMENTS) {
+    throw new HeapParseError('DECODE_BUDGET_EXCEEDED', 'Dense queue capacity exceeds the heap decode budget')
+  }
+  return parsed.data
+}
+
+export function parseDenseNumber(value: unknown, code: 'INVALID_KEY' | 'INVALID_VALUE', index: number): number {
+  const parsed = schemas().denseKey.safeParse(value)
+  if (!parsed.success) {
+    throw new HeapParseError(
+      code,
+      `Dense queue entry ${index} requires a numeric ${code === 'INVALID_KEY' ? 'key' : 'value'}`,
+    )
+  }
   return parsed.data
 }

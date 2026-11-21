@@ -30,6 +30,7 @@
  * any index map. The overlay is built only if an indexed lookup is needed.
  */
 
+import type { DenseIntegerPriorityQueue } from './dense-integer-priority-queue'
 import { safeString } from 'knotkit/errors'
 import { HeapInvalidInputError } from './errors'
 import type { InternalState } from './internal/state'
@@ -229,8 +230,15 @@ export type KPriorityQueueFactory = <K, V>(
   entries?: Iterable<readonly [K, V]>,
 ) => KPriorityQueue<K, V>
 
-/** Any indexed priority queue this package ships: binary or k-ary, min or max. */
-export type PriorityQueue<K, V> = BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>
+/** Any indexed priority queue this package ships. The dense layout requires numeric keys and values. */
+export type PriorityQueue<K, V> =
+  | BinaryPriorityQueue<K, V>
+  | KPriorityQueue<K, V>
+  | ([K, V] extends [number, number]
+      ? [number, number] extends [K, V]
+        ? Pick<DenseIntegerPriorityQueue, 'kind' | 'capacity' | 'clear'> & PriorityQueueSurface<K, V>
+        : never
+      : never)
 
 /**
  * Copy the initial entries into a fresh entry array, rejecting duplicate
@@ -452,7 +460,9 @@ function createPqMethods<K, V>(
  * @throws {HeapInvalidInputError} With code `FOREIGN_STRUCTURE` when `queue`
  * was not produced by this package's own factories.
  */
-export function getInternalState<K, V>(queue: PriorityQueue<K, V>): InternalState<PQEntry<K, V>> {
+export function getInternalState<K, V>(
+  queue: BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>,
+): InternalState<PQEntry<K, V>> {
   return readInternalState<PQEntry<K, V>>(queue)
 }
 

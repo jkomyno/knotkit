@@ -154,6 +154,7 @@
           "_tag",
           "__BINARY_HEAP_LAYOUTS",
           "__BINARY_PRIORITY_QUEUE_LAYOUTS",
+          "__DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS",
           "__BITSET_LAYOUTS",
           "__CACHE_LAYOUTS",
           "__CANDIDATE_GENERATION_LAYOUTS",

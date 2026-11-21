@@ -5,6 +5,7 @@ export type {
   DeserializePriorityQueueOptions,
   SerializedBinaryHeap,
   SerializedBinaryPriorityQueue,
+  SerializedDenseIntegerPriorityQueue,
   SerializedHeap,
   SerializedKHeap,
   SerializedKPriorityQueue,

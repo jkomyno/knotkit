@@ -6,6 +6,7 @@ import {
   kruskal,
   kruskalNaive,
   prim,
+  priorityQueuePresets,
 } from 'src'
 
 export type Solver = readonly [label: string, solve: (graph: Graph) => MstResult]
@@ -15,6 +16,10 @@ export const SOLVERS: readonly Solver[] = [
     `prim/${label}`,
     (graph) => prim(graph, { priorityQueue }),
   ]),
+  [
+    'prim/dense-integer',
+    (graph) => prim(graph, { priorityQueue: priorityQueuePresets(graph.vertexCount)['dense-integer'] }),
+  ],
   ...Object.entries(DISJOINT_SET_PRESETS).map(([label, disjointSet]): Solver => [
     `kruskal/${label}`,
     (graph) => kruskal(graph, { disjointSet }),

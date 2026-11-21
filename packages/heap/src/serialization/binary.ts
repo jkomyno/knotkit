@@ -13,6 +13,7 @@ import {
   requireSection,
   writeSemver,
 } from 'knotkit/wire'
+import type { DenseIntegerPriorityQueue, DenseIntegerPriorityQueueKind } from '../dense-integer-priority-queue'
 import { type BinaryHeapKind, restoreBinaryHeap } from '../binary-heap'
 import { type HeapInvalidInputErrorCode, HeapInvalidInputError, HeapParseError } from '../errors'
 import { type Heap, type KHeapKind, restoreKHeap } from '../k-heap'
@@ -26,8 +27,15 @@ import {
   restoreKPriorityQueue,
 } from '../priority-queue'
 import { isSafeArity } from '../internal/heap-kernel'
-import { assertSerializedEntryInvariant, assertSerializedHeapInvariant } from './families/support'
-import { captureHeap, capturePriorityQueue } from './support'
+import {
+  HEAP_MAX_DECODE_ELEMENTS,
+  assertSerializedEntryInvariant,
+  assertSerializedHeapInvariant,
+} from './families/support'
+import { captureDenseQueue, captureHeap, capturePriorityQueue, restoreDenseQueue } from './support'
+import { parseDenseCapacity } from './families/payload'
+
+export { HEAP_MAX_DECODE_ELEMENTS } from './families/support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x48, 0x50)
 const PAYLOAD_VERSION = 1
@@ -36,10 +44,13 @@ const NODES_SECTION = 1
 const KEYS_SECTION = 2
 const VALUES_SECTION = 3
 const PRODUCER_VERSION_OFFSET = 16
+const DENSE_CAPACITY_OFFSET = 24
+const DENSE_CAPACITY_BYTES = 4
 
 const SEMVER_BYTES = 6
 
-type HeapArtifactKind = BinaryHeapKind | KHeapKind | BinaryPriorityQueueKind | KPriorityQueueKind
+type PriorityQueueArtifactKind = BinaryPriorityQueueKind | KPriorityQueueKind | DenseIntegerPriorityQueueKind
+type HeapArtifactKind = BinaryHeapKind | KHeapKind | PriorityQueueArtifactKind
 
 const KIND_TAGS: Readonly<Record<HeapArtifactKind, number>> = Object.freeze({
   'binary-min': 1,
@@ -50,6 +61,7 @@ const KIND_TAGS: Readonly<Record<HeapArtifactKind, number>> = Object.freeze({
   'binary-priority-queue-max': 6,
   'k-priority-queue-min': 7,
   'k-priority-queue-max': 8,
+  'dense-integer-priority-queue-min': 9,
 })
 
 /** The arity a header may carry for each kind: exactly 2, or any safe arity of a k-ary layout. */
@@ -62,10 +74,8 @@ const ARITY_BY_KIND: Readonly<Record<HeapArtifactKind, 2 | 'k'>> = Object.freeze
   'binary-priority-queue-max': 2,
   'k-priority-queue-min': 'k',
   'k-priority-queue-max': 'k',
+  'dense-integer-priority-queue-min': 2,
 })
-
-/** Maximum number of nodes or entries staged by a heap binary decoder. */
-export const HEAP_MAX_DECODE_ELEMENTS = 1_000_000
 
 /** Options shared by heap and priority-queue binary serialization. */
 export interface SerializeHeapOptions {
@@ -209,18 +219,55 @@ export function serializePriorityQueue<K, V>(
 ): Uint8Array {
   const checkedKeyCodec = requireElementCodec(keyCodec, 'priority-queue keys')
   const checkedValueCodec = requireElementCodec(valueCodec, 'priority-queue values')
+  if (queue.kind === 'dense-integer-priority-queue-min') {
+    const entries = captureDenseQueue(queue)
+    // The dense discriminant is only available on PriorityQueue<number, number>.
+    // TypeScript cannot narrow the codec parameters through that conditional type.
+    return serializeEntryRuns(
+      queue.kind,
+      2,
+      queue.capacity,
+      entries.map(([key]) => key),
+      entries.map(([, value]) => value),
+      checkedKeyCodec as unknown as ElementCodec<number>,
+      checkedValueCodec as unknown as ElementCodec<number>,
+      options,
+    )
+  }
   const captured = capturePriorityQueue(queue, 'serializePriorityQueue')
-  assertSerializeCount(captured.keys.length)
+  return serializeEntryRuns(
+    captured.kind,
+    captured.arity,
+    0,
+    captured.keys,
+    captured.values,
+    checkedKeyCodec,
+    checkedValueCodec,
+    options,
+  )
+}
+
+function serializeEntryRuns<K, V>(
+  kind: PriorityQueueArtifactKind,
+  arity: number,
+  capacity: number,
+  keysInput: readonly K[],
+  valuesInput: readonly V[],
+  keyCodec: ElementCodec<K>,
+  valueCodec: ElementCodec<V>,
+  options: SerializeHeapOptions | undefined,
+): Uint8Array {
+  assertSerializeCount(keysInput.length)
 
   // Keys may repeat across entries, so equal keys are allowed to share bytes.
   // Values are unique by the priority-queue contract, so every value run must
   // encode to distinct bytes.
-  const keys = encodeRun(captured.keys, checkedKeyCodec, 'priority-queue keys', { equals: sameValueZero })
-  const values = encodeRun(captured.values, checkedValueCodec, 'priority-queue values')
+  const keys = encodeRun(keysInput, keyCodec, 'priority-queue keys', { equals: sameValueZero })
+  const values = encodeRun(valuesInput, valueCodec, 'priority-queue values')
 
   return FORMAT.serialize(
     () => ({
-      packageHeader: encodeHeader(captured.kind, captured.arity, captured.keys.length),
+      packageHeader: encodeHeader(kind, arity, keysInput.length, capacity),
       sections: [
         { tag: KEYS_SECTION, bytes: keys },
         { tag: VALUES_SECTION, bytes: values },
@@ -250,13 +297,17 @@ export function deserializePriorityQueue<K, V>(
   value: unknown,
   keyOrder: Order<K>,
   options?: DeserializePriorityQueueOptions<K, V>,
-): PriorityQueue<K, V> {
+): PriorityQueue<K, V> | DenseIntegerPriorityQueue {
   const artifact = decodeArtifact(value)
   if (!isPriorityQueueKind(artifact.header.kind)) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A heap artifact cannot be decoded as a priority queue')
   }
   const entries = readEntries(artifact, artifact.header.kind, keyOrder, options)
   switch (artifact.header.kind) {
+    case 'dense-integer-priority-queue-min':
+      // A dense artifact requires matching numeric codecs and order. readEntries
+      // checks caller guards before restoreDenseQueue verifies the numeric layout.
+      return restoreDenseQueue(artifact.header.capacity, keyOrder as Order<number>, entries)
     case 'binary-priority-queue-min':
     case 'binary-priority-queue-max':
       return restoreBinaryPriorityQueue(artifact.header.kind, keyOrder, entries)
@@ -273,7 +324,7 @@ export function deserializePriorityQueue<K, V>(
  */
 function readEntries<K, V>(
   artifact: DecodedArtifact,
-  kind: BinaryPriorityQueueKind | KPriorityQueueKind,
+  kind: PriorityQueueArtifactKind,
   keyOrder: Order<K>,
   options: DeserializePriorityQueueOptions<K, V> | undefined,
 ): PQEntry<K, V>[] {
@@ -300,7 +351,9 @@ function readEntries<K, V>(
     options?.isValue,
   )
   validateUniqueValues(values)
-  assertSerializedEntryInvariant(kind, artifact.header.arity, keyOrder, keys)
+  if (kind !== 'dense-integer-priority-queue-min') {
+    assertSerializedEntryInvariant(kind, artifact.header.arity, keyOrder, keys)
+  }
   return keys.map((key, index) => ({ key, value: values[index] }))
 }
 
@@ -308,6 +361,7 @@ interface DecodedHeader {
   readonly kind: HeapArtifactKind
   readonly count: number
   readonly arity: number
+  readonly capacity: number
 }
 
 interface DecodedArtifact {
@@ -322,13 +376,14 @@ function decodeArtifact(value: unknown): DecodedArtifact {
   return { header, sections }
 }
 
-function encodeHeader(kind: HeapArtifactKind, arity: number, count: number): Uint8Array {
+function encodeHeader(kind: HeapArtifactKind, arity: number, count: number, capacity = 0): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
   view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint32(4, count, true)
   view.setFloat64(8, arity, true)
   writeSemver(view, PRODUCER_VERSION_OFFSET, KNOTKIT_PACKAGE_VERSION)
+  view.setUint32(DENSE_CAPACITY_OFFSET, capacity, true)
   return bytes
 }
 
@@ -336,9 +391,10 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary package header length is invalid')
   }
-  assertReservedHeaderBytes(bytes)
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const kind = FORMAT.kindOf(view.getUint8(0))
+  const dense = kind === 'dense-integer-priority-queue-min'
+  assertReservedHeaderBytes(bytes, dense)
   const arity = view.getFloat64(8, true)
   if (ARITY_BY_KIND[kind] === 'k') {
     if (!isSafeArity(arity)) {
@@ -347,18 +403,25 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   } else if (arity !== 2) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary arity must be 2 for a binary kind')
   }
-  return { kind, count: view.getUint32(4, true), arity }
+  const capacity = dense ? parseDenseCapacity(view.getUint32(DENSE_CAPACITY_OFFSET, true)) : 0
+  const count = view.getUint32(4, true)
+  if (dense && count > capacity) {
+    throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Dense queue entry count exceeds its capacity')
+  }
+  return { kind, count, arity, capacity }
 }
 
-// The header reserves the bytes after the kind tag and after the producer
-// version, so both ranges must decode as zero.
-function assertReservedHeaderBytes(bytes: Uint8Array): void {
+// Bytes after the kind tag and producer version are zero except for the dense capacity field.
+function assertReservedHeaderBytes(bytes: Uint8Array, dense: boolean): void {
   for (let index = 1; index < 4; index += 1) {
     if (bytes[index] !== 0) {
       throw reservedHeaderByteError()
     }
   }
   for (let index = PRODUCER_VERSION_OFFSET + SEMVER_BYTES; index < HEADER_BYTES; index += 1) {
+    if (dense && index >= DENSE_CAPACITY_OFFSET && index < DENSE_CAPACITY_OFFSET + DENSE_CAPACITY_BYTES) {
+      continue
+    }
     if (bytes[index] !== 0) {
       throw reservedHeaderByteError()
     }
@@ -424,11 +487,12 @@ function isHeapKind(kind: HeapArtifactKind): kind is BinaryHeapKind | KHeapKind 
   return kind === 'binary-min' || kind === 'binary-max' || kind === 'k-min' || kind === 'k-max'
 }
 
-function isPriorityQueueKind(kind: HeapArtifactKind): kind is BinaryPriorityQueueKind | KPriorityQueueKind {
+function isPriorityQueueKind(kind: HeapArtifactKind): kind is PriorityQueueArtifactKind {
   return (
     kind === 'binary-priority-queue-min' ||
     kind === 'binary-priority-queue-max' ||
     kind === 'k-priority-queue-min' ||
-    kind === 'k-priority-queue-max'
+    kind === 'k-priority-queue-max' ||
+    kind === 'dense-integer-priority-queue-min'
   )
 }

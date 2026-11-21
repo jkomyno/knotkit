@@ -1,6 +1,16 @@
 import { Heap } from 'heap-js'
-import { test } from 'vitest'
-import { minBinaryHeap, minKHeap, numberOrder } from '../../src'
+import { layoutRows } from 'knotkit/testing'
+import { assert, test } from 'vitest'
+import {
+  type PriorityQueue,
+  DENSE_INTEGER_PRIORITY_QUEUE_KINDS,
+  __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS,
+  minBinaryHeap,
+  minKHeap,
+  minKPriorityQueue,
+  minPriorityQueue,
+  numberOrder,
+} from '../../src'
 import { BENCH_OPTIONS, LARGE_BENCH_OPTIONS, sink } from './bench-support'
 import { randomArray } from './random-array'
 
@@ -155,6 +165,42 @@ test('top-k admitted replacements (k = 32, replacements = 4096)', async ({ bench
       }
       sink[0] = sum
     }),
+    BENCH_OPTIONS,
+  )
+})
+
+test('decrease and drain an indexed queue (dense domain = 1,000)', async ({ bench }) => {
+  const count = 1_000
+  const keys = randomArray(count)
+  const entries = keys.map((key, value) => [key, value] as const)
+  const rows: ReadonlyArray<readonly [string, () => PriorityQueue<number, number>]> = [
+    ['binary-priority-queue-min', () => minPriorityQueue(numberOrder, entries)],
+    ['k-priority-queue-min', () => minKPriorityQueue(4, numberOrder, entries)],
+    ...layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS).map(
+      ([kind, make]) => [kind, () => make(count, numberOrder, entries)] as const,
+    ),
+  ]
+  const expected = keys.reduce((sum, key) => sum + key - 1, 0)
+  const run = (make: () => PriorityQueue<number, number>): number => {
+    const queue = make()
+    for (let id = 0; id < count; id++) {
+      queue.updateKey(keys[id] - 1, id)
+    }
+    let sum = 0
+    while (queue.size > 0) {
+      sum += queue.popEntry()[0]
+    }
+    return sum
+  }
+  for (const [kind, make] of rows) {
+    assert.closeTo(run(make), expected, 1e-6, kind)
+  }
+  await bench.compare(
+    ...rows.map(([kind, make]) =>
+      bench(kind, () => {
+        sink[0] = run(make)
+      }),
+    ),
     BENCH_OPTIONS,
   )
 })

@@ -5,7 +5,7 @@ import {
   baselineHeap,
   baselineUnionFind,
   DISJOINT_SET_PRESETS,
-  PRIORITY_QUEUE_PRESETS,
+  priorityQueuePresets,
   kruskal,
   kruskalNaive,
   prim,
@@ -49,7 +49,7 @@ for (const benchGraph of benchGraphs) {
   const { name: fixture, graph, vertexCount: vertices, options } = benchGraph
   const shape = { fixture, vertices, edges: graph.edgeCount, queries: 1, options, order: 'baseline-last' }
   const label = describeGraph(benchGraph)
-  const priorityQueues = Object.entries(PRIORITY_QUEUE_PRESETS).map(([preset, factory]) => {
+  const priorityQueues = Object.entries(priorityQueuePresets(vertices)).map(([preset, factory]) => {
     const build = () => factory(weightOrder, seedEntries(vertices, 0))
     const empty = factory(weightOrder)
     return { preset, kind: empty.kind, arity: 'arity' in empty ? empty.arity : undefined, build }

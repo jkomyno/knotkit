@@ -1,9 +1,23 @@
+import {
+  type DenseIntegerPriorityQueue,
+  denseQueueEntries,
+  isDenseQueueValue,
+  restoreDenseIntegerPriorityQueue,
+} from '../dense-integer-priority-queue'
+import type { Order } from '../order'
 import type { BinaryHeapKind } from '../binary-heap'
 import { readInternalState } from '../internal/state'
-import { HeapInvalidInputError } from '../errors'
+import { HeapInvalidInputError, HeapParseError } from '../errors'
 import type { Heap, KHeapKind } from '../k-heap'
-import type { BinaryPriorityQueueKind, KPriorityQueueKind, PQEntry, PriorityQueue } from '../priority-queue'
-import { preallocateArray } from './families/support'
+import type {
+  BinaryPriorityQueue,
+  BinaryPriorityQueueKind,
+  KPriorityQueue,
+  KPriorityQueueKind,
+  PQEntry,
+} from '../priority-queue'
+import { HEAP_MAX_DECODE_ELEMENTS, assertSerializedPriorityQueueInvariant, preallocateArray } from './families/support'
+import { parseDenseNumber } from './families/payload'
 
 /** A heap's discriminants beside a defensive copy of its internal node order. */
 export interface CapturedHeap<A> {
@@ -55,7 +69,7 @@ export function captureHeap<A>(heap: Heap<A>, serializer: string): CapturedHeap<
  * carries no priority-queue `kind` this package produces.
  */
 export function capturePriorityQueue<K, V>(
-  queue: PriorityQueue<K, V>,
+  queue: BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>,
   serializer: string,
 ): CapturedPriorityQueue<K, V> {
   const arity = priorityQueueArity(queue, serializer)
@@ -79,7 +93,7 @@ export function capturePriorityQueue<K, V>(
  * carries no priority-queue `kind` this package produces.
  */
 export function capturePriorityQueueEntries<K, V>(
-  queue: PriorityQueue<K, V>,
+  queue: BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>,
   serializer: string,
 ): CapturedPriorityQueueEntries<K, V> {
   const arity = priorityQueueArity(queue, serializer)
@@ -106,7 +120,7 @@ function heapArity<A>(heap: Heap<A>, serializer: string): number {
   }
 }
 
-function priorityQueueArity<K, V>(queue: PriorityQueue<K, V>, serializer: string): number {
+function priorityQueueArity<K, V>(queue: BinaryPriorityQueue<K, V> | KPriorityQueue<K, V>, serializer: string): number {
   switch (queue.kind) {
     case 'binary-priority-queue-min':
     case 'binary-priority-queue-max':
@@ -123,5 +137,35 @@ function foreignStructure(serializer: string, structures: string): HeapInvalidIn
   return new HeapInvalidInputError(
     'FOREIGN_STRUCTURE',
     `${serializer} accepts only ${structures} produced by the knotkit/heap factories`,
+  )
+}
+
+export function captureDenseQueue(queue: Pick<DenseIntegerPriorityQueue, 'capacity'>): (readonly [number, number])[] {
+  if (queue.capacity > HEAP_MAX_DECODE_ELEMENTS) {
+    throw new HeapInvalidInputError(
+      'SERIALIZATION_LIMIT_EXCEEDED',
+      'Dense queue capacity exceeds the heap decode budget',
+    )
+  }
+  return Array.from(denseQueueEntries(queue))
+}
+
+export function restoreDenseQueue(
+  capacity: number,
+  keyOrder: Order<number>,
+  entries: readonly PQEntry<unknown, unknown>[],
+): DenseIntegerPriorityQueue {
+  const numeric = entries.map(({ key, value }, index) => {
+    const id = parseDenseNumber(value, 'INVALID_VALUE', index)
+    if (!isDenseQueueValue(id, capacity)) {
+      throw new HeapParseError('INVALID_VALUE', `Dense queue value at entry ${index} lies outside [0, ${capacity})`)
+    }
+    return { key: parseDenseNumber(key, 'INVALID_KEY', index), value: id }
+  })
+  assertSerializedPriorityQueueInvariant('dense-integer-priority-queue-min', 2, keyOrder, numeric)
+  return restoreDenseIntegerPriorityQueue(
+    capacity,
+    keyOrder,
+    numeric.map(({ key, value }) => [key, value]),
   )
 }

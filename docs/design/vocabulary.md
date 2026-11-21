@@ -19,6 +19,10 @@ unguessable.
 | Discriminant | `binary-priority-queue-min`, `struct-of-arrays`    | spelled-out kebab-case               |
 | Verification | `binary-heap.test.ts`, `describe('minBinaryHeap')` | mirrors the export it proves         |
 
+| Heap name                                                          | Means                                                                            | Never spelled                         |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------- |
+| `dense-integer-priority-queue-min`, `denseIntegerMinPriorityQueue` | Minimum priority queue whose position table indexes a fixed dense integer domain | `dense-id-pq`, `int-pq`, `denseMinPQ` |
+
 ### Module plane
 
 - A module's **address** is `knotkit/<name>`, where `<name>` is its directory under `packages/`. The import specifier,

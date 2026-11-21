@@ -1,3 +1,4 @@
+import type { DenseIntegerPriorityQueue } from '../../src'
 import {
   HeapInvalidInputError,
   HeapParseError,
@@ -816,7 +817,7 @@ describe('untyped input', () => {
     expect(restored.pop()).toBe(1)
   })
 
-  it('restores a PriorityQueue<unknown, unknown> without guards when the key order accepts unknown values', () => {
+  it('allows a dense or generic result without guards when the key order accepts unknown values', () => {
     const decoded: unknown = throughJson(
       serializePriorityQueueJson(
         minPriorityQueue(numberOrder, [
@@ -827,7 +828,7 @@ describe('untyped input', () => {
     )
     const restored = deserializePriorityQueueJson(decoded, unknownOrder)
 
-    expectTypeOf(restored).toEqualTypeOf<PriorityQueue<unknown, unknown>>()
+    expectTypeOf(restored).toEqualTypeOf<PriorityQueue<unknown, unknown> | DenseIntegerPriorityQueue>()
     expect(restored.size).toBe(2)
     expect(restored.popEntry()).toEqual([1, 'b'])
   })

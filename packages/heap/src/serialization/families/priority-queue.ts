@@ -7,6 +7,7 @@
  * package shares.
  */
 
+import type { DenseIntegerPriorityQueue } from '../../dense-integer-priority-queue'
 import { HeapParseError } from '../../errors'
 import type { Order } from '../../order'
 import {
@@ -18,8 +19,15 @@ import {
   restoreKPriorityQueue,
 } from '../../priority-queue'
 import { SERIALIZED_SCHEMA_VERSION, assertSerializedPriorityQueueInvariant, preallocateArray } from './support'
-import { parseArity, parseEntries, parseEntryPair, parsePayloadFields, parsePriorityQueueKind } from './payload'
-import { capturePriorityQueueEntries } from '../support'
+import {
+  parseArity,
+  parseDenseCapacity,
+  parseEntries,
+  parseEntryPair,
+  parsePayloadFields,
+  parsePriorityQueueKind,
+} from './payload'
+import { captureDenseQueue, capturePriorityQueueEntries, restoreDenseQueue } from '../support'
 
 /**
  * A plain, inert snapshot of a binary priority queue: the internal entry
@@ -50,8 +58,23 @@ export interface SerializedKPriorityQueue<K, V> {
   readonly entries: readonly (readonly [K, V])[]
 }
 
-/** Any serialized priority queue this package produces: binary or k-ary, min or max. */
-export type SerializedPriorityQueue<K, V> = SerializedBinaryPriorityQueue<K, V> | SerializedKPriorityQueue<K, V>
+/** Exact heap order and the declared numeric domain of a dense queue. */
+export interface SerializedDenseIntegerPriorityQueue {
+  readonly schemaVersion: 1
+  readonly kind: 'dense-integer-priority-queue-min'
+  readonly capacity: number
+  readonly entries: readonly (readonly [number, number])[]
+}
+
+/** Any serialized priority queue for the supplied key and value types. */
+export type SerializedPriorityQueue<K, V> =
+  | SerializedBinaryPriorityQueue<K, V>
+  | SerializedKPriorityQueue<K, V>
+  | ([K, V] extends [number, number]
+      ? [number, number] extends [K, V]
+        ? SerializedDenseIntegerPriorityQueue
+        : never
+      : never)
 
 /** Runtime decoding options for priority-queue payloads whose key and value types are not yet known. */
 export interface DeserializePriorityQueueJsonOptions<K, V> {
@@ -67,6 +90,11 @@ export interface DeserializePriorityQueueJsonOptions<K, V> {
  * untyped pairs.
  */
 type PriorityQueueLayout =
+  | {
+      readonly kind: 'dense-integer-priority-queue-min'
+      readonly capacity: number
+      readonly entries: readonly unknown[]
+    }
   | { readonly kind: BinaryPriorityQueueKind; readonly entries: readonly unknown[] }
   | { readonly kind: KPriorityQueueKind; readonly arity: number; readonly entries: readonly unknown[] }
 
@@ -84,6 +112,10 @@ function parsePriorityQueueLayout(value: unknown): PriorityQueueLayout {
     return { kind, entries }
   }
 
+  if (kind === 'dense-integer-priority-queue-min') {
+    return { kind, capacity: parseDenseCapacity(fields.capacity), entries }
+  }
+
   return { kind, arity: parseArity(fields.arity, 'k-ary priority-queue'), entries }
 }
 
@@ -98,7 +130,19 @@ function parsePriorityQueueLayout(value: unknown): PriorityQueueLayout {
  * was not produced by this package's priority-queue factories — including a
  * heap passed by mistake.
  */
-export function serializePriorityQueueJson<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V> {
+export function serializePriorityQueueJson(queue: DenseIntegerPriorityQueue): SerializedDenseIntegerPriorityQueue
+export function serializePriorityQueueJson<K, V>(queue: PriorityQueue<K, V>): SerializedPriorityQueue<K, V>
+export function serializePriorityQueueJson<K, V>(
+  queue: PriorityQueue<K, V>,
+): SerializedPriorityQueue<K, V> | SerializedDenseIntegerPriorityQueue {
+  if (queue.kind === 'dense-integer-priority-queue-min') {
+    return {
+      schemaVersion: SERIALIZED_SCHEMA_VERSION,
+      kind: queue.kind,
+      capacity: queue.capacity,
+      entries: captureDenseQueue(queue),
+    }
+  }
   const { kind, arity, entries } = capturePriorityQueueEntries<K, V>(queue, 'serializePriorityQueueJson')
 
   if (kind === 'binary-priority-queue-min' || kind === 'binary-priority-queue-max') {
@@ -144,6 +188,10 @@ export function serializePriorityQueueJson<K, V>(queue: PriorityQueue<K, V>): Se
  * or a parent-child key pair violating the heap invariant
  * (`HEAP_INVARIANT_VIOLATION`, naming the offending entry index).
  */
+export function deserializePriorityQueueJson(
+  payload: SerializedDenseIntegerPriorityQueue,
+  keyOrder: Order<number>,
+): DenseIntegerPriorityQueue
 export function deserializePriorityQueueJson<K, V>(
   payload: SerializedPriorityQueue<K, V>,
   keyOrder: Order<K>,
@@ -156,12 +204,12 @@ export function deserializePriorityQueueJson<K, V>(
 export function deserializePriorityQueueJson(
   payload: unknown,
   keyOrder: Order<unknown>,
-): PriorityQueue<unknown, unknown>
+): PriorityQueue<unknown, unknown> | DenseIntegerPriorityQueue
 export function deserializePriorityQueueJson<K, V>(
   payload: unknown,
   keyOrder: Order<K>,
   options?: DeserializePriorityQueueJsonOptions<K, V>,
-): PriorityQueue<K, V> {
+): PriorityQueue<K, V> | DenseIntegerPriorityQueue {
   const layout = parsePriorityQueueLayout(payload)
 
   // Pair shape is structural, so it is validated even on the guard-less
@@ -195,6 +243,9 @@ export function deserializePriorityQueueJson<K, V>(
   }
 
   switch (layout.kind) {
+    case 'dense-integer-priority-queue-min':
+      return restoreDenseQueue(layout.capacity, keyOrder as Order<number>, entries)
+
     case 'binary-priority-queue-min':
     case 'binary-priority-queue-max': {
       assertSerializedPriorityQueueInvariant(layout.kind, 2, keyOrder, entries)
