@@ -33,7 +33,7 @@ and why breaking one is more expensive than it looks.
   `check:capabilities` reads the imports and fails on an upward import or a cycle.
 - Before creating a package or problem, read the closest sibling and mirror it: manifest shape, file layout, injection
   and preset-table structure, test-support helpers, README sections, and documentation depth. Diverge only for a reason
-  the code or README states.
+  the code or README states. Mirroring documentation depth does not require a chart or a demo.
 - Keep browser-compatible packages free of runtime-specific APIs unless their contract requires them. Avoid runtime
   dependencies when a small local implementation is clearer. `zod/mini` is the settled exception for parsing untrusted
   data, under the two rules below. The build inlines it into one chunk that only the `/wire` entrypoints reach, so

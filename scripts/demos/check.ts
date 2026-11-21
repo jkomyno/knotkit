@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
+import { parseArgs } from 'node:util'
 import rootManifest from '../../package.json' with { type: 'json' }
 import { readmeFigurePaths } from '../readme-figures'
-import { catalog, loadDemo } from './catalog'
+import { catalog, demoOwners, loadDemo } from './catalog'
 import { comparisonTable } from './comparison'
-import { setupRenderer } from './setup'
+import type { Figure } from './types'
+
+const {
+  values: { 'no-render': noRender },
+} = parseArgs({ args: Bun.argv.slice(2), options: { 'no-render': { type: 'boolean' } } })
 
 function foregroundAtSwatch(line: string): string | undefined {
   const prefix = line.slice(0, line.indexOf('⠿'))
@@ -39,55 +44,75 @@ function foregroundAtSwatch(line: string): string | undefined {
   return foreground
 }
 
-await setupRenderer()
-const { renderImage, renderTerminalPlot } = await import('./render')
-const entries = await catalog()
-const root = new URL('../../', import.meta.url)
-
-for (const entry of entries) {
-  const { command } = entry
-  assert(Object.hasOwn(rootManifest.scripts, command), `Missing root script ${command}`)
-
-  const process = Bun.spawn(['bun', 'run', '--silent', command, '--no-input'], {
-    cwd: Bun.fileURLToPath(root),
-    stdout: 'pipe',
-    stderr: 'pipe',
+function checkTerminalPlot(lines: readonly string[]): void {
+  assert(
+    lines.some((line) => /^\s+0 ┤/.test(line)),
+    'The terminal plot must label the vertical zero tick',
+  )
+  const xAxis = lines.findIndex((line) => line.trimStart().startsWith('└'))
+  assert.match(lines[xAxis + 1], /^\s+0\s+.*\s+10$/)
+  const colors = ['Remaining components', 'Successful unions', 'Already connected'].map((label) => {
+    const swatch = lines.find((line) => Bun.stripANSI(line).trim() === `⠿ ${label}`)
+    assert(swatch !== undefined, `Missing legend swatch for ${label}`)
+    const color = foregroundAtSwatch(swatch)
+    assert(color !== undefined, `Missing legend color for ${label}`)
+    return color
   })
-  const [exitCode, stdout, stderr] = await Promise.all([
-    process.exited,
-    new Response(process.stdout).text(),
-    new Response(process.stderr).text(),
-  ])
-  assert.equal(exitCode, 0, `${command} failed: ${stderr}`)
-  assert(!stdout.includes('\u001b'), `${command} emitted escape sequences to redirected stdout`)
-  assert.equal(stderr, '', `${command} emitted diagnostics in a plain run`)
+  assert.equal(new Set(colors).size, colors.length, 'Series must have distinct legend colors')
+}
 
-  const demo = await loadDemo(entry)
-  const { summary, figures } = await demo.build()
-  assert(summary.length > 0 && figures.length > 0, `${command} needs a result and a figure`)
-  assert.equal(stdout.trimEnd(), summary.join('\n'), `${command} changed its default result between runs`)
-  if (command === 'demo:disjoint-set') {
-    const [figure] = figures
-    assert('plots' in figure)
-    const lines = renderTerminalPlot(figure.plots[0], 79)
-    assert(
-      lines.some((line) => /^\s+0 ┤/.test(line)),
-      'The terminal plot must label the vertical zero tick',
-    )
-    const xAxis = lines.findIndex((line) => line.trimStart().startsWith('└'))
-    assert.match(lines[xAxis + 1], /^\s+0\s+.*\s+10$/)
-    const colors = ['Remaining components', 'Successful unions', 'Already connected'].map((label) => {
-      const swatch = lines.find((line) => Bun.stripANSI(line).trim() === `⠿ ${label}`)
-      assert(swatch !== undefined, `Missing legend swatch for ${label}`)
-      const color = foregroundAtSwatch(swatch)
-      assert(color !== undefined, `Missing legend color for ${label}`)
-      return color
-    })
-    assert.equal(new Set(colors).size, colors.length, 'Series must have distinct legend colors')
+const owners = await demoOwners()
+const entries = await catalog(owners)
+const commands = new Set(entries.map(({ command }) => command))
+const scripts = new Set(
+  Object.keys(rootManifest.scripts).filter(
+    (name) => name.startsWith('demo:') && name !== 'demo:setup' && name !== 'demo:figures',
+  ),
+)
+assert.deepEqual(scripts, commands, 'Root demo scripts must match owners with demo.ts')
+
+const root = new URL('../../', import.meta.url)
+const png = new Bun.Glob('figures/*.png')
+const demos = []
+
+for (const entry of owners) {
+  const { command, directory } = entry
+  const readme = await Bun.file(new URL('README.md', directory)).text()
+  const linked = readmeFigurePaths(readme)
+  const onDisk = new Set<string>()
+  for await (const path of png.scan({ cwd: Bun.fileURLToPath(directory), dot: true })) {
+    onDisk.add(`./${path}`)
   }
-  const readme = await Bun.file(new URL('README.md', entry.directory)).text()
-  assert(new RegExp(`bun run ${command}(?=[\\s\`]|$)`).test(readme), `README must advertise ${command}`)
-  const linkedFigures = readmeFigurePaths(readme)
+  let figures: readonly Figure[] = []
+  if (commands.has(command)) {
+    assert(new RegExp(`bun run ${command}(?=[\\s\`]|$)`).test(readme), `README must advertise ${command}`)
+
+    const process = Bun.spawn(['bun', 'run', '--silent', command, '--no-input'], {
+      cwd: Bun.fileURLToPath(root),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    const [exitCode, stdout, stderr] = await Promise.all([
+      process.exited,
+      new Response(process.stdout).text(),
+      new Response(process.stderr).text(),
+    ])
+    assert.equal(exitCode, 0, `${command} failed: ${stderr}`)
+    assert(!stdout.includes('\u001b'), `${command} emitted escape sequences to redirected stdout`)
+    assert.equal(stderr, '', `${command} emitted diagnostics in a plain run`)
+
+    const demo = await loadDemo(entry)
+    const result = await demo.build()
+    figures = result.figures
+    assert(result.summary.length > 0 && figures.length > 0, `${command} needs a result and a figure`)
+    assert.equal(stdout.trimEnd(), result.summary.join('\n'), `${command} changed its default result between runs`)
+    demos.push({ entry, figures })
+  }
+
+  const built = new Set(figures.map(({ id }) => `./figures/${id}.png`))
+  assert.deepEqual(linked, built, `${command} README figure links must match default build output`)
+  assert.deepEqual(onDisk, built, `${command} PNG files must match default build output`)
+
   for (const figure of figures) {
     if ('metrics' in figure) {
       const wide = comparisonTable(figure, 79)
@@ -101,16 +126,32 @@ for (const entry of entries) {
         }
       }
     }
-    const relative = `figures/${figure.id}.png`
-    assert(linkedFigures.has(`./${relative}`), `README must link ${command} ${relative}`)
-    const file = Bun.file(new URL(relative, entry.directory))
-    assert(await file.exists(), `Missing ${command} ${relative}. Run bun run demo:figures.`)
-    assert.deepEqual(
-      await file.bytes(),
-      renderImage(figure),
-      `${command} ${relative} drifted. Run bun run demo:figures ${command}.`,
-    )
   }
 }
 
-console.log(`Verified ${entries.length} demo commands, README links, and reproducible figures.`)
+console.log(`Verified ${commands.size} demo commands and figure paths for ${owners.length} owners.`)
+if (!noRender) {
+  const { requireRenderer } = await import('./setup')
+  await requireRenderer()
+  const { renderImage, renderTerminalPlot } = await import('./render')
+  for (const {
+    entry: { command, directory },
+    figures,
+  } of demos) {
+    if (command === 'demo:disjoint-set') {
+      const [figure] = figures
+      assert('plots' in figure)
+      checkTerminalPlot(renderTerminalPlot(figure.plots[0], 79))
+    }
+    for (const figure of figures) {
+      const relative = `figures/${figure.id}.png`
+      const file = Bun.file(new URL(relative, directory))
+      assert.deepEqual(
+        await file.bytes(),
+        renderImage(figure),
+        `${command} ${relative} drifted. Run bun run demo:figures ${command}.`,
+      )
+    }
+  }
+  console.log('Verified terminal plot layout and reproducible figure bytes.')
+}

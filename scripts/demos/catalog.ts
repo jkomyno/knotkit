@@ -3,7 +3,7 @@ import manifest from '../../packages/package.json' with { type: 'json' }
 import { moduleDirectories } from '../package-modules'
 import type { Demo } from './types'
 
-interface DemoEntry {
+interface DemoOwner {
   readonly command: string
   readonly directory: URL
 }
@@ -11,7 +11,7 @@ interface DemoEntry {
 const packagesRoot = new URL('../../packages/', import.meta.url)
 const problemsRoot = new URL('../../problems/', import.meta.url)
 
-export async function catalog(): Promise<readonly DemoEntry[]> {
+export async function demoOwners(): Promise<readonly DemoOwner[]> {
   const modules = moduleDirectories(manifest).toSorted()
   const problems = []
   for (const entry of await readdir(problemsRoot, { withFileTypes: true })) {
@@ -28,11 +28,18 @@ export async function catalog(): Promise<readonly DemoEntry[]> {
   ]
 }
 
-export async function loadDemo(entry: DemoEntry): Promise<Demo> {
-  const source = new URL('demo.ts', entry.directory)
-  if (!(await Bun.file(source).exists())) {
-    throw new Error(`Missing demo script for ${entry.command}`)
+export async function catalog(owners?: readonly DemoOwner[]): Promise<readonly DemoOwner[]> {
+  const entries = []
+  for (const owner of owners ?? (await demoOwners())) {
+    if (await Bun.file(new URL('demo.ts', owner.directory)).exists()) {
+      entries.push(owner)
+    }
   }
+  return entries
+}
+
+export async function loadDemo(entry: DemoOwner): Promise<Demo> {
+  const source = new URL('demo.ts', entry.directory)
   const { demo }: { readonly demo: Demo } = await import(source.href)
   return demo
 }

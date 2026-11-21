@@ -4,12 +4,23 @@ const directory = import.meta.dir
 const entry = Bun.file(`${directory}/node_modules/mpl/dist/browser/index.js`)
 const installedLock = Bun.file(`${directory}/node_modules/.package-lock.json`)
 
+async function rendererIsPinned(): Promise<boolean> {
+  if (!(await entry.exists()) || !(await installedLock.exists())) {
+    return false
+  }
+  const installed = await installedLock.json()
+  return installed.packages?.['node_modules/mpl']?.resolved === lock.packages['node_modules/mpl'].resolved
+}
+
+export async function requireRenderer(): Promise<void> {
+  if (!(await rendererIsPinned())) {
+    throw new Error('The pinned mpl renderer is required. Run bun run demo:setup.')
+  }
+}
+
 export async function setupRenderer(): Promise<void> {
-  if ((await entry.exists()) && (await installedLock.exists())) {
-    const installed = await installedLock.json()
-    if (installed.packages?.['node_modules/mpl']?.resolved === lock.packages['node_modules/mpl'].resolved) {
-      return
-    }
+  if (await rendererIsPinned()) {
+    return
   }
   console.error('Setting up the pinned mpl renderer (requires Node.js 24+ and npm).')
   const install = Bun.spawn(['npm', 'ci', '--no-audit', '--no-fund'], { cwd: directory, stdout: 2, stderr: 'inherit' })

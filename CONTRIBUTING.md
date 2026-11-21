@@ -30,27 +30,35 @@ worker pool for every workspace at once made unrelated correctness tests hit the
 
 ## Terminal demos and figures
 
-Each module or problem owns its `demo.ts`. Use its normal entrypoint with a small local input. Write the terminal output
-so a screenshot stands on its own. Name the problem in plain language, give the most informative result with its units,
-and label the axes. When curves agree, keep the data points in place and explain the overlap in the result or caption.
-When methods trade solution quality for time or work, pair those measurements on the same input. Show both values in a
-comparison figure and name the reference for quality. Give measured time its benchmark command, runtime, and machine, or
-label work in the units actually counted. Narrow and text terminals display the same values in a table. Name the data
-source and units in the README. Live demos and static figures share the default scenario and
-[Matplotlib style](./scripts/demos/knotkit.mplstyle). Inline terminal images use the
-[dark palette](./scripts/demos/terminal.mplstyle).
+Demos are opt-in for modules and problems. A module or problem without a demo is fine. Every module README keeps a
+short, copyable public-entrypoint example in its `Use` section. Keep that example current in review.
+
+Put an opted-in demo in the owner's `demo.ts`, add its root script, and advertise the command in the README. Use the
+normal entrypoint with a small local input. Write the terminal output so a screenshot stands on its own. Name the
+problem in plain language, give the most informative result with its units, and label the axes. When curves agree, keep
+the data points in place and explain the overlap in the result or caption. When methods trade solution quality for time
+or work, pair those measurements on the same input. Show both values in a comparison figure and name the reference for
+quality. Give measured time its benchmark command, runtime, and machine, or label work in the units actually counted.
+Narrow and text terminals display the same values in a table. Name the data source and units in the README. Live demos
+and static figures share the default scenario and [Matplotlib style](./scripts/demos/knotkit.mplstyle). Inline terminal
+images use the [dark palette](./scripts/demos/terminal.mplstyle).
 
 ```bash
 bun run demo --no-input
 bun run demo:frequency-table --no-input
 bun run demo:figures demo:frequency-table
+bun run check:demos --no-render
+bun run demo:setup
 bun run check:demos
 ```
 
-Graphical output uses a pinned mpl build. The first render installs it with Node.js 24+ and npm, or you can run
-`bun run demo:setup` first. `bun run demo:figures` regenerates every README image. `check:demos` runs the named commands
-with redirected output and compares the figures against their generators. Plain runs skip prompts and use the default
-scenario. The npm tarball carries the module figures and READMEs.
+Run `bun run check:demos --no-render` to verify catalog and script coverage, redirected CLI output, and the default
+figure paths against README links and PNGs on disk. Run it first in a checkout without the renderer. For changes to
+demos, figures, or rendering, run `bun run demo:setup` with Node.js 24+ and npm, then `bun run check:demos` to also
+verify the terminal plots and reproduce the PNGs byte for byte. The checker never installs the renderer.
+
+`bun run demo:figures` regenerates every README image. Pass a demo command to regenerate only its images. Plain runs
+skip prompts and use the default scenario. The npm tarball carries the module figures and READMEs.
 
 To record the root README showcase, install [VHS](https://github.com/charmbracelet/vhs) and
 [FFmpeg](https://ffmpeg.org/), then run from the repository root:
@@ -91,7 +99,7 @@ files pick it up from the export map and from its directory layout. Model it on 
   implementation (only when the package ships more than one layout behind one contract), API, Save and restore (only
   when the package serializes), Errors, Performance, How it works, References, License. Use those headings verbatim —
   not `Failures` for `Errors`, not `Benchmarks` or `Complexity` for `Performance`. Omit a section only when the package
-  has nothing to put under it, as `knotkit/errors` omits Errors, Performance, and How it works. Open Install with
+  has nothing to put under it, as `knotkit/errors` omits Errors and How it works. Open Install with
   `npm install knotkit`, then state that the package is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 - export a frozen `*_KINDS` array and a frozen `__*_LAYOUTS` record beside every discriminated union it ships, so
   callers and sweeps can enumerate and construct every layout without naming one.
