@@ -35,6 +35,35 @@ mise exec -- python3 -B scripts/benchmarks/sketches.py
 uv run scripts/benchmarks/plot.py docs/benchmarks/sketch-results.json
 ```
 
+## Reading the baselines
+
+A ratio against a baseline means different things depending on what the baseline does. Each section below states its
+baseline. These cases are algorithmic-class comparisons, where Knotkit does less work by design, not the same algorithm
+in faster code:
+
+- **Indexed priority queue:** the heap-js adapter finds each item by value with a linear search, removes it, and pushes
+  the replacement. Knotkit updates the key in place through its index.
+- **Sorted merge:** the baseline materializes and sorts the full input before taking 32 IDs. Knotkit merges lazily and
+  stops after the prefix.
+- **Integer bitset:** ordered iteration over a `Set` includes copying and sorting. For intersection, the manual `Set`
+  loop counts directly, while `Set.intersection().size` materializes the intersection first.
+- **Inverted index:** the sorted-union baseline deduplicates through a `Set` and sorts.
+- **Snapshot set:** each reference snapshot copies the current `Set` into a `Map`.
+- **Disjoint set:** the `Map` of `Set`s baseline moves the smaller set into the larger one on merge.
+- **Heap drain:** one panel also times sorting an array up front and reading it in order.
+
+These cases compare against a reference implementation of the same operation, so a gap reflects layout and call
+overhead. Native operations can win, as the direct array reads in the ordered map and frequency table panels do.
+
+- **Deque, heap (heap-js), cache, graph traversal:** the same operation and policy, against `Array`, denque, heap-js,
+  `Map`, lru-cache, or a typed-array graph.
+- **Scalar sketches:** bloom-filters, compared only when both meet the same accuracy target.
+
+For caller workloads, the [Algorithm audit](../evaluations/interface-tax/0.1.0/c379140dadb0/report.md#algorithm-audit)
+marks each panel `yes` or `no` for same algorithm. It records Dijkstra, Prim, Kruskal, and the sliding-window-minimum
+deque as the same algorithm as their handwritten baselines. It records the sliding-window-minimum comparison against
+rescanning on expiry and the frequency-table median as different algorithms.
+
 ## Deque
 
 `Array`, [denque 2.1.0](https://github.com/invertase/denque), and a pre-sized typed-array FIFO for the known-size
@@ -138,11 +167,12 @@ lines show the range across batches. The HyperLogLog string baseline exceeded th
 
 ## Interface tax
 
-The [caller-workload pilot](../evaluations/interface-tax/0.1.0/ee2b95661328/report.md) compares public Knotkit subpaths
-with handwritten JavaScript on road routing, sliding-window minimum and median, and minimum spanning trees. It reports
-build and query separately and shows the retained p50 ranges, capability exclusions, and rerun agreement. The pilot uses
-native Node.js modules with the public `@knotkit/source` export condition. The loader transpiles TypeScript before
-timing.
+The [audited caller-workload run](../evaluations/interface-tax/0.1.0/c379140dadb0/report.md) compares public Knotkit
+subpaths with handwritten JavaScript on road routing, sliding-window minimum and median, and minimum spanning trees. Its
+[Algorithm audit](../evaluations/interface-tax/0.1.0/c379140dadb0/report.md#algorithm-audit) table records, per panel,
+the baseline algorithm, the Knotkit algorithm, and whether they are the same. It reports build and query separately and
+shows the retained p50 ranges, capability exclusions, and rerun agreement. The run uses native Node.js modules with the
+public `@knotkit/source` export condition. The loader transpiles TypeScript before timing.
 
 ```bash
 bun run bench:tax --output /tmp/knotkit-tax-first
