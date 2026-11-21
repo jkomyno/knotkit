@@ -129,6 +129,7 @@ Compares vectors, probability distributions, and sets and exposes each rule’s 
 
 - rank vector differences by coordinate magnitude or angle
 - measure the extra information cost of approximating one probability distribution with another
+- bound how much any event probability can change between two probability distributions
 - compute exact set overlap or set distance
 - look up which direction to rank a comparison and whether it is symmetric or follows the triangle inequality
 

@@ -15,6 +15,7 @@ export {
 } from './errors'
 export { jaccardDistance, jaccardOverlap, jaccardSimilarity, type JaccardOverlap } from './jaccard'
 export { kullbackLeiblerDivergence } from './kullback-leibler'
+export { totalVariationDistance } from './total-variation'
 export type { NumericVector } from './vector'
 export {
   euclideanDistance,

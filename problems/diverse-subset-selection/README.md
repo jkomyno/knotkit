@@ -56,15 +56,20 @@ probabilities `(.5, .25, .125, .125)`. In a realized pool, each candidate contri
 proposal probability. The uncorrected control retains the counts and omits that division. Rank-deficient pools are
 redrawn. [Paper, §§4–5](https://arxiv.org/pdf/2611.25003#page=5)
 
-The table reports KL divergence from the full-pool target to the pooled output law, in nats. Each value comes from
-enumerating all multinomial count vectors and averaging their normalized subset laws.
+The table compares each pooled output law with the full-pool target. KL divergence is measured from the target to the
+pooled law, in nats. Total variation is reported in percentage points and bounds the change in probability of any event
+defined over pairs. The report enumerates all multinomial count vectors and averages their normalized subset laws.
 [Quality report](./__tests__/bench/quality.ts)
 
-| Pool draws | Rank-deficient pool | Corrected KL | Uncorrected KL |
-| ---------: | ------------------: | -----------: | -------------: |
-|          4 |            32.0313% |      0.04049 |        0.07473 |
-|         16 |             1.0023% |      0.00576 |        0.05789 |
-|         32 |             0.0100% |      0.00110 |        0.05518 |
+| Pool draws | Rank-deficient pool | Corrected KL | Uncorrected KL | Corrected TV (pp) | Uncorrected TV (pp) |
+| ---------: | ------------------: | -----------: | -------------: | ----------------: | ------------------: |
+|          4 |            32.0313% |      0.04049 |        0.07473 |             13.30 |               13.75 |
+|         16 |             1.0023% |      0.00576 |        0.05789 |              5.10 |               15.12 |
+|         32 |             0.0100% |      0.00110 |        0.05518 |              2.19 |               15.36 |
+
+At 32 draws, the target gives a 33.33% chance of selecting a pair that includes the fourth candidate. The corrected pool
+gives that event a 35.52% chance. The 2.19-point gap attains the corrected total variation distance for this
+four-candidate example.
 
 ## Correctness
 

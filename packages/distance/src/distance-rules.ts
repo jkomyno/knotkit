@@ -1,6 +1,7 @@
 import { cosineDistance, cosineSimilarity } from './cosine'
 import { jaccardDistance, jaccardSimilarity } from './jaccard'
 import { kullbackLeiblerDivergence } from './kullback-leibler'
+import { totalVariationDistance } from './total-variation'
 import type { NumericVector } from './vector'
 import { euclideanDistance, manhattanDistance, meanSquaredError, squaredEuclideanDistance } from './vector-distance'
 
@@ -12,6 +13,7 @@ const distanceKinds = [
   'cosine-similarity',
   'cosine-distance',
   'kullback-leibler-divergence',
+  'total-variation-distance',
   'jaccard-similarity',
   'jaccard-distance',
 ] as const
@@ -20,7 +22,7 @@ export const DISTANCE_KINDS: typeof distanceKinds = Object.freeze(distanceKinds)
 
 export type DistanceKind = (typeof DISTANCE_KINDS)[number]
 type SetKind = 'jaccard-similarity' | 'jaccard-distance'
-type ProbabilityKind = 'kullback-leibler-divergence'
+type ProbabilityKind = 'kullback-leibler-divergence' | 'total-variation-distance'
 type VectorKind = Exclude<DistanceKind, SetKind | ProbabilityKind>
 
 export type DistanceInputDomain = 'numeric-vector' | 'probability-vector' | 'set'
@@ -77,6 +79,11 @@ export const DISTANCE_RULES: DistanceRules = Object.freeze({
     better: 'lower',
     symmetric: false,
     triangleInequality: false,
+  }),
+  'total-variation-distance': rule('probability-vector', totalVariationDistance, {
+    better: 'lower',
+    symmetric: true,
+    triangleInequality: true,
   }),
   'jaccard-similarity': rule('set', jaccardSimilarity, { better: 'higher', symmetric: true, triangleInequality: null }),
   'jaccard-distance': rule('set', jaccardDistance, { better: 'lower', symmetric: true, triangleInequality: true }),
