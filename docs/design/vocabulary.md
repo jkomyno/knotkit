@@ -142,6 +142,18 @@ evicts next.
   `*_KINDS` array, that each factory produces the kind it is keyed by, and that the table is frozen. That test is what
   keeps the enumeration from becoming a claim nobody checks.
 
+## Sorted merge vocabulary
+
+`mergeSorted(order, sources)` merges already-sorted iterables as one lazy stream. Equal items are emitted in source
+order, with the order within each source preserved. Callers can consume a prefix, filter equal keys, or group them under
+their own rules.
+
+## LSM compaction vocabulary
+
+A **sorted run** is an immutable sequence with one record per key in ascending order. A **tombstone** is a deletion
+record that masks older values for its key. In an LSM workload, `flush` seals the write buffer into a run, and `compact`
+merges immutable runs. A `scan(start, end)` reads a half-open range from the combined view.
+
 ## Cache and time vocabulary
 
 A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with

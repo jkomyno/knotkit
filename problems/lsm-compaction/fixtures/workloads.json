@@ -1,0 +1,6 @@
+{
+  "seed": 24301,
+  "batchCount": 97,
+  "flushEntries": 64,
+  "fanouts": [2, 3, 4, 5, 6, 7, 8]
+}

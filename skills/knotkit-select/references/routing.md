@@ -381,6 +381,20 @@ Use another option for these cases.
 - serialize identically-behaving sets to identical bytes → your own canonical projection, because a snapshot-set
   artifact records the mutation path it took
 
+## `knotkit/sorted-merge`
+
+Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties
+
+- read only the first few items across several already-sorted inputs
+- merge sorted runs or posting lists with one buffered item per input
+- combine sorted streams with deterministic ordering for equal items
+
+Use another option for these cases.
+
+- order an input whose items arrive unsorted → Array.from(input).toSorted(order)
+- keep one item per key from a stream of unsorted arrivals → Map
+- insert and remove independent items from an ordered queue → knotkit/heap
+
 ## `knotkit/testing`
 
 Provides the layout sweeps, model oracles, and scripted sources that keep Knotkit's Vitest and fast-check suites uniform

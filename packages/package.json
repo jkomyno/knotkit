@@ -221,6 +221,12 @@
       "import": "./build/snapshot-set/wire.mjs",
       "default": "./build/snapshot-set/wire.mjs"
     },
+    "./sorted-merge": {
+      "@knotkit/source": "./sorted-merge/src/index.ts",
+      "types": "./build/sorted-merge/index.d.mts",
+      "import": "./build/sorted-merge/index.mjs",
+      "default": "./build/sorted-merge/index.mjs"
+    },
     "./testing": {
       "@knotkit/source": "./testing/src/index.ts",
       "types": "./build/testing/index.d.mts",
