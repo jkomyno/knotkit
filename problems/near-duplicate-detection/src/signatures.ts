@@ -12,7 +12,7 @@ export interface DocumentSignatures {
  * Time is O(total window IDs × signatureSize).
  */
 export function signDocuments(
-  windowIds: readonly Uint32Array[],
+  windowIds: readonly Iterable<number>[],
   emptySignature: ReturnType<typeof createSignature>,
 ): DocumentSignatures {
   const { signatureSize } = emptySignature

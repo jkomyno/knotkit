@@ -50,6 +50,7 @@
   "files": [
     "build",
     "*/README.md",
+    "*/figures/*.png",
     "*/knotkit.capability.json",
     "capabilities.json",
     "LICENSE",
@@ -105,6 +106,12 @@
       "types": "./build/disjoint-set/wire.d.mts",
       "import": "./build/disjoint-set/wire.mjs",
       "default": "./build/disjoint-set/wire.mjs"
+    },
+    "./distance": {
+      "@knotkit/source": "./distance/src/index.ts",
+      "types": "./build/distance/index.d.mts",
+      "import": "./build/distance/index.mjs",
+      "default": "./build/distance/index.mjs"
     },
     "./distribution": {
       "@knotkit/source": "./distribution/src/index.ts",
@@ -219,6 +226,12 @@
       "types": "./build/snapshot-set/wire.d.mts",
       "import": "./build/snapshot-set/wire.mjs",
       "default": "./build/snapshot-set/wire.mjs"
+    },
+    "./sorted-merge": {
+      "@knotkit/source": "./sorted-merge/src/index.ts",
+      "types": "./build/sorted-merge/index.d.mts",
+      "import": "./build/sorted-merge/index.mjs",
+      "default": "./build/sorted-merge/index.mjs"
     },
     "./testing": {
       "@knotkit/source": "./testing/src/index.ts",

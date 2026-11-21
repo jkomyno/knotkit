@@ -3,11 +3,23 @@ import { readFile, readdir } from 'node:fs/promises'
 import { check, formatValue } from 'tla-ts'
 import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
+import { dijkstraTargets } from './dijkstra.mjs'
+import { lsmCompaction } from './lsm-compaction.mjs'
 import { nearestNeighbors } from './nearest-neighbors.mjs'
 import { sketches } from './sketches.mjs'
+import { sortedMerge } from './sorted-merge.mjs'
 import { structures } from './structures.mjs'
 
-const plans = [...structures, ...policies, ...sketches, ...nearestNeighbors, ...budgetAllocation]
+const plans = [
+  ...structures,
+  ...policies,
+  ...sketches,
+  ...nearestNeighbors,
+  ...budgetAllocation,
+  ...lsmCompaction,
+  ...dijkstraTargets,
+  sortedMerge,
+]
 const modelText = (name) => readFile(new URL(`./models/${name}.tla`, import.meta.url), 'utf8')
 const explorer = await modelText('Explore')
 
@@ -29,6 +41,12 @@ const otherFactories = {
     'bellNumber',
     'logBellNumber',
   ],
+  distance: [
+    'jaccardOverlap',
+    'uncheckedEuclideanDistance2D',
+    'uncheckedSquaredEuclideanDistance',
+    'uncheckedSquaredEuclideanDistance2D',
+  ],
   errors: ['safeString'],
   evolution: [
     'evolution',
@@ -42,7 +60,7 @@ const otherFactories = {
     'rotateLeftMutation',
     'rotateRightMutation',
   ],
-  graph: ['breadthFirstSearch', 'dijkstra', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
+  graph: ['breadthFirstSearch', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
   hash: ['xxh64', 'hashFromIdentity'],
   'hypothesis-test': [
     'chiSquaredGoodnessOfFitTest',
@@ -88,9 +106,9 @@ const otherFactories = {
   ],
 }
 
-// Distribution values hold parameters but have no operation history. Their
-// numerical behavior is checked against reference fixtures and sampler-fit tests.
-const statelessPackages = new Set(['distribution'])
+// Distance rules and distribution values have no operation history. Numerical
+// behavior is checked with properties, reference fixtures, and sampler-fit tests.
+const statelessPackages = new Set(['distance', 'distribution'])
 
 function checkInventory(records, models, utilities, stateless) {
   for (const [pkg, { kinds, factories }] of records) {

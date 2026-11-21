@@ -23,6 +23,22 @@ const fit = chiSquaredGoodnessOfFitTest([23, 21, 30, 26], [0.25, 0.25, 0.25, 0.2
 
 `Probability` is the constructor from `knotkit/distribution`, re-exported for use with test options and p-values.
 
+### Demo
+
+See which gap between the observed and reference curves determines the one-sample test statistic.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:hypothesis-test
+```
+
+![The empirical CDF for eight observations rises faster than the uniform CDF, with its largest gap at 0.48.](./figures/cdf-gap.png)
+
+A one-sample Kolmogorov–Smirnov test compares continuous observations to a fully specified reference distribution. For
+these eight fixed observations, the largest CDF gap against Uniform(0, 1) is 0.52. Use the two-sample test for two
+observed samples, and the count-based tests below for category counts or contingency tables.
+
 ## API
 
 | Test                                                             | Input                                                                                   | Statistic                                                       |

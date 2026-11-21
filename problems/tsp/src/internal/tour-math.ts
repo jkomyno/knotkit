@@ -1,15 +1,19 @@
+import { uncheckedEuclideanDistance2D } from 'knotkit/distance'
 import type { Tour } from '../tour'
 import type { TspInstance } from '../tsp-instance'
+
+// Bind the distance function once for the tour scoring loops.
+const distanceBetweenPoints = uncheckedEuclideanDistance2D
 
 /**
  * Return the rounded EUC_2D distance between two cities of a validated instance.
  *
- * The caller owns the bounds contract; this performs no validation.
+ * The caller supplies positions from the validated instance.
  */
 export function cityDistance(instance: TspInstance, first: number, second: number): number {
   const left = instance.points[first]
   const right = instance.points[second]
-  return Math.round(Math.hypot(left.x - right.x, left.y - right.y))
+  return Math.round(distanceBetweenPoints(left.x, left.y, right.x, right.y))
 }
 
 /** Cost a closed tour whose instance and permutation the caller has already validated. */

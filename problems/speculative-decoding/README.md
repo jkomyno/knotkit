@@ -1,8 +1,11 @@
 # Speculative decoding
 
-A speculative sampler and paired CUDA latency studies at batch size one. The TypeScript sampler runs on probability rows
-from caller-supplied models and takes an injected random source. It can be bundled for the browser. The CUDA studies use
-the locked Python environment independently of the sampler. [Study results](./docs/RESULTS.md)
+A draft model predicts several next tokens so a target language model can check them in one pass. When the guesses are
+good, the target can commit multiple tokens per pass.
+
+The TypeScript sampler takes caller-supplied token probabilities and an injected random source. It can be bundled for
+the browser. Separate CUDA studies time single-sequence generation in the locked Python environment.
+[Study results](./docs/RESULTS.md)
 
 ## Origin
 
@@ -47,6 +50,22 @@ Run the CPU checks and seeded diagnostic from the repository root.
 bun --bun run --filter @knotkit/problem-speculative-decoding test
 bun --bun run --filter @knotkit/problem-speculative-decoding quality
 ```
+
+### Terminal demo
+
+Vary the number of guesses per batch to see how draft quality changes the number of batches the target checks.
+
+```sh
+bun run demo:problem:speculative-decoding
+```
+
+![At 16 guesses per round, a matching draft takes 121 rounds for 2,048 tokens. A biased draft takes 533 rounds.](./figures/draft-acceptance.png)
+
+A draft guesses the next few tokens so the target can check them in a batch. The first rejection stops the check and
+discards the remaining guesses. The y-axis divides tokens kept by all draft tokens generated, including those the target
+never checks. At 16 guesses per round the matching draft keeps every guess, while the biased draft keeps 17.8%. Every
+CPU run generates 2,048 output tokens from a three-token vocabulary at seed 1729. The right panel counts verification
+batches in the simulation. [Separate GPU latency measurements](#tinystories-cuda-measurements)
 
 ## Decoding settings
 

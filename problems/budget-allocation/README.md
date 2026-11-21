@@ -49,7 +49,7 @@ import {
   lazyGreedyAllocation,
   relaxationBound,
   stochasticGreedyAllocation,
-} from 'src'
+} from './src'
 
 const instance = budgetAllocationInstance(
   {
@@ -86,6 +86,29 @@ Construct optional solver settings at the caller's input boundary, for example
 `Epsilon`. The limit constructors require positive safe integers, relative tolerance accepts `[0, 1)`, and epsilon
 accepts `(0, 1)`. Each constructor throws `BudgetAllocationInvalidInputError` with `INVALID_OPTIONS` for an invalid
 value. Omit an option to use the solver's default.
+
+### Terminal demo
+
+Compare how many people each solver expects to reach and what it costs to find that split.
+
+```sh
+bun run demo:problem:budget-allocation
+```
+
+![Expected reach rises with the budget. At 16 units, lazy greedy matches the certified reach in 27.2 microseconds, while branch and bound takes 733 milliseconds to certify it.](./figures/reach-and-time.png)
+
+The reach panel sweeps even budgets from zero to 16 units on `saturating-0`. Lazy greedy matches the certified optimum
+at each budget, so they share one curve. At 16 units there are 1,384,623 feasible splits across 16 channels, and the
+best reaches 59.37 customers in expectation. Stochastic greedy starts from seed 42 at each budget and reaches 99.77% of
+the optimum at 16 units. The exact problem includes maximum coverage as a special case. Give each channel a one-unit cap
+and set each reach probability to one to recover the problem of choosing sets that cover the most people. Exact
+optimization is NP-hard, and branch and bound can visit exponentially many nodes.
+[Budget allocation model](https://www.cs.tau.ac.il/~nogaa/PDFS/influence0.pdf)
+
+The time panel compares the methods at 16 units. It shows the median of the p50 solve times from three Bun 1.4.4
+processes on an Apple M1 Pro running macOS 14.4.1. Each row warms up twice and times ten solves, with instance setup
+outside the timer. Reproduce the measurement from this directory with
+`bun --bun run bench -t 'exact search .*budget = 16' --reporter=verbose`.
 
 ## Solvers
 

@@ -22,6 +22,21 @@ stirlingSecondKind(4, 2) // 7n partitions into two blocks
 logBinomialCoefficient(1e15, 1) // 34.538776394910684
 ```
 
+### Demo
+
+Compare how quickly each counting function grows before choosing an exact or logarithmic result.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:combinatorics
+```
+
+![Permutations grow faster than partitions and fixed-size subsets over 2 through 20 items.](./figures/search-space-growth.png)
+
+The figure evaluates the log-count functions on inputs from 2 to 20. Use the exact functions for integer counts and the
+log functions to compare search-space sizes without materializing large counts.
+
 ## Terms
 
 - n is the number of items, and k is the number of cycles, blocks, or chosen items.

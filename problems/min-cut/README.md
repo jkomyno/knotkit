@@ -24,7 +24,7 @@ Randomness and the top-level trial budget are mandatory. Reusing a seed replays 
 
 ```ts
 import { splitmix32 } from 'knotkit/prng'
-import { FailureProbability, estimateKargerSteinTrials, graphFromEdges, kargerStein } from '@knotkit/problem-min-cut'
+import { FailureProbability, estimateKargerSteinTrials, graphFromEdges, kargerStein } from './src'
 
 const graph = graphFromEdges(4, [
   [0, 1],
@@ -44,6 +44,20 @@ result.discoveryTrial // 1-based trial that first found this cut size
 immutable graph shape from 0-based pairs. Both retain parallel edges as separate typed-array entries; both reject
 self-loops and out-of-range labels. Solvers additionally reject graphs with fewer than two vertices or more than one
 connected component.
+
+### Terminal demo
+
+Use the trial counts to choose between classic and recursive contraction at scale.
+
+```sh
+bun run demo:problem:min-cut
+```
+
+![The worst-case classic Karger trial budget grows faster than the Karger–Stein budget](./figures/trial-bounds.png)
+
+The curves use the documented success-probability bounds for a target failure probability of 0.1%. They predict
+independent trials, whose cost is different for the two solvers. The demo also solves a four-cycle with seed 42.
+[Trial estimators](./src/trials.ts)
 
 ## Algorithms and budgets
 
@@ -72,7 +86,7 @@ Both solvers default to `indexedDisjointSetFactory`. Pass `objectDisjointSetFact
 over another storage layout.
 
 ```ts
-import { DISJOINT_SET_PRESETS, TrialCount, karger } from '@knotkit/problem-min-cut'
+import { DISJOINT_SET_PRESETS, TrialCount, karger } from './src'
 
 const result = karger(graph, {
   trials: TrialCount.make(100),

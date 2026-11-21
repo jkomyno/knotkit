@@ -28,7 +28,7 @@ and seed replays the same generations.
 
 ```ts
 import { splitmix32 } from 'knotkit/prng'
-import { LocalSearchAttempts, tspEvolution, tspInstance } from '@knotkit/problem-tsp'
+import { LocalSearchAttempts, tspEvolution, tspInstance } from './src'
 
 const instance = tspInstance('square', [
   { x: 0, y: 0 },
@@ -58,6 +58,20 @@ result.bestCost
 `parseTspInstance(text)` accepts TSPLIB documents with `TYPE: TSP`, `EDGE_WEIGHT_TYPE: EUC_2D`, and at least three
 finite coordinates. Headers may appear in any order. Parsed labels must cover `1..DIMENSION` exactly once and become
 dense zero-based indices.
+
+### Terminal demo
+
+Use the cost curve to see how selection improves a tour before the budget ends.
+
+```sh
+bun run demo:problem:tsp
+```
+
+![The best tour improves from 6670 to 6563 while population mean cost falls over 40 generations](./figures/tour-convergence.png)
+
+On the [50-city grid](./fixtures/sim-grid-B-050.tsp), the mean drops from 32,366 and ends at 6,563, where the lines
+overlap. The run uses seed 42 and stops after 40 generations when the stagnation budget runs out.
+[Generation policies](#policies-and-generations)
 
 ## Instances, tours, and the constructive seed
 

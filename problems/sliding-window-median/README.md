@@ -13,7 +13,7 @@ skip list on the same updates. [Minimum workload](../sliding-window-minimum/READ
 ## Usage
 
 ```ts
-import { WindowWidth, sortedArrayMedians } from 'src'
+import { WindowWidth, sortedArrayMedians } from './src'
 
 const medians: number[] = []
 sortedArrayMedians([8, 1, 6, 2, 4], WindowWidth.make(4), (median) => medians.push(median))
@@ -27,6 +27,20 @@ leave the input untouched. Supply a dense array and keep it stable during the sc
 `WindowWidth.make` rejects an invalid width with `SlidingWindowMedianInvalidInputError` with code `INVALID_WIDTH`. A
 width must be a positive safe integer. A `NaN` anywhere in the input throws the same error with code `NAN_VALUE` before
 the first visit.
+
+### Terminal demo
+
+Compare the original readings with the lower median as the window moves.
+
+```sh
+bun run demo:problem:sliding-window-median
+```
+
+![A single input spike reaches 71 while the width-five rolling median peaks at 21](./figures/rolling-median.png)
+
+All three solvers emit the same lower median for every full window of this synthetic stream. Change the width to see
+when the rolling result responds to a run of elevated values. Use sorting per window as a simple reference, or maintain
+the order as the window moves. [Algorithm trade-offs](#algorithms)
 
 ## Algorithms
 

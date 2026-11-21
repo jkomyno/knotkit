@@ -26,6 +26,39 @@ mirror it; every convention below is already implemented somewhere in the tree.
 The root test commands run one workspace at a time. Vitest parallelizes test files within that workspace. Starting a
 worker pool for every workspace at once made unrelated correctness tests hit their timeouts on shared CI runners.
 
+## Terminal demos and figures
+
+Each module or problem owns its `demo.ts`. Use its normal entrypoint with a small local input. Write the terminal output
+so a screenshot stands on its own. Name the problem in plain language, give the most informative result with its units,
+and label the axes. When curves agree, keep the data points in place and explain the overlap in the result or caption.
+When methods trade solution quality for time or work, pair those measurements on the same input. Show both values in a
+comparison figure and name the reference for quality. Give measured time its benchmark command, runtime, and machine, or
+label work in the units actually counted. Narrow and text terminals display the same values in a table. Name the data
+source and units in the README. Live demos and static figures share the default scenario and
+[Matplotlib style](./scripts/demos/knotkit.mplstyle). Inline terminal images use the
+[dark palette](./scripts/demos/terminal.mplstyle).
+
+```bash
+bun run demo --no-input
+bun run demo:frequency-table --no-input
+bun run demo:figures demo:frequency-table
+bun run check:demos
+```
+
+Graphical output uses a pinned mpl build. The first render installs it with Node.js 24+ and npm, or you can run
+`bun run demo:setup` first. `bun run demo:figures` regenerates every README image. `check:demos` runs the named commands
+with redirected output and compares the figures against their generators. Plain runs skip prompts and use the default
+scenario. The npm tarball carries the module figures and READMEs.
+
+To record the root README showcase, install [VHS](https://github.com/charmbracelet/vhs) and
+[FFmpeg](https://ffmpeg.org/), then run from the repository root:
+
+```bash
+bun run demo:setup
+vhs docs/media/near-duplicate-detection.tape
+ffmpeg -y -sseof -0.4 -i docs/media/near-duplicate-detection.mp4 -frames:v 1 docs/media/near-duplicate-detection.png
+```
+
 ## Repository layout
 
 - `packages/` is the one published package, `knotkit`. `packages/<name>` holds a module of it, imported as

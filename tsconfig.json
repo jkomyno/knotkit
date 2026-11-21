@@ -18,6 +18,12 @@
       "path": "problems/budget-allocation"
     },
     {
+      "path": "problems/diverse-subset-selection"
+    },
+    {
+      "path": "problems/lsm-compaction"
+    },
+    {
       "path": "problems/nearest-neighbors"
     },
     {

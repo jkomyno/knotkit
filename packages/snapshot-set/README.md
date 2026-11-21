@@ -53,6 +53,18 @@ s.add('b')
 A plain `Set` would yield `['a', 'c', 'b']` here. `knotkit/snapshot-set` diverges because a snapshot's iteration order
 must never change after it is taken.
 
+### Demo
+
+Compare how much each checkpoint writes when the live set changes by only a few keys.
+
+Run `bun run demo:snapshot-set` from the repository root to replay twelve checkpoints.
+
+![When two memberships change between checkpoints, the version chain writes two records per checkpoint and a full copy writes 128.](./figures/snapshot-work.png)
+
+This work model counts membership records after initialization. The live set exchanges one key at every checkpoint. A
+full copy writes 128 memberships each time. The version chain records two changes and a checkpoint ID each time.
+[Snapshot and historical read trade-offs](#performance)
+
 ## API
 
 `snapshotSet<T>(values?)` returns a `SnapshotSet<T>`, optionally pre-populated from an iterable in iteration order. A

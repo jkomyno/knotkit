@@ -57,6 +57,21 @@ const nextPopulation = ({ snapshot, random }: EvolutionContext<readonly number[]
 The policy must return exactly the current population size. The engine freezes its arrays and wrapper records, but it
 cannot clone or deep-freeze arbitrary candidate values supplied by callers.
 
+### Demo
+
+Compare the best score with the population mean as the candidates change.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:evolution
+```
+
+![The best permutation score reaches zero while mean population displacement fluctuates.](./figures/permutation-evolution.png)
+
+The demo uses rank selection and swap mutation on 12 seeded permutations of eight items. Across 30 generations, the best
+result stays available even when the next population's mean score worsens.
+
 ## API
 
 ### Engine

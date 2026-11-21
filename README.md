@@ -36,6 +36,29 @@ queue.size // 1
 Every package README opens with an Install and a Use section like this one, then documents how to choose a layout, the
 full API with complexities, save and restore, error codes, performance evidence, and how the structure works.
 
+## Terminal demos
+
+Run an example to see what an algorithm does, how the inputs change the result, and when the trade-off matters.
+
+[![Terminal demo comparing exhaustive scoring and MinHash banding on 400 simulated documents, recovering 62 of 62 matches after scoring 77 of 79,800 pairs](./docs/media/near-duplicate-detection.png)](./docs/media/near-duplicate-detection.mp4)
+
+On this [pinned fixture](./problems/near-duplicate-detection/README.md#benchmarks), MinHash banding scored **77 of
+79,800 pairs** and recovered **all 62 reference matches** at Jaccard similarity ≥ 0.6.
+
+From the repository root after `bun install`:
+
+```bash
+bun run demo:problem:near-duplicate-detection --no-input
+bun run demo:problem:lsm-compaction --no-input
+bun run demo:frequency-table
+bun run demo
+```
+
+Ghostty, Kitty, and iTerm2 display the Matplotlib figure inline. Use `--text-plot` to draw with your terminal font.
+Other color terminals use the text chart by default. The first chart sets up [mpl](https://github.com/ivarvong/mpl) with
+Node.js 24+ and npm. Use `bun run demo --no-input` to list all commands. See the
+[contributor guide](./CONTRIBUTING.md#terminal-demos-and-figures) for regenerating figures and recording a demo.
+
 ## Modules
 
 - [`knotkit/bitset`](./packages/bitset): Provides exact membership, cardinality, set algebra, and order statistics over
@@ -68,6 +91,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   simulations and tests
 - [`knotkit/combinatorics`](./packages/combinatorics): Counts permutations, combinations, cycles, and set partitions
   exactly or in log space
+- [`knotkit/distance`](./packages/distance): Compares vectors, probability distributions, and sets and exposes each
+  rule’s mathematical guarantees
 - [`knotkit/distribution`](./packages/distribution): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
 - [`knotkit/hypothesis-test`](./packages/hypothesis-test): Computes goodness-of-fit and exact-test p-values for counts,
@@ -76,6 +101,8 @@ full API with complexities, save and restore, error codes, performance evidence,
   randomness
 - [`knotkit/scalar-sketch`](./packages/scalar-sketch): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
   and MinHash sketches over four scalar domains
+- [`knotkit/sorted-merge`](./packages/sorted-merge): Lazily merges sorted iterables in comparator order, preserving
+  duplicates and source order on ties
 - [`knotkit/snapshot-set`](./packages/snapshot-set): Keeps every snapshot readable for the lifetime of the set, at O(1)
   mutation and snapshot cost
 - [`knotkit/testing`](./packages/testing): Provides the layout sweeps, model oracles, and scripted sources that keep
@@ -142,6 +169,11 @@ built. They exist to measure the shipped structures inside a real workload rathe
   checking every assignment against an independent string-based reference.
 - [`problems/near-duplicate-detection`](./problems/near-duplicate-detection) finds repeated text chunks with MinHash
   banding and exact Jaccard verification, comparing candidate work and recall with an exhaustive baseline.
+- [`problems/lsm-compaction`](./problems/lsm-compaction) replays identical writes, point lookups, and range scans
+  through size-tiered and leveled compaction, counting bytes written and sorted runs searched.
+- [`problems/diverse-subset-selection`](./problems/diverse-subset-selection) measures quality and topic coverage with
+  greedy determinant selection, top scores, and uniform subsets. Tiny pools check the determinant-weighted sampling law
+  and quantify the effect of importance correction.
 - [`problems/speculative-decoding`](./problems/speculative-decoding) checks the exact sequence law of a sampler built on
   `knotkit/distribution` and measures when drafting reduces single-sequence CUDA decoding latency.
 - [`problems/notification-replay`](./problems/notification-replay) bounds how many webhook deliveries a replay would

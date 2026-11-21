@@ -953,6 +953,230 @@
       "since": "0.1.0"
     },
     {
+      "module": "knotkit/distance",
+      "layer": "policy",
+      "oneLiner": "Compares vectors, probability distributions, and sets and exposes each rule’s mathematical guarantees",
+      "solves": [
+        "rank vector differences by coordinate magnitude or angle",
+        "measure the extra information cost of approximating one probability distribution with another",
+        "compute exact set overlap or set distance",
+        "look up which direction to rank a comparison and whether it is symmetric or follows the triangle inequality"
+      ],
+      "notFor": [
+        {
+          "need": "estimate overlap when only set signatures fit in memory",
+          "use": "knotkit/scalar-sketch"
+        },
+        {
+          "need": "find least-cost paths between graph vertices",
+          "use": "knotkit/graph"
+        },
+        {
+          "need": "test whether samples plausibly came from a given distribution",
+          "use": "knotkit/hypothesis-test"
+        }
+      ],
+      "factories": [
+        {
+          "name": "manhattanDistance",
+          "returns": "number",
+          "summary": "Sum of absolute coordinate differences.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE"]
+        },
+        {
+          "name": "euclideanDistance",
+          "returns": "number",
+          "summary": "Straight-line distance with a scaled sum of squares.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE"]
+        },
+        {
+          "name": "squaredEuclideanDistance",
+          "returns": "number",
+          "summary": "Sum of squared coordinate differences.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE"]
+        },
+        {
+          "name": "meanSquaredError",
+          "returns": "number",
+          "summary": "Mean of squared coordinate differences.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE"]
+        },
+        {
+          "name": "cosineSimilarity",
+          "returns": "number",
+          "summary": "Cosine of the angle between nonzero vectors.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE", "ZERO_VECTOR"]
+        },
+        {
+          "name": "cosineDistance",
+          "returns": "number",
+          "summary": "One minus cosine similarity, computed from unit differences.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE", "ZERO_VECTOR"]
+        },
+        {
+          "name": "kullbackLeiblerDivergence",
+          "returns": "number",
+          "summary": "Directional discrete relative entropy in nats, with infinity for missing support.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITIES"]
+        },
+        {
+          "name": "jaccardSimilarity",
+          "returns": "number",
+          "summary": "Exact fraction of the union also in the intersection.",
+          "complexity": {
+            "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "jaccardDistance",
+          "returns": "number",
+          "summary": "Exact fraction of the union present in only one set.",
+          "complexity": {
+            "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "jaccardOverlap",
+          "returns": "JaccardOverlap",
+          "summary": "Return exact intersection and union counts and the corresponding Jaccard similarity in one pass.",
+          "complexity": {
+            "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "uncheckedEuclideanDistance2D",
+          "returns": "number",
+          "summary": "Straight-line distance between two points with caller-validated finite coordinates.",
+          "complexity": {
+            "compare": "O(1) time and space"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "uncheckedSquaredEuclideanDistance",
+          "returns": "number",
+          "summary": "Sum squared differences in coordinate order over a caller-validated window, with an optional offset into the second vector.",
+          "complexity": {
+            "compare": "O(n) time and O(1) extra space"
+          },
+          "mutates": false,
+          "throws": []
+        },
+        {
+          "name": "uncheckedSquaredEuclideanDistance2D",
+          "returns": "number",
+          "summary": "Sum squared differences between two caller-validated planar points in ordinary binary64 arithmetic.",
+          "complexity": {
+            "compare": "O(1) time and space"
+          },
+          "mutates": false,
+          "throws": []
+        }
+      ],
+      "kinds": [
+        {
+          "value": "manhattan",
+          "factory": "manhattanDistance",
+          "chooseWhen": "cost accumulates along coordinate axes",
+          "cost": "O(n) time and O(1) extra space"
+        },
+        {
+          "value": "euclidean",
+          "factory": "euclideanDistance",
+          "chooseWhen": "you need straight-line distance or a Euclidean metric",
+          "cost": "O(n) time and O(1) extra space"
+        },
+        {
+          "value": "squared-euclidean",
+          "factory": "squaredEuclideanDistance",
+          "chooseWhen": "you need squared errors or Euclidean rankings without a square root",
+          "cost": "O(n) time and O(1) extra space"
+        },
+        {
+          "value": "mean-squared-error",
+          "factory": "meanSquaredError",
+          "chooseWhen": "loss must average squared coordinate errors",
+          "cost": "O(n) time and O(1) extra space"
+        },
+        {
+          "value": "cosine-similarity",
+          "factory": "cosineSimilarity",
+          "chooseWhen": "a higher score should mean closer vector directions",
+          "cost": "O(n) time and O(1) extra space"
+        },
+        {
+          "value": "cosine-distance",
+          "factory": "cosineDistance",
+          "chooseWhen": "a lower score should mean closer vector directions",
+          "cost": "O(n) time and O(1) extra space"
+        },
+        {
+          "value": "kullback-leibler-divergence",
+          "factory": "kullbackLeiblerDivergence",
+          "chooseWhen": "the inputs are aligned probability vectors and exchanging them can change the result",
+          "cost": "O(n) time and O(1) extra space"
+        },
+        {
+          "value": "jaccard-similarity",
+          "factory": "jaccardSimilarity",
+          "chooseWhen": "you have both sets and a higher score should mean greater overlap",
+          "cost": "O(min(a.size, b.size)) membership checks and O(1) extra space"
+        },
+        {
+          "value": "jaccard-distance",
+          "factory": "jaccardDistance",
+          "chooseWhen": "you have both sets and need an overlap distance that obeys the triangle inequality",
+          "cost": "O(min(a.size, b.size)) membership checks and O(1) extra space"
+        }
+      ],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["DistanceInvalidInputError"],
+        "codes": ["INVALID_DIMENSION", "NON_FINITE_COORDINATE", "ZERO_VECTOR", "INVALID_PROBABILITIES"]
+      },
+      "evidence": {
+        "bench": "packages/distance/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0"
+    },
+    {
       "module": "knotkit/distribution",
       "layer": "policy",
       "oneLiner": "Computes probabilities, quantiles, moments, and seeded draws for named and caller-defined distributions",
@@ -1550,7 +1774,7 @@
       "layer": "structure",
       "oneLiner": "Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix",
       "solves": [
-        "find the cheapest or fewest-hops route between two points, from several starting points to everything, or between every pair of points on a small graph",
+        "find the fewest-hops route between two points or the cheapest routes to selected destinations, all reachable points, or between every pair on a small graph",
         "order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible",
         "count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in",
         "decide whether one item can reach another, and list the steps of the path between them",
@@ -1689,7 +1913,7 @@
         {
           "name": "dijkstra",
           "returns": "DijkstraResult",
-          "summary": "Least total cost and parent from one or more sources over any Adjacency, with an optional per-edge cost override, ordered by knotkit/heap's indexed priority queue; non-negative costs only, checked on every edge walked; O((n + m) log n) on compressed-sparse-row and adjacency-list, plus O(n² / 32) on an unweighted adjacency-matrix and O(n²) on a weighted one for the row walks; float64 distances, exact while every path's total stays within Number.MAX_VALUE.",
+          "summary": "Least total cost and parent from one or more sources over any Adjacency. Stops once all requested destinations settle, or searches all reachable vertices. Supports a per-edge cost override and checks non-negative costs on every edge walked. Uses knotkit/heap's indexed priority queue, with O((n + m) log n) time on compressed-sparse-row and adjacency-list, plus O(n² / 32) on an unweighted adjacency-matrix and O(n²) on a weighted one for the row walks.",
           "complexity": null,
           "mutates": false,
           "throws": [
@@ -3193,6 +3417,62 @@
       },
       "evidence": {
         "bench": "packages/snapshot-set/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0"
+    },
+    {
+      "module": "knotkit/sorted-merge",
+      "layer": "structure",
+      "oneLiner": "Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties",
+      "solves": [
+        "read only the first few items across several already-sorted inputs",
+        "merge sorted runs or posting lists with one buffered item per input",
+        "combine sorted streams with deterministic ordering for equal items"
+      ],
+      "notFor": [
+        {
+          "need": "order an input whose items arrive unsorted",
+          "use": "Array.from(input).toSorted(order)"
+        },
+        {
+          "need": "keep one item per key from a stream of unsorted arrivals",
+          "use": "Map"
+        },
+        {
+          "need": "insert and remove independent items from an ordered queue",
+          "use": "knotkit/heap"
+        }
+      ],
+      "factories": [
+        {
+          "name": "mergeSorted",
+          "returns": "Generator<A, void, unknown>",
+          "summary": "Merges a finite collection of sorted iterables by pulling from the last emitted item's source.",
+          "complexity": {
+            "first next": "O(k) time and space for k sources",
+            "subsequent next": "O(log(k + 1)) time plus one iterator advance",
+            "return": "O(k) plus input cleanup"
+          },
+          "mutates": false,
+          "throws": []
+        }
+      ],
+      "kinds": [],
+      "injects": [
+        {
+          "what": "item order",
+          "as": "Order<A>",
+          "from": "knotkit/heap"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": [],
+        "codes": []
+      },
+      "evidence": {
+        "bench": "packages/sorted-merge/__tests__/bench",
         "evaluations": null
       },
       "since": "0.1.0"

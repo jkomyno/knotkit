@@ -57,6 +57,18 @@ responses.get('/a') // undefined, its age has reached timeToLive
 
 Nothing in the cache reads the time on its own, so a test replays expiry by moving the clock it passed in.
 
+### Demo
+
+Compare how eviction policies handle a scan that competes with the keys you reuse.
+
+Run `bun run demo:cache` from the repository root to change the length of a one-off scan.
+
+![On the fixed scan trace, SIEVE and S3-FIFO retain more hits than LRU and custom FIFO at some small capacities.](./figures/eviction-scan-trace.png)
+
+This synthetic trace repeatedly reads four hot keys alongside scans of fresh keys. At eight entries, SIEVE hits 41.7% of
+requests and least recently used hits 27.4%. From 24 entries up, those curves coincide with S3-FIFO. Replay your own
+access trace before choosing. [Policy guide](#choose-an-implementation)
+
 ## Choose an implementation
 
 Pick the policy by the traffic the cache will see. Every claim below resolves to a pinned count in

@@ -96,7 +96,13 @@ describe('parseRoadNetwork', () => {
       _tag: 'ParseError',
       code: 'PARSE_ERROR',
     })
-    expect(ROAD_NETWORK_ERROR_CODES).toEqual(['INVALID_VERTEX', 'PARALLEL_EDGE', 'PARSE_ERROR', 'NEGATIVE_WEIGHT'])
+    expect(ROAD_NETWORK_ERROR_CODES).toEqual([
+      'INVALID_VERTEX',
+      'PARALLEL_EDGE',
+      'INVALID_STOPS',
+      'PARSE_ERROR',
+      'NEGATIVE_WEIGHT',
+    ])
   })
 
   it('bounds the declared edge count by the text after the header, not by comments before it', () => {

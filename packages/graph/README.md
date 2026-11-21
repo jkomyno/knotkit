@@ -149,6 +149,23 @@ const ids = new Map<string, number>()
 const id = (key: string) => ids.get(key) ?? (ids.set(key, ids.size), ids.size - 1)
 ```
 
+### Demo
+
+Compare the modeled buffer sizes, then run a traversal over a grid whose neighbors are computed on demand.
+
+Run `bun run demo:graph` from the repository root to compare graph layouts and explore an implicit grid.
+
+![For a fixed vertex count, adjacency matrix storage stays constant and row storage grows with outgoing edges.](./figures/layout-storage.png)
+
+The formulas model buffers for 2,048 vertices with directed, unweighted edges. The list includes reverse rows and packed
+rows exclude the lazy transpose. List storage supports edits. A matrix uses direct edge lookups.
+[Storage formulas](#performance)
+
+![Breadth-first search on a grid reaches cells in layers by number of steps around obstacles.](./figures/grid-frontier.png)
+
+The second plot counts the reachable cells at each distance in a fixed 5 × 5 grid with three blocked cells. Use an
+implicit grid when a small neighbor rule can replace stored edges.
+
 ## Choose an implementation
 
 All three layouts store the same edges and answer the same calls. Pick on two facts you have: whether edges arrive after
@@ -231,23 +248,30 @@ a failing edge leaves no graph behind.
 | Algorithm                                                           | Answer                                                                                        |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `breadthFirstSearch(adjacency, { sources, target? })`               | `{ distance, parent, visitOrder }`, all `Int32Array`; `-1` marks unreached                    |
-| `dijkstra(adjacency, { sources, target?, cost? })`                  | `{ distance: Float64Array, parent }`; `Infinity` marks unreached                              |
+| `dijkstra(adjacency, { sources, target?, targets?, cost? })`        | `{ distance: Float64Array, parent }`; `Infinity` marks unreached                              |
 | `topologicalOrder(adjacency)`                                       | `{ acyclic: true, order }` or `{ acyclic: false, cycle }`                                     |
 | `connectedComponents(adjacency)`                                    | `{ count, component }`, labels numbered by each component's smallest vertex                   |
 | `floydWarshall(graph)`                                              | `{ negativeCycle: false, distance }` (row-major `n × n`) or `{ negativeCycle: true, vertex }` |
 | `path(result, target)`                                              | the vertices from a source to `target`, or `undefined` when unreached                         |
 | `gridAdjacency({ rows, columns, connectivity?, open?, passable? })` | an `Adjacency` over cells `row * columns + column`, with `cell(row, column)`                  |
 
-`cost(from, to, weight)` replaces the stored weight for one `dijkstra` walk and must return a non-negative number. It is
-called for every edge out of each settled vertex, including an edge back into a settled one, so a negative cost or
-stored weight always throws `NEGATIVE_WEIGHT` instead of yielding a wrong distance. Distances are float64 sums: they are
-exact while the absolute weights along every path sum to at most `Number.MAX_VALUE`, and a sum past it rounds to
-`Infinity`, which reads as unreached. `dijkstra` and `floydWarshall` keep their literature names because each carries a
-precondition you check: `dijkstra` needs non-negative costs, and `floydWarshall` costs `O(n³)` time and `8n²` bytes,
-plus a Bellman-Ford pass over the rows when it finds a negative cycle, so the vertex it names lies on that cycle. A
-cycle and a negative cycle are answers, not errors. `topologicalOrder` needs a directed graph, and `connectedComponents`
-an undirected one. On a grid, `open` closes cells and keeps the grid undirected, and `passable` refuses single moves and
-makes it directed.
+`dijkstra(graph, { sources: [0], targets: [4, 8] })` runs one search from vertex `0` and stops once both requested
+distances are final. It treats `target` and `targets` as a union, ignores duplicates, and exhausts the frontier if there
+are no requested targets or if any are unreachable. The result keeps only settled distances and parents.
+
+`cost(from, to, weight)` replaces the stored weight for one `dijkstra` walk and must return a non-negative number. The
+search prices every edge out of each expanded vertex, including edges back into settled vertices. It throws
+`NEGATIVE_WEIGHT` if it encounters a negative cost. It skips expansion of the final requested target. Distances are
+float64 sums, subject to rounding. A sum that overflows to `Infinity` reads as unreached. `dijkstra` and `floydWarshall`
+keep their literature names because each carries a precondition you check: `dijkstra` needs non-negative costs, and
+`floydWarshall` costs `O(n³)` time and `8n²` bytes, plus a Bellman-Ford pass over the rows when it finds a negative
+cycle, so the vertex it names lies on that cycle. A cycle and a negative cycle are answers, not errors.
+`topologicalOrder` needs a directed graph, and `connectedComponents` an undirected one. On a grid, `open` closes cells
+and keeps the grid undirected, and `passable` refuses single moves and makes it directed.
+
+`bun run check:structures graph` includes a bounded model of multi-target Dijkstra. Across all three graph layouts, it
+checks distances, parents, and which rows are expanded for all 32 edge subsets and 8 goal subsets of a four-vertex
+directed graph. The model computes its answers by enumerating paths on that graph.
 
 Every algorithm is deterministic: sources are taken in the order given, and neighbors in ascending id, so equal inputs
 give byte-equal results on every layout and on a hand-written `Adjacency`.

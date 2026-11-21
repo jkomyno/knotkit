@@ -44,6 +44,20 @@ be connected through a third document. Singleton indices are omitted.
 
 The detector, seeded corpus generator, and quality measurements use browser-compatible APIs for future demos.
 
+### Terminal demo
+
+Compare how many pairs MinHash sends to exact scoring with how many matches you recover.
+
+```sh
+bun run demo:problem:near-duplicate-detection
+```
+
+![MinHash banding scores 77 candidate pairs versus 79,800 for exhaustive scoring and finds the same 62 matches](./figures/matches-and-work.png)
+
+On the pinned 400-document fixture, 16 bands of four rows recover all 62 reference matches at Jaccard similarity at
+least 0.6. Exact verification scores 77 candidates. Change the banding in the demo to see how it changes the candidate
+work. [Fixture and settings](#benchmarks)
+
 ## Candidate generation and injected layouts
 
 - `exhaustive` verifies all unordered pairs. It takes `wordWindowLength` and `similarityThreshold`.

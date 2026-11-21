@@ -66,7 +66,7 @@ export function groupPairs(
 function detect(
   documents: readonly string[],
   { wordWindowLength, similarityThreshold }: DetectionOptions,
-  candidatesFor: (windowIds: readonly Uint32Array[]) => CandidatePairs,
+  candidatesFor: (windowIds: readonly ReadonlySet<number>[]) => CandidatePairs,
   createDisjointSet: DisjointSetFactory,
 ): NearDuplicateDetectionResult {
   const windowIds = wordWindowIds(documents, wordWindowLength)

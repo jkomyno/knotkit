@@ -54,6 +54,21 @@ The same identity and canonical input bytes produce the same digest in compatibl
 One-shot methods do not mutate their inputs and the hash returned by `xxh64` is frozen; only states returned by
 `create()` and the `Uint32Array` passed to an `Into` method are mutated.
 
+### Demo
+
+See how sensitive the fingerprint is to single-bit changes in one fixed input.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:hash
+```
+
+![After flipping one input bit at a time, between 26 and 41 of 64 digest bits differ.](./figures/digest-bit-changes.png)
+
+The fixed input is the UTF-8 string `Knotkit!`, with hash seed zero. This example illustrates how individual changes
+affect one fingerprint. Use XXH64 for deterministic non-cryptographic hashing.
+
 ## API
 
 `xxh64(seed?)` returns `ScalarHash<'xxh64', bigint, bigint>`. The exported `ScalarHash`, `HashState`, and `HashIdentity`

@@ -68,6 +68,24 @@ instance.distance(0, 1) // 153: one entry of the distance table
 `EDGE_WEIGHT_TYPE`, and one `NODE_COORD_SECTION`, each at most once. Vertex ids must be dense, and rows may arrive in
 any order. `tourLength(instance, tour)` validates that a tour is a permutation and sums its closed walk.
 
+### Terminal demo
+
+Compare extra travel distance with the time each solver spends finding a tour.
+
+```sh
+bun run demo:problem:metric-tsp
+```
+
+![Farthest insertion matches the exact 6,859-unit tour in 2.33 microseconds. Held–Karp takes 12.5 milliseconds.](./figures/distance-and-time.png)
+
+Both insertion runs on [TSPLIB ulysses16](./fixtures/ulysses16.tsp) start from seed 42. Farthest insertion matches the
+exact 6,859-unit tour on this instance. Held–Karp takes `O(n² · 2ⁿ)` time. Both insertion heuristics take `O(n²)` and
+can return longer tours.
+
+The time panel shows the median of the p50 solve times from three Bun 1.4.4 processes on an Apple M1 Pro running macOS
+14.4.1. Each row warms up for 300 ms and samples for 1,000 ms, with instance setup outside the timer. Reproduce the
+measurement from this directory with `bun --bun run bench -t 'demo solvers on ulysses16' --reporter=verbose`.
+
 ## Solvers and budgets
 
 | Solver                                   | Result                          | Cost         | Guarantee                  |

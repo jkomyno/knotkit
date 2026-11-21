@@ -42,6 +42,27 @@ sampler.addAll([1, 2, 3, 4, 5])
 sampler.snapshot() // three of the five values, each retained with probability 3/5
 ```
 
+### Demo
+
+See how relative weights and zero-weight items shape the sample over repeated draws.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:sampling
+```
+
+![With weights 1, 2, 7, and 0, the simulated pick shares track 10%, 20%, 70%, and 0%.](./figures/weighted-draws.png)
+
+Use `weightedChoice` for individual draws by relative weight. Across 4,000 draws with seed 42 the observed shares track
+the expected proportions, and the zero-weight item stays ineligible. Use `weightedSample` when the selected items must
+be distinct.
+
+![A three-slot reservoir retains each of 12 arrival positions in about 25% of seeded runs.](./figures/reservoir-draws.png)
+
+Use a reservoir when the stream length is unknown. The second simulation repeats a 12-item stream 4,000 times with seed
+42 and compares per-item retention to the expected 3/12.
+
 ## API
 
 Every function takes the `RandomSource` from `knotkit/prng` as its first argument. No function creates or owns a random

@@ -123,6 +123,21 @@ Use another option for these cases.
 - split a group apart, or undo a merge → rebuild the structure from the unions you kept, because a merge is never undone
 - walk a graph's adjacency, or find the shortest path → knotkit/graph
 
+## `knotkit/distance`
+
+Compares vectors, probability distributions, and sets and exposes each rule’s mathematical guarantees
+
+- rank vector differences by coordinate magnitude or angle
+- measure the extra information cost of approximating one probability distribution with another
+- compute exact set overlap or set distance
+- look up which direction to rank a comparison and whether it is symmetric or follows the triangle inequality
+
+Use another option for these cases.
+
+- estimate overlap when only set signatures fit in memory → knotkit/scalar-sketch
+- find least-cost paths between graph vertices → knotkit/graph
+- test whether samples plausibly came from a given distribution → knotkit/hypothesis-test
+
 ## `knotkit/distribution`
 
 Computes probabilities, quantiles, moments, and seeded draws for named and caller-defined distributions
@@ -202,8 +217,8 @@ Use another option for these cases.
 Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored
 as adjacency lists, compressed sparse rows, or an adjacency matrix
 
-- find the cheapest or fewest-hops route between two points, from several starting points to everything, or between
-  every pair of points on a small graph
+- find the fewest-hops route between two points or the cheapest routes to selected destinations, all reachable points,
+  or between every pair on a small graph
 - order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible
 - count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in
 - decide whether one item can reach another, and list the steps of the path between them
@@ -380,6 +395,20 @@ Use another option for these cases.
   because a snapshot lives for the set's lifetime
 - serialize identically-behaving sets to identical bytes → your own canonical projection, because a snapshot-set
   artifact records the mutation path it took
+
+## `knotkit/sorted-merge`
+
+Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties
+
+- read only the first few items across several already-sorted inputs
+- merge sorted runs or posting lists with one buffered item per input
+- combine sorted streams with deterministic ordering for equal items
+
+Use another option for these cases.
+
+- order an input whose items arrive unsorted → Array.from(input).toSorted(order)
+- keep one item per key from a stream of unsorted arrivals → Map
+- insert and remove independent items from an ordered queue → knotkit/heap
 
 ## `knotkit/testing`
 

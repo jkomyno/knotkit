@@ -68,6 +68,21 @@ the sizes of the connected components, largest first, where a size of `1` is a w
 `componentSizes` and `edgeCount` read no word, so they take `graph.adjacency` or any other `Adjacency`. `edgeCount`
 answers the one question the implicit representation cannot answer from storage.
 
+### Terminal demo
+
+Compare the number of words you can reach at each distance from two starting words.
+
+```sh
+bun run demo:problem:word-ladder
+```
+
+![The numbers of words reachable at each distance from chaos and order peak at different distances](./figures/word-ladder-distances.png)
+
+Breadth-first search groups reachable words by the number of letter changes in the shortest ladder. On the
+[Stanford GraphBase dictionary](./fixtures/sgb-words.txt), `chaos` reaches `order` in twelve changes. Use the implicit
+graph to avoid storing edges, or packed rows when queries repeatedly traverse the same dictionary.
+[Representation trade-offs](#graph-representations)
+
 ## Graph representations
 
 `__WORD_GRAPH_LAYOUTS` holds one factory per representation, keyed by the `kind` it reports. Every factory takes the

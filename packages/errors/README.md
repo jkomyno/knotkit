@@ -41,6 +41,20 @@ try {
 }
 ```
 
+### Demo
+
+Compare the codes returned for deliberate input mistakes and malformed data.
+
+Run from a repository checkout.
+
+```sh
+bun run demo:errors
+```
+
+![Example inputs produce two invalid-input errors and one parse error.](./figures/failure-categories.png)
+
+The demo classifies three deliberately bad inputs through the public guards and prints each module and error code.
+
 ## API
 
 | Export                    | Description                                                                                 |

@@ -142,6 +142,18 @@ evicts next.
   `*_KINDS` array, that each factory produces the kind it is keyed by, and that the table is frozen. That test is what
   keeps the enumeration from becoming a claim nobody checks.
 
+## Sorted merge vocabulary
+
+`mergeSorted(order, sources)` merges already-sorted iterables as one lazy stream. Equal items are emitted in source
+order, with the order within each source preserved. Callers can consume a prefix, filter equal keys, or group them under
+their own rules.
+
+## LSM compaction vocabulary
+
+A **sorted run** is an immutable sequence with one record per key in ascending order. A **tombstone** is a deletion
+record that masks older values for its key. In an LSM workload, `flush` seals the write buffer into a run, and `compact`
+merges immutable runs. A `scan(start, end)` reads a half-open range from the combined view.
+
 ## Cache and time vocabulary
 
 A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with
@@ -420,6 +432,13 @@ with, and the storage layout its `graph` reports.
 The table that maps a `distanceKind` to its rule is `DISTANCE_RULES`, not `__DISTANCE_LAYOUTS`: a layout is storage, and
 a rule is the measurement. It is the `*_RULES` sibling of `__GRAPH_LAYOUTS`, frozen and keyed in `DISTANCE_KINDS` order,
 and the same enrollment rule applies — a kind the array names is a rule the table constructs.
+
+The public `knotkit/distance` catalog uses those same names for its own rules. A `NumericVector` is a dense, finite
+numeric row. Each rule has a `compare` function, an `inputDomain`, and mathematical metadata. Its `triangleInequality`
+is `true` for a general guarantee, `false` for a rule with counterexamples, and `null` for a similarity score. The
+`better` field names the score direction, `lower` or `higher`. The `2D` suffix on an unchecked Euclidean function names
+the scalar planar coordinate signature `(firstX, firstY, secondX, secondY)`. See the
+[distance API](../../packages/distance/README.md#api) for the domains and kind names.
 
 `closestInsertion` and `farthestInsertion` name which candidate wins; the shared machinery is not a third export, so
 neither heuristic is spelled `insertionTsp` or `insertionHeuristic`. They say nothing about where the tour starts, and
