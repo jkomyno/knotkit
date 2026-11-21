@@ -23,6 +23,18 @@ Run the fixture report from the repository root after `bun install`.
 bun --bun run --filter @knotkit/problem-notification-replay quality
 ```
 
+### Terminal demo
+
+```sh
+bun run demo:problem:notification-replay
+```
+
+The four-event example above holds the cap at eight deliveries and changes which topic has the most subscriptions. The
+global bound is ten in both cases. Separate topic summaries approve the six-delivery replay, and an exact count rejects
+the ten-delivery replay.
+
+![Global bounds, topic bounds, and exact delivery counts for two replays with a cap of eight](./figures/delivery-cap.png)
+
 ## Why use a bound?
 
 With both sets of counts by topic on hand, multiply the two counts for each topic and add the products. That's the exact
