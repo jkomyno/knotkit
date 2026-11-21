@@ -217,8 +217,8 @@ Use another option for these cases.
 Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored
 as adjacency lists, compressed sparse rows, or an adjacency matrix
 
-- find the cheapest or fewest-hops route between two points, from several starting points to everything, or between
-  every pair of points on a small graph
+- find the fewest-hops route between two points or the cheapest routes to selected destinations, all reachable points,
+  or between every pair on a small graph
 - order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible
 - count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in
 - decide whether one item can reach another, and list the steps of the path between them

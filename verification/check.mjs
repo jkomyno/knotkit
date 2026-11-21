@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { check, formatValue } from 'tla-ts'
 import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
+import { dijkstraTargets } from './dijkstra.mjs'
 import { lsmCompaction } from './lsm-compaction.mjs'
 import { nearestNeighbors } from './nearest-neighbors.mjs'
 import { sketches } from './sketches.mjs'
@@ -16,6 +17,7 @@ const plans = [
   ...nearestNeighbors,
   ...budgetAllocation,
   ...lsmCompaction,
+  ...dijkstraTargets,
   sortedMerge,
 ]
 const modelText = (name) => readFile(new URL(`./models/${name}.tla`, import.meta.url), 'utf8')
@@ -58,7 +60,7 @@ const otherFactories = {
     'rotateLeftMutation',
     'rotateRightMutation',
   ],
-  graph: ['breadthFirstSearch', 'dijkstra', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
+  graph: ['breadthFirstSearch', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
   hash: ['xxh64', 'hashFromIdentity'],
   'hypothesis-test': [
     'chiSquaredGoodnessOfFitTest',

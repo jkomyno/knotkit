@@ -8,13 +8,16 @@ import { assertCost, assertVertex } from './internal/validation'
 export interface DijkstraOptions {
   /** Start vertices, all at distance `0`. */
   readonly sources: Iterable<number>
-  /** Stop once this vertex's distance is final. Only vertices settled by then hold a distance. */
+  /** One requested destination. When `targets` is also set, the search waits for all requested destinations. */
   readonly target?: number
+  /** Stop once all these vertices and `target`, if supplied, settle. Duplicates are ignored. */
+  readonly targets?: Iterable<number>
   /**
    * The cost of walking one edge, in place of its stored weight. Called with
    * the edge's endpoints and stored weight (`1` when unweighted), once for
-   * every edge out of each settled vertex. Must return a non-negative number;
-   * `Infinity` means the edge is never taken. It must not change the graph.
+   * every edge out of each expanded vertex. The last requested target
+   * settles without expansion. The callback must return a non-negative
+   * number and leave the graph unchanged. `Infinity` skips the edge.
    */
   readonly cost?: (from: number, to: number, weight: number) => number
 }
@@ -30,24 +33,26 @@ export interface DijkstraResult {
 /**
  * Find the cheapest total cost from the nearest of `sources` to every vertex,
  * with Dijkstra's algorithm over `knotkit/heap`'s indexed priority queue.
- * `O(n)` extra memory, and `O((n + m) log n)` time plus one row walk per
- * settled vertex, which is within that bound on `compressed-sparse-row` and
+ * With `target` or a nonempty `targets` iterable, only settled vertices hold
+ * a distance and parent. An unreachable target leaves the search to exhaust
+ * the frontier. `targets` takes linear time to read and stores each distinct
+ * target once. The search uses `O(n)` extra memory and `O((n + m) log n)` time
+ * plus one row walk per expanded vertex, which is within that bound on `compressed-sparse-row` and
  * `adjacency-list` and adds `O(n² / 32)` on an unweighted `adjacency-matrix`
  * and `O(n²)` on a weighted one.
  *
  * Named for the algorithm because it carries a precondition the caller must
- * check: every cost is non-negative. Every edge out of a settled vertex is
+ * check: every cost is non-negative. Every edge out of an expanded vertex is
  * priced and checked, including one into a vertex already settled, so a stored
  * negative weight or a negative `cost` fails when the search first walks that
  * edge rather than yielding a wrong distance.
  *
- * Distances are float64 sums. They are exact while every path's total cost
- * stays at most `Number.MAX_VALUE`; a total past it rounds to `Infinity` and
- * reads as unreached, as an explicitly infinite `cost` does on purpose.
+ * Distances are float64 sums, subject to rounding. A sum that overflows to
+ * `Infinity` reads as unreached, as an explicitly infinite `cost` does.
  *
  * @throws {GraphInvalidInputError} With code `NEGATIVE_WEIGHT` for a negative cost, `INVALID_WEIGHT` for a cost
  * that is not a number or is `NaN` or a hand-written `adjacency` weight that is not a finite number,
- * `INVALID_VERTEX` when a source, the target, or a reported neighbor is outside the graph,
+ * `INVALID_VERTEX` when a source, a target, or a reported neighbor is outside the graph,
  * `INVALID_VERTEX_COUNT` or `INVALID_FLAG` when a hand-written `adjacency` misstates its shape, or
  * `MODIFIED_DURING_ITERATION` when a `cost` callback changes the adjacency list being searched.
  *
@@ -62,6 +67,19 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
   const operation = 'dijkstra'
   const { vertexCount, reader } = viewOf(adjacency, operation)
   const target = options.target === undefined ? -1 : assertVertex(options.target, vertexCount, operation)
+  let pendingTargets: Set<number> | undefined
+  if (options.targets !== undefined) {
+    const pending = new Set<number>()
+    for (const vertex of options.targets) {
+      pending.add(assertVertex(vertex, vertexCount, operation))
+    }
+    if (pending.size > 0) {
+      if (target !== -1) {
+        pending.add(target)
+      }
+      pendingTargets = pending
+    }
+  }
   const cost = options.cost
   const distance = new Float64Array(vertexCount).fill(Infinity)
   const parent = new Int32Array(vertexCount).fill(-1)
@@ -80,7 +98,9 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
   while (frontier.size > 0) {
     const vertex = frontier.pop()
     settled[vertex] = 1
-    if (vertex === target) {
+    const reachedLastTarget =
+      pendingTargets === undefined ? vertex === target : pendingTargets.delete(vertex) && pendingTargets.size === 0
+    if (reachedLastTarget) {
       break
     }
 
@@ -117,7 +137,7 @@ export function dijkstra(adjacency: Adjacency, options: DijkstraOptions): Dijkst
     }
   }
 
-  if (target !== -1) {
+  if (target !== -1 || pendingTargets !== undefined) {
     for (let vertex = 0; vertex < vertexCount; vertex += 1) {
       if (settled[vertex] === 1) {
         continue

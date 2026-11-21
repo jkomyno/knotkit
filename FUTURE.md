@@ -36,3 +36,20 @@ same question the table above answers.
 
 Triggers, not dates. A row moves when the stated evidence appears, and not because the tree looks incomplete without it:
 a package that ships because a table had a gap is a package somebody has to keep correct forever.
+
+## Research leads
+
+- **Dense output and event location for ODEs.** Start with an RK23 step and cubic Hermite interpolation, then locate a
+  damped oscillator's zero crossings against its analytic solution. Start when a consumer needs queries between accepted
+  steps or needs to locate events without shrinking every step.
+  [Continuous Extensions](https://homepage.math.uiowa.edu/~ljay/publications.dir/ContinuousExtensions.pdf)
+- **EV charging-site coverage.** Given candidate sites and a budget, choose the sites that cover the most demand and
+  compare greedy and lazy greedy with `problems/budget-allocation`. Start when a reproducible demand and coverage
+  fixture can test whether both problems need the same marginal-gain contract.
+  [AIC charging project](https://www.aic.fel.cvut.cz/projects/skoda-auto-ev-fleet-charging)
+- **Online fixed-lag forecasting.** Compare a bounded-window predictor with persistence and a Kalman filter. Start when
+  a reproducible stream with a known shift or noise change supports a sweep over lag, process noise, and forecast error.
+  [Forecasting paper](https://arxiv.org/abs/1809.05870)
+- **Coupled AIMD under shared capacity.** Simulate flows competing for one resource under injected policies, then
+  compare utilization and allocation fairness. Start when a bounded deterministic trace can expose differences between
+  policies that a single flow cannot. [AIMD paper](https://arxiv.org/abs/2209.13273)

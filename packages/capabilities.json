@@ -1774,7 +1774,7 @@
       "layer": "structure",
       "oneLiner": "Provides breadth-first search, Dijkstra, topological order, and connected components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix",
       "solves": [
-        "find the cheapest or fewest-hops route between two points, from several starting points to everything, or between every pair of points on a small graph",
+        "find the fewest-hops route between two points or the cheapest routes to selected destinations, all reachable points, or between every pair on a small graph",
         "order tasks, builds, or courses so every dependency comes first, or find the cycle that makes that impossible",
         "count the islands or connected pieces of a map, a grid, or a network, and say which piece each item is in",
         "decide whether one item can reach another, and list the steps of the path between them",
@@ -1913,7 +1913,7 @@
         {
           "name": "dijkstra",
           "returns": "DijkstraResult",
-          "summary": "Least total cost and parent from one or more sources over any Adjacency, with an optional per-edge cost override, ordered by knotkit/heap's indexed priority queue; non-negative costs only, checked on every edge walked; O((n + m) log n) on compressed-sparse-row and adjacency-list, plus O(n² / 32) on an unweighted adjacency-matrix and O(n²) on a weighted one for the row walks; float64 distances, exact while every path's total stays within Number.MAX_VALUE.",
+          "summary": "Least total cost and parent from one or more sources over any Adjacency. Stops once all requested destinations settle, or searches all reachable vertices. Supports a per-edge cost override and checks non-negative costs on every edge walked. Uses knotkit/heap's indexed priority queue, with O((n + m) log n) time on compressed-sparse-row and adjacency-list, plus O(n² / 32) on an unweighted adjacency-matrix and O(n²) on a weighted one for the row walks.",
           "complexity": null,
           "mutates": false,
           "throws": [
