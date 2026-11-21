@@ -4,9 +4,16 @@ import type {
   EvaluationFamily,
   EvaluationRuntime,
   EvaluationScalarKind,
+  MinHashAccuracyOverlap,
+} from './cases.ts'
+import {
+  BLOOM_ACCURACY_ABSENT_QUERIES,
+  EVALUATION_ACCURACY_REPETITIONS,
+  MINHASH_ACCURACY_OVERLAPS,
+  accuracyRepetitionOffset,
 } from './cases.ts'
 
-export const EVALUATION_SCHEMA_VERSION = 2 as const
+export const EVALUATION_SCHEMA_VERSION = 3 as const
 export const EVALUATION_WARMUP_REPETITIONS = 10 as const
 export const EVALUATION_MEASURED_REPETITIONS = 7 as const
 export const EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE = 64 as const
@@ -36,14 +43,27 @@ export interface BloomAccuracyCounts {
   readonly absentQueries: number
 }
 
-export interface EvaluationAccuracy {
-  readonly metric: EvaluationCase['accuracy']['metric']
+export interface AccuracyRepetition {
+  readonly index: number
+  readonly offset: number
+  readonly overlap?: number
+}
+
+interface AccuracySummary {
   readonly observed: number
   readonly sampleSize: number
+  readonly repetitions: number
+  readonly median: number
+  readonly worstRepetition: AccuracyRepetition
+  readonly bloomCounts?: BloomAccuracyCounts
+}
+
+export interface EvaluationAccuracy extends AccuracySummary {
+  readonly metric: EvaluationCase['accuracy']['metric']
   readonly targetMaximum: number
   readonly admitted: boolean
   readonly elapsedMilliseconds: number
-  readonly bloomCounts?: BloomAccuracyCounts
+  readonly drawErrors: readonly number[]
 }
 
 export interface EvaluationRawRecord {
@@ -112,7 +132,10 @@ export interface EvaluationAccuracyClaim {
   readonly sampleSize: number
   readonly falsePositives?: number
   readonly absentQueries?: number
-  readonly observation?: 'single-sample'
+  readonly repetitions: number
+  readonly median: number
+  readonly worstRepetition: AccuracyRepetition & { readonly scalarKind: EvaluationScalarKind }
+  readonly overlaps?: readonly MinHashAccuracyOverlap[]
   readonly configuration: string
   readonly workload: string
   readonly rawRecords: readonly string[]
@@ -121,6 +144,36 @@ export interface EvaluationAccuracyClaim {
 export interface EvaluationClaims {
   readonly accuracy: readonly EvaluationAccuracyClaim[]
   readonly timing: readonly EvaluationClaim[]
+}
+
+export function summarizeAccuracy(evaluationCase: EvaluationCase, drawErrors: readonly number[]): AccuracySummary {
+  const overlaps = evaluationCase.family === 'minhash' ? MINHASH_ACCURACY_OVERLAPS : []
+  const drawsPerRepetition = overlaps.length || 1
+  const observed = Math.max(...drawErrors)
+  const worstDraw = drawErrors.indexOf(observed)
+  const index = Math.floor(worstDraw / drawsPerRepetition)
+  const overlap = overlaps[worstDraw % drawsPerRepetition]?.jaccard
+  const bloom = evaluationCase.family === 'split-block-bloom-filter'
+  const queriesPerDraw = bloom
+    ? BLOOM_ACCURACY_ABSENT_QUERIES
+    : evaluationCase.family === 'count-min-sketch'
+      ? evaluationCase.batchSize
+      : 1
+  return {
+    observed,
+    sampleSize: drawErrors.length * queriesPerDraw,
+    repetitions: EVALUATION_ACCURACY_REPETITIONS,
+    median: median(drawErrors),
+    worstRepetition: { index, offset: accuracyRepetitionOffset(index), ...(overlap === undefined ? {} : { overlap }) },
+    ...(bloom
+      ? {
+          bloomCounts: {
+            falsePositives: observed * BLOOM_ACCURACY_ABSENT_QUERIES,
+            absentQueries: BLOOM_ACCURACY_ABSENT_QUERIES,
+          },
+        }
+      : {}),
+  }
 }
 
 export function accuracyObservationsEqual(left: number, right: number): boolean {

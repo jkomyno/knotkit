@@ -23,7 +23,7 @@
  * Usage:
  *   bun scripts/capabilities.mjs build [--package=<name>]
  *   bun scripts/capabilities.mjs check [--package=<name>]
- *   bun scripts/capabilities.mjs publish-evaluation <repository-relative path to claims.json>
+ *   bun scripts/capabilities.mjs publish-evaluation <repository-relative path to claims.json> [--replace-revision]
  */
 
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -139,6 +139,10 @@ const EVALUATION_MEASUREMENT_KEYS = [
 ]
 const EVALUATION_METRICS = ['false-positive-rate', 'relative-error', 'normalized-overestimate', 'absolute-error']
 const BLOOM_COUNT_KEYS = ['falsePositives', 'absentQueries']
+const LEGACY_EVALUATION_AGGREGATION = 'maximum-across-scalar-kinds'
+const REPEATED_EVALUATION_AGGREGATION = 'maximum-across-repetitions-overlaps-and-scalar-kinds'
+const REPEATED_EVALUATION_KEYS = ['repetitions', 'median', 'worstRepetition']
+const MINHASH_JACCARD_RATIOS = [0.25, 0.5, 0.75]
 const EVALUATION_REVISION = /^[0-9a-f]{7,64}$/
 const EVALUATION_ARTIFACT_PATH = /^docs\/evaluations\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)+claims\.json$/
 
@@ -330,8 +334,16 @@ function validateEvaluationScope(scope, label) {
     requirePositiveInteger(scope[key], `${label}.${key}`)
   }
   requireStringArray(scope.scalarKinds, `${label}.scalarKinds`, { min: 1 })
-  if (scope.aggregation !== 'maximum-across-scalar-kinds') {
-    problem(`${label}.aggregation: expected "maximum-across-scalar-kinds"`)
+  if (scope.aggregation === LEGACY_EVALUATION_AGGREGATION) {
+    if (scope.accuracyRepetitions !== 1) {
+      problem(`${label}.accuracyRepetitions: expected 1 for the legacy aggregation`)
+    }
+  } else if (scope.aggregation === REPEATED_EVALUATION_AGGREGATION) {
+    if (scope.accuracyRepetitions !== 32) {
+      problem(`${label}.accuracyRepetitions: expected 32 for repeated accuracy`)
+    }
+  } else {
+    problem(`${label}.aggregation: unsupported accuracy aggregation`)
   }
 }
 
@@ -376,7 +388,81 @@ function validateEvaluationRuntimes(entries, label) {
   return runtimes
 }
 
-function validateEvaluationSample(measurement, label) {
+function validateMinHashOverlaps(overlaps, inputSize, label) {
+  if (!Array.isArray(overlaps) || overlaps.length !== MINHASH_JACCARD_RATIOS.length) {
+    problem(`${label}: expected three MinHash overlap definitions`)
+    return
+  }
+  const keys = ['leftSize', 'rightSize', 'shared', 'jaccard']
+  for (const [index, overlap] of overlaps.entries()) {
+    const entryLabel = `${label}[${index}]`
+    if (!isPlainObject(overlap)) {
+      problem(`${entryLabel}: expected an object`)
+      continue
+    }
+    assertKeys(overlap, keys, entryLabel)
+    requireKeys(overlap, keys, entryLabel)
+    const { leftSize, rightSize, shared, jaccard } = overlap
+    requirePositiveInteger(leftSize, `${entryLabel}.leftSize`)
+    requirePositiveInteger(rightSize, `${entryLabel}.rightSize`)
+    requirePositiveInteger(shared, `${entryLabel}.shared`)
+    const union = leftSize + rightSize - shared
+    if (shared > Math.min(leftSize, rightSize) || union !== inputSize) {
+      problem(`${entryLabel}: set sizes and intersection must describe one input window`)
+    }
+    if (jaccard !== MINHASH_JACCARD_RATIOS[index] || jaccard !== shared / union) {
+      problem(`${entryLabel}.jaccard: expected the exact Jaccard ratio ${MINHASH_JACCARD_RATIOS[index]}`)
+    }
+  }
+}
+
+function validateRepeatedEvaluationSample(measurement, scope, label) {
+  const { repetitions, median, measured, worstRepetition, overlaps, sampleSize } = measurement
+  const minhash = measurement.family === 'minhash'
+  if (repetitions !== scope.accuracyRepetitions) {
+    problem(`${label}.repetitions: must equal scope.accuracyRepetitions`)
+  }
+  if (!Number.isFinite(median) || median < 0 || median > measured) {
+    problem(`${label}.median: expected a finite nonnegative value at most the maximum`)
+  }
+  if (minhash) {
+    validateMinHashOverlaps(overlaps, scope.inputSize, `${label}.overlaps`)
+  }
+  const observationsPerRepetition = minhash
+    ? MINHASH_JACCARD_RATIOS.length
+    : measurement.metric === 'false-positive-rate'
+      ? measurement.absentQueries
+      : measurement.metric === 'normalized-overestimate'
+        ? scope.batchSize
+        : 1
+  if (sampleSize !== repetitions * observationsPerRepetition) {
+    problem(`${label}.sampleSize: must equal the repetitions times the number of queries or estimates per repetition`)
+  }
+  const worstLabel = `${label}.worstRepetition`
+  if (!isPlainObject(worstRepetition)) {
+    problem(`${worstLabel}: expected an object`)
+    return
+  }
+  const keys = ['scalarKind', 'index', 'offset', ...(minhash ? ['overlap'] : [])]
+  assertKeys(worstRepetition, keys, worstLabel)
+  requireKeys(worstRepetition, keys, worstLabel)
+  const { scalarKind, index, offset, overlap } = worstRepetition
+  if (!Array.isArray(scope.scalarKinds) || !scope.scalarKinds.includes(scalarKind)) {
+    problem(`${worstLabel}.scalarKind: expected a measured scalar kind`)
+  }
+  if (!Number.isSafeInteger(index) || index < 0 || index >= repetitions) {
+    problem(`${worstLabel}.index: expected a zero-based repetition index`)
+  }
+  if (!Number.isSafeInteger(offset) || offset !== index * scope.inputSize) {
+    problem(`${worstLabel}.offset: must equal index times scope.inputSize`)
+  }
+  if (minhash && !MINHASH_JACCARD_RATIOS.includes(overlap)) {
+    problem(`${worstLabel}.overlap: expected a measured MinHash Jaccard ratio`)
+  }
+}
+
+function validateEvaluationSample(measurement, scope, label) {
+  const repeated = scope?.aggregation === REPEATED_EVALUATION_AGGREGATION
   if (measurement.metric === 'false-positive-rate') {
     const { falsePositives, absentQueries, measured, sampleSize } = measurement
     requireKeys(measurement, BLOOM_COUNT_KEYS, label)
@@ -384,11 +470,13 @@ function validateEvaluationSample(measurement, label) {
     if (!Number.isSafeInteger(falsePositives) || falsePositives < 0 || falsePositives > absentQueries) {
       problem(`${label}.falsePositives: expected an integer from zero through absentQueries`)
     }
-    if (sampleSize !== absentQueries || measured !== falsePositives / absentQueries) {
+    if ((!repeated && sampleSize !== absentQueries) || measured !== falsePositives / absentQueries) {
       problem(`${label}: sampleSize and measured must agree with the false-positive counts`)
     }
   }
-  if (measurement.sampleSize === 1 && measurement.observation !== 'single-sample') {
+  if (repeated) {
+    validateRepeatedEvaluationSample(measurement, scope, label)
+  } else if (measurement.sampleSize === 1 && measurement.observation !== 'single-sample') {
     problem(`${label}.observation: expected "single-sample"`)
   }
 }
@@ -397,13 +485,14 @@ function evaluationPair({ family, runtime }) {
   return `${family}/${runtime}`
 }
 
-function validateEvaluationMeasurements(measurements, runtimes, label) {
+function validateEvaluationMeasurements(measurements, runtimes, scope, label) {
   if (!Array.isArray(measurements) || measurements.length === 0) {
     problem(`${label}: expected a non-empty array`)
     return
   }
   const measuredRuntimes = new Set()
   const familyRuntimes = new Set()
+  const repeated = scope?.aggregation === REPEATED_EVALUATION_AGGREGATION
   for (const [index, measurement] of measurements.entries()) {
     const entryLabel = `${label}[${index}]`
     if (!isPlainObject(measurement)) {
@@ -411,9 +500,16 @@ function validateEvaluationMeasurements(measurements, runtimes, label) {
       continue
     }
     const sampleKeys = measurement.metric === 'false-positive-rate' ? BLOOM_COUNT_KEYS : []
-    const observationKeys = measurement.sampleSize === 1 ? ['observation'] : []
-    assertKeys(measurement, [...EVALUATION_MEASUREMENT_KEYS, ...sampleKeys, ...observationKeys], entryLabel)
-    requireKeys(measurement, EVALUATION_MEASUREMENT_KEYS, entryLabel)
+    const requiredKeys = repeated
+      ? [
+          ...EVALUATION_MEASUREMENT_KEYS,
+          ...REPEATED_EVALUATION_KEYS,
+          ...(measurement.family === 'minhash' ? ['overlaps'] : []),
+        ]
+      : EVALUATION_MEASUREMENT_KEYS
+    const observationKeys = !repeated && measurement.sampleSize === 1 ? ['observation'] : []
+    assertKeys(measurement, [...requiredKeys, ...sampleKeys, ...observationKeys], entryLabel)
+    requireKeys(measurement, requiredKeys, entryLabel)
     for (const key of ['family', 'runtime', 'configuration', 'workload']) {
       requireString(measurement[key], `${entryLabel}.${key}`)
     }
@@ -441,7 +537,7 @@ function validateEvaluationMeasurements(measurements, runtimes, label) {
       }
     }
     requirePositiveInteger(measurement.sampleSize, `${entryLabel}.sampleSize`)
-    validateEvaluationSample(measurement, entryLabel)
+    validateEvaluationSample(measurement, scope, entryLabel)
   }
   for (const runtime of runtimes) {
     if (!measuredRuntimes.has(runtime)) {
@@ -468,7 +564,7 @@ function validateEvaluationShape(evaluations, label) {
   }
   const runtimes = validateEvaluationRuntimes(evaluations.runtimes, `${label}.runtimes`)
   validateEvaluationScope(evaluations.scope, `${label}.scope`)
-  validateEvaluationMeasurements(evaluations.measurements, runtimes, `${label}.measurements`)
+  validateEvaluationMeasurements(evaluations.measurements, runtimes, evaluations.scope, `${label}.measurements`)
 }
 
 function evaluationRuntimeFromManifest(entry, artifact) {
@@ -487,12 +583,12 @@ function evaluationRuntimeFromManifest(entry, artifact) {
 }
 
 /** Project the retained claims and the adjoining manifest onto the capability schema. */
-async function evaluationFromArtifact(record, artifact) {
+async function evaluationFromArtifact(record, artifact, { replaceRevision = false } = {}) {
   if (typeof artifact !== 'string' || !EVALUATION_ARTIFACT_PATH.test(artifact)) {
     throw new Error('Expected a repository-relative claims.json path under docs/evaluations/')
   }
   const pathRevision = artifact.split('/').at(-2)
-  const expectedRevision = record.evidence.evaluations?.sourceRevision ?? pathRevision
+  const expectedRevision = (replaceRevision ? undefined : record.evidence.evaluations?.sourceRevision) ?? pathRevision
   if (!EVALUATION_REVISION.test(pathRevision) || pathRevision !== expectedRevision) {
     throw new Error(`${artifact}: revision segment must match record sourceRevision "${expectedRevision}"`)
   }
@@ -511,6 +607,11 @@ async function evaluationFromArtifact(record, artifact) {
   }
   if (manifest.package !== record.module || manifest.workingTree !== 'clean') {
     throw new Error(`${artifact}: expected a clean evaluation for ${record.module}`)
+  }
+  const { schemaVersion } = manifest
+  const aggregation = schemaVersion === 3 ? REPEATED_EVALUATION_AGGREGATION : LEGACY_EVALUATION_AGGREGATION
+  if (![2, 3].includes(schemaVersion) || manifest.scope?.aggregation !== aggregation) {
+    throw new Error(`${artifact}: evaluation schema version and aggregation disagree`)
   }
   const claimsText = await Bun.file(claimsPath).text()
   const claimsDigest = new Bun.CryptoHasher('sha256').update(claimsText).digest('hex')
@@ -1172,6 +1273,32 @@ function selfTest() {
 
   const cases = [
     {
+      name: 'repeated accuracy with an offset outside its declared window',
+      record: {
+        ...empty,
+        evidence: {
+          ...empty.evidence,
+          evaluations: {
+            scope: {
+              aggregation: REPEATED_EVALUATION_AGGREGATION,
+              accuracyRepetitions: 32,
+              inputSize: 256,
+              scalarKinds: ['uint32'],
+            },
+            measurements: [
+              {
+                family: 'hyperloglog',
+                metric: 'relative-error',
+                repetitions: 32,
+                worstRepetition: { scalarKind: 'uint32', index: 2, offset: 256 },
+              },
+            ],
+          },
+        },
+      },
+      expected: '.worstRepetition.offset: must equal index times scope.inputSize',
+    },
+    {
       name: 'false-positive rate that disagrees with the counts',
       record: {
         ...empty,
@@ -1328,14 +1455,15 @@ function selfTest() {
 }
 
 async function publishEvaluation() {
-  const [subcommand, artifact] = args
+  const [subcommand, artifact, option] = args
+  const replaceRevision = option === '--replace-revision'
   if (
     subcommand !== 'publish-evaluation' ||
-    args.length !== 2 ||
-    !artifact.startsWith('docs/evaluations/scalar-sketch/')
+    !artifact?.startsWith('docs/evaluations/scalar-sketch/') ||
+    (args.length !== 2 && !(args.length === 3 && replaceRevision))
   ) {
     throw new Error(
-      'Usage: bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json',
+      'Usage: bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json [--replace-revision]',
     )
   }
   const label = 'scalar-sketch/knotkit.capability.json'
@@ -1344,7 +1472,7 @@ async function publishEvaluation() {
   if (!validateRecordShape(record, label)) {
     throw new Error(problems.join('\n'))
   }
-  const evaluations = await evaluationFromArtifact(record, artifact)
+  const evaluations = await evaluationFromArtifact(record, artifact, { replaceRevision })
   validateEvaluationShape(evaluations, `${label}.evidence.evaluations`)
   if (problems.length > 0) {
     throw new Error(problems.join('\n'))

@@ -2,7 +2,7 @@ import { readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { admitEvaluationRecord, expectedHashCost, expectedTimedBoundary } from '../../evaluation/admission'
-import { EVALUATION_CASES } from '../../evaluation/cases'
+import { EVALUATION_ACCURACY_REPETITIONS, EVALUATION_CASES, evaluationCase } from '../../evaluation/cases'
 import {
   assertRawEvaluationFileInventory,
   generateAccuracyClaims,
@@ -16,6 +16,7 @@ import {
   assertCompetitorMethods,
   collectContendersInSeededOrder,
   evaluationMeasurementMetadata,
+  measureAccuracy,
 } from '../../evaluation/runner'
 
 function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawRecord {
@@ -48,7 +49,11 @@ function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawR
     accuracy: {
       metric: 'false-positive-rate',
       observed: 8 / 4096,
-      sampleSize: 4096,
+      sampleSize: 32 * 4096,
+      repetitions: 32,
+      median: 8 / 4096,
+      worstRepetition: { index: 0, offset: 0 },
+      drawErrors: Array.from({ length: EVALUATION_ACCURACY_REPETITIONS }, () => 8 / 4096),
       targetMaximum: 0.02,
       admitted: true,
       elapsedMilliseconds: 1,
@@ -93,13 +98,13 @@ describe('publication evaluation contract', () => {
   it('names all 16 family and scalar cells with pinned admission metadata', () => {
     expect(EVALUATION_CASES).toHaveLength(16)
     expect(new Set(EVALUATION_CASES.map(({ id }) => id)).size).toBe(16)
-    for (const evaluationCase of EVALUATION_CASES) {
-      expect(evaluationCase.runtimeCoverage).toEqual(['bun', 'webview'])
-      expect(evaluationCase.accuracy.targetMaximum).toBeGreaterThan(0)
-      expect(evaluationCase.browserWorkload.budgetMilliseconds).toBeGreaterThan(0)
-      expect(evaluationCase.baseline.package).toBe('bloom-filters')
-      expect(evaluationCase.baseline.version).toBe('3.0.4')
-      expect(evaluationCase.baseline.classification).toMatch(/^(qualifying-pure-javascript|contextual|unavailable)$/)
+    for (const testCase of EVALUATION_CASES) {
+      expect(testCase.runtimeCoverage).toEqual(['bun', 'webview'])
+      expect(testCase.accuracy.targetMaximum).toBeGreaterThan(0)
+      expect(testCase.browserWorkload.budgetMilliseconds).toBeGreaterThan(0)
+      expect(testCase.baseline.package).toBe('bloom-filters')
+      expect(testCase.baseline.version).toBe('3.0.4')
+      expect(testCase.baseline.classification).toMatch(/^(qualifying-pure-javascript|contextual|unavailable)$/)
     }
   })
 
@@ -241,6 +246,11 @@ describe('publication evaluation contract', () => {
         ...passing.accuracy,
         observed: 164 / 4096,
         admitted: false,
+        median: 164 / 4096,
+        worstRepetition: { index: 7, offset: 1792 },
+        drawErrors: Array.from({ length: EVALUATION_ACCURACY_REPETITIONS }, (_, index) =>
+          index >= 7 && index <= 23 ? 164 / 4096 : 8 / 4096,
+        ),
         bloomCounts: { falsePositives: 164, absentQueries: 4096 },
       },
       admitted: false,
@@ -252,7 +262,10 @@ describe('publication evaluation contract', () => {
       expect.objectContaining({
         measured: 164 / 4096,
         targetMaximum: 0.02,
-        sampleSize: 4096,
+        sampleSize: 32 * 4096,
+        repetitions: 32,
+        median: 8 / 4096,
+        worstRepetition: { scalarKind: 'bytes', index: 7, offset: 1792 },
         falsePositives: 164,
         absentQueries: 4096,
         rawRecords: [
@@ -264,21 +277,86 @@ describe('publication evaluation contract', () => {
     expect(renderEvaluationReport(records, { accuracy, timing: [] })).toContain('**MISSED TARGET**')
   })
 
-  it('labels one accuracy estimate per scalar case as a single-sample observation', () => {
-    const record = rawRecord({
-      operation: 'query',
-      family: 'hyperloglog',
-      accuracy: {
-        metric: 'relative-error',
-        observed: 0.01,
-        sampleSize: 1,
-        targetMaximum: 0.12,
-        admitted: true,
-        elapsedMilliseconds: 1,
+  it('builds a fresh cardinality sketch for each disjoint window and admits by the maximum error', () => {
+    const offsets: number[] = []
+    const accuracy = measureAccuracy(
+      {
+        uint32HyperLogLog: () => {
+          const values: number[] = []
+          return {
+            update: (value: number) => values.push(value),
+            estimate: () => {
+              const first = Math.min(...values)
+              expect(values).toEqual(Array.from({ length: 256 }, (_, index) => first + index))
+              offsets.push(first)
+              return first === 31 * 256 ? 320 : values.length
+            },
+          }
+        },
       },
+      evaluationCase('hyperloglog', 'uint32'),
+    )
+    expect(offsets).toEqual(Array.from({ length: 32 }, (_, index) => index * 256))
+    expect(accuracy).toMatchObject({
+      observed: 0.25,
+      median: 0,
+      sampleSize: 32,
+      repetitions: 32,
+      worstRepetition: { index: 31, offset: 7936 },
+      admitted: false,
     })
-    expect(generateAccuracyClaims([record])).toEqual([
-      expect.objectContaining({ sampleSize: 1, observation: 'single-sample' }),
+  })
+
+  it('measures three exact MinHash overlaps within each disjoint window and identifies the worst draw', () => {
+    const draws: [number, number][] = []
+    const accuracy = measureAccuracy(
+      {
+        uint32MinHash: () => ({
+          signatureSize: 128,
+          reduce: (size: number) => {
+            expect(size).toBe(128)
+            const values = new Set<number>()
+            return {
+              values,
+              update: (value: number) => values.add(value),
+              similarity: (other: { readonly values: Set<number> }) => {
+                const union = new Set([...values, ...other.values])
+                const offset = Math.min(...union)
+                const jaccard = (values.size + other.values.size - union.size) / union.size
+                expect([...union].toSorted((left, right) => left - right)).toEqual(
+                  Array.from({ length: 256 }, (_, index) => offset + index),
+                )
+                draws.push([offset, jaccard])
+                return offset === 31 * 256 && jaccard === 0.75 ? 0.5 : jaccard
+              },
+            }
+          },
+        }),
+      },
+      evaluationCase('minhash', 'uint32'),
+    )
+    expect(draws).toEqual(
+      Array.from({ length: 32 }, (_, index) => [0.25, 0.5, 0.75].map((ratio) => [index * 256, ratio])).flat(),
+    )
+    expect(accuracy).toMatchObject({
+      observed: 0.25,
+      median: 0,
+      sampleSize: 96,
+      repetitions: 32,
+      worstRepetition: { index: 31, offset: 7936, overlap: 0.75 },
+      admitted: false,
+    })
+    expect(
+      generateAccuracyClaims([rawRecord({ family: 'minhash', scalarKind: 'uint32', operation: 'query', accuracy })]),
+    ).toEqual([
+      expect.objectContaining({
+        worstRepetition: { scalarKind: 'uint32', index: 31, offset: 7936, overlap: 0.75 },
+        overlaps: [
+          { leftSize: 160, rightSize: 160, shared: 64, jaccard: 0.25 },
+          { leftSize: 192, rightSize: 192, shared: 128, jaccard: 0.5 },
+          { leftSize: 224, rightSize: 224, shared: 192, jaccard: 0.75 },
+        ],
+      }),
     ])
   })
 

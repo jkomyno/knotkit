@@ -13,6 +13,23 @@ export const EVALUATION_CASE_SCOPE = {
 
 export const BLOOM_ACCURACY_ABSENT_QUERIES = 4096
 export const BLOOM_ACCURACY_ABSENT_OFFSET = 10_000
+export const EVALUATION_ACCURACY_REPETITIONS = 32
+
+export interface MinHashAccuracyOverlap {
+  readonly leftSize: number
+  readonly rightSize: number
+  readonly shared: number
+  readonly jaccard: number
+}
+
+export const MINHASH_ACCURACY_OVERLAPS: readonly MinHashAccuracyOverlap[] = [64, 128, 192].map((shared) => {
+  const size = (EVALUATION_CASE_SCOPE.inputSize + shared) / 2
+  return { leftSize: size, rightSize: size, shared, jaccard: shared / (size + size - shared) }
+})
+
+export function accuracyRepetitionOffset(repetitionIndex: number): number {
+  return repetitionIndex * EVALUATION_CASE_SCOPE.inputSize
+}
 
 export type EvaluationFamily = (typeof EVALUATION_FAMILIES)[number]
 export type EvaluationScalarKind = (typeof EVALUATION_SCALAR_KINDS)[number]

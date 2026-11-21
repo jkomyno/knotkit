@@ -1,12 +1,14 @@
 import { readdir, readFile as readTextFile, writeFile as writeTextFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { parseArgs } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import {
   BLOOM_ACCURACY_ABSENT_OFFSET,
   BLOOM_ACCURACY_ABSENT_QUERIES,
+  EVALUATION_ACCURACY_REPETITIONS,
   EVALUATION_CASES,
   EVALUATION_CASE_SCOPE,
   EVALUATION_SCALAR_KINDS,
+  MINHASH_ACCURACY_OVERLAPS,
 } from './cases.ts'
 import type { EvaluationFamily, EvaluationRuntime } from './cases.ts'
 import type { EvaluationAccuracyClaim, EvaluationClaim, EvaluationClaims, EvaluationRawRecord } from './protocol.ts'
@@ -17,6 +19,8 @@ import {
   EVALUATION_SCHEMA_VERSION,
   EVALUATION_WARMUP_REPETITIONS,
   stableJson,
+  median,
+  summarizeAccuracy,
 } from './protocol.ts'
 import {
   EVALUATION_GIT_HEAD,
@@ -31,10 +35,10 @@ const OUTPUT_ROOT = `${REPOSITORY_ROOT}/${EVALUATION_OUTPUT_RELATIVE}`
 const RAW_ROOT = `${OUTPUT_ROOT}/raw`
 const RUNTIMES = ['bun', 'webview'] as const
 const ACCURACY_WORKLOADS: Readonly<Record<EvaluationFamily, string>> = {
-  'split-block-bloom-filter': `${EVALUATION_CASE_SCOPE.inputSize} inserted values and ${BLOOM_ACCURACY_ABSENT_QUERIES} known-absent queries starting at stream offset ${BLOOM_ACCURACY_ABSENT_OFFSET}`,
-  hyperloglog: 'single-sample observation of cardinality after 256 distinct updates',
+  'split-block-bloom-filter': `${EVALUATION_CASE_SCOPE.inputSize} inserted values and ${BLOOM_ACCURACY_ABSENT_QUERIES} known-absent queries per repetition in disjoint windows starting at stream offset ${BLOOM_ACCURACY_ABSENT_OFFSET}`,
+  hyperloglog: 'cardinality error after 256 distinct updates per repetition',
   'count-min-sketch': '32 frequency queries after eight unit updates per key; maximum overestimate divided by 256',
-  minhash: 'single-sample observation of Jaccard similarity for two 192-element sets sharing 128 elements',
+  minhash: 'Jaccard error across three overlap ratios within each 256-value window',
 }
 
 interface EvaluationRuntimeGap {
@@ -45,8 +49,8 @@ interface EvaluationRuntimeGap {
 const WORKLOAD_SCOPE = {
   ...EVALUATION_CASE_SCOPE,
   scalarKinds: EVALUATION_SCALAR_KINDS,
-  accuracyRepetitions: 1,
-  aggregation: 'maximum-across-scalar-kinds',
+  accuracyRepetitions: EVALUATION_ACCURACY_REPETITIONS,
+  aggregation: 'maximum-across-repetitions-overlaps-and-scalar-kinds',
 } as const
 
 function resolve(root: string, ...segments: string[]): string {
@@ -247,8 +251,11 @@ export function generateAccuracyClaims(records: readonly EvaluationRawRecord[]):
       targetMaximum: worst.accuracy.targetMaximum,
       measured: worst.accuracy.observed,
       sampleSize: worst.accuracy.sampleSize,
+      repetitions: worst.accuracy.repetitions,
+      median: median(group.flatMap(({ accuracy: result }) => result.drawErrors)),
+      worstRepetition: { scalarKind: worst.scalarKind, ...worst.accuracy.worstRepetition },
       ...worst.accuracy.bloomCounts,
-      ...(worst.accuracy.sampleSize === 1 ? { observation: 'single-sample' as const } : {}),
+      ...(worst.family === 'minhash' ? { overlaps: MINHASH_ACCURACY_OVERLAPS } : {}),
       configuration: worst.configuration,
       workload: ACCURACY_WORKLOADS[worst.family],
       rawRecords: group.map((record) => recordReference(record)),
@@ -276,7 +283,9 @@ export function renderEvaluationReport(
     '',
     '## Measured accuracy',
     '',
-    `Dataset \`${WORKLOAD_SCOPE.dataset}\`, seed ${WORKLOAD_SCOPE.seed}, case input size ${WORKLOAD_SCOPE.inputSize}, timing batch size ${WORKLOAD_SCOPE.batchSize}. Accuracy uses one deterministic measurement per scalar case and reports the maximum across ${WORKLOAD_SCOPE.scalarKinds.join(', ')}. Sample size counts accuracy queries or estimates per scalar case. Seven measured timing repetitions per operation do not increase the accuracy sample size.`,
+    `Dataset \`${WORKLOAD_SCOPE.dataset}\`, sketch seed ${WORKLOAD_SCOPE.seed}, case input size ${WORKLOAD_SCOPE.inputSize}, timing batch size ${WORKLOAD_SCOPE.batchSize}. All families use ${WORKLOAD_SCOPE.accuracyRepetitions} disjoint windows per scalar case. The maximum and median span repetitions, overlaps where applicable, and the four scalar kinds (${WORKLOAD_SCOPE.scalarKinds.join(', ')}). Sample size counts queries or estimates per scalar case. Bloom counts describe the worst repetition. Timing uses seven separate measured repetitions.`,
+    '',
+    `MinHash exact Jaccard ratios are ${MINHASH_ACCURACY_OVERLAPS.map(({ jaccard }) => jaccard).join(', ')} in every window. Repetition indices and input offsets start at zero.`,
     '',
     ...[...environments].map(
       ([runtime, environment]) =>
@@ -288,13 +297,15 @@ export function renderEvaluationReport(
     '',
     ...[...accuracyMilliseconds].map(([runtime, milliseconds]) => `- ${runtime}: ${milliseconds.toFixed(3)} ms.`),
     '',
-    '| Family | Runtime | Metric | Target maximum | Measured | False positives / absent queries | Sample size per scalar case | Configuration | Accuracy workload | Target result |',
-    '| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- | --- |',
+    '| Family | Runtime | Metric | Target maximum | Maximum | Median | Worst repetition (kind, index, offset, overlap) | False positives / absent queries | Sample size per scalar case | Configuration | Target result |',
+    '| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |',
   ]
   for (const claim of accuracy) {
     const counts = claim.absentQueries === undefined ? '—' : `${claim.falsePositives} / ${claim.absentQueries}`
+    const { scalarKind, index, offset, overlap } = claim.worstRepetition
+    const worst = `${scalarKind}, ${index}, ${offset}, ${overlap ?? '—'}`
     lines.push(
-      `| ${claim.family} | ${claim.runtime} | ${claim.metric} | ${claim.targetMaximum} | ${claim.measured} | ${counts} | ${claim.sampleSize} | \`${claim.configuration}\` | ${claim.workload} | ${claim.measured > claim.targetMaximum ? '**MISSED TARGET**' : 'Met'} |`,
+      `| ${claim.family} | ${claim.runtime} | ${claim.metric} | ${claim.targetMaximum} | ${claim.measured} | ${claim.median} | ${worst} | ${counts} | ${claim.sampleSize} | \`${claim.configuration}\` | ${claim.measured > claim.targetMaximum ? '**MISSED TARGET**' : 'Met'} |`,
     )
   }
   const baselineMisses = primary.filter(
@@ -488,7 +499,13 @@ async function harnessFiles(): Promise<string[]> {
 }
 
 function validateRawRecords(records: readonly EvaluationRawRecord[], runtimes: readonly EvaluationRuntime[]): void {
+  const seen = new Set<string>()
   for (const record of records) {
+    const key = `${record.caseId}/${record.runtime}/${record.implementation}/${record.operation}`
+    if (seen.has(key)) {
+      throw new Error(`Duplicate raw evaluation record for ${key}`)
+    }
+    seen.add(key)
     if (record.schemaVersion !== EVALUATION_SCHEMA_VERSION) {
       throw new Error('Unsupported raw evaluation schema')
     }
@@ -499,37 +516,41 @@ function validateRawRecords(records: readonly EvaluationRawRecord[], runtimes: r
       throw new Error(`Invalid timing samples for ${record.caseId}/${record.runtime}/${record.operation}`)
     }
     const evaluationCase = EVALUATION_CASES.find(({ id }) => id === record.caseId)
-    if (evaluationCase === undefined) {
-      throw new Error(`Unknown evaluation case ${record.caseId}`)
+    if (
+      evaluationCase === undefined ||
+      record.family !== evaluationCase.family ||
+      record.scalarKind !== evaluationCase.scalarKind ||
+      record.seed !== evaluationCase.seed
+    ) {
+      throw new Error(`Unexpected evaluation case metadata for ${key}`)
     }
     if (record.implementation === 'knotkit' && record.implementationRevision !== KNOTKIT_EVALUATION_REVISION) {
       throw new Error(`Unexpected Knotkit revision for ${record.caseId}/${record.runtime}/${record.operation}`)
     }
-    const { accuracy } = record
+    const { metric, targetMaximum, admitted, elapsedMilliseconds, drawErrors, ...summary } = record.accuracy
+    const drawsPerRepetition = evaluationCase.family === 'minhash' ? MINHASH_ACCURACY_OVERLAPS.length : 1
     if (
-      accuracy.metric !== evaluationCase.accuracy.metric ||
-      accuracy.targetMaximum !== evaluationCase.accuracy.targetMaximum ||
-      !Number.isFinite(accuracy.observed) ||
-      accuracy.observed < 0 ||
-      !Number.isFinite(accuracy.elapsedMilliseconds) ||
-      accuracy.elapsedMilliseconds < 0 ||
-      !Number.isSafeInteger(accuracy.sampleSize) ||
-      accuracy.sampleSize < 1
+      metric !== evaluationCase.accuracy.metric ||
+      targetMaximum !== evaluationCase.accuracy.targetMaximum ||
+      !Number.isFinite(elapsedMilliseconds) ||
+      elapsedMilliseconds < 0 ||
+      !Array.isArray(drawErrors) ||
+      drawErrors.length !== EVALUATION_ACCURACY_REPETITIONS * drawsPerRepetition ||
+      drawErrors.some((error) => !Number.isFinite(error) || error < 0)
     ) {
-      throw new Error(`Invalid accuracy data for ${record.caseId}/${record.runtime}/${record.operation}`)
+      throw new Error(`Invalid accuracy data for ${key}`)
     }
-    const counts = accuracy.bloomCounts
     if (
-      accuracy.metric === 'false-positive-rate' &&
-      (counts === undefined ||
-        counts.absentQueries !== BLOOM_ACCURACY_ABSENT_QUERIES ||
-        counts.absentQueries !== accuracy.sampleSize ||
-        !Number.isSafeInteger(counts.falsePositives) ||
-        counts.falsePositives < 0 ||
-        counts.falsePositives > counts.absentQueries ||
-        accuracy.observed !== counts.falsePositives / counts.absentQueries)
+      metric === 'false-positive-rate' &&
+      drawErrors.some((rate) => rate > 1 || !Number.isInteger(rate * BLOOM_ACCURACY_ABSENT_QUERIES))
     ) {
-      throw new Error(`Invalid Bloom counts for ${record.caseId}/${record.runtime}/${record.operation}`)
+      throw new Error(`Invalid Bloom draw rates for ${key}`)
+    }
+    if (
+      !isDeepStrictEqual(summary, summarizeAccuracy(evaluationCase, drawErrors)) ||
+      admitted !== summary.observed <= targetMaximum
+    ) {
+      throw new Error(`Accuracy summary or admission disagrees with the repeated draws for ${key}`)
     }
   }
   for (const evaluationCase of EVALUATION_CASES) {

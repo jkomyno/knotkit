@@ -30,7 +30,12 @@ for (const runtime of ['bun', 'webview'] as const) {
     if (original.admitted !== rerun.admitted || original.accuracy.admitted !== rerun.accuracy.admitted) {
       throw new Error(`Repeat admission changed for ${key(original)}`)
     }
-    if (!accuracyObservationsEqual(original.accuracy.observed, rerun.accuracy.observed)) {
+    const primaryErrors = original.accuracy.drawErrors
+    const repeatedErrors = rerun.accuracy.drawErrors
+    if (
+      primaryErrors.length !== repeatedErrors.length ||
+      primaryErrors.some((error, index) => !accuracyObservationsEqual(error, repeatedErrors[index] ?? Number.NaN))
+    ) {
       throw new Error(`Repeat accuracy changed for ${key(original)}`)
     }
     const relativeChange = Math.abs(original.median - rerun.median) / Math.max(1, original.median)
