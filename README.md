@@ -176,6 +176,8 @@ built. They exist to measure the shipped structures inside a real workload rathe
   and quantify the effect of importance correction.
 - [`problems/speculative-decoding`](./problems/speculative-decoding) checks the exact sequence law of a sampler built on
   `knotkit/distribution` and measures when drafting reduces single-sequence CUDA decoding latency.
+- [`problems/notification-replay`](./problems/notification-replay) bounds how many webhook deliveries a replay would
+  create from per-topic summaries and checks the cap before streaming deliveries.
 
 ## Development
 

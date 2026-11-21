@@ -113,6 +113,16 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/notification-replay": {
+      "name": "@knotkit/problem-notification-replay",
+      "version": "0.0.0",
+      "dependencies": {
+        "knotkit": "workspace:*",
+      },
+      "devDependencies": {
+        "fast-check": "catalog:",
+      },
+    },
     "problems/read-clustering": {
       "name": "@knotkit/problem-read-clustering",
       "version": "0.0.0",
@@ -286,6 +296,8 @@
     "@knotkit/problem-near-duplicate-detection": ["@knotkit/problem-near-duplicate-detection@workspace:problems/near-duplicate-detection"],
 
     "@knotkit/problem-nearest-neighbors": ["@knotkit/problem-nearest-neighbors@workspace:problems/nearest-neighbors"],
+
+    "@knotkit/problem-notification-replay": ["@knotkit/problem-notification-replay@workspace:problems/notification-replay"],
 
     "@knotkit/problem-read-clustering": ["@knotkit/problem-read-clustering@workspace:problems/read-clustering"],
 

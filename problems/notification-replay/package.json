@@ -1,0 +1,33 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-notification-replay",
+  "version": "0.0.0",
+  "description": "Bound the number of webhook deliveries before replaying events",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/notification-replay"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "knotkit": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench",
+    "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts"
+  },
+  "devDependencies": {
+    "fast-check": "catalog:"
+  }
+}

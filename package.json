@@ -61,6 +61,7 @@
     "demo:problem:mst": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:problem:mst",
     "demo:problem:near-duplicate-detection": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:problem:near-duplicate-detection",
     "demo:problem:nearest-neighbors": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:problem:nearest-neighbors",
+    "demo:problem:notification-replay": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:problem:notification-replay",
     "demo:problem:read-clustering": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:problem:read-clustering",
     "demo:problem:road-network": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:problem:road-network",
     "demo:problem:sliding-window-median": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:problem:sliding-window-median",

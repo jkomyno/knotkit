@@ -30,6 +30,9 @@
       "path": "problems/near-duplicate-detection"
     },
     {
+      "path": "problems/notification-replay"
+    },
+    {
       "path": "problems/read-clustering"
     },
     {
