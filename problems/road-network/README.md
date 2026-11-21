@@ -81,7 +81,7 @@ justify.
 
 ### Terminal demo
 
-Compare storage layouts that preserve the same parallel roads and return the same route distance.
+Run the six-stop Rome tour or select **Visit six stops in New York** or **Compare layouts on a single route**.
 
 ```sh
 bun run demo:problem:road-network
@@ -89,9 +89,43 @@ bun run demo:problem:road-network
 
 ![Cumulative distance along the 42-road shortest path through Rome reaches 24,652 metres](./figures/rome-shortest-path.png)
 
-The demo runs Dijkstra on the [Rome fixture](./fixtures/PROVENANCE.md) from vertex 1425 to 789. Packed rows and
-adjacency lists both find a route of 24,652 metres. The network has parallel edges, so the weighted matrix cannot
-represent the input faithfully.
+The single-route scenario runs Dijkstra on the [Rome fixture](./fixtures/PROVENANCE.md) from vertex 1425 to 789. Packed
+rows and adjacency lists both find a route of 24,652 metres. The network has parallel edges, so the weighted matrix
+cannot represent the input faithfully.
+
+## Multi-goal routing
+
+Given a depot and nearby stops, find the shortest round trip along the roads. First compute the distance for each
+**ordered** pair of stops. For example, Rome's 1425 → 1602 costs 683 metres, and the reverse costs 1,739 metres. Then
+enumerate the visit orders from the depot and back, using those directed distances. The tour solver supports two to nine
+stops. A leg can pass through other scheduled stops, and the solver returns no tour if it cannot visit every stop and
+return. The experiment follows the distance-table reduction used in
+[AIC's multi-goal planning project](https://www.aic.fel.cvut.cz/projects/multi-goal-task-motion-planning).
+
+![Rome search work by strategy and cumulative distance along the shortest six-stop round trip](./figures/rome-multi-goal-routing.png)
+
+| Packed-rows distance-table strategy | Searches | Rome settled vertex visits | New York settled vertex visits |
+| ----------------------------------- | -------: | -------------------------: | -----------------------------: |
+| `point-to-point`                    |       30 |                      5,803 |                        112,295 |
+| `full-source`                       |        6 |                     20,118 |                      1,586,076 |
+| `multi-target`                      |        6 |                      2,197 |                         41,668 |
+
+Both cases use six nearby stops pinned in `__tests__/support/routing-stops.ts`. Counting the same vertex again for each
+search, multi-target settles 62% fewer vertex visits than point-to-point on Rome and 63% fewer on New York. The dataset
+test compares each strategy's 36 distances to the independent hand-written Dijkstra. The shortest tours cost 8,276
+metres in Rome and 397,801 in the New York file's units. The Rome chart follows the reconstructed legs, with markers at
+the scheduled stops.
+
+To measure the complete distance table on both fixtures, excluding graph construction, visit counting, and tour search:
+
+```sh
+bun --bun run --filter @knotkit/problem-road-network bench stop-routing
+```
+
+Multi-target search was fastest in all three Vitest runs on an Apple M1 Pro with Bun 1.4.4. Point-to-point took 2.7–2.9×
+as long in Rome and 2.0–6.6× as long in New York, comparing the mean times within each run. Vitest reported
+module-runner overhead on edge-cost checks. The settled counts above measure search work independently of timing and
+runner overhead.
 
 ## Injected layouts
 

@@ -53,6 +53,38 @@ describe('dijkstra', () => {
     expect(result.parent).toStrictEqual(Int32Array.of(-1, 0, -1, -1))
   })
 
+  it('uses both target options and expands the first goal to reach the last', () => {
+    const graph = compressedSparseRowGraph({
+      vertexCount: 4,
+      directed: true,
+      weighted: true,
+      edges: [
+        [0, 1, 1],
+        [0, 2, 5],
+        [1, 2, 1],
+        [2, 3, 1],
+      ],
+    })
+    const expanded = new Set<number>()
+    const cost = (from: number, _to: number, weight: number): number => {
+      expanded.add(from)
+      return weight
+    }
+    const result = dijkstra(graph, { sources: [0], target: 1, targets: new Set([0, 2]), cost })
+
+    expect(result.distance).toStrictEqual(Float64Array.of(0, 1, 2, Infinity))
+    expect(path(result, 2)).toStrictEqual(Int32Array.of(0, 1, 2))
+    expect(expanded).toEqual(new Set([0, 1]))
+  })
+
+  it('validates each requested target before searching', () => {
+    const graph = compressedSparseRowGraph({ vertexCount: 2, directed: true, weighted: false, edges: [[0, 1]] })
+
+    expect(captureError(() => dijkstra(graph, { sources: [0], targets: [1, 2] }))).toEqual(
+      invalidInput('INVALID_VERTEX'),
+    )
+  })
+
   it('rejects a negative or non-numeric cost', () => {
     const graph = adjacencyListGraph({ vertexCount: 2, directed: true, weighted: true, edges: [[0, 1, -1]] })
     expect(captureError(() => dijkstra(graph, { sources: [0] }))).toEqual(invalidInput('NEGATIVE_WEIGHT'))

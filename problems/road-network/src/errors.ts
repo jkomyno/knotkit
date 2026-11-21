@@ -1,7 +1,7 @@
 import { InvalidInputError, ParseError } from 'knotkit/errors'
 
 /** Codes carried specifically by {@link RoadNetworkInvalidInputError}. */
-export const ROAD_NETWORK_INVALID_INPUT_ERROR_CODES = ['INVALID_VERTEX', 'PARALLEL_EDGE'] as const
+export const ROAD_NETWORK_INVALID_INPUT_ERROR_CODES = ['INVALID_VERTEX', 'PARALLEL_EDGE', 'INVALID_STOPS'] as const
 
 /** Codes carried specifically by {@link RoadNetworkParseError}. */
 export const ROAD_NETWORK_PARSE_ERROR_CODES = ['PARSE_ERROR', 'NEGATIVE_WEIGHT'] as const
@@ -46,6 +46,9 @@ export class RoadNetworkParseError extends ParseError<RoadNetworkParseErrorCode>
  * `PARALLEL_EDGE`: a layout with `holdsParallelEdges` false keeps one edge per
  * ordered pair, so {@link buildRoadGraph} reports a network whose repeated
  * pair it would merge instead of returning a graph with a road missing.
+ *
+ * `INVALID_STOPS`: a multi-goal query contains a repeated stop or is outside
+ * the supported stop count.
  */
 export class RoadNetworkInvalidInputError extends InvalidInputError<RoadNetworkInvalidInputErrorCode> {
   readonly moduleName = '@knotkit/problem-road-network' as const
