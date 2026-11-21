@@ -200,4 +200,4 @@ package.
 
 ## License
 
-`knotkit/hash` is available under the [MIT License](./LICENSE).
+`knotkit/hash` is available under the [MIT License](../LICENSE).

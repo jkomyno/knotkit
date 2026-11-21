@@ -405,4 +405,4 @@ equal coordinates, each an independent Bernoulli trial with success probability 
 
 ## License
 
-`knotkit/scalar-sketch` is available under the [MIT License](./LICENSE).
+`knotkit/scalar-sketch` is available under the [MIT License](../LICENSE).

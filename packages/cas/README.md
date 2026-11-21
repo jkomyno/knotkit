@@ -195,4 +195,4 @@ That is what lets the same code address blobs in a browser cache, an object stor
 
 ## License
 
-`knotkit/cas` is available under the [MIT License](./LICENSE).
+`knotkit/cas` is available under the [MIT License](../LICENSE).

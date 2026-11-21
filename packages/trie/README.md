@@ -262,4 +262,4 @@ with `===` instead of being hashed, which is why compression pays on deep keys a
 
 ## License
 
-`knotkit/trie` is available under the [MIT License](./LICENSE).
+`knotkit/trie` is available under the [MIT License](../LICENSE).

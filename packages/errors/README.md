@@ -109,4 +109,4 @@ Re-measure on your deployment hardware and keep generated reports local.
 
 ## License
 
-`knotkit/errors` is available under the [MIT License](./LICENSE).
+`knotkit/errors` is available under the [MIT License](../LICENSE).

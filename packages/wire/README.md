@@ -277,4 +277,4 @@ big-endian inputs fall back to `DataView`.
 
 ## License
 
-`knotkit/wire` is available under the [MIT License](./LICENSE).
+`knotkit/wire` is available under the [MIT License](../LICENSE).

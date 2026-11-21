@@ -421,4 +421,4 @@ algorithm, then a depth-first walk over the vertices it left behind to extract o
 
 ## License
 
-MIT © Alberto Schiabel. See [LICENSE](./LICENSE).
+MIT © Alberto Schiabel. See [LICENSE](../LICENSE).

@@ -126,4 +126,4 @@ keeps the low-order terms that would otherwise be lost by subtracting log-factor
 
 ## License
 
-`knotkit/combinatorics` is available under the [MIT License](./LICENSE).
+`knotkit/combinatorics` is available under the [MIT License](../LICENSE).

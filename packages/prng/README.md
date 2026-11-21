@@ -163,4 +163,4 @@ low-byte test. [Generator tests](../hypothesis-test/__tests__/integration/prng.t
 
 ## License
 
-`knotkit/prng` is available under the [MIT License](./LICENSE).
+`knotkit/prng` is available under the [MIT License](../LICENSE).

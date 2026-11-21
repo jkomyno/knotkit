@@ -236,4 +236,4 @@ being removed and re-added, which is what keeps a snapshot's iteration order fix
 
 ## License
 
-`knotkit/snapshot-set` is available under the [MIT License](./LICENSE).
+`knotkit/snapshot-set` is available under the [MIT License](../LICENSE).

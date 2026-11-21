@@ -123,4 +123,4 @@ word's own ID.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](../LICENSE)

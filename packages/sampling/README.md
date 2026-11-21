@@ -213,4 +213,4 @@ the hypergeometric distribution, and weighted choices with occupancy and frequen
 
 ## License
 
-`knotkit/sampling` is available under the [MIT License](./LICENSE).
+`knotkit/sampling` is available under the [MIT License](../LICENSE).

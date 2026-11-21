@@ -1,4 +1,4 @@
-# knotkit/sorted-merge
+# `knotkit/sorted-merge`
 
 Merge independently sorted iterables into one ordered stream. `mergeSorted` keeps duplicates and breaks ties by source
 order. Consume the prefix you need and close the generator to release unfinished inputs.
@@ -81,4 +81,4 @@ and cleanup.
 
 ## License
 
-[MIT](../../LICENSE).
+[MIT](../LICENSE).

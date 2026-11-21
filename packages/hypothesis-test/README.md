@@ -123,4 +123,4 @@ result reports a sample odds ratio. A zero-trial binomial test or zero-margin Fi
 
 ## License
 
-[MIT](./LICENSE).
+[MIT](../LICENSE).

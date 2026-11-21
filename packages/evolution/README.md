@@ -224,4 +224,4 @@ standard "1224" ranking — so a tie never biases selection toward whichever equ
 
 ## License
 
-`knotkit/evolution` is available under the [MIT License](./LICENSE).
+`knotkit/evolution` is available under the [MIT License](../LICENSE).

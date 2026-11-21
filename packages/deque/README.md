@@ -249,4 +249,4 @@ created and compares it on every step, which is how a walk detects a change unde
 
 ## License
 
-`knotkit/deque` is available under the [MIT License](./LICENSE).
+`knotkit/deque` is available under the [MIT License](../LICENSE).

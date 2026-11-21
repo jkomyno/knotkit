@@ -28,6 +28,7 @@
 
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/+$/, '')
@@ -1153,6 +1154,12 @@ async function checkRoutingCoverage(records) {
   for (const record of records) {
     if (!choosing.includes(record.module)) {
       problem(`docs/CHOOSING.md: does not mention ${record.module}`)
+    }
+    const moduleReadmePath = `${packagesRoot}/${record.module.slice('knotkit/'.length)}/README.md`
+    const moduleReadme = await Bun.file(moduleReadmePath).text()
+    const licenseTargets = [...moduleReadme.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1])
+    if (!licenseTargets.some((target) => resolve(dirname(moduleReadmePath), target) === `${packagesRoot}/LICENSE`)) {
+      problem(`${record.module}: README.md must link the license as ../LICENSE (packages/LICENSE)`)
     }
     for (const readme of readmes) {
       if (!readme.text.includes(`\`${record.module}\``) || !readme.text.includes(record.oneLiner)) {

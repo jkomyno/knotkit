@@ -157,6 +157,25 @@ A negative result orders `self` before `that`; a positive result orders it after
 `Order` must be total, deterministic, pure, and non-throwing, and elements must not mutate order-relevant fields while
 resident. Violating either leaves the structure inconsistent with no error signal.
 
+### Dense integer priority queue
+
+`denseIntegerMinPriorityQueue(capacity, numberOrder, entries?)` preallocates an integer domain `[0, capacity)`, for
+example the vertices of a road graph. It keeps numeric keys in `Float64Array` and positions in `Int32Array`, using no
+hash index. Construction takes `O(capacity + entries)` time including allocation and Floyd heapify. Key reads and
+membership take constant time. Inserts, extraction, and changes to a key take logarithmic time in the number of
+residents. `clear()` releases the residents in linear time and keeps the arrays for reuse.
+
+The factory accepts a capacity from zero through 2³¹ − 1. A push outside the domain throws `INVALID_VALUE`. Pushing a
+resident id throws `DUPLICATE_VALUE`; an extracted or cleared id can be pushed again. Membership returns false for an
+out-of-domain id. Key reads and updates of any missing id throw `VALUE_NOT_FOUND`.
+
+The binary wire format stores capacity alongside arity 2 and uses parallel key and value runs in exact heap order. JSON
+projects the same entries and capacity. Both formats enforce the decoder's one-million-entry capacity budget for this
+layout. Supply numeric codecs and the original order to the binary decoder.
+
+The dense layout is covered by the existing bounded priority-queue model and by an interleaved reference-model property
+test. The heap benchmark's dense-domain workload sweeps the new layout alongside binary and k-ary queues.
+
 ## Save and restore
 
 The unsuffixed pairs are canonical binary: `serializeHeap`/`deserializeHeap` and
@@ -326,23 +345,4 @@ stay O(1) average and every sift write refreshes one map entry. A construct-and-
 
 ## License
 
-`knotkit/heap` is available under the [MIT License](./LICENSE).
-
-### Dense integer priority queue
-
-`denseIntegerMinPriorityQueue(capacity, numberOrder, entries?)` preallocates an integer domain `[0, capacity)`, for
-example the vertices of a road graph. It keeps numeric keys in `Float64Array` and positions in `Int32Array`, using no
-hash index. Construction takes `O(capacity + entries)` time including allocation and Floyd heapify. Key reads and
-membership take constant time. Inserts, extraction, and changes to a key take logarithmic time in the number of
-residents. `clear()` releases the residents in linear time and keeps the arrays for reuse.
-
-The factory accepts a capacity from zero through 2³¹ − 1. A push outside the domain throws `INVALID_VALUE`. Pushing a
-resident id throws `DUPLICATE_VALUE`; an extracted or cleared id can be pushed again. Membership returns false for an
-out-of-domain id. Key reads and updates of any missing id throw `VALUE_NOT_FOUND`.
-
-The binary wire format stores capacity alongside arity 2 and uses parallel key and value runs in exact heap order. JSON
-projects the same entries and capacity. Both formats enforce the decoder's one-million-entry capacity budget for this
-layout. Supply numeric codecs and the original order to the binary decoder.
-
-The dense layout is covered by the existing bounded priority-queue model and by an interleaved reference-model property
-test. The heap benchmark's dense-domain workload sweeps the new layout alongside binary and k-ary queues.
+`knotkit/heap` is available under the [MIT License](../LICENSE).

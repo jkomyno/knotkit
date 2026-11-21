@@ -346,4 +346,4 @@ alive until the ghost leaves.
 
 ## License
 
-`knotkit/cache` is available under the [MIT License](./LICENSE).
+`knotkit/cache` is available under the [MIT License](../LICENSE).

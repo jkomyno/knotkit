@@ -255,4 +255,4 @@ loop with no extra memory. Together they give the O(alpha(n)) amortized bound li
 
 ## License
 
-`knotkit/disjoint-set` is available under the [MIT License](./LICENSE).
+`knotkit/disjoint-set` is available under the [MIT License](../LICENSE).

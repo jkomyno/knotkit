@@ -114,4 +114,4 @@ Peter M. Fenwick, 1994. [A new data structure for cumulative frequency tables](h
 
 ## License
 
-[MIT](./LICENSE).
+[MIT](../LICENSE).

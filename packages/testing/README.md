@@ -224,4 +224,4 @@ enough for the store to be observable while staying out of the measured body's a
 
 ## License
 
-`knotkit/testing` is available under the [MIT License](./LICENSE).
+`knotkit/testing` is available under the [MIT License](../LICENSE).

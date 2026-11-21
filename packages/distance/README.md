@@ -1,4 +1,4 @@
-# Distance
+# `knotkit/distance`
 
 Compare numeric vectors by coordinate difference or direction, probability distributions by information loss or event
 probability gaps, and sets by exact overlap. The catalog exposes each comparison's input domain, score direction,
@@ -90,6 +90,13 @@ For two points with already validated finite coordinates,
 `uncheckedSquaredEuclideanDistance2D` takes the same arguments and sums the two squared differences with ordinary
 binary64 arithmetic. Both take constant time and allocate no arrays.
 
+| Function                                                   | Result                                                         |
+| ---------------------------------------------------------- | -------------------------------------------------------------- |
+| `jaccardOverlap(first, second)`                            | `intersection`, `union`, and `similarity` in one pass          |
+| `uncheckedSquaredEuclideanDistance(first, second, offset)` | Squared distance over a validated window, no checks            |
+| `uncheckedEuclideanDistance2D(x1, y1, x2, y2)`             | Distance between two validated points via `Math.hypot`         |
+| `uncheckedSquaredEuclideanDistance2D(x1, y1, x2, y2)`      | Squared distance between two validated points, no `Math.hypot` |
+
 All comparisons leave the inputs unchanged.
 
 ## Errors
@@ -133,4 +140,4 @@ the intersection by testing membership in the larger set and computes the union 
 
 ## License
 
-[MIT](../../LICENSE).
+[MIT](../LICENSE).

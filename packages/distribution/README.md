@@ -208,4 +208,4 @@ seeded draws against their distributions and tests shifted-parameter controls.
 
 ## License
 
-[MIT](./LICENSE).
+[MIT](../LICENSE).

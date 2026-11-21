@@ -342,4 +342,4 @@ report the end, instead of skipping or repeating ids.
 
 ## License
 
-MIT © Alberto Schiabel. See [LICENSE](./LICENSE).
+MIT © Alberto Schiabel. See [LICENSE](../LICENSE).

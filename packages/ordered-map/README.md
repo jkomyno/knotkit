@@ -1,4 +1,4 @@
-# knotkit/ordered-map
+# `knotkit/ordered-map`
 
 Keep key-value entries sorted by a caller-supplied total order. Look up by key, select by position, count keys at or
 below a bound, or walk a half-open range while the collection changes between queries.
@@ -94,4 +94,4 @@ William Pugh describes positional skip-list searches using forward distances in 
 
 ## License
 
-[MIT](./LICENSE).
+[MIT](../LICENSE).
