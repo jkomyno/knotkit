@@ -29,6 +29,10 @@
     {
       "need": "count distinct values or estimate frequencies in bounded memory",
       "use": "knotkit/scalar-sketch"
+    },
+    {
+      "need": "decrease-key when values are sparse or arbitrary, or the dense integer domain capacity is unknown",
+      "use": "minPriorityQueue (binary-priority-queue-min) from knotkit/heap"
     }
   ],
   "factories": [
@@ -175,6 +179,28 @@
       "complexity": null,
       "mutates": false,
       "throws": []
+    },
+    {
+      "name": "denseIntegerMinPriorityQueue",
+      "returns": "DenseIntegerPriorityQueue",
+      "kind": "dense-integer-priority-queue-min",
+      "summary": "Preallocate a known dense integer domain for a numeric min queue with direct-index decrease-key.",
+      "complexity": {
+        "construction": "O(capacity + entries)",
+        "capacity": "O(1)",
+        "size": "O(1)",
+        "has": "O(1)",
+        "keyOf": "O(1)",
+        "peek": "O(1)",
+        "peekEntry": "O(1)",
+        "push": "O(log n)",
+        "pop": "O(log n)",
+        "popEntry": "O(log n)",
+        "updateKey": "O(log n)",
+        "clear": "O(n)"
+      },
+      "mutates": true,
+      "throws": ["INVALID_CAPACITY", "INVALID_VALUE", "DUPLICATE_VALUE"]
     }
   ],
   "kinds": [
@@ -205,7 +231,7 @@
     {
       "value": "binary-priority-queue-min",
       "factory": "minPriorityQueue",
-      "chooseWhen": "resident values must be re-keyed in place, as in Dijkstra or Prim, and pop count is at least the decrease-key count",
+      "chooseWhen": "resident values require in-place re-keying, the dense numeric domain is unavailable, and pop count is at least the decrease-key count",
       "cost": "2 comparisons per sift level plus one Map lookup per key read"
     },
     {
@@ -225,6 +251,12 @@
       "factory": "maxKPriorityQueue",
       "chooseWhen": "decrease-key calls outnumber pops, n is at or above 10,000, and the caller needs the largest key first",
       "cost": "k comparisons per sift level, log_k n levels, plus one Map lookup per key read"
+    },
+    {
+      "value": "dense-integer-priority-queue-min",
+      "factory": "denseIntegerMinPriorityQueue",
+      "chooseWhen": "numeric keys require resident decrease-key and values index a known fixed dense integer domain",
+      "cost": "O(capacity) space with constant-time direct position lookup and two comparisons per sift-down level"
     }
   ],
   "injects": [
@@ -260,6 +292,7 @@
     "codes": [
       "EMPTY",
       "INVALID_ARITY",
+      "INVALID_CAPACITY",
       "DUPLICATE_VALUE",
       "VALUE_NOT_FOUND",
       "FOREIGN_STRUCTURE",

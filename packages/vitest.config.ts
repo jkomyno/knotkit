@@ -31,7 +31,11 @@ export default defineConfig({
           ...baseTestConfig,
           name: 'bench',
           include: [],
-          benchmark: { ...baseBenchmarkConfig, include: ['*/__tests__/bench/**/*.bench.ts'] },
+          benchmark: {
+            ...baseBenchmarkConfig,
+            include: ['*/__tests__/bench/**/*.bench.ts'],
+            retainSamples: baseBenchmarkConfig.retainSamples && process.env['KNOTKIT_BENCH_SUMMARY'] !== '1',
+          },
         },
       },
     ],

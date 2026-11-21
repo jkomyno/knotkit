@@ -26,9 +26,8 @@ predict the shape of a package it has never opened, and every new package is obl
 4. **Nondeterminism is injected.** Randomness, hashing, ordering, time, and iteration order enter through parameters —
    `knotkit/prng`, `knotkit/hash`, `Order`, `Clock` — never through ambient state. Any result an agent reports can be
    replayed from its seed by a reader who has only the seed.
-5. **A claim has an address.** Every performance or accuracy statement resolves to a named benchmark case under
-   `packages/<name>/__tests__/bench` or `problems/<name>/__tests__/bench`. An agent never has to decide whether to trust
-   prose.
+5. **A claim has an address.** A measured performance or accuracy claim names its value, its scope, and the benchmark
+   case or published evaluation that produced it. A model-derived claim says it is an estimate and states its scope.
 
 These are load-bearing. A package that breaks one of them does not merely differ in style: it forces every future agent
 to read its source to learn what the other packages advertise, and it invalidates the skills that route work here.

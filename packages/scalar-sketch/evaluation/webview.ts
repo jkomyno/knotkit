@@ -1,11 +1,15 @@
 import { $ } from 'bun'
 import { measureProductionBundleBytes } from './bundle.ts'
-import { EVALUATION_OUTPUT_RELATIVE } from './protocol.ts'
 import type { EvaluationRawRecord } from './protocol.ts'
+import {
+  EVALUATION_OUTPUT_RELATIVE,
+  KNOTKIT_EVALUATION_REVISION,
+  REPOSITORY_ROOT,
+  machineEnvironment,
+} from './revision.ts'
 
 const page = Bun.fileURLToPath(new URL('./webview-page.ts', import.meta.url))
-const repositoryRoot = Bun.fileURLToPath(new URL('../../..', import.meta.url))
-const rawRoot = `${repositoryRoot}/${EVALUATION_OUTPUT_RELATIVE}/raw`
+const rawRoot = `${REPOSITORY_ROOT}/${EVALUATION_OUTPUT_RELATIVE}/raw`
 const bundleBytes = await measureProductionBundleBytes()
 const repeat = Bun.argv.includes('--repeat')
 
@@ -17,6 +21,8 @@ const build = await Bun.build({
   minify: false,
   define: {
     EVALUATION_REPEAT: JSON.stringify(repeat),
+    EVALUATION_MACHINE: JSON.stringify(machineEnvironment()),
+    KNOTKIT_REVISION: JSON.stringify(KNOTKIT_EVALUATION_REVISION),
     KNOTKIT_BUNDLE_BYTES: JSON.stringify(bundleBytes.knotkit),
     BLOOM_FILTERS_BUNDLE_BYTES: JSON.stringify(bundleBytes['bloom-filters']),
   },

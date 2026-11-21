@@ -187,6 +187,15 @@ jobs:
       - name: '🧰 Setup (mise)'
         uses: ./.github/actions/setup-mise
 
+      - name: 'Check demos without rendering'
+        run: bun run check:demos --no-render
+
+      - name: 'Set up the pinned demo renderer'
+        run: bun run demo:setup
+
+      - name: 'Check rendered demos'
+        run: bun run check:demos
+
       - name: '🔎 Typecheck'
         run: bun --bun run typecheck
 

@@ -21,6 +21,8 @@ import { InvalidInputError, ParseError } from 'knotkit/errors'
 export const HEAP_INVALID_INPUT_ERROR_CODES = [
   'EMPTY',
   'INVALID_ARITY',
+  'INVALID_CAPACITY',
+  'INVALID_VALUE',
   'DUPLICATE_VALUE',
   'VALUE_NOT_FOUND',
   'FOREIGN_STRUCTURE',

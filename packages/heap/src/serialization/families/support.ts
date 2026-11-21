@@ -11,6 +11,9 @@ import type { Order } from '../../order'
 
 export const SERIALIZED_SCHEMA_VERSION = 1
 
+/** Maximum staged node count or allocated dense domain in a heap decoder. */
+export const HEAP_MAX_DECODE_ELEMENTS = 1_000_000
+
 /** Runtime decoding options for heap payloads whose element type is not yet known. */
 export interface DeserializeHeapJsonOptions<A> {
   /** Prove the type of every decoded element. */
@@ -66,7 +69,11 @@ export { safeString }
  */
 export function isMinKind(kind: string): boolean {
   return (
-    kind === 'binary-min' || kind === 'k-min' || kind === 'binary-priority-queue-min' || kind === 'k-priority-queue-min'
+    kind === 'binary-min' ||
+    kind === 'k-min' ||
+    kind === 'binary-priority-queue-min' ||
+    kind === 'k-priority-queue-min' ||
+    kind === 'dense-integer-priority-queue-min'
   )
 }
 

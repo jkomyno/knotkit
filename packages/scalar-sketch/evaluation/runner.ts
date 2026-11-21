@@ -6,16 +6,27 @@ import type {
   EvaluationScalarKind,
   EvaluationScalarValue,
 } from './cases.ts'
-import { EVALUATION_CASES, createScalarStream } from './cases.ts'
+import {
+  BLOOM_ACCURACY_ABSENT_OFFSET,
+  BLOOM_ACCURACY_ABSENT_QUERIES,
+  EVALUATION_ACCURACY_REPETITIONS,
+  EVALUATION_CASES,
+  EVALUATION_CASE_SCOPE,
+  MINHASH_ACCURACY_OVERLAPS,
+  accuracyRepetitionOffset,
+  createScalarStream,
+} from './cases.ts'
 import { admitEvaluationRecord } from './admission.ts'
 import {
   EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE,
   EVALUATION_MEASURED_REPETITIONS,
   EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE,
   EVALUATION_SCALAR_INVOCATIONS_PER_SAMPLE,
+  EVALUATION_SCHEMA_VERSION,
   EVALUATION_WARMUP_REPETITIONS,
   median,
   medianAbsoluteDeviation,
+  summarizeAccuracy,
 } from './protocol.ts'
 import type { EvaluationAccuracy, EvaluationEnvironment, EvaluationOperation, EvaluationRawRecord } from './protocol.ts'
 
@@ -67,6 +78,7 @@ export interface EvaluationMeasurementMetadata {
 
 export interface RuntimeEvaluationOptions {
   readonly runtime: EvaluationRuntime
+  readonly knotkitRevision: string
   readonly environment: EvaluationEnvironment
   readonly knotkit: KnotkitApi
   readonly bloomFilters: BloomFiltersApi
@@ -91,7 +103,7 @@ function factoryName(evaluationCase: EvaluationCase): string {
   return `${scalar}${family}`
 }
 
-function createKnotkit(api: KnotkitApi, evaluationCase: EvaluationCase): GenericSketch {
+function createKnotkit(api: Readonly<Record<string, unknown>>, evaluationCase: EvaluationCase): GenericSketch {
   const candidate = api[factoryName(evaluationCase)]
   if (typeof candidate !== 'function') {
     throw new Error(`Missing Knotkit factory ${factoryName(evaluationCase)}`)
@@ -283,43 +295,100 @@ function timingInvocations(evaluationCase: EvaluationCase, operation: Evaluation
   return EVALUATION_SCALAR_INVOCATIONS_PER_SAMPLE
 }
 
-function measureAccuracy(api: KnotkitApi, evaluationCase: EvaluationCase): EvaluationAccuracy {
-  const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
-  const sketch = createKnotkit(api, evaluationCase)
-  let observed = 0
-  if (evaluationCase.family === 'count-min-sketch') {
-    for (let index = 0; index < stream.length; index += 1) {
-      knotkitUpdate(sketch, stream[index % 32] as EvaluationScalarValue, evaluationCase.family)
-    }
-    for (const value of stream.slice(0, 32)) {
-      observed = Math.max(observed, (knotkitQuery(sketch, value) - 8) / stream.length)
-    }
-  } else if (evaluationCase.family === 'minhash') {
-    const other = createKnotkit(api, evaluationCase)
-    for (const value of createScalarStream(evaluationCase.scalarKind, 192, 0)) {
-      knotkitUpdate(sketch, value, evaluationCase.family)
-    }
-    for (const value of createScalarStream(evaluationCase.scalarKind, 192, 64)) {
-      knotkitUpdate(other, value, evaluationCase.family)
-    }
-    observed = Math.abs(knotkitQuery(sketch, stream[0] as EvaluationScalarValue, other) - 0.5)
-  } else {
-    for (const value of stream) {
-      knotkitUpdate(sketch, value, evaluationCase.family)
-    }
-    if (evaluationCase.family === 'split-block-bloom-filter') {
-      const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
-      observed = absent.reduce<number>((count, value) => count + knotkitQuery(sketch, value), 0) / absent.length
-    } else {
-      observed = Math.abs(knotkitQuery(sketch, stream[0] as EvaluationScalarValue) - stream.length) / stream.length
-    }
-  }
+interface AccuracySketch {
+  readonly update: (value: EvaluationScalarValue) => void
+  readonly query: (value: EvaluationScalarValue) => number
+}
+
+function accuracyResult(
+  evaluationCase: EvaluationCase,
+  started: number,
+  drawErrors: readonly number[],
+): EvaluationAccuracy {
+  const { metric, targetMaximum } = evaluationCase.accuracy
+  const summary = summarizeAccuracy(evaluationCase, drawErrors)
   return {
-    metric: evaluationCase.accuracy.metric,
-    observed,
-    targetMaximum: evaluationCase.accuracy.targetMaximum,
-    admitted: observed <= evaluationCase.accuracy.targetMaximum,
+    metric,
+    ...summary,
+    targetMaximum,
+    admitted: summary.observed <= targetMaximum,
+    drawErrors,
+    elapsedMilliseconds: performance.now() - started,
   }
+}
+
+function measureStreamAccuracy(evaluationCase: EvaluationCase, create: () => AccuracySketch): EvaluationAccuracy {
+  const started = performance.now()
+  const { scalarKind, inputSize, batchSize, family } = evaluationCase
+  const drawErrors = Array.from({ length: EVALUATION_ACCURACY_REPETITIONS }, (_, index) => {
+    const stream = createScalarStream(scalarKind, inputSize, accuracyRepetitionOffset(index))
+    const { update, query } = create()
+    if (family === 'count-min-sketch') {
+      const queries = stream.slice(0, batchSize)
+      for (let updateIndex = 0; updateIndex < stream.length; updateIndex += 1) {
+        update(queries[updateIndex % batchSize] as EvaluationScalarValue)
+      }
+      const expected = stream.length / batchSize
+      return queries.reduce<number>((error, value) => Math.max(error, (query(value) - expected) / stream.length), 0)
+    }
+    for (const value of stream) {
+      update(value)
+    }
+    if (family === 'split-block-bloom-filter') {
+      const absent = createScalarStream(
+        scalarKind,
+        BLOOM_ACCURACY_ABSENT_QUERIES,
+        BLOOM_ACCURACY_ABSENT_OFFSET + index * BLOOM_ACCURACY_ABSENT_QUERIES,
+      )
+      return absent.reduce<number>((count, value) => count + query(value), 0) / absent.length
+    }
+    return Math.abs(query(stream[0] as EvaluationScalarValue) - stream.length) / stream.length
+  })
+  return accuracyResult(evaluationCase, started, drawErrors)
+}
+
+export function measureAccuracy(
+  api: Readonly<Record<string, unknown>>,
+  evaluationCase: EvaluationCase,
+): EvaluationAccuracy {
+  const { family, scalarKind } = evaluationCase
+  if (family !== 'minhash') {
+    return measureStreamAccuracy(evaluationCase, () => {
+      const sketch = createKnotkit(api, evaluationCase)
+      return { update: (value) => knotkitUpdate(sketch, value, family), query: (value) => knotkitQuery(sketch, value) }
+    })
+  }
+
+  const started = performance.now()
+  const template = createKnotkit(api, evaluationCase)
+  const { signatureSize } = template
+  if (signatureSize === undefined) {
+    throw new Error('Missing MinHash signature size')
+  }
+  const drawErrors: number[] = []
+  for (let index = 0; index < EVALUATION_ACCURACY_REPETITIONS; index += 1) {
+    const offset = accuracyRepetitionOffset(index)
+    // Copy the empty signature while sharing its seeded hash schedule.
+    const left = template.reduce(signatureSize)
+    const right = template.reduce(signatureSize)
+    const window = createScalarStream(scalarKind, evaluationCase.inputSize, offset)
+    let leftEnd = 0
+    let rightStart = window.length
+    for (const { leftSize, shared, jaccard } of MINHASH_ACCURACY_OVERLAPS) {
+      // The left prefix and right suffix both grow as their overlap increases.
+      const nextRightStart = leftSize - shared
+      for (const value of window.slice(leftEnd, leftSize)) {
+        knotkitUpdate(left, value, family)
+      }
+      for (const value of window.slice(nextRightStart, rightStart)) {
+        knotkitUpdate(right, value, family)
+      }
+      drawErrors.push(Math.abs(knotkitQuery(left, window[0] as EvaluationScalarValue, right) - jaccard))
+      leftEnd = leftSize
+      rightStart = nextRightStart
+    }
+  }
+  return accuracyResult(evaluationCase, started, drawErrors)
 }
 
 function reductionArguments(sketch: GenericSketch, family: EvaluationFamily): number[] {
@@ -366,21 +435,18 @@ function rawRecord(
 ): EvaluationRawRecord {
   const center = median(samples)
   const record: EvaluationRawRecord = {
-    schemaVersion: 1,
+    schemaVersion: EVALUATION_SCHEMA_VERSION,
     caseId: evaluationCase.id,
     family: evaluationCase.family,
     scalarKind: evaluationCase.scalarKind,
     runtime: options.runtime,
     environment: options.environment,
     implementation,
-    implementationRevision:
-      implementation === 'knotkit'
-        ? '@knotkit/scalar-sketch@0.1.0+dirty-a00de56824be-6ee140abbb6b'
-        : 'bloom-filters@3.0.4',
+    implementationRevision: implementation === 'knotkit' ? options.knotkitRevision : 'bloom-filters@3.0.4',
     baselineClassification,
     operation,
     configuration: evaluationCase.configuration,
-    dataset: `deterministic-mixed-v1/${evaluationCase.inputSize}`,
+    dataset: `${EVALUATION_CASE_SCOPE.dataset}/${evaluationCase.inputSize}`,
     seed: evaluationCase.seed,
     sampleUnit: 'nanoseconds-per-operation',
     samples,
@@ -485,41 +551,14 @@ function competitorStateBytes(sketch: CompetitorSketch): number {
   return 0
 }
 
-function measureCompetitorAccuracy(
-  options: RuntimeEvaluationOptions,
-  evaluationCase: EvaluationCase,
-): EvaluationAccuracy {
-  const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
-  const sketch = createCompetitor(options.bloomFilters, evaluationCase)
-  let observed = 0
-  if (evaluationCase.family === 'count-min-sketch') {
-    for (let index = 0; index < stream.length; index += 1) {
-      competitorUpdate(sketch, stream[index % 32] as EvaluationScalarValue, evaluationCase)
+export function measureCompetitorAccuracy(api: BloomFiltersApi, evaluationCase: EvaluationCase): EvaluationAccuracy {
+  return measureStreamAccuracy(evaluationCase, () => {
+    const sketch = createCompetitor(api, evaluationCase)
+    return {
+      update: (value) => competitorUpdate(sketch, value, evaluationCase),
+      query: (value) => competitorQuery(sketch, value, evaluationCase),
     }
-    for (const value of stream.slice(0, 32)) {
-      observed = Math.max(observed, (competitorQuery(sketch, value, evaluationCase) - 8) / stream.length)
-    }
-  } else {
-    for (const value of stream) {
-      competitorUpdate(sketch, value, evaluationCase)
-    }
-    if (evaluationCase.family === 'split-block-bloom-filter') {
-      const absent = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize, 10_000)
-      observed =
-        absent.reduce<number>((count, value) => count + competitorQuery(sketch, value, evaluationCase), 0) /
-        absent.length
-    } else {
-      observed =
-        Math.abs(competitorQuery(sketch, stream[0] as EvaluationScalarValue, evaluationCase) - stream.length) /
-        stream.length
-    }
-  }
-  return {
-    metric: evaluationCase.accuracy.metric,
-    observed,
-    targetMaximum: evaluationCase.accuracy.targetMaximum,
-    admitted: observed <= evaluationCase.accuracy.targetMaximum,
-  }
+  })
 }
 
 function collectCompetitorCase(
@@ -531,7 +570,7 @@ function collectCompetitorCase(
   }
   const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
   const batch = stream.slice(0, evaluationCase.batchSize)
-  const accuracy = measureCompetitorAccuracy(options, evaluationCase)
+  const accuracy = measureCompetitorAccuracy(options.bloomFilters, evaluationCase)
   const querySketch = createCompetitor(options.bloomFilters, evaluationCase)
   for (const value of stream) {
     competitorUpdate(querySketch, value, evaluationCase)

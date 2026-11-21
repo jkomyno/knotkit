@@ -271,6 +271,8 @@ Use another option for these cases.
   delete is not implemented
 - track which elements are connected, and merge groups → knotkit/disjoint-set
 - count distinct values or estimate frequencies in bounded memory → knotkit/scalar-sketch
+- decrease-key when values are sparse or arbitrary, or the dense integer domain capacity is unknown → minPriorityQueue
+  (binary-priority-queue-min) from knotkit/heap
 
 ## `knotkit/hypothesis-test`
 

@@ -282,8 +282,12 @@ dist
 
 build/
 
-# Generated scalar-sketch evaluation samples and reports
-docs/evaluations/
+# Local evaluation runs and published scalar-sketch snapshots from commits
+/docs/evaluations/*
+!/docs/evaluations/scalar-sketch/
+!/docs/evaluations/interface-tax/
+/docs/evaluations/interface-tax/*/*/raw/
+/docs/evaluations/scalar-sketch/*/*-dirty/
 
 # Build cache manifests
 *.tsbuildinfo

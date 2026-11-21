@@ -5,7 +5,13 @@ import {
   objectDisjointSet,
   structOfArraysDisjointSet,
 } from 'knotkit/disjoint-set'
-import { type Order, type PriorityQueue, minKPriorityQueue, minPriorityQueue } from 'knotkit/heap'
+import {
+  type Order,
+  type PriorityQueue,
+  denseIntegerMinPriorityQueue,
+  minKPriorityQueue,
+  minPriorityQueue,
+} from 'knotkit/heap'
 import type { DisjointSetFactory, PriorityQueueFactory } from './injection'
 
 /**
@@ -68,6 +74,14 @@ export const PRIORITY_QUEUE_PRESETS: Readonly<Record<string, PriorityQueueFactor
   'k=4': kPriorityQueue(4),
   'k=8': kPriorityQueue(8),
 })
+
+/** Bind the known vertex domain for the dense layout while retaining all generic presets. */
+export function priorityQueuePresets(vertexCount: number): Readonly<Record<string, PriorityQueueFactory>> {
+  return {
+    ...PRIORITY_QUEUE_PRESETS,
+    'dense-integer': (order, entries) => denseIntegerMinPriorityQueue(vertexCount, order, entries),
+  }
+}
 
 /**
  * Every disjoint-set layout Kruskal is benchmarked across. Iterated exactly

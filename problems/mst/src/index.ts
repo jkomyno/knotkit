@@ -10,6 +10,7 @@ export {
   indexedDisjointSetFactory,
   kPriorityQueue,
   objectDisjointSetFactory,
+  priorityQueuePresets,
   structOfArraysDisjointSetFactory,
 } from './injectables'
 export type { KruskalOptions } from './kruskal'
@@ -20,3 +21,4 @@ export { NO_PARENT } from './mst-result'
 export type { PrimOptions } from './prim'
 export { prim } from './prim'
 export { weightOrder } from './weight-order'
+export { baselineHeap, baselineUnionFind } from './baseline-heap-union-find'

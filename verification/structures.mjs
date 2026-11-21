@@ -9,6 +9,7 @@ import {
   __BINARY_HEAP_LAYOUTS,
   __K_HEAP_LAYOUTS,
   __BINARY_PRIORITY_QUEUE_LAYOUTS,
+  __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS,
   __K_PRIORITY_QUEUE_LAYOUTS,
   numberOrder,
 } from 'knotkit/heap'
@@ -385,9 +386,10 @@ for (const [layouts, arity] of [
   }
 }
 
-for (const [layouts, arity] of [
+for (const [layouts, layoutArguments] of [
   [__BINARY_PRIORITY_QUEUE_LAYOUTS, []],
   [__K_PRIORITY_QUEUE_LAYOUTS, [3]],
+  [__DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS, [3]],
 ]) {
   for (const [kind, factory] of Object.entries(layouts)) {
     const min = kind.endsWith('-min')
@@ -401,7 +403,7 @@ for (const [layouts, arity] of [
         depth: 5,
       },
       (make, history) => {
-        const queue = make(...arity, numberOrder)
+        const queue = make(...layoutArguments, numberOrder)
         const entries = new Map()
         const ordered = () => [...entries].toSorted((a, b) => (min ? a[1] - b[1] : b[1] - a[1]))
 

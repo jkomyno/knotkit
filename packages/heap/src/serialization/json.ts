@@ -43,6 +43,7 @@ export type { SerializedKHeap } from './families/k-heap'
 export type {
   DeserializePriorityQueueJsonOptions,
   SerializedBinaryPriorityQueue,
+  SerializedDenseIntegerPriorityQueue,
   SerializedKPriorityQueue,
   SerializedPriorityQueue,
 } from './families/priority-queue'

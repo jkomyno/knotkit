@@ -295,8 +295,10 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "bloom-filters": "3.0.4",
+    "denque": "2.1.0",
     "fast-check": "catalog:",
     "heap-js": "^2.7.1",
+    "lru-cache": "11.2.5",
     "xxhash-wasm": "1.1.0",
     "zod": "catalog:"
   }

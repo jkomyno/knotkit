@@ -43,7 +43,7 @@ export function expectedTimedBoundary(
 export function admitEvaluationRecord(record: EvaluationRawRecord): EvaluationRawRecord {
   let invalidReason: string | null = null
   if (!record.accuracy.admitted || record.accuracy.observed > record.accuracy.targetMaximum) {
-    invalidReason = 'accuracy admission failed before timing'
+    invalidReason = 'accuracy admission failed'
   } else if (record.hashCost !== expectedHashCost(record.family, record.operation)) {
     invalidReason = 'hash cost does not match the predeclared family operation'
   } else if (record.timedBoundary !== expectedTimedBoundary(record.family, record.operation)) {

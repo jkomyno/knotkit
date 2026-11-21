@@ -2183,6 +2183,10 @@
         {
           "need": "count distinct values or estimate frequencies in bounded memory",
           "use": "knotkit/scalar-sketch"
+        },
+        {
+          "need": "decrease-key when values are sparse or arbitrary, or the dense integer domain capacity is unknown",
+          "use": "minPriorityQueue (binary-priority-queue-min) from knotkit/heap"
         }
       ],
       "factories": [
@@ -2329,6 +2333,28 @@
           "complexity": null,
           "mutates": false,
           "throws": []
+        },
+        {
+          "name": "denseIntegerMinPriorityQueue",
+          "returns": "DenseIntegerPriorityQueue",
+          "kind": "dense-integer-priority-queue-min",
+          "summary": "Preallocate a known dense integer domain for a numeric min queue with direct-index decrease-key.",
+          "complexity": {
+            "construction": "O(capacity + entries)",
+            "capacity": "O(1)",
+            "size": "O(1)",
+            "has": "O(1)",
+            "keyOf": "O(1)",
+            "peek": "O(1)",
+            "peekEntry": "O(1)",
+            "push": "O(log n)",
+            "pop": "O(log n)",
+            "popEntry": "O(log n)",
+            "updateKey": "O(log n)",
+            "clear": "O(n)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_CAPACITY", "INVALID_VALUE", "DUPLICATE_VALUE"]
         }
       ],
       "kinds": [
@@ -2359,7 +2385,7 @@
         {
           "value": "binary-priority-queue-min",
           "factory": "minPriorityQueue",
-          "chooseWhen": "resident values must be re-keyed in place, as in Dijkstra or Prim, and pop count is at least the decrease-key count",
+          "chooseWhen": "resident values require in-place re-keying, the dense numeric domain is unavailable, and pop count is at least the decrease-key count",
           "cost": "2 comparisons per sift level plus one Map lookup per key read"
         },
         {
@@ -2379,6 +2405,12 @@
           "factory": "maxKPriorityQueue",
           "chooseWhen": "decrease-key calls outnumber pops, n is at or above 10,000, and the caller needs the largest key first",
           "cost": "k comparisons per sift level, log_k n levels, plus one Map lookup per key read"
+        },
+        {
+          "value": "dense-integer-priority-queue-min",
+          "factory": "denseIntegerMinPriorityQueue",
+          "chooseWhen": "numeric keys require resident decrease-key and values index a known fixed dense integer domain",
+          "cost": "O(capacity) space with constant-time direct position lookup and two comparisons per sift-down level"
         }
       ],
       "injects": [
@@ -2414,6 +2446,7 @@
         "codes": [
           "EMPTY",
           "INVALID_ARITY",
+          "INVALID_CAPACITY",
           "DUPLICATE_VALUE",
           "VALUE_NOT_FOUND",
           "FOREIGN_STRUCTURE",
@@ -3287,7 +3320,239 @@
       },
       "evidence": {
         "bench": "packages/scalar-sketch/__tests__/bench",
-        "evaluations": null
+        "evaluations": {
+          "sourceRevision": "6ab76f17031f",
+          "harnessSha256": "4b0c4a10780d4c6c2a7ee99ee7286d0e8720f1ee4d8830dd9b8bcd2af45440fe",
+          "runtimes": [
+            {
+              "runtime": "bun",
+              "environment": {
+                "os": "Darwin 23.4.0 arm64",
+                "cpu": "Apple M1 Pro",
+                "logicalCores": 10,
+                "memoryBytes": 34359738368,
+                "powerPolicy": "system performance policy not independently pinned",
+                "runtimeVersion": "Bun 1.4.4",
+                "engine": "JavaScriptCore"
+              }
+            },
+            {
+              "runtime": "webview",
+              "environment": {
+                "os": "Darwin 23.4.0 arm64",
+                "cpu": "Apple M1 Pro",
+                "logicalCores": 10,
+                "memoryBytes": 34359738368,
+                "powerPolicy": "system performance policy not independently pinned",
+                "runtimeVersion": "605.1.15",
+                "engine": "WebKit",
+                "runtimeVersionSource": "user-agent"
+              }
+            }
+          ],
+          "scope": {
+            "dataset": "deterministic-mixed-v1",
+            "seed": "7",
+            "inputSize": 256,
+            "batchSize": 32,
+            "scalarKinds": ["string", "bytes", "uint32", "uint64"],
+            "accuracyRepetitions": 32,
+            "aggregation": "maximum-across-repetitions-overlaps-and-scalar-kinds",
+            "measuredRepetitions": 7
+          },
+          "measurements": [
+            {
+              "family": "count-min-sketch",
+              "runtime": "bun",
+              "metric": "normalized-overestimate",
+              "targetMaximum": 0.02,
+              "measured": 0,
+              "sampleSize": 1024,
+              "repetitions": 32,
+              "median": 0,
+              "worstRepetition": {
+                "scalarKind": "bytes",
+                "index": 0,
+                "offset": 0
+              },
+              "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+              "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            },
+            {
+              "family": "count-min-sketch",
+              "runtime": "webview",
+              "metric": "normalized-overestimate",
+              "targetMaximum": 0.02,
+              "measured": 0,
+              "sampleSize": 1024,
+              "repetitions": 32,
+              "median": 0,
+              "worstRepetition": {
+                "scalarKind": "bytes",
+                "index": 0,
+                "offset": 0
+              },
+              "configuration": "epsilon=0.01,confidence=0.99,width=512,depth=5",
+              "workload": "32 frequency queries after eight unit updates per key; maximum overestimate divided by 256",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            },
+            {
+              "family": "hyperloglog",
+              "runtime": "bun",
+              "metric": "relative-error",
+              "targetMaximum": 0.12,
+              "measured": 0.05208953993257215,
+              "sampleSize": 32,
+              "repetitions": 32,
+              "median": 0.012774933772351393,
+              "worstRepetition": {
+                "scalarKind": "uint64",
+                "index": 19,
+                "offset": 4864
+              },
+              "configuration": "precision=10,registerCount=1024",
+              "workload": "cardinality error after 256 distinct updates per repetition",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            },
+            {
+              "family": "hyperloglog",
+              "runtime": "webview",
+              "metric": "relative-error",
+              "targetMaximum": 0.12,
+              "measured": 0.05208953993257215,
+              "sampleSize": 32,
+              "repetitions": 32,
+              "median": 0.012774933772351393,
+              "worstRepetition": {
+                "scalarKind": "uint64",
+                "index": 19,
+                "offset": 4864
+              },
+              "configuration": "precision=10,registerCount=1024",
+              "workload": "cardinality error after 256 distinct updates per repetition",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            },
+            {
+              "family": "minhash",
+              "runtime": "bun",
+              "metric": "absolute-error",
+              "targetMaximum": 0.18,
+              "measured": 0.1484375,
+              "sampleSize": 96,
+              "repetitions": 32,
+              "median": 0.0234375,
+              "worstRepetition": {
+                "scalarKind": "bytes",
+                "index": 12,
+                "offset": 3072,
+                "overlap": 0.5
+              },
+              "overlaps": [
+                {
+                  "leftSize": 160,
+                  "rightSize": 160,
+                  "shared": 64,
+                  "jaccard": 0.25
+                },
+                {
+                  "leftSize": 192,
+                  "rightSize": 192,
+                  "shared": 128,
+                  "jaccard": 0.5
+                },
+                {
+                  "leftSize": 224,
+                  "rightSize": 224,
+                  "shared": 192,
+                  "jaccard": 0.75
+                }
+              ],
+              "configuration": "signatureSize=128",
+              "workload": "Jaccard error across three overlap ratios within each 256-value window",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            },
+            {
+              "family": "minhash",
+              "runtime": "webview",
+              "metric": "absolute-error",
+              "targetMaximum": 0.18,
+              "measured": 0.1484375,
+              "sampleSize": 96,
+              "repetitions": 32,
+              "median": 0.0234375,
+              "worstRepetition": {
+                "scalarKind": "bytes",
+                "index": 12,
+                "offset": 3072,
+                "overlap": 0.5
+              },
+              "overlaps": [
+                {
+                  "leftSize": 160,
+                  "rightSize": 160,
+                  "shared": 64,
+                  "jaccard": 0.25
+                },
+                {
+                  "leftSize": 192,
+                  "rightSize": 192,
+                  "shared": 128,
+                  "jaccard": 0.5
+                },
+                {
+                  "leftSize": 224,
+                  "rightSize": 224,
+                  "shared": 192,
+                  "jaccard": 0.75
+                }
+              ],
+              "configuration": "signatureSize=128",
+              "workload": "Jaccard error across three overlap ratios within each 256-value window",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            },
+            {
+              "family": "split-block-bloom-filter",
+              "runtime": "bun",
+              "metric": "false-positive-rate",
+              "targetMaximum": 0.03,
+              "measured": 0.002685546875,
+              "sampleSize": 131072,
+              "repetitions": 32,
+              "median": 0.0009765625,
+              "worstRepetition": {
+                "scalarKind": "uint64",
+                "index": 21,
+                "offset": 5376
+              },
+              "falsePositives": 11,
+              "absentQueries": 4096,
+              "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+              "workload": "256 inserted values and 4096 known-absent queries per repetition in disjoint windows starting at stream offset 10000",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            },
+            {
+              "family": "split-block-bloom-filter",
+              "runtime": "webview",
+              "metric": "false-positive-rate",
+              "targetMaximum": 0.03,
+              "measured": 0.002685546875,
+              "sampleSize": 131072,
+              "repetitions": 32,
+              "median": 0.0009765625,
+              "worstRepetition": {
+                "scalarKind": "uint64",
+                "index": 21,
+                "offset": 5376
+              },
+              "falsePositives": 11,
+              "absentQueries": 4096,
+              "configuration": "expectedEntries=256,targetFalsePositiveProbability=0.01",
+              "workload": "256 inserted values and 4096 known-absent queries per repetition in disjoint windows starting at stream offset 10000",
+              "artifact": "docs/evaluations/scalar-sketch/0.1.0/6ab76f17031f/claims.json"
+            }
+          ]
+        }
       },
       "since": "0.1.0"
     },

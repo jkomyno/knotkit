@@ -2,24 +2,26 @@ import { readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { admitEvaluationRecord, expectedHashCost, expectedTimedBoundary } from '../../evaluation/admission'
-import { EVALUATION_CASES } from '../../evaluation/cases'
+import { EVALUATION_ACCURACY_REPETITIONS, EVALUATION_CASES, evaluationCase } from '../../evaluation/cases'
 import {
   assertRawEvaluationFileInventory,
+  generateAccuracyClaims,
   generateClaims,
   renderEvaluationReport,
   sourceConfigFiles,
 } from '../../evaluation/report'
-import { accuracyObservationsEqual } from '../../evaluation/protocol'
+import { EVALUATION_SCHEMA_VERSION, accuracyObservationsEqual } from '../../evaluation/protocol'
 import type { EvaluationRawRecord } from '../../evaluation/protocol'
 import {
   assertCompetitorMethods,
   collectContendersInSeededOrder,
   evaluationMeasurementMetadata,
+  measureAccuracy,
 } from '../../evaluation/runner'
 
 function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawRecord {
   return {
-    schemaVersion: 1,
+    schemaVersion: EVALUATION_SCHEMA_VERSION,
     caseId: 'split-block-bloom-filter/string/default-v1',
     family: 'split-block-bloom-filter',
     scalarKind: 'string',
@@ -44,7 +46,19 @@ function rawRecord(overrides: Partial<EvaluationRawRecord> = {}): EvaluationRawR
     samples: [100, 101, 99, 100, 100],
     median: 100,
     uncertainty: { method: 'median-absolute-deviation', value: 1 },
-    accuracy: { metric: 'false-positive-rate', observed: 0.009, targetMaximum: 0.02, admitted: true },
+    accuracy: {
+      metric: 'false-positive-rate',
+      observed: 8 / 4096,
+      sampleSize: 32 * 4096,
+      repetitions: 32,
+      median: 8 / 4096,
+      worstRepetition: { index: 0, offset: 0 },
+      drawErrors: Array.from({ length: EVALUATION_ACCURACY_REPETITIONS }, () => 8 / 4096),
+      targetMaximum: 0.02,
+      admitted: true,
+      elapsedMilliseconds: 1,
+      bloomCounts: { falsePositives: 8, absentQueries: 4096 },
+    },
     memory: { typedStateBytes: 2_560, serializedBytes: 2_624, bundleBytes: 18_000, observedHeapDeltaBytes: null },
     hashCost: 'included',
     timedBoundary: 'update method including scalar hashing',
@@ -84,13 +98,13 @@ describe('publication evaluation contract', () => {
   it('names all 16 family and scalar cells with pinned admission metadata', () => {
     expect(EVALUATION_CASES).toHaveLength(16)
     expect(new Set(EVALUATION_CASES.map(({ id }) => id)).size).toBe(16)
-    for (const evaluationCase of EVALUATION_CASES) {
-      expect(evaluationCase.runtimeCoverage).toEqual(['bun', 'webview'])
-      expect(evaluationCase.accuracy.targetMaximum).toBeGreaterThan(0)
-      expect(evaluationCase.browserWorkload.budgetMilliseconds).toBeGreaterThan(0)
-      expect(evaluationCase.baseline.package).toBe('bloom-filters')
-      expect(evaluationCase.baseline.version).toBe('3.0.4')
-      expect(evaluationCase.baseline.classification).toMatch(/^(qualifying-pure-javascript|contextual|unavailable)$/)
+    for (const testCase of EVALUATION_CASES) {
+      expect(testCase.runtimeCoverage).toEqual(['bun', 'webview'])
+      expect(testCase.accuracy.targetMaximum).toBeGreaterThan(0)
+      expect(testCase.browserWorkload.budgetMilliseconds).toBeGreaterThan(0)
+      expect(testCase.baseline.package).toBe('bloom-filters')
+      expect(testCase.baseline.version).toBe('3.0.4')
+      expect(testCase.baseline.classification).toMatch(/^(qualifying-pure-javascript|contextual|unavailable)$/)
     }
   })
 
@@ -98,7 +112,11 @@ describe('publication evaluation contract', () => {
     expect(
       admitEvaluationRecord(
         rawRecord({
-          accuracy: { metric: 'false-positive-rate', observed: 0.03, targetMaximum: 0.02, admitted: false },
+          accuracy: {
+            ...rawRecord().accuracy,
+            observed: 0.03,
+            admitted: false,
+          },
         }),
       ),
     ).toMatchObject({ admitted: false })
@@ -210,7 +228,7 @@ describe('publication evaluation contract', () => {
       }),
     ]
     const claims = generateClaims(records, records)
-    const report = renderEvaluationReport(records, claims)
+    const report = renderEvaluationReport(records, { accuracy: [], timing: claims })
 
     expect(claims).not.toContainEqual(expect.objectContaining({ scope: expect.stringContaining('fastest') }))
     expect(report).toContain('bloom-filters@3.0.4')
@@ -218,8 +236,132 @@ describe('publication evaluation contract', () => {
     expect(report).toContain('crossover')
   })
 
+  it('publishes the largest observed accuracy error even when the timing record is rejected', () => {
+    const passing = rawRecord({ operation: 'query' })
+    const failing = rawRecord({
+      caseId: 'split-block-bloom-filter/bytes/default-v1',
+      scalarKind: 'bytes',
+      operation: 'query',
+      accuracy: {
+        ...passing.accuracy,
+        observed: 164 / 4096,
+        admitted: false,
+        median: 164 / 4096,
+        worstRepetition: { index: 7, offset: 1792 },
+        drawErrors: Array.from({ length: EVALUATION_ACCURACY_REPETITIONS }, (_, index) =>
+          index >= 7 && index <= 23 ? 164 / 4096 : 8 / 4096,
+        ),
+        bloomCounts: { falsePositives: 164, absentQueries: 4096 },
+      },
+      admitted: false,
+    })
+    const records = [passing, failing]
+    const accuracy = generateAccuracyClaims(records)
+
+    expect(accuracy).toEqual([
+      expect.objectContaining({
+        measured: 164 / 4096,
+        targetMaximum: 0.02,
+        sampleSize: 32 * 4096,
+        repetitions: 32,
+        median: 8 / 4096,
+        worstRepetition: { scalarKind: 'bytes', index: 7, offset: 1792 },
+        falsePositives: 164,
+        absentQueries: 4096,
+        rawRecords: [
+          'raw/bun.json#split-block-bloom-filter/bytes/default-v1|knotkit|query',
+          'raw/bun.json#split-block-bloom-filter/string/default-v1|knotkit|query',
+        ],
+      }),
+    ])
+    expect(renderEvaluationReport(records, { accuracy, timing: [] })).toContain('**MISSED TARGET**')
+  })
+
+  it('builds a fresh cardinality sketch for each disjoint window and admits by the maximum error', () => {
+    const offsets: number[] = []
+    const accuracy = measureAccuracy(
+      {
+        uint32HyperLogLog: () => {
+          const values: number[] = []
+          return {
+            update: (value: number) => values.push(value),
+            estimate: () => {
+              const first = Math.min(...values)
+              expect(values).toEqual(Array.from({ length: 256 }, (_, index) => first + index))
+              offsets.push(first)
+              return first === 31 * 256 ? 320 : values.length
+            },
+          }
+        },
+      },
+      evaluationCase('hyperloglog', 'uint32'),
+    )
+    expect(offsets).toEqual(Array.from({ length: 32 }, (_, index) => index * 256))
+    expect(accuracy).toMatchObject({
+      observed: 0.25,
+      median: 0,
+      sampleSize: 32,
+      repetitions: 32,
+      worstRepetition: { index: 31, offset: 7936 },
+      admitted: false,
+    })
+  })
+
+  it('measures three exact MinHash overlaps within each disjoint window and identifies the worst draw', () => {
+    const draws: [number, number][] = []
+    const accuracy = measureAccuracy(
+      {
+        uint32MinHash: () => ({
+          signatureSize: 128,
+          reduce: (size: number) => {
+            expect(size).toBe(128)
+            const values = new Set<number>()
+            return {
+              values,
+              update: (value: number) => values.add(value),
+              similarity: (other: { readonly values: Set<number> }) => {
+                const union = new Set([...values, ...other.values])
+                const offset = Math.min(...union)
+                const jaccard = (values.size + other.values.size - union.size) / union.size
+                expect([...union].toSorted((left, right) => left - right)).toEqual(
+                  Array.from({ length: 256 }, (_, index) => offset + index),
+                )
+                draws.push([offset, jaccard])
+                return offset === 31 * 256 && jaccard === 0.75 ? 0.5 : jaccard
+              },
+            }
+          },
+        }),
+      },
+      evaluationCase('minhash', 'uint32'),
+    )
+    expect(draws).toEqual(
+      Array.from({ length: 32 }, (_, index) => [0.25, 0.5, 0.75].map((ratio) => [index * 256, ratio])).flat(),
+    )
+    expect(accuracy).toMatchObject({
+      observed: 0.25,
+      median: 0,
+      sampleSize: 96,
+      repetitions: 32,
+      worstRepetition: { index: 31, offset: 7936, overlap: 0.75 },
+      admitted: false,
+    })
+    expect(
+      generateAccuracyClaims([rawRecord({ family: 'minhash', scalarKind: 'uint32', operation: 'query', accuracy })]),
+    ).toEqual([
+      expect.objectContaining({
+        worstRepetition: { scalarKind: 'uint32', index: 31, offset: 7936, overlap: 0.75 },
+        overlaps: [
+          { leftSize: 160, rightSize: 160, shared: 64, jaccard: 0.25 },
+          { leftSize: 192, rightSize: 192, shared: 128, jaccard: 0.5 },
+          { leftSize: 224, rightSize: 224, shared: 192, jaccard: 0.75 },
+        ],
+      }),
+    ])
+  })
+
   it('labels serialized and bundle byte columns as non-like-for-like evidence', () => {
-    const report = renderEvaluationReport([rawRecord()], [])
+    const report = renderEvaluationReport([rawRecord()], { accuracy: [], timing: [] })
 
     expect(report).toContain(
       'Serialized bytes are not like-for-like: Knotkit records canonical binary v1, while `bloom-filters` records UTF-8 JSON from `saveAsJSON()`.',
@@ -246,11 +388,11 @@ describe('publication evaluation contract', () => {
   it('generates claims and reports deterministically', () => {
     const records = [rawRecord()]
     expect(generateClaims(records, records)).toEqual(generateClaims(structuredClone(records), structuredClone(records)))
-    expect(renderEvaluationReport(records, generateClaims(records, records))).toBe(
-      renderEvaluationReport(
-        structuredClone(records),
-        generateClaims(structuredClone(records), structuredClone(records)),
-      ),
+    expect(renderEvaluationReport(records, { accuracy: [], timing: generateClaims(records, records) })).toBe(
+      renderEvaluationReport(structuredClone(records), {
+        accuracy: [],
+        timing: generateClaims(structuredClone(records), structuredClone(records)),
+      }),
     )
   })
 

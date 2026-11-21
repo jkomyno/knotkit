@@ -1,8 +1,8 @@
-import { EVALUATION_OUTPUT_RELATIVE, EVALUATION_REPEATABILITY_FLOOR, accuracyObservationsEqual } from './protocol.ts'
-import type { EvaluationClaim, EvaluationRawRecord } from './protocol.ts'
+import { EVALUATION_REPEATABILITY_FLOOR, accuracyObservationsEqual } from './protocol.ts'
+import type { EvaluationClaims, EvaluationRawRecord } from './protocol.ts'
+import { EVALUATION_OUTPUT_RELATIVE, REPOSITORY_ROOT } from './revision.ts'
 
-const repositoryRoot = Bun.fileURLToPath(new URL('../../..', import.meta.url))
-const rawRoot = `${repositoryRoot}/${EVALUATION_OUTPUT_RELATIVE}/raw`
+const rawRoot = `${REPOSITORY_ROOT}/${EVALUATION_OUTPUT_RELATIVE}/raw`
 
 async function records(name: string): Promise<EvaluationRawRecord[]> {
   return JSON.parse(await Bun.file(`${rawRoot}/${name}`).text()) as EvaluationRawRecord[]
@@ -30,7 +30,12 @@ for (const runtime of ['bun', 'webview'] as const) {
     if (original.admitted !== rerun.admitted || original.accuracy.admitted !== rerun.accuracy.admitted) {
       throw new Error(`Repeat admission changed for ${key(original)}`)
     }
-    if (!accuracyObservationsEqual(original.accuracy.observed, rerun.accuracy.observed)) {
+    const primaryErrors = original.accuracy.drawErrors
+    const repeatedErrors = rerun.accuracy.drawErrors
+    if (
+      primaryErrors.length !== repeatedErrors.length ||
+      primaryErrors.some((error, index) => !accuracyObservationsEqual(error, repeatedErrors[index] ?? Number.NaN))
+    ) {
       throw new Error(`Repeat accuracy changed for ${key(original)}`)
     }
     const relativeChange = Math.abs(original.median - rerun.median) / Math.max(1, original.median)
@@ -48,8 +53,8 @@ for (const runtime of ['bun', 'webview'] as const) {
   }
 }
 
-const claims = JSON.parse(await Bun.file(`${rawRoot}/../claims.json`).text()) as EvaluationClaim[]
-for (const claim of claims) {
+const claims = JSON.parse(await Bun.file(`${rawRoot}/../claims.json`).text()) as EvaluationClaims
+for (const claim of claims.timing) {
   if (claim.admittedRawRecords.some((record) => unstableReferences.has(record))) {
     throw new Error(`Claim ${claim.id} depends on an unstable controlled rerun`)
   }

@@ -6,6 +6,8 @@ import {
   __BINARY_HEAP_LAYOUTS,
   BINARY_PRIORITY_QUEUE_KINDS,
   __BINARY_PRIORITY_QUEUE_LAYOUTS,
+  DENSE_INTEGER_PRIORITY_QUEUE_KINDS,
+  __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS,
   K_HEAP_KINDS,
   __K_HEAP_LAYOUTS,
   K_PRIORITY_QUEUE_KINDS,
@@ -92,6 +94,18 @@ describe('__K_PRIORITY_QUEUE_LAYOUTS', () => {
 
     for (const [kind, create] of Object.entries(__K_PRIORITY_QUEUE_LAYOUTS)) {
       expect(create<number, string>(4, numberOrder).kind).toBe(kind)
+    }
+  })
+})
+
+describe('__DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS', () => {
+  it('holds one frozen factory entry per dense queue kind', () => {
+    const table = __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS
+    expect(Object.keys(table)).toEqual([...DENSE_INTEGER_PRIORITY_QUEUE_KINDS])
+    expect(Object.isFrozen(DENSE_INTEGER_PRIORITY_QUEUE_KINDS)).toBe(true)
+    expect(Object.isFrozen(table)).toBe(true)
+    for (const [kind, make] of Object.entries(table)) {
+      expect(make(0, numberOrder).kind).toBe(kind)
     }
   })
 })

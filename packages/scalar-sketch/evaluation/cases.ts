@@ -4,6 +4,33 @@ export const EVALUATION_FAMILIES: typeof SKETCH_KINDS = SKETCH_KINDS
 
 export const EVALUATION_SCALAR_KINDS: typeof SCALAR_KINDS = SCALAR_KINDS
 
+export const EVALUATION_CASE_SCOPE = {
+  dataset: 'deterministic-mixed-v1',
+  seed: '7',
+  inputSize: 256,
+  batchSize: 32,
+} as const
+
+export const BLOOM_ACCURACY_ABSENT_QUERIES = 4096
+export const BLOOM_ACCURACY_ABSENT_OFFSET = 10_000
+export const EVALUATION_ACCURACY_REPETITIONS = 32
+
+export interface MinHashAccuracyOverlap {
+  readonly leftSize: number
+  readonly rightSize: number
+  readonly shared: number
+  readonly jaccard: number
+}
+
+export const MINHASH_ACCURACY_OVERLAPS: readonly MinHashAccuracyOverlap[] = [64, 128, 192].map((shared) => {
+  const size = (EVALUATION_CASE_SCOPE.inputSize + shared) / 2
+  return { leftSize: size, rightSize: size, shared, jaccard: shared / (size + size - shared) }
+})
+
+export function accuracyRepetitionOffset(repetitionIndex: number): number {
+  return repetitionIndex * EVALUATION_CASE_SCOPE.inputSize
+}
+
 export type EvaluationFamily = (typeof EVALUATION_FAMILIES)[number]
 export type EvaluationScalarKind = (typeof EVALUATION_SCALAR_KINDS)[number]
 export type EvaluationRuntime = 'bun' | 'webview'
@@ -102,9 +129,9 @@ export const EVALUATION_CASES: readonly EvaluationCase[] = EVALUATION_FAMILIES.f
     id: `${family}/${scalarKind}/default-v1`,
     family,
     scalarKind,
-    seed: '7',
-    inputSize: 256,
-    batchSize: 32,
+    seed: EVALUATION_CASE_SCOPE.seed,
+    inputSize: EVALUATION_CASE_SCOPE.inputSize,
+    batchSize: EVALUATION_CASE_SCOPE.batchSize,
     runtimeCoverage,
     accuracy: accuracyFor(family),
     configuration: configurationFor(family),

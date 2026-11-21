@@ -1,3 +1,8 @@
+import {
+  type DenseIntegerPriorityQueueFactory,
+  type DenseIntegerPriorityQueueKind,
+  denseIntegerMinPriorityQueue,
+} from './dense-integer-priority-queue'
 import { type BinaryHeapFactory, type BinaryHeapKind, maxBinaryHeap, minBinaryHeap } from './binary-heap'
 import { type KHeapFactory, type KHeapKind, maxKHeap, minKHeap } from './k-heap'
 import {
@@ -46,3 +51,8 @@ export const __K_PRIORITY_QUEUE_LAYOUTS: Readonly<Record<KPriorityQueueKind, KPr
   'k-priority-queue-min': minKPriorityQueue,
   'k-priority-queue-max': maxKPriorityQueue,
 })
+
+/** Every priority queue whose value indexes a preallocated dense domain. */
+export const __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS: Readonly<
+  Record<DenseIntegerPriorityQueueKind, DenseIntegerPriorityQueueFactory>
+> = Object.freeze({ 'dense-integer-priority-queue-min': denseIntegerMinPriorityQueue })

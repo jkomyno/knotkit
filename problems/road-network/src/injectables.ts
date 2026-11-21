@@ -1,5 +1,7 @@
 import { __GRAPH_LAYOUTS, GRAPH_MAX_MATRIX_BYTES, GRAPH_MAX_VERTEX_COUNT } from 'knotkit/graph'
 
+import { denseIntegerMinPriorityQueue, minPriorityQueue, numberOrder } from 'knotkit/heap'
+import type { RoadFrontier } from './frontier-dijkstra'
 import type { NetworkShape, RoadGraphLayout } from './injection'
 import { isVertexCount } from './internal/validation'
 
@@ -72,3 +74,9 @@ export function layoutsFor(shape: NetworkShape): readonly RoadGraphLayout[] {
       (holdsParallelEdges || !shape.hasParallelEdges) && shape.vertexCount <= maxWeightedVertexCount,
   )
 }
+
+/** The two frontier factories used by the packed-road control. */
+export const ROAD_FRONTIER_PRESETS: Readonly<Record<'generic' | 'dense-integer', RoadFrontier>> = Object.freeze({
+  generic: () => minPriorityQueue<number, number>(numberOrder),
+  'dense-integer': (capacity) => denseIntegerMinPriorityQueue(capacity, numberOrder),
+})

@@ -1,6 +1,7 @@
 import { benchmarkSink } from 'knotkit/testing'
-import { test } from 'vitest'
-import { CACHE_KINDS, __CACHE_LAYOUTS, customCache } from '../../src'
+import { LRUCache } from 'lru-cache'
+import { assert, test } from 'vitest'
+import { CACHE_KINDS, __CACHE_LAYOUTS, customCache, type CacheKind } from '../../src'
 import { leastRecentlyUsedPolicy } from '../unit/helpers/policies'
 import { type ReadThroughTarget, replay, scanTrace, type Trace, zipfTrace } from '../unit/helpers/traces'
 
@@ -53,18 +54,32 @@ const WORKLOADS: readonly Workload[] = [
 ]
 
 for (const { label, trace } of WORKLOADS) {
+  const runBuiltIn = (kind: CacheKind) => replay(__CACHE_LAYOUTS[kind]<number, number>({ capacity: CAPACITY }), trace)
+  const runMapLru = () => replay(naiveMapLeastRecentlyUsed(CAPACITY), trace)
+  const runLibraryLru = () => replay(new LRUCache<number, number>({ max: CAPACITY }), trace)
+  const runCustomLru = () =>
+    replay(customCache<number, number>({ capacity: CAPACITY, policy: leastRecentlyUsedPolicy }), trace)
+
   test(`read-through replay (trace = ${label}, capacity = ${CAPACITY.toLocaleString()})`, async ({ bench }) => {
+    const expectedHits = runMapLru()
+    assert.strictEqual(runBuiltIn('least-recently-used'), expectedHits, 'least-recently-used')
+    assert.strictEqual(runCustomLru(), expectedHits, 'custom least-recently-used policy')
+    assert.strictEqual(runLibraryLru(), expectedHits, 'lru-cache')
+
     await bench.compare(
       ...CACHE_KINDS.map((kind) =>
         bench(kind, () => {
-          sink[0] = replay(__CACHE_LAYOUTS[kind]<number, number>({ capacity: CAPACITY }), trace)
+          sink[0] = runBuiltIn(kind)
         }),
       ),
       bench('custom (least-recently-used policy)', () => {
-        sink[0] = replay(customCache<number, number>({ capacity: CAPACITY, policy: leastRecentlyUsedPolicy }), trace)
+        sink[0] = runCustomLru()
       }),
       bench('naive Map least-recently-used', () => {
-        sink[0] = replay(naiveMapLeastRecentlyUsed(CAPACITY), trace)
+        sink[0] = runMapLru()
+      }),
+      bench('lru-cache', () => {
+        sink[0] = runLibraryLru()
       }),
       BENCH_OPTIONS,
     )

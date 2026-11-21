@@ -19,6 +19,10 @@ unguessable.
 | Discriminant | `binary-priority-queue-min`, `struct-of-arrays`    | spelled-out kebab-case               |
 | Verification | `binary-heap.test.ts`, `describe('minBinaryHeap')` | mirrors the export it proves         |
 
+| Heap name                                                          | Means                                                                            | Never spelled                         |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------- |
+| `dense-integer-priority-queue-min`, `denseIntegerMinPriorityQueue` | Minimum priority queue whose position table indexes a fixed dense integer domain | `dense-id-pq`, `int-pq`, `denseMinPQ` |
+
 ### Module plane
 
 - A module's **address** is `knotkit/<name>`, where `<name>` is its directory under `packages/`. The import specifier,
@@ -449,21 +453,23 @@ the name.
 
 ## Submodular maximization vocabulary
 
-`problems/budget-allocation` adds the words a budgeted maximization needs.
+`problems/budget-allocation` adds the words a budgeted maximization needs. In capability records, `evaluations` names
+published measured evidence. Use `oracleCalls` for the count of marginal-gain computations in new solver contracts. The
+existing budget-allocation results retain their `evaluations` field for current callers.
 
-| Name          | Means                                                                                      | Never spelled                          |
-| ------------- | ------------------------------------------------------------------------------------------ | -------------------------------------- |
-| `budget`      | the total units a solver may spend; the cardinality constraint `r`                         | `r`, `k`, `cardinality`, `limit`       |
-| `bounds`      | the most units each element of the lattice may receive                                     | `B`, `caps`, `upperBounds`, `capacity` |
-| `units`       | an allocation: how many units each element received                                        | `x`, `vector`, `solution`              |
-| `picks`       | the element that received each spent unit, in spending order                               | `order`, `trace`, `history`            |
-| `gain`        | the value of one more unit on an element, `f(x + 1ₑ) − f(x)`                               | `marginal`, `delta`, `increment`       |
-| `evaluations` | marginal-gain computations a solver made, the oracle cost that does not depend on hardware | `oracleCalls`, `calls`, `queries`      |
-| `channel`     | a budget-allocation element; `customer` is what a channel reaches                          | `source`/`target`, `advertiser`/`user` |
-| `upperBound`  | a certified value no feasible allocation exceeds                                           | `ub`, `dualBound`, `ceiling`           |
-| `optimal`     | true when a search closed every node, so its value is optimal up to `tolerance`            | `proven`, `exact`, `solved`            |
-| `nodes`       | search nodes whose relaxation was solved; `nodeLimit` caps them                            | `explored`, `expansions`               |
-| `tolerance`   | the relative gap below which a bound counts as no better than the incumbent                | `epsilon`, `gap`, `slack`              |
+| Name          | Means                                                                             | Never spelled                          |
+| ------------- | --------------------------------------------------------------------------------- | -------------------------------------- |
+| `budget`      | the total units a solver may spend; the cardinality constraint `r`                | `r`, `k`, `cardinality`, `limit`       |
+| `bounds`      | the most units each element of the lattice may receive                            | `B`, `caps`, `upperBounds`, `capacity` |
+| `units`       | an allocation: how many units each element received                               | `x`, `vector`, `solution`              |
+| `picks`       | the element that received each spent unit, in spending order                      | `order`, `trace`, `history`            |
+| `gain`        | the value of one more unit on an element, `f(x + 1ₑ) − f(x)`                      | `marginal`, `delta`, `increment`       |
+| `oracleCalls` | marginal-gain computations a solver made, the oracle cost independent of hardware | `calls`, `queries`                     |
+| `channel`     | a budget-allocation element; `customer` is what a channel reaches                 | `source`/`target`, `advertiser`/`user` |
+| `upperBound`  | a certified value no feasible allocation exceeds                                  | `ub`, `dualBound`, `ceiling`           |
+| `optimal`     | true when a search closed every node, so its value is optimal up to `tolerance`   | `proven`, `exact`, `solved`            |
+| `nodes`       | search nodes whose relaxation was solved; `nodeLimit` caps them                   | `explored`, `expansions`               |
+| `tolerance`   | the relative gap below which a bound counts as no better than the incumbent       | `epsilon`, `gap`, `slack`              |
 
 `budget` rather than `capacity`, because `capacity` already means the bound a container keeps itself within, and a
 solver may spend less than its budget only when every bound is full. A solver is named for its rule and the problem it

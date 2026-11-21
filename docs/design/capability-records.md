@@ -103,7 +103,7 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 
   "evidence": {
     "bench": "packages/heap/__tests__/bench",
-    "evaluations": null, // reserved for a published evaluation record; null until one exists
+    "evaluations": null, // null until the module publishes measured evidence
   },
 
   "since": "0.1.0",
@@ -135,6 +135,73 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   as heap and priority queue, lists each pair. `wireVersion` is the current package payload version inside the shared
   envelope, not the envelope version or package SemVer. `entrypoint` names the `./wire` subpath the functions ship from;
   the main entrypoint must not export them, so a caller that never serializes never loads their zod/mini parsers.
+
+### Published evaluations
+
+`evidence.evaluations` is `null` or an object with these required fields.
+
+| Field            | Meaning                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `sourceRevision` | Git commit hash for the measured source and harness.                                                          |
+| `harnessSha256`  | The manifest's 64-character lowercase SHA-256 digest of the evaluation harness.                               |
+| `runtimes`       | Non-empty array of unique `{ runtime, environment }` entries for runtimes that produced measurements.         |
+| `scope`          | The common dataset, seed, input sizes, repetitions, scalar kinds, and aggregation.                            |
+| `measurements`   | Non-empty array with one row per measured family and runtime and at least one row for every declared runtime. |
+
+Each `environment` has non-empty string fields `os`, `cpu`, `runtimeVersion`, `engine`, and `powerPolicy`.
+`logicalCores` is a positive safe integer and `memoryBytes` is a positive safe integer or `null` if unavailable. When
+the WebView artifact supplies a user agent for both the engine and runtime version, the published environment names
+`WebKit` as the engine, uses the version from the `AppleWebKit/` token, and records
+`runtimeVersionSource: "user-agent"`. The artifact retains the full user agent.
+
+`scope` requires string `dataset` and `seed`, positive safe integer `inputSize`, `batchSize`, `accuracyRepetitions`, and
+`measuredRepetitions`, and a non-empty `scalarKinds` array of strings. `measuredRepetitions` describes timing.
+`batchSize` also gives the number of Count-Min accuracy queries per repetition. A schema v3 snapshot uses
+`aggregation: "maximum-across-repetitions-overlaps-and-scalar-kinds"` and `accuracyRepetitions: 32`. The retained schema
+v2 snapshot uses `aggregation: "maximum-across-scalar-kinds"` and `accuracyRepetitions: 1`. Scalar-sketch publishes
+after both runtimes pass full verification from a clean checkout. A local report can record missing runtime coverage
+with `unmeasuredRuntimes`.
+
+Each measurement requires string `family`, `runtime`, `configuration`, and `workload`. Its `runtime` selects the
+environment above. `metric` is one of `false-positive-rate`, `relative-error`, `normalized-overestimate`, or
+`absolute-error`. `measured` is the maximum observed value across the dimensions named by `scope.aggregation` in that
+runtime. `targetMaximum` is the case's predeclared acceptance threshold. Both are finite nonnegative numbers, in
+`[0, 1]` for a false-positive rate. Retain and report measurements that exceed their targets. `sampleSize` is a positive
+safe integer counting all accuracy queries or estimates per scalar case. `artifact` is a repository-relative
+`claims.json` file under `docs/evaluations/` whose parent directory is named for `sourceRevision`. Together, `family`
+and `runtime` identify the row in that artifact. Each family names a kind declared by a factory in the record. A
+false-positive rate carries integer `falsePositives` and `absentQueries` for the draw that produced the maximum. The
+quotient equals `measured`. In v2, the Bloom `sampleSize` equals that denominator. Its one-estimate rows carry
+`observation: "single-sample"`.
+
+Every v3 measurement adds these fields.
+
+| Field             | Rule                                                                                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `repetitions`     | Equals `scope.accuracyRepetitions`. Each repetition uses a fresh sketch or pair and a disjoint input window under the declared sketch seed.                                                                                                                                    |
+| `median`          | Median of all draw errors across repetitions, overlap ratios where applicable, and scalar kinds for that runtime. It is finite and lies between zero and `measured` inclusive.                                                                                                 |
+| `worstRepetition` | Object with `scalarKind` from `scope.scalarKinds`, zero-based `index` below `repetitions`, and `offset` equal to `index * scope.inputSize`. MinHash also requires `overlap` from the measured Jaccard values.                                                                  |
+| `overlaps`        | Required only for MinHash. An ordered array of three `{ leftSize, rightSize, shared, jaccard }` objects describing exact ratios 0.25, 0.5, and 0.75. The sizes and intersection are positive integers, the shared count fits both sets, and the union equals one input window. |
+
+For v3, `sampleSize` equals `repetitions` times the number of queries or estimates per repetition. That is
+`absentQueries` for Bloom, `scope.batchSize` for Count-Min, one estimate for HyperLogLog, and one estimate per overlap
+for MinHash. Bloom's absent queries start at offset `10000 + index * absentQueries` for each repetition, outside the
+insert windows. The Bloom median uses per-window false-positive rates. The Count-Min median uses per-window maximum
+normalized overestimates. Raw records retain `drawErrors` in repetition order, with MinHash's ratios in the listed order
+within each repetition. The MinHash pair starts empty in each window and grows to cover the three ratios. The report
+validates and recomputes each raw summary from those draws. It also reports accuracy wall time separately from timing
+samples and bundling.
+
+Regenerate the scalar-sketch record from a verified snapshot with
+`bun scripts/capabilities.mjs publish-evaluation docs/evaluations/scalar-sketch/<version>/<revision>/claims.json`, then
+run `bun --bun run capabilities:build`. The publisher reads measurements from `claims.json` and provenance and scope
+from `manifest.json`. When a record already names a revision, the publisher requires that revision unless the caller
+passes `--replace-revision` to publish a new verified snapshot. An optional revision after that flag must match the
+artifact's revision. The checker compares every family and runtime row with its claim and checks the revision, scope,
+and provenance against the manifest. The report and raw records retain per-case results and the manifest records their
+digests. Model-derived claims use the term _estimate_ and state the model's scope wherever they are documented.
+`evaluations` names published evidence. The [solver vocabulary](./vocabulary.md#submodular-maximization-vocabulary) uses
+`oracleCalls` for the number of marginal-gain computations.
 
 ## Relationship to other artifacts
 

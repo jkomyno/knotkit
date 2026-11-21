@@ -13,9 +13,9 @@ const BENCH_OPTIONS = {
 
 const HEAVY_OPTIONS = { ...BENCH_OPTIONS, iterations: 10, warmupIterations: 2 } as const
 
-function ids(length: number, universe: number): Uint32Array {
+function ids(length: number, universe: number, seed = 0x5eed): Uint32Array {
   const values = new Uint32Array(length)
-  let state = 0x5eed
+  let state = seed
   for (let index = 0; index < length; index += 1) {
     state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0
     values[index] = state % universe
@@ -40,60 +40,92 @@ function asSet(values: Uint32Array): Set<number> {
   return set
 }
 
+function countHits(set: Pick<Bitset, 'has'>, probes: Uint32Array): number {
+  let hits = 0
+  for (const id of probes) {
+    if (set.has(id)) {
+      hits += 1
+    }
+  }
+  return hits
+}
+
+function orderedChecksum(values: Iterable<number>): number {
+  let checksum = 0
+  for (const id of values) {
+    checksum = (Math.imul(checksum, 31) + id) | 0
+  }
+  return checksum
+}
+
 const MEMBERSHIP_UNIVERSE = 4_000_000
 
-test('membership and insertion', async ({ bench }) => {
+test('membership and insertion', async ({ bench, expect }) => {
   for (const size of [1_000, 100_000, 1_000_000]) {
     const scattered = ids(size, MEMBERSHIP_UNIVERSE)
-    const probes = ids(1_000, MEMBERSHIP_UNIVERSE)
+    const platform = asSet(scattered)
+    const probes = ids(1_000, MEMBERSHIP_UNIVERSE, 0x2eed)
+    for (let index = 0; index < probes.length; index += 2) {
+      probes[index] = scattered[index / 2]
+      let absent = probes[index + 1]
+      while (platform.has(absent)) {
+        absent = (absent + 1) % MEMBERSHIP_UNIVERSE
+      }
+      probes[index + 1] = absent
+    }
+    const expectedHits = probes.length / 2
+    expect(countHits(platform, probes)).toBe(expectedHits)
+
+    const bitsets = BITSET_KINDS.map((kind) => {
+      const makeBitset = __BITSET_LAYOUTS[kind]
+      const build = (): Bitset => {
+        const bitset = makeBitset()
+        for (const id of scattered) {
+          bitset.add(id)
+        }
+        return bitset
+      }
+      const candidate = build()
+      expect(candidate.size, kind).toBe(platform.size)
+      expect(countHits(candidate, probes), kind).toBe(expectedHits)
+      return bench(`kind = ${kind}, n = ${size}`, () => {
+        const bitset = build()
+        sink[0] = bitset.size + countHits(bitset, probes)
+      })
+    })
 
     await bench.compare(
-      ...BITSET_KINDS.map((kind) =>
-        bench(`kind = ${kind}, n = ${size}`, () => {
-          const bitset: Bitset = __BITSET_LAYOUTS[kind]()
-          for (const id of scattered) {
-            sink[0] = bitset.add(id) ? 1 : 0
-          }
-          let hits = 0
-          for (const id of probes) {
-            if (bitset.has(id)) {
-              hits += 1
-            }
-          }
-          sink[0] = hits
-        }),
-      ),
+      ...bitsets,
       bench(`Set<number>, n = ${size}`, () => {
         const set = asSet(scattered)
-        let hits = 0
-        for (const id of probes) {
-          if (set.has(id)) {
-            hits += 1
-          }
-        }
-        sink[0] = hits
+        sink[0] = set.size + countHits(set, probes)
       }),
       BENCH_OPTIONS,
     )
   }
 })
 
-test('ascending iteration and rank', async ({ bench }) => {
+test('ascending iteration and rank', async ({ bench, expect }) => {
   for (const size of [100_000, 1_000_000]) {
     const scattered = ids(size, MEMBERSHIP_UNIVERSE * 2)
     const platform = asSet(scattered)
     const bitsets = BITSET_KINDS.map((kind) => [kind, __BITSET_LAYOUTS[kind]({ items: scattered })] as const)
     const step = Math.floor((MEMBERSHIP_UNIVERSE * 2) / 100)
     const options = size > 100_000 ? HEAVY_OPTIONS : BENCH_OPTIONS
+    const sortedPlatform = (): number[] => {
+      // oxlint-disable-next-line unicorn/no-array-sort -- The array is a fresh sorting buffer.
+      return [...platform].sort((left, right) => left - right)
+    }
+    const expectedChecksum = orderedChecksum(sortedPlatform())
+    for (const [kind, bitset] of bitsets) {
+      expect(bitset.size, kind).toBe(platform.size)
+      expect(orderedChecksum(bitset), kind).toBe(expectedChecksum)
+    }
 
     await bench.compare(
       ...bitsets.map(([kind, bitset]) =>
         bench(`iterate, kind = ${kind}, n = ${size}`, () => {
-          let walked = 0
-          for (const id of bitset) {
-            walked += id === -1 ? 0 : 1
-          }
-          sink[0] = walked
+          sink[0] = orderedChecksum(bitset)
         }),
       ),
       ...bitsets.map(([kind, bitset]) =>
@@ -106,34 +138,48 @@ test('ascending iteration and rank', async ({ bench }) => {
         }),
       ),
       bench(`[...set].sort, n = ${size}`, () => {
-        sink[0] = [...platform].toSorted((left, right) => left - right).length
+        sink[0] = orderedChecksum(sortedPlatform())
       }),
       options,
     )
   }
 })
 
-test('set algebra and range writes', async ({ bench }) => {
+test('set algebra and range writes', async ({ bench, expect }) => {
   const leftRun = run(0, 100_000)
   const rightRun = run(50_000, 100_000)
   const leftSet = asSet(leftRun)
   const rightSet = asSet(rightRun)
+  const bitsets = BITSET_KINDS.map((kind) => {
+    const makeBitset = __BITSET_LAYOUTS[kind]
+    return [kind, makeBitset({ items: leftRun }), makeBitset({ items: rightRun })] as const
+  })
+  const countShared = (): number => {
+    let shared = 0
+    for (const id of leftSet) {
+      if (rightSet.has(id)) {
+        shared += 1
+      }
+    }
+    return shared
+  }
+  const expected = leftSet.intersection(rightSet).size
+  expect(countShared()).toBe(expected)
+  for (const [kind, left, right] of bitsets) {
+    expect(left.intersectionSize(right), kind).toBe(expected)
+  }
 
   await bench.compare(
-    ...BITSET_KINDS.map((kind) =>
+    ...bitsets.map(([kind, left, right]) =>
       bench(`intersectionSize, kind = ${kind}`, () => {
-        const left = __BITSET_LAYOUTS[kind]({ items: leftRun })
-        sink[0] = left.intersectionSize(__BITSET_LAYOUTS[kind]({ items: rightRun }))
+        sink[0] = left.intersectionSize(right)
       }),
     ),
     bench('intersectionSize, Set loop', () => {
-      let shared = 0
-      for (const id of leftSet) {
-        if (rightSet.has(id)) {
-          shared += 1
-        }
-      }
-      sink[0] = shared
+      sink[0] = countShared()
+    }),
+    bench('intersectionSize, Set.intersection().size', () => {
+      sink[0] = leftSet.intersection(rightSet).size
     }),
     ...BITSET_KINDS.map((kind) =>
       bench(`addRange over 100,000 ids, kind = ${kind}`, () => {
