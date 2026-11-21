@@ -487,6 +487,9 @@ list of probabilities whose compensated total lies within `PROBABILITY_TABLE_SUM
 `simplex`, `pmf`, or `weights`. A package that accepts one calls `isProbabilityVector` and throws its own error code
 rather than restating the sum rule.
 
+In `knotkit/distance`, `totalVariationDistance` and the kind `total-variation-distance` name the maximum absolute
+difference in event probability between two aligned probability vectors.
+
 | Name                    | Means                                             | Never spelled              |
 | ----------------------- | ------------------------------------------------- | -------------------------- |
 | `draw(random)`          | one variate from an injected random source        | `sample`, `rvs`, `variate` |

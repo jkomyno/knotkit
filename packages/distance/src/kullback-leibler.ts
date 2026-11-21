@@ -1,25 +1,5 @@
-import { isProbabilityVector } from 'knotkit/distribution'
-import { DistanceInvalidInputError } from './errors'
+import { checkedProbabilityTotal } from './probability-vector'
 import { assertSameDimension, type NumericVector } from './vector'
-
-function probabilityTotal(values: NumericVector): number {
-  if (!isProbabilityVector(values)) {
-    throw new DistanceInvalidInputError(
-      'INVALID_PROBABILITIES',
-      'Each entry must be a probability and each vector must have unit total mass.',
-    )
-  }
-
-  let sum = 0
-  let lost = 0
-  for (let index = 0; index < values.length; index += 1) {
-    const corrected = values[index] - lost
-    const next = sum + corrected
-    lost = next - sum - corrected
-    sum = next
-  }
-  return sum
-}
 
 function term(p: number, q: number): number {
   if (p === 0) {
@@ -48,8 +28,8 @@ function term(p: number, q: number): number {
  */
 export function kullbackLeiblerDivergence(first: NumericVector, second: NumericVector): number {
   assertSameDimension(first, second)
-  const firstTotal = probabilityTotal(first)
-  const secondTotal = probabilityTotal(second)
+  const firstTotal = checkedProbabilityTotal(first)
+  const secondTotal = checkedProbabilityTotal(second)
   let divergence = 0
   let lost = 0
   for (let index = 0; index < first.length; index += 1) {

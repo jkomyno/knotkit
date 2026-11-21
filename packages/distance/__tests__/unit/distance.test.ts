@@ -11,6 +11,7 @@ import {
   manhattanDistance,
   meanSquaredError,
   squaredEuclideanDistance,
+  totalVariationDistance,
   uncheckedEuclideanDistance2D,
   uncheckedSquaredEuclideanDistance,
   uncheckedSquaredEuclideanDistance2D,
@@ -134,6 +135,12 @@ describe('DISTANCE_RULES', () => {
       symmetric: false,
       triangleInequality: false,
     })
+    expect(DISTANCE_RULES['total-variation-distance']).toMatchObject({
+      compare: totalVariationDistance,
+      inputDomain: 'probability-vector',
+      symmetric: true,
+      triangleInequality: true,
+    })
     expect(DISTANCE_RULES['jaccard-similarity']).toMatchObject({
       inputDomain: 'set',
       symmetric: true,
@@ -153,6 +160,7 @@ describe('DISTANCE_RULES', () => {
       'mean-squared-error',
       'cosine-distance',
       'kullback-leibler-divergence',
+      'total-variation-distance',
       'jaccard-distance',
     ])
   })

@@ -1,8 +1,8 @@
 # Distance
 
-Compare numeric vectors by coordinate difference or direction, probability distributions by information loss, and sets
-by exact overlap. The catalog exposes each comparison's input domain, score direction, symmetry, and triangle-inequality
-guarantee.
+Compare numeric vectors by coordinate difference or direction, probability distributions by information loss or event
+probability gaps, and sets by exact overlap. The catalog exposes each comparison's input domain, score direction,
+symmetry, and triangle-inequality guarantee.
 
 ## Install
 
@@ -15,7 +15,7 @@ Knotkit is ESM only and runs in browsers, Node.js 22.12 and later, and Bun.
 ## Use
 
 ```ts
-import { DISTANCE_RULES, jaccardDistance } from 'knotkit/distance'
+import { DISTANCE_RULES, jaccardDistance, totalVariationDistance } from 'knotkit/distance'
 
 const distance = jaccardDistance(new Set(['a', 'b']), new Set(['b', 'c']))
 // 2 / 3
@@ -23,6 +23,9 @@ const distance = jaccardDistance(new Set(['a', 'b']), new Set(['b', 'c']))
 const rule = DISTANCE_RULES['kullback-leibler-divergence']
 const nats = rule.compare([1, 0], [0.5, 0.5])
 // Math.log(2)
+
+const eventGap = totalVariationDistance([0.75, 0.25], [0.5, 0.5])
+// 0.25, or 25 percentage points
 ```
 
 For runtime selection, look up each rule and narrow its `inputDomain` before calling `compare`.
@@ -51,6 +54,7 @@ const scores = DISTANCE_KINDS.flatMap((kind) => {
 | `cosine-similarity`           | `cosineSimilarity`          | Directional similarity from −1 through 1      | Yes       | Inapplicable        |
 | `cosine-distance`             | `cosineDistance`            | One minus cosine similarity                   | Yes       | Fails               |
 | `kullback-leibler-divergence` | `kullbackLeiblerDivergence` | Directional relative entropy in nats          | No        | Fails               |
+| `total-variation-distance`    | `totalVariationDistance`    | Largest absolute gap in event probability     | Yes       | Holds               |
 | `jaccard-similarity`          | `jaccardSimilarity`         | Fraction of the union present in both sets    | Yes       | Inapplicable        |
 | `jaccard-distance`            | `jaccardDistance`           | Fraction of the union present in only one set | Yes       | Holds               |
 
@@ -68,6 +72,10 @@ the inequality holds for the mathematical function on its input domain, `false` 
   `Infinity`. An outcome with zero mass under both contributes zero. One nat is `1 / Math.log(2)` bits.
 - **Sets** are `ReadonlySet` values using ordinary JavaScript set equality. Two empty sets have Jaccard similarity one
   and distance zero.
+
+`totalVariationDistance(p, q)` sums the absolute differences between normalized masses and halves the sum. The result is
+in [0, 1]. A distance of 0.05 bounds the gap in probability of any event to five percentage points. An event can contain
+several outcomes. Use the same outcome order for both vectors and supply zero for a missing outcome.
 
 `jaccardOverlap(first, second)` returns `intersection`, `union`, and `similarity` in one pass. It lets callers return
 exact counts alongside a Jaccard threshold result.
