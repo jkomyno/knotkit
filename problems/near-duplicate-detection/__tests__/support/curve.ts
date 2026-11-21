@@ -1,10 +1,11 @@
+import { jaccardSimilarity } from 'knotkit/distance'
 import { bandCandidates } from '../../src/bands'
 import { exhaustiveCandidates, groupPairs } from '../../src/detect'
 import { createSignature, DISJOINT_SET_PRESETS } from '../../src/injectables'
 import type { BandingOptions, DetectionOptions, SignatureOptions } from '../../src/options'
 import { wordWindowIds } from '../../src/word-windows'
 import { type DocumentSignatures, signDocuments } from '../../src/signatures'
-import { type VerifiedCandidates, scorePair, verifyCandidates } from '../../src/verify'
+import { type VerifiedCandidates, verifyCandidates } from '../../src/verify'
 
 export const PINNED_OPTIONS: DetectionOptions & SignatureOptions & BandingOptions = {
   bandCount: 16,
@@ -28,7 +29,7 @@ export function candidateProbability(similarity: number, { bandCount, rowsPerBan
 }
 
 interface Evaluation {
-  readonly windowIds: readonly Uint32Array[]
+  readonly windowIds: readonly ReadonlySet<number>[]
   readonly signatures: DocumentSignatures
   readonly baseline: { readonly candidateCount: number; readonly verifiedCount: number }
   readonly pairBins: Uint8Array
@@ -59,8 +60,7 @@ export function prepareEvaluation(documents: readonly string[]): Evaluation {
   const pairBins = new Uint8Array(documents.length * documents.length)
   exhaustiveCandidates(documents.length)((left, right) => {
     candidateCount += 1
-    const { intersection, union } = scorePair(windowIds[left], windowIds[right])
-    const similarity = intersection / union
+    const similarity = jaccardSimilarity(windowIds[left], windowIds[right])
     if (similarity >= similarityThreshold) {
       verifiedCount += 1
     }

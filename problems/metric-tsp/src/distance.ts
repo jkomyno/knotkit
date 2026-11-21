@@ -1,3 +1,5 @@
+import { euclideanDistance as vectorDistance, uncheckedSquaredEuclideanDistance2D } from 'knotkit/distance'
+
 /**
  * One point of a TSPLIB instance.
  *
@@ -51,11 +53,12 @@ function toRadians(value: number): number {
  * `1e155` is never reported as `Infinity`.
  */
 export function euclideanDistance(from: MetricTspPoint, to: MetricTspPoint): number {
-  const x = from.x - to.x
-  const y = from.y - to.y
-  const squared = x * x + y * y
-
-  return Math.round(squared === Number.POSITIVE_INFINITY ? Math.hypot(x, y) : Math.sqrt(squared))
+  const { x: firstX, y: firstY } = from
+  const { x: secondX, y: secondY } = to
+  const squared = uncheckedSquaredEuclideanDistance2D(firstX, firstY, secondX, secondY)
+  const distance =
+    squared === Number.POSITIVE_INFINITY ? vectorDistance([firstX, firstY], [secondX, secondY]) : Math.sqrt(squared)
+  return Math.round(distance)
 }
 
 /**

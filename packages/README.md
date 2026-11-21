@@ -47,6 +47,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   ring buffers, with an optional fixed capacity that turns the queue into a sliding window
 - [`knotkit/disjoint-set`](./disjoint-set/README.md): Tracks which elements belong to the same set, with dense-index,
   object, and struct-of-arrays layouts
+- [`knotkit/distance`](./distance/README.md): Compares vectors, probability distributions, and sets and exposes each
+  rule’s mathematical guarantees
 - [`knotkit/distribution`](./distribution/README.md): Computes probabilities, quantiles, moments, and seeded draws for
   named and caller-defined distributions
 - [`knotkit/errors`](./errors/README.md): Provides the base error classes every Knotkit package throws from,

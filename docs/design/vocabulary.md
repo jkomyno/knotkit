@@ -433,6 +433,13 @@ The table that maps a `distanceKind` to its rule is `DISTANCE_RULES`, not `__DIS
 a rule is the measurement. It is the `*_RULES` sibling of `__GRAPH_LAYOUTS`, frozen and keyed in `DISTANCE_KINDS` order,
 and the same enrollment rule applies — a kind the array names is a rule the table constructs.
 
+The public `knotkit/distance` catalog uses those same names for its own rules. A `NumericVector` is a dense, finite
+numeric row. Each rule has a `compare` function, an `inputDomain`, and mathematical metadata. Its `triangleInequality`
+is `true` for a general guarantee, `false` for a rule with counterexamples, and `null` for a similarity score. The
+`better` field names the score direction, `lower` or `higher`. The `2D` suffix on an unchecked Euclidean function names
+the scalar planar coordinate signature `(firstX, firstY, secondX, secondY)`. See the
+[distance API](../../packages/distance/README.md#api) for the domains and kind names.
+
 `closestInsertion` and `farthestInsertion` name which candidate wins; the shared machinery is not a third export, so
 neither heuristic is spelled `insertionTsp` or `insertionHeuristic`. They say nothing about where the tour starts, and
 the two problems that ship them start differently: `problems/metric-tsp` draws the first vertex from the caller's

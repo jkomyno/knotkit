@@ -123,6 +123,21 @@ Use another option for these cases.
 - split a group apart, or undo a merge → rebuild the structure from the unions you kept, because a merge is never undone
 - walk a graph's adjacency, or find the shortest path → knotkit/graph
 
+## `knotkit/distance`
+
+Compares vectors, probability distributions, and sets and exposes each rule’s mathematical guarantees
+
+- rank vector differences by coordinate magnitude or angle
+- measure the extra information cost of approximating one probability distribution with another
+- compute exact set overlap or set distance
+- look up which direction to rank a comparison and whether it is symmetric or follows the triangle inequality
+
+Use another option for these cases.
+
+- estimate overlap when only set signatures fit in memory → knotkit/scalar-sketch
+- find least-cost paths between graph vertices → knotkit/graph
+- test whether samples plausibly came from a given distribution → knotkit/hypothesis-test
+
 ## `knotkit/distribution`
 
 Computes probabilities, quantiles, moments, and seeded draws for named and caller-defined distributions
