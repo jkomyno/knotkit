@@ -1,0 +1,32 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-live-variables",
+  "version": "0.0.0",
+  "description": "Compare full sweeps and predecessor worklists for backward live-variable analysis",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/live-variables"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "knotkit": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench"
+  },
+  "devDependencies": {
+    "fast-check": "catalog:"
+  }
+}

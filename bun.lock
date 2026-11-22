@@ -66,6 +66,16 @@
         "knotkit": "workspace:*",
       },
     },
+    "problems/live-variables": {
+      "name": "@knotkit/problem-live-variables",
+      "version": "0.0.0",
+      "dependencies": {
+        "knotkit": "workspace:*",
+      },
+      "devDependencies": {
+        "fast-check": "catalog:",
+      },
+    },
     "problems/lsm-compaction": {
       "name": "@knotkit/problem-lsm-compaction",
       "version": "0.0.0",
@@ -309,6 +319,8 @@
     "@knotkit/problem-budget-allocation": ["@knotkit/problem-budget-allocation@workspace:problems/budget-allocation"],
 
     "@knotkit/problem-diverse-subset-selection": ["@knotkit/problem-diverse-subset-selection@workspace:problems/diverse-subset-selection"],
+
+    "@knotkit/problem-live-variables": ["@knotkit/problem-live-variables@workspace:problems/live-variables"],
 
     "@knotkit/problem-lsm-compaction": ["@knotkit/problem-lsm-compaction@workspace:problems/lsm-compaction"],
 

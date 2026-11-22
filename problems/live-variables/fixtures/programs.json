@@ -1,0 +1,23 @@
+{
+  "programs": [
+    {
+      "name": "branch-and-join",
+      "blocks": [
+        { "uses": [0], "defines": [], "successors": [1, 2] },
+        { "uses": [1], "defines": [2], "successors": [3] },
+        { "uses": [2], "defines": [2], "successors": [3] },
+        { "uses": [2], "defines": [], "successors": [] }
+      ]
+    },
+    {
+      "name": "loop-with-exit",
+      "blocks": [
+        { "uses": [], "defines": [1], "successors": [1] },
+        { "uses": [0], "defines": [], "successors": [2, 3] },
+        { "uses": [1], "defines": [2], "successors": [1] },
+        { "uses": [2], "defines": [], "successors": [] }
+      ]
+    }
+  ],
+  "prefixLengths": [0, 4, 12, 28, 60, 124, 252]
+}

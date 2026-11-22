@@ -54,6 +54,11 @@ for the ranked-query replays against HNSW, DiskANN, both IVF-Flat layouts and IV
 and reachability cases. Changes to HNSW heap admission, the early-stop comparison or final ranking also require the
 [symbolic proof](../../../verification/proofs/README.md#hnsw-search).
 
+For backward liveness, run `bun run check:structures live-variables`. Both schedules must match path-based entry and
+exit facts on all 256 two-block, one-variable inputs. Enqueuing successors after an entry-set change fails on mask 20,
+where block 1 leads to block 0 and only block 0 reads the variable.
+[Workload coverage](../../../problems/live-variables/README.md#correctness)
+
 The private LSM compaction workload uses `bun run check:structures lsm-compaction` to compare both policies with a
 newest-value map through writes, deletes, flushes, and compactions. Its
 [coverage record](../../../problems/lsm-compaction/README.md#formal-verification) names the bounds and the older-run

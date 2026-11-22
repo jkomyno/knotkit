@@ -5,6 +5,7 @@ import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
 import { dijkstraTargets } from './dijkstra.mjs'
 import { eGraphClosure } from './e-graph.mjs'
+import { liveVariables } from './live-variables.mjs'
 import { lsmCompaction } from './lsm-compaction.mjs'
 import { nearestNeighbors } from './nearest-neighbors.mjs'
 import { sketches } from './sketches.mjs'
@@ -18,6 +19,7 @@ const plans = [
   ...nearestNeighbors,
   ...budgetAllocation,
   ...lsmCompaction,
+  ...liveVariables,
   ...dijkstraTargets,
   eGraphClosure,
   sortedMerge,

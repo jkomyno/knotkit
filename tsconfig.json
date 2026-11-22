@@ -21,6 +21,9 @@
       "path": "problems/diverse-subset-selection"
     },
     {
+      "path": "problems/live-variables"
+    },
+    {
       "path": "problems/lsm-compaction"
     },
     {
