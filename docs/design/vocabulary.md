@@ -236,6 +236,15 @@ and negative positions count from the largest. `entries(start, end)` walks a hal
 identifies the existing entry on `set`, which preserves the stored key. The `indexed-skip-list` layout indexes by
 position through forward spans.
 
+## Term index vocabulary
+
+A **token** is one occurrence of a caller-supplied string in a document. A **term** is the exact key shared by all equal
+tokens. A counted **posting** is one term–document association with its occurrence `count`; `postings(term)` walks those
+associations by ascending document ID. `documentFrequency(term)` counts documents containing the term, and
+`documentLength(id)` counts tokens in one document. `documentCount` includes empty documents, and `tokenCount` includes
+repeated terms. `search` yields ranked hits, each with a document ID and `score`. The generic `knotkit/inverted-index`
+follows the same posting order for exact keys and omits the count.
+
 ## E-graph vocabulary
 
 An `EClass` is the opaque handle `add` returns for an equivalence class; it is valid only in the graph that minted it. A

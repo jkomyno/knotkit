@@ -1,0 +1,51 @@
+{
+  "module": "knotkit/term-index",
+  "layer": "structure",
+  "oneLiner": "Indexes tokenized documents with exact term counts and ranks matching document IDs by BM25",
+  "solves": [
+    "rank documents matching any of a set of exact tokens",
+    "restrict ranked search to eligible document IDs without changing corpus statistics",
+    "read term counts per document and document frequencies without scanning the corpus"
+  ],
+  "notFor": [
+    { "need": "find records by exact tags without storing occurrence counts", "use": "knotkit/inverted-index" },
+    { "need": "add or remove postings between searches", "use": "Map<string, Map<number, number>>" },
+    { "need": "index raw text with stemming, typo tolerance, or automatic prefix expansion", "use": "zbsearch" }
+  ],
+  "factories": [
+    {
+      "name": "termIndex",
+      "returns": "TermIndex",
+      "summary": "Build once from an iterable of documents and a token selector. Search exact terms with BM25 and return scored input positions.",
+      "complexity": {
+        "build": "O(n + t) expected for n documents and t input tokens",
+        "documentLength": "O(1)",
+        "documentFrequency": "O(1) expected",
+        "postings": "O(1) expected lookup and O(1) per posting",
+        "search": "O(q + u log(u + 1) + p + c log(k + 1)) expected for q query tokens, u unique known terms, p visited postings, c eligible matching documents, and k retained hits"
+      },
+      "mutates": false,
+      "throws": ["INVALID_LIMIT", "INVALID_TERMS", "MAX_CAPACITY_EXCEEDED"]
+    }
+  ],
+  "kinds": [],
+  "injects": [
+    {
+      "what": "one array of tokens for each document and its zero-based ID",
+      "as": "(record: R, id: number) => readonly string[]",
+      "from": "the caller"
+    },
+    {
+      "what": "optional document eligibility, checked before top-k",
+      "as": "Pick<ReadonlySet<number>, 'has'>",
+      "from": "the caller"
+    }
+  ],
+  "serialization": null,
+  "errors": {
+    "classes": ["TermIndexInvalidInputError"],
+    "codes": ["INVALID_LIMIT", "INVALID_TERMS", "MAX_CAPACITY_EXCEEDED"]
+  },
+  "evidence": { "bench": "packages/term-index/__tests__/bench", "evaluations": null },
+  "since": "0.1.0"
+}

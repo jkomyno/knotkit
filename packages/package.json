@@ -240,6 +240,12 @@
       "import": "./build/sorted-merge/index.mjs",
       "default": "./build/sorted-merge/index.mjs"
     },
+    "./term-index": {
+      "@knotkit/source": "./term-index/src/index.ts",
+      "types": "./build/term-index/index.d.mts",
+      "import": "./build/term-index/index.mjs",
+      "default": "./build/term-index/index.mjs"
+    },
     "./testing": {
       "@knotkit/source": "./testing/src/index.ts",
       "types": "./build/testing/index.d.mts",

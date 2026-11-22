@@ -17,7 +17,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
 - **Formally verified.** 23 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
-- **Browser verified.** All 34 subpaths (26 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 35 subpaths (27 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
@@ -134,6 +134,8 @@ The gallery also records the panels where native JavaScript wins.
   object, and struct-of-arrays layouts
 - [`knotkit/inverted-index`](./packages/inverted-index): Indexes records by exact keys and scans sorted record IDs for
   one key or the union of several, using packed posting lists
+- [`knotkit/term-index`](./packages/term-index): Indexes tokenized documents with exact term counts and ranks matching
+  document IDs by BM25
 - [`knotkit/hash`](./packages/hash): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
   Node.js, and Bun
 

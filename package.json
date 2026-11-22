@@ -53,6 +53,7 @@
     "demo:scalar-sketch": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:scalar-sketch",
     "demo:snapshot-set": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:snapshot-set",
     "demo:sorted-merge": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:sorted-merge",
+    "demo:term-index": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:term-index",
     "demo:testing": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:testing",
     "demo:trie": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:trie",
     "demo:wire": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:wire",

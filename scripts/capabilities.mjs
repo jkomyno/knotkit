@@ -55,6 +55,7 @@ const EXPECTED_LAYER = {
   'knotkit/heap': 'structure',
   'knotkit/sorted-merge': 'structure',
   'knotkit/inverted-index': 'structure',
+  'knotkit/term-index': 'structure',
   'knotkit/frequency-table': 'structure',
   'knotkit/ordered-map': 'structure',
   'knotkit/disjoint-set': 'structure',

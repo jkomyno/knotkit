@@ -429,6 +429,20 @@ Use another option for these cases.
 - keep one item per key from a stream of unsorted arrivals → Map
 - insert and remove independent items from an ordered queue → knotkit/heap
 
+## `knotkit/term-index`
+
+Indexes tokenized documents with exact term counts and ranks matching document IDs by BM25
+
+- rank documents matching any of a set of exact tokens
+- restrict ranked search to eligible document IDs without changing corpus statistics
+- read term counts per document and document frequencies without scanning the corpus
+
+Use another option for these cases.
+
+- find records by exact tags without storing occurrence counts → knotkit/inverted-index
+- add or remove postings between searches → Map<string, Map<number, number>>
+- index raw text with stemming, typo tolerance, or automatic prefix expansion → zbsearch
+
 ## `knotkit/testing`
 
 Provides the layout sweeps, model oracles, and scripted sources that keep Knotkit's Vitest and fast-check suites uniform

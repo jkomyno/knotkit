@@ -17,8 +17,10 @@ import { invertedIndex } from 'knotkit/inverted-index'
 import { __ORDERED_MAP_LAYOUTS } from 'knotkit/ordered-map'
 import { reservoirSampler } from 'knotkit/sampling'
 import { __SNAPSHOT_SET_LAYOUTS } from 'knotkit/snapshot-set'
+import { termIndex } from 'knotkit/term-index'
 import { __SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
 import { inMemoryBackend } from '../packages/cas/__tests__/unit/helpers/in-memory-backend.ts'
+import { scanBm25 } from '../packages/term-index/__tests__/helpers/document-scan.ts'
 
 export const structures = []
 
@@ -151,6 +153,53 @@ structures.push({
     const union = []
     index.forEachAny([1, 0, 1], (id) => union.push(id))
     return [index.recordCount, [...index.postings(0)], [...index.postings(1)], union]
+  },
+})
+
+structures.push({
+  pkg: 'term-index',
+  kinds: [],
+  factory: 'termIndex',
+  model: 'TermIndex',
+  actions: ['document([])', 'document([a,a])', 'document([b])', 'document([b,a,b])', 'document([a,b,b,b,b,b])'],
+  depth: 4,
+  replay(history) {
+    const rows = [[], ['a', 'a'], ['b'], ['b', 'a', 'b'], ['a', 'b', 'b', 'b', 'b', 'b']]
+    const documents = history.map((op) => rows[op - 1])
+    const index = termIndex(documents, (tokens) => tokens)
+    const documentIds = documents.map((_, id) => id)
+    const terms = ['a', 'b', 'missing']
+    const eligibleIds = new Set(documentIds.filter((id) => id % 2 === 1))
+    const tokenCount = documents.reduce((sum, tokens) => sum + tokens.length, 0)
+    assert.equal(index.averageDocumentLength, documentIds.length === 0 ? 0 : tokenCount / documentIds.length)
+    assert.deepEqual(index.search(['a', 'b'], { limit: 0 }), [])
+    for (const [query, limit, eligibility] of [
+      [['a'], 2, undefined],
+      [['b'], 1, eligibleIds],
+      [['b', 'a', 'b', 'missing'], 3, undefined],
+      [['a', 'b'], 2, eligibleIds],
+    ]) {
+      const actual = index.search(query, { limit, eligibleIds: eligibility })
+      const expected = scanBm25(documents, query, limit, eligibility)
+      assert.deepEqual(
+        actual.map(({ id }) => id),
+        expected.map(({ id }) => id),
+      )
+      for (const [i, { score }] of actual.entries()) {
+        assert.ok(Math.abs(score - expected[i].score) < 1e-12)
+      }
+    }
+    return [
+      index.size,
+      index.documentCount,
+      index.tokenCount,
+      [...index.keys()],
+      documentIds.map(index.documentLength),
+      terms.map(index.documentFrequency),
+      terms.map((term) => [...index.postings(term)].map(({ id, count }) => [id, count])),
+      index.search(['a'], { limit: 2 }).map(({ id }) => id),
+      index.search(['b'], { limit: 1, eligibleIds }).map(({ id }) => id),
+    ]
   },
 })
 

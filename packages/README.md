@@ -16,7 +16,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   [the benchmark gallery](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md#reading-the-baselines).
 - **Formally verified.** 23 TLA+ models are replayed against the actual implementations
   ([`verification/`](https://github.com/jkomyno/knotkit/blob/main/verification)).
-- **Browser verified.** All 34 subpaths (26 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 35 subpaths (27 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package. Every module is its own entrypoint, so a bundle carries only the
   modules it imports.
 
@@ -100,6 +100,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   object, and struct-of-arrays layouts
 - [`knotkit/inverted-index`](./inverted-index/README.md): Indexes records by exact keys and scans sorted record IDs for
   one key or the union of several, using packed posting lists
+- [`knotkit/term-index`](./term-index/README.md): Indexes tokenized documents with exact term counts and ranks matching
+  document IDs by BM25
 - [`knotkit/hash`](./hash/README.md): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
   Node.js, and Bun
 
