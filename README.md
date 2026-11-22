@@ -76,6 +76,23 @@ Other color terminals use the text chart by default. The first chart sets up [mp
 Node.js 24+ and npm. Use `bun run demo --no-input` to list all commands. See the
 [contributor guide](./CONTRIBUTING.md#terminal-demos-and-figures) for regenerating figures and recording a demo.
 
+## Figures that explain the algorithm
+
+Every module and problem README carries figures drawn from its demo's default run, in the spirit of Edward Tufte's _The
+Visual Display of Quantitative Information_: titles that state the finding, range frames that span only the data, direct
+labels instead of legends, and the theory drawn beside the measurement.
+
+[![Theoretical MinHash banding S-curves for 48 × 2, 24 × 3, and 16 × 4 bands against the 0.6 match threshold, the measured candidate share per similarity bin for 16 × 4, and the pairs each setting scores: 77, 101, 153, and 79,800 for every pair](./problems/near-duplicate-detection/figures/banding-tradeoff.png)](./problems/near-duplicate-detection/README.md#terminal-demo)
+
+Each curve is the chance `1 − (1 − s^r)^b` that two documents at Jaccard similarity `s` share one of `b` bands of `r`
+MinHash coordinates; the dots are what 400 pinned documents measured. Sixteen bands of four rows score 77 of 79,800
+pairs and still find all 62 matches above 0.6.
+
+[![Two panels on one 0–16 scale: draining a heap, the 4-ary heap makes 14.9 comparisons per pop against 9.7 for the binary heap at 2,048 items; decreasing a key, it makes 6.4 against 10.7](./packages/heap/figures/arity-trade-off.png)](./packages/heap/README.md)
+
+The same comparator counts, one shared scale: a wider heap pays more per `pop` and less per `updateKey`, so the choice
+of arity follows the workload's mix of the two.
+
 ## Benchmark comparisons
 
 The [benchmark gallery](./docs/benchmarks/README.md) compares Knotkit with native JavaScript and npm libraries on
