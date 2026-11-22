@@ -391,6 +391,12 @@ HNSW also uses `degree`, `buildWidth`, and `searchWidth` for the paper's M, efCo
 counts distinct corpus vectors scored across all levels of one search. `residentBytes` counts the coordinate snapshot,
 packed graph arrays, and entry ID.
 
+### Bit-width allocation vocabulary
+
+In `problems/bit-width-allocation`, a layer's `width` counts bits per parameter. Its `loss` estimates that layer's
+contribution to total predicted loss at the given width. `fixedBits` counts storage charged once per assignment.
+`BitCount.make` constructs integer bit budgets and overheads. A returned allocation's `bits` includes that overhead.
+
 ### Quantized dot product vocabulary
 
 In `problems/quantized-dot-product`, a **code** is the two-bit index of a scalar weight's reconstruction level.

@@ -1,0 +1,32 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-bit-width-allocation",
+  "version": "0.0.0",
+  "description": "Allocate layer bit widths under a fixed storage budget",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/bit-width-allocation"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "knotkit": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench"
+  },
+  "devDependencies": {
+    "fast-check": "catalog:"
+  }
+}

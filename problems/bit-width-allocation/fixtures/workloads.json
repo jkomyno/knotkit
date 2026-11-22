@@ -1,0 +1,23 @@
+{
+  "trap": {
+    "name": "upgrade-trap",
+    "parameters": [4, 3, 3],
+    "reductions": [9, 6, 6],
+    "extraBits": 6,
+    "fixedBits": 5
+  },
+  "generated": [
+    {
+      "name": "small",
+      "layers": 9,
+      "seed": 26157,
+      "fixedBits": 13
+    },
+    {
+      "name": "large",
+      "layers": 48,
+      "seed": 26157,
+      "fixedBits": 13
+    }
+  ]
+}
