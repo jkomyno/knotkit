@@ -53,7 +53,7 @@ illustrative operator prices.
 - `eGraph<Op extends string>()` creates an empty graph. String labels identify operators and literals. Children are
   ordered and arity is part of term identity. The caller owns the meaning and validity of each asserted equality.
 - `add(operator, children?)` interns a term and returns an `EClass` handle. Children must already exist in this graph.
-  Keep the handle itself. Its numeric index identifies an insertion slot and stays local to the graph.
+  The handle is opaque and valid only in the graph that minted it.
 - `unite(a, b)` closes the asserted equality under substitution into every stored parent. It returns whether distinct
   classes merged. Existing handles remain valid. Later additions see every previous merge.
 - `equivalent(a, b)` queries the current partition. `size` counts classes.

@@ -236,6 +236,14 @@ and negative positions count from the largest. `entries(start, end)` walks a hal
 identifies the existing entry on `set`, which preserves the stored key. The `indexed-skip-list` layout indexes by
 position through forward spans.
 
+## E-graph vocabulary
+
+An `EClass` is the opaque handle `add` returns for an equivalence class; it is valid only in the graph that minted it. A
+**price** is the caller's local charge for one operator occurrence, passed to `extract` as `price(operator)`. A **cost**
+is the summed result on an `EGraphExpression`: its own price plus the cost of each child occurrence. `INVALID_COST`
+rejects a price that is negative or nonfinite, and `COST_OVERFLOW` reports that every represented tree sums past the
+finite number range.
+
 ## Bitset vocabulary
 
 A bitset is a set over a _closed_ id domain, which is the whole reason it is not `Set`: the domain is what lets one bit
@@ -405,6 +413,15 @@ In `problems/quantized-dot-product`, a **code** is the two-bit index of a scalar
 `PackedWeights.codes` holds four codes per byte, least significant first. `PackedWeights.length` counts weights so a dot
 product can skip padding in the last byte. The three solver names describe how they read the same row. `expandedDot`
 reconstructs the whole row first, `scalarDot` decodes one weight per step, and `groupedDot` decodes a byte at a time.
+
+### Live variables vocabulary
+
+In `problems/live-variables`, a block's `uses` are the variables it reads before assigning them, and its `defines` are
+every variable it assigns. `prepareControlFlow` turns basic blocks into a `ControlFlow`. `liveIn` and `liveOut` hold the
+variables live on entry to and exit from each block. A result's `evaluations` counts block transfer evaluations,
+including those that add no facts; it is neither a capability record's published `evaluations` nor a submodular solver's
+`oracleCalls`. The two schedules are `full-sweep`, which repeats complete passes in descending block order, and
+`worklist`, which re-evaluates only the predecessors of a block whose `liveIn` grew.
 
 ### Road network vocabulary
 

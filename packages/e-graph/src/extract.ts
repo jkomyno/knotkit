@@ -20,8 +20,6 @@ interface Candidate<Op extends string> {
   readonly expression: EGraphExpression<Op>
 }
 
-// A class settles once. An alternative enters the heap once all its children
-// have settled, so even a zero-cost cycle can only produce a finite witness.
 export function extractExpression<Op extends string>(
   root: number,
   alternatives: readonly Alternative<Op>[],
@@ -84,7 +82,6 @@ export function extractExpression<Op extends string>(
       }
     }
   }
-  // Each add starts with existing children, so a finite tree always exists.
   throw new EGraphInvalidInputError(
     'COST_OVERFLOW',
     'Every represented tree for this class exceeds the finite cost range.',

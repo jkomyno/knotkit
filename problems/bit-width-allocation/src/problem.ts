@@ -67,15 +67,15 @@ export function allocationProblem(layers: readonly Layer[], fixedBits: BitCount)
       }
       widths.add(width)
       worstLoss = Math.max(worstLoss, loss)
-      return Object.freeze({ width, loss, bits })
+      return { width, loss, bits }
     })
     maximumLoss += worstLoss
-    return Object.freeze(choices.toSorted((a, b) => a.width - b.width))
+    return choices.toSorted((a, b) => a.width - b.width)
   })
   if (!Number.isFinite(maximumLoss)) {
     throw new BitWidthAllocationInvalidInputError('INVALID_LAYER', 'Summed predicted loss must be finite.')
   }
-  return Object.freeze({ [preparedProblem]: true as const, layers: Object.freeze(prepared), fixedBits })
+  return { [preparedProblem]: true as const, layers: prepared, fixedBits }
 }
 
 export interface Allocation {

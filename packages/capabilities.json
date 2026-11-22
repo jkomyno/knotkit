@@ -1578,11 +1578,14 @@
           "kind": "hash-consed",
           "summary": "Interns ordered terms and eagerly closes each merge under congruence.",
           "complexity": {
+            "size": "O(1)",
+            "add": "O(k * alpha(n)) amortized for k children",
+            "unite": "O(n * (n + m) * alpha(n)) per effective merge, O(alpha(n)) otherwise",
             "equivalent": "O(alpha(n)) amortized",
-            "size": "O(1)"
+            "extract": "O((n + m) * alpha(n) + n log(n + 1)), excluding the price callback"
           },
           "mutates": true,
-          "throws": []
+          "throws": ["FOREIGN_CLASS", "INVALID_COST", "COST_OVERFLOW"]
         }
       ],
       "kinds": [
@@ -1595,7 +1598,7 @@
       ],
       "injects": [
         {
-          "what": "local cost per operator occurrence",
+          "what": "local price per operator occurrence",
           "as": "(operator: Op) => number",
           "from": "the caller"
         }

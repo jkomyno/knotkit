@@ -21,7 +21,6 @@ export function packWeights(weights: Float32Array): PackedWeights {
     if (!Number.isFinite(weight)) {
       throw new QuantizedDotProductInvalidInputError('NON_FINITE_WEIGHT', 'Weights must be finite.')
     }
-    // Nearest-even rounding of 2*w - 0.5 sends the three boundary ties to codes 0, 2, 2.
     let code = 0
     if (weight > 0.5) {
       code = 3

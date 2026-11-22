@@ -17,9 +17,15 @@
       "returns": "EGraph<Op>",
       "kind": "hash-consed",
       "summary": "Interns ordered terms and eagerly closes each merge under congruence.",
-      "complexity": { "equivalent": "O(alpha(n)) amortized", "size": "O(1)" },
+      "complexity": {
+        "size": "O(1)",
+        "add": "O(k * alpha(n)) amortized for k children",
+        "unite": "O(n * (n + m) * alpha(n)) per effective merge, O(alpha(n)) otherwise",
+        "equivalent": "O(alpha(n)) amortized",
+        "extract": "O((n + m) * alpha(n) + n log(n + 1)), excluding the price callback"
+      },
       "mutates": true,
-      "throws": []
+      "throws": ["FOREIGN_CLASS", "INVALID_COST", "COST_OVERFLOW"]
     }
   ],
   "kinds": [
@@ -30,7 +36,9 @@
       "cost": "an effective merge rescans stored terms until the congruence relation stabilizes"
     }
   ],
-  "injects": [{ "what": "local cost per operator occurrence", "as": "(operator: Op) => number", "from": "the caller" }],
+  "injects": [
+    { "what": "local price per operator occurrence", "as": "(operator: Op) => number", "from": "the caller" }
+  ],
   "serialization": null,
   "errors": { "classes": ["EGraphInvalidInputError"], "codes": ["FOREIGN_CLASS", "INVALID_COST", "COST_OVERFLOW"] },
   "evidence": { "bench": "packages/e-graph/__tests__/bench", "evaluations": null },

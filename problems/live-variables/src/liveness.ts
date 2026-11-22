@@ -50,8 +50,6 @@ export interface LivenessResult {
   readonly evaluations: number
 }
 
-// Both schedules use in-place updates and the same initial order. Only IN
-// is read by predecessors, but OUT can grow even if this block kills every new fact.
 function analysis(flow: ControlFlow) {
   const liveIn = flow.uses.map(() => flow.bitset())
   const liveOut = flow.uses.map(() => flow.bitset())

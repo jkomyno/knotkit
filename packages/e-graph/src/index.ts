@@ -5,9 +5,11 @@ import { type Alternative, type EGraphExpression, extractExpression } from './ex
 export * from './errors'
 export type { EGraphExpression } from './extract'
 
-/** A handle minted by one graph. Its identity survives class merges. */
+const slot: unique symbol = Symbol('EClass')
+
+/** An opaque handle minted by one graph. Its identity survives class merges. */
 export interface EClass {
-  readonly index: number
+  readonly [slot]: number
 }
 
 export const E_GRAPH_KINDS: readonly ['hash-consed'] = Object.freeze(['hash-consed'])
@@ -44,10 +46,10 @@ export function eGraph<Op extends string = string>(): EGraph<Op> {
   const signatures = new Map<string, number>()
 
   function indexOf(handle: EClass): number {
-    if (!handle || handles[handle.index] !== handle) {
+    if (!handle || handles[handle[slot]] !== handle) {
       throw new EGraphInvalidInputError('FOREIGN_CLASS', 'The e-class handle belongs to a different graph.')
     }
-    return handle.index
+    return handle[slot]
   }
 
   function signature(operator: Op, children: readonly number[]): string {
@@ -84,7 +86,7 @@ export function eGraph<Op extends string = string>(): EGraph<Op> {
         return handles[existing]
       }
       const index = nodes.length
-      const handle = Object.freeze({ index })
+      const handle: EClass = { [slot]: index }
       classes.add(index)
       nodes.push({ owner: index, operator, children: ids })
       handles.push(handle)

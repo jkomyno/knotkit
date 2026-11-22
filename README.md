@@ -15,9 +15,9 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   faster than `heap-js` linear remove + push, and disjoint-set construction is 164× faster than a `Map` of `Set`s. These
   are algorithmic-class comparisons, not the same algorithm in faster code; native operations win some panels. See
   [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
-- **Formally verified.** 21 TLA+ models are replayed against the actual implementations
+- **Formally verified.** 23 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
-- **Browser verified.** All 33 subpaths (25 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 34 subpaths (26 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
@@ -160,7 +160,7 @@ Supporting modules, separate from the domain modules above.
 
 ## Verification & Research
 
-- [`verification/`](./verification) holds 21 TLA+ models, replayed against the real implementations.
+- [`verification/`](./verification) holds 23 TLA+ models, replayed against the real implementations.
 - [`problems/speculative-decoding/docs/RESULTS.md`](./problems/speculative-decoding/docs/RESULTS.md) reports a 39.1%
   paired-latency reduction (95% CI 36.1–42.0%) on one NVIDIA A10, with 50 of 50 held-out continuations token-identical
   to the target-only output.
@@ -179,7 +179,7 @@ generated routing guide for choosing a module before installation.
 
 ## Problems
 
-The `problems/` directory holds 18 benchmarked solutions to concrete algorithmic problems. Most port an assignment or
+The `problems/` directory holds 19 benchmarked solutions to concrete algorithmic problems. Most port an assignment or
 project the author wrote as a university student. They consume `knotkit/*` through public entrypoints, are private, and
 exist to measure the shipped structures inside a real workload rather than a micro-benchmark. Figures are historical,
 from one machine each.
@@ -193,7 +193,7 @@ from one machine each.
 | [`sliding-window-median`](./problems/sliding-window-median)       | Width 128, random input: sorting each window takes 147.19 ms, a sorted array 4.04 ms                      |
 | [`road-network`](./problems/road-network)                         | Shortest paths on the 9th DIMACS Rome and New York networks, checked against a hand-written baseline      |
 
-See [`problems/README.md`](./problems/README.md) for all 18.
+See [`problems/README.md`](./problems/README.md) for all 19.
 
 ## Development
 
