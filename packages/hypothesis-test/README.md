@@ -46,7 +46,8 @@ const medians = kruskalWallisTest([
 
 ### Demo
 
-See which gap between the observed and reference curves determines the one-sample test statistic.
+See which gap between the observed and reference curves determines the one-sample test statistic, and how its size
+decides the verdict.
 
 Run from a repository checkout.
 
@@ -54,11 +55,12 @@ Run from a repository checkout.
 bun run demo:hypothesis-test
 ```
 
-![The empirical CDF for eight observations rises faster than the uniform CDF, with its largest gap at 0.48.](./figures/cdf-gap.png)
+![Two panels. Eight observations clustered below 0.5 give an empirical CDF far above the uniform diagonal, with a largest gap of 0.52 and p = 0.015. Eight spread observations track the diagonal, with a largest gap of 0.08 and p above 0.99.](./figures/cdf-gap.png)
 
 A one-sample Kolmogorov–Smirnov test compares continuous observations to a fully specified reference distribution. For
-these eight fixed observations, the largest CDF gap against Uniform(0, 1) is 0.52. Use the two-sample test for two
-observed samples, and the count-based tests below for category counts or contingency tables.
+eight fixed observations clustered below 0.5, the largest CDF gap against Uniform(0, 1) is 0.52 (p = 0.015). Eight
+observations spread across the interval leave a gap of only 0.08. Use the two-sample test for two observed samples, and
+the count-based tests below for category counts or contingency tables.
 
 ## API
 

@@ -28,7 +28,7 @@ In the fixture, block 0 assigns variable 1. The header tests variable 0, the bod
 first assignment to variable 2. After the initial visits, only the body and the header need a second look. The full
 sweep makes a third pass over every block to confirm convergence.
 
-![Block evaluations for full sweeps and the predecessor worklist as the graph grows from 4 to 256 blocks.](./figures/block-evaluations.png)
+![Evaluations per block as the graph grows from 4 to 256 blocks on a log axis. Full sweeps stay at 3. The predecessor worklist falls from 1.5 to 1.01, or 258 evaluations for 256 blocks.](./figures/block-evaluations.png)
 
 From this workspace, pass one row per basic block. Successor IDs are row indices. Variable IDs are unsigned 32-bit
 integers. Put a variable in `uses` if the block reads its incoming value, and in `defines` if the block assigns it. For

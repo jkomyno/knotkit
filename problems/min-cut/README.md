@@ -53,10 +53,11 @@ Use the trial counts to choose between classic and recursive contraction at scal
 bun run demo:problem:min-cut
 ```
 
-![The worst-case classic Karger trial budget grows faster than the Karger–Stein budget](./figures/trial-bounds.png)
+![Left: at 0.1% failure the classic Karger trial bound grows as n squared, reaching 903,642 trials at 512 vertices, while the Karger–Stein bound grows as log n, reaching 77. Right: weighting each trial by its modeled cost, n squared or n squared log n, narrows the gap at 512 vertices from 11,736 times to 1,304 times.](./figures/trial-bounds.png)
 
 The curves use the documented success-probability bounds for a target failure probability of 0.1%. They predict
-independent trials, whose cost is different for the two solvers. The demo also solves a four-cycle with seed 42.
+independent trials, whose cost is different for the two solvers, so the right panel weights each trial by its textbook
+cost: O(n²) for one contraction and O(n² log n) for one recursive run. The demo also solves a four-cycle with seed 42.
 [Trial estimators](./src/trials.ts)
 
 ## Algorithms and budgets

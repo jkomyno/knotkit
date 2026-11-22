@@ -95,14 +95,14 @@ Compare how many people each solver expects to reach and what it costs to find t
 bun run demo:problem:budget-allocation
 ```
 
-![Expected reach rises with the budget. At 16 units, lazy greedy matches the certified reach in 27.2 microseconds, while branch and bound takes 733 milliseconds to certify it.](./figures/reach-and-time.png)
+![Left: reach below the certified best at each even budget. Lazy greedy is 0% short at every budget; stochastic greedy is at most 3.69% short, at 6 units. Right: at 16 units, lazy greedy takes 27.2 microseconds, while branch and bound takes 733 milliseconds to certify the optimum.](./figures/reach-and-time.png)
 
-The reach panel sweeps even budgets from zero to 16 units on `saturating-0`. Lazy greedy matches the certified optimum
-at each budget, so they share one curve. At 16 units there are 1,384,623 feasible splits across 16 channels, and the
-best reaches 59.37 customers in expectation. Stochastic greedy starts from seed 42 at each budget and reaches 99.77% of
-the optimum at 16 units. The exact problem includes maximum coverage as a special case. Give each channel a one-unit cap
-and set each reach probability to one to recover the problem of choosing sets that cover the most people. Exact
-optimization is NP-hard, and branch and bound can visit exponentially many nodes.
+The left panel sweeps even budgets from zero to 16 units on `saturating-0` and plots how far each heuristic falls below
+the certified optimum. Lazy greedy matches it at each budget, so its line stays at zero. At 16 units there are 1,384,623
+feasible splits across 16 channels, and the best reaches 59.37 customers in expectation. Stochastic greedy starts from
+seed 42 at each budget and reaches 99.77% of the optimum at 16 units. The exact problem includes maximum coverage as a
+special case. Give each channel a one-unit cap and set each reach probability to one to recover the problem of choosing
+sets that cover the most people. Exact optimization is NP-hard, and branch and bound can visit exponentially many nodes.
 [Budget allocation model](https://www.cs.tau.ac.il/~nogaa/PDFS/influence0.pdf)
 
 The time panel compares the methods at 16 units. It shows the median of the p50 solve times from three Bun 1.4.4

@@ -57,7 +57,12 @@ function scanTrace(scanLength: number): DemoResult {
   }))
   const capacity = 8
   const atCapacity = capacities.indexOf(capacity)
-  const [lru, sieve] = series
+  const [lru, sieve, , customFifo] = series
+  const ceiling = ((trace.length - new Set(trace).size) / trace.length) * 100
+  const firstFull = ({ y }: { readonly y: readonly number[] }): string => {
+    const at = y.findIndex((rate) => rate >= ceiling - 1e-9)
+    return at === -1 ? 'never' : `at ${capacities[at]}`
+  }
 
   return {
     summary: [
@@ -69,10 +74,32 @@ function scanTrace(scanLength: number): DemoResult {
         id: 'eviction-scan-trace',
         plots: [
           {
-            title: 'Cache hit rate under repeated one-off scans',
+            title: `SIEVE reaches the hit ceiling ${firstFull(sieve)} entries; least recently used ${firstFull(lru)}`,
             xLabel: 'Cache capacity (entries)',
             yLabel: 'Requests that hit (%)',
-            series,
+            xScale: 'log',
+            xTicks: capacities.map((value) => ({ value, label: String(value) })),
+            series: series
+              .map((entry, colorIndex) => ({ ...entry, colorIndex: entry.label === 'custom FIFO' ? 5 : colorIndex }))
+              .toSorted((left, right) => Number(right.colorIndex === 5) - Number(left.colorIndex === 5)),
+            notes:
+              customFifo.y[atCapacity] === lru.y[atCapacity]
+                ? [
+                    {
+                      x: capacity,
+                      y: lru.y[atCapacity],
+                      text: `custom FIFO runs underneath, also ${lru.y[atCapacity].toFixed(1)}%`,
+                      placement: 'above',
+                    },
+                  ]
+                : [],
+            references: [
+              {
+                axis: 'y',
+                value: ceiling,
+                label: `Ceiling ${ceiling.toFixed(1)}%: every repeat hits, every first request misses`,
+              },
+            ],
           },
         ],
       },

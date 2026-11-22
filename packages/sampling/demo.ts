@@ -7,13 +7,20 @@ const repetitions = 4_000
 
 function weightedDraws(): DemoResult {
   const weights = [1, 2, 7, 0]
-  const indexes = weights.map((_, index) => index)
   const counts = weights.map(() => 0)
   const total = weights.reduce((sum, weight) => sum + weight, 0)
   const random = splitmix32(seed)
   for (let repeat = 0; repeat < repetitions; repeat += 1) {
     counts[weightedChoice(random, weights)] += 1
   }
+  const expected = weights.map((weight) => (100 * weight) / total)
+  const observed = counts.map((count) => (100 * count) / repetitions)
+  const largestMiss = Math.max(...observed.map((share, index) => Math.abs(share - expected[index])))
+  const zeroWeight = weights.indexOf(0)
+  const zeroWeightNote =
+    counts[zeroWeight] === 0 ? 'weight 0 is never drawn' : `weight 0 drawn ${counts[zeroWeight]} times`
+  const top = Math.max(...expected)
+  const diagonal = Array.from({ length: 21 }, (_, index) => (top * index) / 20)
   return {
     summary: [
       `${repetitions.toLocaleString('en-US')} weighted choices with seed ${seed} and weights [${weights.join(', ')}].`,
@@ -25,19 +32,27 @@ function weightedDraws(): DemoResult {
         id: 'weighted-draws',
         plots: [
           {
-            title: 'Weighted choices follow relative weights',
-            xLabel: 'Item index',
-            yLabel: 'Share of draws (%)',
-            xTicks: indexes.map((value) => ({ value, label: String(value) })),
+            title: `Draw shares follow the weights within ${largestMiss.toFixed(1)} pp; ${zeroWeightNote}`,
+            xLabel: 'Share expected from the weights (%)',
+            yLabel: 'Share of seeded draws (%)',
+            xTicks: expected.map((value) => ({ value, label: String(value) })),
+            yTicks: expected.map((value) => ({ value, label: String(value) })),
             series: [
-              { label: 'Seeded draws', x: indexes, y: counts.map((count) => (100 * count) / repetitions), kind: 'bar' },
               {
-                label: 'Expected from weights',
-                x: indexes,
-                y: weights.map((weight) => (100 * weight) / total),
-                kind: 'scatter',
+                label: 'observed = expected',
+                x: diagonal,
+                y: diagonal,
+                colorIndex: 5,
               },
+              { label: 'Seeded draws', x: expected, y: observed, kind: 'scatter' },
             ],
+            notes: weights.map((weight, index) => ({
+              x: expected[index],
+              y: observed[index],
+              text: `weight ${weight}: ${observed[index].toFixed(1)}%`,
+              placement: weight === 0 ? 'right' : expected[index] === top ? 'below' : 'left',
+            })),
+            legend: false,
           },
         ],
       },
@@ -57,7 +72,11 @@ function reservoirDraws(): DemoResult {
       counts[item - 1] += 1
     }
   }
-  const expected = (capacity / stream.length) * 100
+  const share = capacity / stream.length
+  const expected = share * 100
+  const sigma = 100 * Math.sqrt((share * (1 - share)) / repetitions)
+  const deviations = counts.map((count) => (100 * count) / repetitions - expected)
+  const inside = deviations.filter((deviation) => Math.abs(deviation) <= 2 * sigma).length
   return {
     summary: [
       `${repetitions.toLocaleString('en-US')} streams of ${stream.length} items with seed ${seed} and ${capacity} reservoir slots.`,
@@ -69,18 +88,25 @@ function reservoirDraws(): DemoResult {
         id: 'reservoir-draws',
         plots: [
           {
-            title: 'Every arrival position has equal retention probability',
-            xLabel: 'Arrival position',
-            yLabel: 'Retained across streams (%)',
-            series: [
+            title: `${inside} of ${stream.length} arrival positions are kept within 2 SD of the ${expected}% target`,
+            xLabel: 'Arrival position in a stream of 12',
+            yLabel: `Retention minus the expected ${expected}% (percentage points)`,
+            xTicks: stream.map((value) => ({ value, label: String(value) })),
+            yLimits: [-2.5 * sigma, 2.5 * sigma],
+            yTicks: [-2 * sigma, 0, 2 * sigma].map((value) => ({
+              value,
+              label: value === 0 ? '0' : `${value > 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}`,
+            })),
+            bands: [
               {
-                label: 'Seeded streams',
-                x: stream,
-                y: counts.map((count) => (100 * count) / repetitions),
-                kind: 'bar',
+                label: `±2 SD over ${repetitions.toLocaleString('en-US')} streams`,
+                x: [stream[0] - 0.4, stream[stream.length - 1] + 0.4],
+                lower: [-2 * sigma, -2 * sigma],
+                upper: [2 * sigma, 2 * sigma],
+                colorIndex: 5,
               },
-              { label: 'Expected retention', x: stream, y: stream.map(() => expected) },
             ],
+            series: [{ label: 'Seeded streams', x: stream, y: deviations, kind: 'scatter' }],
           },
         ],
       },

@@ -58,11 +58,12 @@ See how many sorted edges Kruskal tests for cycles before it has enough edges to
 bun run demo:problem:mst
 ```
 
-![Kruskal may reject edges that join vertices in the same component before accepting a spanning tree](./figures/kruskal-edge-work.png)
+![Share of each fixture's input edges that Kruskal keeps in the tree, rejects because they would close a cycle, or never examines. At 1,000 vertices it keeps 75%, rejects 24%, and skips 1%; the 20-vertex fixture leaves 7 of 27 edges unexamined.](./figures/kruskal-edge-work.png)
 
-The plot counts calls to the indexed disjoint set on eight [vendored graphs](./fixtures). Kruskal stops once it accepts
-enough edges for the tree. The demo also runs eager Prim on the same inputs. Both return weight −7,430 on the ten-vertex
-example.
+The plot counts calls to the indexed disjoint set on eight [vendored graphs](./fixtures) and splits each graph's edges
+by what Kruskal did with them. Kruskal stops once it accepts enough edges for the tree, but these graphs carry only
+about 1.3 edges per vertex, so early stopping skips few of them. The demo also runs eager Prim on the same inputs. Both
+return weight −7,430 on the ten-vertex example.
 
 ## Injected layouts
 

@@ -25,7 +25,7 @@ Choose **Insert-only trace** at the prompt to see what changes when keys are nev
 supports inline images, the demo displays the figure. Pass `--no-input --text-plot` for the default trace and terminal
 plots.
 
-![On the update-heavy trace, tiering writes fewer bytes per input byte while leveling searches fewer runs per point lookup at all seven fanouts.](./figures/update-heavy.png)
+![On the update-heavy trace, one path per policy as fanout rises from 2 to 8, plotting bytes written per input byte against runs searched per point lookup, each dot labelled with its fanout. At fanout 4, size-tiered writes 1.81 times its input against 2.24 for leveled, while leveled searches 1.97 runs per lookup against 2.70.](./figures/update-heavy.png)
 
 ## Compaction policies
 

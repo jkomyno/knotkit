@@ -9,6 +9,10 @@ function rankAndSize(): DemoResult {
   const recent = denseBitset({ items: [1, 3, 7, 9, 16, 24] })
   const prior = roaringBitset({ items: [0, 3, 9, 24, 31] })
 
+  const conversion = 4096
+  const roaringBytes = densities.map((count) => Math.min(2 * count, bitmapBytes))
+  const ratio = bitmapBytes / roaringBytes[0]
+
   return {
     summary: [
       `Two exact sets share ${recent.intersectionSize(prior)} IDs. The third recent ID is ${recent.at(2)}.`,
@@ -20,14 +24,28 @@ function rankAndSize(): DemoResult {
         id: 'density-and-storage',
         plots: [
           {
-            title: 'Payload size over a fixed ID span',
-            xLabel: 'IDs present in a span of 65,536',
-            yLabel: 'Payload model (bytes)',
+            title: `Roaring stays smaller than dense until ${conversion.toLocaleString('en-US')} IDs, then matches it`,
+            xLabel: `IDs present in a span of ${horizon.toLocaleString('en-US')}`,
+            yLabel: 'Roaring payload model (bytes)',
             xScale: 'log',
             yScale: 'log',
-            series: [
-              { label: 'Dense bitset', x: densities, y: densities.map(() => bitmapBytes) },
-              { label: 'Roaring bitset', x: densities, y: densities.map((count) => Math.min(2 * count, bitmapBytes)) },
+            xTicks: [1, 16, 256, conversion, horizon].map((value) => ({ value, label: value.toLocaleString('en-US') })),
+            series: [{ label: 'Roaring bitset', x: densities, y: roaringBytes }],
+            references: [
+              {
+                axis: 'y',
+                value: bitmapBytes,
+                label: `Dense bitset: ${bitmapBytes.toLocaleString('en-US')} bytes at every count`,
+              },
+              { axis: 'x', value: conversion, label: 'Array becomes a bitmap', labelPosition: 'low' },
+            ],
+            notes: [
+              {
+                x: densities[0],
+                y: roaringBytes[0],
+                text: `${roaringBytes[0]} bytes, ${ratio.toLocaleString('en-US')}× less than dense`,
+                placement: 'right',
+              },
             ],
           },
         ],

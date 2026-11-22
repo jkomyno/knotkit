@@ -48,9 +48,10 @@ stored prefix of a segmented query, use [`knotkit/trie`](../trie/README.md).
 Run `bun run demo:prefix-index` to search 2,048 generated help titles built from topics, tasks, and platforms. Of the 16
 terms that start with “con”, the demo expands up to one, four, or eight. A full title scan counts every article with a
 word that starts with “con”. Each row shows the share of those articles found at that cap, along with suggested terms
-and an example hit.
+and an example hit. The plot sweeps every cap from 1 to 16 and compares the alphabetical order `keysWithPrefix` yields
+with expanding the most frequent terms first.
 
-![Caps of one, four, and eight terms match 32, 192, and 384 articles against a full-scan baseline of 768](./figures/prefix-expansion.png)
+![Alphabetical caps of 1, 4, and 8 terms find 4%, 25%, and 50% of the 768 matching articles; taking the most frequent terms first would reach 50% at a cap of 4.](./figures/prefix-expansion.png)
 
 ## API
 

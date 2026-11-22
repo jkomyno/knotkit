@@ -87,7 +87,7 @@ Run the six-stop Rome tour or select **Visit six stops in New York** or **Compar
 bun run demo:problem:road-network
 ```
 
-![Cumulative distance along the 42-road shortest path through Rome reaches 24,652 metres](./figures/rome-shortest-path.png)
+![Road lengths along the 42-road shortest path through Rome, 24,652 metres in total; the five longest roads, all in the second half, cover half the distance](./figures/rome-shortest-path.png)
 
 The single-route scenario runs Dijkstra on the [Rome fixture](./fixtures/PROVENANCE.md) from vertex 1425 to 789. Packed
 rows and adjacency lists both find a route of 24,652 metres. The network has parallel edges, so the weighted matrix
@@ -102,7 +102,7 @@ stops. A leg can pass through other scheduled stops, and the solver returns no t
 return. The experiment follows the distance-table reduction used in
 [AIC's multi-goal planning project](https://www.aic.fel.cvut.cz/projects/multi-goal-task-motion-planning).
 
-![Rome search work by strategy and cumulative distance along the shortest six-stop round trip](./figures/rome-multi-goal-routing.png)
+![For six stops in Rome, multi-target search settles 2,197 vertex visits against 5,803 point-to-point and 20,118 for one full search per stop, and runs 6 searches instead of 30](./figures/rome-multi-goal-routing.png)
 
 | Packed-rows distance-table strategy | Searches | Rome settled vertex visits | New York settled vertex visits |
 | ----------------------------------- | -------: | -------------------------: | -----------------------------: |
@@ -113,8 +113,8 @@ return. The experiment follows the distance-table reduction used in
 Both cases use six nearby stops pinned in `__tests__/support/routing-stops.ts`. Counting the same vertex again for each
 search, multi-target settles 62% fewer vertex visits than point-to-point on Rome and 63% fewer on New York. The dataset
 test compares each strategy's 36 distances to the independent hand-written Dijkstra. The shortest tours cost 8,276
-metres in Rome and 397,801 in the New York file's units. The Rome chart follows the reconstructed legs, with markers at
-the scheduled stops.
+metres in Rome and 397,801 in the New York file's units. The Rome chart sets each strategy's settled vertex visits
+beside the number of searches it runs.
 
 To measure the complete distance table on both fixtures, excluding graph construction, visit counting, and tour search:
 

@@ -88,31 +88,33 @@ bun run demo:distribution
 
 The figures evaluate Knotkit's mass and density methods at fixed inputs.
 
-![Binomial and hypergeometric probability masses. Drawing without replacement gives a narrower spread.](./figures/finite-draws.png)
+![Binomial and hypergeometric probability masses for 10 draws. Without replacement the variance falls from 2.10 to 1.11 and no count exceeds 6.](./figures/finite-draws.png)
 
 **Sampling a finite population.** Compare 10 independent draws at probability 0.3 with 10 draws without replacement from
-20 items containing 6 successes. Both models average 3 successes. Their variances are 2.10 and 1.11, respectively.
+20 items containing 6 successes. Both models average 3 successes. Their variances are 2.10 and 1.11, respectively, and
+the hypergeometric mass stops at 6 because only 6 successes exist.
 
-![Poisson mass peaks near three arrivals. Geometric mass is highest at zero failures and declines thereafter.](./figures/event-counts.png)
+![Poisson and geometric masses with the same mean of 3. Poisson mass peaks at 2 and 3 calls; geometric mass is highest at zero misses and has four times the variance.](./figures/event-counts.png)
 
-**Counting events and failures.** Use Poisson for calls per minute and geometric for misses before the first hit.
+**Counting events and failures.** Use Poisson for calls per minute and geometric for misses before the first hit. Both
+models here average 3, yet the geometric variance is 12 against 3 for Poisson.
 
-![The exponential waiting-time density falls immediately. The gamma density for three arrivals peaks later.](./figures/waiting-times.png)
+![Cumulative probability of the first and third arrival. The first arrival has a median wait of 0.69 minutes; the third, 2.67 minutes.](./figures/waiting-times.png)
 
 **Waiting for arrivals.** Use exponential for the first arrival and gamma with shape 3 for the third arrival in a
-Poisson process with rate 1 per minute.
+Poisson process with rate 1 per minute. The cumulative curves cross one half at the median waits.
 
-![Normal density is symmetric. Log-normal density is positive and right-skewed. The chi-squared panel shows a sum of squares.](./figures/measurement-models.png)
+![Normal density is symmetric around zero. Log-normal density is positive and right-skewed. The chi-squared density for four squared normals has its mean of 4 above its median of 3.36.](./figures/measurement-models.png)
 
 **Modeling measurements.** Use normal for symmetric measurement errors, log-normal for positive skewed latencies with
 normal logarithms, and chi-squared for a sum of squared standard normals.
 
-![Uniform density stays flat between zero and one. Beta density peaks toward the lower end.](./figures/bounded-values.png)
+![Beta(2, 5) density peaks at 0.2 while the uniform density stays flat at 1. Their cumulative curves show 89% of beta values below 0.5, against 50% for the uniform.](./figures/bounded-values.png)
 
 **Modeling bounded values.** Use uniform when every interval of the same length is equally likely. Use beta when a rate
 on [0, 1] favors part of that interval.
 
-![A probability table gives masses at three payouts. The custom discrete panel gives masses for five counts. A custom continuous density increases toward one.](./figures/custom-models.png)
+![Four panels. A probability table puts the most mass on a payout of 0 but has a mean of 1.1. A custom discrete mass function over five counts has mean 2. A custom continuous density 2x rises toward one, and its CDF x squared reaches one half at 0.71.](./figures/custom-models.png)
 
 **Supplying your own model.** Use a probability table for known payout masses, a custom discrete distribution when you
 have a count mass function, and a custom continuous distribution when you have a density and CDF, such as a bounded

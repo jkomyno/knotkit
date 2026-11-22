@@ -3,6 +3,10 @@ import type { Demo, DemoResult } from '../../scripts/demos/types'
 import { fullSweepLiveness, prepareControlFlow, worklistLiveness } from './src'
 import { prefixedLoop, prefixLengths } from './__tests__/support/fixtures'
 
+function perBlock(value: number): string {
+  return String(Number(value.toFixed(2)))
+}
+
 function build(): DemoResult {
   const rows = prefixLengths.map((length) => {
     const flow = prepareControlFlow(prefixedLoop(length))
@@ -21,6 +25,9 @@ function build(): DemoResult {
   })
   const last = rows[rows.length - 1]
   const x = rows.map((row) => row.blocks)
+  const sweepPerBlock = rows.map((row) => row.sweep / row.blocks)
+  const worklistPerBlock = rows.map((row) => row.worklist / row.blocks)
+  const top = Math.ceil(Math.max(...sweepPerBlock, ...worklistPerBlock))
   return {
     summary: [
       `At ${last.blocks} blocks, full sweeps evaluate ${last.sweep} blocks and the predecessor worklist evaluates ${last.worklist}, saving ${last.sweep - last.worklist} evaluations.`,
@@ -32,12 +39,35 @@ function build(): DemoResult {
         id: 'block-evaluations',
         plots: [
           {
-            title: 'Finding live variables around a loop',
-            xLabel: 'Control-flow blocks',
-            yLabel: 'Block evaluations',
+            title: `Full sweeps evaluate each block ${perBlock(last.sweep / last.blocks)} times; the worklist ${perBlock(last.worklist / last.blocks)} times`,
+            xLabel: 'Control-flow blocks (log scale)',
+            yLabel: 'Evaluations per block',
+            xScale: 'log',
+            yLimits: [0, top + 0.15],
+            yTicks: Array.from({ length: top + 1 }, (_, value) => ({ value, label: String(value) })),
             series: [
-              { label: 'Full sweep', x, y: rows.map((r) => r.sweep) },
-              { label: 'Predecessor worklist', x, y: rows.map((r) => r.worklist) },
+              { label: 'Full sweep', x, y: sweepPerBlock },
+              { label: 'Predecessor worklist', x, y: worklistPerBlock },
+            ],
+            notes: [
+              {
+                x: x[2],
+                y: sweepPerBlock[2],
+                text: 'two passes to converge, a third to confirm',
+                placement: 'below',
+              },
+              {
+                x: last.blocks,
+                y: last.worklist / last.blocks,
+                text: `${last.worklist} evaluations for ${last.blocks} blocks`,
+                placement: 'above',
+              },
+              {
+                x: rows[2].blocks,
+                y: rows[2].worklist / rows[2].blocks,
+                text: `${rows[2].worklist} for ${rows[2].blocks}: the body and header run twice`,
+                placement: 'above',
+              },
             ],
           },
         ],

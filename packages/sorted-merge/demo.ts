@@ -9,7 +9,8 @@ const index = invertedIndex(
   Array.from({ length: recordCount }, (_, id) => id),
   (id) => [id % keys.length],
 )
-const limits = [1, 4, 16, 64, 128, 256]
+const limits = Array.from({ length: 9 }, (_, power) => 2 ** power)
+const prefix = 16
 
 function countReads(limit: number): number {
   let read = 0
@@ -32,10 +33,12 @@ function countReads(limit: number): number {
 }
 
 function build(): DemoResult {
+  const reads = limits.map(countReads)
+  const prefixReads = countReads(prefix)
   return {
     summary: [
       'Read the smallest record IDs across four sorted posting lists.',
-      `The first 16 results pull ${countReads(16)} of ${recordCount} input IDs.`,
+      `The first ${prefix} results pull ${prefixReads} of ${recordCount} input IDs.`,
       'The merge keeps one pending ID per active list and advances the list that supplied the last result.',
     ],
     figures: [
@@ -43,12 +46,25 @@ function build(): DemoResult {
         id: 'prefix-reads',
         plots: [
           {
-            title: 'Input read for a sorted prefix',
+            title: `A ${prefix}-result prefix reads ${prefixReads} of ${recordCount} IDs, only ${prefixReads - prefix} beyond the prefix itself`,
             xLabel: 'Results requested',
-            yLabel: 'Input IDs read',
+            yLabel: `Input IDs the lazy merge reads from ${keys.length} sorted lists`,
+            xScale: 'log',
+            yScale: 'log',
+            xTicks: limits.filter((_, power) => power % 2 === 0).map((value) => ({ value, label: String(value) })),
+            yTicks: limits.filter((_, power) => power % 2 === 0).map((value) => ({ value, label: String(value) })),
+            references: [{ axis: 'y', value: recordCount, label: `Materialize and sort: all ${recordCount}` }],
+            notes: [
+              {
+                x: prefix,
+                y: prefixReads,
+                text: `${prefix} results: ${prefixReads} reads`,
+                placement: 'left',
+              },
+            ],
             series: [
-              { label: 'Lazy merge', x: limits, y: limits.map(countReads) },
-              { label: 'Materialize and sort', x: limits, y: limits.map(() => recordCount) },
+              { label: 'One read per result', x: limits, y: limits, colorIndex: 5 },
+              { label: 'Lazy merge', x: limits, y: reads, colorIndex: 0 },
             ],
           },
         ],

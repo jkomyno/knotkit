@@ -1,3 +1,10 @@
+export type Scale = 'linear' | 'log'
+
+export interface Tick {
+  readonly value: number
+  readonly label: string
+}
+
 export interface Series {
   readonly label: string
   readonly x: readonly number[]
@@ -6,16 +13,53 @@ export interface Series {
   readonly colorIndex?: number
 }
 
+export interface Note {
+  readonly x: number
+  readonly y: number
+  readonly text: string
+  readonly placement?:
+    | 'above'
+    | 'below'
+    | 'left'
+    | 'right'
+    | 'above-right'
+    | 'above-left'
+    | 'below-right'
+    | 'below-left'
+  readonly colorIndex?: number
+  readonly leader?: boolean
+}
+
+export interface Reference {
+  readonly axis: 'x' | 'y'
+  readonly value: number
+  readonly label?: string
+  readonly labelPosition?: 'high' | 'low'
+}
+
+export interface Band {
+  readonly label?: string
+  readonly x: readonly number[]
+  readonly lower: readonly number[]
+  readonly upper: readonly number[]
+  readonly colorIndex?: number
+}
+
 export interface Plot {
   readonly title: string
   readonly xLabel: string
   readonly yLabel: string
   readonly series: readonly Series[]
+  readonly notes?: readonly Note[]
+  readonly references?: readonly Reference[]
+  readonly bands?: readonly Band[]
   readonly legend?: false
-  readonly xScale?: 'linear' | 'log'
-  readonly yScale?: 'linear' | 'log'
+  readonly xScale?: Scale
+  readonly yScale?: Scale
   readonly yLimits?: readonly [number, number]
-  readonly xTicks?: readonly { readonly value: number; readonly label: string }[]
+  readonly xTicks?: readonly Tick[]
+  readonly yTicks?: readonly Tick[]
+  readonly aspect?: 'equal'
 }
 
 interface PlotFigure {
@@ -43,6 +87,8 @@ export interface ComparisonValue {
 
 export interface ComparisonFigure {
   readonly id: string
+  readonly title?: string
+  readonly highlight?: string
   readonly metrics: readonly [ComparisonMetric, ComparisonMetric]
   readonly rows: readonly {
     readonly method: string

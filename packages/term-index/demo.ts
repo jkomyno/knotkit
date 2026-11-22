@@ -19,6 +19,14 @@ function searchDocs(): DemoResult {
   const matches = index.search([term])
   const eligibleIds = new Set(documents.flatMap(({ section }, id) => (section === 'operations' ? [id] : [])))
   const operations = index.search([term], { limit: 1, eligibleIds })
+  const points = matches.map(({ id, score }) => ({
+    label: `${documents[id].title}: “${term}” ×${counts.get(id) ?? 0}`,
+    count: counts.get(id) ?? 0,
+    length: index.documentLength(id) ?? 0,
+    score,
+  }))
+  const once = points.filter(({ count }) => count === 1)
+  const repeated = points.filter(({ count }) => count > 1)
 
   return {
     summary: [
@@ -33,26 +41,23 @@ function searchDocs(): DemoResult {
     figures: [
       {
         id: 'cache-search',
-        plots: [
+        title: `${repeated[0].count} hits in ${repeated[0].length} words score ${repeated[0].score.toFixed(2)}; one hit scores ${once.map(({ length, score }) => `${score.toFixed(2)} in ${length}`).join(', ')}`,
+        highlight: repeated[0].label,
+        metrics: [
+          { title: `BM25 score for “${term}”`, unit: 'Score (higher ranks first)', ticks: [0, 0.2, 0.4, 0.6] },
           {
-            title: 'Three help articles match “cache”',
-            xLabel: 'Matched words / article length',
-            yLabel: 'BM25 score',
-            legend: false,
-            xTicks: matches.map(({ id }, value) => ({
-              value,
-              label: `${documents[id].title} (${counts.get(id)}/${index.documentLength(id)})`,
-            })),
-            series: [
-              {
-                label: 'BM25 score',
-                x: matches.map((_, position) => position),
-                y: matches.map(({ score }) => score),
-                kind: 'bar',
-              },
-            ],
+            title: 'Article length',
+            unit: 'Words',
+            ticks: [0, ...new Set(points.map(({ length }) => length))].toSorted((left, right) => left - right),
           },
         ],
+        rows: points.map(({ label, score, length }) => ({
+          method: label,
+          values: [
+            { value: score, label: score.toFixed(2) },
+            { value: length, label: `${length} words` },
+          ],
+        })),
       },
     ],
   }

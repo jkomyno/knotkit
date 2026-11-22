@@ -63,11 +63,12 @@ Compare how eviction policies handle a scan that competes with the keys you reus
 
 Run `bun run demo:cache` from the repository root to change the length of a one-off scan.
 
-![On the fixed scan trace, SIEVE and S3-FIFO retain more hits than LRU and custom FIFO at some small capacities.](./figures/eviction-scan-trace.png)
+![On the fixed scan trace, SIEVE reaches the 41.7% hit ceiling at six entries, least recently used and S3-FIFO at 24, and custom FIFO never.](./figures/eviction-scan-trace.png)
 
 This synthetic trace repeatedly reads four hot keys alongside scans of fresh keys. At eight entries, SIEVE hits 41.7% of
-requests and least recently used hits 27.4%. From 24 entries up, those curves coincide with S3-FIFO. Replay your own
-access trace before choosing. [Policy guide](#choose-an-implementation)
+requests and least recently used hits 27.4%. From 24 entries up, those curves coincide with S3-FIFO. The dashed ceiling
+is the best any policy can do on this trace: every repeat hits and every first request misses. Replay your own access
+trace before choosing. [Policy guide](#choose-an-implementation)
 
 ## Choose an implementation
 

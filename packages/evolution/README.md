@@ -59,7 +59,7 @@ cannot clone or deep-freeze arbitrary candidate values supplied by callers.
 
 ### Demo
 
-Compare the best score with the population mean as the candidates change.
+Compare the best score so far with the best score of each generation as the candidates change.
 
 Run from a repository checkout.
 
@@ -67,10 +67,10 @@ Run from a repository checkout.
 bun run demo:evolution
 ```
 
-![The best permutation score reaches zero while mean population displacement fluctuates.](./figures/permutation-evolution.png)
+![The best-so-far displacement steps down to zero at generation 8 and stays there, while the best of each later generation returns to between 2 and 6 in 19 of 22 generations.](./figures/permutation-evolution.png)
 
 The demo uses rank selection and swap mutation on 12 seeded permutations of eight items. Across 30 generations, the best
-result stays available even when the next population's mean score worsens.
+result stays available even when every candidate in a later generation scores worse.
 
 ## API
 

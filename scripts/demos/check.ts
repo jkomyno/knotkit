@@ -178,20 +178,42 @@ for (const entry of owners) {
   }
 }
 
+for (const index of ['README.md', 'packages/README.md', 'problems/README.md']) {
+  const url = new URL(index, root)
+  const markdown = await Bun.file(url).text()
+  for (const [, target] of markdown.matchAll(/\]\((\.[^)\s]*\.png)\)/g)) {
+    assert(await Bun.file(new URL(target, url)).exists(), `${index} links a missing figure ${target}`)
+  }
+}
+
 console.log(`Verified ${commands.size} demo commands and figure paths for ${owners.length} owners.`)
 if (!noRender) {
   const { requireRenderer } = await import('./setup')
   await requireRenderer()
-  const { renderTerminalPlot } = await import('./render')
+  const { renderImage, renderTerminalPlot } = await import('./render')
   for (const {
     entry: { command },
     figures,
   } of demos) {
+    for (const figure of figures) {
+      const rendered = renderImage(figure)
+      assert.deepEqual(
+        [...rendered.subarray(0, PNG_MAGIC.length)],
+        PNG_MAGIC,
+        `${command} ${figure.id} did not render a PNG`,
+      )
+      assert.deepEqual(renderImage(figure), rendered, `${command} ${figure.id} renders differently twice`)
+      if ('plots' in figure) {
+        for (const plot of figure.plots) {
+          renderTerminalPlot(plot, 79)
+        }
+      }
+    }
     if (command === 'demo:disjoint-set') {
       const [figure] = figures
       assert('plots' in figure)
       checkTerminalPlot(renderTerminalPlot(figure.plots[0], 79))
     }
   }
-  console.log('Verified terminal plot layout.')
+  console.log('Verified figure rendering and terminal plot layout.')
 }

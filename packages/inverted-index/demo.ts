@@ -1,6 +1,21 @@
 import { invertedIndex } from 'knotkit/inverted-index'
 import type { Demo, DemoResult } from '../../scripts/demos/types'
 
+const grouped = new Intl.NumberFormat('en-US').format
+
+function tagged(recordCount: number, every: number): { readonly entries: number; readonly matches: number } {
+  const issues = Array.from({ length: recordCount }, (_, id) => [
+    ...(id % every === 0 ? ['urgent'] : []),
+    ...(id % (3 * every) === 0 ? ['review'] : []),
+  ])
+  const index = invertedIndex(issues, (labels) => labels)
+  let matches = 0
+  index.forEachAny(['urgent', 'review'], () => {
+    matches += 1
+  })
+  return { entries: [...index.postings('urgent'), ...index.postings('review')].length, matches }
+}
+
 function query(seriesSize: number): DemoResult {
   const issues = Array.from({ length: seriesSize }, (_, id) => [
     ...(id % 32 === 0 ? ['urgent'] : []),
@@ -11,11 +26,14 @@ function query(seriesSize: number): DemoResult {
   const review = [...index.postings('review')]
   const matched: number[] = []
   index.forEachAny(['urgent', 'review'], (id) => matched.push(id))
+  const periods = [512, 256, 128, 64, 32, 16, 8, 4, 2]
+  const sweep = periods.map((every) => tagged(seriesSize, every))
+  const entries = urgent.length + review.length
 
   return {
     summary: [
       `Indexed ${index.recordCount} records under ${index.size} labels.`,
-      `The two posting lists have ${urgent.length + review.length} entries and the union emits ${matched.length} unique IDs.`,
+      `The two posting lists have ${entries} entries and the union emits ${matched.length} unique IDs.`,
       'Build the index once when repeated queries over fixed tags make a full scan wasteful.',
     ],
     figures: [
@@ -23,21 +41,34 @@ function query(seriesSize: number): DemoResult {
         id: 'postings-union',
         plots: [
           {
-            title: 'A repeated tag query over fixed records',
-            xLabel: 'Query work and result',
-            yLabel: 'Records or posting entries (count)',
+            title: `A tag query reads postings in proportion to its matches; a scan reads all ${grouped(seriesSize)}`,
+            xLabel: 'Unique records matching “urgent” or “review”',
+            yLabel: 'Records scanned or posting entries read',
+            xScale: 'log',
             yScale: 'log',
-            xTicks: [
-              { value: 0, label: 'Full scan' },
-              { value: 1, label: 'Posting entries' },
-              { value: 2, label: 'Unique matches' },
+            xTicks: [4, 16, 64, 256, 1024].map((value) => ({ value, label: grouped(value) })),
+            yTicks: [4, 16, 64, 256, seriesSize].map((value) => ({ value, label: grouped(value) })),
+            references: [{ axis: 'y', value: seriesSize, label: `Full scan: ${grouped(seriesSize)} records` }],
+            notes: [
+              {
+                x: matched.length,
+                y: entries,
+                text: `this demo: ${entries} entries for ${matched.length} matches`,
+                placement: 'left',
+              },
             ],
             series: [
               {
-                label: 'Counts on the fixture',
-                x: [0, 1, 2],
-                y: [index.recordCount, urgent.length + review.length, matched.length],
-                kind: 'bar',
+                label: 'Posting entries read',
+                x: sweep.map(({ matches }) => matches),
+                y: sweep.map(({ entries: read }) => read),
+                colorIndex: 0,
+              },
+              {
+                label: 'Unique matches',
+                x: sweep.map(({ matches }) => matches),
+                y: sweep.map(({ matches }) => matches),
+                colorIndex: 5,
               },
             ],
           },

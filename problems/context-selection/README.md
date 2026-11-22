@@ -14,8 +14,9 @@ You have 600 tokens to keep evidence about a failing test. The search result tak
 
 The chart compares what each run keeps when that log becomes available. Ignoring cache prices keeps the search result.
 Using cache prices keeps the test log, which costs the same as 60 full-price tokens while using all 600 prompt tokens.
+The saving is paid in gain: the log's marginal gain is 4, against 9 for the search result.
 
-![Search result uses 300 of 600 prompt tokens at an estimated cost of 300 full-price tokens. Earlier test log uses 600 of 600 at a cost of 60 full-price tokens.](./figures/context-selection.png)
+![Ignoring cache prices keeps the 300-token search result, with marginal gain 9, for 300 full-price tokens. Using cache prices keeps the 600-token earlier test log, with marginal gain 4, for 60 full-price tokens, five times less.](./figures/context-selection.png)
 
 ## Origin
 

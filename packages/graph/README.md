@@ -155,16 +155,16 @@ Compare the modeled buffer sizes, then run a traversal over a grid whose neighbo
 
 Run `bun run demo:graph` from the repository root to compare graph layouts and explore an implicit grid.
 
-![For a fixed vertex count, adjacency matrix storage stays constant and row storage grows with outgoing edges.](./figures/layout-storage.png)
+![At 2,048 vertices the adjacency matrix stays at 512 KiB, the adjacency list passes it at 29 arcs per vertex, and compressed sparse rows pass it at 63.](./figures/layout-storage.png)
 
 The formulas model buffers for 2,048 vertices with directed, unweighted edges. The list includes reverse rows and packed
 rows exclude the lazy transpose. List storage supports edits. A matrix uses direct edge lookups.
 [Storage formulas](#performance)
 
-![Breadth-first search on a grid reaches cells in layers by number of steps around obstacles.](./figures/grid-frontier.png)
+![Breadth-first search from a grid corner reaches fewer cells at distances 2 to 4 when three cells are blocked, and still reaches all 22 open cells.](./figures/grid-frontier.png)
 
-The second plot counts the reachable cells at each distance in a fixed 5 × 5 grid with three blocked cells. Use an
-implicit grid when a small neighbor rule can replace stored edges.
+The second plot counts the cells first reached at each distance in a fixed 5 × 5 grid with three blocked cells, beside
+the same grid with no blocked cells. Use an implicit grid when a small neighbor rule can replace stored edges.
 
 ## Choose an implementation
 

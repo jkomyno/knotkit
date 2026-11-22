@@ -41,14 +41,15 @@ original record order if you resolve IDs with `issues[id]`. To reflect edited ke
 
 ### Demo
 
-Compare how many entries the query visits with the number of unique records it returns.
+Compare how many posting entries a query reads with the number of unique records it returns and with a full scan.
 
 Run `bun run demo:inverted-index` from the repository root to query two overlapping labels.
 
-![With 2,048 records, two tag lists contain far fewer entries than the collection, and their union removes duplicate IDs.](./figures/postings-union.png)
+![Over 2,048 records, the posting entries a two-tag query reads grow with its matches, from 6 to 1,366, while a full scan always reads 2,048.](./figures/postings-union.png)
 
-The fixed fixture reports records in a full scan, entries across the two posting lists, and unique IDs emitted by
-`forEachAny`. These counts describe a query after index construction. [Index cost](#performance)
+The plot sweeps how often the two tags occur. Each point counts the entries across both posting lists and the unique IDs
+emitted by `forEachAny`; the demo's own fixture reads 86 entries for 64 matches. These counts describe a query after
+index construction. [Index cost](#performance)
 
 ## API
 

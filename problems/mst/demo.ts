@@ -2,6 +2,10 @@ import { readFileSync } from 'node:fs'
 import type { Demo } from '../../scripts/demos/types'
 import { DISJOINT_SET_PRESETS, PRIORITY_QUEUE_PRESETS, kruskal, parseGraph, prim } from './src'
 
+function percent(value: number): string {
+  return `${Math.round(value)}%`
+}
+
 export const demo: Demo = {
   title: 'Minimum spanning tree',
   context: 'A minimum spanning tree connects all vertices at the lowest total edge weight, without cycles.',
@@ -37,6 +41,13 @@ export const demo: Demo = {
     })
     const first = results[0]
     const sizes = results.map(({ vertexCount }) => vertexCount)
+    const share = (part: (result: (typeof results)[number]) => number): number[] =>
+      results.map((result) => (100 * part(result)) / result.edgeCount)
+    const kept = share(({ treeEdges }) => treeEdges)
+    const rejected = share(({ examined, treeEdges }) => examined - treeEdges)
+    const skipped = share(({ examined, edgeCount }) => edgeCount - examined)
+    const last = results.length - 1
+    const mostSkipped = skipped.indexOf(Math.max(...skipped))
 
     return {
       summary: [
@@ -49,18 +60,23 @@ export const demo: Demo = {
           id: 'kruskal-edge-work',
           plots: [
             {
-              title: 'Edges Kruskal checks and keeps',
-              xLabel: 'Vertices in the fixture',
-              yLabel: 'Edges',
+              title: `At ${sizes[last].toLocaleString('en-US')} vertices, Kruskal keeps ${percent(kept[last])}, rejects ${percent(rejected[last])}, skips ${percent(skipped[last])} of edges`,
+              xLabel: 'Vertices in the fixture (log scale)',
+              yLabel: 'Share of the input edges (%)',
               xScale: 'log',
-              yScale: 'log',
+              yLimits: [-4, 100],
+              yTicks: [0, 25, 50, 75, 100].map((value) => ({ value, label: String(value) })),
               series: [
-                { label: 'Edges in input', x: sizes, y: results.map(({ edgeCount }) => edgeCount) },
-                { label: 'Union attempts', x: sizes, y: results.map(({ examined }) => examined) },
+                { label: 'Kept in the tree', x: sizes, y: kept },
+                { label: 'Rejected: would close a cycle', x: sizes, y: rejected },
+                { label: 'Never examined', x: sizes, y: skipped, colorIndex: 5 },
+              ],
+              notes: [
                 {
-                  label: 'Edges in the tree',
-                  x: sizes,
-                  y: results.map(({ treeEdges }) => treeEdges),
+                  x: sizes[mostSkipped],
+                  y: skipped[mostSkipped],
+                  text: `${results[mostSkipped].edgeCount - results[mostSkipped].examined} of ${results[mostSkipped].edgeCount} edges left unexamined`,
+                  placement: 'above',
                 },
               ],
             },

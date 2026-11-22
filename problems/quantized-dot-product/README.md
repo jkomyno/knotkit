@@ -43,7 +43,7 @@ bun run demo:problem:quantized-dot-product
 The demo packs the four weights from the usage example and follows the running dot product as each activation is
 multiplied in. All three packed solvers produce the same final score.
 
-![Four Float32 weights round to four two-bit levels. The running dot product ends at +0.25 for the packed weights and −0.40 for the originals.](./figures/four-weights-one-byte.png)
+![Four Float32 weights snap along a four-level rounding staircase and pack into the byte 0xe4. The running dot product ends at +0.25 for the packed weights and −0.40 for the originals.](./figures/four-weights-one-byte.png)
 
 ## Scoring methods
 

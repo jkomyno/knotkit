@@ -69,7 +69,7 @@ Run from a repository checkout.
 bun run demo:cas
 ```
 
-![Twelve add requests for three distinct artifacts leave three blobs in the backend.](./figures/duplicate-writes.png)
+![Twelve add requests for three distinct artifacts leave three blobs in the backend, four times fewer than one blob per request.](./figures/duplicate-writes.png)
 
 This fixed sequence adds repeated artifacts to an in-memory backend. Equal bytes share an address, so storage increases
 only on the first occurrence of each artifact.

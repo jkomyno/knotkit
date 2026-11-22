@@ -19,7 +19,16 @@ import type { Demo, DemoResult, Figure, Series } from '../../scripts/demos/types
 
 const integers = (end: number): number[] => Array.from({ length: end + 1 }, (_, index) => index)
 const grid = (start: number, end: number): number[] =>
-  Array.from({ length: 101 }, (_, index) => start + ((end - start) * index) / 100)
+  Array.from({ length: 401 }, (_, index) => start + ((end - start) * index) / 400)
+const massTicks = (values: readonly number[]): { value: number; label: string }[] => {
+  const top = Math.max(...values)
+  const step = top > 0.3 ? 0.1 : 0.05
+  const below = Array.from({ length: Math.ceil(top / step - 0.5) }, (_, index) => index * step)
+  return [...below, top].map((value) => ({ value, label: String(Number(value.toFixed(3))) }))
+}
+const percent = (value: number): string => `${Math.round(100 * value)}%`
+const signed = (value: number): string => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}`
+const argmax = (values: readonly number[]): number => values.indexOf(Math.max(...values))
 
 function mass(
   label: string,
@@ -40,7 +49,8 @@ function density(
 
 function finiteDraws(): DemoResult {
   const binomial = binomialDistribution({ trials: 10, successProbability: Probability.make(0.3) })
-  const hypergeometric = hypergeometricDistribution({ populationSize: 20, successCount: 6, sampleSize: 10 })
+  const successCount = 6
+  const hypergeometric = hypergeometricDistribution({ populationSize: 20, successCount, sampleSize: 10 })
   const outcomes = integers(10)
   return {
     summary: [
@@ -53,12 +63,27 @@ function finiteDraws(): DemoResult {
         id: 'finite-draws',
         plots: [
           {
-            title: 'Replacing each draw changes the spread',
+            title: `Without replacement, variance falls from ${binomial.variance.toFixed(2)} to ${hypergeometric.variance.toFixed(2)} and no count exceeds ${successCount}`,
             xLabel: 'Successes in 10 draws',
             yLabel: 'Probability mass',
+            xTicks: outcomes.map((value) => ({ value, label: String(value) })),
+            yTicks: massTicks([...outcomes.map(binomial.probability), ...outcomes.map(hypergeometric.probability)]),
+            notes: [
+              {
+                x: successCount,
+                y: hypergeometric.probability(successCount),
+                text: `only ${successCount} successes exist`,
+                placement: 'left',
+              },
+            ],
             series: [
-              mass('Binomial, with replacement', outcomes, binomial, 'scatter'),
-              mass('Hypergeometric, without replacement', outcomes, hypergeometric, 'scatter'),
+              mass(`With replacement, variance ${binomial.variance.toFixed(2)}`, outcomes, binomial, 'scatter'),
+              mass(
+                `Without replacement, variance ${hypergeometric.variance.toFixed(2)}`,
+                outcomes,
+                hypergeometric,
+                'scatter',
+              ),
             ],
           },
         ],
@@ -68,25 +93,38 @@ function finiteDraws(): DemoResult {
 }
 
 function eventCounts(): Figure {
+  const poisson = poissonDistribution({ mean: 3 })
+  const geometric = geometricDistribution({ successProbability: Probability.make(0.25) })
+  const outcomes = integers(14)
+  const poissonMass = outcomes.map(poisson.probability)
+  const geometricMass = outcomes.map(geometric.probability)
   return {
     id: 'event-counts',
     plots: [
       {
-        title: 'Poisson count of calls in a minute',
-        xLabel: 'Calls per minute',
+        title: `Both average ${poisson.mean}, but the geometric peaks at ${argmax(geometricMass)} with ${Number((geometric.variance / poisson.variance).toFixed(1))}× the variance`,
+        xLabel: 'Count: calls in a minute, or misses before the first hit',
         yLabel: 'Probability mass',
-        series: [mass('Poisson, mean 3', integers(12), poissonDistribution({ mean: 3 }))],
-      },
-      {
-        title: 'Geometric count of misses before the first hit',
-        xLabel: 'Failures before success',
-        yLabel: 'Probability mass',
+        xTicks: [0, 2, 4, 6, 8, 10, 12, 14].map((value) => ({ value, label: String(value) })),
+        yTicks: massTicks([...poissonMass, ...geometricMass]),
+        legend: false,
         series: [
-          mass(
-            'Geometric, p = 0.25',
-            integers(14),
-            geometricDistribution({ successProbability: Probability.make(0.25) }),
-          ),
+          { label: 'Poisson calls', x: outcomes, y: poissonMass, kind: 'scatter' },
+          { label: 'Geometric misses', x: outcomes, y: geometricMass, kind: 'scatter' },
+        ],
+        notes: [
+          {
+            x: 4,
+            y: poisson.probability(4),
+            text: `Poisson calls per minute, variance ${poisson.variance}`,
+            placement: 'right',
+          },
+          {
+            x: 0,
+            y: geometric.probability(0),
+            text: `geometric misses before a hit, variance ${geometric.variance}`,
+            placement: 'right',
+          },
         ],
       },
     ],
@@ -96,21 +134,35 @@ function eventCounts(): Figure {
 function waitingTimes(): DemoResult {
   const exponential = exponentialDistribution({ rate: 1 })
   const gamma = gammaDistribution({ shape: 3, rate: 1 })
-  const x = grid(0, 10)
+  const x = grid(0, 8)
+  const firstMedian = exponential.quantile(Probability.make(0.5))
+  const thirdMedian = gamma.quantile(Probability.make(0.5))
   return {
     summary: [
       'At one arrival per minute, compare the time to the first and third arrival.',
-      `Median first arrival: ${exponential.quantile(Probability.make(0.5)).toFixed(2)} min. Third: ${gamma.quantile(Probability.make(0.5)).toFixed(2)} min.`,
+      `Median first arrival: ${firstMedian.toFixed(2)} min. Third: ${thirdMedian.toFixed(2)} min.`,
     ],
     figures: [
       {
         id: 'waiting-times',
         plots: [
           {
-            title: 'Waiting for the first or third arrival',
+            title: `The median wait for the third arrival (${thirdMedian.toFixed(2)} min) is ${(thirdMedian / firstMedian).toFixed(1)}× the first (${firstMedian.toFixed(2)} min)`,
             xLabel: 'Waiting time (minutes)',
-            yLabel: 'Density (per minute)',
-            series: [density('Exponential, rate 1', x, exponential), density('Gamma, shape 3 and rate 1', x, gamma)],
+            yLabel: 'Probability the arrival has happened',
+            yTicks: [
+              { value: 0, label: '0' },
+              { value: 0.5, label: 'median 0.5' },
+              { value: 1, label: '1' },
+            ],
+            series: [
+              { label: 'First arrival, exponential', x, y: x.map(exponential.cumulativeProbability) },
+              { label: 'Third arrival, gamma shape 3', x, y: x.map(gamma.cumulativeProbability) },
+            ],
+            notes: [
+              { x: firstMedian, y: 0.5, text: `${firstMedian.toFixed(2)} min`, placement: 'right' },
+              { x: thirdMedian, y: 0.5, text: `${thirdMedian.toFixed(2)} min`, placement: 'right' },
+            ],
           },
         ],
       },
@@ -119,45 +171,85 @@ function waitingTimes(): DemoResult {
 }
 
 function measurements(): Figure {
-  const x = grid(-4, 6)
+  const normal = normalDistribution({ mean: 0, standardDeviation: 1 })
+  const logNormal = logNormalDistribution({ logMean: 0, logStandardDeviation: 0.5 })
+  const chiSquared = chiSquaredDistribution({ degreesOfFreedom: 4 })
+  const errors = grid(-4, 4)
+  const latencies = grid(0, 4)
+  const sums = grid(0, 16)
+  const median = chiSquared.quantile(Probability.make(0.5))
+  const drop = (label: string, at: number): Series => ({
+    label,
+    x: [at, at],
+    y: [0, chiSquared.density(at)],
+    colorIndex: 5,
+  })
   return {
     id: 'measurement-models',
     plots: [
       {
-        title: 'Symmetric errors and positive latencies',
+        title: 'Symmetric errors, positive right-skewed latencies',
         xLabel: 'Value',
         yLabel: 'Density (per unit)',
-        series: [
-          density('Normal, mean 0 and SD 1', x, normalDistribution({ mean: 0, standardDeviation: 1 })),
-          density(
-            'Log-normal, log mean 0 and log SD 0.5',
-            x,
-            logNormalDistribution({ logMean: 0, logStandardDeviation: 0.5 }),
-          ),
+        legend: false,
+        yTicks: [0, 0.3, 0.6, Math.max(...latencies.map(logNormal.density))].map((value) => ({
+          value,
+          label: String(Number(value.toFixed(3))),
+        })),
+        series: [density('Normal', errors, normal), density('Log-normal', latencies, logNormal)],
+        notes: [
+          { x: -1.5, y: normal.density(-1.5), text: 'normal errors, SD 1', placement: 'left' },
+          { x: 0.6, y: logNormal.density(0.6), text: 'log-normal latencies, log SD 0.5', placement: 'left' },
         ],
       },
       {
-        title: 'Chi-squared density for four squared normals',
+        title: `4 squared normals: mean ${chiSquared.mean} sits above median ${median.toFixed(2)}`,
         xLabel: 'Sum of squares',
-        yLabel: 'Density (per unit)',
-        series: [density('Chi-squared, 4 degrees', grid(0, 18), chiSquaredDistribution({ degreesOfFreedom: 4 }))],
+        yLabel: 'Chi-squared density, 4 degrees of freedom',
+        legend: false,
+        series: [density('Chi-squared', sums, chiSquared), drop('Median', median), drop('Mean', chiSquared.mean)],
+        notes: [
+          { x: median, y: chiSquared.density(median) / 3, text: 'median', placement: 'left' },
+          { x: chiSquared.mean, y: chiSquared.density(chiSquared.mean) / 3, text: 'mean', placement: 'right' },
+        ],
       },
     ],
   }
 }
 
 function boundedValues(): Figure {
+  const uniform = uniformDistribution({ lowerBound: 0, upperBound: 1 })
+  const beta = betaDistribution({ alpha: 2, beta: 5 })
   const x = grid(0, 1)
+  const betaDensity = x.map(beta.density)
+  const mode = x[argmax(betaDensity)]
+  const half = 0.5
+  const betaBelow = beta.cumulativeProbability(half)
+  const uniformBelow = uniform.cumulativeProbability(half)
+  const straight = Array.from({ length: 21 }, (_, index) => index / 20)
   return {
     id: 'bounded-values',
     plots: [
       {
-        title: 'Equal density on [0, 1] or a lower-value preference',
+        title: `Beta(2, 5) peaks at ${mode.toFixed(1)}, mean ${beta.mean.toFixed(2)}; the uniform is flat`,
         xLabel: 'Value',
         yLabel: 'Density (per unit)',
         series: [
-          density('Uniform, bounds 0 and 1', x, uniformDistribution({ lowerBound: 0, upperBound: 1 })),
-          density('Beta, alpha 2 and beta 5', x, betaDistribution({ alpha: 2, beta: 5 })),
+          { label: 'Beta(2, 5)', x, y: betaDensity },
+          { label: 'Uniform', x: straight, y: straight.map(uniform.density), colorIndex: 5 },
+        ],
+      },
+      {
+        title: `${percent(betaBelow)} of Beta(2, 5) values fall below ${half}, against ${percent(uniformBelow)} uniform`,
+        xLabel: 'Value',
+        yLabel: 'Probability of a value at or below',
+        series: [
+          { label: 'Beta(2, 5)', x, y: x.map(beta.cumulativeProbability) },
+          { label: 'Uniform', x: straight, y: straight.map(uniform.cumulativeProbability), colorIndex: 5 },
+        ],
+        notes: [
+          { x: half, y: betaBelow, text: percent(betaBelow), placement: 'left' },
+          { x: half, y: uniformBelow, text: percent(uniformBelow), placement: 'right' },
         ],
       },
     ],
@@ -179,26 +271,52 @@ function customModels(): Figure {
     density: (value) => 2 * value,
     cumulativeProbability: (value) => value ** 2,
   })
+  const values = integers(counts.length - 1)
+  const discreteMean = values.reduce((sum, value) => sum + value * discrete.probability(value), 0)
+  const discreteVariance = values.reduce(
+    (sum, value) => sum + (value - discreteMean) ** 2 * discrete.probability(value),
+    0,
+  )
+  const payoutMasses = payouts.map(table.probability)
+  const x = grid(0, 1)
+  const median = continuous.quantile(Probability.make(0.5))
   return {
     id: 'custom-models',
     plots: [
       {
-        title: 'Probability table for three known payouts',
+        title: `A probability table: payout ${payouts[argmax(payoutMasses)]} is likeliest, yet the mean is ${signed(table.mean)}`,
         xLabel: 'Payout (units)',
         yLabel: 'Probability mass',
+        xTicks: payouts.map((value) => ({ value, label: String(value).replace('-', '−') })),
+        yTicks: [0, ...payoutMasses.toSorted((left, right) => left - right)].map((value) => ({
+          value,
+          label: String(value),
+        })),
         series: [mass('Probability table', payouts, table)],
+        notes: [{ x: table.mean, y: 0, text: `mean ${signed(table.mean)}`, placement: 'above' }],
       },
       {
-        title: 'Custom discrete model for five counts',
+        title: `A mass function you supply: mean ${discreteMean}, variance ${discreteVariance}`,
         xLabel: 'Count',
         yLabel: 'Probability mass',
-        series: [mass('Custom discrete', integers(counts.length - 1), discrete)],
+        yTicks: [0, ...new Set(counts.toSorted((left, right) => left - right))].map((value) => ({
+          value,
+          label: String(value),
+        })),
+        series: [mass('Custom discrete', values, discrete)],
       },
       {
-        title: 'Custom continuous model with triangular density',
+        title: 'A density you supply, 2x: values pile up toward 1',
         xLabel: 'Value',
         yLabel: 'Density (per unit)',
-        series: [density('Custom continuous', grid(0, 1), continuous)],
+        series: [density('Custom continuous', x, continuous)],
+      },
+      {
+        title: `Its CDF, x²: half the values exceed ${median.toFixed(2)}`,
+        xLabel: 'Value',
+        yLabel: 'Probability of a value at or below',
+        series: [{ label: 'Custom continuous CDF', x, y: x.map(continuous.cumulativeProbability) }],
+        notes: [{ x: median, y: 0.5, text: `median ${median.toFixed(2)}`, placement: 'left' }],
       },
     ],
   }

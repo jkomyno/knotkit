@@ -84,11 +84,12 @@ Use the stream and smoothed value to see how a bounded queue handles a moving wi
 
 Run `bun run demo:deque` from the repository root and choose a five- or ten-reading window.
 
-![On a fixed latency trace, a rolling mean damps two brief spikes and drops them as the window advances.](./figures/rolling-mean.png)
+![On a fixed latency trace, a five-reading rolling mean holds the 28 ms spike to at most 17 ms and falls once the spike leaves the window.](./figures/rolling-mean.png)
 
-This example computes the rolling mean over a fixed trace. The bounded deque returns the oldest value on eviction, so
-the update subtracts that value in constant time. Use the numeric buffer for readings and the array layout for objects
-or mixed values. [Moving-window workload](../../problems/sliding-window-minimum/README.md)
+This example computes the rolling mean over a fixed trace. The shaded span marks the readings during which the spike is
+in the window. The bounded deque returns the oldest value on eviction, so the update subtracts that value in constant
+time. Use the numeric buffer for readings and the array layout for objects or mixed values.
+[Moving-window workload](../../problems/sliding-window-minimum/README.md)
 
 ## Choose an implementation
 

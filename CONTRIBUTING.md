@@ -43,6 +43,13 @@ Narrow and text terminals display the same values in a table. Name the data sour
 and static figures share the default scenario and [Matplotlib style](./scripts/demos/knotkit.mplstyle). Inline terminal
 images use the [dark palette](./scripts/demos/terminal.mplstyle).
 
+Figures follow Tufte's _The Visual Display of Quantitative Information_, and [the renderer](./scripts/demos/render.ts)
+draws the frame so a spec describes only data. It draws range frames that span the data and label its extremes, names
+each series beside its line instead of in a legend, and puts a white grid through bars. Compute the title from the
+result so it states the finding. Draw a bound, budget, or crossover as a `references` entry, an envelope or interval as
+a `bands` entry, and explain a datum in place with a `notes` entry. Use a log axis for doubling sweeps, a zero baseline
+for bars, a comparison figure for 20 numbers or fewer, and grey (`colorIndex: 5`) for a baseline series.
+
 ```bash
 bun run demo --no-input
 bun run demo:frequency-table --no-input
@@ -55,8 +62,9 @@ bun run check:demos
 Run `bun run check:demos --no-render` to verify catalog and script coverage, redirected CLI output, and the default
 figure paths against README links and PNGs on disk, the figure data model, and each PNG header. Run it first in a
 checkout without the renderer. For changes to demos, figures, or rendering, run `bun run demo:setup` with Node.js 24+
-and npm, then `bun run check:demos` to also verify the terminal plots. PNG bytes are not compared, so renderer updates
-do not fail the check; run `bun run demo:figures` to refresh them. The checker never installs the renderer.
+and npm, then `bun run check:demos` to also render every figure twice and verify the terminal plots. PNG bytes are not
+compared, so renderer updates do not fail the check; run `bun run demo:figures` to refresh them. The checker never
+installs the renderer.
 
 `bun run demo:figures` regenerates every README image. Pass a demo command to regenerate only its images. Plain runs
 skip prompts and use the default scenario. The npm tarball carries the module figures and READMEs.

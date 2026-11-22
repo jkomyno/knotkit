@@ -4,6 +4,11 @@ import { sampleSpeculative } from './src'
 
 const target = [0.5, 0.25, 0.25]
 const continuationLimit = 2048
+const biasedDraft = [0.75, 0.125, 0.125]
+
+function acceptanceRate(verifier: readonly number[], draft: readonly number[]): number {
+  return verifier.reduce((total, probability, index) => total + Math.min(probability, draft[index]), 0)
+}
 
 function decode(draft: readonly number[], draftLength: number) {
   const sample = sampleSpeculative({
@@ -29,12 +34,18 @@ export const demo: Demo = {
       { label: 'Draft matches target', results: draftLengths.map((length) => decode(target, length)) },
       {
         label: 'Draft overpredicts one token',
-        results: draftLengths.map((length) => decode([0.75, 0.125, 0.125], length)),
+        results: draftLengths.map((length) => decode(biasedDraft, length)),
       },
     ]
     const xTicks = draftLengths.map((value) => ({ value, label: String(value) }))
     const matched = drafts[0].results[draftLengths.length - 1]
     const shifted = drafts[1].results[draftLengths.length - 1]
+    const perCheck = (rounds: number): number => continuationLimit / rounds
+    const alpha = acceptanceRate(target, biasedDraft)
+    const longest = draftLengths[draftLengths.length - 1]
+    const curve = Array.from({ length: 61 }, (_, index) => longest ** (index / 60))
+    // Expected tokens per round with k guesses accepted independently with probability α (Leviathan et al. 2023).
+    const expected = (guesses: number): number => (1 - alpha ** (guesses + 1)) / (1 - alpha)
 
     return {
       summary: [
@@ -47,28 +58,38 @@ export const demo: Demo = {
           id: 'draft-acceptance',
           plots: [
             {
-              title: 'How many guesses survive?',
-              xLabel: 'Maximum guesses per round',
-              yLabel: 'Draft tokens kept (%)',
+              title: `A matching draft reaches ${perCheck(matched.rounds).toFixed(1)} tokens per check; a biased one stalls at ${perCheck(shifted.rounds).toFixed(1)}`,
+              xLabel: 'Maximum guesses per round (k)',
+              yLabel: `Output tokens per target check (${continuationLimit.toLocaleString('en-US')} / rounds)`,
+              xScale: 'log',
               xTicks,
-              yLimits: [0, 106],
-              series: drafts.map(({ label, results }) => ({
-                label,
-                x: draftLengths,
-                y: results.map(({ acceptance }) => acceptance),
-              })),
-            },
-            {
-              title: 'How many batches does the target check?',
-              xLabel: 'Maximum guesses per round',
-              yLabel: 'Rounds per 2,048 output tokens',
-              xTicks,
-              legend: false,
-              series: drafts.map(({ label, results }) => ({
-                label,
-                x: draftLengths,
-                y: results.map(({ rounds }) => rounds),
-              })),
+              yTicks: [4, 8, 12, 16].map((value) => ({ value, label: String(value) })),
+              references: [
+                { axis: 'y', value: 1 / (1 - alpha), label: `ceiling 1/(1 − ${alpha}) = ${1 / (1 - alpha)}` },
+              ],
+              series: [
+                { label: 'Ideal, k + 1', x: curve, y: curve.map((guesses) => guesses + 1), colorIndex: 5 },
+                {
+                  label: 'Matching draft',
+                  kind: 'scatter',
+                  x: draftLengths,
+                  y: drafts[0].results.map(({ rounds }) => perCheck(rounds)),
+                  colorIndex: 0,
+                },
+                {
+                  label: `Expected at acceptance ${alpha}`,
+                  x: curve,
+                  y: curve.map(expected),
+                  colorIndex: 5,
+                },
+                {
+                  label: 'Biased draft',
+                  kind: 'scatter',
+                  x: draftLengths,
+                  y: drafts[1].results.map(({ rounds }) => perCheck(rounds)),
+                  colorIndex: 1,
+                },
+              ],
             },
           ],
         },

@@ -73,7 +73,7 @@ Run from a repository checkout.
 bun run demo:wire
 ```
 
-![The tested envelope uses 32 bytes of framing, or 56 with the checksum, across payloads from 16 to 1,024 bytes.](./figures/envelope-overhead.png)
+![A fixed 32 bytes of framing, or 56 with the checksum, is 67% of a 16-byte payload's envelope and 3% of a 1 KiB one.](./figures/envelope-overhead.png)
 
 The demo holds the package header and section count fixed and measures the bytes produced by `serializeEnvelope`. The
 optional checksum adds 24 bytes for this envelope shape.

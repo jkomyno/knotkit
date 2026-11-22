@@ -42,11 +42,11 @@ graph.extract(product, (op) => (op === '×' ? 5 : 1)).operator // '+'
 
 ### Demo
 
-`bun run demo:e-graph` runs both examples. The first plot counts equal pairs while nesting the expressions six levels
-deep. The second sweeps the local multiplication price and plots costs returned by extraction. The units are
-illustrative operator prices.
+`bun run demo:e-graph` runs both examples. The summary counts the nested pairs that one declared equality makes equal
+six levels deep. The plot sweeps the local multiplication price and plots the cost extraction returns against the cost
+of each candidate form. The units are illustrative operator prices.
 
-![One declared equality propagates through nested terms. Increasing the multiplication price switches the cheapest form of twice x to addition.](./figures/congruence-and-extraction.png)
+![Extraction returns 2 × x while multiplication costs at most 3, where both forms tie at cost 5, and x + x above that.](./figures/extraction-switch.png)
 
 ## API
 

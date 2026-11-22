@@ -48,7 +48,7 @@ Run `bun run demo:term-index` to search four sample help articles for “cache�
 lengths in words, and BM25 scores. Two equally long articles show the effect of repeated matches. Two articles with one
 match each show the effect of length. The one-hit filtered search shows how to restrict the result to Operations.
 
-![Three help articles ranked by BM25 with each article's matching word count](./figures/cache-search.png)
+![BM25 scores 0.51 for “cache” twice in 4 words, 0.37 for once in 4 words, and 0.27 for once in 8 words.](./figures/cache-search.png)
 
 ## API
 

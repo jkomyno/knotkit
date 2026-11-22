@@ -52,11 +52,13 @@ Compare how many pairs MinHash sends to exact scoring with how many matches you 
 bun run demo:problem:near-duplicate-detection
 ```
 
-![MinHash banding scores 77 candidate pairs versus 79,800 for exhaustive scoring and finds the same 62 matches](./figures/matches-and-work.png)
+![Left: the theoretical S-curves 1 − (1 − s^r)^b for 48 × 2, 24 × 3, and 16 × 4 banding against the 0.6 match threshold, with the measured candidate share of each similarity bin for 16 × 4. Right: pairs scored, 77 for 16 × 4, 101 for 24 × 3, 153 for 48 × 2, and 79,800 for scoring every pair](./figures/banding-tradeoff.png)
 
-On the pinned 400-document fixture, 16 bands of four rows recover all 62 reference matches at Jaccard similarity at
-least 0.6. Exact verification scores 77 candidates. Change the banding in the demo to see how it changes the candidate
-work. [Fixture and settings](#benchmarks)
+Each curve is the probability `1 − (1 − s^r)^b` that a pair at similarity `s` shares at least one of `b` bands of `r`
+coordinates. The dots are what the pinned 400-document fixture measured for 16 bands of four rows: dissimilar pairs
+almost never share a band, and every pair above the 0.6 threshold does. That filter scores 77 of 79,800 pairs and still
+recovers all 62 reference matches. Shorter bands move the curve left and score more pairs without finding more matches.
+Change the banding in the demo to compare the settings. [Fixture and settings](#benchmarks)
 
 ## Candidate generation and injected layouts
 

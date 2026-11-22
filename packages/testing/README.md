@@ -81,10 +81,10 @@ Run from a repository checkout.
 bun run demo:testing
 ```
 
-![The accepted die roll uses one source draw. A scripted rejection followed by the same accepted draw uses two.](./figures/scripted-rejection.png)
+![Source draws consumed by one die roll rise from 1 to 5 as zero to four rejected draws are scripted before the same accepted draw, and every roll lands on face 2.](./figures/scripted-rejection.png)
 
-Script both sides of the integer sampler's rejection path and assert the output and the separate draw count. In this
-fixture the result is face 2 in both cases.
+Script both sides of the integer sampler's rejection path and assert the output and the separate draw count. Each
+scripted rejection costs exactly one more draw, and the result is face 2 in every case.
 
 ## API
 

@@ -76,7 +76,7 @@ Compare the number of words you can reach at each distance from two starting wor
 bun run demo:problem:word-ladder
 ```
 
-![The numbers of words reachable at each distance from chaos and order peak at different distances](./figures/word-ladder-distances.png)
+![Cumulative share of the 4,493 words reachable from chaos and from order: half lie within 7 changes of chaos and 11 of order, and every one lies within 18 of chaos and 24 of order](./figures/word-ladder-distances.png)
 
 Breadth-first search groups reachable words by the number of letter changes in the shortest ladder. On the
 [Stanford GraphBase dictionary](./fixtures/sgb-words.txt), `chaos` reaches `order` in twelve changes. Use the implicit

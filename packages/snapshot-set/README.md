@@ -59,10 +59,11 @@ Compare how much each checkpoint writes when the live set changes by only a few 
 
 Run `bun run demo:snapshot-set` from the repository root to replay twelve checkpoints.
 
-![When two memberships change between checkpoints, the version chain writes two records per checkpoint and a full copy writes 128.](./figures/snapshot-work.png)
+![For a 128-member set, the version chain writes two records per exchanged member and matches the 128 records of a full copy only when 64 members change between checkpoints.](./figures/snapshot-work.png)
 
-This work model counts membership records after initialization. The live set exchanges one key at every checkpoint. A
-full copy writes 128 memberships each time. The version chain records two changes and a checkpoint ID each time.
+This work model counts membership records after initialization. Each checkpoint exchanges a fixed number of keys, from
+one to all 128. A full copy writes 128 memberships each time. The version chain records one toggle for each delete and
+each add, so it writes less until half the set changes between checkpoints.
 [Snapshot and historical read trade-offs](#performance)
 
 ## API

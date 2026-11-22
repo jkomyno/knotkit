@@ -36,7 +36,7 @@ Merge sorted posting lists and count how many input IDs a prefix needs.
 bun run demo:sorted-merge
 ```
 
-![Merging the first 16 IDs from four sorted posting lists reads 19 of 256 IDs.](./figures/prefix-reads.png)
+![Merging the first 16 IDs from four sorted posting lists reads 19 of 256 IDs, three more than one read per result; past a few results the reads track that floor.](./figures/prefix-reads.png)
 
 ## API
 

@@ -2,6 +2,10 @@ import { indexedSkipListOrderedMap } from 'knotkit/ordered-map'
 import { splitmix32, uniformInt } from 'knotkit/prng'
 import type { Demo, DemoResult } from '../../scripts/demos/types'
 
+function count(value: number): string {
+  return Math.round(value).toLocaleString('en-US')
+}
+
 function rankedQueries(): DemoResult {
   const sizes = [16, 32, 64, 128, 256, 512, 1024, 2048]
   let comparisons = 0
@@ -36,6 +40,10 @@ function rankedQueries(): DemoResult {
     return { comparisons: comparisons / 128, linear: linear / 128 }
   })
 
+  const largest = sizes.at(-1) ?? 0
+  const indexed = counts.at(-1)?.comparisons ?? 0
+  const scanned = counts.at(-1)?.linear ?? 0
+
   return {
     summary: [
       'For each size, 128 seeded bounds count the keys at or below the bound.',
@@ -47,14 +55,25 @@ function rankedQueries(): DemoResult {
         id: 'rank-comparisons',
         plots: [
           {
-            title: 'Ranking a key without walking the entire prefix',
+            title: `At ${count(largest)} keys, a rank query makes ${count(indexed)} comparisons; a scan makes ${count(scanned)} (${Math.round(scanned / indexed)}×)`,
             xLabel: 'Ordered map size (keys)',
-            yLabel: 'Comparisons per rank query',
+            yLabel: 'Comparisons per rank query, mean of 128 bounds',
             xScale: 'log',
             yScale: 'log',
             series: [
-              { label: 'Indexed skip list', x: sizes, y: counts.map((result) => result.comparisons) },
-              { label: 'Sequential scan', x: sizes, y: counts.map((result) => result.linear) },
+              {
+                label: `Indexed skip list: ${count(indexed)}`,
+                x: sizes,
+                y: counts.map((result) => result.comparisons),
+                colorIndex: 0,
+              },
+              {
+                label: `Sequential scan: ${count(scanned)}`,
+                x: sizes,
+                y: counts.map((result) => result.linear),
+                colorIndex: 1,
+              },
+              { label: 'log2(n), for scale', x: sizes, y: sizes.map(Math.log2), colorIndex: 5 },
             ],
           },
         ],

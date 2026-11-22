@@ -74,6 +74,16 @@ function compareLimits(): DemoResult {
   const vocabulary = prefixIndex(index.keys())
   const matchingTerms = [...index.keys()].filter((term) => term.startsWith(prefix)).length
   const fullMatches = termsByTitle.filter((terms) => terms.some((term) => term.startsWith(prefix))).length
+  const allTerms = [...vocabulary.keysWithPrefix(prefix, vocabulary.size)]
+  const caps = allTerms.map((_, at) => at + 1)
+  const coverage = (terms: readonly string[]): number[] =>
+    caps.map((cap) => (100 * index.search(terms.slice(0, cap), { limit: index.documentCount }).length) / fullMatches)
+  const alphabetical = coverage(allTerms)
+  const byFrequency = coverage(
+    allTerms.toSorted((left, right) => index.documentFrequency(right) - index.documentFrequency(left)),
+  )
+  const half = caps.find((cap) => alphabetical[cap - 1] >= 50) ?? caps.length
+  const halfByFrequency = caps.find((cap) => byFrequency[cap - 1] >= 50) ?? caps.length
   const rows = limits.map((limit) => {
     const terms = [...vocabulary.keysWithPrefix(prefix, limit)]
     const hits = index.search(terms, { limit: index.documentCount })
@@ -99,13 +109,15 @@ function compareLimits(): DemoResult {
         id: 'prefix-expansion',
         plots: [
           {
-            title: `“${prefix}” across ${count(articles.length)} help titles`,
-            xLabel: 'Maximum terms to expand',
-            yLabel: 'Matching articles (count)',
-            xTicks: limits.map((limit) => ({ value: limit, label: String(limit) })),
+            title: `A cap of ${half} terms reaches half the “${prefix}” matches; frequency order would need ${halfByFrequency}`,
+            xLabel: `Maximum terms to expand (all ${allTerms.length} start with “${prefix}”)`,
+            yLabel: `Share of the ${count(fullMatches)} articles a full scan finds (%)`,
+            xTicks: [1, 4, 8, 12, 16].map((value) => ({ value, label: String(value) })),
+            yTicks: [0, 25, 50, 75, 100].map((value) => ({ value, label: String(value) })),
+            references: [{ axis: 'y', value: 50, label: 'half the matches' }],
             series: [
-              { label: 'Capped expansion', kind: 'scatter', x: limits, y: rows.map(({ matches }) => matches) },
-              { label: `Full scan (${count(fullMatches)})`, x: limits, y: limits.map(() => fullMatches) },
+              { label: 'Most frequent terms first', x: caps, y: byFrequency, colorIndex: 5 },
+              { label: 'Alphabetical, as keysWithPrefix yields', x: caps, y: alphabetical, colorIndex: 0 },
             ],
           },
         ],

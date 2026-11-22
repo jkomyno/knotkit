@@ -26,7 +26,6 @@ function build(): DemoResult {
       return count
     })
   }
-  const before = equalPairs()
   graph.unite(x, plusZero)
   const after = equalPairs()
 
@@ -37,6 +36,7 @@ function build(): DemoResult {
   const sums = prices.map((price) => graph.extract(sum, priceAt(price)).cost)
   graph.unite(product, sum)
   const winners = prices.map((price) => graph.extract(product, priceAt(price)))
+  const switchAt = winners.findIndex(({ operator }) => operator === '+')
   return {
     summary: [
       `Declaring x + 0 equal to x also equates all ${after[6] - 1} nested sin pairs.`,
@@ -45,25 +45,25 @@ function build(): DemoResult {
     ],
     figures: [
       {
-        id: 'congruence-and-extraction',
+        id: 'extraction-switch',
         plots: [
           {
-            title: 'One equality reaches six enclosing terms',
-            xLabel: 'Nested sin depth',
-            yLabel: 'Equal pairs through depth',
-            series: [
-              { label: 'Before union', x: depths, y: before },
-              { label: 'After union', x: depths, y: after },
+            title: `Extraction switches from 2 × x to x + x once × costs more than ${prices[switchAt - 1]}`,
+            xLabel: 'Price of one ×',
+            yLabel: 'Total cost of each form of twice x (x costs 2, + costs 1)',
+            xTicks: prices.map((value) => ({ value, label: String(value) })),
+            notes: [
+              {
+                x: prices[switchAt - 1],
+                y: products[switchAt - 1],
+                text: `tie at ${products[switchAt - 1]}`,
+                placement: 'above',
+              },
             ],
-          },
-          {
-            title: 'Cheapest form of twice x',
-            xLabel: 'Local multiplication price',
-            yLabel: 'Expression cost',
             series: [
-              { label: '2 × x', x: prices, y: products },
-              { label: 'x + x', x: prices, y: sums },
-              { label: 'Extracted', kind: 'scatter', x: prices, y: winners.map((winner) => winner.cost) },
+              { label: '2 × x', x: prices, y: products, colorIndex: 5 },
+              { label: 'x + x', x: prices, y: sums, colorIndex: 1 },
+              { label: 'Extracted', x: prices, y: winners.map((winner) => winner.cost), colorIndex: 0 },
             ],
           },
         ],

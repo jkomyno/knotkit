@@ -15,6 +15,8 @@ import {
 // ulysses16. Median of the p50 solve times from three Bun 1.4.4 runs on an Apple M1 Pro.
 const timings = { exact: 12.4630625, farthest: 0.002333, closest: 0.002292, tree: 0.002583 }
 const count = new Intl.NumberFormat('en-US').format
+const SEEDS = 200
+const COLUMN_HEIGHT = 0.9
 
 export const demo: Demo = {
   title: 'Metric traveling salesperson',
@@ -27,42 +29,84 @@ export const demo: Demo = {
     })
     const best = heldKarp(instance).length
     const methods = [
-      { method: 'Held–Karp (exact)', length: best, ms: timings.exact },
+      { method: 'Held–Karp (exact)', solve: () => best, ms: timings.exact, colorIndex: 5 },
       {
         method: 'Farthest insertion',
-        length: farthestInsertion(instance, { random: splitmix32(42) }).length,
+        solve: (seed: number) => farthestInsertion(instance, { random: splitmix32(seed) }).length,
         ms: timings.farthest,
+        colorIndex: 0,
       },
       {
         method: 'Closest insertion',
-        length: closestInsertion(instance, { random: splitmix32(42) }).length,
+        solve: (seed: number) => closestInsertion(instance, { random: splitmix32(seed) }).length,
         ms: timings.closest,
+        colorIndex: 1,
       },
-      { method: 'Tree walk (MST)', length: mstWalk(instance).length, ms: timings.tree },
-    ]
+      { method: 'Tree walk (MST)', solve: () => mstWalk(instance).length, ms: timings.tree, colorIndex: 2 },
+    ].map((method) => ({
+      ...method,
+      extra: Array.from({ length: SEEDS }, (_, seed) => (100 * (method.solve(seed) - best)) / best),
+    }))
     const faster = count(Math.round(timings.exact / timings.farthest / 100) * 100)
+    const farthest = methods[1]
+    const optimalStarts = farthest.extra.filter((value) => value === 0).length
+    const farthestWorst = Math.max(...farthest.extra)
+    const row = (index: number): number => methods.length - 1 - index
+    const ticks = methods.flatMap(({ method, extra, colorIndex }, index) => {
+      const tallies = new Map<number, number>()
+      for (const value of extra) {
+        tallies.set(value, (tallies.get(value) ?? 0) + 1)
+      }
+      return [...tallies].map(([value, tally]) => {
+        const half = ((tally / SEEDS) * COLUMN_HEIGHT) / 2
+        return {
+          label: `${method} ${value}`,
+          x: [value, value],
+          y: [row(index) - half, row(index) + half],
+          kind: 'step' as const,
+          colorIndex,
+        }
+      })
+    })
 
     return {
       summary: [
-        `Farthest insertion matches the shortest tour of ${count(best)} units about ${faster}× faster.`,
+        `From seed 42, farthest insertion ${farthest.solve(42) === best ? 'matches' : 'trails'} the shortest tour of ${count(best)} units about ${faster}× faster.`,
+        `Across ${SEEDS} seeds, farthest insertion finds it ${optimalStarts} times and is never more than ${farthestWorst.toFixed(2)}% longer.`,
         'Held–Karp takes O(n² · 2ⁿ) time. Insertion takes O(n²) and can give longer tours.',
       ],
       figures: [
         {
           id: 'distance-and-time',
-          metrics: [
-            { title: 'Extra distance', unit: 'Distance above shortest tour (%)', ticks: [0, 5, 10, 15] },
+          plots: [
             {
-              title: 'Time per solve',
-              unit: 'Median time (ms, log scale)',
-              ticks: [0.001, 0.01, 0.1, 1, 10, 100],
-              scale: 'log',
+              title: `On ulysses16, farthest insertion is optimal from ${optimalStarts} of ${SEEDS} seeds`,
+              xLabel: `Tour length above the shortest, ${count(best)} units (%); tick height is the share of seeds`,
+              yLabel: 'Solver, median solve time (Apple M1 Pro, Bun 1.4.4)',
+              series: ticks,
+              legend: false,
+              yLimits: [-0.5, methods.length - 0.5],
+              yTicks: methods.map(({ method, ms }, index) => ({
+                value: row(index),
+                label: `${method}, ${solveTime(ms).label}`,
+              })),
+              notes: [
+                { x: 0, y: row(0), text: 'exact reference, the same tour for every seed', placement: 'right' },
+                {
+                  x: methods[3].extra[0],
+                  y: row(3),
+                  text: `no seed: one tour, +${methods[3].extra[0].toFixed(2)}%`,
+                  placement: 'left',
+                },
+                {
+                  x: farthestWorst,
+                  y: row(1),
+                  text: `${optimalStarts} at +0%, none above +${farthestWorst.toFixed(2)}%`,
+                  placement: 'right',
+                },
+              ],
             },
           ],
-          rows: methods.map(({ method, length, ms }) => {
-            const value = (100 * (length - best)) / best
-            return { method, values: [{ value, label: `${value.toFixed(2)}%` }, solveTime(ms)] }
-          }),
         },
       ],
     }

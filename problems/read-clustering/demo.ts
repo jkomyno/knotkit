@@ -1,7 +1,27 @@
 import type { Demo } from '../../scripts/demos/types'
 import { loadFixtures } from './__tests__/support/fixtures'
-import { postingLengths, recordIndexCalls } from './__tests__/support/index-trace'
+import { type IndexCall, postingLengths, recordIndexCalls } from './__tests__/support/index-trace'
 import { __MINIMIZER_INDEX_LAYOUTS, clusterReads } from './src'
+
+const grouped = new Intl.NumberFormat('en-US')
+
+function postingHistogram(calls: readonly IndexCall[]): { readonly length: number; readonly minimizers: number }[] {
+  const lengths = new Map<number, number>()
+  for (const [operation, keys] of calls) {
+    if (operation === 'add') {
+      for (const key of new Set(keys)) {
+        lengths.set(key, (lengths.get(key) ?? 0) + 1)
+      }
+    }
+  }
+  const histogram = new Map<number, number>()
+  for (const length of lengths.values()) {
+    histogram.set(length, (histogram.get(length) ?? 0) + 1)
+  }
+  return [...histogram]
+    .map(([length, minimizers]) => ({ length, minimizers }))
+    .toSorted((left, right) => left.length - right.length)
+}
 
 export const demo: Demo = {
   title: 'Read clustering',
@@ -12,13 +32,9 @@ export const demo: Demo = {
     const { createIndex, calls } = recordIndexCalls(__MINIMIZER_INDEX_LAYOUTS['inline-singleton'])
     const { representatives, index } = clusterReads(reads, createIndex)
     const lengths = postingLengths(calls)
-    const values = [
-      lengths.withOnePosting,
-      lengths.withTwoPostings,
-      lengths.minimizers - lengths.withOnePosting - lengths.withTwoPostings,
-    ]
-    const labels = ['One', 'Two', 'Three or more']
     const singletonShare = (100 * (lengths.withOnePosting / lengths.minimizers)).toFixed(1)
+    const histogram = postingHistogram(calls)
+    const longest = histogram[histogram.length - 1]
 
     return {
       summary: [
@@ -31,11 +47,28 @@ export const demo: Demo = {
           id: 'posting-lengths',
           plots: [
             {
-              title: 'Most minimizers have one posting',
-              xLabel: 'Representative IDs per minimizer',
-              yLabel: 'Minimizers (count)',
-              xTicks: labels.map((label, value) => ({ value, label })),
-              series: [{ label: 'Synthetic corpus counts', kind: 'bar', x: [0, 1, 2], y: values }],
+              title: `${singletonShare}% of ${grouped.format(lengths.minimizers)} minimizers hold one posting; the longest holds ${longest.length}`,
+              xLabel: 'Representative IDs per minimizer (posting length)',
+              yLabel: 'Minimizers with that posting length',
+              xScale: 'log',
+              yScale: 'log',
+              xTicks: [1, 2, 5, 10, 20, longest.length].map((value) => ({ value, label: String(value) })),
+              notes: [
+                {
+                  x: 1,
+                  y: lengths.withOnePosting,
+                  text: `${grouped.format(lengths.withOnePosting)} stored inline`,
+                  placement: 'right',
+                },
+              ],
+              series: [
+                {
+                  label: 'Synthetic corpus',
+                  kind: 'scatter',
+                  x: histogram.map(({ length }) => length),
+                  y: histogram.map(({ minimizers }) => minimizers),
+                },
+              ],
             },
           ],
         },

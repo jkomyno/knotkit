@@ -27,6 +27,11 @@ export const demo: Demo = {
     const snapshots = [engine.snapshot(), ...Array.from({ length: 30 }, () => engine.step())]
     const x = snapshots.map(({ generation }) => generation)
     const finalBest = snapshots[snapshots.length - 1].best
+    const bestSoFar = snapshots.map(({ best }) => best.score)
+    const generationBest = snapshots.map(({ population }) => Math.min(...population.map(({ score }) => score)))
+    const optimumAt = bestSoFar.indexOf(finalBest.score)
+    const later = generationBest.slice(optimumAt + 1)
+    const regressions = later.filter((score) => score > finalBest.score).length
     return {
       summary: [
         'Evolve 12 permutations of 8 items for 30 generations, using seeds 17 and 42.',
@@ -38,12 +43,12 @@ export const demo: Demo = {
           id: 'permutation-evolution',
           plots: [
             {
-              title: 'Best score persists while the population changes',
+              title: `Best so far holds ${finalBest.score} from generation ${optimumAt}, though ${regressions} of ${later.length} later generations do worse`,
               xLabel: 'Generation',
-              yLabel: 'Total displacement (positions)',
+              yLabel: 'Total displacement from sorted order (positions)',
               series: [
-                { label: 'Best so far', x, y: snapshots.map(({ best }) => best.score) },
-                { label: 'Population mean', x, y: snapshots.map(({ meanScore }) => meanScore) },
+                { label: 'Best so far', x, y: bestSoFar, kind: 'step' },
+                { label: 'Best in generation', x, y: generationBest, kind: 'scatter' },
               ],
             },
           ],

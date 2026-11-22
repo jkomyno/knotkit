@@ -6,6 +6,15 @@ import { NEW_YORK_STOPS, ROME_STOPS } from './__tests__/support/routing-stops'
 import { type RoadNetwork, ROAD_NETWORK_PRESETS, buildRoadGraph, parseRoadNetwork } from './src'
 import { STOP_SEARCH_MODES, shortestStopTour, stopDistanceTable } from './src/stop-routing'
 
+const grouped = new Intl.NumberFormat('en-US')
+
+function zeroBasedTicks(max: number): number[] {
+  const magnitude = 10 ** (Math.floor(Math.log10(max)) - 1)
+  const step =
+    [1, 2, 5, 10].map((multiple) => multiple * magnitude).find((candidate) => max / candidate <= 5) ?? 10 * magnitude
+  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, index) => index * step)
+}
+
 function rome() {
   return parseRoadNetwork(readFileSync(new URL('./fixtures/rome99.gr', import.meta.url), 'utf8'))
 }
@@ -20,6 +29,14 @@ function singleGoal(network: RoadNetwork, packed: Graph): DemoResult {
     throw new Error('The pinned Rome query must have a route.')
   }
 
+  const reached = Array.from(route, (vertex) => searches[0].distance[vertex] / 1000)
+  const roads = reached.slice(1).map((distance, index) => distance - reached[index])
+  const total = reached[reached.length - 1]
+  const descending = roads.toSorted((left, right) => right - left)
+  let half = 0
+  for (let covered = 0; covered < total / 2; half += 1) {
+    covered += descending[half]
+  }
   return {
     summary: [
       `Rome vertex ${source} to ${target} takes ${route.length - 1} roads.`,
@@ -31,14 +48,27 @@ function singleGoal(network: RoadNetwork, packed: Graph): DemoResult {
         id: 'rome-shortest-path',
         plots: [
           {
-            title: 'Rome route 1425 to 789',
-            xLabel: 'Roads traversed',
-            yLabel: 'Distance from source (m)',
+            title: `${total.toFixed(1)} km in ${roads.length} roads; the ${half} longest, in blue, cover half of it`,
+            xLabel: `Road along the shortest path from vertex ${source} to ${target}`,
+            yLabel: 'Road length (km)',
+            yTicks: [...Array.from({ length: Math.ceil(descending[0] - 0.4) }, (_, value) => value), descending[0]].map(
+              (value) => ({ value, label: Number.isInteger(value) ? String(value) : value.toFixed(2) }),
+            ),
+            legend: false,
             series: [
               {
-                label: 'Shortest path, packed rows',
-                x: Array.from(route, (_, index) => index),
-                y: Array.from(route, (vertex) => searches[0].distance[vertex]),
+                label: 'Other roads',
+                kind: 'bar',
+                colorIndex: 5,
+                x: roads.flatMap((length, index) => (length < descending[half - 1] ? [index + 1] : [])),
+                y: roads.filter((length) => length < descending[half - 1]),
+              },
+              {
+                label: 'Longest roads',
+                kind: 'bar',
+                colorIndex: 0,
+                x: roads.flatMap((length, index) => (length >= descending[half - 1] ? [index + 1] : [])),
+                y: roads.filter((length) => length >= descending[half - 1]),
               },
             ],
           },
@@ -50,9 +80,12 @@ function singleGoal(network: RoadNetwork, packed: Graph): DemoResult {
 
 function multiGoal(graph: Graph, stops: readonly number[], city: string, unit: string): DemoResult {
   const settled: number[] = []
+  const searches: number[] = []
   const tables = STOP_SEARCH_MODES.map((mode) => {
     let total = 0
+    let count = 0
     const table = stopDistanceTable(graph, stops, mode, ({ distance }) => {
+      count += 1
       for (const cost of distance) {
         if (Number.isFinite(cost)) {
           total += 1
@@ -60,6 +93,7 @@ function multiGoal(graph: Graph, stops: readonly number[], city: string, unit: s
       }
     })
     settled.push(total)
+    searches.push(count)
     return table
   })
   const [pairwise, full, bounded] = tables
@@ -70,6 +104,7 @@ function multiGoal(graph: Graph, stops: readonly number[], city: string, unit: s
   ) {
     throw new Error('The three searches must agree on every ordered leg.')
   }
+  const methods = ['Point-to-point, per pair', 'Full search, per stop', 'Multi-target, per stop']
   const tour = shortestStopTour(bounded)
   if (tour === undefined) {
     throw new Error('The pinned stops must have a round trip.')
@@ -101,32 +136,27 @@ function multiGoal(graph: Graph, stops: readonly number[], city: string, unit: s
     figures: [
       {
         id: `${city.toLowerCase().replaceAll(' ', '-')}-multi-goal-routing`,
-        plots: [
+        title: `${stops.length} stops in ${city}: multi-target search settles ${(settled[1] / settled[2]).toFixed(1)}× fewer vertices than full search`,
+        highlight: methods[2],
+        metrics: [
           {
-            title: `Search work for six stops in ${city}`,
-            xLabel: 'Search strategy',
-            yLabel: 'Settled vertex visits (thousands)',
-            xTicks: ['Pairwise', 'Full-source', 'Multi-target'].map((label, value) => ({ label, value })),
-            legend: false,
-            series: [
-              { label: 'Settled vertex visits', kind: 'bar', x: [0, 1, 2], y: settled.map((count) => count / 1000) },
-            ],
+            title: 'Settled vertex visits',
+            unit: 'Vertices settled while filling the distance table',
+            ticks: zeroBasedTicks(Math.max(...settled)),
           },
           {
-            title: 'Shortest six-stop round trip',
-            xLabel: 'Roads traversed',
-            yLabel: `Cumulative distance (${unit})`,
-            series: [
-              { label: 'Road path', x: cumulative.map((_, index) => index), y: cumulative },
-              {
-                label: 'Scheduled stop',
-                kind: 'scatter',
-                x: stopMarkers,
-                y: stopMarkers.map((index) => cumulative[index]),
-              },
-            ],
+            title: 'Searches',
+            unit: `Dijkstra runs: ${searches[2]} per stop, not ${searches[0]} per pair`,
+            ticks: zeroBasedTicks(Math.max(...searches)),
           },
         ],
+        rows: methods.map((method, index) => ({
+          method,
+          values: [
+            { value: settled[index], label: grouped.format(settled[index]) },
+            { value: searches[index], label: String(searches[index]) },
+          ],
+        })),
       },
     ],
   }

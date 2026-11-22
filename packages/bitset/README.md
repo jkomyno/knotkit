@@ -120,7 +120,7 @@ Compare space for sparse and dense IDs within the same range.
 
 Run `bun run demo:bitset` from the repository root to intersect two sets and select an ID by rank.
 
-![In a fixed 65,536-ID span, dense uses 8,192 payload bytes throughout, and sparse Roaring grows from two bytes to a bitmap.](./figures/density-and-storage.png)
+![In a fixed 65,536-ID span, Roaring's payload grows from 2 bytes for one ID to the dense bitset's constant 8,192 bytes at 4,096 IDs, where its array becomes a bitmap.](./figures/density-and-storage.png)
 
 The payload model fixes the highest occupied ID at 65,535 and excludes directory entries and headers. Dense pays for the
 entire span. Roaring uses two-byte offsets up to 4,096 entries in the container, then uses a bitmap.

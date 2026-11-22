@@ -66,25 +66,26 @@ Choose a sketch to see how close its answer comes to the exact result.
 
 Run `bun run demo:scalar-sketch` from the repository root to choose a sketch and compare against exact counts or sets.
 
-![A split-block Bloom filter's observed and modeled false-positive rates rise as the number of inserted IDs grows.](./figures/bloom-filter.png)
+![A split-block Bloom filter sized for 1,024 IDs at a 1% target runs at 0.14% false positives at that load and passes 1% at about 1.6 times the load; observed rates track the model.](./figures/bloom-filter.png)
 
-The Bloom filter starts with a design load of 1,024 IDs. The observed rate probes the same 8,192 absent IDs at every
-load. Use it for membership checks when a positive can tolerate further verification.
+The Bloom filter starts with a design load of 1,024 IDs and a 1% target. The observed rate probes the same 32,768 absent
+IDs at every load, on a log scale. Use it for membership checks when a positive can tolerate further verification.
 
-![On this trace, HyperLogLog at precision 12 makes smaller cardinality errors than precision 8.](./figures/hyperloglog.png)
+![Across 32 seeded runs, HyperLogLog with 256 registers keeps 78% of estimates within its ±6.5% standard error, and 4,096 registers keep 91% within ±1.6%.](./figures/hyperloglog.png)
 
-HyperLogLog counts distinct IDs from a stream even when every ID arrives twice. The two precisions show the error on
-this stream for 256 and 4,096 registers.
+HyperLogLog counts distinct IDs from a stream even when every ID arrives twice. Each dot is one of 32 seeded runs, and
+the band is the ±1.04/√m standard error for 256 and 4,096 registers, drawn on one scale.
 
-![Increasing Count-Min counter state lowers mean and maximum overcount across IDs in this weighted stream.](./figures/count-min.png)
+![As Count-Min state doubles, the worst overcount on a skewed stream halves and stays 2.3 to 3.6 times under the epsilon × N guarantee.](./figures/count-min.png)
 
-Count-Min Sketch estimates frequencies on a skewed stream of 1,024 IDs. The plotted maximum belongs to this stream. The
-advertised probabilistic error factor is a separate model. [Metadata](#metadata)
+Count-Min Sketch estimates frequencies on a skewed stream of 1,024 IDs. The plotted maximum belongs to this stream; the
+grey line is the epsilon × N bound each `epsilon` advertises, which holds with the configured confidence.
+[Metadata](#metadata)
 
-![MinHash estimates Jaccard similarity for two sets of 128 IDs with increasing overlap.](./figures/minhash.png)
+![MinHash estimates miss the exact Jaccard similarity by at most 0.14 with 32 coordinates and 0.08 with 256, inside a ±2 standard error envelope.](./figures/minhash.png)
 
-MinHash compares ordered signature coordinates when exact intersection is expensive. The curves show one pair per
-overlap with 32 and 256 coordinates. All four examples hash with seed 7.
+MinHash compares ordered signature coordinates when exact intersection is expensive. Each dot is the estimate minus the
+exact similarity for one of 8 seeded runs, with 32 and 256 coordinates on one scale. The examples hash from seed 7.
 
 ## Choose an implementation
 

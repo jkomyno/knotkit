@@ -32,10 +32,11 @@ Run from a repository checkout.
 bun run demo:combinatorics
 ```
 
-![Permutations grow faster than partitions and fixed-size subsets over 2 through 20 items.](./figures/search-space-growth.png)
+![Counts of orderings, partitions, and half-size subsets for 2 to 20 items on a log scale. Orderings pass one billion at 13 items and partitions at 15; half-size subsets stay below it through 20.](./figures/search-space-growth.png)
 
-The figure evaluates the log-count functions on inputs from 2 to 20. Use the exact functions for integer counts and the
-log functions to compare search-space sizes without materializing large counts.
+The figure evaluates the log-count functions on inputs from 2 to 20, and the exact functions find where each count first
+passes one billion. Use the exact functions for integer counts and the log functions to compare search-space sizes
+without materializing large counts.
 
 ## Terms
 

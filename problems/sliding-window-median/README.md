@@ -36,7 +36,7 @@ Compare the original readings with the lower median as the window moves.
 bun run demo:problem:sliding-window-median
 ```
 
-![A single input spike reaches 71 while the width-five rolling median peaks at 21](./figures/rolling-median.png)
+![Four panels for window widths 3, 5, 7 and 9: a single input spike of 71 runs off the scale, while the lower median peaks at 22, 21, 20 and 20 and starts later as the window widens](./figures/rolling-median.png)
 
 All three solvers emit the same lower median for every full window of this synthetic stream. Change the width to see
 when the rolling result responds to a run of elevated values. Use sorting per window as a simple reference, or maintain

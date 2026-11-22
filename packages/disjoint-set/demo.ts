@@ -23,9 +23,12 @@ function mergeNetwork(): DemoResult {
   const successful = [0]
   const redundant = [0]
   let merged = 0
+  const cycles: string[] = []
   for (const [left, right] of edges) {
     if (index.unite(left, right)) {
       merged += 1
+    } else {
+      cycles.push(`${ids[left]}–${ids[right]}`)
     }
     const leftId = ids[left]
     const rightId = ids[right]
@@ -48,13 +51,14 @@ function mergeNetwork(): DemoResult {
         id: 'connectivity',
         plots: [
           {
-            title: 'Connectivity as edges arrive',
-            xLabel: 'Edges processed (count)',
-            yLabel: 'Components or edges (count)',
+            title: `${merged} of ${edges.length} edges joined components; ${cycles.slice(0, -1).join(', ')} and ${cycles.at(-1)} closed cycles`,
+            xLabel: 'Edges processed',
+            yLabel: 'Count after each edge',
+            xTicks: [0, 2, 4, 6, 8, edges.length].map((value) => ({ value, label: String(value) })),
             series: [
-              { label: 'Remaining components', x: steps, y: components, kind: 'step' },
-              { label: 'Successful unions', x: steps, y: successful, kind: 'step' },
-              { label: 'Already connected', x: steps, y: redundant, kind: 'step' },
+              { label: 'Remaining components', x: steps, y: components },
+              { label: 'Successful unions', x: steps, y: successful },
+              { label: 'Already connected', x: steps, y: redundant },
             ],
           },
         ],

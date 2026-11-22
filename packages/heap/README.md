@@ -63,11 +63,9 @@ Compare work for draining a heap and for updating priorities by identity.
 
 Run `bun run demo:heap` from the repository root to compare heap arities and reprioritize queued items.
 
-![The binary heap makes fewer comparisons per pop than the 4-ary heap while draining these seeded inputs.](./figures/heap-extraction.png)
+![At 2,048 items, the 4-ary heap makes about 53% more comparisons per pop than the binary heap and about 40% fewer per priority decrease.](./figures/arity-trade-off.png)
 
-![The 4-ary indexed queue makes fewer comparisons per update when each seeded priority decreases once.](./figures/priority-updates.png)
-
-Both plots count comparator calls after construction for SplitMix32 seed 42. Draining favors the binary heap on this
+Both panels count comparator calls after construction for SplitMix32 seed 42. Draining favors the binary heap on this
 fixture. Decreasing priorities by identity favors the shallower 4-ary queue. [Operation bounds](#members)
 
 ## Choose an implementation

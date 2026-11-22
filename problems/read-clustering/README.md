@@ -75,7 +75,7 @@ Use the index distribution to see how often a feature points to just one group.
 bun run demo:problem:read-clustering
 ```
 
-![Nearly three quarters of minimizer keys have a single posting in the simulated corpus](./figures/posting-lengths.png)
+![On log-log axes, 54,588 of 74,391 minimizer keys (73.4%) hold a single posting, and the counts fall steadily to one key with 52 postings in the simulated corpus](./figures/posting-lengths.png)
 
 On the pinned simulated corpus, 73.4% of the 74,391 minimizers in the index point to a single representative. That shape
 is where the inline-singleton layout saves an allocation per singleton key. [Corpus and index benchmark](#benchmarks)

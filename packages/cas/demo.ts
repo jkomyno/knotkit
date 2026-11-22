@@ -33,6 +33,9 @@ export const demo: Demo = {
     }
     const loaded = await store.get(address)
     const x = storedCounts.map((_, count) => count)
+    const firstWrites = x.filter((count) => count > 0 && storedCounts[count] > storedCounts[count - 1])
+    const requests = values.length
+    const stored = blobs.size
     return {
       summary: [
         `${values.length} writes requested, ${blobs.size} distinct blobs stored.`,
@@ -44,12 +47,22 @@ export const demo: Demo = {
           id: 'duplicate-writes',
           plots: [
             {
-              title: 'Repeated artifacts share storage',
+              title: `${requests} add requests stored ${stored} blobs: only a first occurrence writes`,
               xLabel: 'Add requests',
               yLabel: 'Stored blobs',
+              xTicks: [0, ...firstWrites, requests].map((value) => ({ value, label: String(value) })),
+              yTicks: [0, stored, requests].map((value) => ({ value, label: String(value) })),
               series: [
-                { label: 'One blob per request', x, y: x },
-                { label: 'Content-addressed backend', x, y: storedCounts, kind: 'step' },
+                { label: 'One blob per request', x, y: x, colorIndex: 5 },
+                { label: 'Content-addressed backend', x, y: storedCounts, kind: 'step', colorIndex: 0 },
+              ],
+              notes: [
+                {
+                  x: requests,
+                  y: stored,
+                  text: `${requests - stored} duplicates, ${requests / stored}× fewer blobs`,
+                  placement: 'above',
+                },
               ],
             },
           ],

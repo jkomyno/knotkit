@@ -59,13 +59,15 @@ Vary the number of guesses per batch to see how draft quality changes the number
 bun run demo:problem:speculative-decoding
 ```
 
-![At 16 guesses per round, a matching draft takes 121 rounds for 2,048 tokens. A biased draft takes 533 rounds.](./figures/draft-acceptance.png)
+![At 16 guesses per round, a matching draft yields 16.9 output tokens per target check, on the ideal k + 1 curve. A biased draft with acceptance 0.75 stalls at 3.8, on the expected curve below its ceiling of 4.](./figures/draft-acceptance.png)
 
 A draft guesses the next few tokens so the target can check them in a batch. The first rejection stops the check and
-discards the remaining guesses. The y-axis divides tokens kept by all draft tokens generated, including those the target
-never checks. At 16 guesses per round the matching draft keeps every guess, while the biased draft keeps 17.8%. Every
-CPU run generates 2,048 output tokens from a three-token vocabulary at seed 1729. The right panel counts verification
-batches in the simulation. [Separate GPU latency measurements](#tinystories-cuda-measurements)
+discards the remaining guesses. The y-axis counts output tokens per verification batch: 2,048 divided by the simulated
+rounds. A guess survives with probability α = Σ min(p, q), the overlap of the draft and target distributions: 1 for the
+matching draft and 0.75 for the biased one. The grey curves are the expected tokens per round with k guesses, (1 −
+α^(k+1)) / (1 − α). That is k + 1 when α = 1, and it never exceeds 1 / (1 − α) = 4 for the biased draft. At 16 guesses
+per round the matching draft keeps every guess, while the biased draft keeps 17.8%. Every CPU run generates 2,048 output
+tokens from a three-token vocabulary at seed 1729. [Separate GPU latency measurements](#tinystories-cuda-measurements)
 
 ## Decoding settings
 

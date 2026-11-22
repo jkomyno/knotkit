@@ -55,11 +55,14 @@ Compare held-out recall and latency across methods on the same set of queries.
 bun run demo:problem:nearest-neighbors
 ```
 
-![On the held-out SIFT10K queries, HNSW at width 32 nearly matches exhaustive recall at lower p95 latency](./figures/sift10k-recall-latency.png)
+![Left: on the held-out SIFT10K queries, HNSW at width 32 reaches 99.4% recall at 0.219 ms p95, 7.2 times faster than exhaustive search, while IVF-Flat with 4 probes is both slower and less accurate. Right: on the 2,048-vector synthetic fixture, HNSW reaches 100% recall scoring 179 vectors per query, while clustered IVF-Flat needs 1,065.](./figures/sift10k-recall-latency.png)
 
 The historical comparison uses the same 50 held-out SIFT10K queries for every setting. HNSW at width 32 reached 99.4%
-recall at 0.219 ms p95 on the recorded Apple M1 Pro and Bun 1.4.0 run. The demo also runs a small local query through
-IVF-Flat and exhaustive search. [Benchmark settings and results](#in-memory-hnsw)
+recall at 0.219 ms p95 on the recorded Apple M1 Pro and Bun 1.4.0 run. The right panel is computed when the demo runs:
+it sweeps HNSW search width and IVF probe count on the 2,048 × 8 synthetic fixture and counts vectors scored per query,
+which, unlike latency, does not vary between runs. HNSW reaches 100% held-out recall@10 at 179 vectors per query;
+clustered IVF-Flat needs 1,065. The demo also runs a small local query through IVF-Flat and exhaustive search.
+[Benchmark settings and results](#in-memory-hnsw)
 
 ## Layouts
 

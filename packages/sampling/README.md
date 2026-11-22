@@ -52,16 +52,16 @@ Run from a repository checkout.
 bun run demo:sampling
 ```
 
-![With weights 1, 2, 7, and 0, the simulated pick shares track 10%, 20%, 70%, and 0%.](./figures/weighted-draws.png)
+![Observed pick shares plotted against the shares the weights 1, 2, 7, and 0 predict. All four points sit on the diagonal: 9.9%, 20.7%, 69.4%, and 0%.](./figures/weighted-draws.png)
 
 Use `weightedChoice` for individual draws by relative weight. Across 4,000 draws with seed 42 the observed shares track
 the expected proportions, and the zero-weight item stays ineligible. Use `weightedSample` when the selected items must
 be distinct.
 
-![A three-slot reservoir retains each of 12 arrival positions in about 25% of seeded runs.](./figures/reservoir-draws.png)
+![Retention of each of 12 arrival positions in a three-slot reservoir, minus the expected 25%. All 12 deviations fall within two standard deviations, about 1.4 percentage points.](./figures/reservoir-draws.png)
 
 Use a reservoir when the stream length is unknown. The second simulation repeats a 12-item stream 4,000 times with seed
-42 and compares per-item retention to the expected 3/12.
+42 and plots each position's retention minus the expected 3/12, against the binomial noise band for 4,000 runs.
 
 ## API
 

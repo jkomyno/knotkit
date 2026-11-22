@@ -67,11 +67,12 @@ Use the cost curve to see how selection improves a tour before the budget ends.
 bun run demo:problem:tsp
 ```
 
-![The best tour improves from 6670 to 6563 while population mean cost falls over 40 generations](./figures/tour-convergence.png)
+![Left: at generation 5 all 20 tours in the population first cost the same, and the best tour improves once, at generation 10, from 6,670 to 6,563. Right: the 50-city tour, with the two edges that improvement swapped.](./figures/tour-convergence.png)
 
-On the [50-city grid](./fixtures/sim-grid-B-050.tsp), the mean drops from 32,366 and ends at 6,563, where the lines
-overlap. The run uses seed 42 and stops after 40 generations when the stagnation budget runs out.
-[Generation policies](#policies-and-generations)
+On the [50-city grid](./fixtures/sim-grid-B-050.tsp), the mean drops from 32,366, and at generation 5 every tour in the
+population first has the same cost. The best tour improves once, at generation 10, when local search swaps two edges and
+cuts its cost from 6,670 to 6,563. The run uses seed 42 and stops after 40 generations when the stagnation budget runs
+out. [Generation policies](#policies-and-generations)
 
 ## Instances, tours, and the constructive seed
 

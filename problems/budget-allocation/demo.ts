@@ -56,15 +56,16 @@ export const demo: Demo = {
     ]
     const faster = count(Math.round(timings.exact / timings.lazy / 1000) * 1000)
     const bestReach = exact[budgets.length - 1].toFixed(2)
-    const reachSeries = methods.map(({ method, reach }, colorIndex) => ({
-      label: method,
-      x: budgets,
-      y: reach,
-      colorIndex,
+    const heuristics = methods.slice(1).map(({ method, reach }) => ({
+      method,
+      shortfall: reach.map((value, index) => (exact[index] === 0 ? 0 : (100 * (exact[index] - value)) / exact[index])),
     }))
-    if (exact.every((reach, index) => reach === methods[1].reach[index])) {
-      reachSeries.splice(0, 2, { ...reachSeries[0], label: 'Certified best and lazy greedy' })
-    }
+    const exactAt = heuristics
+      .filter(({ shortfall }) => shortfall.every((value) => value === 0))
+      .map(({ method }) => method)
+    const [worst] = heuristics
+      .flatMap(({ method, shortfall }) => shortfall.map((value, index) => ({ method, value, index })))
+      .toSorted((left, right) => right.value - left.value)
 
     return {
       summary: [
@@ -75,15 +76,47 @@ export const demo: Demo = {
       figures: [
         {
           id: 'reach-and-time',
+          highlight: 'Lazy greedy',
           metrics: [
             {
               title: 'Reach at 16 units',
               plot: {
-                title: 'How reach grows with budget',
+                title:
+                  exactAt.length === 0
+                    ? 'No heuristic matches the certified best at every budget'
+                    : `${exactAt.join(' and ')} matches the certified best at all ${budgets.length} budgets`,
                 xLabel: 'Budget (ad units)',
-                yLabel: 'Expected customers reached',
+                yLabel: 'Reach below the certified best (%)',
                 xTicks: [0, 4, 8, 12, 16].map((value) => ({ value, label: String(value) })),
-                series: reachSeries,
+                series: heuristics
+                  .map(({ method, shortfall }) => ({
+                    label: method,
+                    x: budgets,
+                    y: shortfall,
+                    colorIndex: method === 'Lazy greedy' ? 0 : 2,
+                  }))
+                  .toReversed(),
+                legend: false,
+                notes: [
+                  ...exactAt.map((method) => ({
+                    x: budgets[budgets.length - 4],
+                    y: 0,
+                    text: `${method.toLowerCase()}: 0% at every budget`,
+                    placement: 'above' as const,
+                    colorIndex: 0,
+                  })),
+                  ...(worst.value === 0
+                    ? []
+                    : [
+                        {
+                          x: budgets[worst.index],
+                          y: worst.value,
+                          text: `${worst.method.toLowerCase()}: ${worst.value.toFixed(2)}% short at ${budgets[worst.index]} units`,
+                          placement: 'right' as const,
+                          colorIndex: 2,
+                        },
+                      ]),
+                ],
               },
             },
             {

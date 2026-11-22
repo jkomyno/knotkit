@@ -12,6 +12,9 @@ function rollingMeans(capacity: number): DemoResult {
     return sum / window.size
   })
   const array = __DEQUE_LAYOUTS.array({ capacity, items: readings.slice(-capacity) })
+  const spike = readings.indexOf(Math.max(...readings))
+  const peakMean = Math.max(...averages)
+  const leaves = spike + capacity
 
   return {
     summary: [
@@ -24,12 +27,21 @@ function rollingMeans(capacity: number): DemoResult {
         id: 'rolling-mean',
         plots: [
           {
-            title: `A rolling mean over ${capacity} readings`,
+            title: `A ${capacity}-reading mean flattens the ${readings[spike]} ms spike to at most ${peakMean.toFixed(1)} ms`,
             xLabel: 'Reading number',
             yLabel: 'Latency (ms)',
             series: [
-              { label: 'Input', x: samples, y: readings },
-              { label: 'Rolling mean', x: samples, y: averages },
+              { label: 'Readings', x: samples, y: readings, colorIndex: 5 },
+              { label: 'Rolling mean', x: samples, y: averages, colorIndex: 0 },
+            ],
+            bands: [
+              {
+                label: `${readings[spike]} ms in the window`,
+                x: [samples[spike], samples[Math.min(leaves, samples.length) - 1]],
+                lower: [Math.min(...readings), Math.min(...readings)],
+                upper: [readings[spike], readings[spike]],
+                colorIndex: 4,
+              },
             ],
           },
         ],

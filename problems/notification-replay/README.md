@@ -33,7 +33,7 @@ The four-event example above holds the cap at eight deliveries and changes which
 global bound is ten in both cases. Separate topic summaries approve the six-delivery replay, and an exact count rejects
 the ten-delivery replay.
 
-![Global bounds, topic bounds, and exact delivery counts for two replays with a cap of eight](./figures/delivery-cap.png)
+![With most subscriptions on orders, every bound exceeds the cap of eight and the exact count of ten rejects the replay. With most on refunds, the topic bound of six approves it without counting.](./figures/delivery-cap.png)
 
 ## Why use a bound?
 

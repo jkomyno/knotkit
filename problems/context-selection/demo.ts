@@ -30,6 +30,7 @@ function run(prefixCache?: PrefixCacheCost<Evidence>) {
   selection.insert(testLog)
   const kept = [...selection]
   const tokens = selection.tokens
+  const gain = kept.reduce((total, item) => total + item.gain, 0)
   const inputCost = kept.reduce((total, item) => total + item.tokens * (item.cached ? cachedTokenPrice : 1), 0)
   selection.remove(testLog.id)
 
@@ -37,6 +38,7 @@ function run(prefixCache?: PrefixCacheCost<Evidence>) {
     afterSearch,
     kept: kept.map((item) => item.id).join(', '),
     tokens,
+    gain,
     inputCost,
     afterRemoval: Array.from(selection, (item) => item.id).join(', '),
   }
@@ -48,38 +50,48 @@ export const demo: Demo = {
   build: () => {
     const raw = run()
     const adjusted = run(cacheModel)
+    const runs = [
+      { method: 'Ignore cache', result: raw },
+      { method: 'Use cache', result: adjusted },
+    ]
+    const bestGain = Math.max(raw.gain, adjusted.gain)
+    const costRatio = Math.max(raw.inputCost, adjusted.inputCost) / Math.min(raw.inputCost, adjusted.inputCost)
 
     return {
       summary: [
         `${raw.afterSearch} replaces the session notes in both runs.`,
         'The earlier test log was sent before. This demo assumes its cached text costs one-tenth the usual price.',
         `Ignoring cache prices keeps ${raw.kept}. Using them keeps ${adjusted.kept}.`,
+        `That trades marginal gain ${raw.gain} for ${adjusted.gain} and cuts the input cost from ${raw.inputCost} to ${adjusted.inputCost}.`,
         `Removing the test log brings back ${adjusted.afterRemoval}.`,
         'Costs below are expressed in tokens at the usual price.',
       ],
       figures: [
         {
           id: 'context-selection',
+          title: `Using the cache keeps gain ${adjusted.gain} instead of ${raw.gain} for ${costRatio}× lower input cost`,
+          highlight: `Use cache → ${adjusted.kept}, ${adjusted.tokens} tokens`,
           metrics: [
-            { title: 'Prompt tokens', unit: 'Tokens in the prompt', ticks: [0, 150, 300, 450, budget] },
-            { title: 'Estimated input cost', unit: 'Cost in full-price tokens', ticks: [0, 60, 120, 180, 240, 300] },
-          ],
-          rows: [
             {
-              method: `Ignore cache prices → ${raw.kept}`,
-              values: [
-                { value: raw.tokens, label: `${raw.tokens}/${budget}` },
-                { value: raw.inputCost, label: String(raw.inputCost) },
-              ],
+              title: 'Marginal gain kept',
+              unit: 'Sum of the kept items’ marginal gains',
+              ticks: Array.from({ length: bestGain + 1 }, (_, index) => index).filter(
+                (tick) => tick % 3 === 0 || tick === bestGain,
+              ),
             },
             {
-              method: `Use cache prices → ${adjusted.kept}`,
-              values: [
-                { value: adjusted.tokens, label: `${adjusted.tokens}/${budget}` },
-                { value: adjusted.inputCost, label: String(adjusted.inputCost) },
-              ],
+              title: 'Input cost',
+              unit: `Full-price tokens (cached text at ${cachedTokenPrice} per token)`,
+              ticks: [0, 100, 200, 300].filter((tick) => tick <= Math.max(raw.inputCost, adjusted.inputCost)),
             },
           ],
+          rows: runs.map(({ method, result }) => ({
+            method: `${method} → ${result.kept}, ${result.tokens} tokens`,
+            values: [
+              { value: result.gain, label: String(result.gain) },
+              { value: result.inputCost, label: String(result.inputCost) },
+            ],
+          })),
         },
       ],
     }

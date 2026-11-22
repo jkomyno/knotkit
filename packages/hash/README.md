@@ -56,7 +56,7 @@ One-shot methods do not mutate their inputs and the hash returned by `xxh64` is 
 
 ### Demo
 
-See how sensitive the fingerprint is to single-bit changes in one fixed input.
+See how sensitive the fingerprint is to single-bit changes, and compare the result with a fair coin per digest bit.
 
 Run from a repository checkout.
 
@@ -64,10 +64,11 @@ Run from a repository checkout.
 bun run demo:hash
 ```
 
-![After flipping one input bit at a time, between 26 and 41 of 64 digest bits differ.](./figures/digest-bit-changes.png)
+![A histogram of changed digest bits over 4,096 one-bit flips, centred on 32 of 64 and tracking the Binomial(64, 1/2) expectation.](./figures/digest-bit-changes.png)
 
-The fixed input is the UTF-8 string `Knotkit!`, with hash seed zero. This example illustrates how individual changes
-affect one fingerprint. Use XXH64 for deterministic non-cryptographic hashing.
+The demo flips each bit of the UTF-8 string `Knotkit!` and of 63 eight-digit strings, with hash seed zero. Flipping one
+input bit changes 32 digest bits on average with a standard deviation near 4, as 64 fair coins would. Use XXH64 for
+deterministic non-cryptographic hashing.
 
 ## API
 

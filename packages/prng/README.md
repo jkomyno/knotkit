@@ -55,10 +55,10 @@ Run from a repository checkout.
 bun run demo:prng
 ```
 
-![Six die faces each occur about 1,000 times in 6,000 seeded rolls.](./figures/seeded-die-rolls.png)
+![Per-face deviations from 1,000 in 6,000 seeded rolls. Seed 42 run twice gives identical counts, and every count for seeds 42 and 43 stays within two standard deviations of a fair die.](./figures/seeded-die-rolls.png)
 
-This simulation draws integers through `uniformInt` using SplitMix32 at seed 42. Choose the xoroshiro128\*\* scenario to
-repeat the die-roll experiment with `uniformInt64`.
+This simulation draws integers through `uniformInt` using SplitMix32 at seed 42, replays that seed, and compares it with
+seed 43. Choose the xoroshiro128\*\* scenario to repeat the die-roll experiment with `uniformInt64`.
 
 ## API
 

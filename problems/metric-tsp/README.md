@@ -76,15 +76,17 @@ Compare extra travel distance with the time each solver spends finding a tour.
 bun run demo:problem:metric-tsp
 ```
 
-![Farthest insertion matches the exact 6,859-unit tour in 2.33 microseconds. Held–Karp takes 12.5 milliseconds.](./figures/distance-and-time.png)
+![One row per solver, labelled with its median solve time: Held–Karp 12.5 milliseconds, the three heuristics about 2.3 to 2.6 microseconds. Ticks mark how far each tour lands above the exact 6,859-unit tour across 200 seeds, with height proportional to the share of seeds. Farthest insertion is exact from 45 seeds and at most 3.25% longer; closest insertion lands 4.05% to 12.44% above; the tree walk always lands 13.54% above.](./figures/distance-and-time.png)
 
 Both insertion runs on [TSPLIB ulysses16](./fixtures/ulysses16.tsp) start from seed 42. Farthest insertion matches the
-exact 6,859-unit tour on this instance. Held–Karp takes `O(n² · 2ⁿ)` time. Both insertion heuristics take `O(n²)` and
-can return longer tours.
+exact 6,859-unit tour on this instance from that seed. The figure repeats both insertion heuristics from 200 seeds:
+farthest insertion finds the exact tour from 45 of them and is never more than 3.25% longer. Held–Karp takes
+`O(n² · 2ⁿ)` time. Both insertion heuristics take `O(n²)` and can return longer tours.
 
-The time panel shows the median of the p50 solve times from three Bun 1.4.4 processes on an Apple M1 Pro running macOS
-14.4.1. Each row warms up for 300 ms and samples for 1,000 ms, with instance setup outside the timer. Reproduce the
-measurement from this directory with `bun --bun run bench -t 'demo solvers on ulysses16' --reporter=verbose`.
+The solve times in the row labels are the median of the p50 solve times from three Bun 1.4.4 processes on an Apple M1
+Pro running macOS 14.4.1. Each row warms up for 300 ms and samples for 1,000 ms, with instance setup outside the timer.
+Reproduce the measurement from this directory with
+`bun --bun run bench -t 'demo solvers on ulysses16' --reporter=verbose`.
 
 ## Solvers and budgets
 

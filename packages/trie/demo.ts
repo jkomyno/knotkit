@@ -16,6 +16,8 @@ function routing(): DemoResult {
   const layouts = [segmentedTrie(entries), segmentedTrieCompressed(entries)]
   const matches = layouts.map((layout) => layout.longestPrefix(query)?.value)
   const bytes = layouts.map((layout) => serializeSegmentedTrie(layout, stringCodec).byteLength)
+  const uncompressed = branchDepths.map((length) => 2 + routeCount * (1 + length))
+  const compressed = 2 + routeCount
 
   return {
     summary: [
@@ -28,16 +30,17 @@ function routing(): DemoResult {
         id: 'route-storage',
         plots: [
           {
-            title: 'Node count for 32 routes with long suffixes',
+            title: `Compressed stays at ${compressed} nodes; uncompressed adds ${routeCount} per segment, ${Math.round((uncompressed.at(-1) ?? compressed) / compressed)}× at depth ${depth}`,
             xLabel: 'Unbranched suffix length (segments)',
-            yLabel: 'Modeled storage (nodes)',
+            yLabel: `Nodes each layout allocates for ${routeCount} routes, counted by its rule`,
+            xTicks: [1, 4, 8, 12, 16].map((value) => ({ value, label: String(value) })),
+            yTicks: [compressed, ...uncompressed.filter((_, index) => branchDepths[index] % 4 === 0)].map((value) => ({
+              value,
+              label: String(value),
+            })),
             series: [
-              {
-                label: 'Uncompressed',
-                x: branchDepths,
-                y: branchDepths.map((length) => 2 + routeCount * (1 + length)),
-              },
-              { label: 'Compressed', x: branchDepths, y: branchDepths.map(() => 2 + routeCount) },
+              { label: 'Uncompressed', x: branchDepths, y: uncompressed, colorIndex: 5 },
+              { label: 'Compressed', x: branchDepths, y: branchDepths.map(() => compressed), colorIndex: 0 },
             ],
           },
         ],

@@ -41,11 +41,12 @@ Use comparator calls to choose a minimum method when every window minimum expire
 bun run demo:problem:sliding-window-minimum
 ```
 
-![When the oldest value is always smallest, rescanning needs more comparisons as the window grows while the deque stays flat](./figures/minimum-comparisons.png)
+![On increasing input, rescanning grows to 447 times the deque's comparator calls at width 512 while the deque stays at about one call per item; on seeded random input the two stay within 1.2 times of each other](./figures/minimum-comparisons.png)
 
 On an increasing sequence of 4,096 items, the minimum expires at every step. At width 512 the rescan makes 1,831,935
-comparisons and the monotonic deque makes 4,095. These are comparator counts for the constructed input. The rescan
-remains useful when minima rarely expire or extra storage is constrained.
+comparisons and the monotonic deque makes 4,095. These are comparator counts for the constructed input. On seeded random
+input of the same length, the rescan makes 9,705 comparisons at width 512 and the deque 8,164. The rescan remains useful
+when minima rarely expire or extra storage is constrained.
 
 ## Injected layouts
 

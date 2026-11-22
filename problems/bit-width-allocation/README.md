@@ -64,13 +64,15 @@ bun run demo:problem:bit-width-allocation
 
 The demo runs greedy upgrades and exact dynamic programming on the 48-layer fixture. Loss is measured relative to the
 exact optimum. The paired mean solve times come from the [benchmark below](#benchmarks) on Bun 1.4.4 and Apple M1 Pro.
+The figure also sweeps 42 storage budgets across the 48-layer model's whole range: greedy matches the optimum at 20 of
+them and is never more than 1.25% worse.
 
-![On 48 layers, greedy saves about five milliseconds per allocation and incurs 15 extra predicted loss units.](./figures/allocation-quality-and-time.png)
+![Left: greedy's predicted loss above the optimum at 42 budgets on the 48-layer model, zero at 20 of them, at most 1.25%, and 0.157% at the 2,064-bit fixture budget. Right: greedy solves in 560 microseconds against 5.56 milliseconds for dynamic programming.](./figures/allocation-quality-and-time.png)
 
-On the three-layer fixture the curves overlap at every feasible integer budget from 25 through 35 bits except 31. There,
-greedy leaves two bits unused and incurs three extra loss units.
+On the three-layer fixture greedy matches the exhaustive optimum at every feasible integer budget from 25 through 35
+bits except 31. There, greedy leaves two bits unused and incurs three extra loss units.
 
-![Greedy and exhaustive predicted losses at each three-layer storage budget. At 31 bits, greedy loss is 12 and optimal loss is 9.](./figures/three-layer-budget.png)
+![The exhaustive optimum's predicted loss as a step function of the three-layer storage budget. Greedy differs only at 31 bits, where widths 3, 2, 2 use 29 bits for loss 12 against the optimum's widths 2, 3, 3 for loss 9.](./figures/three-layer-budget.png)
 
 ## Allocation methods
 

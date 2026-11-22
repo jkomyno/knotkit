@@ -1,13 +1,12 @@
 figure.facecolor: 24273a
 savefig.facecolor: 24273a
 axes.facecolor: 24273a
-axes.edgecolor: 494d64
-axes.labelcolor: b8c0e0
+axes.edgecolor: 6e738d
+axes.labelcolor: a5adcb
 axes.titlecolor: cad3f5
-grid.color: 363a4f
-xtick.color: b8c0e0
-ytick.color: b8c0e0
+xtick.color: 6e738d
+ytick.color: 6e738d
+xtick.labelcolor: a5adcb
+ytick.labelcolor: a5adcb
 text.color: cad3f5
-legend.facecolor: 24273a
-legend.edgecolor: 494d64
-axes.prop_cycle: cycler('color', ['8aadf4', 'c6a0f6', 'f5a97f', 'a6da95', 'ed8796', '8bd5ca'])
+axes.prop_cycle: cycler('color', ['8aadf4', 'f5a97f', 'a6da95', 'c6a0f6', 'eed49f', '8bd5ca'])

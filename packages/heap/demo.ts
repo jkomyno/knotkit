@@ -1,8 +1,16 @@
 import { minBinaryHeap, minKHeap, minKPriorityQueue, minPriorityQueue, numberOrder } from 'knotkit/heap'
 import { splitmix32, uniformInt } from 'knotkit/prng'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import type { Demo, DemoResult, Plot } from '../../scripts/demos/types'
 
 const sizes = [32, 64, 128, 256, 512, 1024, 2048]
+
+function count(value: number): string {
+  return value.toLocaleString('en-US')
+}
+
+function percent(from: number, to: number): string {
+  return `${Math.round(Math.abs(to / from - 1) * 100)}%`
+}
 
 function run(): DemoResult {
   const rows = sizes.map((size) => {
@@ -35,41 +43,41 @@ function run(): DemoResult {
     return { extractCounts, updateCounts, head: queues[0]?.peekEntry() }
   })
   const largest = rows.at(-1)
+  const [binaryPop = 0, quaternaryPop = 0] = largest?.extractCounts ?? []
+  const [binaryUpdate = 0, quaternaryUpdate = 0] = largest?.updateCounts ?? []
+  const largestSize = sizes.at(-1) ?? 0
+  const sharedScale = {
+    xLabel: 'Heap size (items)',
+    xScale: 'log',
+    yLimits: [0, 16],
+  } as const
+  const arity = (values: (row: (typeof rows)[number]) => readonly number[]): Plot['series'] =>
+    ['Binary', '4-ary'].map((name, index) => {
+      const y = rows.map((row) => values(row)[index] ?? 0)
+      return { label: `${name}: ${y.at(-1)?.toFixed(1)}`, x: sizes, y }
+    })
 
   return {
     summary: [
-      `On 2,048 seeded keys, drain comparisons per pop are ${largest?.extractCounts.map((value) => value.toFixed(1)).join(' / ')} for 2 / 4 children.`,
+      `On ${count(largestSize)} seeded keys, drain comparisons per pop are ${largest?.extractCounts.map((value) => value.toFixed(1)).join(' / ')} for 2 / 4 children.`,
       `Indexed updates move item ${largest?.head?.[1]} to priority ${largest?.head?.[0]} without inserting a second entry.`,
       'The plots count comparator calls after construction.',
     ],
     figures: [
       {
-        id: 'heap-extraction',
+        id: 'arity-trade-off',
         plots: [
           {
-            title: 'Extracting all items from a min heap',
-            xLabel: 'Initial heap size (items)',
-            yLabel: 'Comparisons per pop',
-            xScale: 'log',
-            series: [
-              { label: 'Binary heap', x: sizes, y: rows.map((row) => row.extractCounts[0] ?? 0) },
-              { label: '4-ary heap', x: sizes, y: rows.map((row) => row.extractCounts[1] ?? 0) },
-            ],
+            ...sharedScale,
+            title: `Pop: 4-ary makes ${percent(binaryPop, quaternaryPop)} more comparisons at ${count(largestSize)}`,
+            yLabel: 'Comparisons per pop while draining',
+            series: arity((row) => row.extractCounts),
           },
-        ],
-      },
-      {
-        id: 'priority-updates',
-        plots: [
           {
-            title: 'Decreasing every priority by item identity',
-            xLabel: 'Queue size (items)',
-            yLabel: 'Comparisons per key update',
-            xScale: 'log',
-            series: [
-              { label: 'Binary indexed queue', x: sizes, y: rows.map((row) => row.updateCounts[0] ?? 0) },
-              { label: '4-ary indexed queue', x: sizes, y: rows.map((row) => row.updateCounts[1] ?? 0) },
-            ],
+            ...sharedScale,
+            title: `Decrease key: 4-ary makes ${percent(binaryUpdate, quaternaryUpdate)} fewer at ${count(largestSize)}`,
+            yLabel: 'Comparisons per indexed priority decrease',
+            series: arity((row) => row.updateCounts),
           },
         ],
       },
