@@ -39,6 +39,9 @@ input order when resolving IDs, and rebuild after changing the indexed text. For
 [`knotkit/inverted-index`](../inverted-index/README.md). For language analyzers, automatic prefix expansion, or typo
 tolerance use a text search engine such as [zbsearch](https://github.com/micheleriva/zbsearch).
 
+To cap prefix expansion yourself, build a [prefix index](../prefix-index/README.md#use) from `index.keys()` and pass the
+returned keys to `search`.
+
 ### Demo
 
 Run `bun run demo:term-index` to search four sample help articles for “cache”. The demo reports match counts, article

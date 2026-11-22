@@ -15,6 +15,7 @@ import {
 } from 'knotkit/heap'
 import { invertedIndex } from 'knotkit/inverted-index'
 import { __ORDERED_MAP_LAYOUTS } from 'knotkit/ordered-map'
+import { prefixIndex } from 'knotkit/prefix-index'
 import { reservoirSampler } from 'knotkit/sampling'
 import { __SNAPSHOT_SET_LAYOUTS } from 'knotkit/snapshot-set'
 import { termIndex } from 'knotkit/term-index'
@@ -153,6 +154,26 @@ structures.push({
     const union = []
     index.forEachAny([1, 0, 1], (id) => union.push(id))
     return [index.recordCount, [...index.postings(0)], [...index.postings(1)], union]
+  },
+})
+
+structures.push({
+  pkg: 'prefix-index',
+  kinds: [],
+  factory: 'prefixIndex',
+  model: 'PrefixIndex',
+  actions: ['key("")', 'key("a")', 'key("aa")', 'key("ab")', 'key("b")', 'key("ba")'],
+  depth: 4,
+  replay(history) {
+    const vocabulary = ['', 'a', 'aa', 'ab', 'b', 'ba']
+    const index = prefixIndex(history.map((op) => vocabulary[op - 1]))
+    const prefixes = ['', 'a', 'aa', 'ac', 'b', 'z']
+    const limits = [0, 1, 2, 6]
+    return [
+      index.size,
+      [...index.keys()],
+      prefixes.map((prefix) => limits.map((limit) => [...index.keysWithPrefix(prefix, limit)])),
+    ]
   },
 })
 

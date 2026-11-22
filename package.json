@@ -47,6 +47,7 @@
     "demo:heap": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:heap",
     "demo:hypothesis-test": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:hypothesis-test",
     "demo:inverted-index": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:inverted-index",
+    "demo:prefix-index": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:prefix-index",
     "demo:ordered-map": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:ordered-map",
     "demo:prng": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:prng",
     "demo:sampling": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:sampling",

@@ -336,6 +336,20 @@ Use another option for these cases.
 - rank and selection over bounded unsigned integer IDs without payloads → knotkit/bitset
 - only the smallest or largest element of a changing queue → knotkit/heap
 
+## `knotkit/prefix-index`
+
+Enumerates a bounded number of distinct strings that start with a prefix in UTF-16 order
+
+- fetch up to a fixed number of autocomplete candidates from a static vocabulary
+- expand the last query token into matching terms before an exact posting query
+- list identifiers or paths starting with a string without scanning all keys
+
+Use another option for these cases.
+
+- find a stored delimiter-separated key that prefixes the query → knotkit/trie
+- update keys between ordered range queries → knotkit/ordered-map
+- rank documents after expanding the query → knotkit/term-index
+
 ## `knotkit/prng`
 
 Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests
@@ -479,6 +493,7 @@ Use another option for these cases.
   String.prototype.toLowerCase before building or querying keys
 - match a string against wildcards, character classes, or a range → RegExp
 - iterate stored keys in sorted order → Array.prototype.sort over Map.keys()
+- enumerate stored string keys that begin with a query prefix → knotkit/prefix-index
 - find keys sharing a suffix, or containing a substring → a scan over Map.keys() with String.prototype.includes, or a
   suffix automaton
 

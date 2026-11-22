@@ -14,9 +14,9 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   faster than `heap-js` linear remove + push, and disjoint-set construction is 164× faster than a `Map` of `Set`s. These
   are algorithmic-class comparisons; native operations win some panels. See
   [the benchmark gallery](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md#reading-the-baselines).
-- **Formally verified.** 23 TLA+ models are replayed against the actual implementations
+- **Formally verified.** 24 TLA+ models are replayed against the actual implementations
   ([`verification/`](https://github.com/jkomyno/knotkit/blob/main/verification)).
-- **Browser verified.** All 35 subpaths (27 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 36 subpaths (28 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package. Every module is its own entrypoint, so a bundle carries only the
   modules it imports.
 
@@ -102,6 +102,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   one key or the union of several, using packed posting lists
 - [`knotkit/term-index`](./term-index/README.md): Indexes tokenized documents with exact term counts and ranks matching
   document IDs by BM25
+- [`knotkit/prefix-index`](./prefix-index/README.md): Enumerates a bounded number of distinct strings that start with a
+  prefix in UTF-16 order
 - [`knotkit/hash`](./hash/README.md): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
   Node.js, and Bun
 

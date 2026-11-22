@@ -198,6 +198,12 @@
       "import": "./build/ordered-map/index.mjs",
       "default": "./build/ordered-map/index.mjs"
     },
+    "./prefix-index": {
+      "@knotkit/source": "./prefix-index/src/index.ts",
+      "types": "./build/prefix-index/index.d.mts",
+      "import": "./build/prefix-index/index.mjs",
+      "default": "./build/prefix-index/index.mjs"
+    },
     "./prng": {
       "@knotkit/source": "./prng/src/index.ts",
       "types": "./build/prng/index.d.mts",

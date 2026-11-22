@@ -15,9 +15,9 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   faster than `heap-js` linear remove + push, and disjoint-set construction is 164× faster than a `Map` of `Set`s. These
   are algorithmic-class comparisons, not the same algorithm in faster code; native operations win some panels. See
   [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
-- **Formally verified.** 23 TLA+ models are replayed against the actual implementations
+- **Formally verified.** 24 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
-- **Browser verified.** All 35 subpaths (27 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 36 subpaths (28 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
@@ -136,6 +136,8 @@ The gallery also records the panels where native JavaScript wins.
   one key or the union of several, using packed posting lists
 - [`knotkit/term-index`](./packages/term-index): Indexes tokenized documents with exact term counts and ranks matching
   document IDs by BM25
+- [`knotkit/prefix-index`](./packages/prefix-index): Enumerates a bounded number of distinct strings that start with a
+  prefix in UTF-16 order
 - [`knotkit/hash`](./packages/hash): Computes deterministic non-cryptographic XXH64 hashes, identical across browsers,
   Node.js, and Bun
 
@@ -162,7 +164,7 @@ Supporting modules, separate from the domain modules above.
 
 ## Verification & Research
 
-- [`verification/`](./verification) holds 23 TLA+ models, replayed against the real implementations.
+- [`verification/`](./verification) holds 24 TLA+ models, replayed against the real implementations.
 - [`problems/speculative-decoding/docs/RESULTS.md`](./problems/speculative-decoding/docs/RESULTS.md) reports a 39.1%
   paired-latency reduction (95% CI 36.1–42.0%) on one NVIDIA A10, with 50 of 50 held-out continuations token-identical
   to the target-only output.

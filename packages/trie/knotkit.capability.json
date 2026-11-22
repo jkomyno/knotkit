@@ -26,6 +26,10 @@
       "use": "Array.prototype.sort over Map.keys()"
     },
     {
+      "need": "enumerate stored string keys that begin with a query prefix",
+      "use": "knotkit/prefix-index"
+    },
+    {
       "need": "find keys sharing a suffix, or containing a substring",
       "use": "a scan over Map.keys() with String.prototype.includes, or a suffix automaton"
     }

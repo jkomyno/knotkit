@@ -245,6 +245,12 @@ associations by ascending document ID. `documentFrequency(term)` counts document
 repeated terms. `search` yields ranked hits, each with a document ID and `score`. The generic `knotkit/inverted-index`
 follows the same posting order for exact keys and omits the count.
 
+## Prefix index vocabulary
+
+`keysWithPrefix(prefix, limit)` walks stored string keys that begin with the query prefix. `limit` caps the number of
+distinct keys yielded in UTF-16 code unit order. `longestPrefix` in `knotkit/trie` finds a stored key that prefixes the
+query.
+
 ## E-graph vocabulary
 
 An `EClass` is the opaque handle `add` returns for an equivalence class; it is valid only in the graph that minted it. A

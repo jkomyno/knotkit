@@ -1,0 +1,36 @@
+{
+  "module": "knotkit/prefix-index",
+  "layer": "structure",
+  "oneLiner": "Enumerates a bounded number of distinct strings that start with a prefix in UTF-16 order",
+  "solves": [
+    "fetch up to a fixed number of autocomplete candidates from a static vocabulary",
+    "expand the last query token into matching terms before an exact posting query",
+    "list identifiers or paths starting with a string without scanning all keys"
+  ],
+  "notFor": [
+    { "need": "find a stored delimiter-separated key that prefixes the query", "use": "knotkit/trie" },
+    { "need": "update keys between ordered range queries", "use": "knotkit/ordered-map" },
+    { "need": "rank documents after expanding the query", "use": "knotkit/term-index" }
+  ],
+  "factories": [
+    {
+      "name": "prefixIndex",
+      "returns": "PrefixIndex",
+      "summary": "Snapshot distinct strings and enumerate at most the requested number of keys beginning with a prefix.",
+      "complexity": {
+        "build": "O(n) expected set operations for n input keys, plus O(u log(u + 1)) comparisons for u distinct keys",
+        "size": "O(1)",
+        "keys": "O(1) per key",
+        "keysWithPrefix": "O(log(u + 1) + k) string comparisons for k returned keys, with O(1) extra space"
+      },
+      "mutates": false,
+      "throws": ["INVALID_LIMIT"]
+    }
+  ],
+  "kinds": [],
+  "injects": [{ "what": "string keys to index", "as": "Iterable<string>", "from": "the caller" }],
+  "serialization": null,
+  "errors": { "classes": ["PrefixIndexInvalidInputError"], "codes": ["INVALID_LIMIT"] },
+  "evidence": { "bench": "packages/prefix-index/__tests__/bench", "evaluations": null },
+  "since": "0.1.0"
+}
