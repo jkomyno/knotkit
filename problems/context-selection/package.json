@@ -1,0 +1,29 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-context-selection",
+  "version": "0.0.0",
+  "description": "Online density-greedy context selection under a hard token budget",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/context-selection"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "knotkit": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit"
+  },
+  "devDependencies": {
+    "fast-check": "catalog:"
+  }
+}

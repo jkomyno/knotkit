@@ -59,6 +59,16 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/context-selection": {
+      "name": "@knotkit/problem-context-selection",
+      "version": "0.0.0",
+      "dependencies": {
+        "knotkit": "workspace:*",
+      },
+      "devDependencies": {
+        "fast-check": "catalog:",
+      },
+    },
     "problems/diverse-subset-selection": {
       "name": "@knotkit/problem-diverse-subset-selection",
       "version": "0.0.0",
@@ -317,6 +327,8 @@
     "@knotkit/problem-bit-width-allocation": ["@knotkit/problem-bit-width-allocation@workspace:problems/bit-width-allocation"],
 
     "@knotkit/problem-budget-allocation": ["@knotkit/problem-budget-allocation@workspace:problems/budget-allocation"],
+
+    "@knotkit/problem-context-selection": ["@knotkit/problem-context-selection@workspace:problems/context-selection"],
 
     "@knotkit/problem-diverse-subset-selection": ["@knotkit/problem-diverse-subset-selection@workspace:problems/diverse-subset-selection"],
 

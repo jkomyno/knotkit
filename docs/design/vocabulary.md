@@ -509,6 +509,10 @@ allocates: `greedyAllocation`, `lazyGreedyAllocation`, `stochasticGreedyAllocati
 paper names SGL-I and lazy greedy appear in documentation, not in exports. A bound that is not a solver is named for
 what it bounds with: `relaxationBound`. `tolerance` is not `epsilon`, which stays the stochastic-greedy error threshold.
 
+In `problems/context-selection`, `insert(item)` advances the arrival window and can change the selection. `remove(id)`
+withdraws a candidate and can trigger a refill. `marginalGain(id)` gives its addition gain or removal loss, and
+`density(id)` divides that value by the effective token cost. `tokens` reports raw tokens in the selection.
+
 ## Distribution vocabulary
 
 `Probability` is the first opaque scalar under `packages/`. `Probability.make` checks a number in [0, 1]. It is the type
