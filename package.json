@@ -39,6 +39,7 @@
     "demo:deque": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:deque",
     "demo:disjoint-set": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:disjoint-set",
     "demo:distribution": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:distribution",
+    "demo:e-graph": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:e-graph",
     "demo:evolution": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:evolution",
     "demo:frequency-table": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:frequency-table",
     "demo:graph": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:graph",

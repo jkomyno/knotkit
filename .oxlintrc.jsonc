@@ -172,6 +172,7 @@
           "__NEAREST_NEIGHBOR_LAYOUTS",
           "__ORDERED_MAP_LAYOUTS",
           "__SEGMENTED_TRIE_LAYOUTS",
+          "__E_GRAPH_LAYOUTS",
           "__SNAPSHOT_SET_LAYOUTS",
           "__WORD_GRAPH_LAYOUTS",
         ],

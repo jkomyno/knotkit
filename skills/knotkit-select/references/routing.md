@@ -155,6 +155,19 @@ Use another option for these cases.
 - test whether draws fit a distribution → knotkit/hypothesis-test
 - evaluate a multivariate distribution → SciPy or R
 
+## `knotkit/e-graph`
+
+Propagates equalities through expressions and extracts a minimum-cost equivalent expression
+
+- share repeated subexpressions even when their operands were built from different equivalent terms
+- recognize that replacing an operand with an equal operand preserves an expression
+- select the cheapest equivalent expression under a caller's operator prices
+
+Use another option for these cases.
+
+- merge groups of opaque values → knotkit/disjoint-set
+- discover substitutions by pattern matching and repeatedly applying rewrite rules → egglog
+
 ## `knotkit/errors`
 
 Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause

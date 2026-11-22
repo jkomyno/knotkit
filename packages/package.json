@@ -120,6 +120,12 @@
       "import": "./build/distribution/index.mjs",
       "default": "./build/distribution/index.mjs"
     },
+    "./e-graph": {
+      "@knotkit/source": "./e-graph/src/index.ts",
+      "types": "./build/e-graph/index.d.mts",
+      "import": "./build/e-graph/index.mjs",
+      "default": "./build/e-graph/index.mjs"
+    },
     "./errors": {
       "@knotkit/source": "./errors/src/index.ts",
       "types": "./build/errors/index.d.mts",

@@ -128,6 +128,8 @@ The gallery also records the panels where native JavaScript wins.
 
 - [`knotkit/graph`](./packages/graph): Provides breadth-first search, Dijkstra, topological order, and connected
   components over integer-vertex graphs, stored as adjacency lists, compressed sparse rows, or an adjacency matrix
+- [`knotkit/e-graph`](./packages/e-graph): Propagates equalities through expressions and extracts a minimum-cost
+  equivalent expression
 - [`knotkit/disjoint-set`](./packages/disjoint-set): Tracks which elements belong to the same set, with dense-index,
   object, and struct-of-arrays layouts
 - [`knotkit/inverted-index`](./packages/inverted-index): Indexes records by exact keys and scans sorted record IDs for

@@ -58,6 +58,7 @@ const EXPECTED_LAYER = {
   'knotkit/frequency-table': 'structure',
   'knotkit/ordered-map': 'structure',
   'knotkit/disjoint-set': 'structure',
+  'knotkit/e-graph': 'structure',
   'knotkit/graph': 'structure',
   'knotkit/trie': 'structure',
   'knotkit/snapshot-set': 'structure',

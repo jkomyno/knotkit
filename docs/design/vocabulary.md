@@ -85,6 +85,8 @@ the search space for every future agent.
 | `update`                                           | fold a value into a sketch                     | `observe`, `record`, `offer`                                                              |
 | `merge`                                            | combine two compatible instances               | `union` (reserved for disjoint-set), `combine`                                            |
 | `union` / `find`                                   | disjoint-set                                   | `join`, `root`                                                                            |
+| `unite` / `equivalent`                             | assert / query e-class equality                | `join`, `equals`                                                                          |
+| `extract`                                          | select a minimum-cost finite expression        | `optimize`, `simplify`                                                                    |
 | `serialize*` / `deserialize*`                      | wire round trip                                | `parse`, `restore`, `project`, `toJSON`                                                   |
 | `encode` / `decode`                                | one element to and from bytes                  | `toBytes`, `pack`, `unpack`, `marshal`, `read`, `write`                                   |
 | `snapshot()` / `createSnapshot()`                  | read current state / mint a new identity       | `takeSnapshot`, `fork`                                                                    |

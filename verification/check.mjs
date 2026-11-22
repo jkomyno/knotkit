@@ -4,6 +4,7 @@ import { check, formatValue } from 'tla-ts'
 import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
 import { dijkstraTargets } from './dijkstra.mjs'
+import { eGraphClosure } from './e-graph.mjs'
 import { lsmCompaction } from './lsm-compaction.mjs'
 import { nearestNeighbors } from './nearest-neighbors.mjs'
 import { sketches } from './sketches.mjs'
@@ -18,6 +19,7 @@ const plans = [
   ...budgetAllocation,
   ...lsmCompaction,
   ...dijkstraTargets,
+  eGraphClosure,
   sortedMerge,
 ]
 const modelText = (name) => readFile(new URL(`./models/${name}.tla`, import.meta.url), 'utf8')

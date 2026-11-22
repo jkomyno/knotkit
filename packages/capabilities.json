@@ -1553,6 +1553,65 @@
       "since": "0.1.0"
     },
     {
+      "module": "knotkit/e-graph",
+      "layer": "structure",
+      "oneLiner": "Propagates equalities through expressions and extracts a minimum-cost equivalent expression",
+      "solves": [
+        "share repeated subexpressions even when their operands were built from different equivalent terms",
+        "recognize that replacing an operand with an equal operand preserves an expression",
+        "select the cheapest equivalent expression under a caller's operator prices"
+      ],
+      "notFor": [
+        {
+          "need": "merge groups of opaque values",
+          "use": "knotkit/disjoint-set"
+        },
+        {
+          "need": "discover substitutions by pattern matching and repeatedly applying rewrite rules",
+          "use": "egglog"
+        }
+      ],
+      "factories": [
+        {
+          "name": "eGraph",
+          "returns": "EGraph<Op>",
+          "kind": "hash-consed",
+          "summary": "Interns ordered terms and eagerly closes each merge under congruence.",
+          "complexity": {
+            "equivalent": "O(alpha(n)) amortized",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": []
+        }
+      ],
+      "kinds": [
+        {
+          "value": "hash-consed",
+          "factory": "eGraph",
+          "chooseWhen": "the caller supplies term equalities and needs an immediate equivalence query or a minimum-cost finite expression",
+          "cost": "an effective merge rescans stored terms until the congruence relation stabilizes"
+        }
+      ],
+      "injects": [
+        {
+          "what": "local cost per operator occurrence",
+          "as": "(operator: Op) => number",
+          "from": "the caller"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["EGraphInvalidInputError"],
+        "codes": ["FOREIGN_CLASS", "INVALID_COST", "COST_OVERFLOW"]
+      },
+      "evidence": {
+        "bench": "packages/e-graph/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0"
+    },
+    {
       "module": "knotkit/errors",
       "layer": "substrate",
       "oneLiner": "Provides the base error classes every Knotkit package throws from, discriminated by package, category, and cause",
