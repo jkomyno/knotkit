@@ -32,6 +32,19 @@ packed dot product is −1.5 + 0.25 + 0.75 + 0.75 = +0.25. Here even the sign ch
 the byte, followed by codes 1, 2 and 3. Midpoint ties select the even code. In particular, a zero weight reconstructs as
 +0.25.
 
+### Terminal demo
+
+From the repository root, run
+
+```sh
+bun run demo:problem:quantized-dot-product
+```
+
+The demo packs the four weights from the usage example and follows the running dot product as each activation is
+multiplied in. All three packed solvers produce the same final score.
+
+![Four Float32 weights round to four two-bit levels. The running dot product ends at +0.25 for the packed weights and −0.40 for the originals.](./figures/four-weights-one-byte.png)
+
 ## Scoring methods
 
 | Solver        | Work for one call                                                                                                             | When to use it                                                                                                         |

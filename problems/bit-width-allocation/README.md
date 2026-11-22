@@ -54,6 +54,24 @@ loss units. Spending three bits on each of the other layers saves twelve. The re
 and the bit count includes overhead. Every solver returns `undefined` if even the cheapest assignment exceeds the
 budget.
 
+### Terminal demo
+
+From the repository root, run
+
+```sh
+bun run demo:problem:bit-width-allocation
+```
+
+The demo runs greedy upgrades and exact dynamic programming on the 48-layer fixture. Loss is measured relative to the
+exact optimum. The paired mean solve times come from the [benchmark below](#benchmarks) on Bun 1.4.4 and Apple M1 Pro.
+
+![On 48 layers, greedy saves about five milliseconds per allocation and incurs 15 extra predicted loss units.](./figures/allocation-quality-and-time.png)
+
+On the three-layer fixture the curves overlap at every feasible integer budget from 25 through 35 bits except 31. There,
+greedy leaves two bits unused and incurs three extra loss units.
+
+![Greedy and exhaustive predicted losses at each three-layer storage budget. At 31 bits, greedy loss is 12 and optimal loss is 9.](./figures/three-layer-budget.png)
+
 ## Allocation methods
 
 | Method                 | How it chooses                                                                                                                                                                     | When to use it                                                                                  |

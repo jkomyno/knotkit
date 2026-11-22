@@ -1,5 +1,5 @@
 import { splitmix32 } from 'knotkit/prng'
-import { allocationProblem, BitCount, type AllocationProblem } from 'src'
+import { allocationProblem, BitCount, type AllocationProblem } from '../../src'
 import specs from '../../fixtures/workloads.json'
 
 interface Fixture {
