@@ -1,0 +1,4 @@
+[
+  { "name": "short", "length": 128, "seed": 2502 },
+  { "name": "long", "length": 65539, "seed": 2502 }
+]

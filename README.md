@@ -177,7 +177,7 @@ generated routing guide for choosing a module before installation.
 
 ## Problems
 
-The `problems/` directory holds 16 benchmarked solutions to concrete algorithmic problems. Most port an assignment or
+The `problems/` directory holds 17 benchmarked solutions to concrete algorithmic problems. Most port an assignment or
 project the author wrote as a university student. They consume `knotkit/*` through public entrypoints, are private, and
 exist to measure the shipped structures inside a real workload rather than a micro-benchmark. Figures are historical,
 from one machine each.
@@ -191,7 +191,7 @@ from one machine each.
 | [`sliding-window-median`](./problems/sliding-window-median)       | Width 128, random input: sorting each window takes 147.19 ms, a sorted array 4.04 ms                      |
 | [`road-network`](./problems/road-network)                         | Shortest paths on the 9th DIMACS Rome and New York networks, checked against a hand-written baseline      |
 
-See [`problems/README.md`](./problems/README.md) for all 16.
+See [`problems/README.md`](./problems/README.md) for all 17.
 
 ## Development
 

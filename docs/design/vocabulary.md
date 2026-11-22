@@ -391,6 +391,13 @@ HNSW also uses `degree`, `buildWidth`, and `searchWidth` for the paper's M, efCo
 counts distinct corpus vectors scored across all levels of one search. `residentBytes` counts the coordinate snapshot,
 packed graph arrays, and entry ID.
 
+### Quantized dot product vocabulary
+
+In `problems/quantized-dot-product`, a **code** is the two-bit index of a scalar weight's reconstruction level.
+`PackedWeights.codes` holds four codes per byte, least significant first. `PackedWeights.length` counts weights so a dot
+product can skip padding in the last byte. The three solver names describe how they read the same row. `expandedDot`
+reconstructs the whole row first, `scalarDot` decodes one weight per step, and `groupedDot` decodes a byte at a time.
+
 ### Road network vocabulary
 
 `problems/road-network` is the first place in the tree that chooses a graph layout from facts about the input rather

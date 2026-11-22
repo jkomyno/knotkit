@@ -126,6 +126,16 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/quantized-dot-product": {
+      "name": "@knotkit/problem-quantized-dot-product",
+      "version": "0.0.0",
+      "dependencies": {
+        "knotkit": "workspace:*",
+      },
+      "devDependencies": {
+        "fast-check": "catalog:",
+      },
+    },
     "problems/read-clustering": {
       "name": "@knotkit/problem-read-clustering",
       "version": "0.0.0",
@@ -301,6 +311,8 @@
     "@knotkit/problem-nearest-neighbors": ["@knotkit/problem-nearest-neighbors@workspace:problems/nearest-neighbors"],
 
     "@knotkit/problem-notification-replay": ["@knotkit/problem-notification-replay@workspace:problems/notification-replay"],
+
+    "@knotkit/problem-quantized-dot-product": ["@knotkit/problem-quantized-dot-product@workspace:problems/quantized-dot-product"],
 
     "@knotkit/problem-read-clustering": ["@knotkit/problem-read-clustering@workspace:problems/read-clustering"],
 

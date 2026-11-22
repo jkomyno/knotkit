@@ -33,6 +33,9 @@
       "path": "problems/notification-replay"
     },
     {
+      "path": "problems/quantized-dot-product"
+    },
+    {
       "path": "problems/read-clustering"
     },
     {
