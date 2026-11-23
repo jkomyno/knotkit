@@ -1,4 +1,5 @@
-import type { Demo } from '../../scripts/demos/types'
+import type { ComparisonFigure, Demo, DemoResult } from '../../scripts/demos/types'
+import { evidencePackingComparison } from './evidence-packing-demo'
 import { type ContextItem, type PrefixCacheCost, densityGreedyContextSelection } from './src'
 
 interface Evidence extends ContextItem {
@@ -26,74 +27,81 @@ function run(prefixCache?: PrefixCacheCost<Evidence>) {
   })
   selection.insert(notes)
   selection.insert(search)
-  const afterSearch = Array.from(selection, (item) => item.id).join(', ')
   selection.insert(testLog)
   const kept = [...selection]
-  const tokens = selection.tokens
-  const gain = kept.reduce((total, item) => total + item.gain, 0)
-  const inputCost = kept.reduce((total, item) => total + item.tokens * (item.cached ? cachedTokenPrice : 1), 0)
-  selection.remove(testLog.id)
 
   return {
-    afterSearch,
-    kept: kept.map((item) => item.id).join(', '),
-    tokens,
-    gain,
-    inputCost,
-    afterRemoval: Array.from(selection, (item) => item.id).join(', '),
+    kept: kept.map((item) => item.id.toLowerCase()).join(' and '),
+    tokens: selection.tokens,
+    gain: kept.reduce((total, item) => total + item.gain, 0),
+    price: kept.reduce((total, item) => total + item.tokens * (item.cached ? cachedTokenPrice : 1), 0),
+  }
+}
+
+function streamingComparison(): { readonly summary: readonly string[]; readonly figure: ComparisonFigure } {
+  const raw = run()
+  const adjusted = run(cacheModel)
+  const bestGain = Math.max(raw.gain, adjusted.gain)
+  const highestPrice = Math.max(raw.price, adjusted.price)
+  const cachedLabel = `Keep ${adjusted.kept} · ${adjusted.tokens} prompt tokens`
+
+  return {
+    summary: [
+      `At ${cachedTokenPrice}× input price, the cached log replaces the search result in a ${budget}-token prompt.`,
+      `Prompt ${raw.tokens} → ${adjusted.tokens} tokens. Gain ${raw.gain} → ${adjusted.gain}. Estimated cost ${raw.price} → ${adjusted.price} full-price tokens.`,
+    ],
+    figure: {
+      id: 'context-selection',
+      title: `Cache pricing cuts estimated cost from ${raw.price} to ${adjusted.price} full-price tokens`,
+      highlight: cachedLabel,
+      metrics: [
+        {
+          title: 'Marginal gain kept',
+          unit: 'Gain assigned to the kept evidence',
+          ticks: Array.from({ length: bestGain + 1 }, (_, index) => index).filter(
+            (tick) => tick % 3 === 0 || tick === bestGain,
+          ),
+        },
+        {
+          title: 'Estimated price',
+          unit: `Full-price tokens, with cached tokens at ${cachedTokenPrice}×`,
+          ticks: [0, 100, 200, 300].filter((tick) => tick <= highestPrice),
+        },
+      ],
+      rows: [
+        { method: `Keep ${raw.kept} · ${raw.tokens} prompt tokens`, result: raw },
+        { method: cachedLabel, result: adjusted },
+      ].map(({ method, result }) => ({
+        method,
+        values: [
+          { value: result.gain, label: String(result.gain) },
+          { value: result.price, label: `${result.price} tokens` },
+        ],
+      })),
+    },
+  }
+}
+
+function preview({ summary, figure }: ReturnType<typeof streamingComparison>): DemoResult {
+  return { summary, figures: [figure] }
+}
+
+function build(): DemoResult {
+  const allHits = evidencePackingComparison()
+  const topTwo = evidencePackingComparison(2)
+  const streaming = streamingComparison()
+  return {
+    summary: [...allHits.summary, ...topTwo.summary, '', ...streaming.summary],
+    figures: [allHits.figure, topTwo.figure, streaming.figure],
   }
 }
 
 export const demo: Demo = {
-  title: 'Streaming context selection',
-  context: 'While debugging a failing test, choose what to keep in a 600-token prompt.',
-  build: () => {
-    const raw = run()
-    const adjusted = run(cacheModel)
-    const runs = [
-      { method: 'Ignore cache', result: raw },
-      { method: 'Use cache', result: adjusted },
-    ]
-    const bestGain = Math.max(raw.gain, adjusted.gain)
-    const costRatio = Math.max(raw.inputCost, adjusted.inputCost) / Math.min(raw.inputCost, adjusted.inputCost)
-
-    return {
-      summary: [
-        `${raw.afterSearch} replaces the session notes in both runs.`,
-        'The earlier test log was sent before. This demo assumes its cached text costs one-tenth the usual price.',
-        `Ignoring cache prices keeps ${raw.kept}. Using them keeps ${adjusted.kept}.`,
-        `That trades marginal gain ${raw.gain} for ${adjusted.gain} and cuts the input cost from ${raw.inputCost} to ${adjusted.inputCost}.`,
-        `Removing the test log brings back ${adjusted.afterRemoval}.`,
-        'Costs below are expressed in tokens at the usual price.',
-      ],
-      figures: [
-        {
-          id: 'context-selection',
-          title: `Using the cache keeps gain ${adjusted.gain} instead of ${raw.gain} for ${costRatio}× lower input cost`,
-          highlight: `Use cache → ${adjusted.kept}, ${adjusted.tokens} tokens`,
-          metrics: [
-            {
-              title: 'Marginal gain kept',
-              unit: 'Sum of the kept items’ marginal gains',
-              ticks: Array.from({ length: bestGain + 1 }, (_, index) => index).filter(
-                (tick) => tick % 3 === 0 || tick === bestGain,
-              ),
-            },
-            {
-              title: 'Input cost',
-              unit: `Full-price tokens (cached text at ${cachedTokenPrice} per token)`,
-              ticks: [0, 100, 200, 300].filter((tick) => tick <= Math.max(raw.inputCost, adjusted.inputCost)),
-            },
-          ],
-          rows: runs.map(({ method, result }) => ({
-            method: `${method} → ${result.kept}, ${result.tokens} tokens`,
-            values: [
-              { value: result.gain, label: String(result.gain) },
-              { value: result.inputCost, label: String(result.inputCost) },
-            ],
-          })),
-        },
-      ],
-    }
-  },
+  title: 'Context selection',
+  context: 'Pick which evidence survives a hard context budget.',
+  build,
+  choices: [
+    { label: 'Only the top two search hits', build: () => preview(evidencePackingComparison(2)) },
+    { label: 'Streaming with cache prices', build: () => preview(streamingComparison()) },
+  ],
 }

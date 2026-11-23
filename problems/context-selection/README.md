@@ -9,14 +9,41 @@ arrive and expire. Callers supply token counts and a monotone submodular margina
 bun run demo:problem:context-selection
 ```
 
-You have 600 tokens to keep evidence about a failing test. The search result takes 300 tokens. An earlier test log takes
-600 tokens, and the demo assumes its text is already cached at one-tenth of the usual input price.
+Three search hits answer how to enable a cache and which version it needs. Only 21 words fit, source labels included.
+Each policy keeps a different pair of snippets.
 
-The chart compares what each run keeps when that log becomes available. Ignoring cache prices keeps the search result.
-Using cache prices keeps the test log, which costs the same as 60 full-price tokens while using all 600 prompt tokens.
-The saving is paid in gain: the log's marginal gain is 4, against 9 for the search result.
+- Rank and truncate fills all 21 words and cuts the version caveat.
+- Gain per word takes the shorter overview and the caveat, then has no room for the setup rule.
+- New query terms first keeps the setup rule and the version caveat in 19 words.
 
-![Ignoring cache prices keeps the 300-token search result, with marginal gain 9, for 300 full-price tokens. Using cache prices keeps the 600-token earlier test log, with marginal gain 4, for 60 full-price tokens, five times less.](./figures/context-selection.png)
+![Each dot represents one word. Only new query terms first keeps both the setup rule and version caveat, using 19 of 21 words. Text beyond the dashed line was left out.](./figures/evidence-packing.png)
+
+Retrieval can lose evidence before packing starts. With only the top two hits, the release note never arrives, and no
+policy keeps more than one of the two required passages.
+
+![With the top two hits, the version caveat is gone before packing starts. All three policies keep only the setup rule.](./figures/evidence-packing-top-two.png)
+
+BM25 retrieves the snippets from a fixed fixture, and all three policies get the same ranked candidates. Rank and
+truncate takes the first 21 words. New query terms first picks the fitting snippet that adds the most uncovered query
+terms. Gain per word divides the sum of BM25 relevance and new query terms by the snippet's rendered word count, then
+compares its result with the best fitting single snippet. Both whole-snippet policies break score ties by retrieval
+rank. A passage counts as kept when its normalized words appear together in order in the packed context. The comparison
+counts words and matches terms lexically, so it needs no tokenizer model or reader.
+[Answer-in-context diagnostic](https://arxiv.org/pdf/2607.00725#page=3)
+
+### Streaming with cache prices
+
+The same command also streams evidence about a failing test into a 600-token prompt. A 300-token search result arrives
+first. Then a 600-token earlier test log arrives, and the demo assumes its tokens are already cached at 0.1× the full
+input price.
+
+Ignoring cache prices keeps the search result. Using cache prices swaps it for the test log. That fills all 600 prompt
+tokens for an estimated price of 60 full-price tokens, against 300 for the search result. The log's marginal gain is 4,
+against 9 for the search result.
+
+![Cache pricing keeps the 600-token test log for an estimated 60 full-price tokens. The 300-token search result costs an estimated 300 full-price tokens. Marginal gain falls from 9 to 4.](./figures/context-selection.png)
+
+In an interactive terminal, choose a scenario to preview the top-two or streaming figure instead of the default.
 
 ## Origin
 
