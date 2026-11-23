@@ -33,7 +33,7 @@ import { describe, it } from 'vitest'
 
 const L = layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS)
 
-describe.each(L)('%s', (kind, create: SegmentedTrieFactory<number>) => {
+describe.each(L)('%s', (kind, create: SegmentedTrieFactory) => {
   it('resolves the longest stored prefix', () => {
     // one body, run once per layout, named by the `kind` it reports
   })

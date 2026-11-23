@@ -8,7 +8,7 @@ description: "A SIEVE cache keeps at most capacity entries and returns what it e
 import { Code } from '@astrojs/starlight/components'
 import source from '../../../guides/bounded-cache.ts?raw'
 
-<Code code={source} lang="ts" title="bounded-cache.ts" />
+<Code code={source} lang="ts" title="bounded-cache.ts" meta="twoslash" />
 
 The same options also bound total weight with weigh, and expire entries with timeToLive and a clock you pass in. The module page compares SIEVE, LRU, and S3-FIFO on a scan-heavy trace.
 

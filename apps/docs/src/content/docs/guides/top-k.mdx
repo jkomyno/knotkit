@@ -8,7 +8,7 @@ description: "Hold a min heap of size k and replace its root whenever a larger v
 import { Code } from '@astrojs/starlight/components'
 import source from '../../../guides/top-k.ts?raw'
 
-<Code code={source} lang="ts" title="top-k.ts" />
+<Code code={source} lang="ts" title="top-k.ts" meta="twoslash" />
 
 Each value costs one comparison against the root and, when it is admitted, one sift of O(log k). Memory stays at k values however long the stream runs.
 

@@ -72,7 +72,8 @@ const generatedBanner = (source: string): string =>
 function fence(code: string): string {
   const longest = Math.max(2, ...[...code.matchAll(/`+/g)].map((match) => match[0].length))
   const ticks = '`'.repeat(longest + 1)
-  return `${ticks}ts\n${code}\n${ticks}`
+  // `twoslash` makes Expressive Code type-check the snippet and show its types on hover.
+  return `${ticks}ts twoslash\n${code}\n${ticks}`
 }
 
 /**
@@ -151,7 +152,7 @@ ${generatedBanner('src/guides/catalog.ts')}
 import { Code } from '@astrojs/starlight/components'
 import source from '../../../guides/${guide.slug}.ts?raw'
 
-<Code code={source} lang="ts" title="${guide.slug}.ts" />
+<Code code={source} lang="ts" title="${guide.slug}.ts" meta="twoslash" />
 
 ${guide.note}
 

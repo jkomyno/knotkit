@@ -38,9 +38,11 @@
   --kx-line: #232725;
   --kx-line-strong: #353a37;
   --kx-panel: #121514;
+  --kx-hover: #141716;
+  --kx-active: #1b1f1d;
   --kx-text: var(--sl-color-white);
   --kx-muted: var(--sl-color-gray-3);
-  --kx-radius: 0.25rem;
+  --kx-radius: 0.375rem;
 
   /* Names the demos and plots already use. */
   --kx-hairline: var(--kx-line);
@@ -72,6 +74,8 @@
   --kx-line: #e4e7e5;
   --kx-line-strong: #cfd3d1;
   --kx-panel: #f6f7f6;
+  --kx-hover: #f4f5f4;
+  --kx-active: #eceeec;
   --kx-time: oklch(0.5 0.15 240);
   --kx-space: oklch(0.5 0.16 300);
   --kx-pass: oklch(0.5 0.14 155);
@@ -148,7 +152,7 @@ header.header {
 .site-title {
   gap: 0.6rem;
   font-size: 1.05rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--sl-color-white);
 }
@@ -206,54 +210,108 @@ site-search button[data-open-modal] {
 }
 
 nav.sidebar .sidebar-content {
-  padding-top: 1.25rem;
+  padding-top: 1.5rem;
 }
 
+/* Group labels are quiet text, not a tracked monospace kicker: smaller than an item,
+   medium weight, muted, sentence case. */
 .sidebar-content .top-level > li > details > summary .large {
-  font-family: var(--sl-font-mono);
-  font-size: 0.7rem;
+  font-family: var(--sl-font);
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--kx-muted);
 }
 
+.sidebar-content details > summary:hover .large {
+  color: var(--sl-color-gray-1);
+}
+
 .sidebar-content details details > summary .group-label > span {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--sl-color-white);
+  font-family: var(--sl-font);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--kx-muted);
+}
+
+/* Items sit on the same line as their group label: no nesting rule, no indent. */
+.sidebar-content ul ul li {
+  border-inline-start: 0;
+  margin-inline-start: 0;
+  padding-inline-start: 0;
 }
 
 .sidebar-content a {
   border-radius: var(--kx-radius);
   font-size: 0.875rem;
+  line-height: 1.35;
   color: var(--sl-color-gray-2);
 }
 
 .sidebar-content a:hover {
+  background: var(--kx-hover);
   color: var(--sl-color-white);
 }
 
+/* The active page is the darkest text in the column, with a barely-there surface.
+   No bar, no accent fill, no extra weight beyond a half step. */
 .sidebar-content a[aria-current='page'],
 .sidebar-content a[aria-current='page']:hover,
 .sidebar-content a[aria-current='page']:focus {
-  background: var(--kx-panel);
+  background: var(--kx-active);
   color: var(--sl-color-white);
-  font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--sl-color-accent);
+  font-weight: 500;
+  box-shadow: none;
 }
 
+/* The section switcher follows the same rule, and only shows below the header nav. */
+#starlight__sidebar .starlight-sidebar-topics a {
+  color: var(--sl-color-gray-2);
+}
+
+#starlight__sidebar .starlight-sidebar-topics a:is(.starlight-sidebar-topics-current, :hover, :focus-visible) {
+  color: var(--sl-color-white);
+}
+
+#starlight__sidebar
+  .starlight-sidebar-topics
+  a:is(.starlight-sidebar-topics-current, :hover, :focus-visible)
+  .starlight-sidebar-topics-icon {
+  border-color: var(--kx-line-strong);
+  background-color: transparent;
+  color: var(--sl-color-white);
+}
+
+/* "On this page": a sentence-case label, and a hairline rail marking the section read so far. */
 .right-sidebar-panel h2 {
-  font-family: var(--sl-font-mono);
-  font-size: 0.7rem;
+  font-family: var(--sl-font);
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--kx-muted);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sl-color-gray-2);
 }
 
 .right-sidebar-panel a {
   font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--kx-muted);
+}
+
+.right-sidebar-panel a:hover {
+  color: var(--sl-color-white);
+}
+
+.right-sidebar-panel nav > ul {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--kx-line);
+}
+
+.right-sidebar-panel a[aria-current='true'] {
+  color: var(--sl-color-white);
+  font-weight: 500;
 }
 
 .right-sidebar {
@@ -266,21 +324,23 @@ nav.sidebar .sidebar-content {
   padding-top: 1rem;
 }
 
-.kx-title__eyebrow,
+/* A section label, not a kicker: sentence case, small, muted, and never above an
+   h1. The heading carries itself. */
 .kx-eyebrow {
   margin: 0 0 0.75rem;
-  font-family: var(--sl-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sl-color-text-accent);
+  font-family: var(--sl-font);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--kx-muted);
 }
 
 .kx-title h1 {
   margin: 0;
   font-size: var(--sl-text-h1);
-  font-weight: 650;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   color: var(--sl-color-white);
   overflow-wrap: anywhere;
@@ -345,7 +405,7 @@ nav.sidebar .sidebar-content {
 
 .sl-markdown-content :is(h2, h3) {
   color: var(--sl-color-white);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .sl-markdown-content h2 {
@@ -364,7 +424,8 @@ nav.sidebar .sidebar-content {
   text-decoration-thickness: 1px;
 }
 
-:where(p, li, td, dd, dt, summary, figcaption, h2, h3) code {
+/* Inline code only: a code block owns its own surface, and so does a Twoslash popup. */
+:where(p, li, td, dd, dt, summary, figcaption, h2, h3) code:not(:where(.not-content *)) {
   font-feature-settings: 'calt' 0;
   background: var(--kx-panel);
   border: 1px solid var(--kx-line);
@@ -417,6 +478,90 @@ nav.sidebar .sidebar-content {
   margin-top: 1.25rem;
 }
 
+/* --------------------------------------------------------------- code blocks */
+
+/* A flat header: the file name sits on the left, the copy button on the right, one
+   hairline under both. Expressive Code places the button just below the title bar,
+   and hides it until hover; these rules lift it into the header and keep it legible.
+   `:root` raises specificity above the injected Expressive Code stylesheet, which
+   is loaded after this file. */
+:root .expressive-code .frame.has-title:not(.is-terminal) {
+  --button-spacing: calc(var(--ec-brdWd) + 0.3rem);
+}
+
+:root .expressive-code .frame.has-title:not(.is-terminal) .title {
+  padding-block: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:root .expressive-code .copy button {
+  width: 1.75rem;
+  height: 1.75rem;
+  opacity: 0.55;
+}
+
+:root .expressive-code .copy button::after {
+  margin: 0.36rem;
+}
+
+:root .expressive-code .copy button:hover,
+:root .expressive-code .copy button:focus-visible,
+:root .expressive-code .copy .feedback.show ~ button {
+  opacity: 1;
+}
+
+/* Without a title there is no header to hold the button, so it stays out of the first
+   line's way and appears on hover or focus. */
+:root .expressive-code .frame:not(.has-title) .copy button {
+  opacity: 0;
+}
+
+:root .expressive-code .frame:not(.has-title):hover .copy button,
+:root .expressive-code .frame:not(.has-title) .copy button:focus-visible {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- twoslash */
+
+/* Hovering an identifier shows its type. The popup uses the page's surfaces, its
+   borders are hairlines, and the signature keeps the code face. */
+.sl-markdown-content .twoslash-hover {
+  cursor: help;
+}
+
+.sl-markdown-content .twoslash-popup-container {
+  border-radius: var(--kx-radius);
+  font-size: 0.78125rem;
+  box-shadow: 0 10px 30px oklch(0 0 0 / 0.16);
+}
+
+:root[data-theme='light'] .sl-markdown-content .twoslash-popup-container {
+  box-shadow: 0 10px 30px oklch(0 0 0 / 0.08);
+}
+
+.sl-markdown-content .twoslash-popup-code,
+.sl-markdown-content .twoslash-popup-docs {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.78125rem;
+  line-height: 1.55;
+}
+
+.sl-markdown-content .twoslash-popup-docs {
+  border-top-color: var(--kx-line);
+}
+
+.sl-markdown-content .twoslash-popup-code-type,
+.sl-markdown-content .twoslash-popup-docs code {
+  font-family: var(--sl-font-mono);
+}
+
+.sl-markdown-content .twoslash-popup-docs-tag-name {
+  color: var(--kx-muted);
+  font-family: var(--sl-font-mono);
+  font-size: 0.75rem;
+}
+
 .sl-markdown-content ul.kx-solves {
   list-style: none;
   padding: 0;
@@ -428,11 +573,14 @@ nav.sidebar .sidebar-content {
 }
 
 .sl-markdown-content ul.kx-solves li::before {
-  content: '→';
+  content: '';
   position: absolute;
-  left: 0;
-  color: var(--sl-color-text-accent);
-  font-family: var(--sl-font-mono);
+  left: 0.15rem;
+  top: 0.72em;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--sl-color-gray-4);
 }
 
 /* ------------------------------------------------------- reference blocks */
@@ -444,6 +592,22 @@ nav.sidebar .sidebar-content {
 
 .sl-markdown-content .kx-table table {
   margin: 0;
+}
+
+/* Starlight's tabs, on the same hairline system: one 1px rule under the list, and the
+   selected tab marked by text weight instead of a colored underline. */
+[role='tablist'] {
+  border-bottom: 1px solid var(--kx-line);
+}
+
+[role='tab'] {
+  color: var(--kx-muted);
+  font-size: 0.875rem;
+}
+
+[role='tab'][aria-selected='true'] {
+  --sl-tab-color-border: var(--sl-color-gray-4);
+  color: var(--sl-color-white);
 }
 
 .kx-nowrap {
@@ -571,10 +735,8 @@ nav.sidebar .sidebar-content {
 }
 
 .kx-facts dt {
-  font-family: var(--sl-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--sl-font);
+  font-size: 0.75rem;
   color: var(--kx-muted);
 }
 
@@ -704,9 +866,8 @@ nav.sidebar .sidebar-content {
 }
 
 .kx-prompt__label {
-  font-family: var(--sl-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
+  font-family: var(--sl-font);
+  font-size: 0.8125rem;
   color: var(--kx-muted);
 }
 
@@ -791,7 +952,7 @@ nav.sidebar .sidebar-content {
 .kx-domain__head h2 {
   margin: 0;
   font-size: 1.125rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--sl-color-white);
 }
@@ -853,7 +1014,7 @@ nav.sidebar .sidebar-content {
   padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--kx-line-strong);
   font-size: 1.125rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--sl-color-white);
 }
@@ -951,7 +1112,7 @@ nav.sidebar .sidebar-content {
 .kx-example h3 {
   margin: 0;
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -1021,9 +1182,9 @@ nav.sidebar .sidebar-content {
 
 .kx-landing h2 {
   margin: 0;
-  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
-  font-weight: 650;
-  letter-spacing: -0.04em;
+  font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.08;
   color: var(--sl-color-white);
 }
@@ -1031,7 +1192,7 @@ nav.sidebar .sidebar-content {
 .kx-landing h3 {
   margin: 0;
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--sl-color-white);
 }
@@ -1055,10 +1216,10 @@ nav.sidebar .sidebar-content {
 
 .kx-hero h1 {
   margin: 0;
-  font-size: clamp(2.6rem, 5.6vw, 4.6rem);
-  font-weight: 650;
-  letter-spacing: -0.05em;
-  line-height: 0.98;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
   color: var(--sl-color-white);
   text-wrap: balance;
 }
@@ -1225,11 +1386,9 @@ nav.sidebar .sidebar-content {
 
 .kx-catalog__group h3 {
   margin-bottom: 0.9rem;
-  font-family: var(--sl-font-mono);
-  font-size: 0.7rem;
+  font-family: var(--sl-font);
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--kx-muted);
 }
 
@@ -1283,7 +1442,7 @@ nav.sidebar .sidebar-content {
 .kx-steps__number {
   font-family: var(--sl-font-mono);
   font-size: 0.75rem;
-  color: var(--sl-color-text-accent);
+  color: var(--kx-muted);
 }
 
 .kx-steps pre {
@@ -1736,10 +1895,10 @@ nav.sidebar .sidebar-content {
   display: inline-flex;
   align-items: baseline;
   gap: 0.4rem;
-  border: 1px solid color-mix(in oklab, var(--kx-badge-color, var(--sl-color-gray-4)) 45%, transparent);
-  background: color-mix(in oklab, var(--kx-badge-color, var(--sl-color-gray-4)) 12%, transparent);
-  border-radius: 999px;
-  padding: 0.12rem 0.55rem;
+  border: 1px solid var(--kx-line);
+  background: var(--kx-panel);
+  border-radius: var(--kx-radius);
+  padding: 0.12rem 0.5rem;
   font-family: var(--sl-font-mono);
   font-size: 0.74rem;
   line-height: 1.5;
@@ -1749,21 +1908,7 @@ nav.sidebar .sidebar-content {
 .kx-badge__key {
   color: var(--kx-muted);
   font-family: var(--sl-font);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.kx-badge--time {
-  --kx-badge-color: var(--kx-time);
-}
-
-.kx-badge--space {
-  --kx-badge-color: var(--kx-space);
-}
-
-.kx-badge--pass {
-  --kx-badge-color: var(--kx-pass);
+  font-size: 0.7rem;
 }
 
 .kx-complexity__note {
@@ -1855,9 +2000,7 @@ nav.sidebar .sidebar-content {
 
 .kx-demo__stat dt {
   color: var(--kx-muted);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
   overflow-wrap: anywhere;
 }
 

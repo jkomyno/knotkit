@@ -23,7 +23,16 @@ written as, the section tags it reads, and how a wire failure becomes its own er
 decoder does before it reads its own header, and everything an encoder does after it has built its own sections:
 
 ```ts
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 import { artifactFormat } from 'knotkit/wire'
+
+class ExampleParseError extends ParseError<string> {
+  readonly moduleName = 'knotkit/example'
+}
+
+class ExampleInvalidInputError extends InvalidInputError<string> {
+  readonly moduleName = 'knotkit/example'
+}
 
 const FORMAT = artifactFormat({
   name: 'example',

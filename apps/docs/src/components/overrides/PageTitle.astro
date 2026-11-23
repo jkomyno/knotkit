@@ -16,18 +16,6 @@ const isLanding = template === 'splash'
 const isNotFound = entry.id === '404' || entry.id.endsWith('/404')
 const markdown = markdownPath(pathname === '/' ? '/index/' : pathname)
 const ask = encodeURIComponent(`Read ${siteUrl}${markdown} and answer my questions about it.`)
-
-// Every page carries a section label, so the title sits at the same height on every page.
-const sections: readonly [prefix: string, label: string][] = [
-  ['modules/', 'Module'],
-  ['modules', 'Reference'],
-  ['reference', 'API reference'],
-  ['guides/', 'Guide'],
-  ['guides', 'Guides'],
-  ['problems', 'Examples'],
-  ['algorithms', 'Algorithms'],
-]
-const eyebrow = sections.find(([prefix]) => entry.id.startsWith(prefix))?.[1] ?? 'Docs'
 ---
 
 {isLanding && <span hidden data-landing-title />}
@@ -35,7 +23,6 @@ const eyebrow = sections.find(([prefix]) => entry.id.startsWith(prefix))?.[1] ??
 {
   !isLanding && (
     <header class="kx-title">
-      <p class="kx-title__eyebrow">{eyebrow}</p>
       <h1 id={PAGE_TITLE_ID}>{title}</h1>
       {description !== undefined && <p class="kx-title__lead">{description}</p>}
       {!isNotFound && (

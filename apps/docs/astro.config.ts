@@ -99,17 +99,6 @@ export default defineConfig({
         PageTitle: './src/components/overrides/PageTitle.astro',
         SocialIcons: './src/components/overrides/SocialIcons.astro',
       },
-      expressiveCode: {
-        themes: ['github-dark-default', 'github-light-default'],
-        styleOverrides: {
-          borderRadius: '0',
-          borderColor: 'var(--kx-line)',
-          codeFontFamily: 'var(--sl-font-mono)',
-          codeFontSize: '0.8125rem',
-          uiFontFamily: 'var(--sl-font)',
-          frames: { shadowColor: 'transparent', frameBoxShadowCssValue: 'none' },
-        },
-      },
       plugins: [
         starlightLlmsTxt({
           projectName: 'Knotkit',

@@ -13,8 +13,17 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
 
-```ts
+```ts twoslash
+import { InvalidInputError, ParseError } from 'knotkit/errors'
 import { artifactFormat } from 'knotkit/wire'
+
+class ExampleParseError extends ParseError<string> {
+  readonly moduleName = 'knotkit/example'
+}
+
+class ExampleInvalidInputError extends InvalidInputError<string> {
+  readonly moduleName = 'knotkit/example'
+}
 
 const FORMAT = artifactFormat({
   name: 'example',

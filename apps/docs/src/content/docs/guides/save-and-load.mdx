@@ -8,7 +8,7 @@ description: "Serialization lives in a /wire subpath; it writes versioned bytes 
 import { Code } from '@astrojs/starlight/components'
 import source from '../../../guides/save-and-load.ts?raw'
 
-<Code code={source} lang="ts" title="save-and-load.ts" />
+<Code code={source} lang="ts" title="save-and-load.ts" meta="twoslash" />
 
 With integrity set, a corrupted artifact fails with a parse error code instead of loading. Code that never saves a structure never imports the parser.
 

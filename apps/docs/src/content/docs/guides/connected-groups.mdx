@@ -8,7 +8,7 @@ description: "A disjoint set merges groups as links arrive and answers whether t
 import { Code } from '@astrojs/starlight/components'
 import source from '../../../guides/connected-groups.ts?raw'
 
-<Code code={source} lang="ts" title="connected-groups.ts" />
+<Code code={source} lang="ts" title="connected-groups.ts" meta="twoslash" />
 
 unite returns false when the two items were already connected, which is how Kruskal and cycle detection count useful edges. Use indexedDisjointSet when the items are dense integer ids.
 

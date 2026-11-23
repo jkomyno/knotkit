@@ -80,6 +80,11 @@ apps/docs
 
 ## Editing rules
 
+- **After changing `ec.config.mjs`, delete `node_modules/.astro`.** Astro caches each page's rendered HTML, including
+  the hashed Expressive Code stylesheet, and TypeDoc rewrites its pages byte-identically, so the cache keeps pointing at
+  an asset the new build no longer emits and `check-links` fails. The pinned `@expressive-code/core` and
+  `expressive-code` devDependencies keep Starlight and the Twoslash plugin on one copy of the core; a second copy breaks
+  the plugin's style-setting types.
 - **Do not hand-edit `src/content/docs/modules/<name>.mdx`** unless the page is `heap` or `sorted-merge`, the two
   hand-written pages. Everything else is regenerated and `bun run check` will fail.
 - **Do not restate a number the repository measures.** Pull it from the record (`catalog.json`), from `results.json`, or

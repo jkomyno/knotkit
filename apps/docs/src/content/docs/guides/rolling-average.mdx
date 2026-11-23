@@ -8,7 +8,7 @@ description: "A bounded deque returns the value a push evicts, so the running su
 import { Code } from '@astrojs/starlight/components'
 import source from '../../../guides/rolling-average.ts?raw'
 
-<Code code={source} lang="ts" title="rolling-average.ts" />
+<Code code={source} lang="ts" title="rolling-average.ts" meta="twoslash" />
 
 Each observation is O(1). The Float64Array layout stores eight bytes per slot and accepts only numbers; use arrayDeque for other values.
 

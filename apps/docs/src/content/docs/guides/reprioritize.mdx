@@ -8,7 +8,7 @@ description: "An indexed priority queue finds a queued item by its value and mov
 import { Code } from '@astrojs/starlight/components'
 import source from '../../../guides/reprioritize.ts?raw'
 
-<Code code={source} lang="ts" title="reprioritize.ts" />
+<Code code={source} lang="ts" title="reprioritize.ts" meta="twoslash" />
 
 A plain heap would need a linear search and a remove for the same change. Use the indexed queue when priorities change while items wait, as in Dijkstra or a job scheduler.
 
