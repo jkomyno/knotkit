@@ -1,6 +1,17 @@
 import { __CACHE_LAYOUTS, CACHE_KINDS, customCache } from 'knotkit/cache'
 import type { CacheEvictionPolicy } from 'knotkit/cache'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, RangeInput } from '../../scripts/demos/types'
+
+const scanInput: RangeInput = {
+  kind: 'range',
+  id: 'scan',
+  label: 'Cold keys per scan',
+  min: 2,
+  max: 48,
+  step: 2,
+  value: 16,
+}
 
 function fifo(): CacheEvictionPolicy<string> {
   const keys = new Set<string>()
@@ -110,7 +121,8 @@ function scanTrace(scanLength: number): DemoResult {
 export const demo: Demo = {
   title: 'Cache eviction under one-off traffic',
   context: 'A full cache has to decide what to keep when one-off requests crowd out frequently used keys.',
-  build: () => scanTrace(16),
+  inputs: [scanInput],
+  build: (values) => scanTrace(readRange(scanInput, values)),
   choices: [
     { label: 'A scan of 16 cold keys', build: () => scanTrace(16) },
     { label: 'A scan of 4 cold keys', build: () => scanTrace(4) },

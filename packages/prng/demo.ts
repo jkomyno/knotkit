@@ -1,8 +1,18 @@
 import { splitmix32, uniformInt, uniformInt64, xoroshiro128StarStar } from 'knotkit/prng'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, RangeInput } from '../../scripts/demos/types'
 
 const FACES = [1, 2, 3, 4, 5, 6]
-const DRAWS = 6_000
+const drawsInput: RangeInput = {
+  kind: 'range',
+  id: 'draws',
+  label: 'Rolls',
+  min: 60,
+  max: 60_000,
+  step: 60,
+  value: 6_000,
+}
+const seedInput: RangeInput = { kind: 'range', id: 'seed', label: 'Seed', min: 1, max: 1000, step: 1, value: 42 }
 
 interface Generator {
   readonly name: string
@@ -10,26 +20,26 @@ interface Generator {
   readonly roller: (seed: string) => () => number
 }
 
-function counts(roll: () => number): number[] {
+function counts(roll: () => number, draws: number): number[] {
   const tally = FACES.map(() => 0)
-  for (let index = 0; index < DRAWS; index += 1) {
+  for (let index = 0; index < draws; index += 1) {
     tally[roll()] += 1
   }
   return tally
 }
 
-function dice({ name, seeds: [seed, other], roller }: Generator): DemoResult {
-  const first = counts(roller(seed))
-  const replay = counts(roller(seed))
-  const second = counts(roller(other))
+function dice({ name, seeds: [seed, other], roller }: Generator, draws = drawsInput.value): DemoResult {
+  const first = counts(roller(seed), draws)
+  const replay = counts(roller(seed), draws)
+  const second = counts(roller(other), draws)
   const replayed = first.every((count, face) => count === replay[face])
-  const expected = DRAWS / FACES.length
-  const sigma = Math.sqrt(DRAWS * (1 / FACES.length) * (1 - 1 / FACES.length))
+  const expected = draws / FACES.length
+  const sigma = Math.sqrt(draws * (1 / FACES.length) * (1 - 1 / FACES.length))
   const inside = [...first, ...second].filter((count) => Math.abs(count - expected) <= 2 * sigma).length
   const label = `${name}, ${seed}`
   return {
     summary: [
-      `${label}: ${DRAWS.toLocaleString('en-US')} six-sided die rolls.`,
+      `${label}: ${draws.toLocaleString('en-US')} six-sided die rolls.`,
       `Counts for faces 1 to 6: ${first.join(', ')}. Expectation: ${expected} each.`,
       replayed
         ? `Replaying ${seed} reproduced every count. Counts for ${other}: ${second.join(', ')}.`
@@ -80,15 +90,18 @@ function dice({ name, seeds: [seed, other], roller }: Generator): DemoResult {
   }
 }
 
-const rolls32 = (): DemoResult =>
-  dice({
-    name: 'SplitMix32',
-    seeds: ['seed 42', 'seed 43'],
-    roller: (seed) => {
-      const random = splitmix32(Number(seed.slice('seed '.length)))
-      return () => uniformInt(random, FACES.length)
+const rolls32 = (start = seedInput.value, draws = drawsInput.value): DemoResult =>
+  dice(
+    {
+      name: 'SplitMix32',
+      seeds: [`seed ${start}`, `seed ${start + 1}`],
+      roller: (seed) => {
+        const random = splitmix32(Number(seed.slice('seed '.length)))
+        return () => uniformInt(random, FACES.length)
+      },
     },
-  })
+    draws,
+  )
 
 const rolls64 = (): DemoResult =>
   dice({
@@ -104,6 +117,7 @@ const rolls64 = (): DemoResult =>
 export const demo: Demo = {
   title: 'Seeded random numbers',
   context: 'Replay seeded draws into a fixed number of outcomes and compare counts with uniform expectation.',
-  build: rolls32,
+  inputs: [seedInput, drawsInput],
+  build: (values) => rolls32(readRange(seedInput, values), readRange(drawsInput, values)),
   choices: [{ label: 'Roll with Xoroshiro128**', build: rolls64 }],
 }

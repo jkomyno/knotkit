@@ -4,7 +4,7 @@ import rootManifest from '../../package.json' with { type: 'json' }
 import { readmeFigurePaths } from '../readme-figures'
 import { catalog, demoOwners, loadDemo } from './catalog'
 import { comparisonTable } from './comparison'
-import type { Figure, Plot } from './types'
+import type { DemoInput, DemoValues, Figure, Plot } from './types'
 
 const {
   values: { 'no-render': noRender },
@@ -103,6 +103,19 @@ function checkFigure(figure: Figure, where: string): void {
   }
 }
 
+/** Every input at its default, then each input alone at its lower and upper bound. */
+function inputSweep(inputs: readonly DemoInput[]): readonly DemoValues[] {
+  const defaults: DemoValues = Object.fromEntries(inputs.map((input) => [input.id, input.value]))
+  const sweep: DemoValues[] = [defaults]
+  for (const input of inputs) {
+    const ends = input.kind === 'range' ? [input.min, input.max] : input.options.map(({ value }) => value)
+    for (const value of ends) {
+      sweep.push({ ...defaults, [input.id]: value })
+    }
+  }
+  return sweep
+}
+
 const owners = await demoOwners()
 const entries = await catalog(owners)
 const commands = new Set(entries.map(({ command }) => command))
@@ -150,6 +163,37 @@ for (const entry of owners) {
     assert.deepEqual(again.figures, figures, `${command} figure data changed between builds`)
     assert(result.summary.length > 0 && figures.length > 0, `${command} needs a result and a figure`)
     assert.equal(stdout.trimEnd(), result.summary.join('\n'), `${command} changed its default result between runs`)
+    for (const input of demo.inputs ?? []) {
+      assert(/^[a-z][a-zA-Z]*$/.test(input.id), `${command} input id ${input.id} must be a camelCase word`)
+      if (input.kind === 'range') {
+        assert(input.min <= input.value && input.value <= input.max, `${command} ${input.id} default is out of range`)
+      } else {
+        assert(
+          input.options.some(({ value }) => value === input.value),
+          `${command} ${input.id} default is no option`,
+        )
+      }
+    }
+    for (const [index, values] of inputSweep(demo.inputs ?? []).entries()) {
+      const swept = await demo.build(values)
+      if (index === 0) {
+        assert.deepEqual(swept, result, `${command} build() must equal build() with every input at its default`)
+      } else {
+        assert.notDeepStrictEqual(
+          swept.figures,
+          figures,
+          `${command} ignores an input: ${JSON.stringify(values)} draws the default figures`,
+        )
+      }
+      assert.deepEqual(
+        swept.figures.map(({ id }) => id),
+        figures.map(({ id }) => id),
+        `${command} inputs must not change which figures it draws`,
+      )
+      for (const figure of swept.figures) {
+        checkFigure(figure, `${command} ${figure.id} at ${JSON.stringify(values)}`)
+      }
+    }
     demos.push({ entry, figures })
   }
 

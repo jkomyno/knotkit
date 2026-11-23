@@ -1,11 +1,20 @@
 import { splitmix32 } from 'knotkit/prng'
 import { reservoirSampler, weightedChoice } from 'knotkit/sampling'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, RangeInput } from '../../scripts/demos/types'
 
-const seed = 42
-const repetitions = 4_000
+const seedInput: RangeInput = { kind: 'range', id: 'seed', label: 'Seed', min: 1, max: 1000, step: 1, value: 42 }
+const drawsInput: RangeInput = {
+  kind: 'range',
+  id: 'draws',
+  label: 'Draws',
+  min: 100,
+  max: 40_000,
+  step: 100,
+  value: 4_000,
+}
 
-function weightedDraws(): DemoResult {
+function weightedDraws(seed: number, repetitions: number): DemoResult {
   const weights = [1, 2, 7, 0]
   const counts = weights.map(() => 0)
   const total = weights.reduce((sum, weight) => sum + weight, 0)
@@ -60,7 +69,7 @@ function weightedDraws(): DemoResult {
   }
 }
 
-function reservoirDraws(): DemoResult {
+function reservoirDraws(seed = seedInput.value, repetitions = drawsInput.value): DemoResult {
   const capacity = 3
   const stream = Array.from({ length: 12 }, (_, index) => index + 1)
   const counts = stream.map(() => 0)
@@ -117,9 +126,12 @@ function reservoirDraws(): DemoResult {
 export const demo: Demo = {
   title: 'Reproducible sampling',
   context: 'Draw weighted choices from a seeded source and compare observed shares with input weights.',
-  build: () => {
-    const weighted = weightedDraws()
-    return { summary: weighted.summary, figures: [...weighted.figures, ...reservoirDraws().figures] }
+  inputs: [seedInput, drawsInput],
+  build: (values) => {
+    const seed = readRange(seedInput, values)
+    const repetitions = readRange(drawsInput, values)
+    const weighted = weightedDraws(seed, repetitions)
+    return { summary: weighted.summary, figures: [...weighted.figures, ...reservoirDraws(seed, repetitions).figures] }
   },
-  choices: [{ label: 'Keep a bounded sample of a stream', build: reservoirDraws }],
+  choices: [{ label: 'Keep a bounded sample of a stream', build: () => reservoirDraws() }],
 }

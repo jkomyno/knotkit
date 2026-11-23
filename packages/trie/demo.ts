@@ -1,11 +1,14 @@
 import { segmentedTrie, segmentedTrieCompressed } from 'knotkit/trie'
 import { serializeSegmentedTrie } from 'knotkit/trie/wire'
 import { stringCodec } from 'knotkit/wire'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, DemoValues, RangeInput } from '../../scripts/demos/types'
 
-function routing(): DemoResult {
+const routesInput: RangeInput = { kind: 'range', id: 'routes', label: 'Routes', min: 4, max: 128, step: 4, value: 32 }
+
+function routing(values?: DemoValues): DemoResult {
   const branchDepths = [1, 2, 4, 6, 8, 12, 16]
-  const routeCount = 32
+  const routeCount = readRange(routesInput, values)
   const depth = Math.max(...branchDepths)
   const suffix = Array.from({ length: depth }, (_, level) => `part-${level}`)
   const entries = Array.from({ length: routeCount }, (_, route) => ({
@@ -53,5 +56,6 @@ export const demo: Demo = {
   title: 'Longest-prefix routing with two trie layouts',
   context:
     'A trie matches the longest route prefix. Compression folds runs of tokens with no branches into single edges.',
+  inputs: [routesInput],
   build: routing,
 }

@@ -103,10 +103,59 @@ export interface DemoResult {
   readonly figures: readonly Figure[]
 }
 
+/** A number the reader can change. `value` is the default the published figure uses. */
+export interface RangeInput {
+  readonly kind: 'range'
+  readonly id: string
+  readonly label: string
+  readonly min: number
+  readonly max: number
+  readonly step: number
+  readonly value: number
+  /** `power-of-two`: the control moves the exponent, so each step doubles the value. */
+  readonly scale?: 'linear' | 'power-of-two'
+}
+
+/** One of a fixed set of values. `value` is the default the published figure uses. */
+export interface SelectInput {
+  readonly kind: 'select'
+  readonly id: string
+  readonly label: string
+  readonly options: readonly { readonly value: string; readonly label: string }[]
+  readonly value: string
+}
+
+export type DemoInput = RangeInput | SelectInput
+
+/** Values for a demo's inputs, keyed by input id. A missing or invalid value falls back to the input's default. */
+export type DemoValues = Readonly<Record<string, number | string>>
+
+/** The value of a range input, snapped to its step and clamped to its bounds. */
+export function readRange(input: RangeInput, values?: DemoValues): number {
+  const raw = Number(values?.[input.id] ?? input.value)
+  if (!Number.isFinite(raw)) {
+    return input.value
+  }
+  if (input.scale === 'power-of-two') {
+    const exponent = Math.round(Math.log2(Math.max(raw, input.min)))
+    return Math.min(input.max, Math.max(input.min, 2 ** exponent))
+  }
+  const stepped = input.min + Math.round((raw - input.min) / input.step) * input.step
+  return Math.min(input.max, Math.max(input.min, Number(stepped.toPrecision(12))))
+}
+
+/** The value of a select input, or its default when the value is not one of its options. */
+export function readSelect(input: SelectInput, values?: DemoValues): string {
+  const raw = String(values?.[input.id] ?? input.value)
+  return input.options.some(({ value }) => value === raw) ? raw : input.value
+}
+
 export interface Demo {
   readonly title: string
   readonly context: string
-  readonly build: () => DemoResult | Promise<DemoResult>
+  /** Controls the docs site renders above the figure. `build` without values must equal `build` with every default. */
+  readonly inputs?: readonly DemoInput[]
+  readonly build: (values?: DemoValues) => DemoResult | Promise<DemoResult>
   readonly choices?: readonly {
     readonly label: string
     readonly build: () => DemoResult | Promise<DemoResult>

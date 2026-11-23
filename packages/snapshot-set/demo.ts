@@ -1,10 +1,20 @@
 import { snapshotSet } from 'knotkit/snapshot-set'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, DemoValues, RangeInput } from '../../scripts/demos/types'
 
-const initialSize = 128
 const checkpointCount = 12
+const sizeInput: RangeInput = {
+  kind: 'range',
+  id: 'size',
+  label: 'Set size',
+  min: 32,
+  max: 1024,
+  step: 1,
+  value: 128,
+  scale: 'power-of-two',
+}
 
-function replay(exchanged: number) {
+function replay(initialSize: number, exchanged: number) {
   const current = new Set(Array.from({ length: initialSize }, (_, index) => index))
   const historical = snapshotSet(current)
   const original = historical.createSnapshot()
@@ -26,11 +36,15 @@ function replay(exchanged: number) {
   return { historical, original, toggles, copied }
 }
 
-function run(): DemoResult {
-  const exchanges = [1, 2, 4, 8, 16, 32, 64, 128]
-  const perCheckpoint = exchanges.map((exchanged) => replay(exchanged).toggles / checkpointCount)
+function run(values?: DemoValues): DemoResult {
+  const initialSize = readRange(sizeInput, values)
+  const exchanges: number[] = []
+  for (let exchanged = 1; exchanged <= initialSize; exchanged *= 2) {
+    exchanges.push(exchanged)
+  }
+  const perCheckpoint = exchanges.map((exchanged) => replay(initialSize, exchanged).toggles / checkpointCount)
   const crossover = exchanges.find((_, index) => perCheckpoint[index] >= initialSize) ?? initialSize
-  const { historical, original, toggles, copied } = replay(1)
+  const { historical, original, toggles, copied } = replay(initialSize, 1)
 
   return {
     summary: [
@@ -63,5 +77,6 @@ export const demo: Demo = {
   title: 'Membership before and after a checkpoint',
   context:
     'A snapshot set records changes so you can read older versions without copying the whole set at each checkpoint.',
+  inputs: [sizeInput],
   build: run,
 }

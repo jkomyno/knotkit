@@ -1,16 +1,33 @@
 import { indexedSkipListOrderedMap } from 'knotkit/ordered-map'
 import { splitmix32, uniformInt } from 'knotkit/prng'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, DemoValues, RangeInput } from '../../scripts/demos/types'
+
+const largestInput: RangeInput = {
+  kind: 'range',
+  id: 'largest',
+  label: 'Largest map',
+  min: 128,
+  max: 16_384,
+  step: 1,
+  value: 2048,
+  scale: 'power-of-two',
+}
+const seedInput: RangeInput = { kind: 'range', id: 'seed', label: 'Seed', min: 1, max: 1000, step: 1, value: 42 }
 
 function count(value: number): string {
   return Math.round(value).toLocaleString('en-US')
 }
 
-function rankedQueries(): DemoResult {
-  const sizes = [16, 32, 64, 128, 256, 512, 1024, 2048]
+function rankedQueries(values?: DemoValues): DemoResult {
+  const seed = readRange(seedInput, values)
+  const sizes: number[] = []
+  for (let size = 16; size <= readRange(largestInput, values); size *= 2) {
+    sizes.push(size)
+  }
   let comparisons = 0
   const counts = sizes.map((size) => {
-    const random = splitmix32(42)
+    const random = splitmix32(seed)
     const order = (left: number, right: number): number => {
       comparisons += 1
       return left - right
@@ -47,7 +64,7 @@ function rankedQueries(): DemoResult {
   return {
     summary: [
       'For each size, 128 seeded bounds count the keys at or below the bound.',
-      `At 2,048 keys, average comparisons per query: ${counts.at(-1)?.comparisons.toFixed(1)} indexed, ${counts.at(-1)?.linear.toFixed(1)} for a sequential scan.`,
+      `At ${count(largest)} keys, average comparisons per query: ${counts.at(-1)?.comparisons.toFixed(1)} indexed, ${counts.at(-1)?.linear.toFixed(1)} for a sequential scan.`,
       'Use the indexed map for rank, positional reads, and ordered walks over changing keys.',
     ],
     figures: [
@@ -85,5 +102,6 @@ function rankedQueries(): DemoResult {
 export const demo: Demo = {
   title: 'Rank queries over an indexed ordered map',
   context: 'An indexed ordered map keeps keys sorted and tracks how many keys come before a bound.',
+  inputs: [largestInput, seedInput],
   build: rankedQueries,
 }
