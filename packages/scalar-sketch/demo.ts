@@ -4,9 +4,11 @@ import {
   uint32MinHash,
   uint32SplitBlockBloomFilter,
 } from 'knotkit/scalar-sketch'
-import type { Demo, DemoResult, Figure, Plot } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, DemoValues, Figure, Plot, RangeInput } from '../../scripts/demos/types'
 
-const seed = 7n
+const seedInput: RangeInput = { kind: 'range', id: 'seed', label: 'Seed', min: 1, max: 1000, step: 1, value: 7 }
+const defaultSeed = BigInt(seedInput.value)
 const countMinKeyCount = 1024
 const grouped = new Intl.NumberFormat('en-US').format
 const signed = (value: number, digits: number): string => value.toFixed(digits).replace('-', '\u2212')
@@ -16,7 +18,7 @@ function countMinWeight(key: number): number {
   return 1 + Math.floor(countMinKeyCount / (key + 1))
 }
 
-function bloom(): Figure {
+function bloom(seed: bigint): Figure {
   const expectedEntries = 1024
   const loads = Array.from({ length: 13 }, (_, step) => 512 + 128 * step)
   const probes = 32_768
@@ -66,7 +68,7 @@ function bloom(): Figure {
   }
 }
 
-function hyperloglog(): Figure {
+function hyperloglog(seed: bigint): Figure {
   const cardinalities = [32, 64, 128, 256, 512, 1024, 2048, 4096]
   const runs = 32
   const panels = [8, 12].map((precision) => {
@@ -115,7 +117,7 @@ function hyperloglog(): Figure {
   }
 }
 
-function countMin(): Figure {
+function countMin(seed: bigint): Figure {
   const errors = [0.2, 0.1, 0.05, 0.025, 0.0125, 0.00625]
   const keys = Array.from({ length: countMinKeyCount }, (_, key) => key)
   const total = keys.reduce((sum, key) => sum + countMinWeight(key), 0)
@@ -157,7 +159,7 @@ function countMin(): Figure {
   }
 }
 
-function minhash(): Figure {
+function minhash(seed: bigint): Figure {
   const size = 128
   const runs = 8
   const shared = [16, 32, 48, 64, 80, 96, 112]
@@ -231,22 +233,24 @@ const scenarios = [
   },
 ]
 
-function runAll(): DemoResult {
+function runAll(values?: DemoValues): DemoResult {
+  const seed = BigInt(readRange(seedInput, values))
   return {
     summary: [
       scenarios[0].takeaway,
       'Choose the sketch by the question: membership, distinct count, frequency, or similarity.',
     ],
-    figures: scenarios.map(({ plot }) => plot()),
+    figures: scenarios.map(({ plot }) => plot(seed)),
   }
 }
 
 export const demo: Demo = {
   title: 'Four questions for probabilistic sketches',
   context: 'A sketch summarizes a stream in bounded space and trades exact answers for a smaller representation.',
+  inputs: [seedInput],
   build: runAll,
   choices: scenarios.map(({ label, plot, takeaway }) => ({
     label,
-    build: () => ({ summary: [takeaway], figures: [plot()] }),
+    build: () => ({ summary: [takeaway], figures: [plot(defaultSeed)] }),
   })),
 }

@@ -1,41 +1,69 @@
 import { __GRAPH_LAYOUTS, GRAPH_KINDS, breadthFirstSearch, dijkstra, gridAdjacency } from 'knotkit/graph'
-import type { Demo, DemoResult, Figure } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, DemoValues, Figure, RangeInput } from '../../scripts/demos/types'
 
-const vertexCount = 2048
 const degrees = [1, 2, 4, 8, 16, 32, 64, 128, 256]
+const vertexCountInput: RangeInput = {
+  kind: 'range',
+  id: 'vertices',
+  label: 'Vertices',
+  min: 512,
+  max: 4096,
+  step: 1,
+  value: 2048,
+  scale: 'power-of-two',
+}
 const grouped = new Intl.NumberFormat('en-US').format
-const rowsKiB = (degree: number): number => (4 * (vertexCount + 1) + 4 * vertexCount * degree) / 1024
-const listKiB = (degree: number): number => (2 * (12 * vertexCount + 4 * vertexCount * degree)) / 1024
-const matrixKiB = (4 * vertexCount * Math.ceil(vertexCount / 32)) / 1024
-const rowsCrossover = Math.round((matrixKiB - rowsKiB(0)) / (rowsKiB(1) - rowsKiB(0)))
-const listCrossover = Math.round((matrixKiB - listKiB(0)) / (listKiB(1) - listKiB(0)))
 const argmax = (values: readonly number[]): number => values.indexOf(Math.max(...values))
-const density = (degree: number): string => `${((100 * degree) / vertexCount).toFixed(1)}%`
-const rowStorage: Figure = {
-  id: 'layout-storage',
-  plots: [
-    {
-      title: `At ${grouped(vertexCount)} vertices the bit matrix beats packed rows above ${rowsCrossover} arcs per vertex`,
-      xLabel: `Mean out-degree (arcs per vertex); density is degree / ${grouped(vertexCount)}`,
-      yLabel: 'Modeled buffer size (KiB)',
-      xScale: 'log',
-      yScale: 'log',
-      xTicks: [1, 4, 16, listCrossover, rowsCrossover, 256].map((value) => ({ value, label: String(value) })),
-      yTicks: [16, 64, matrixKiB, 4096].map((value) => ({ value, label: grouped(value) })),
-      references: [
-        { axis: 'x', value: listCrossover, label: `list ties\nat ${density(listCrossover)}` },
-        { axis: 'x', value: rowsCrossover, label: `rows tie\nat ${density(rowsCrossover)}`, labelPosition: 'low' },
-      ],
-      series: [
-        { label: 'Adjacency list (both directions)', x: degrees, y: degrees.map(listKiB), colorIndex: 1 },
-        { label: 'Compressed sparse rows', x: degrees, y: degrees.map(rowsKiB), colorIndex: 0 },
-        { label: 'Adjacency matrix', x: degrees, y: degrees.map(() => matrixKiB), colorIndex: 5 },
-      ],
-    },
-  ],
+const sortedTicks = (values: readonly number[]): readonly number[] =>
+  Array.from(new Set(values)).toSorted((left, right) => left - right)
+const density = (degree: number, vertexCount: number): string => `${((100 * degree) / vertexCount).toFixed(1)}%`
+
+/** Sizes are counted, not allocated: `degree` arcs for each of `vertexCount` vertices. */
+function rowStorage(vertexCount: number): Figure {
+  const rowsKiB = (degree: number): number => (4 * (vertexCount + 1) + 4 * vertexCount * degree) / 1024
+  const listKiB = (degree: number): number => (2 * (12 * vertexCount + 4 * vertexCount * degree)) / 1024
+  const matrixKiB = (4 * vertexCount * Math.ceil(vertexCount / 32)) / 1024
+  const rowsCrossover = Math.round((matrixKiB - rowsKiB(0)) / (rowsKiB(1) - rowsKiB(0)))
+  const listCrossover = Math.round((matrixKiB - listKiB(0)) / (listKiB(1) - listKiB(0)))
+  return {
+    id: 'layout-storage',
+    plots: [
+      {
+        title: `At ${grouped(vertexCount)} vertices the bit matrix beats packed rows above ${rowsCrossover} arcs per vertex`,
+        xLabel: `Mean out-degree (arcs per vertex); density is degree / ${grouped(vertexCount)}`,
+        yLabel: 'Modeled buffer size (KiB)',
+        xScale: 'log',
+        yScale: 'log',
+        xTicks: sortedTicks([1, 4, 16, listCrossover, rowsCrossover, degrees.at(-1) ?? 256]).map((value) => ({
+          value,
+          label: String(value),
+        })),
+        yTicks: sortedTicks([matrixKiB / 32, matrixKiB / 8, matrixKiB, matrixKiB * 8]).map((value) => ({
+          value,
+          label: grouped(value),
+        })),
+        references: [
+          { axis: 'x', value: listCrossover, label: `list ties\nat ${density(listCrossover, vertexCount)}` },
+          {
+            axis: 'x',
+            value: rowsCrossover,
+            label: `rows tie\nat ${density(rowsCrossover, vertexCount)}`,
+            labelPosition: 'low',
+          },
+        ],
+        series: [
+          { label: 'Adjacency list (both directions)', x: degrees, y: degrees.map(listKiB), colorIndex: 1 },
+          { label: 'Compressed sparse rows', x: degrees, y: degrees.map(rowsKiB), colorIndex: 0 },
+          { label: 'Adjacency matrix', x: degrees, y: degrees.map(() => matrixKiB), colorIndex: 5 },
+        ],
+      },
+    ],
+  }
 }
 
-function routes(): DemoResult {
+function routes(values?: DemoValues): DemoResult {
+  const vertexCount = readRange(vertexCountInput, values)
   const distances = GRAPH_KINDS.map((kind) => {
     const roads = __GRAPH_LAYOUTS[kind]({
       vertexCount: 4,
@@ -62,11 +90,11 @@ function routes(): DemoResult {
   return {
     summary: [
       `Dijkstra finds distance ${distances.join(' / ')} across packed rows, list, and matrix on the same weighted edges.`,
-      'The storage model counts buffers for fresh, unweighted layouts over 2,048 vertices.',
+      `The storage model counts buffers for fresh, unweighted layouts over ${grouped(vertexCount)} vertices.`,
       `Implicit grid BFS finds ${fromCorner.visitOrder.length} reachable cells without storing edges.`,
     ],
     figures: [
-      rowStorage,
+      rowStorage(vertexCount),
       {
         id: 'grid-frontier',
         plots: [
@@ -101,5 +129,6 @@ function routes(): DemoResult {
 export const demo: Demo = {
   title: 'Choosing a graph representation',
   context: 'Graph layouts store the same edges in different ways, which changes their storage and traversal costs.',
+  inputs: [vertexCountInput],
   build: routes,
 }

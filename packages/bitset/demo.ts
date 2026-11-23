@@ -1,9 +1,25 @@
 import { denseBitset, roaringBitset } from 'knotkit/bitset'
-import type { Demo, DemoResult } from '../../scripts/demos/types'
+import { readRange } from '../../scripts/demos/types'
+import type { Demo, DemoResult, DemoValues, RangeInput } from '../../scripts/demos/types'
 
-function rankAndSize(): DemoResult {
-  const horizon = 65_536
-  const densities = [1, 4, 16, 64, 256, 1024, 4096, 16_384, horizon]
+const spanInput: RangeInput = {
+  kind: 'range',
+  id: 'span',
+  label: 'ID span',
+  min: 16_384,
+  max: 262_144,
+  step: 1,
+  value: 65_536,
+  scale: 'power-of-two',
+}
+
+function rankAndSize(values?: DemoValues): DemoResult {
+  const horizon = readRange(spanInput, values)
+  const densities: number[] = []
+  for (let count = 1; count < horizon; count *= 4) {
+    densities.push(count)
+  }
+  densities.push(horizon)
   const bitmapBytes = horizon / 8
 
   const recent = denseBitset({ items: [1, 3, 7, 9, 16, 24] })
@@ -29,7 +45,10 @@ function rankAndSize(): DemoResult {
             yLabel: 'Roaring payload model (bytes)',
             xScale: 'log',
             yScale: 'log',
-            xTicks: [1, 16, 256, conversion, horizon].map((value) => ({ value, label: value.toLocaleString('en-US') })),
+            xTicks: [1, 16, 256, conversion, horizon].map((value) => ({
+              value,
+              label: value.toLocaleString('en-US'),
+            })),
             series: [{ label: 'Roaring bitset', x: densities, y: roaringBytes }],
             references: [
               {
@@ -57,5 +76,6 @@ function rankAndSize(): DemoResult {
 export const demo: Demo = {
   title: 'The same ID span in two bitset layouts',
   context: 'A bitset records membership by ID. Dense and Roaring layouts use different amounts of space as it fills.',
+  inputs: [spanInput],
   build: rankAndSize,
 }
