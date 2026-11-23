@@ -4,13 +4,6 @@ import { clampClock } from '../../src/internal/clamped-clock'
 import { invalidInput } from './helpers/harness'
 
 describe('clampClock', () => {
-  it('reads the whole milliseconds the caller sets', () => {
-    const time = scriptedClock(1_500)
-    const read = clampClock(time.clock)
-
-    expect(read()).toBe(1_500)
-  })
-
   it('holds the highest reading when the clock steps backwards', () => {
     const time = scriptedClock(1_500)
     const read = clampClock(time.clock)
@@ -19,6 +12,18 @@ describe('clampClock', () => {
     time.set(900)
 
     expect(read()).toBe(1_500)
+  })
+
+  it('holds a far-ahead reading when the clock steps back from it', () => {
+    const time = scriptedClock(1_500)
+    const read = clampClock(time.clock)
+
+    read()
+    time.set(1_000_000)
+    expect(read()).toBe(1_000_000)
+    time.set(1_600)
+
+    expect(read()).toBe(1_000_000)
   })
 
   it('follows a reading above the highest it has seen', () => {

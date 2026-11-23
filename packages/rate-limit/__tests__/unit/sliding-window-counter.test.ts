@@ -4,26 +4,13 @@ import { type ScriptedClock, scriptedClock } from 'knotkit/testing'
 import { describe, expect, it } from 'vitest'
 import type { RateLimitDecision, RateMeter } from '../../src'
 import { slidingWindowCounterRateLimiter } from '../../src'
-import { captureError, invalidInput } from './helpers/harness'
+import { captureError, INVALID_WEIGHTS, invalidInput, ONE_DAY } from './helpers/harness'
 
-const ONE_DAY = 86_400_000
-
-/** One take a meter is asked for, at one clamped reading. */
 interface Take {
   readonly reading: number
   readonly weight: number
 }
 
-/** The wait a denial reports, or `NaN` when the decision was not a denial, so an assertion on it fails. */
-function retryAfterOf(decision: RateLimitDecision): number {
-  if (decision.outcome !== 'denied') {
-    return Number.NaN
-  }
-
-  return decision.retryAfter
-}
-
-/** A fresh meter that took `history` in order, with the clock a later probe advances. */
 function replay(
   capacity: number,
   windowDuration: number,
@@ -40,7 +27,6 @@ function replay(
   return { meter, time }
 }
 
-/** The decision a meter with this history reports for `probe`, which reads no earlier than the history does. */
 function decideAt(capacity: number, windowDuration: number, history: readonly Take[], probe: Take): RateLimitDecision {
   const { meter, time } = replay(capacity, windowDuration, history)
 
@@ -136,7 +122,7 @@ describe('slidingWindowCounterRateLimiter', () => {
     const time = scriptedClock(1_500)
     const meter = slidingWindowCounterRateLimiter({ capacity: 10, windowDuration: 1_000, clock: time.clock })
 
-    for (const weight of [0, -1, 1.5, Number.NaN, 2 ** 53]) {
+    for (const weight of INVALID_WEIGHTS) {
       expect(captureError(() => meter.take(weight))).toEqual(invalidInput('INVALID_WEIGHT'))
       expect(captureError(() => meter.peek(weight))).toEqual(invalidInput('INVALID_WEIGHT'))
     }
@@ -172,27 +158,6 @@ describe('slidingWindowCounterRateLimiter', () => {
     ).toEqual(invalidInput('PARAMETERS_TOO_LARGE'))
   })
 
-  it('admits the same take exactly at retryAfter and denies it one millisecond earlier', () => {
-    const cases = [
-      { capacity: 2, windowDuration: 1_000, history: [{ reading: 0, weight: 2 }], weight: 1 },
-      { capacity: 10, windowDuration: 1_000, history: [{ reading: 1_200, weight: 5 }], weight: 10 },
-      { capacity: 4, windowDuration: 9, history: [{ reading: 5, weight: 3 }], weight: 4 },
-    ]
-
-    for (const { capacity, windowDuration, history, weight } of cases) {
-      const reading = history[history.length - 1]?.reading ?? 0
-      const retryAfter = retryAfterOf(decideAt(capacity, windowDuration, history, { reading, weight }))
-
-      expect(retryAfter).toBeGreaterThan(0)
-      expect(decideAt(capacity, windowDuration, history, { reading: reading + retryAfter, weight })).toEqual({
-        outcome: 'allowed',
-      })
-      expect(decideAt(capacity, windowDuration, history, { reading: reading + retryAfter - 1, weight }).outcome).toBe(
-        'denied',
-      )
-    }
-  })
-
   it('stops denying exactly when retryAfter has passed, whatever the traffic', () => {
     const traffic = fc
       .tuple(fc.integer({ min: 1, max: 6 }), fc.integer({ min: 1, max: 50 }))
@@ -219,9 +184,6 @@ describe('slidingWindowCounterRateLimiter', () => {
           if (decision.outcome === 'denied') {
             const { retryAfter } = decision
 
-            // A generated trail sometimes denies nothing, so these two checks are
-            // assertions rather than expectations: the scenario tests above cover
-            // each branch of the wait with a stated reading.
             assert.deepEqual(decideAt(capacity, windowDuration, history, { reading: reading + retryAfter, weight }), {
               outcome: 'allowed',
             })

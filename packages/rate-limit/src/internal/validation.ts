@@ -1,14 +1,7 @@
 import { KEYED_TABLE_FULL_CHOICES, type KeyedTableFullChoice } from '../rate-limit'
 import { type RateLimitInvalidInputErrorCode, RateLimitInvalidInputError } from '../errors'
 
-/**
- * The largest intermediate product every kind here can form, as a multiple of
- * `capacity * windowDuration`: the sliding-window counter sums the decayed
- * previous window, the current window, and the weight being taken, which is
- * three times capacity over one window. Above `Number.MAX_SAFE_INTEGER` that
- * sum stops being exact, and an inexact comparison is the one thing a rate
- * limit cannot afford, so such a construction is rejected.
- */
+/** The largest intermediate product any kind forms, as a multiple of `capacity * windowDuration`. */
 const EXACT_PRODUCT_FACTOR = 3
 
 /**
@@ -62,10 +55,7 @@ export function assertWhenFull(whenFull: KeyedTableFullChoice): KeyedTableFullCh
   )
 }
 
-/**
- * Validate one reading of the injected clock and round it down to whole
- * milliseconds, which is the unit every comparison here is exact in.
- */
+/** Validate one reading of the injected clock and round it down to whole milliseconds. */
 export function assertClockReading(reading: number): number {
   if (!Number.isFinite(reading)) {
     throw new RateLimitInvalidInputError('INVALID_CLOCK_READING', `clock must return a finite number, got ${reading}`)
@@ -74,14 +64,7 @@ export function assertClockReading(reading: number): number {
   return Math.floor(reading)
 }
 
-/**
- * Reject a construction whose largest product would stop being exact.
- *
- * Every kind's comparison is a product of a weight and a window width, and the
- * counter's is the sum of three such products; past `Number.MAX_SAFE_INTEGER`
- * the comparison would round, which is how a limiter admits one request too
- * many at exactly the boundary it promises to hold.
- */
+/** Reject a construction whose largest product would stop being exact. */
 export function assertExactProducts(capacity: number, windowDuration: number): void {
   const largest = capacity * windowDuration * EXACT_PRODUCT_FACTOR
 

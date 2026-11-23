@@ -1,4 +1,5 @@
 import { clampClock } from './internal/clamped-clock'
+import { ALLOWED, BEFORE_EVERY_WINDOW, NEVER_FITS } from './internal/decisions'
 import { assertCapacity, assertExactProducts, assertWeight, assertWindowDuration } from './internal/validation'
 import type { RateLimitDecision, RateLimiterOptions, RateMeter } from './rate-limit'
 
@@ -61,9 +62,7 @@ export function fixedWindowRateLimiter(options: RateLimiterOptions): RateMeter {
 
   const read = clampClock(options.clock)
 
-  // The window the spend belongs to, and the weight spent in it. The index starts
-  // below every window a finite reading can name, so the first read resets both.
-  let windowIndex = Number.NEGATIVE_INFINITY
+  let windowIndex = BEFORE_EVERY_WINDOW
   let used = 0
 
   /** Move the spend to the window `now` falls in, discarding a window left behind. */
@@ -83,7 +82,7 @@ export function fixedWindowRateLimiter(options: RateLimiterOptions): RateMeter {
     refresh(now)
 
     if (validated > capacity) {
-      return { outcome: 'never-fits' }
+      return NEVER_FITS
     }
 
     if (used + validated <= capacity) {
@@ -91,15 +90,13 @@ export function fixedWindowRateLimiter(options: RateLimiterOptions): RateMeter {
         used += validated
       }
 
-      return { outcome: 'allowed' }
+      return ALLOWED
     }
 
-    // `now` is inside window `windowIndex`, so the next window starts at least one
-    // millisecond after it.
     return { outcome: 'denied', retryAfter: (windowIndex + 1) * windowDuration - now }
   }
 
-  return Object.freeze({
+  return {
     kind: 'fixed-window',
     capacity,
     take: (weight: number): RateLimitDecision => decide(weight, true),
@@ -108,13 +105,11 @@ export function fixedWindowRateLimiter(options: RateLimiterOptions): RateMeter {
       const now = read()
       refresh(now)
 
-      // A window that spent nothing equals a fresh meter at this reading; a spent
-      // one equals one when its window ends.
       if (used === 0) {
         return now
       }
 
       return (windowIndex + 1) * windowDuration
     },
-  })
+  }
 }

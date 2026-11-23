@@ -1,8 +1,16 @@
 import type { Clock } from 'knotkit/cache'
 import { minPriorityQueue, numberOrder } from 'knotkit/heap'
 import { clampClock, type ClampedClock } from './internal/clamped-clock'
+import { NEVER_FITS } from './internal/decisions'
 import { assertMaxKeyCount, assertWeight, assertWhenFull } from './internal/validation'
-import type { DeniedDecision, KeyedTableFullChoice, NeverFitsDecision, RateMeter, RateMeterFactory } from './rate-limit'
+import type {
+  DeniedDecision,
+  KeyedTableFullChoice,
+  NeverFitsDecision,
+  RateLimitDecision,
+  RateMeter,
+  RateMeterFactory,
+} from './rate-limit'
 
 /** The request fits and its weight was spent on the key's meter. */
 export interface TrackedAllowedDecision {
@@ -30,6 +38,21 @@ export type KeyedTableDecision =
   | DeniedDecision
   | NeverFitsDecision
   | RefusedDecision
+
+const TRACKED_ALLOWED: TrackedAllowedDecision = Object.freeze({ outcome: 'allowed', untracked: false })
+
+const UNTRACKED_ALLOWED: UntrackedAllowedDecision = Object.freeze({ outcome: 'allowed', untracked: true })
+
+const REFUSED: RefusedDecision = Object.freeze({ outcome: 'refused' })
+
+function asTracked(decision: RateLimitDecision): KeyedTableDecision {
+  return decision.outcome === 'allowed' ? TRACKED_ALLOWED : decision
+}
+
+interface Resident<K> {
+  readonly key: K
+  readonly meter: RateMeter
+}
 
 /** The options a keyed table needs to bound itself and to build one meter per key. */
 export interface KeyedRateLimitTableOptions {
@@ -74,9 +97,9 @@ export interface KeyedRateLimitTableOptions {
  * makes the table forget a key that was still in debt, which forgives its
  * clients; the documentation of such a meter owes that sentence.
  *
- * `take` and `peek` run in O(log n) expected time, where n is the number of
- * keys held: a lookup in the meter table plus, when the key is new and the
- * table is full, a walk over the keys whose fresh instant has passed.
+ * `take` and `peek` of a held key run in O(1) expected time plus the meter's
+ * own. A `take` of a new key on a full table walks the held keys whose queued
+ * fresh instant has passed, O(log n) each, where n is the number of keys held.
  *
  * @example
  * ```ts
@@ -108,11 +131,9 @@ export interface KeyedRateLimitTable<in K> {
    * decision in `refuse` mode, or an allowed decision with `untracked: true` in
    * `allow-untracked` mode.
    * @throws {RateLimitInvalidInputError} With code `INVALID_WEIGHT` when
-   * `weight` is not a positive safe integer. The table and its meters are
-   * unchanged after it. With code `INVALID_CLOCK_READING` when the injected
-   * clock returns a non-finite number: the table stays consistent, but a meter
-   * that already read the clock keeps the weight it spent on that read, as it
-   * would from a direct call.
+   * `weight` is not a positive safe integer. With code `INVALID_CLOCK_READING`
+   * when the injected clock returns a non-finite number. The table records
+   * nothing for the request after either.
    */
   readonly take: (key: K, weight: number) => KeyedTableDecision
   /**
@@ -153,125 +174,71 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
   const read: ClampedClock = clampClock(options.clock)
   const build = options.meter
   const meters = new Map<K, RateMeter>()
+  const residentsByFreshLowerBound = minPriorityQueue<number, Resident<K>>(numberOrder)
+  const absentKeyMeter = build(read)
 
-  // One key per live meter, ordered by the instant that meter becomes fresh.
-  // `updateKey` moves a key later after every take, and a forgotten key left no
-  // entry behind: it is dropped by the same pop that found it fresh.
-  const freshOrder = minPriorityQueue<number, K>(numberOrder)
-
-  // A meter no key owns, answering for keys the table does not hold: whether a
-  // weight can ever fit, and what a `peek` of an absent key decides.
-  const fresh = build(read)
-
-  /**
-   * Forget every key whose meter reports it has become fresh, until one is gone or none can be.
-   *
-   * The meter is asked before the queue is touched, because a freshness check
-   * reads the clock and can throw. Popping first would drop the entry for a key
-   * that stayed resident, and a key with no entry is one the table can never
-   * forget: its slot would be lost for the process's lifetime.
-   */
+  /** Forget the first held key whose meter reports it fresh, correcting each stale lower bound it passes. */
   const makeRoom = (now: number): void => {
-    while (freshOrder.size > 0) {
-      const [instant, key] = freshOrder.peekEntry()
+    while (residentsByFreshLowerBound.size > 0) {
+      const [lowerBound, resident] = residentsByFreshLowerBound.peekEntry()
 
-      if (instant > now) {
+      if (lowerBound > now) {
         return
       }
 
-      const meter = meters.get(key)
+      const freshAt = resident.meter.freshAt()
 
-      if (meter === undefined) {
-        freshOrder.pop()
-        continue
-      }
-
-      // The queued instant is where the meter stood when it was last read here.
-      // A take since then moved it later, so ask the meter rather than trust the
-      // queue, and put the corrected instant back.
-      const freshAt = meter.freshAt()
-
-      freshOrder.pop()
+      residentsByFreshLowerBound.pop()
 
       if (freshAt <= now) {
-        meters.delete(key)
+        meters.delete(resident.key)
         return
       }
 
-      freshOrder.push(freshAt, key)
+      residentsByFreshLowerBound.push(freshAt, resident)
     }
   }
 
-  /** Record where the key's meter now stands, so the table forgets it no earlier than that. */
-  const trackFreshness = (key: K, freshAt: number): void => {
-    if (freshOrder.has(key)) {
-      freshOrder.updateKey(freshAt, key)
-      return
-    }
+  const takeAbsent = (key: K, weight: number): KeyedTableDecision => {
+    const now = read()
 
-    freshOrder.push(freshAt, key)
-  }
-
-  /** Answer `weight` for the key, spending it only when `spend` is set. */
-  const decide = (key: K, weight: number, spend: boolean): KeyedTableDecision => {
-    const validated = assertWeight(weight)
-    const meter = meters.get(key)
-
-    if (meter !== undefined) {
-      const decision = spend ? meter.take(validated) : meter.peek(validated)
-
-      if (spend) {
-        // A denial leaves the meter where it was, so this usually rewrites the
-        // instant already queued; a spend moves it later. The key is already
-        // queued, so a clock that stops here leaves a stale instant that the next
-        // room-making pass corrects from the meter itself.
-        trackFreshness(key, meter.freshAt())
-      }
-
-      return decision.outcome === 'allowed' ? { outcome: 'allowed', untracked: false } : decision
-    }
-
-    // A request no meter could ever admit is a fact about the request, not about
-    // the table, so it is answered before the key bound matters. The probe only
-    // asks, never spends, so this one meter stays fresh for the next absent key.
-    const probe = fresh.peek(validated)
-
-    if (probe.outcome === 'never-fits') {
-      return probe
-    }
-
-    if (!spend) {
-      return probe.outcome === 'allowed' ? { outcome: 'allowed', untracked: false } : probe
+    if (weight > absentKeyMeter.capacity) {
+      return NEVER_FITS
     }
 
     if (meters.size >= maxKeyCount) {
-      makeRoom(read())
+      makeRoom(now)
     }
 
     if (meters.size >= maxKeyCount) {
-      return whenFull === 'refuse' ? { outcome: 'refused' } : { outcome: 'allowed', untracked: true }
+      return whenFull === 'refuse' ? REFUSED : UNTRACKED_ALLOWED
     }
 
     const created = build(read)
-    const decision = created.take(validated)
-
-    // Read the freshness instant before recording the key: a clock that stops
-    // returning finite numbers here must leave nothing behind, or the table would
-    // hold a key it can never forget.
+    const decision = created.take(weight)
     const freshAt = created.freshAt()
 
     meters.set(key, created)
-    trackFreshness(key, freshAt)
+    residentsByFreshLowerBound.push(freshAt, { key, meter: created })
 
-    return decision.outcome === 'allowed' ? { outcome: 'allowed', untracked: false } : decision
+    return asTracked(decision)
   }
 
-  return Object.freeze({
+  return {
     maxKeyCount,
     get size(): number {
       return meters.size
     },
-    take: (key: K, weight: number): KeyedTableDecision => decide(key, weight, true),
-    peek: (key: K, weight: number): KeyedTableDecision => decide(key, weight, false),
-  })
+    take: (key: K, weight: number): KeyedTableDecision => {
+      const validated = assertWeight(weight)
+      const meter = meters.get(key)
+
+      return meter === undefined ? takeAbsent(key, validated) : asTracked(meter.take(validated))
+    },
+    peek: (key: K, weight: number): KeyedTableDecision => {
+      const validated = assertWeight(weight)
+
+      return asTracked((meters.get(key) ?? absentKeyMeter).peek(validated))
+    },
+  }
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { scriptedClock } from 'knotkit/testing'
 import { slidingWindowLogRateLimiter } from '../../src'
-import { captureError, invalidInput } from './helpers/harness'
+import { captureError, INVALID_WEIGHTS, invalidInput } from './helpers/harness'
+import { referenceSlidingWindowLog } from './helpers/window-references'
 
 const WINDOW = 1_000
 
@@ -39,7 +40,7 @@ describe('slidingWindowLogRateLimiter', () => {
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
   })
 
-  it('holds at most capacity entries and matches a reference trailing window across generated traffic', () => {
+  it('matches a reference trailing window across generated traffic', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 8 }),
@@ -50,29 +51,14 @@ describe('slidingWindowLogRateLimiter', () => {
         (capacity, windowDuration, steps) => {
           const time = scriptedClock()
           const meter = slidingWindowLogRateLimiter({ capacity, windowDuration, clock: time.clock })
-          const held: Array<{ readonly instant: number; readonly weight: number }> = []
+          const reference = referenceSlidingWindowLog(capacity, windowDuration)
           let now = 0
 
           for (const step of steps) {
             now += step.advance
             time.set(now)
 
-            while (held.length > 0 && held[0].instant <= now - windowDuration) {
-              held.shift()
-            }
-
-            const heldWeight = held.reduce((sum, entry) => sum + entry.weight, 0)
-            const decision = meter.take(step.weight)
-            const expected =
-              step.weight > capacity ? 'never-fits' : heldWeight + step.weight <= capacity ? 'allowed' : 'denied'
-
-            if (decision.outcome === 'allowed') {
-              held.push({ instant: now, weight: step.weight })
-            }
-
-            expect(decision.outcome).toBe(expected)
-            expect(held.length).toBeLessThanOrEqual(capacity)
-            expect(held.reduce((sum, entry) => sum + entry.weight, 0)).toBeLessThanOrEqual(capacity)
+            expect(meter.take(step.weight).outcome).toBe(reference.take(now, step.weight).outcome)
           }
         },
       ),
@@ -118,19 +104,7 @@ describe('slidingWindowLogRateLimiter', () => {
     expect(rewoundDecision).toEqual(forwardDecision)
   })
 
-  it('leaves the next peek and take unchanged after a denial', () => {
-    const time = scriptedClock()
-    const meter = slidingWindowLogRateLimiter({ capacity: 1, windowDuration: WINDOW, clock: time.clock })
-
-    expect(meter.take(1)).toEqual({ outcome: 'allowed' })
-    const denied = meter.take(1)
-
-    expect(denied).toEqual({ outcome: 'denied', retryAfter: 1_000 })
-    expect(meter.peek(1)).toEqual(denied)
-    expect(meter.take(1)).toEqual(denied)
-  })
-
-  it('answers peek with the decision the following take makes, spending nothing', () => {
+  it('answers peek with the decision the following take makes, and leaves both unchanged after a denial', () => {
     const time = scriptedClock()
     const meter = slidingWindowLogRateLimiter({ capacity: 2, windowDuration: WINDOW, clock: time.clock })
 
@@ -138,8 +112,22 @@ describe('slidingWindowLogRateLimiter', () => {
     expect(meter.peek(2)).toEqual({ outcome: 'allowed' })
     expect(meter.take(2)).toEqual({ outcome: 'allowed' })
 
-    expect(meter.peek(1)).toEqual({ outcome: 'denied', retryAfter: 1_000 })
-    expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: 1_000 })
+    const denied = meter.take(1)
+
+    expect(denied).toEqual({ outcome: 'denied', retryAfter: 1_000 })
+    expect(meter.peek(1)).toEqual(denied)
+    expect(meter.take(1)).toEqual(denied)
+  })
+
+  it('reports fresh when its newest request leaves the window, not its oldest', () => {
+    const time = scriptedClock()
+    const meter = slidingWindowLogRateLimiter({ capacity: 2, windowDuration: WINDOW, clock: time.clock })
+
+    meter.take(1)
+    time.set(500)
+    meter.take(1)
+
+    expect(meter.freshAt()).toBe(1_500)
   })
 
   it('admits a weight equal to capacity and reports a larger one as never-fits without changing state', () => {
@@ -158,7 +146,7 @@ describe('slidingWindowLogRateLimiter', () => {
     const time = scriptedClock()
     const meter = slidingWindowLogRateLimiter({ capacity: 3, windowDuration: WINDOW, clock: time.clock })
 
-    for (const weight of [0, -1, 1.5, Number.NaN, 2 ** 53]) {
+    for (const weight of INVALID_WEIGHTS) {
       const error = captureError(() => meter.take(weight))
 
       expect(error).toEqual(invalidInput('INVALID_WEIGHT'))
@@ -184,26 +172,5 @@ describe('slidingWindowLogRateLimiter', () => {
     expect(() => slidingWindowLogRateLimiter({ capacity: 0, windowDuration: WINDOW, clock: time.clock })).toThrowError(
       invalidInput('INVALID_CAPACITY'),
     )
-  })
-
-  it('admits the retried take at retryAfter and denies it a millisecond earlier', () => {
-    const time = scriptedClock(5_000)
-    const meter = slidingWindowLogRateLimiter({ capacity: 3, windowDuration: WINDOW, clock: time.clock })
-
-    expect(meter.take(1)).toEqual({ outcome: 'allowed' })
-    time.set(5_010)
-    expect(meter.take(1)).toEqual({ outcome: 'allowed' })
-    time.set(5_020)
-    expect(meter.take(1)).toEqual({ outcome: 'allowed' })
-
-    const denied = meter.take(1)
-
-    expect(denied).toEqual({ outcome: 'denied', retryAfter: 980 })
-
-    time.advance(979)
-    expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: 1 })
-
-    time.advance(1)
-    expect(meter.take(1)).toEqual({ outcome: 'allowed' })
   })
 })

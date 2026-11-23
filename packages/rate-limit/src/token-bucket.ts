@@ -1,4 +1,5 @@
 import { clampClock } from './internal/clamped-clock'
+import { ALLOWED, NEVER_FITS } from './internal/decisions'
 import {
   assertCapacity,
   assertExactProducts,
@@ -35,10 +36,8 @@ import type { RateLimitDecision, RateMeter, TokenBucketOptions } from './rate-li
  * `assertExactProducts` has held `3 × capacity × windowDuration` inside
  * `Number.MAX_SAFE_INTEGER`, so no intermediate rounds.
  *
- * An arrival time at or behind the reading means the bucket is full: every unit
- * it can hold has refilled, so the base of the next push is the reading rather
- * than the arrival. `used` tells that state apart from a meter that has spent
- * nothing yet, whose arrival time is still `0` whatever the clock's scale is.
+ * An arrival time at or behind the reading means the bucket is full, so the base
+ * of the next push is the reading rather than the arrival.
  */
 
 /**
@@ -116,10 +115,7 @@ export function tokenBucketRateLimiter(options: TokenBucketOptions): RateMeter {
   /** The furthest an arrival time may lead the reading, `capacity × windowDuration`. */
   const capacityProduct = capacity * windowDuration
 
-  // Whether anything was ever admitted, and the arrival time that admission left:
-  // a whole millisecond plus a remainder below `refillAmount`, so the fraction is
-  // never formed.
-  let used = false
+  let hasAdmitted = false
   let arrivalMs = 0
   let arrivalStep = 0
 
@@ -129,47 +125,36 @@ export function tokenBucketRateLimiter(options: TokenBucketOptions): RateMeter {
     const now = read()
 
     if (validated > capacity) {
-      return { outcome: 'never-fits' }
+      return NEVER_FITS
     }
 
-    // `A <= now` is a full bucket: the arrival time has arrived, so the next push
-    // starts from the reading. An arrival at the reading itself is full only when
-    // no fraction of a unit is still owed.
-    const full = !used || arrivalMs < now || (arrivalMs === now && arrivalStep === 0)
-    const baseMs = full ? now : arrivalMs
-    const baseStep = full ? 0 : arrivalStep
+    const isFull = !hasAdmitted || arrivalMs < now || (arrivalMs === now && arrivalStep === 0)
+    const baseMs = isFull ? now : arrivalMs
+    const baseStep = isFull ? 0 : arrivalStep
     const scaled = refillAmount * (baseMs - now) + baseStep + validated * windowDuration
 
     if (scaled > capacityProduct) {
-      // `scaled` leads the capacity product, so the deficit is at least one unit
-      // and the refill covers at least one whole millisecond: the wait is never
-      // below 1.
       return { outcome: 'denied', retryAfter: Math.ceil((scaled - capacityProduct) / refillAmount) }
     }
 
     if (spend) {
-      used = true
+      hasAdmitted = true
       arrivalMs = now + Math.floor(scaled / refillAmount)
       arrivalStep = scaled % refillAmount
     }
 
-    return { outcome: 'allowed' }
+    return ALLOWED
   }
 
-  return Object.freeze({
+  return {
     kind: 'token-bucket',
     capacity,
     take: (weight: number): RateLimitDecision => decide(weight, true),
     peek: (weight: number): RateLimitDecision => decide(weight, false),
     freshAt: (): number => {
-      // A freshness check reads the clock like every other member: it raises the
-      // clamped highest reading and rejects a clock that stopped being finite.
       read()
 
-      // The arrival time is the instant the bucket is full again, so the state
-      // equals a fresh meter's from then on: at that millisecond when no fraction
-      // of a unit is owed, otherwise at the whole millisecond after it.
       return arrivalStep === 0 ? arrivalMs : arrivalMs + 1
     },
-  })
+  }
 }

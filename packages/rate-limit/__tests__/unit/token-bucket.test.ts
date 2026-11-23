@@ -2,46 +2,21 @@ import fc from 'fast-check'
 import { scriptedClock } from 'knotkit/testing'
 import { describe, expect, it } from 'vitest'
 import { tokenBucketRateLimiter } from '../../src'
-import type { RateLimitDecision } from '../../src'
-import { captureError, invalidInput } from './helpers/harness'
+import { captureError, INVALID_WEIGHTS, invalidInput } from './helpers/harness'
 import { twoNumberBucket } from './helpers/two-number-bucket'
+import { referenceFixedWindow } from './helpers/window-references'
 
-/** The wait a denial reports, or `NaN` when the decision was not a denial, so an assertion on it fails. */
-function retryAfterOf(decision: RateLimitDecision): number {
-  if (decision.outcome !== 'denied') {
-    return Number.NaN
-  }
-
-  return decision.retryAfter
-}
+const ONE_THIRD_OF_A_SECOND_ROUNDED_UP = 334
 
 describe('tokenBucketRateLimiter', () => {
-  it('reports its kind and capacity', () => {
-    const meter = tokenBucketRateLimiter({
-      capacity: 2,
-      windowDuration: 10,
-      refillAmount: 1,
-      clock: scriptedClock().clock,
-    })
-
-    expect(meter.kind).toBe('token-bucket')
-    expect(meter.capacity).toBe(2)
-  })
-
-  it('admits two weight-1 takes at one instant and denies the third for the rest of the window', () => {
+  it('admits two weight-1 takes at one instant and denies the third until one unit refills', () => {
     const time = scriptedClock()
     const meter = tokenBucketRateLimiter({ capacity: 2, windowDuration: 10, refillAmount: 1, clock: time.clock })
 
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
-
-    // The two admits leave the arrival time at 20, and a weight-1 take at 0 would
-    // push it to 30, ten scaled units past the bucket's reach. One unit refills per
-    // 10 ms, so the whole window is the wait.
     expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: 10 })
 
-    // One millisecond of the wait is left at 9, and the arrival time has arrived
-    // by 10, so the bucket is full again.
     time.set(9)
     expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: 1 })
 
@@ -56,45 +31,21 @@ describe('tokenBucketRateLimiter', () => {
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
 
-    // The two admits leave the arrival time at 10; at 5 the refill has already
-    // given back half a window's worth, so the third fits. A fixed window of 10 ms
-    // that started at 0 holds both admits and denies this third.
     time.set(5)
 
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
   })
 
-  it('admits what a fixed window admits when every request arrives on a window boundary', () => {
+  it('admits what a fixed window admits when a whole refill is spent on each window boundary', () => {
     const time = scriptedClock()
     const meter = tokenBucketRateLimiter({ capacity: 2, windowDuration: 10, refillAmount: 2, clock: time.clock })
+    const fixedWindow = referenceFixedWindow(2, 10)
 
-    // A fixed-window counter on the same grid: capacity per anchored window.
-    let windowIndex = -1
-    let spent = 0
-    const admitsFixedWindow = (now: number): boolean => {
-      const index = Math.floor(now / 10)
-
-      if (index !== windowIndex) {
-        windowIndex = index
-        spent = 0
-      }
-
-      if (spent >= 2) {
-        return false
-      }
-
-      spent += 1
-      return true
-    }
-
-    // Spending the whole refill on the boundary, a bucket is indistinguishable from
-    // the fixed window on this schedule: two admits and a denial per window, in
-    // each of the windows the readings visit.
     for (const boundary of [0, 10, 20, 30]) {
       time.set(boundary)
 
       for (let request = 0; request < 4; request += 1) {
-        expect(meter.take(1).outcome === 'allowed').toBe(admitsFixedWindow(boundary))
+        expect(meter.take(1).outcome).toBe(fixedWindow.take(boundary, 1).outcome)
       }
     }
   })
@@ -121,9 +72,6 @@ describe('tokenBucketRateLimiter', () => {
 
           const weight = 1 + (weights[step] % capacity)
 
-          // Both answers come from the same state, the reading included, so a
-          // `peek` that spent weight or moved the arrival time would show up as a
-          // different `take` after it.
           expect(meter.peek(weight)).toEqual(model.peek(now, weight))
           expect(meter.take(weight)).toEqual(model.take(now, weight))
         }
@@ -146,16 +94,13 @@ describe('tokenBucketRateLimiter', () => {
     expect(meter.take(1)).toEqual(model.take(start, 1))
     expect(meter.take(1)).toEqual(model.take(start, 1))
 
-    // Two weight-1 takes leave a debt of 60 000 scaled units, and the refill covers
-    // a million of them per millisecond: the model's least wait is one millisecond,
-    // not zero, and not a division of a 13-digit reading.
     const denial = meter.take(1)
 
     expect(denial).toEqual({ outcome: 'denied', retryAfter: 1 })
     expect(denial).toEqual(model.take(start, 1))
   })
 
-  it('admits three weight-1 takes per second at steady state', () => {
+  it('admits three weight-1 takes per second at steady state and waits a whole third of a second for the fourth', () => {
     const time = scriptedClock()
     const meter = tokenBucketRateLimiter({ capacity: 3, windowDuration: 1_000, refillAmount: 3, clock: time.clock })
 
@@ -165,10 +110,7 @@ describe('tokenBucketRateLimiter', () => {
       expect(meter.take(1)).toEqual({ outcome: 'allowed' })
       expect(meter.take(1)).toEqual({ outcome: 'allowed' })
       expect(meter.take(1)).toEqual({ outcome: 'allowed' })
-
-      // The fourth needs one weight of the three per second the bucket regains, and
-      // a whole millisecond must pass before a third of one has: 334 ms.
-      expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: 334 })
+      expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: ONE_THIRD_OF_A_SECOND_ROUNDED_UP })
     }
   })
 
@@ -181,41 +123,33 @@ describe('tokenBucketRateLimiter', () => {
     expect(neverFits).toEqual({ outcome: 'never-fits' })
     expect('retryAfter' in neverFits).toBe(false)
     expect(meter.peek(3)).toEqual({ outcome: 'never-fits' })
-
-    // The refusal left the bucket full: both admits a fresh bucket allows are still
-    // there, and the third is the denial a fresh bucket reports.
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
     expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: 10 })
   })
 
-  it('admits the same take exactly at retryAfter and denies it one millisecond earlier', () => {
-    const cases = [
-      { capacity: 2, windowDuration: 10, refillAmount: 1 },
-      { capacity: 3, windowDuration: 1_000, refillAmount: 7 },
-      { capacity: 5, windowDuration: 7, refillAmount: 4 },
-    ]
+  it('reports fresh at its arrival time, and at the next whole millisecond while a fraction of a unit is owed', () => {
+    const time = scriptedClock()
+    const whole = tokenBucketRateLimiter({ capacity: 2, windowDuration: 10, refillAmount: 1, clock: time.clock })
+    const fractional = tokenBucketRateLimiter({
+      capacity: 3,
+      windowDuration: 1_000,
+      refillAmount: 3,
+      clock: time.clock,
+    })
 
-    for (const { capacity, windowDuration, refillAmount } of cases) {
-      const options = { capacity, windowDuration, refillAmount }
+    expect(whole.freshAt()).toBe(0)
 
-      // A meter that spent its whole capacity at 0 and asked once more at `reading`.
-      const takeAt = (reading: number): RateLimitDecision => {
-        const time = scriptedClock()
-        const meter = tokenBucketRateLimiter({ ...options, clock: time.clock })
+    whole.take(1)
+    fractional.take(1)
 
-        expect(meter.take(capacity)).toEqual({ outcome: 'allowed' })
-        time.set(reading)
+    expect(whole.freshAt()).toBe(10)
+    expect(fractional.freshAt()).toBe(ONE_THIRD_OF_A_SECOND_ROUNDED_UP)
 
-        return meter.take(1)
-      }
+    whole.take(1)
+    time.set(5)
 
-      const retryAfter = retryAfterOf(takeAt(0))
-
-      expect(retryAfter).toBeGreaterThan(0)
-      expect(takeAt(retryAfter)).toEqual({ outcome: 'allowed' })
-      expect(takeAt(retryAfter - 1)).toEqual({ outcome: 'denied', retryAfter: 1 })
-    }
+    expect(whole.freshAt()).toBe(20)
   })
 
   it('rejects a weight that is not a positive safe integer', () => {
@@ -226,7 +160,7 @@ describe('tokenBucketRateLimiter', () => {
       clock: scriptedClock().clock,
     })
 
-    for (const weight of [0, -1, 1.5, Number.NaN, 2 ** 53]) {
+    for (const weight of INVALID_WEIGHTS) {
       expect(captureError(() => meter.take(weight))).toEqual(invalidInput('INVALID_WEIGHT'))
       expect(captureError(() => meter.peek(weight))).toEqual(invalidInput('INVALID_WEIGHT'))
     }

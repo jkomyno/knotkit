@@ -1,4 +1,5 @@
 import { clampClock } from './internal/clamped-clock'
+import { ALLOWED, BEFORE_EVERY_WINDOW, NEVER_FITS } from './internal/decisions'
 import { assertCapacity, assertExactProducts, assertWeight, assertWindowDuration } from './internal/validation'
 import type { RateLimitDecision, RateLimiterOptions, RateMeter } from './rate-limit'
 
@@ -69,10 +70,7 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
   const read = clampClock(options.clock)
   const capacityProduct = capacity * windowDuration
 
-  // The window the spend belongs to, the weight spent in it, and the weight the
-  // window before it spent. The index starts below every window a finite reading
-  // can name, so the first read empties both counters.
-  let windowIndex = Number.NEGATIVE_INFINITY
+  let windowIndex = BEFORE_EVERY_WINDOW
   let current = 0
   let previous = 0
 
@@ -81,8 +79,6 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
     const index = Math.floor(now / windowDuration)
 
     if (index > windowIndex + 1) {
-      // Two windows passed with no reading: neither holds spend a trailing window
-      // of one width can still see.
       previous = 0
       current = 0
     } else if (index === windowIndex + 1) {
@@ -98,11 +94,6 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
    * other traffic: inside the current window while the previous window's decay
    * leaves room, else inside the window after it, else at the start of the window
    * where both counters are empty.
-   *
-   * A denial with an empty previous window means `current + weight` already
-   * exceeds the capacity, because only the current window contributes; so the
-   * oldest instant that can fit is the next window's, and no boundary answer
-   * exists to return first.
    */
   const retryAfterFor = (weight: number, now: number, elapsed: number): number => {
     if (previous > 0) {
@@ -114,18 +105,12 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
       }
     }
 
-    // The next window inherits this window's spend as its previous one, so the
-    // weight missing now is what that inheritance has to decay away. This branch is
-    // reached only when `weight` is within `capacity`, so `current` is above zero
-    // and the quotient below is the millisecond the inherited spend has decayed by
-    // enough.
     const intoNextWindow = Math.ceil(((current + weight - capacity) * windowDuration) / current)
 
     if (intoNextWindow <= windowDuration - 1) {
       return windowDuration - elapsed + intoNextWindow
     }
 
-    // Two windows from this one, both counters are empty.
     return (windowIndex + 2) * windowDuration - now
   }
 
@@ -136,7 +121,7 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
     refresh(now)
 
     if (validated > capacity) {
-      return { outcome: 'never-fits' }
+      return NEVER_FITS
     }
 
     const elapsed = now - windowIndex * windowDuration
@@ -147,13 +132,13 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
         current += validated
       }
 
-      return { outcome: 'allowed' }
+      return ALLOWED
     }
 
     return { outcome: 'denied', retryAfter: retryAfterFor(validated, now, elapsed) }
   }
 
-  return Object.freeze({
+  return {
     kind: 'sliding-window-counter',
     capacity,
     take: (weight: number): RateLimitDecision => decide(weight, true),
@@ -162,17 +147,11 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
       const now = read()
       refresh(now)
 
-      // Counters that hold nothing equal a fresh meter at this reading; otherwise
-      // the estimate still sees them until the window after the next one starts.
-      // That instant is conservative rather than tight: with an empty current
-      // counter and a spent previous one, the estimate is already fresh at the
-      // next boundary, and the table may keep the key one window longer than it
-      // needs to. Forgetting early is the one answer it must never give.
       if (current === 0 && previous === 0) {
         return now
       }
 
       return (windowIndex + 2) * windowDuration
     },
-  })
+  }
 }

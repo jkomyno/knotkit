@@ -71,9 +71,7 @@ export type RateLimitDecision = AllowedDecision | DeniedDecision | NeverFitsDeci
  *
  * The same contract serves the two built-in-and-custom cases: a factory here
  * builds one, and any object a caller supplies that meets these members works
- * in a keyed table. Every callable member is declared in property syntax so
- * `strictFunctionTypes` keeps the parameters contravariant, and so a meter
- * survives the destructuring that the factory-closure style invites.
+ * in a keyed table.
  *
  * `take` and `peek` answer the same question and differ only in whether the
  * weight is spent. Neither changes state on a denial.
@@ -108,6 +106,10 @@ export interface RateMeter {
    * The instant, in whole milliseconds of the injected clock, at which this
    * meter's state equals a fresh one's, so dropping it cannot change a later
    * decision.
+   *
+   * It never decreases: a later call returns an instant at or after the one an
+   * earlier call returned. A keyed table relies on that, and keeps the instant
+   * it read when it created a key as a lower bound on every later one.
    *
    * @throws {RateLimitInvalidInputError} With code `INVALID_CLOCK_READING`
    * when the injected clock returns a non-finite number.

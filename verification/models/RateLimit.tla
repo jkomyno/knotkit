@@ -33,7 +33,7 @@ Units(log, at) == Cardinality(LiveUnits(log, at))
 
 LiveInstants(log, at) == {log[j] : j \in LiveUnits(log, at)}
 
-LeastIn(set) == CHOOSE i \in set : \A j \in set : i <= j
+GreatestIn(set) == CHOOSE i \in set : \A j \in set : i >= j
 
 \* Whether a take of `w` fits `m` milliseconds from now with no other traffic.
 \* Kind 1 and the table's meter read this window's spend; kind 2 the units still inside
@@ -136,7 +136,7 @@ Step(s, op) == IF Kind = 5 THEN TableStep(s, op) ELSE MeterStep(s, op)
 FreshAfter(s) ==
   CASE Kind = 1 -> IF s[5] = 0 THEN 0 ELSE (s[1] \div Window + 1) * Window - s[1]
     [] Kind = 2 -> IF Units(s[4], s[1]) = 0 THEN 0
-                   ELSE LeastIn(LiveInstants(s[4], s[1])) + Window - s[1]
+                   ELSE GreatestIn(LiveInstants(s[4], s[1])) + Window - s[1]
     [] Kind = 3 -> IF s[5] = 0 /\ s[6] = 0 THEN 0 ELSE (s[1] \div Window + 2) * Window - s[1]
     [] OTHER -> (s[6] + Refill - 1) \div Refill
 

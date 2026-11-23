@@ -1,5 +1,6 @@
 import { float64ArrayDeque } from 'knotkit/deque'
 import { clampClock } from './internal/clamped-clock'
+import { ALLOWED, NEVER_FITS } from './internal/decisions'
 import { assertCapacity, assertExactProducts, assertWeight, assertWindowDuration } from './internal/validation'
 import type { RateLimitDecision, RateLimiterOptions, RateMeter } from './rate-limit'
 
@@ -61,9 +62,6 @@ export function slidingWindowLogRateLimiter(options: RateLimiterOptions): RateMe
 
   const read = clampClock(options.clock)
 
-  // The instants and the weights of the requests still inside the window, both
-  // oldest at the front, plus the weight they sum to. Kept parallel so one
-  // prune pops the same entry from both.
   const instants = float64ArrayDeque()
   const weights = float64ArrayDeque()
   let totalWeight = 0
@@ -82,29 +80,26 @@ export function slidingWindowLogRateLimiter(options: RateLimiterOptions): RateMe
     prune(now)
 
     if (weight > capacity) {
-      return { outcome: 'never-fits' }
+      return NEVER_FITS
     }
 
     if (totalWeight + weight <= capacity) {
-      return { outcome: 'allowed' }
+      return ALLOWED
     }
 
-    // The oldest request that, added to every request before it, covers the
-    // weight this take overflows by. Pruning left it inside the window, so its
-    // expiry is at least one millisecond ahead of `now`.
     const overflow = totalWeight + weight - capacity
     let freed = 0
-    let index = 0
+    let coveringCount = 0
 
     while (freed < overflow) {
-      freed += weights.at(index)
-      index += 1
+      freed += weights.at(coveringCount)
+      coveringCount += 1
     }
 
-    return { outcome: 'denied', retryAfter: instants.at(index - 1) + windowDuration - now }
+    return { outcome: 'denied', retryAfter: instants.at(coveringCount - 1) + windowDuration - now }
   }
 
-  return Object.freeze({
+  return {
     kind: 'sliding-window-log',
     capacity,
     take: (weight: number): RateLimitDecision => {
@@ -128,13 +123,11 @@ export function slidingWindowLogRateLimiter(options: RateLimiterOptions): RateMe
     freshAt: (): number => {
       const now = read()
 
-      // An empty log is the only state that has spent nothing, because every
-      // kept weight is a positive integer.
       if (instants.size === 0) {
         return now
       }
 
-      return instants.peekFront() + windowDuration
+      return instants.peekBack() + windowDuration
     },
-  })
+  }
 }

@@ -5,10 +5,11 @@ import {
   fixedWindowRateLimiter,
   keyedRateLimitTable,
   type KeyedRateLimitTable,
+  type KeyedTableFullChoice,
   type RateLimitDecision,
   type RateMeter,
 } from '../../src'
-import { captureError, invalidInput } from './helpers/harness'
+import { captureError, INVALID_WEIGHTS, invalidInput } from './helpers/harness'
 
 /**
  * A meter that spends nothing and claims to be fresh at every instant.
@@ -28,7 +29,7 @@ const alwaysFresh = (): RateMeter => ({
 function fixedWindowTable(
   clock: Clock,
   maxKeyCount: number,
-  whenFull: 'refuse' | 'allow-untracked' = 'refuse',
+  whenFull: KeyedTableFullChoice = 'refuse',
   capacity = 1,
 ): KeyedRateLimitTable<string> {
   return keyedRateLimitTable<string>({
@@ -52,14 +53,20 @@ describe('keyedRateLimitTable', () => {
     expect(table.maxKeyCount).toBe(10)
   })
 
-  it('refuses a new key in refuse mode while the only key is in debt, and leaves it untouched', () => {
+  it('refuses a new key in refuse mode for as long as the only key is in debt, and leaves it untouched', () => {
     const time = scriptedClock()
     const table = fixedWindowTable(time.clock, 1)
 
     expect(table.take('a', 1)).toEqual({ outcome: 'allowed', untracked: false })
-    expect(table.take('b', 1)).toEqual({ outcome: 'refused' })
-    expect(table.size).toBe(1)
-    expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 1_000 })
+
+    for (const elapsed of [0, 100, 500, 999]) {
+      time.set(elapsed)
+
+      expect(table.take('b', 1)).toEqual({ outcome: 'refused' })
+      expect(table.size).toBe(1)
+    }
+
+    expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 1 })
   })
 
   it('admits a new key untracked in allow-untracked mode, without spending the holding key', () => {
@@ -86,19 +93,6 @@ describe('keyedRateLimitTable', () => {
     expect(table.take('a', 1)).toEqual({ outcome: 'refused' })
   })
 
-  it('never evicts a key whose meter is still in debt', () => {
-    const time = scriptedClock()
-    const table = fixedWindowTable(time.clock, 1)
-
-    table.take('a', 1)
-
-    for (let step = 0; step < 5; step += 1) {
-      time.advance(100)
-
-      expect(table.take('b', 1)).toEqual({ outcome: 'refused' })
-    }
-  })
-
   it('answers a weight that can never fit before its own key bound', () => {
     const time = scriptedClock()
     const table = fixedWindowTable(time.clock, 1, 'allow-untracked', 2)
@@ -113,7 +107,7 @@ describe('keyedRateLimitTable', () => {
     const time = scriptedClock()
     const table = fixedWindowTable(time.clock, 1)
 
-    for (const weight of [0, -1, 1.5, Number.NaN, 2 ** 53]) {
+    for (const weight of INVALID_WEIGHTS) {
       expect(() => table.take('a', weight)).toThrowError(invalidInput('INVALID_WEIGHT'))
     }
 
@@ -140,27 +134,36 @@ describe('keyedRateLimitTable', () => {
     expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 1_000 })
   })
 
-  it('keeps a key forgettable when its freshness check fails on the clock', () => {
-    // The sixth read is the held meter's freshness check, made while the table
-    // looks for room, and it throws. The table must not drop the key's queue
-    // entry before it knows the answer: an entry-less key can never be
-    // forgotten, so its slot would be lost for the process's lifetime.
-    const readings = [0, 0, 0, 1_000, 1_000, Number.POSITIVE_INFINITY, 1_000, 2_000, 2_000, 2_000, 2_000]
-    let index = 0
-    const clock = (): number => readings[index++ % readings.length]!
-
-    const table = keyedRateLimitTable<string>({
-      maxKeyCount: 1,
-      whenFull: 'refuse',
-      clock,
-      meter: (meterClock) => fixedWindowRateLimiter({ capacity: 1, windowDuration: 1_000, clock: meterClock }),
-    })
+  it('keeps a key forgettable when its freshness check fails on the clock while making room', () => {
+    const time = scriptedClock()
+    const { table, clockFails } = tableWithFailingFreshness(time.clock)
 
     expect(table.take('a', 1)).toEqual({ outcome: 'allowed', untracked: false })
+    time.set(1_000)
+    clockFails(true)
+
     expect(() => table.take('b', 1)).toThrowError(invalidInput('INVALID_CLOCK_READING'))
     expect(table.size).toBe(1)
 
-    // `a`'s window has ended, so the slot is the one it was always going to free.
+    clockFails(false)
+
+    expect(table.take('b', 1)).toEqual({ outcome: 'allowed', untracked: false })
+    expect(table.size).toBe(1)
+  })
+
+  it('records nothing for a new key whose freshness check fails on the clock after its spend', () => {
+    const time = scriptedClock()
+    const { table, clockFails } = tableWithFailingFreshness(time.clock)
+
+    clockFails(true)
+
+    expect(() => table.take('a', 1)).toThrowError(invalidInput('INVALID_CLOCK_READING'))
+    expect(table.size).toBe(0)
+
+    clockFails(false)
+
+    expect(table.take('a', 1)).toEqual({ outcome: 'allowed', untracked: false })
+    time.set(1_000)
     expect(table.take('b', 1)).toEqual({ outcome: 'allowed', untracked: false })
     expect(table.size).toBe(1)
   })
@@ -204,8 +207,15 @@ describe('keyedRateLimitTable', () => {
     const table = twoLimitTable(time.clock)
 
     expect(table.take('a', 1)).toEqual({ outcome: 'allowed', untracked: false })
-    // The token limit denies, so the request limit must not have been debited.
     expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 1_000 })
+    expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 1_000 })
+
+    time.set(1_000)
+    expect(table.take('a', 1)).toEqual({ outcome: 'allowed', untracked: false })
+    time.set(2_000)
+    expect(table.take('a', 1)).toEqual({ outcome: 'allowed', untracked: false })
+    time.set(3_000)
+    expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 7_000 })
   })
 
   it('reports the larger retryAfter when both limits of a custom meter deny', () => {
@@ -220,6 +230,50 @@ describe('keyedRateLimitTable', () => {
     expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 10_000 })
   })
 })
+
+/**
+ * A table of one-key room over capacity-1 fixed windows whose meters read the
+ * clock through a switch that only a freshness check trips.
+ */
+function tableWithFailingFreshness(clock: Clock): {
+  readonly table: KeyedRateLimitTable<string>
+  readonly clockFails: (fails: boolean) => void
+} {
+  let freshnessClockFails = false
+  const table = keyedRateLimitTable<string>({
+    maxKeyCount: 1,
+    whenFull: 'refuse',
+    clock,
+    meter: (meterClock) => {
+      let checkingFreshness = false
+      const meter = fixedWindowRateLimiter({
+        capacity: 1,
+        windowDuration: 1_000,
+        clock: () => (checkingFreshness && freshnessClockFails ? Number.POSITIVE_INFINITY : meterClock()),
+      })
+
+      return {
+        ...meter,
+        freshAt: (): number => {
+          checkingFreshness = true
+
+          try {
+            return meter.freshAt()
+          } finally {
+            checkingFreshness = false
+          }
+        },
+      }
+    },
+  })
+
+  return {
+    table,
+    clockFails: (fails: boolean): void => {
+      freshnessClockFails = fails
+    },
+  }
+}
 
 /**
  * The two-limits recipe: requests per long window plus tokens per short one, as

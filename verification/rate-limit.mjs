@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {
   fixedWindowRateLimiter,
   keyedRateLimitTable,
+  RATE_LIMIT_OUTCOMES,
   RATE_LIMITER_KINDS,
   slidingWindowCounterRateLimiter,
   slidingWindowLogRateLimiter,
@@ -15,14 +16,10 @@ import {
   referenceTwoWindowCounter,
 } from '../packages/rate-limit/__tests__/unit/helpers/window-references.ts'
 
-// Two units of capacity over a trailing window of four whole milliseconds: the smallest
-// scale at which a boundary, a denial's least wait, and a decayed previous window are all
-// reachable inside six actions. Every action but the last is a public call with a weight a
-// caller could ask for; the last advances the injected clock by exactly one millisecond.
-const capacity = 2
-const windowDuration = 4
-const refillAmount = 1
-const depth = 6
+const CAPACITY = 2
+const WINDOW_DURATION = 4
+const REFILL_AMOUNT = 1
+const DEPTH = 6
 
 const meterSteps = [
   { name: 'take(1)', weight: 1 },
@@ -45,66 +42,57 @@ const tableActions = tableSteps.map((step) => step.name)
 const keys = [1, 2]
 const weights = [1, 2, 3]
 
-const codes = { allowed: 1, denied: 2, 'never-fits': 3, refused: 4 }
-
 function codeOf(decision) {
-  return codes[decision.outcome]
+  return RATE_LIMIT_OUTCOMES.indexOf(decision.outcome) + 1
 }
 
 function retryOf(decision) {
   return decision.outcome === 'denied' ? decision.retryAfter : 0
 }
 
-/** A table reports an allowance with `untracked`, so compare against the meter-shaped record it wraps. */
 function tracked(decision) {
   return decision.outcome === 'allowed' ? { outcome: 'allowed', untracked: false } : decision
 }
 
-/** Every meter kind, its factory, and the oracle built from that kind's promise. */
 const meters = [
   {
     kind: 'fixed-window',
     factory: fixedWindowRateLimiter,
-    reference: () => referenceFixedWindow(capacity, windowDuration),
+    reference: () => referenceFixedWindow(CAPACITY, WINDOW_DURATION),
   },
   {
     kind: 'sliding-window-log',
     factory: slidingWindowLogRateLimiter,
-    reference: () => referenceSlidingWindowLog(capacity, windowDuration),
+    reference: () => referenceSlidingWindowLog(CAPACITY, WINDOW_DURATION),
   },
   {
     kind: 'sliding-window-counter',
     factory: slidingWindowCounterRateLimiter,
-    reference: () => referenceTwoWindowCounter(capacity, windowDuration),
+    reference: () => referenceTwoWindowCounter(CAPACITY, WINDOW_DURATION),
   },
   {
     kind: 'token-bucket',
     factory: tokenBucketRateLimiter,
-    reference: () => twoNumberBucket(capacity, windowDuration, refillAmount),
+    reference: () => twoNumberBucket(CAPACITY, WINDOW_DURATION, REFILL_AMOUNT),
   },
 ]
 
-// The model's Kind constant is the position in RATE_LIMITER_KINDS plus one, so a new kind
-// or a reordered table fails here rather than quietly modeling the wrong rule.
 for (const [index, { kind }] of meters.entries()) {
   assert.equal(RATE_LIMITER_KINDS[index], kind, `Model kind ${index + 1} is not ${kind}`)
 }
 
-/**
- * Replay `history` through one meter beside its oracle and report what the model reads.
- *
- * Every `take` and `peek` is compared with the oracle before it is recorded, so a decision
- * this file reports is one two independent statements of the kind agree on. The report is the
- * recorded decisions and retry waits, the three peeks a caller can still ask for, and how
- * long the meter stays unfresh.
- */
 function replayMeter(factory, makeReference, kind, history) {
   let time = 0
-  const meter = factory({ capacity, windowDuration, refillAmount, clock: () => time })
+  const meter = factory({
+    capacity: CAPACITY,
+    windowDuration: WINDOW_DURATION,
+    refillAmount: REFILL_AMOUNT,
+    clock: () => time,
+  })
   const reference = makeReference()
 
   assert.equal(meter.kind, kind)
-  assert.equal(meter.capacity, capacity)
+  assert.equal(meter.capacity, CAPACITY)
 
   const outcomes = []
   const retries = []
@@ -141,16 +129,6 @@ function replayMeter(factory, makeReference, kind, history) {
   return [outcomes, retries, finalCodes, finalRetries, Math.max(0, meter.freshAt() - time)]
 }
 
-/**
- * Replay `history` through the keyed table beside an unbounded table of reference meters.
- *
- * The reference holds one fixed-window reference meter per key the bounded table ever held,
- * so it never forgets; the replay separately holds the bound's one rule — a new key is taken
- * when there is room or when the held key's meter is fresh — which is the rule the model
- * states. The second table differs only in its table-full choice, so the replay also requires
- * `allow-untracked` to answer exactly `refused` with an untracked allowance and everything else
- * identically.
- */
 function replayTable(history) {
   let time = 0
   const clock = () => time
@@ -159,18 +137,18 @@ function replayTable(history) {
       maxKeyCount: 1,
       whenFull,
       clock,
-      meter: (reading) => fixedWindowRateLimiter({ capacity, windowDuration, clock: reading }),
+      meter: (reading) =>
+        fixedWindowRateLimiter({ capacity: CAPACITY, windowDuration: WINDOW_DURATION, clock: reading }),
     })
   const table = build('refuse')
   const permissive = build('allow-untracked')
 
-  // An unbounded key table: one reference meter per key, and the key the bound currently holds.
   const unbounded = new Map()
   const referenceMeter = (key) => {
     let meter = unbounded.get(key)
 
     if (meter === undefined) {
-      meter = referenceFixedWindowMeter(clock, capacity, windowDuration)
+      meter = referenceFixedWindowMeter(clock, CAPACITY, WINDOW_DURATION)
       unbounded.set(key, meter)
     }
 
@@ -178,9 +156,8 @@ function replayTable(history) {
   }
   let held = 0
 
-  // A weight no meter could admit is a fact about the request, answered before the key bound.
   const expectTake = (key, weight) => {
-    if (weight > capacity) {
+    if (weight > CAPACITY) {
       return { outcome: 'never-fits' }
     }
 
@@ -198,7 +175,7 @@ function replayTable(history) {
       return referenceMeter(key).peek(weight)
     }
 
-    return weight > capacity ? { outcome: 'never-fits' } : { outcome: 'allowed' }
+    return weight > CAPACITY ? { outcome: 'never-fits' } : { outcome: 'allowed' }
   }
 
   const outcomes = []
@@ -260,9 +237,9 @@ export const rateLimit = [
     kinds: [kind],
     model: 'RateLimit',
     scenario: 'meter',
-    constants: `Capacity = ${capacity} Window = ${windowDuration} Refill = ${refillAmount} Kind = ${index + 1} Mode = 1`,
+    constants: `Capacity = ${CAPACITY} Window = ${WINDOW_DURATION} Refill = ${REFILL_AMOUNT} Kind = ${index + 1} Mode = 1`,
     actions: meterActions,
-    depth,
+    depth: DEPTH,
     replay: (history) => replayMeter(factory, reference, kind, history),
   })),
   {
@@ -271,9 +248,9 @@ export const rateLimit = [
     kinds: [],
     model: 'RateLimit',
     scenario: 'table',
-    constants: `Capacity = ${capacity} Window = ${windowDuration} Refill = ${refillAmount} Kind = 5 Mode = 1`,
+    constants: `Capacity = ${CAPACITY} Window = ${WINDOW_DURATION} Refill = ${REFILL_AMOUNT} Kind = 5 Mode = 1`,
     actions: tableActions,
-    depth,
+    depth: DEPTH,
     replay: (history) => replayTable(history),
   },
 ]

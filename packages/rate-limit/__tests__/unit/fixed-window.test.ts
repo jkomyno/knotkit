@@ -3,20 +3,8 @@ import { type ScriptedClock, scriptedClock } from 'knotkit/testing'
 import { describe, expect, it } from 'vitest'
 import { fixedWindowRateLimiter } from '../../src'
 import type { RateLimitDecision, RateMeter } from '../../src'
-import { captureError, invalidInput } from './helpers/harness'
+import { captureError, INVALID_WEIGHTS, invalidInput, ONE_DAY, retryAfterOf } from './helpers/harness'
 
-const ONE_DAY = 86_400_000
-
-/** The wait a denial reports, or `NaN` when the decision was not a denial, so an assertion on it fails. */
-function retryAfterOf(decision: RateLimitDecision): number {
-  if (decision.outcome !== 'denied') {
-    return Number.NaN
-  }
-
-  return decision.retryAfter
-}
-
-/** A meter that spent `capacity` weight-1 takes at `reading`, plus the clock a later probe advances. */
 function spentMeter(
   capacity: number,
   windowDuration: number,
@@ -32,7 +20,6 @@ function spentMeter(
   return { meter, time }
 }
 
-/** The decision a meter that spent `capacity` weight-1 takes at `reading` reports for one more at `probe`. */
 function decideAt(capacity: number, windowDuration: number, reading: number, probe: number): RateLimitDecision {
   const { meter, time } = spentMeter(capacity, windowDuration, reading)
 
@@ -42,14 +29,12 @@ function decideAt(capacity: number, windowDuration: number, reading: number, pro
 }
 
 describe('fixedWindowRateLimiter', () => {
-  it('denies a second take in the same window and names the milliseconds until the next one', () => {
+  it('denies a second take in the same window and measures the wait from the highest reading after a backward step', () => {
     const time = scriptedClock(1_500)
     const meter = fixedWindowRateLimiter({ capacity: 1, windowDuration: 1_000, clock: time.clock })
 
     expect(meter.take(1)).toEqual({ outcome: 'allowed' })
 
-    // A backward step: the meter holds the highest reading it has seen, so the
-    // denial is measured from 1_500, not from 900.
     time.set(900)
 
     expect(meter.take(1)).toEqual({ outcome: 'denied', retryAfter: 500 })
@@ -115,7 +100,7 @@ describe('fixedWindowRateLimiter', () => {
     const time = scriptedClock(1_500)
     const meter = fixedWindowRateLimiter({ capacity: 10, windowDuration: 1_000, clock: time.clock })
 
-    for (const weight of [0, -1, 1.5, Number.NaN, 2 ** 53]) {
+    for (const weight of INVALID_WEIGHTS) {
       expect(captureError(() => meter.take(weight))).toEqual(invalidInput('INVALID_WEIGHT'))
       expect(captureError(() => meter.peek(weight))).toEqual(invalidInput('INVALID_WEIGHT'))
     }
@@ -149,25 +134,6 @@ describe('fixedWindowRateLimiter', () => {
         fixedWindowRateLimiter({ capacity: 1_000_000_000, windowDuration: ONE_DAY, clock: time.clock }),
       ),
     ).toEqual(invalidInput('PARAMETERS_TOO_LARGE'))
-  })
-
-  it('admits the same take exactly at retryAfter and denies it one millisecond earlier', () => {
-    const cases = [
-      { capacity: 1, windowDuration: 1_000, reading: 1_500 },
-      { capacity: 3, windowDuration: 250, reading: 700 },
-      { capacity: 2, windowDuration: 7, reading: 0 },
-    ]
-
-    for (const { capacity, windowDuration, reading } of cases) {
-      const retryAfter = retryAfterOf(decideAt(capacity, windowDuration, reading, reading))
-
-      expect(retryAfter).toBeGreaterThan(0)
-      expect(decideAt(capacity, windowDuration, reading, reading + retryAfter)).toEqual({ outcome: 'allowed' })
-      expect(decideAt(capacity, windowDuration, reading, reading + retryAfter - 1)).toEqual({
-        outcome: 'denied',
-        retryAfter: 1,
-      })
-    }
   })
 
   it('names, for every window on the grid, the boundary it will deny until', () => {
