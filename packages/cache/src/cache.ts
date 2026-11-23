@@ -2,9 +2,9 @@
  * Read the current time, in milliseconds on the caller's own scale.
  *
  * Only differences between readings matter, so a monotonic clock
- * (`performance.now`) and a wall clock (`Date.now`) both work. A clock that
- * moves backwards only delays expiry. The cache never reads time on its own:
- * injecting the clock keeps every expiry decision replayable in a test.
+ * (`performance.now`) and a wall clock (`Date.now`) both work. The cache never
+ * reads time on its own: injecting the clock keeps every expiry decision
+ * replayable in a test.
  */
 export type Clock = () => number
 
@@ -66,7 +66,10 @@ export interface CacheOptions<in K, in V> {
    * returned again. Requires `clock`.
    */
   readonly timeToLive?: number
-  /** The time source that {@link timeToLive} is measured against. */
+  /**
+   * The time source that {@link timeToLive} is measured against. A clock that
+   * moves backwards only delays expiry.
+   */
   readonly clock?: Clock
   /**
    * Receive a {@link CacheTraceEvent} for each hit, miss, insert, update,

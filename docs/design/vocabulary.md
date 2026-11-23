@@ -68,30 +68,31 @@ example, `Budget.make(75)` returns a branded number representing a nonnegative s
 The tree has one verb per operation. Adding a synonym is the most expensive kind of drift because it silently doubles
 the search space for every future agent.
 
-| Verb                                               | Means                                          | Never spelled                                                                             |
-| -------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `add` / `delete` / `has`                           | set membership                                 | `insert`, `remove`, `contains`                                                            |
-| `addAll` / `retainAll` / `deleteAll`               | bulk membership over an operand iterable       | `union`, `unionWith`, `setUnion`, `intersect`, `intersectWith`, `difference`, `removeAll` |
-| `addRange` / `deleteRange`                         | bulk membership over a half-open range         | `insertRange`, `setRange`, `fill`, `fillRange`                                            |
-| `rank`                                             | count of stored ids at or below a value        | `countBelow`, `countUpTo`, `rankInclusive`                                                |
-| `ceiling`                                          | smallest stored id at or above a bound         | `next`, `nextSetBit`, `successor`, `lowerBound`                                           |
-| `floor`                                            | largest stored id at or below an id            | `previous`, `prevSetBit`, `predecessor`, `upperBound`                                     |
-| `countRange`                                       | count of stored ids in a half-open range       | `rangeCardinality`, `cardinalityInRange`, `countBetween`                                  |
-| `toggle`                                           | flip one id's membership (reserved, unshipped) | `flip`                                                                                    |
-| `set` / `get`                                      | keyed store write, keyed read                  | `put`, `getValue`, `lookup`, `fetch`                                                      |
-| `push` / `pop` / `peek`                            | heap, queue, cache, deque (end-qualified)      | `enqueue`, `dequeue`, `top`, `shift`, `unshift`                                           |
-| `clear`                                            | remove every entry at once                     | `reset`, `empty`, `flush`, `purge`                                                        |
-| `deleteExpired`                                    | remove every expired entry now                 | `prune`, `purgeExpired`, `evictExpired`, `cleanup`                                        |
-| `update`                                           | fold a value into a sketch                     | `observe`, `record`, `offer`                                                              |
-| `merge`                                            | combine two compatible instances               | `union` (reserved for disjoint-set), `combine`                                            |
-| `union` / `find`                                   | disjoint-set                                   | `join`, `root`                                                                            |
-| `unite` / `equivalent`                             | assert / query e-class equality                | `join`, `equals`                                                                          |
-| `extract`                                          | select a minimum-cost finite expression        | `optimize`, `simplify`                                                                    |
-| `serialize*` / `deserialize*`                      | wire round trip                                | `parse`, `restore`, `project`, `toJSON`                                                   |
-| `encode` / `decode`                                | one element to and from bytes                  | `toBytes`, `pack`, `unpack`, `marshal`, `read`, `write`                                   |
-| `snapshot()` / `createSnapshot()`                  | read current state / mint a new identity       | `takeSnapshot`, `fork`                                                                    |
-| `size`                                             | element count, and the only emptiness test     | `length`, `count`, `isEmpty`                                                              |
-| `elements()` / `values()` / `keys()` / `entries()` | lazy iteration                                 | `toArray`, `list`, `all`                                                                  |
+| Verb                                               | Means                                                                                        | Never spelled                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `add` / `delete` / `has`                           | set membership                                                                               | `insert`, `remove`, `contains`                                                            |
+| `addAll` / `retainAll` / `deleteAll`               | bulk membership over an operand iterable                                                     | `union`, `unionWith`, `setUnion`, `intersect`, `intersectWith`, `difference`, `removeAll` |
+| `addRange` / `deleteRange`                         | bulk membership over a half-open range                                                       | `insertRange`, `setRange`, `fill`, `fillRange`                                            |
+| `rank`                                             | count of stored ids at or below a value                                                      | `countBelow`, `countUpTo`, `rankInclusive`                                                |
+| `ceiling`                                          | smallest stored id at or above a bound                                                       | `next`, `nextSetBit`, `successor`, `lowerBound`                                           |
+| `floor`                                            | largest stored id at or below an id                                                          | `previous`, `prevSetBit`, `predecessor`, `upperBound`                                     |
+| `countRange`                                       | count of stored ids in a half-open range                                                     | `rangeCardinality`, `cardinalityInRange`, `countBetween`                                  |
+| `toggle`                                           | flip one id's membership (reserved, unshipped)                                               | `flip`                                                                                    |
+| `set` / `get`                                      | keyed store write, keyed read                                                                | `put`, `getValue`, `lookup`, `fetch`                                                      |
+| `push` / `pop` / `peek`                            | heap, queue, cache, deque (end-qualified)                                                    | `enqueue`, `dequeue`, `top`, `shift`, `unshift`                                           |
+| `take`                                             | consume a rate limit's weight when the request is allowed, and change nothing when it is not | `admit`, `consume`, `acquire`, `tryAcquire`, `allow`                                      |
+| `clear`                                            | remove every entry at once                                                                   | `reset`, `empty`, `flush`, `purge`                                                        |
+| `deleteExpired`                                    | remove every expired entry now                                                               | `prune`, `purgeExpired`, `evictExpired`, `cleanup`                                        |
+| `update`                                           | fold a value into a sketch                                                                   | `observe`, `record`, `offer`                                                              |
+| `merge`                                            | combine two compatible instances                                                             | `union` (reserved for disjoint-set), `combine`                                            |
+| `union` / `find`                                   | disjoint-set                                                                                 | `join`, `root`                                                                            |
+| `unite` / `equivalent`                             | assert / query e-class equality                                                              | `join`, `equals`                                                                          |
+| `extract`                                          | select a minimum-cost finite expression                                                      | `optimize`, `simplify`                                                                    |
+| `serialize*` / `deserialize*`                      | wire round trip                                                                              | `parse`, `restore`, `project`, `toJSON`                                                   |
+| `encode` / `decode`                                | one element to and from bytes                                                                | `toBytes`, `pack`, `unpack`, `marshal`, `read`, `write`                                   |
+| `snapshot()` / `createSnapshot()`                  | read current state / mint a new identity                                                     | `takeSnapshot`, `fork`                                                                    |
+| `size`                                             | element count, and the only emptiness test                                                   | `length`, `count`, `isEmpty`                                                              |
+| `elements()` / `values()` / `keys()` / `entries()` | lazy iteration                                                                               | `toArray`, `list`, `all`                                                                  |
 
 Where a domain has a settled verb of its own, that verb wins over the generic one. The table records those settlements
 rather than flattening them.
@@ -165,26 +166,27 @@ merges immutable runs. A `scan(start, end)` reads a half-open range from the com
 A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with
 `delete`, `clear`, and `deleteExpired`. The words below are the ones a cache needs that no earlier package did.
 
-| Name           | Means                                                                              | Never spelled                                  |
-| -------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `Clock`        | an injected `() => number` reading the current time in milliseconds                | `now`, `timeSource`, `timer`, `TimeProvider`   |
-| `timeToLive`   | how long after its `set` an entry stays readable, in the clock's milliseconds      | `ttl`, `maxAge`, `expiresIn`, `lifetime`       |
-| `weigh`        | an injected `(key, value) => number` giving one entry's positive share of capacity | `sizeOf`, `weigher`, `cost`, `sizeCalculation` |
-| `totalWeight`  | the summed weight of the entries the cache holds                                   | `weight`, `usedCapacity`, `calculatedSize`     |
-| evict          | remove an entry to make room under capacity, chosen by the policy                  | `drop`, `purge`, `spill`                       |
-| expire         | stop returning an entry because its age by the clock has reached `timeToLive`      | `stale`, `timeout`                             |
-| `custom`       | the `kind` of a cache whose eviction order a caller-supplied policy decides        | `user`, `pluggable`, `external`, `byo`         |
-| `policy`       | the option carrying a factory from capacity to a `CacheEvictionPolicy`             | `evictionPolicy`, `strategy`, `evictor`        |
-| `added`        | policy callback: a key the cache did not hold became resident                      | `inserted`, `onInsert`, `admitted`             |
-| `used`         | policy callback: `get` found a resident key, or `set` replaced it                  | `touched`, `accessed`, `hit`, `onAccess`       |
-| `deleted`      | policy callback: a resident key left, by `delete`, expiry, or eviction             | `removed`, `evicted`, `onRemove`               |
-| `chooseVictim` | policy callback returning the resident key to evict next                           | `evict`, `selectVictim`, `pickVictim`, `next`  |
-| victim         | the entry an eviction removes                                                      | `target`, `loser`                              |
+| Name           | Means                                                                              | Never spelled                                                      |
+| -------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `Clock`        | an injected `() => number` reading the current time in milliseconds                | `now`, `timeSource`, `timer`, `TimeProvider`                       |
+| `timeToLive`   | how long after its `set` an entry stays readable, in the clock's milliseconds      | `ttl`, `maxAge`, `expiresIn`, `lifetime`                           |
+| `weigh`        | an injected `(key, value) => number` giving one entry's positive share of capacity | `sizeOf`, `weigher`, `cost`, `sizeCalculation`                     |
+| `totalWeight`  | the summed weight of the entries the cache holds                                   | `weight` as the total's own name, `usedCapacity`, `calculatedSize` |
+| evict          | remove an entry to make room under capacity, chosen by the policy                  | `drop`, `purge`, `spill`                                           |
+| expire         | stop returning an entry because its age by the clock has reached `timeToLive`      | `stale`, `timeout`                                                 |
+| `custom`       | the `kind` of a cache whose eviction order a caller-supplied policy decides        | `user`, `pluggable`, `external`, `byo`                             |
+| `policy`       | the option carrying a factory from capacity to a `CacheEvictionPolicy`             | `evictionPolicy`, `strategy`, `evictor`                            |
+| `added`        | policy callback: a key the cache did not hold became resident                      | `inserted`, `onInsert`, `admitted`                                 |
+| `used`         | policy callback: `get` found a resident key, or `set` replaced it                  | `touched`, `accessed`, `hit`, `onAccess`                           |
+| `deleted`      | policy callback: a resident key left, by `delete`, expiry, or eviction             | `removed`, `evicted`, `onRemove`                                   |
+| `chooseVictim` | policy callback returning the resident key to evict next                           | `evict`, `selectVictim`, `pickVictim`, `next`                      |
+| victim         | the entry an eviction removes                                                      | `target`, `loser`                                                  |
 
 `Clock` is time's counterpart to `RandomSource` in `knotkit/prng`: a package that reads time takes one as a parameter
-and never calls `Date.now()` or `performance.now()` itself. It is defined beside the package that first needs it and
-moves to a shared package only when a second one does. The unit is milliseconds on whatever scale the caller's clock
-uses; only differences between readings matter, so a monotonic clock and a wall clock both work.
+and never calls `Date.now()` or `performance.now()` itself. It is defined beside the package that first needs it; a
+second package in the same layer reads the type from there rather than duplicating it, and `Clock` moves to a shared
+package only when a package outside the structure layer needs it. The unit is milliseconds on whatever scale the
+caller's clock uses; only differences between readings matter, so a monotonic clock and a wall clock both work.
 
 A caller-supplied eviction policy is told about keys with past-tense callbacks named for the event the cache reports,
 not for a verb the policy performs, so they read as notifications rather than commands. They reuse the membership verbs
@@ -197,6 +199,40 @@ takes an option the built-in ones do not.
 
 Eviction and expiry are different events and the names keep them apart. `set` reports what it evicted; an expired entry
 is not reported as evicted, because the caller could not have read it anyway.
+
+## Rate limiting vocabulary
+
+A rate limit answers one question per request: may this request spend its weight now, and if not, how long until it may.
+A **meter** holds that answer's state for one client, and a **keyed table** holds one meter per client under a bound on
+how many clients it tracks. The meter is the unit the guarantees are stated about, so a table over a caller's own meter
+inherits them.
+
+| Name                                | Means                                                                                                                                                                  | Never spelled                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `take(weight)`                      | consume `weight` from the meter's state when the request is allowed, and leave the state untouched when it is not                                                      | `admit`, `consume`, `acquire`, `tryTake`, `allow`                   |
+| `peek(weight)`                      | return the decision `take(weight)` would return, without changing state                                                                                                | `check`, `dryRun`, `wouldAllow`, `test`                             |
+| `weight`                            | what one request costs against `capacity`, a positive safe integer; the ban on `weight` covers only the cache's total, which is `totalWeight`                          | `cost`, `amount`, `tokens`, `size`                                  |
+| `capacity`                          | the most weight one instant can admit from a fresh state, the same meaning in every kind                                                                               | `limit`, `burst`, `quota`, `maximum`                                |
+| `windowDuration`                    | the width of a kind's trailing window in the clock's milliseconds; `windowLength` keeps its read-clustering meaning of bases per window                                | `windowLength`, `windowMs`, `period`, `interval`, `windowSize`      |
+| `refillAmount`                      | the weight a `token-bucket` regains over one `windowDuration`                                                                                                          | `rate`, `refillRate`, `tokensPerSecond`, `perSecond`                |
+| `retryAfter`                        | the least whole number of milliseconds after which the same `take` succeeds with no other traffic, never below `1`                                                     | `retryIn`, `waitFor`, `resetIn`, `retryAfterMs`, `nextAllowed`      |
+| `allowed` / `denied` / `never-fits` | the three decisions a meter returns; `denied` carries `retryAfter` and `never-fits` carries none because no wait makes the request fit                                 | `ok`, `success`, `permitted`, `rejected`, `too-heavy`, `impossible` |
+| `freshAt()`                         | the instant the meter's state equals a fresh one's, so forgetting the meter cannot change a later decision                                                             | `resetAt`, `expiresAt`, `nextFree`, `readyAt`                       |
+| `maxKeyCount`                       | the most clients a keyed table holds meters for, following `maxWeightedVertexCount`'s shape                                                                            | `maxKeys`, `keyLimit`, `sizeLimit`                                  |
+| `refuse` / `allow-untracked`        | the two behaviors a keyed table applies to a new client it has no room and no forgotten meter for: a distinct `refused` decision, or an `allowed` one marked untracked | `denyNew`, `reject`, `admit`, `admitted`, `passthrough`             |
+| `untracked`                         | the field marking an `allowed` table decision for a client whose weight was not recorded                                                                               | `unmetered`, `passthrough`, `notTracked`                            |
+| `custom`                            | the `kind` a caller-supplied meter reports, kept out of every `*_KINDS` array because no factory here builds it                                                        | `user`, `pluggable`, `external`, `byo`                              |
+
+The decision names are values, not `kind`s: a rate limit ships `RATE_LIMIT_OUTCOMES`, because an outcome is not a layout
+a caller constructs and the two tables that enumerate layouts stay about meters.
+
+`take` is the mutating half of the pair and `peek` the reading half, as they are on a cache and a deque: `take`
+consumes, `peek` answers, and neither spends weight on a denial. A keyed table reuses both names for the same pair over
+one client's meter.
+
+All quantities are exact: `weight`, `capacity`, `windowDuration`, and `refillAmount` are positive safe integers, clock
+readings are rounded down to whole milliseconds, and a construction whose largest product would exceed
+`Number.MAX_SAFE_INTEGER` is rejected rather than approximated.
 
 ## Deque vocabulary
 
