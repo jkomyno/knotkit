@@ -6,8 +6,9 @@
 
 `knotkit/testing` provides the handful of helpers that every property suite in this tree reimplemented: a layout sweep
 derived from a package's own `*_KINDS` and `__*_LAYOUTS` tables, a captured-error probe that keeps assertions
-unconditional, a JSON round trip that names its own failure, a scripted random source that counts its draws, and the
-optimiser barrier a benchmark body writes into.
+unconditional, a JSON round trip that names its own failure, a scripted random source that counts its draws, a scripted
+clock a suite drives one reading at a time, the arrival corpus a time-based suite replays, and the optimiser barrier a
+benchmark body writes into.
 
 Use it in a repository that consumes `knotkit`, or in your own package that follows the same contract. It imports
 neither Vitest nor fast-check: the helpers return values, and the runner is yours.
@@ -71,6 +72,44 @@ describe('weightedChoice', () => {
 })
 ```
 
+A time-based package reads a clock it is handed instead of calling `Date.now()`, so the test owns the reading. Move it
+to the millisecond before a boundary, assert, and move it across:
+
+```ts
+import { scriptedClock } from 'knotkit/testing'
+import { createMeter } from './meter'
+
+const time = scriptedClock()
+const meter = createMeter({ clock: time.clock, capacity: 2, windowDuration: 1_000 })
+
+meter.take(2) // allowed
+
+time.advance(999)
+meter.take(1) // denied, retryAfter 1
+
+time.advance(1)
+meter.take(1) // allowed: the weight spent in the first window has left it
+```
+
+A window boundary is where a time-based structure is wrong if it is wrong at all, so the traffic a suite drives it with
+should not be invented per test. `arrivalSchedules` builds the four shapes every such suite needs from one window,
+including the two that spend the whole capacity on the millisecond the boundary falls:
+
+```ts
+import { arrivalSchedules, scriptedRandomSource } from 'knotkit/testing'
+
+const schedules = arrivalSchedules({
+  source: scriptedRandomSource([0x8000_0000]).source,
+  capacity: 4,
+  windowDuration: 1_000,
+  count: 3,
+})
+
+schedules.smooth.length // 3
+schedules['boundary-burst'] // [{ at: 999, weight: 4 }, { at: 1_000, weight: 4 }]
+schedules['end-of-previous-window'][0] // { at: 999, weight: 4 }
+```
+
 ### Demo
 
 Compare accepted faces and draw counts to catch a broken rejection path.
@@ -94,6 +133,8 @@ scripted rejection costs exactly one more draw, and the result is face 2 in ever
 | `captureError(probe)`         | Run a probe and return what it threw                          |
 | `throughJson(projection)`     | Round-trip a projection through `JSON.stringify`/`JSON.parse` |
 | `scriptedRandomSource(draws)` | Drive a sampler from an exact list of unsigned 32-bit draws   |
+| `scriptedClock(reading?)`     | Drive a clock one reading at a time, backwards steps included |
+| `arrivalSchedules(options)`   | Build the four arrival corpora over one window                |
 | `benchmarkSink()`             | Allocate the one-element slot a timed body writes into        |
 | `sha256Hex(value)`            | Hash a string's UTF-8 bytes or a byte array to lowercase hex  |
 | `editArtifact(bytes, edits)`  | Change a binary artifact's header or sections, reframed valid |
@@ -118,6 +159,20 @@ promise in every runtime.
 `scriptedRandomSource` yields `draw / 2^32` per draw, the fraction shape `knotkit/prng` produces and `knotkit/sampling`
 consumes, and counts every call. Past the end of the script it yields `0` rather than failing, so an implementation that
 over-consumes keeps running and the `drawsConsumed()` assertion reports the overrun.
+
+`scriptedClock` returns three arrow properties over one number: `clock` reads it, `advance` adds a signed count of
+milliseconds to it, and `set` replaces it. `clock` is the same `() => number` a package takes as its `Clock` option, so
+the test controls every reading the package sees. Readings are whole milliseconds on the script's own scale — only
+differences between them matter — and `set` may go below the current reading, because a wall clock can move backwards
+and an assumption that only a real clock exercises is the one that breaks in production.
+
+`arrivalSchedules` returns a frozen record with one ascending list per shape (`smooth`, `poisson`, `boundary-burst`,
+`end-of-previous-window`), every instant a whole millisecond and every weight a positive integer no larger than
+`capacity`. `smooth` places arrival `i` at `Math.floor((i * windowDuration) / count)`, one per equal slice of the width;
+`poisson` draws `count - 1` exponential gaps of mean `windowDuration / capacity`, floored and held at one millisecond,
+with the first arrival at `0`. Only `poisson` reads `source`. The two fixed shapes ignore it: both spend `capacity` on
+the millisecond before the boundary, `boundary-burst` spends it again on the boundary itself, and
+`end-of-previous-window` spends one unit on every millisecond after.
 
 `editArtifact` and `wireConformanceRows` are for a module that persists through `knotkit/wire`. A decoder's negative
 tests need bytes that are wrong in exactly one way. `editArtifact` changes a header field through a `DataView`, or a
@@ -162,7 +217,8 @@ that cannot be measured. Each instance carries `moduleName: 'knotkit/testing'`, 
 | `INVALID_ARTIFACT` | `editArtifact` or `wireConformanceRows` was given bytes that are not a valid envelope, or an edit for a section the artifact does not carry |
 
 All are harness mistakes, so they fail as such instead of surfacing a platform `TypeError` that reads like a defect in
-the code under test. `layoutRows`, `scriptedRandomSource`, `benchmarkSink`, and `sha256Hex` never throw.
+the code under test. `layoutRows`, `scriptedRandomSource`, `scriptedClock`, `arrivalSchedules`, `benchmarkSink`, and
+`sha256Hex` never throw.
 
 ## Performance
 
@@ -210,8 +266,11 @@ carries it.
 `captureError` wraps the probe in `try`/`catch` and returns the caught value untouched, including a thrown non-`Error`.
 `throughJson` wraps the two platform calls and converts their single failure mode into `NOT_JSON`.
 `scriptedRandomSource` holds the draw list and an index in its closure and returns two arrow properties over that state,
-so reading `drawsConsumed()` cannot perturb the script. `benchmarkSink` allocates one `Float64Array` per call, which is
-enough for the store to be observable while staying out of the measured body's allocations.
+so reading `drawsConsumed()` cannot perturb the script. `scriptedClock` holds one number in its closure and returns
+three arrows over it, so a reading is a plain variable read and a test can advance it as often as it likes.
+`arrivalSchedules` builds the four lists eagerly, freezes the record and its arrays, and draws the exponential gaps in
+order, so a scripted source makes them exact. `benchmarkSink` allocates one `Float64Array` per call, which is enough for
+the store to be observable while staying out of the measured body's allocations.
 
 ## References
 

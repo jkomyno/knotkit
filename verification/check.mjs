@@ -106,6 +106,8 @@ const otherFactories = {
     'captureError',
     'throughJson',
     'scriptedRandomSource',
+    'scriptedClock',
+    'arrivalSchedules',
     'benchmarkSink',
     'sha256Hex',
     'editArtifact',

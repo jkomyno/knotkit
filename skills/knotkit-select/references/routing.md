@@ -465,7 +465,8 @@ Provides the layout sweeps, model oracles, and scripted sources that keep Knotki
 - assert on a thrown error's package, category, and code without a conditional expect
 - prove a structure's serialization holds: a projection survives a JSON round trip, and a binary decoder raises every
   wire failure reason
-- drive a sampler from an exact list of draws and assert how many it consumed
+- drive randomness and time from an exact script — a list of draws, a clock reading, or a traffic corpus — and assert
+  what it consumed
 - keep a benchmark body's work observable to the optimizer
 - pin a fixture file or generated input to a SHA-256 digest in any runtime
 
@@ -474,7 +475,9 @@ Use another option for these cases.
 - an assertion library or a test runner → vitest 5, or the runner the repository already uses
 - randomized input generation → fast-check
 - a seeded generator for production code → knotkit/prng
-- module mocks or a fake clock → vitest vi
+- module mocks, spies, or fake timers that patch a global → vitest vi
+- real time to pass while the test waits → scriptedClock, passed as the package's Clock option, so the reading moves
+  without waiting
 - shared fixtures or golden files → a fixture directory loaded by the test, as problems/* do
 
 ## `knotkit/trie`

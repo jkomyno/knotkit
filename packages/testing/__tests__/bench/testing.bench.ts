@@ -1,5 +1,12 @@
 import { describe, test } from 'vitest'
-import { captureError, benchmarkSink, scriptedRandomSource, throughJson } from '../../src'
+import {
+  arrivalSchedules,
+  benchmarkSink,
+  captureError,
+  scriptedClock,
+  scriptedRandomSource,
+  throughJson,
+} from '../../src'
 
 const projection = {
   schemaVersion: 1,
@@ -12,6 +19,8 @@ const projection = {
 const ROUND_TRIPS = 20_000
 const CAPTURES = 100_000
 const DRAWS = 100_000
+const CLOCK_READS = 100_000
+const SCHEDULE_CONSTRUCTIONS = 200
 const sink = benchmarkSink()
 
 const benchOptions = {
@@ -105,5 +114,40 @@ describe(`scriptedRandomSource (draws = ${DRAWS.toLocaleString()})`, () => {
       }),
       benchOptions,
     )
+  })
+})
+
+describe(`scriptedClock (reads = ${CLOCK_READS.toLocaleString()})`, () => {
+  test('advance one millisecond and read', async ({ bench }) => {
+    const clock = scriptedClock(1_000)
+
+    await bench('advance one millisecond and read', () => {
+      let checksum = 0
+      for (let index = 0; index < CLOCK_READS; index += 1) {
+        clock.advance(1)
+        checksum += clock.clock()
+      }
+      sink[0] = checksum
+    }).run(benchOptions)
+  })
+})
+
+describe(`arrivalSchedules (constructions = ${SCHEDULE_CONSTRUCTIONS.toLocaleString()}, count = 64)`, () => {
+  test('construct the corpus from one scripted source', async ({ bench }) => {
+    const options = {
+      source: scriptedRandomSource([0x8000_0000, 0x4000_0000, 0x2000_0000, 0x1000_0000]).source,
+      capacity: 4,
+      windowDuration: 1_000,
+      count: 64,
+    } as const
+
+    await bench('construct one window of traffic', () => {
+      let arrivals = 0
+      for (let index = 0; index < SCHEDULE_CONSTRUCTIONS; index += 1) {
+        const schedules = arrivalSchedules(options)
+        arrivals += schedules.smooth.length + schedules.poisson.length
+      }
+      sink[0] = arrivals
+    }).run(benchOptions)
   })
 })
