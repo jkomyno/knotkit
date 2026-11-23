@@ -140,6 +140,31 @@ describe('keyedRateLimitTable', () => {
     expect(table.take('a', 1)).toEqual({ outcome: 'denied', retryAfter: 1_000 })
   })
 
+  it('keeps a key forgettable when its freshness check fails on the clock', () => {
+    // The sixth read is the held meter's freshness check, made while the table
+    // looks for room, and it throws. The table must not drop the key's queue
+    // entry before it knows the answer: an entry-less key can never be
+    // forgotten, so its slot would be lost for the process's lifetime.
+    const readings = [0, 0, 0, 1_000, 1_000, Number.POSITIVE_INFINITY, 1_000, 2_000, 2_000, 2_000, 2_000]
+    let index = 0
+    const clock = (): number => readings[index++ % readings.length]!
+
+    const table = keyedRateLimitTable<string>({
+      maxKeyCount: 1,
+      whenFull: 'refuse',
+      clock,
+      meter: (meterClock) => fixedWindowRateLimiter({ capacity: 1, windowDuration: 1_000, clock: meterClock }),
+    })
+
+    expect(table.take('a', 1)).toEqual({ outcome: 'allowed', untracked: false })
+    expect(() => table.take('b', 1)).toThrowError(invalidInput('INVALID_CLOCK_READING'))
+    expect(table.size).toBe(1)
+
+    // `a`'s window has ended, so the slot is the one it was always going to free.
+    expect(table.take('b', 1)).toEqual({ outcome: 'allowed', untracked: false })
+    expect(table.size).toBe(1)
+  })
+
   it('requires a table-full choice at construction', () => {
     const time = scriptedClock()
     const error = captureError(() =>

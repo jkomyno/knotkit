@@ -108,19 +108,20 @@ export interface KeyedRateLimitTable<in K> {
    * decision in `refuse` mode, or an allowed decision with `untracked: true` in
    * `allow-untracked` mode.
    * @throws {RateLimitInvalidInputError} With code `INVALID_WEIGHT` when
-   * `weight` is not a positive safe integer, or `INVALID_CLOCK_READING` when
-   * the injected clock returns a non-finite number. The table is unchanged
-   * after either.
+   * `weight` is not a positive safe integer. The table and its meters are
+   * unchanged after it. With code `INVALID_CLOCK_READING` when the injected
+   * clock returns a non-finite number: the table stays consistent, but a meter
+   * that already read the clock keeps the weight it spent on that read, as it
+   * would from a direct call.
    */
   readonly take: (key: K, weight: number) => KeyedTableDecision
   /**
    * Return the decision {@link take} would return for the key, adding no key and
-   * spending nothing.
+   * spending nothing, and never report `refused` or `untracked`: a peek records
+   * nothing for any key, so the table's own key bound does not enter it.
    *
    * A key the table does not hold answers with what its own fresh meter would
-   * decide, which is the decision `take` would report if the table had room. The
-   * allowance it reports carries `untracked: false`, because a `peek` records
-   * nothing for any key.
+   * decide, which is the decision `take` would report if the table had room.
    *
    * @throws {RateLimitInvalidInputError} With code `INVALID_WEIGHT` when
    * `weight` is not a positive safe integer, or `INVALID_CLOCK_READING` when
@@ -162,7 +163,14 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
   // weight can ever fit, and what a `peek` of an absent key decides.
   const fresh = build(read)
 
-  /** Forget every key whose meter reports it has become fresh, until one is gone or none can be. */
+  /**
+   * Forget every key whose meter reports it has become fresh, until one is gone or none can be.
+   *
+   * The meter is asked before the queue is touched, because a freshness check
+   * reads the clock and can throw. Popping first would drop the entry for a key
+   * that stayed resident, and a key with no entry is one the table can never
+   * forget: its slot would be lost for the process's lifetime.
+   */
   const makeRoom = (now: number): void => {
     while (freshOrder.size > 0) {
       const [instant, key] = freshOrder.peekEntry()
@@ -171,11 +179,10 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
         return
       }
 
-      freshOrder.pop()
-
       const meter = meters.get(key)
 
       if (meter === undefined) {
+        freshOrder.pop()
         continue
       }
 
@@ -183,6 +190,8 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
       // A take since then moved it later, so ask the meter rather than trust the
       // queue, and put the corrected instant back.
       const freshAt = meter.freshAt()
+
+      freshOrder.pop()
 
       if (freshAt <= now) {
         meters.delete(key)
@@ -194,9 +203,7 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
   }
 
   /** Record where the key's meter now stands, so the table forgets it no earlier than that. */
-  const trackFreshness = (key: K, meter: RateMeter): void => {
-    const freshAt = meter.freshAt()
-
+  const trackFreshness = (key: K, freshAt: number): void => {
     if (freshOrder.has(key)) {
       freshOrder.updateKey(freshAt, key)
       return
@@ -215,8 +222,10 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
 
       if (spend) {
         // A denial leaves the meter where it was, so this usually rewrites the
-        // instant already queued; a spend moves it later.
-        trackFreshness(key, meter)
+        // instant already queued; a spend moves it later. The key is already
+        // queued, so a clock that stops here leaves a stale instant that the next
+        // room-making pass corrects from the meter itself.
+        trackFreshness(key, meter.freshAt())
       }
 
       return decision.outcome === 'allowed' ? { outcome: 'allowed', untracked: false } : decision
@@ -246,8 +255,13 @@ export function keyedRateLimitTable<K>(options: KeyedRateLimitTableOptions): Key
     const created = build(read)
     const decision = created.take(validated)
 
+    // Read the freshness instant before recording the key: a clock that stops
+    // returning finite numbers here must leave nothing behind, or the table would
+    // hold a key it can never forget.
+    const freshAt = created.freshAt()
+
     meters.set(key, created)
-    trackFreshness(key, created)
+    trackFreshness(key, freshAt)
 
     return decision.outcome === 'allowed' ? { outcome: 'allowed', untracked: false } : decision
   }
