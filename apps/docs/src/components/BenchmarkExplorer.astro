@@ -1,0 +1,242 @@
+---
+/**
+ * The recorded timings, made selectable.
+ *
+ * The numbers are the ones in `docs/benchmarks/results.json`: the median of five
+ * within-run p50s per row, with the whisker spanning the smallest to largest.
+ * The island fetches `/data/benchmarks.json`, which `scripts/generate.ts` writes
+ * from that file, so this page cannot show a number the repository did not
+ * measure.
+ */
+import { benchmarks } from '../lib/catalog'
+
+const { runtime, machine, revision, repeats, repetitionLabel } = benchmarks
+interface Props {
+  /** Comparison selected on load; a `#id` hash overrides it. */
+  initial?: string
+}
+const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
+---
+
+<div class="kx-demo" data-benchmark-explorer data-initial-comparison={initial}>
+  <div class="kx-demo__controls">
+    <label class="kx-demo__control">
+      <span>Comparison</span>
+      <select data-benchmark-comparison></select>
+    </label>
+    <label class="kx-demo__control">
+      <span>Workload</span>
+      <select data-benchmark-workload></select>
+    </label>
+    <label class="kx-demo__control">
+      <span>Time axis</span>
+      <select data-benchmark-scale>
+        <option value="linear">linear</option>
+        <option value="log">log</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="kx-plot" data-benchmark-plot>
+    <noscript>
+      <p>
+        The explorer needs JavaScript. The same numbers are in
+        <a href="https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/results.json">results.json</a>.
+      </p>
+    </noscript>
+  </div>
+
+  <dl class="kx-demo__stats">
+    <div class="kx-demo__stat">
+      <dt>Rows</dt>
+      <dd data-benchmark-row-count>—</dd>
+    </div>
+    <div class="kx-demo__stat">
+      <dt>Fastest</dt>
+      <dd data-benchmark-fastest>—</dd>
+    </div>
+    <div class="kx-demo__stat">
+      <dt>Baseline</dt>
+      <dd data-benchmark-baseline>—</dd>
+    </div>
+  </dl>
+
+  <div class="kx-scroll" style="margin-top: 0.8rem;">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Row</th>
+          <th scope="col">Median</th>
+          <th scope="col">Range</th>
+        </tr>
+      </thead>
+      <tbody data-benchmark-rows></tbody>
+    </table>
+  </div>
+
+  <p class="kx-demo__note">
+    Measured on {runtime}, {machine}; revision <code>{revision}</code>. Each point is the median of {repeats}{' '}
+    {repetitionLabel} of within-run p50s, and the whisker spans the smallest to largest of those. Rows marked{' '}
+    <span class="kx-muted">baseline</span> are the reference implementation the README names. A ratio against a baseline
+    is only meaningful beside what that baseline does: see <a href="/benchmarks/#reading-the-baselines">reading the baselines</a>.
+  </p>
+</div>
+
+<script>
+  import { formatNumber, renderBarPlot, type BarRow } from '../scripts/plot'
+
+  interface Row {
+    label: string
+    baseline: boolean
+    median: number
+    min: number
+    max: number
+  }
+
+  interface Workload {
+    title: string
+    detail: string
+    rows: Row[]
+  }
+
+  interface Comparison {
+    id: string
+    title: string
+    workloads: Workload[]
+  }
+
+  interface BenchmarkData {
+    comparisons: Comparison[]
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-benchmark-explorer]')
+
+  if (root !== null) {
+    const comparisonSelect = root.querySelector<HTMLSelectElement>('[data-benchmark-comparison]')
+    const workloadSelect = root.querySelector<HTMLSelectElement>('[data-benchmark-workload]')
+    const scaleSelect = root.querySelector<HTMLSelectElement>('[data-benchmark-scale]')
+    const plot = root.querySelector<HTMLElement>('[data-benchmark-plot]')
+    const rowsBody = root.querySelector<HTMLElement>('[data-benchmark-rows]')
+    const rowCount = root.querySelector<HTMLElement>('[data-benchmark-row-count]')
+    const fastest = root.querySelector<HTMLElement>('[data-benchmark-fastest]')
+    const baselineCell = root.querySelector<HTMLElement>('[data-benchmark-baseline]')
+
+    const data = (await fetch('/data/benchmarks.json').then((response) => response.json())) as BenchmarkData
+
+    for (const comparison of data.comparisons) {
+      const option = document.createElement('option')
+      option.value = comparison.id
+      option.textContent = comparison.title
+      comparisonSelect?.append(option)
+    }
+
+    const workloadIndex = (): number => {
+      return Math.max(0, Number(workloadSelect?.value ?? '0'))
+    }
+
+    const currentComparison = (): Comparison | undefined => {
+      // The hash carries a comparison id, so a module page can deep-link its panel.
+      return data.comparisons.find((comparison) => comparison.id === comparisonSelect?.value)
+    }
+
+    const renderWorkloads = (): void => {
+      const comparison = currentComparison()
+
+      if (workloadSelect === null) {
+        return
+      }
+
+      workloadSelect.replaceChildren()
+
+      comparison?.workloads.forEach((workload, index) => {
+        const option = document.createElement('option')
+        option.value = String(index)
+        option.textContent = workload.detail === '' ? workload.title : `${workload.title} · ${workload.detail}`
+        workloadSelect.append(option)
+      })
+    }
+
+    const render = (): void => {
+      const workload = currentComparison()?.workloads.at(workloadIndex())
+
+      if (workload === undefined || plot === null) {
+        return
+      }
+
+      const rows: BarRow[] = workload.rows.map((row) => ({
+        label: row.label,
+        value: row.median,
+        min: row.min,
+        max: row.max,
+        muted: row.baseline,
+      }))
+
+      renderBarPlot(plot, {
+        kind: 'bars',
+        valueLabel: `${workload.title} — milliseconds, lower is better`,
+        rows,
+        scale: scaleSelect?.value === 'log' ? 'log' : 'linear',
+        unit: 'milliseconds',
+      })
+
+      const fastestRow = workload.rows.toSorted((left, right) => left.median - right.median)[0]
+      const baselines = workload.rows.filter((row) => row.baseline)
+
+      if (rowCount !== null) {
+        rowCount.textContent = String(workload.rows.length)
+      }
+
+      if (fastest !== null) {
+        fastest.textContent =
+          fastestRow === undefined ? '—' : `${formatNumber(fastestRow.median, 'milliseconds')} · ${fastestRow.label}`
+      }
+
+      if (baselineCell !== null) {
+        baselineCell.textContent =
+          baselines.length === 0
+            ? 'none'
+            : baselines.length === 1
+              ? formatNumber(baselines[0]?.median ?? 0, 'milliseconds')
+              : `${baselines.length} rows`
+      }
+
+      if (rowsBody !== null) {
+        rowsBody.replaceChildren(
+          ...workload.rows.map((row) => {
+            const tr = document.createElement('tr')
+            const label = document.createElement('td')
+            label.textContent = row.label
+            const median = document.createElement('td')
+            median.textContent = formatNumber(row.median, 'milliseconds')
+            const range = document.createElement('td')
+            range.textContent = `${formatNumber(row.min, 'milliseconds')} – ${formatNumber(row.max, 'milliseconds')}`
+            tr.append(label, median, range)
+
+            if (row.baseline) {
+              tr.style.color = 'var(--sl-color-gray-3)'
+            }
+
+            return tr
+          }),
+        )
+      }
+    }
+
+    comparisonSelect?.addEventListener('change', () => {
+      renderWorkloads()
+      render()
+    })
+    workloadSelect?.addEventListener('change', render)
+    scaleSelect?.addEventListener('change', render)
+
+    // A deep link (`/benchmarks/#heap`, which module pages use) wins over the
+    // page's own default, so a link from a module page lands on that panel.
+    const requested = window.location.hash.slice(1) || root.dataset['initialComparison'] || ''
+    if (data.comparisons.some((comparison) => comparison.id === requested)) {
+      comparisonSelect!.value = requested
+    }
+
+    renderWorkloads()
+    render()
+  }
+</script>

@@ -1,0 +1,20 @@
+{
+  "//": "TypeDoc reads the repository sources directly. `paths` mirrors the `@knotkit/source` export condition so a module is documented from the same file a caller compiles, never from a build artifact.",
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "types": [],
+    "paths": {
+      "knotkit/*/wire": ["../../packages/*/src/wire.ts"],
+      "knotkit/*": ["../../packages/*/src/index.ts"]
+    }
+  },
+  "include": [".typedoc/**/*.ts", "../../packages/*/src/**/*.ts"]
+}

@@ -16,6 +16,11 @@
   "jsPlugins": ["./oxlint-plugins/knotkit-vocabulary.mjs"],
   "overrides": [
     {
+      // Astro component scripts run in the component's own scope.
+      "files": ["**/*.astro"],
+      "globals": { "Astro": "readonly" },
+    },
+    {
       "files": ["**/__tests__/bench/**/*.bench.ts"],
       "rules": {
         "vitest/expect-expect": "off",
@@ -52,6 +57,24 @@
       "files": ["**/src/internal/**/*.ts"],
       "rules": {
         "knotkit/banned-member": "off",
+      },
+    },
+    {
+      // The documentation site is not shipped in the tarball, so the error
+      // vocabulary that governs `packages/*/src` does not apply to its build
+      // scripts; a missing generated file is a build failure, not a caller
+      // failure with a code to branch on.
+      "files": ["apps/docs/**/*.ts"],
+      "rules": {
+        "knotkit/no-bare-error": "off",
+      },
+    },
+    {
+      // A guide snippet states each result as a bare expression with the value
+      // in a comment; `src/guides/guides.test.ts` turns those into assertions.
+      "files": ["apps/docs/src/guides/*.ts"],
+      "rules": {
+        "no-unused-expressions": "off",
       },
     },
   ],

@@ -1,0 +1,82 @@
+name: '  📚  Docs Workflow'
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    paths:
+      - 'apps/docs/**'
+      - 'packages/*/knotkit.capability.json'
+      - 'packages/capabilities.json'
+      - 'packages/*/README.md'
+      - 'packages/*/figures/**'
+      - 'packages/*/demo.ts'
+      - 'scripts/demos/**'
+      - 'problems/README.md'
+      - 'problems/*/README.md'
+      - 'problems/*/figures/**'
+      - 'docs/benchmarks/results.json'
+      - 'skills/**'
+      - '.github/workflows/docs.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: docs-${{ github.ref }}-1
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  DOCS_DIR: 'apps/docs'
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: 'Docs: drift, types, tests, build, links'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: '🧰 Setup (mise)'
+        uses: ./.github/actions/setup-mise
+
+      # Module pages draw their figures with the same pinned mpl build as the README PNGs.
+      - name: '📈 Install the demo renderer'
+        run: bun run demo:setup
+
+      - name: '📦️ Install docs dependencies'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun install --frozen-lockfile
+
+      - name: '🔁 Check generated pages match the capability records'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run check
+
+      - name: '🧪 Test demos, guides, and theme contrast'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun test
+
+      - name: '🧾 Typecheck the site'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run typecheck
+
+      - name: '🏗️ Build'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run build
+
+      - name: '🔗 Check internal links'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run scripts/check-links.ts
+
+      # Requires the repository variable `DOCS_DEPLOY=true` and a
+      # `CLOUDFLARE_API_TOKEN` secret. The account id is optional: wrangler reads
+      # it from `CLOUDFLARE_ACCOUNT_ID` when the token is scoped to one account.
+      - name: '🚀 Deploy static assets to Cloudflare'
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DOCS_DEPLOY == 'true' }}
+        working-directory: ${{ env.DOCS_DIR }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler deploy

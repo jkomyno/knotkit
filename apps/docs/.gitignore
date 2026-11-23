@@ -1,0 +1,21 @@
+dist/
+.astro/
+node_modules/
+.impeccable/
+
+# Derived from the repository on every `bun run generate`; never edited here.
+src/data/catalog.json
+src/data/aliases.json
+typedoc.entries.json
+.typedoc/
+public/data/
+public/figures/
+public/llms/
+public/llms.txt
+public/llms-full.txt
+
+# TypeDoc writes into src/content/docs/reference on every build.
+src/content/docs/reference/
+
+# Guide snippets rewritten into assertions by src/guides/guides.test.ts
+src/guides/.doctest/

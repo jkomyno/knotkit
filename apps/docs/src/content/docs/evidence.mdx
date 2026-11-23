@@ -1,0 +1,66 @@
+---
+title: Measured results
+description: What each published number compares, the baseline it beats, and what it does not tell you.
+---
+
+import { Aside } from '@astrojs/starlight/components'
+
+Every number below links to the benchmark, test fixture, or report that produced it.
+
+## What is claimed, and against what
+
+| Claim                                             | Baseline                                               | Class                 | Address                                                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bitset intersection cardinality, 528× faster      | a manual `Set` loop                                    | algorithmic class     | [`packages/bitset/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages/bitset/__tests__/bench)                             |
+| 32-ID sorted-merge prefix, 408× faster            | materialize the full input, then sort                  | algorithmic class     | [`packages/sorted-merge/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages/sorted-merge/__tests__/bench)                 |
+| Indexed priority-queue key update, 272× faster    | `heap-js` linear remove plus push                      | algorithmic class     | [`packages/heap/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages/heap/__tests__/bench)                                 |
+| Disjoint-set construction, 164× faster            | a `Map` of `Set`s                                      | algorithmic class     | [`packages/disjoint-set/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages/disjoint-set/__tests__/bench)                 |
+| p-values agree with SciPy 1.15.3 to `1e-9`        | SciPy's published reference values, pinned as fixtures | statistical parity    | [`__tests__/fixtures/PROVENANCE.md`](https://github.com/jkomyno/knotkit/blob/main/packages/hypothesis-test/__tests__/fixtures/PROVENANCE.md)  |
+| 24 TLA+ models replay against the implementations | each package's own implementation                      | model conformance     | [`verification/`](https://github.com/jkomyno/knotkit/tree/main/verification)                                                                  |
+| 36 subpaths smoke-tested in `Bun.WebView`         | 28 modules plus 8 `/wire` entrypoints                  | browser compatibility | [CI workflow](https://github.com/jkomyno/knotkit/blob/main/.github/workflows/ci.yaml)                                                         |
+| 39.1% paired-latency reduction, 95% CI 36.1–42.0% | target-model-only decoding, one NVIDIA A10             | research result       | [`problems/speculative-decoding/docs/RESULTS.md`](https://github.com/jkomyno/knotkit/blob/main/problems/speculative-decoding/docs/RESULTS.md) |
+
+<Aside type="caution" title="An algorithmic-class comparison is not a speed claim about one algorithm">
+  A 528× gap means the baseline does more work by design — it copies, sorts, or materializes what Knotkit avoids. It
+  does not mean the same algorithm runs 528× faster in JavaScript. The [benchmark
+  gallery](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md#reading-the-baselines) states each
+  baseline, and it records the panels where a native operation wins outright.
+</Aside>
+
+## What the numbers exclude
+
+- **One machine, one runtime, one fixture.** The figures are historical. Each problem README records its machine, seed,
+  and command; re-run the benchmark on your target hardware before making a runtime decision from one.
+- **Microbenchmarks measure the whole workload invocation**, including construction where the panel says build, fill, or
+  heapify. They do not measure your call site.
+- **Accuracy figures are fixture-bound.** The MinHash banding result — 77 of 79,800 pairs scored, all 62 matches above
+  the 0.6 Jaccard threshold recovered — is one pinned 400-document corpus, not a guarantee for another corpus.
+- **A model proves the algorithm, not the deployment.** A TLA+ replay checks order and multiplicity invariants; it says
+  nothing about allocation or throughput.
+
+## The interface-tax study
+
+[`docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md`](https://github.com/jkomyno/knotkit/blob/main/docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
+is an openly audited same-algorithm interface-tax study. It marks each benchmark panel `yes` or `no` for "same algorithm
+as the handwritten baseline" and includes the losses. Where the same algorithm runs on both sides, the gap is layout and
+call overhead, and the study measures it.
+
+## Run the benchmarks yourself
+
+```bash
+git clone https://github.com/jkomyno/knotkit.git && cd knotkit
+bun install
+bun --bun run bench
+```
+
+The recorded timings are in [the benchmark explorer](/benchmarks/).
+
+## Where the numbers live
+
+| Artifact                                                                                                    | Content                                                    |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [`docs/benchmarks/results.json`](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/results.json) | every row's five within-run p50s, plus runtime and machine |
+| [`docs/benchmarks/README.md`](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md)       | one section per panel, stating its baseline                |
+| [`packages/*/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages)                       | the suites, deterministic and re-runnable                  |
+| [`problems/*/README.md`](https://github.com/jkomyno/knotkit/tree/main/problems)                             | per-workload fixture, seed, command, and result            |
+| [`verification/models`](https://github.com/jkomyno/knotkit/tree/main/verification/models)                   | the TLA+ models checked against the code                   |

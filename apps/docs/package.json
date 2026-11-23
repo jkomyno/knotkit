@@ -1,0 +1,38 @@
+{
+  "name": "@knotkit/docs",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "The Knotkit documentation site: a Starlight build whose module pages, API reference, and LLM files are generated from the repository.",
+  "scripts": {
+    "dev": "bun run generate && astro dev",
+    "start": "astro dev",
+    "generate": "bun run scripts/generate.ts",
+    "check": "bun run scripts/generate.ts --check",
+    "build": "bun run generate && astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "deploy": "bunx wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "8.1.6",
+    "@astrojs/starlight": "0.43.1",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "astro": "7.4.13",
+    "rehype-parse": "9.0.1",
+    "rehype-remark": "10.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-stringify": "11.0.0",
+    "starlight-llms-txt": "0.12.0",
+    "starlight-sidebar-topics": "0.9.0",
+    "starlight-typedoc": "0.23.3",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "unified": "11.0.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "5.9.3"
+  }
+}

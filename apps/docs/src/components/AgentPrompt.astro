@@ -1,0 +1,116 @@
+---
+/**
+ * A prompt to paste into a coding agent. Module prompts are assembled from the
+ * module's capability record, so they name the factories and layouts that
+ * exist in this release.
+ */
+import { moduleByName } from '../lib/catalog'
+import { siteUrl } from '../../scripts/lib/site'
+
+interface Props {
+  /** Build the prompt for one module from its capability record. */
+  module?: string
+  preset?: 'quickstart' | 'skill' | 'llms'
+  /** A literal prompt, for a page that needs its own wording. */
+  prompt?: string
+  label?: string
+  /** Show the prompt body collapsed behind its header. */
+  collapsed?: boolean
+}
+
+const { module: moduleName, preset, prompt, label, collapsed = false } = Astro.props
+
+function modulePrompt(name: string): { label: string; body: string } {
+  const record = moduleByName(name)
+  const factories = record.factories
+    .map((factory) => `- \`${factory.name}\` → \`${factory.returns}\`: ${factory.summary}`)
+    .join('\n')
+  const layouts =
+    record.kinds.length === 0
+      ? ''
+      : `\n\nPick the layout by these rules:\n${record.kinds
+          .map((kind) => `- \`${kind.factory}\` (kind '${kind.value}') when ${kind.chooseWhen}`)
+          .join('\n')}`
+  const injects =
+    record.injects.length === 0
+      ? ''
+      : `\n\nPass these in explicitly:\n${record.injects
+          .map((entry) => `- ${entry.what}: \`${entry.as}\` from \`${entry.from}\``)
+          .join('\n')}`
+  const notFor =
+    record.notFor.length === 0
+      ? ''
+      : `\n\nUse something else when:\n${record.notFor.map((entry) => `- ${entry.need} → ${entry.use}`).join('\n')}`
+  const errors =
+    record.errors.codes.length === 0
+      ? ''
+      : `\n\nErrors are ${record.errors.classes.join(' or ')} with a \`code\` property. Branch on \`error.code\`, never on the message.`
+  const serialization =
+    record.serialization === null
+      ? ''
+      : ` Save and load through \`${record.serialization.entrypoint}\` (${record.serialization.functions.join(', ')}).`
+
+  return {
+    label: `Prompt · ${record.module}`,
+    body: `Use ${record.module} for this task. Install with \`npm install knotkit\` and import from '${record.module}' (there is no root 'knotkit' import).
+
+Exports:
+${factories}${layouts}${injects}${notFor}${errors}${serialization}
+
+Full page: ${siteUrl}${record.pageUrl.replace(/\/$/, '')}.md
+Types: node_modules/knotkit/${record.name}/ and ${siteUrl}${record.apiAnchor}`,
+  }
+}
+
+const presets = {
+  quickstart: {
+    label: 'Prompt · set up Knotkit',
+    body: `Set up Knotkit in this project.
+
+1. Run \`npm install knotkit\`. It is ESM only; TypeScript needs "moduleResolution" set to "bundler" or "nodenext".
+2. Run \`npx skills add jkomyno/knotkit --skill knotkit-select\` to install the skill that picks a module for a task.
+3. Add this to AGENTS.md (or CLAUDE.md):
+
+   Knotkit: pick a module from node_modules/knotkit/capabilities.json, then read node_modules/knotkit/<name>/README.md. Import from 'knotkit/<name>'; there is no root import. Create structures with the exported factory functions, branch on error.code, and pass seeds and orderings explicitly.
+
+If something is unclear, read ${siteUrl}/llms.txt.`,
+  },
+  skill: {
+    label: 'Prompt · install the skill',
+    body: `Install Knotkit's module-selection skill for this repository:
+
+npx skills add jkomyno/knotkit --skill knotkit-select
+
+Then, for any task that needs a data structure, sampling, a distribution, or a statistical test, use the skill to choose the Knotkit module and layout before writing code.`,
+  },
+  llms: {
+    label: 'Prompt · read the docs',
+    body: `Before writing code that uses Knotkit, read ${siteUrl}/llms.txt and pick the module that fits. Then read that module's page as Markdown at ${siteUrl}/modules/<name>.md.
+
+Import from 'knotkit/<name>' (there is no root import), create structures with the exported factories, branch on error.code, and pass seeds and orderings explicitly.`,
+  },
+} as const
+
+const resolved =
+  prompt !== undefined
+    ? { label: label ?? 'Prompt', body: prompt }
+    : moduleName !== undefined
+      ? modulePrompt(moduleName)
+      : presets[preset ?? 'llms']
+
+const heading = label ?? resolved.label
+---
+
+<figure class="kx-prompt not-content" data-copy-root data-collapsed={collapsed ? 'true' : undefined}>
+  <figcaption class="kx-prompt__head">
+    <span class="kx-prompt__label">{heading}</span>
+    <button class="kx-button kx-button--small" type="button" data-copy>
+      <span data-copy-label>Copy prompt</span>
+    </button>
+  </figcaption>
+  <pre><code>{resolved.body}</code></pre>
+</figure>
+
+<script>
+  import '../scripts/copy'
+</script>

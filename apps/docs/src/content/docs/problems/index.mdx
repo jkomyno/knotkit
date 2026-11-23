@@ -1,0 +1,22 @@
+---
+title: Examples
+description: Complete solutions to real problems, each built from Knotkit modules and measured against a baseline.
+---
+
+import Gallery from '../../../components/Gallery.astro'
+
+Each example solves one problem end to end: shortest paths on a road network, near-duplicate detection, LSM compaction.
+It imports Knotkit like any other project would, pins its input data and seed, and states its result against a baseline.
+Open one to read the solution and how to run it.
+
+<Gallery />
+
+## Run one yourself
+
+```bash
+git clone https://github.com/jkomyno/knotkit.git && cd knotkit
+bun install
+bun run demo:problem:near-duplicate-detection
+```
+
+Results come from one machine. Expect different absolute numbers on yours.

@@ -1,0 +1,44 @@
+---
+/**
+ * The per-member cost of one factory's interface, worded as the module states
+ * it, including the conditions under which a bound holds.
+ */
+import type { FactoryRecord } from '../../scripts/lib/repo'
+
+interface Props {
+  factory: FactoryRecord
+  open?: boolean
+}
+
+const { factory, open = false } = Astro.props
+const members = Object.entries(factory.complexity ?? {})
+---
+
+<details class="kx-details" open={open}>
+  <summary>
+    <code>{factory.name}</code>{' '}
+    <span class="kx-muted">{members.length} members</span>
+  </summary>
+  <div class="kx-table kx-table--flush">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Member</th>
+          <th scope="col">Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          members.map(([member, cost]) => (
+            <tr>
+              <td class="kx-nowrap">
+                <code>{member}</code>
+              </td>
+              <td>{cost}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

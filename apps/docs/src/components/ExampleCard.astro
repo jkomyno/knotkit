@@ -1,0 +1,41 @@
+---
+/**
+ * One benchmarked problem: its figure, the headline result its README states,
+ * and the modules it imports.
+ */
+import type { CatalogProblem } from '../../scripts/lib/repo'
+
+interface Props {
+  problem: CatalogProblem
+}
+
+const { problem } = Astro.props
+const [figure] = problem.figures
+---
+
+<article
+  class="kx-example"
+  id={problem.name}
+  data-example-card
+  data-modules={problem.modules.join(' ')}
+  data-search={[problem.name, problem.title, problem.headline, problem.summary, ...problem.modules].join(' ').toLowerCase()}
+>
+  <a class="kx-example__figure" href={problem.readmeUrl} tabindex="-1" aria-hidden="true">
+    {figure !== undefined ? <img src={figure.src} alt="" loading="lazy" /> : <span>{problem.name}</span>}
+  </a>
+  <div class="kx-example__body">
+    <h3>
+      <a href={problem.readmeUrl}>{problem.title}</a>
+    </h3>
+    <p>{problem.headline}</p>
+    <ul class="kx-example__modules" aria-label="Modules used">
+      {
+        problem.modules.map((module) => (
+          <li>
+            <a href={`/modules/${module}/`}>{module}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</article>

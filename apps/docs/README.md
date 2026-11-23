@@ -1,0 +1,115 @@
+# Knotkit docs
+
+The documentation site: [Astro](https://astro.build) + [Starlight](https://starlight.astro.build), static output, no
+runtime framework, deployed to Cloudflare Workers as static assets.
+
+It is a **separate Bun project**, not a workspace of the repository root, because the root's `bun run test` and
+`bun run typecheck` iterate every workspace and this app needs its own toolchain (TypeScript 5.x for TypeDoc, while the
+library is built with TypeScript 7). It has its own `bun.lock`.
+
+```bash
+bun run demo:setup  # from the repository root, once: the pinned mpl renderer
+cd apps/docs
+bun install
+bun run dev         # regenerate data, then serve
+```
+
+## What is generated, and from what
+
+Nothing on the site is typed twice. Three of the four content layers are derived:
+
+| Layer                                         | Origin                                                                                           | Tool                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| API reference (`/reference`)                  | `packages/*/src` through the `@knotkit/source` export condition                                  | `starlight-typedoc` (TypeDoc + typedoc-plugin-markdown) |
+| Module pages (`/modules/<name>`)              | `packages/<name>/knotkit.capability.json`, plus hand-written prose for `heap` and `sorted-merge` | `scripts/generate.ts`                                   |
+| Gallery, benchmark explorer                   | `problems/README.md`, each problem README, `docs/benchmarks/results.json`                        | `scripts/generate.ts`                                   |
+| `llms.txt`, `llms-full.txt`, `llms-small.txt` | the content collection                                                                           | `starlight-llms-txt`                                    |
+| `<page>.md`                                   | each rendered page, HTML → Markdown with remark                                                  | `src/pages/[...slug].md.ts`                             |
+
+`scripts/generate.ts` writes `src/data/catalog.json`, `src/data/aliases.json`, `typedoc.entries.json`, the `.typedoc/`
+stubs, the generated `modules/*.mdx` pages, the copied figures, and `public/data/benchmarks.json`. It runs before every
+`dev` and `build`, and `bun run check` fails when a committed generated page no longer matches its record.
+
+The `.typedoc/entries/*.ts` stubs exist for one reason: TypeDoc names a page after its entry file, and 36 files called
+`index.ts` would all be called `index`. Each stub is a two-line `@module knotkit/<name>` re-export.
+
+## Layout
+
+```
+apps/docs
+├─ astro.config.ts          Starlight, TypeDoc, llms-txt, the `knotkit/*` → source aliases
+├─ tsconfig.json            the app; `paths` mirror `@knotkit/source` for island imports
+├─ tsconfig.typedoc.json    TypeDoc's program: the package sources and the stubs
+├─ reference-readme.md      the intro page TypeDoc renders above the module index
+├─ wrangler.jsonc           static-asset Worker
+├─ scripts/
+│  ├─ generate.ts           the only writer of data and generated pages
+│  ├─ check-links.ts        fails on a dead internal link in `dist/`
+│  └─ lib/{repo,site}.ts    records, timings, problems; the one place the site URL lives
+├─ src/
+│  ├─ components/           Complexity, ModuleReference, AgentPrompt, Gallery, islands
+│  ├─ content/docs/         hand-written pages, generated `modules/*`, generated `reference/**`
+│  ├─ lib/                  the catalog loader, and the demo arithmetic + its tests
+│  ├─ pages/[...slug].md.ts every page as Markdown
+│  └─ styles/theme.css      one visual system for prose, reference, and islands
+└─ public/                  favicon; generated figures and data (gitignored)
+```
+
+## Commands
+
+| Command                          | What it does                                                             |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `bun run dev`                    | `generate`, then the dev server                                          |
+| `bun run generate`               | rewrite the catalog, stubs, generated pages, figures, and benchmark JSON |
+| `bun run check`                  | fail if a committed generated page drifted from its record               |
+| `bun test`                       | the demo arithmetic: real `mergeSorted`/heap calls, held to their bounds |
+| `bun run typecheck`              | `astro check` over scripts, components, and content                      |
+| `bun run build`                  | `generate` + `astro build`                                               |
+| `bun run scripts/check-links.ts` | fail on a dead internal link in the built site                           |
+| `bun run deploy`                 | `wrangler deploy` (static assets, no Worker code)                        |
+
+## Live figures and guides
+
+- **Figures** on module pages come from `packages/<name>/demo.ts`, the same demo that draws the README PNG. The page
+  renders the default figure at build time as interactive SVG (`scripts/demos/svg.ts`, hover and keyboard from
+  `mpl/interactive`), and `src/scripts/demo-worker.ts` redraws it when a reader changes one of the demo's `inputs`.
+  `bun run check:demos` (repository root) requires the defaults to reproduce the PNG and every input to change the
+  figure.
+- **Guides** are listed once, in `src/guides/catalog.ts`; the sidebar, the index, and each page are generated from it.
+  Each snippet is a file in `src/guides/`, and `bun test` turns every `expression // literal` line into an assertion.
+
+## Editing rules
+
+- **Do not hand-edit `src/content/docs/modules/<name>.mdx`** unless the page is `heap` or `sorted-merge`, the two
+  hand-written pages. Everything else is regenerated and `bun run check` will fail.
+- **Do not restate a number the repository measures.** Pull it from the record (`catalog.json`), from `results.json`, or
+  from the problem README, and link the address. If a number appears in prose, it also appears in
+  [`docs/benchmarks/README.md`](../../docs/benchmarks/README.md) or a problem README.
+- **A demo calls the real module.** Islands import `knotkit/<name>` through generated aliases, which resolve to
+  `packages/<name>/src`. The pure arithmetic sits in `src/lib/demos.ts` so it can be tested outside a browser; a demo
+  that cannot be tested that way is a demo that will drift.
+- **Add a page** by writing MDX under `src/content/docs/` and adding it to `sidebar` in `astro.config.ts` (or a
+  directory covered by `autogenerate`). It needs no other registration: `llms.txt`, `llms-full.txt`, and its `.md` twin
+  are derived.
+- **Add a module** by adding its capability record and listing it in a group in `scripts/lib/domains.ts`; the build
+  fails until it belongs to one. `bun run generate` picks up the record, the export map, and the README figures; the
+  page, the sidebar entry, the gallery filters, and the agent prompt follow.
+- **After changing the deployed origin**, set `DOCS_SITE_URL` or edit `scripts/lib/site.ts`, then `bun run generate`;
+  the absolute URLs inside every agent prompt come from there.
+
+## Deploying
+
+Static output in `dist/`. The Worker config is `wrangler.jsonc` (`assets.directory: ./dist`, no Worker script).
+
+```bash
+cd apps/docs
+bun run build
+bunx wrangler deploy
+```
+
+The workflow in [`.github/workflows/docs.yaml`](../../.github/workflows/docs.yaml) builds and checks on every change to
+the inputs. Its deploy step runs only when the repository variable `DOCS_DEPLOY` is `true` and `CLOUDFLARE_API_TOKEN` /
+`CLOUDFLARE_ACCOUNT_ID` are set; set the project's route or custom domain in the Cloudflare dashboard, or add a `routes`
+entry to `wrangler.jsonc`.
+
+Cloudflare Pages works too: build command `bun run build`, output directory `dist`, root directory `apps/docs`.

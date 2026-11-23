@@ -1,0 +1,120 @@
+---
+title: Monotone submodular maximization
+description:
+  Greedy, lazy greedy, and stochastic greedy — the same guarantee at three different counts of gain evaluations, with
+  the heap that makes lazy greedy work.
+---
+
+import { Aside } from '@astrojs/starlight/components'
+import Complexity from '../../../components/Complexity.astro'
+
+Pick a fixed number of items from a large pool to maximize a set function `f`. If `f` is monotone — adding an item never
+hurts — and submodular — the marginal gain of an item shrinks as the set grows — then greedy is within `1 − 1/e` (about
+63.2%) of the optimum, and no polynomial method does better in general (Nemhauser, Wolsey, and Fisher, 1978).
+
+The interesting engineering is not the guarantee. It is that the guarantee survives when you stop evaluating every
+candidate at every step, which is what makes the method usable on a pool of thousands.
+
+## The three methods
+
+| Method                     | Gain evaluations                     | Guarantee                    | Structure it needs                |
+| -------------------------- | ------------------------------------ | ---------------------------- | --------------------------------- |
+| Full-scan greedy           | `k · n` — every candidate every step | `1 − 1/e`                    | none                              |
+| Lazy greedy (Minoux, 1978) | `n +` re-evaluations of stale roots  | `1 − 1/e` (unchanged)        | a max-heap of cached upper bounds |
+| Stochastic greedy          | `(n/k) · log(1/ε)` per step          | `1 − 1/e − ε` in expectation | an injected random source         |
+
+Lazy greedy works because of submodularity itself: a cached marginal gain is an **upper bound** on the true gain now, so
+the heap's root is an upper bound on the best remaining choice. Re-evaluate the root. If the fresh value still beats
+every other cached value, it is provably the maximum, so take it. If it dropped, put it back with its smaller value and
+repeat. Diminishing returns do the rest: each item is re-evaluated at most once per accepted pick.
+
+<div class="kx-complexity-block">
+  <Complexity
+    time="O(k · n · c) worst case, O((n + k log n) · c) when gains collapse quickly"
+    space="O(n), one cached gain per candidate"
+    note="c is the cost of one marginal-gain evaluation; lazy greedy changes the count, not the bound"
+  />
+</div>
+
+<Aside type="note" title="Say the bound, then say what changes">
+  Worst-case complexity is identical to full-scan greedy. What changes is the number of evaluations on the inputs people
+  actually run, and that number is empirical — which is why it is stated with a measurement rather than a promise.
+</Aside>
+
+## What it looks like in Knotkit
+
+The heap is the whole trick, and `knotkit/heap` is the max-heap it needs:
+
+```ts
+import { mapInputOrder, maxBinaryHeap, numberOrder } from 'knotkit/heap'
+
+interface Candidate {
+  readonly id: number
+  /** Cached marginal gain: an upper bound, never stale-low under submodularity. */
+  readonly gain: number
+}
+
+const byGain = mapInputOrder(numberOrder, (candidate: Candidate) => candidate.gain)
+const frontier = maxBinaryHeap(byGain, candidates)
+
+const picks: number[] = []
+while (picks.length < budget) {
+  const top = frontier.peek()
+  const fresh = marginalGain(top.id, picks) // the only expensive call in the loop
+
+  if (fresh < top.gain) {
+    frontier.replaceRoot({ ...top, gain: fresh }) // stale: lower the bound, retry
+    continue
+  }
+
+  picks.push(frontier.pop().id) // the bound held: this is optimal by submodularity
+}
+```
+
+`replaceRoot` is the member that makes this shape possible: it installs a value and returns the displaced one, with no
+pop-then-push pair and no allocation per re-evaluation. The order is derived with `mapInputOrder` rather than a
+hand-written comparator, so the same ordering is reusable and testable.
+
+Stochastic greedy instead draws a uniform sample of candidates per step, which is where `knotkit/sampling` and an
+injected `knotkit/prng` source enter: the sample is reproducible from the seed, so a reported result is replayable.
+
+## The measured workload
+
+[`problems/budget-allocation`](https://github.com/jkomyno/knotkit/blob/main/problems/budget-allocation/README.md)
+measures all three against the exact optimum on a DR-submodular lattice objective — spreading `r` units of budget across
+advertising channels to maximize expected reach:
+
+- At budget 75 on the `low-overlap` instance, **lazy greedy needs 576 gain evaluations against full-scan greedy's
+  22,500**, and takes **0.267 ms against 4.274 ms**.
+- At 16 units, lazy greedy matches the certified optimum at every budget, and takes **27.2 µs** where branch and bound
+  takes **733 ms** to certify that optimum.
+
+Those are the repository's numbers for one fixture on one machine. The address is the problem README's
+[Benchmarks](https://github.com/jkomyno/knotkit/blob/main/problems/budget-allocation/README.md#benchmarks) section; the
+figure is
+[`reach-and-time.png`](https://github.com/jkomyno/knotkit/blob/main/problems/budget-allocation/figures/reach-and-time.png).
+
+The same workload found the limit of the structure: the heap holds one entry per channel, so **heap arity and graph
+layout barely matter** there. A lazy heap pays off when the pool is large — one cached bound per candidate — not when
+the number of candidates is small enough that a scan is free.
+
+<figure class="kx-figure">
+  <img
+    src="/figures/problems/budget-allocation/reach-and-time.png"
+    alt="Left: reach below the certified best at each even budget. Lazy greedy is 0% short at every budget; stochastic greedy is at most 3.69% short, at 6 units. Right: at 16 units, lazy greedy takes 27.2 microseconds, while branch and bound takes 733 milliseconds to certify the optimum."
+    loading="lazy"
+  />
+  <figcaption>
+    Quality on the left, cost on the right. Lazy greedy pays nothing for skipping evaluations; stochastic greedy trades
+    at most 3.69% of reach for a bounded sample per step.
+  </figcaption>
+</figure>
+
+## Where this goes next
+
+The literature map in
+[`docs/research/monotone-submodular-maximization.md`](https://github.com/jkomyno/knotkit/blob/main/docs/research/monotone-submodular-maximization.md)
+ranks the workloads that would exercise the rest of the tree: influence maximization over reverse-reachable sets
+(`graph`, `inverted-index`, `bitset`), decreasing-threshold greedy (`bitset`), sieve-streaming (`ordered-map`), and
+sketch-based coverage (`scalar-sketch`, once it carries a bottom-k MinHash). Each is a `problems/*` candidate, not a
+module: the structures ship, the workload that would prove them is what is missing.

@@ -1,0 +1,14 @@
+---
+title: Choose a module
+description: Every task the modules solve, in plain words. Search for yours, then open the module that answers it.
+---
+
+import NeedRouter from '../../components/NeedRouter.astro'
+
+Each module page also lists what it is **not** for, and where to go instead, including when a built-in `Map`, `Set`, or
+array is the better answer.
+
+<NeedRouter />
+
+Agents can do the same lookup offline: the installed package includes `node_modules/knotkit/capabilities.json`, and the
+[`knotkit-select` skill](/agents/#install-the-skill) reads it for them.

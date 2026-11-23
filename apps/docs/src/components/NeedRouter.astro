@@ -1,0 +1,54 @@
+---
+/**
+ * Every task a module states it solves, as one searchable list. Each row links
+ * the task to the module that answers it.
+ */
+import { modules } from '../lib/catalog'
+import { domains } from '../../scripts/lib/domains'
+
+const groups = domains.map((domain) => ({
+  ...domain,
+  rows: modules
+    .filter((module) => module.domain === domain.id)
+    .flatMap((module) => module.solves.map((need) => ({ need, module }))),
+}))
+const total = groups.reduce((sum, group) => sum + group.rows.length, 0)
+---
+
+<div class="kx-filter not-content">
+  <input
+    type="search"
+    placeholder={`Describe the task: “top k”, “dedupe ids”, “p-value”… (${total} tasks)`}
+    aria-label="Filter tasks"
+    data-filter-input
+  />
+</div>
+
+<div class="kx-router not-content">
+  {
+    groups.map((group) => (
+      <section data-filter-group>
+        <h2 id={group.id}>{group.label}</h2>
+        <ul>
+          {group.rows.map((row) => (
+            <li data-filter-item data-search={`${row.need} ${row.module.name}`.toLowerCase()}>
+              <span class="kx-router__need">{row.need}</span>
+              <a class="kx-router__module" href={row.module.pageUrl}>
+                {row.module.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<p class="kx-empty not-content" data-filter-empty hidden>
+  Nothing matches. Try fewer words, or browse <a href="/modules/">all modules</a>.
+</p>
+
+<script>
+  import { attachFilter } from '../scripts/filter'
+  attachFilter()
+</script>

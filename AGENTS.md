@@ -172,6 +172,32 @@ repositories; `.agents/skills/` holds skills for agents changing Knotkit itself.
 - Apply both when a change affects TypeScript behavior and its verification.
 - Read `.agents/skills/formal-verification/SKILL.md` when changing a data structure, layout, sketch, or eviction policy.
 
+## Documentation site
+
+`apps/docs` is a Starlight site, and it is the tier-0 public surface an agent arriving from outside this repository
+reads first. It is a **separate Bun project**, not a workspace: it has its own `bun.lock`, TypeScript 5.x for TypeDoc,
+and its own scripts. Root `bun run test` and `bun run typecheck` do not reach it.
+
+- Pages are generated, not transcribed. `apps/docs/scripts/generate.ts` writes the module pages, the catalog, the
+  TypeDoc stubs, the copied figures, and the benchmark JSON from `packages/*/knotkit.capability.json`, the export map,
+  `docs/benchmarks/results.json`, and the problem READMEs. `bun --bun run docs:check` fails when a committed generated
+  page drifted. Only `modules/heap.mdx` and `modules/sorted-merge.mdx` are hand-written.
+- The API reference is `starlight-typedoc` over `packages/*/src`, reached through the `@knotkit/source` condition. Never
+  document a build artifact: a `.d.ts` under `build/` is a copy that can be stale.
+- `llms.txt`, `llms-full.txt`, `llms-small.txt` come from `starlight-llms-txt`, and every page has a `.md` twin served
+  by `apps/docs/src/pages/[...slug].md.ts`. A page outside `src/content/docs` is a page agents cannot see, which is why
+  module pages are generated MDX rather than a dynamic route.
+- An island imports the real module through generated `knotkit/*` aliases, and its arithmetic lives in
+  `apps/docs/src/lib/demos.ts` so `bun test` can hold it to the documented bound. A demo may report what it measured in
+  the reader's browser; it must not introduce a number the repository cannot reproduce: pull a published figure from the
+  README, the problem README, or `results.json`, and link the address.
+- Treat `llms.txt`, the module pages, and the copy-prompt blocks as part of the agent interface: when a capability
+  record changes, run `bun --bun run capabilities:build`, then `bun --bun run docs:build` from the root.
+- Docs checks (`bun --bun run docs:check`, `cd apps/docs && bun run build && bun run scripts/check-links.ts`) must pass
+  before handoff. The site's own suite is `cd apps/docs && bun test` and `bun run typecheck`.
+- The deployed origin is written once, in `apps/docs/scripts/lib/site.ts` (or `DOCS_SITE_URL`), because every agent
+  prompt contains absolute URLs to the Markdown twins.
+
 ## Verification
 
 Run the narrowest relevant check while iterating. Before handing off code or configuration changes, run:

@@ -1,0 +1,26 @@
+---
+/**
+ * The header's right side: the three sections, split by what the reader came
+ * to do, then Starlight's social links. Below the mobile breakpoint Starlight
+ * hides this group and the sidebar's section switcher takes over.
+ */
+import Default from '@astrojs/starlight/components/SocialIcons.astro'
+
+const links = [
+  { label: 'Docs', href: '/getting-started/', match: ['/getting-started/', '/choosing/', '/conventions/', '/agents/', '/evidence/', '/benchmarks/'] },
+  { label: 'Guides', href: '/guides/', match: ['/guides/', '/problems/', '/algorithms/'] },
+  { label: 'Reference', href: '/modules/', match: ['/modules/', '/reference/'] },
+]
+const pathname = Astro.url.pathname
+---
+
+<nav class="kx-topnav" aria-label="Sections">
+  {
+    links.map((link) => (
+      <a href={link.href} aria-current={link.match.some((prefix) => pathname.startsWith(prefix)) ? 'page' : undefined}>
+        {link.label}
+      </a>
+    ))
+  }
+</nav>
+<Default />

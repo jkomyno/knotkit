@@ -1,0 +1,81 @@
+---
+title: Getting started
+description: Install the package, import one module, and make your first call.
+---
+
+import { Aside, TabItem, Tabs } from '@astrojs/starlight/components'
+import AgentPrompt from '../../components/AgentPrompt.astro'
+
+## Install
+
+```bash
+npm install knotkit
+```
+
+Knotkit is ESM only. With TypeScript, use 5.x or later and set `moduleResolution` to `"bundler"` or `"nodenext"`.
+
+<Tabs syncKey="runtime">
+  <TabItem label="Node.js">Node.js 22.12 or later.</TabItem>
+  <TabItem label="Bun">Supported, and tested in CI.</TabItem>
+  <TabItem label="Browsers">
+    Any browser with ES2023 support. No module's main entrypoint uses a Node.js API, and parsers load only from the
+    `/wire` entrypoints.
+  </TabItem>
+</Tabs>
+
+## Import one module
+
+Each module is a subpath named after what it does: `knotkit/heap`, `knotkit/bitset`, `knotkit/sampling`. There is no
+root `knotkit` import, so a bundle contains only the modules you import.
+
+```ts
+import { minBinaryHeap, numberOrder } from 'knotkit/heap'
+
+const heap = minBinaryHeap(numberOrder, [30, 1, 50, 20])
+
+heap.peek() // 1
+heap.pop() // 1
+heap.size // 3
+```
+
+`minBinaryHeap` is a factory: a function that returns the structure. Nothing in Knotkit is created with `new`.
+`numberOrder` tells the heap how to compare values. You pass orderings, random sources, and hashes in yourself, which
+keeps every result reproducible.
+
+<Aside title="Not sure which module you need?">
+  [Choose a module](/choosing/) lists every task the modules solve. Search it for what you are trying to do.
+</Aside>
+
+## Handle errors
+
+Errors carry a `code`. Check the code, not the message:
+
+```ts
+import { HeapInvalidInputError } from 'knotkit/heap'
+
+try {
+  heap.pop()
+} catch (error) {
+  if (error instanceof HeapInvalidInputError && error.code === 'EMPTY') {
+    // the heap was empty
+  }
+}
+```
+
+Each module page lists its error codes. [Conventions](/conventions/) covers errors, layouts, and seeding in one place.
+
+## Set up your coding agent
+
+Paste this into Claude Code, Cursor, Codex, or any agent that can run commands:
+
+<AgentPrompt preset="quickstart" />
+
+## Where to go next
+
+Take these in order the first time; each builds on the one before.
+
+1. [Conventions](/conventions/): the rules every module follows. Five minutes, and every module page reads the same way
+   afterwards.
+2. [Choose a module](/choosing/): every task the modules solve, searchable.
+3. [Guides](/guides/): one task per page, each with a snippet the test suite runs.
+4. [Reference](/modules/): every module, with live figures you can change, and the full API.

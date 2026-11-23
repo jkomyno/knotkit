@@ -1,0 +1,16 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*.ts", "**/*.astro", "**/*.mdx"],
+  "exclude": ["dist", "node_modules"],
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "knotkit/*/wire": ["../../packages/*/src/wire.ts"],
+      "knotkit/*": ["../../packages/*/src/index.ts"]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-width="2.4" stroke-linecap="round">
+  <title>Knotkit</title>
+  <g stroke="#8ad6a8">
+    <path d="M7 5c0 7 18 7 18 11S7 20 7 27" />
+    <path d="M25 5c0 7-18 7-18 11s18 4 18 11" />
+  </g>
+</svg>

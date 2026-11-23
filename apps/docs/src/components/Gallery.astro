@@ -1,0 +1,59 @@
+---
+/**
+ * The examples gallery: each card is a benchmarked problem solution from
+ * `problems/*`, with the headline result its README states.
+ */
+import ExampleCard from './ExampleCard.astro'
+import { problems } from '../lib/catalog'
+
+const usedModules = [...new Set(problems.flatMap((problem) => problem.modules))].toSorted()
+---
+
+<div class="kx-filter not-content" data-gallery-toolbar>
+  <input type="search" placeholder={`Filter ${problems.length} examples…`} aria-label="Filter examples" data-gallery-search />
+  <label class="kx-select">
+    <span class="sr-only">Module</span>
+    <select data-gallery-module aria-label="Filter by module">
+      <option value="all">Every module</option>
+      {usedModules.map((name) => <option value={name}>{name}</option>)}
+    </select>
+  </label>
+</div>
+
+<div class="kx-gallery not-content">
+  {problems.map((problem) => <ExampleCard problem={problem} />)}
+</div>
+
+<p class="kx-empty not-content" data-gallery-empty hidden>
+  No example matches. <a href="/choosing/">Find a module by task</a> instead.
+</p>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('[data-gallery-search]')
+  const select = document.querySelector<HTMLSelectElement>('[data-gallery-module]')
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-example-card]')]
+  const empty = document.querySelector<HTMLElement>('[data-gallery-empty]')
+
+  function apply(): void {
+    const terms = (search?.value ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const module = select?.value ?? 'all'
+    let shown = 0
+
+    for (const card of cards) {
+      const modules = (card.dataset['modules'] ?? '').split(' ')
+      const haystack = card.dataset['search'] ?? ''
+      const visible = (module === 'all' || modules.includes(module)) && terms.every((term) => haystack.includes(term))
+      card.hidden = !visible
+      if (visible) {
+        shown += 1
+      }
+    }
+
+    if (empty !== null) {
+      empty.hidden = shown !== 0
+    }
+  }
+
+  search?.addEventListener('input', apply)
+  select?.addEventListener('change', apply)
+</script>

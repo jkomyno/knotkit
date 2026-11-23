@@ -1,0 +1,108 @@
+---
+title: knotkit/heap
+description: Binary and k-ary min/max heaps plus indexed priority queues, ordered by comparator you supply.
+sidebar:
+  label: heap
+---
+
+import Complexity from '../../../components/Complexity.astro'
+import ModuleReference from '../../../components/ModuleReference.astro'
+import AgentPrompt from '../../../components/AgentPrompt.astro'
+import DemoFigures from '../../../components/DemoFigures.astro'
+
+Four structures in one module: a binary heap, a k-ary heap, and an indexed priority queue over each. The first two hold
+values and answer "what is the best remaining item". The priority queues hold keyed entries and answer it when a
+resident entry's key changes, which is the case Dijkstra, Prim, and A\* are built on.
+
+<div class="kx-complexity-block">
+  <Complexity
+    time="O(n) build, O(log n) push/pop, O(1) peek"
+    space="O(n), or O(n) plus a position index"
+    note="Floyd's bottom-up heapify; updateKey is O(log n) through the index, never a search"
+  />
+</div>
+
+The distinction that matters: a heap cannot find an entry it is holding, so re-keying one costs a linear search and a
+remove. An indexed priority queue keeps a position index, so `updateKey(key, value)` sifts in place. That is an
+algorithmic-class difference, and it is why the measured key-update comparison is **272× faster than `heap-js` linear
+remove plus push**.
+
+## Use
+
+```ts
+import { minBinaryHeap, minPriorityQueue, numberOrder } from 'knotkit/heap'
+
+const heap = minBinaryHeap(numberOrder, [5, 8, 3])
+heap.pop() // 3
+
+const largest = minBinaryHeap(numberOrder, [5, 8, 3])
+if (7 > largest.peek()) {
+  largest.replaceRoot(7) // returns 3; a fixed-size top-k
+}
+
+const queue = minPriorityQueue(numberOrder, [
+  [5, 'render'],
+  [1, 'parse'],
+  [3, 'layout'],
+])
+queue.updateKey(0, 'layout') // sifts in place, no search
+queue.peek() // 'layout'
+```
+
+To keep the three largest values, hold a **min** heap and admit only values that beat its root: an inverted order is
+what makes an eviction structure out of a priority structure.
+
+## Which layout, and why
+
+The `kind` table on this page carries the predicates; the short version is the operation mix.
+
+| If the workload is…                              | Choose                                  | Because                                                            |
+| ------------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------ |
+| pops at least as frequent as pushes, values only | `minBinaryHeap` / `maxBinaryHeap`       | fewest comparisons per sift level at the same depth                |
+| pushes far outnumber pops, values only           | `minKHeap` / `maxKHeap` with `k = 4`    | a flatter tree pays `k` comparisons over fewer levels              |
+| resident values are re-keyed                     | `minPriorityQueue` / `maxPriorityQueue` | O(1) lookup and an in-place sift; a heap cannot find its own entry |
+| keys are dense integers and re-keying dominates  | `denseIntegerMinPriorityQueue`          | no value-to-index registry at all                                  |
+
+Every layout, with the rule for choosing it:
+
+<ModuleReference module="heap" part="layouts" />
+
+A wider arity is a trade, not an upgrade: it makes each level more expensive and each path shorter.
+
+## Count the comparisons
+
+Drag the arity and the heap size: every change reruns the module's own demo against `knotkit/heap` in your browser,
+counting comparator calls by wrapping the `Order` the heap takes as a parameter. The defaults reproduce the README
+figure.
+
+<DemoFigures module="heap" />
+
+A wider heap pays more comparisons per pop and fewer per decrease. The right arity follows your workload's mix of the
+two, which is why the module states it as a rule rather than a default.
+
+## Save and restore
+
+Heaps persist through a second entrypoint, `knotkit/heap/wire`, which is where the parser lives; importing
+`knotkit/heap` never loads it. Both binary and JSON formats are versioned, and a decoded structure is checked against
+the heap invariant rather than trusted — a truncated artifact fails with a code (`MISSING_NODES`,
+`HEAP_INVARIANT_VIOLATION`) instead of producing a heap that quietly lies about its order.
+
+## API
+
+<ModuleReference module="heap" part="api" />
+
+## Errors
+
+<ModuleReference module="heap" part="errors" />
+
+## When not to use it
+
+<ModuleReference module="heap" part="not-for" />
+
+## Prompt an agent
+
+<AgentPrompt module="heap" />
+
+## See also
+
+<ModuleReference module="heap" part="links" />

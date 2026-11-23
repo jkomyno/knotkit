@@ -1,0 +1,59 @@
+---
+title: Agents
+description: Set up a coding agent to use Knotkit, and give it the docs in a form it can read.
+---
+
+import AgentPrompt from '../../components/AgentPrompt.astro'
+
+## Quick setup
+
+Paste this into your agent. It installs the package and the skill, and adds a short note to your `AGENTS.md`.
+
+<AgentPrompt preset="quickstart" />
+
+## Read the docs as Markdown
+
+| URL                      | Contents                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `/llms.txt`              | Index of every page, one line each. Start here.                                   |
+| `/llms-small.txt`        | The guides and module pages, without the API reference.                           |
+| `/llms-full.txt`         | Every page, including the API reference.                                          |
+| `/<page>.md`             | Any single page: `/modules/heap/` is `/modules/heap.md`.                          |
+| `/_llms-txt/<group>.txt` | The module pages of one group, such as `collections.txt`. `/llms.txt` lists them. |
+
+Every page also has **Copy page**, **Ask Claude**, and **Ask ChatGPT** buttons under its title.
+
+## Install the skill
+
+`knotkit-select` picks the module and layout for a task before any code is written. It reads the capability index in the
+installed package, so it always matches the version you have.
+
+```bash
+npx skills add jkomyno/knotkit --skill knotkit-select
+```
+
+The [`skills`](https://www.npmjs.com/package/skills) CLI needs Node.js 22.20 or later. Add `-g` to install for every
+project. Without the CLI, copy
+[`skills/knotkit-select`](https://github.com/jkomyno/knotkit/tree/main/skills/knotkit-select) into your agent's skills
+directory.
+
+## What ships in the package
+
+An agent working offline finds the same facts in `node_modules/knotkit`:
+
+- `capabilities.json`: for every module, what it solves, what it is not for, its exports, the rule for choosing each
+  layout, and its error codes.
+- `<name>/README.md`: usage, the full API with costs, and how the structure works.
+- `<name>/knotkit.capability.json`: one module's record.
+
+## A standing instruction
+
+For an `AGENTS.md` or `CLAUDE.md` without the skill:
+
+```md
+Knotkit: read https://knotkit.jkomyno.dev/llms.txt, then the .md page of the module it names. Import from
+'knotkit/<name>' (no root import), create structures with factories, branch on error.code, and pass seeds and orderings
+explicitly.
+```
+
+Each module page ends with a prompt specific to that module.

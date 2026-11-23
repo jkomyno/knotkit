@@ -1,0 +1,64 @@
+---
+/**
+ * The module index, grouped by what a caller is doing. Rendered on the server
+ * so every module is in the page without JavaScript; the script only filters.
+ */
+import { modules } from '../lib/catalog'
+import { domains } from '../../scripts/lib/domains'
+
+const groups = domains.map((domain) => ({
+  ...domain,
+  records: modules.filter((module) => module.domain === domain.id),
+}))
+---
+
+<div class="kx-filter not-content">
+  <input
+    type="search"
+    placeholder={`Filter ${modules.length} modules by name, export, or task…`}
+    aria-label="Filter modules"
+    data-filter-input
+  />
+</div>
+
+<div class="kx-domains not-content">
+  {
+    groups.map((group) => (
+      <section class="kx-domain" data-filter-group>
+        <header class="kx-domain__head">
+          <h2 id={group.id}>{group.label}</h2>
+          <p>{group.blurb}</p>
+        </header>
+        <ul class="kx-modules">
+          {group.records.map((record) => (
+            <li
+              data-filter-item
+              data-search={[
+                record.name,
+                record.oneLiner,
+                ...record.solves,
+                ...record.factories.map((factory) => factory.name),
+              ]
+                .join(' ')
+                .toLowerCase()}
+            >
+              <a href={record.pageUrl}>
+                <span class="kx-modules__name">{record.name}</span>
+                <span class="kx-modules__line">{record.oneLiner}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<p class="kx-empty not-content" data-filter-empty hidden>
+  No module matches. Try describing the task on <a href="/choosing/">Choose a module</a>.
+</p>
+
+<script>
+  import { attachFilter } from '../scripts/filter'
+  attachFilter()
+</script>

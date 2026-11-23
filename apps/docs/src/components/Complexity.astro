@@ -1,0 +1,46 @@
+---
+/**
+ * The one way a page states asymptotic cost. Time is a blue badge, space is a
+ * violet one, and the note carries the condition that makes the bound hold, so
+ * a complexity claim is never a bare `O(...)`.
+ *
+ * The badges carry whitespace as text nodes, not only as CSS gaps, because this
+ * component is also rendered into the page's Markdown twin.
+ */
+interface Props {
+  time?: string
+  space?: string
+  note?: string
+}
+
+const { time, space, note } = Astro.props
+---
+
+<span class="kx-complexity">
+  {
+    time !== undefined && (
+      <span class="kx-badge kx-badge--time">
+        <span class="kx-badge__key">time</span>{' '}
+        <span class="kx-badge__value">{time}</span>
+      </span>
+    )
+  }
+  {time !== undefined && space !== undefined && <span class="kx-complexity__sep"> · </span>}
+  {
+    space !== undefined && (
+      <span class="kx-badge kx-badge--space">
+        <span class="kx-badge__key">space</span>{' '}
+        <span class="kx-badge__value">{space}</span>
+      </span>
+    )
+  }
+  {note !== undefined && (time !== undefined || space !== undefined) && <span class="kx-complexity__sep"> · </span>}
+  {note !== undefined && <span class="kx-complexity__note">{note}</span>}
+</span>
+
+<style>
+  .kx-complexity__sep {
+    color: var(--kx-muted);
+    font-size: 0.8rem;
+  }
+</style>

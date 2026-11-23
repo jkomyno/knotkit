@@ -1,0 +1,320 @@
+---
+/**
+ * One section of a module page, rendered from the module's capability record.
+ * The page supplies the heading, so the table of contents and the Markdown
+ * twin see the structure; this component supplies the body.
+ */
+import ComplexityTable from './ComplexityTable.astro'
+import { comparisonById, moduleByName } from '../lib/catalog'
+import { referenceUrl } from '../lib/reference'
+
+type Part =
+  | 'solves'
+  | 'layouts'
+  | 'api'
+  | 'injects'
+  | 'errors'
+  | 'serialization'
+  | 'not-for'
+  | 'performance'
+  | 'links'
+
+interface Props {
+  module: string
+  part: Part
+}
+
+const { part } = Astro.props
+const record = moduleByName(Astro.props.module)
+const comparison = record.benchmarkId === null ? undefined : comparisonById(record.benchmarkId)
+const repo = 'https://github.com/jkomyno/knotkit'
+
+const thrownByFactories = new Set(record.factories.flatMap((factory) => factory.throws ?? []))
+const inputCodes = record.errors.codes.filter((code) => thrownByFactories.has(code))
+const otherCodes = record.errors.codes.filter((code) => !thrownByFactories.has(code))
+const inputClass = record.errors.classes.find((name) => name.endsWith('InvalidInputError'))
+const parseClass = record.errors.classes.find((name) => name.endsWith('ParseError'))
+const errorGroups =
+  inputCodes.length === 0 || otherCodes.length === 0
+    ? [{ label: null, codes: record.errors.codes }]
+    : [
+        { label: inputClass ?? 'Invalid input', codes: inputCodes },
+        { label: parseClass ?? 'Other', codes: otherCodes },
+      ]
+const isModule = (target: string): boolean => /^knotkit\/[a-z-]+$/.test(target)
+---
+
+{
+  part === 'solves' && (
+    <ul class="kx-solves">
+      {record.solves.map((need) => (
+        <li>{need}</li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  part === 'layouts' && (
+    <div class="kx-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Factory</th>
+            <th scope="col">Choose when</th>
+            <th scope="col">Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {record.kinds.map((kind) => (
+            <tr>
+              <td class="kx-nowrap">
+                <code>{kind.factory}</code>{' '}
+                <div class="kx-sub">
+                  kind <code>{kind.value}</code>
+                </div>
+              </td>
+              <td>{kind.chooseWhen}</td>
+              <td class="kx-muted">{kind.cost}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+{
+  part === 'api' && (
+    <>
+      <div class="kx-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Export</th>
+              <th scope="col">Returns</th>
+              <th scope="col">Does</th>
+            </tr>
+          </thead>
+          <tbody>
+            {record.factories.map((factory) => (
+              <tr>
+                <td class="kx-nowrap">
+                  <a href={referenceUrl(record.name, factory.name)}>
+                    <code>{factory.name}</code>
+                  </a>
+                </td>
+                <td class="kx-nowrap">
+                  <code>{factory.returns}</code>
+                </td>
+                <td>{factory.summary}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {record.factories.some((factory) => Object.keys(factory.complexity ?? {}).length > 0) && (
+        <>
+          <p class="kx-caption">Cost per member. Open a row for every operation.</p>
+          {record.factories
+            .filter((factory) => Object.keys(factory.complexity ?? {}).length > 0)
+            .map((factory) => (
+              <ComplexityTable factory={factory} open={record.factories.length === 1} />
+            ))}
+        </>
+      )}
+    </>
+  )
+}
+
+{
+  part === 'injects' && (
+    <>
+      <p>
+        This module never creates its own randomness, ordering, or clock. Pass them in, and the same inputs give the same
+        result everywhere.
+      </p>
+      <div class="kx-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Input</th>
+              <th scope="col">Type</th>
+              <th scope="col">Get one from</th>
+            </tr>
+          </thead>
+          <tbody>
+            {record.injects.map((entry) => (
+              <tr>
+                <td>{entry.what}</td>
+                <td class="kx-nowrap">
+                  <code>{entry.as}</code>
+                </td>
+                <td>
+                  {isModule(entry.from) ? (
+                    <a href={`/modules/${entry.from.slice('knotkit/'.length)}/`}>
+                      <code>{entry.from}</code>
+                    </a>
+                  ) : (
+                    <code>{entry.from}</code>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+{
+  part === 'errors' && (
+    <>
+      <p>
+        Every error this module throws is{' '}
+        {record.errors.classes.map((name, index) => (
+          <>
+            {index > 0 && (index === record.errors.classes.length - 1 ? ' or ' : ', ')}
+            <code>{name}</code>
+          </>
+        ))}
+        , with a <code>code</code> from a closed, exported list. Branch on the code; the message is for people.
+      </p>
+      <dl class="kx-codes">
+        {errorGroups.map((group) => (
+          <div>
+            {group.label !== null && (
+              <dt>
+                <code>{group.label}</code>
+              </dt>
+            )}
+            <dd>
+              {group.codes.map((code) => (
+                <code>{code}</code>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  )
+}
+
+{
+  part === 'serialization' && record.serialization !== null && (
+    <>
+      <p>
+        Serialization lives in a separate entrypoint, <code>{record.serialization.entrypoint}</code>, so code that never
+        saves a structure never loads a parser.
+      </p>
+      <dl class="kx-facts">
+        <div>
+          <dt>Functions</dt>
+          <dd>
+            {record.serialization.functions.map((name, index) => (
+              <>
+                {index > 0 && ', '}
+                <code>{name}</code>
+              </>
+            ))}
+          </dd>
+        </div>
+        <div>
+          <dt>Formats</dt>
+          <dd>{record.serialization.formats.join(', ')}</dd>
+        </div>
+        <div>
+          <dt>Compatibility</dt>
+          <dd>
+            {record.serialization.stability}, envelope v{record.serialization.wireVersion}
+          </dd>
+        </div>
+      </dl>
+    </>
+  )
+}
+
+{
+  part === 'not-for' && (
+    <div class="kx-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">If you need to…</th>
+            <th scope="col">Use instead</th>
+          </tr>
+        </thead>
+        <tbody>
+          {record.notFor.map((entry) => (
+            <tr>
+              <td>{entry.need}</td>
+              <td>
+                {isModule(entry.use) ? (
+                  <a href={`/modules/${entry.use.slice('knotkit/'.length)}/`}>
+                    <code>{entry.use}</code>
+                  </a>
+                ) : (
+                  entry.use
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+{
+  part === 'performance' && (
+    <>
+      {record.evidence.bench === null ? (
+        <p>This module has no benchmark suite. The costs above are its performance contract.</p>
+      ) : (
+        <p>
+          Measured by the suite in <a href={`${repo}/tree/main/${record.evidence.bench}`}>
+            <code>{record.evidence.bench}</code>
+          </a>
+          . The numbers come from one machine, so run the suite on yours before deciding on speed alone.
+          {comparison !== undefined && (
+            <>
+              {' '}
+              <a href={`/benchmarks/#${comparison.id}`}>Compare the recorded timings</a> across{' '}
+              {comparison.workloads.length} workload{comparison.workloads.length === 1 ? '' : 's'}.
+            </>
+          )}
+        </p>
+      )}
+      {!record.demo && record.figures.map((figure) => (
+        <figure class="kx-figure">
+          <img src={figure.src} alt={figure.alt} loading="lazy" />
+          <figcaption>{figure.alt}</figcaption>
+        </figure>
+      ))}
+    </>
+  )
+}
+
+{
+  part === 'links' && (
+    <ul class="kx-links">
+      <li>
+        <a href={record.apiAnchor}>API reference</a>
+        <span>every type and signature</span>
+      </li>
+      <li>
+        <a href={record.readmeUrl}>README</a>
+        <span>how it works, with references</span>
+      </li>
+      <li>
+        <a href={record.sourceUrl}>Source</a>
+        <span>implementation and tests</span>
+      </li>
+      <li>
+        <a href={`${repo}/blob/main/packages/${record.name}/knotkit.capability.json`}>Capability record</a>
+        <span>this page as JSON, also in the installed package</span>
+      </li>
+    </ul>
+  )
+}

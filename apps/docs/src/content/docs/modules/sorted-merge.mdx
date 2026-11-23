@@ -1,0 +1,104 @@
+---
+title: knotkit/sorted-merge
+description: Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties.
+sidebar:
+  label: sorted-merge
+---
+
+import Complexity from '../../../components/Complexity.astro'
+import ModuleReference from '../../../components/ModuleReference.astro'
+import AgentPrompt from '../../../components/AgentPrompt.astro'
+import SortedMergeDemo from '../../../components/SortedMergeDemo.astro'
+import DemoFigures from '../../../components/DemoFigures.astro'
+
+`mergeSorted` turns any number of independently sorted iterables into one ordered stream, one item at a time. It reads
+one head per source to start, and after that pulls only from the source it last emitted from. Nothing is buffered beyond
+one item per source, so a 32-item prefix of eight posting lists reads about 32 items — not the 32,768 the lists hold.
+
+<div class="kx-complexity-block">
+  <Complexity
+    time="O(k) to open, then O(log(k + 1)) per item"
+    space="O(k), one cursor per source"
+    note="excluding comparator cost and the input's own reads"
+  />
+</div>
+
+The bound is the reason the module exists. Materializing the input makes the cost of the _input_, not the cost of the
+_answer_.
+
+## One call
+
+```ts
+import { numberOrder } from 'knotkit/heap'
+import { mergeSorted } from 'knotkit/sorted-merge'
+
+const merged = mergeSorted(numberOrder, [
+  [1, 4, 4],
+  [2, 4, 7],
+])
+
+Array.from(merged) // [1, 2, 4, 4, 4, 7]
+```
+
+Duplicates are kept, and an item equal to another keeps its source order — the earlier source wins the tie. That is what
+makes the merge usable for log-structured storage: pass newer runs first and the first record for a key is the newest
+one.
+
+## Read a prefix, pay for a prefix
+
+```ts
+const stream = mergeSorted(numberOrder, postingLists)
+
+const prefix: number[] = []
+for (const id of stream) {
+  prefix.push(id)
+  if (prefix.length === 32) {
+    break // closes every unfinished source through its own return()
+  }
+}
+```
+
+A `break` closes the opened inputs. The merge calls `return()` once on each unfinished iterator that exposes it, and if
+the comparator or an input throws, it still tries to close the rest — the first cleanup error surfaces only when the
+merge was otherwise returning normally. That contract is what makes an early exit safe rather than merely fast.
+
+## Watch the reads
+
+Slide the prefix and the sources; both sides of the comparison are counted on the same generated data. The merge's
+"items pulled" is the number of `next()` calls it actually made, so it is a count of work, not an estimate.
+
+<SortedMergeDemo />
+
+The published timing for this workload — a 32-ID prefix across eight lists holding 32,768 IDs — is **408× faster than
+materializing and sorting**, and it lives at
+[`packages/sorted-merge/__tests__/bench`](https://github.com/jkomyno/knotkit/tree/main/packages/sorted-merge/__tests__/bench)
+with the raw per-repeat timings in
+[`docs/benchmarks/results.json`](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/results.json). It is an
+algorithmic-class comparison: the baseline does more work by design. The panel above makes no timing claim at all; it
+counts reads, which is the part that holds on any machine.
+
+<DemoFigures module="sorted-merge" />
+
+## When not to reach for it
+
+- **The input is not sorted.** `mergeSorted` does not order anything; it merges under an order every input already
+  satisfies. Sorting one input is `Array.from(input).toSorted(order)`.
+- **You need a keyed store.** Keeping one item per key is a `Map`; keeping keys ordered while they change is
+  [`knotkit/ordered-map`](/modules/ordered-map/).
+- **You need insert and remove of independent items.** That is a queue or heap, not a merge —
+  [`knotkit/heap`](/modules/heap/).
+
+The order must be a stable total order, and the values being compared must not change while the merge is active. Both
+requirements are inherited from the underlying heap rather than invented here; the module README states them in full.
+
+## API
+
+<ModuleReference module="sorted-merge" part="api" />
+
+## Prompt an agent
+
+<AgentPrompt module="sorted-merge" />
+
+## See also
+
+<ModuleReference module="sorted-merge" part="links" />

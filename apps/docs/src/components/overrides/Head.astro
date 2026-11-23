@@ -1,0 +1,24 @@
+---
+/**
+ * Starlight's head, plus what makes navigation steady and fast: preloaded fonts
+ * with metric-matched fallbacks, an early color-scheme hint, and speculation
+ * rules that prerender a same-site page once the pointer settles on its link.
+ */
+import Default from '@astrojs/starlight/components/Head.astro'
+import { Font } from 'astro:assets'
+
+const speculation = {
+  prerender: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }],
+}
+---
+
+<Default />
+<meta name="color-scheme" content="dark light" />
+<Font cssVariable="--font-inter" preload />
+<Font cssVariable="--font-mono" preload />
+<script type="speculationrules" set:html={JSON.stringify(speculation)} />
+
+<script>
+  import { registerAgentTools } from '../../scripts/webmcp'
+  registerAgentTools()
+</script>

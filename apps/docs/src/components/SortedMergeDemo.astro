@@ -1,0 +1,148 @@
+---
+/**
+ * A live merge over the module's real source.
+ *
+ * Every number on this panel is produced by running `mergeSorted` in the reader's
+ * browser on the input the sliders describe. The comparison against the
+ * materialize-and-sort baseline counts the same two quantities for both sides —
+ * items read and comparator calls — so the panel shows the shape of the
+ * difference (a prefix versus the whole input) rather than a borrowed timing.
+ */
+---
+
+<div class="kx-demo" data-merge-demo>
+  <div class="kx-demo__controls">
+    <label class="kx-demo__control">
+      <span>Sorted sources <output data-merge-sources-value>8</output></span>
+      <input type="range" min="2" max="8" step="1" value="8" data-merge-sources />
+    </label>
+    <label class="kx-demo__control">
+      <span>Items per source <output data-merge-size-value>4096</output></span>
+      <input type="range" min="8" max="16" step="1" value="12" data-merge-size />
+    </label>
+    <label class="kx-demo__control">
+      <span>Prefix to read <output data-merge-prefix-value>32</output></span>
+      <input type="range" min="1" max="128" step="1" value="32" data-merge-prefix />
+    </label>
+  </div>
+
+  <dl class="kx-demo__stats">
+    <div class="kx-demo__stat">
+      <dt>Items pulled</dt>
+      <dd data-merge-pulled>—</dd>
+    </div>
+    <div class="kx-demo__stat">
+      <dt>Comparisons</dt>
+      <dd data-merge-comparisons>—</dd>
+    </div>
+    <div class="kx-demo__stat">
+      <dt>Baseline reads</dt>
+      <dd data-merge-baseline>—</dd>
+    </div>
+    <div class="kx-demo__stat">
+      <dt>Baseline compares</dt>
+      <dd data-merge-baseline-comparisons>—</dd>
+    </div>
+  </dl>
+
+  <div class="kx-plot" data-merge-plot></div>
+  <p class="kx-demo__trace" data-merge-trace></p>
+  <p class="kx-demo__note">
+    Input is generated with <code>splitmix32(42)</code> from <code>knotkit/prng</code>, so the panel is reproducible.
+    Both sides are counted on the same data. The published timing for this case, with its machine and workload, is in the
+    repository at <code>docs/benchmarks/results.json</code> under <code>sorted-merge</code>; this panel makes no timing
+    claim of its own.
+  </p>
+</div>
+
+<script>
+  import { formatNumber, renderBarPlot } from '../scripts/plot'
+  import { measureMergedPrefix } from '../lib/demos'
+
+  const root = document.querySelector<HTMLElement>('[data-merge-demo]')
+
+  if (root !== null) {
+    const sourcesInput = root.querySelector<HTMLInputElement>('[data-merge-sources]')
+    const sizeInput = root.querySelector<HTMLInputElement>('[data-merge-size]')
+    const prefixInput = root.querySelector<HTMLInputElement>('[data-merge-prefix]')
+    const sourcesValue = root.querySelector<HTMLElement>('[data-merge-sources-value]')
+    const sizeValue = root.querySelector<HTMLElement>('[data-merge-size-value]')
+    const prefixValue = root.querySelector<HTMLElement>('[data-merge-prefix-value]')
+    const pulledCell = root.querySelector<HTMLElement>('[data-merge-pulled]')
+    const comparisonsCell = root.querySelector<HTMLElement>('[data-merge-comparisons]')
+    const baselineCell = root.querySelector<HTMLElement>('[data-merge-baseline]')
+    const baselineComparisonsCell = root.querySelector<HTMLElement>('[data-merge-baseline-comparisons]')
+    const plot = root.querySelector<HTMLElement>('[data-merge-plot]')
+    const trace = root.querySelector<HTMLElement>('[data-merge-trace]')
+
+    const render = (): void => {
+      const sources = Number(sourcesInput?.value ?? '8')
+      const size = 2 ** Number(sizeInput?.value ?? '12')
+      const prefix = Number(prefixInput?.value ?? '32')
+      const measurement = measureMergedPrefix(sources, size, prefix)
+
+      if (sourcesValue !== null) {
+        sourcesValue.textContent = String(measurement.sources)
+      }
+      if (sizeValue !== null) {
+        sizeValue.textContent = formatNumber(measurement.size)
+      }
+      if (prefixValue !== null) {
+        prefixValue.textContent = formatNumber(measurement.prefix)
+      }
+      if (pulledCell !== null) {
+        pulledCell.textContent = formatNumber(measurement.pulled)
+      }
+      if (comparisonsCell !== null) {
+        comparisonsCell.textContent = formatNumber(measurement.lazyComparisons)
+      }
+      if (baselineCell !== null) {
+        baselineCell.textContent = formatNumber(measurement.baselineItems)
+      }
+      if (baselineComparisonsCell !== null) {
+        baselineComparisonsCell.textContent = formatNumber(measurement.baselineComparisons)
+      }
+
+      if (plot !== null) {
+        renderBarPlot(plot, {
+          kind: 'bars',
+          valueLabel: `Items read to emit ${formatNumber(measurement.prefix)} values`,
+          rows: [
+            {
+              label: 'mergeSorted (lazy)',
+              value: measurement.pulled,
+              min: measurement.pulled,
+              max: measurement.pulled,
+            },
+            {
+              label: 'Materialize and sort',
+              value: measurement.baselineItems,
+              min: measurement.baselineItems,
+              max: measurement.baselineItems,
+              muted: true,
+            },
+          ],
+          scale: 'log',
+          unit: 'count',
+        })
+      }
+
+      if (trace !== null) {
+        trace.replaceChildren(
+          document.createTextNode(`first ${Math.min(measurement.emitted.length, 24)} emitted values, each with its source: `),
+          ...measurement.emitted.slice(0, 24).flatMap((item) => {
+            const value = document.createElement('b')
+            value.textContent = String(item.value)
+            return [value, document.createTextNode(`·s${item.source}  `)]
+          }),
+        )
+      }
+    }
+
+    for (const input of [sourcesInput, sizeInput, prefixInput]) {
+      input?.addEventListener('input', render)
+    }
+
+    render()
+  }
+</script>
