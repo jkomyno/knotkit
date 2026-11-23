@@ -3163,6 +3163,188 @@
       "since": "0.1.0"
     },
     {
+      "module": "knotkit/rate-limit",
+      "layer": "structure",
+      "oneLiner": "Limits each client's request weight by a fixed window, a sliding window, or a token bucket, returning the least whole millisecond a denial must wait",
+      "solves": [
+        "limit one client's request weight and tell it the least whole millisecond to wait before retrying",
+        "limit many clients without letting the per-client table grow with every client ever seen",
+        "choose a rate-limit algorithm by the most weight it admits in a trailing window rather than by its name",
+        "combine two limits for one client into one meter a keyed table accepts like a built-in kind",
+        "prove a limiter's worst case and its retry boundary by replaying the same arrival schedules"
+      ],
+      "notFor": [
+        {
+          "need": "RateLimit or Retry-After response headers, or middleware for one server framework",
+          "use": "the server's own response layer, fed by the decision's retryAfter"
+        },
+        {
+          "need": "a limit shared across processes or kept outside memory",
+          "use": "a store with its own atomic increment and expiry, such as Redis, behind a caller-supplied meter"
+        },
+        {
+          "need": "delaying a request until it fits",
+          "use": "a queue or a scheduler in front of the request handler"
+        },
+        {
+          "need": "bounding how many requests are in flight at once",
+          "use": "a concurrency semaphore in the server"
+        },
+        {
+          "need": "a decision that survives the process, as meter state on disk",
+          "use": "a caller-supplied meter over a durable store, which the keyed table accepts"
+        }
+      ],
+      "factories": [
+        {
+          "name": "fixedWindowRateLimiter",
+          "returns": "RateMeter",
+          "kind": "fixed-window",
+          "summary": "Anchors every key to one clock grid and admits until the current window's capacity is spent.",
+          "complexity": {
+            "take": "O(1)",
+            "peek": "O(1)",
+            "freshAt": "O(1)"
+          },
+          "mutates": true,
+          "throws": [
+            "INVALID_CAPACITY",
+            "INVALID_WINDOW_DURATION",
+            "PARAMETERS_TOO_LARGE",
+            "INVALID_WEIGHT",
+            "INVALID_CLOCK_READING"
+          ]
+        },
+        {
+          "name": "slidingWindowLogRateLimiter",
+          "returns": "RateMeter",
+          "kind": "sliding-window-log",
+          "summary": "Keeps the instant and weight of every request still inside the trailing window, so its decisions and retry times are exact.",
+          "complexity": {
+            "take": "O(k) amortised, k entries pruned plus the retry scan",
+            "peek": "O(k) amortised",
+            "freshAt": "O(1)"
+          },
+          "mutates": true,
+          "throws": [
+            "INVALID_CAPACITY",
+            "INVALID_WINDOW_DURATION",
+            "PARAMETERS_TOO_LARGE",
+            "INVALID_WEIGHT",
+            "INVALID_CLOCK_READING"
+          ]
+        },
+        {
+          "name": "slidingWindowCounterRateLimiter",
+          "returns": "RateMeter",
+          "kind": "sliding-window-counter",
+          "summary": "Estimates the trailing window from the current and previous anchored windows, weighting the previous one by how much of it has elapsed.",
+          "complexity": {
+            "take": "O(1)",
+            "peek": "O(1)",
+            "freshAt": "O(1)"
+          },
+          "mutates": true,
+          "throws": [
+            "INVALID_CAPACITY",
+            "INVALID_WINDOW_DURATION",
+            "PARAMETERS_TOO_LARGE",
+            "INVALID_WEIGHT",
+            "INVALID_CLOCK_READING"
+          ]
+        },
+        {
+          "name": "tokenBucketRateLimiter",
+          "returns": "RateMeter",
+          "kind": "token-bucket",
+          "summary": "Refills continuously at refillAmount per windowDuration, carrying the bucket as one exact arrival time rather than a fractional token count.",
+          "complexity": {
+            "take": "O(1)",
+            "peek": "O(1)",
+            "freshAt": "O(1)"
+          },
+          "mutates": true,
+          "throws": [
+            "INVALID_CAPACITY",
+            "INVALID_WINDOW_DURATION",
+            "INVALID_REFILL_AMOUNT",
+            "PARAMETERS_TOO_LARGE",
+            "INVALID_WEIGHT",
+            "INVALID_CLOCK_READING"
+          ]
+        },
+        {
+          "name": "keyedRateLimitTable",
+          "returns": "KeyedRateLimitTable<K>",
+          "summary": "Holds one caller-built meter per key under a key bound, forgetting a key only once its meter is fresh.",
+          "complexity": {
+            "take": "O(log n) expected",
+            "peek": "O(log n) expected",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_MAX_KEY_COUNT", "INVALID_WHEN_FULL", "INVALID_WEIGHT", "INVALID_CLOCK_READING"]
+        }
+      ],
+      "kinds": [
+        {
+          "value": "fixed-window",
+          "factory": "fixedWindowRateLimiter",
+          "chooseWhen": "the reset has to land on a clock face every client can predict, and up to twice the capacity inside one trailing window is acceptable; the boundary-burst schedule reaches exactly 2 x capacity",
+          "cost": "one window index and one counter per key; O(1) per decision"
+        },
+        {
+          "value": "sliding-window-log",
+          "factory": "slidingWindowLogRateLimiter",
+          "chooseWhen": "no trailing window of windowDuration may admit more than capacity, and capacity buffered instants per key fit the memory budget; it admits exactly capacity on every arrival schedule",
+          "cost": "one instant and one weight per admitted unit, at most capacity of them; O(k) amortised per decision"
+        },
+        {
+          "value": "sliding-window-counter",
+          "factory": "slidingWindowCounterRateLimiter",
+          "chooseWhen": "two counters per key fit the memory budget, and capacity plus the previous window's decayed remainder is acceptable; the end-of-previous-window schedule reaches 19 against a capacity of 10",
+          "cost": "two counters and one window index per key; O(1) per decision"
+        },
+        {
+          "value": "token-bucket",
+          "factory": "tokenBucketRateLimiter",
+          "chooseWhen": "the contract is a sustained rate rather than a calendar window, and capacity plus what refills during a trailing window is acceptable; the smooth and poisson schedules settle it at refillAmount per window",
+          "cost": "one arrival time per key, held as two integers; O(1) per decision"
+        }
+      ],
+      "injects": [
+        {
+          "what": "time source every meter reads; nothing in the module reads the time on its own",
+          "as": "Clock",
+          "from": "knotkit/cache"
+        },
+        {
+          "what": "the meter a keyed table builds for each key, which is how a caller supplies an algorithm of their own",
+          "as": "RateMeterFactory",
+          "from": "knotkit/rate-limit"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["RateLimitInvalidInputError"],
+        "codes": [
+          "INVALID_CAPACITY",
+          "INVALID_WINDOW_DURATION",
+          "INVALID_REFILL_AMOUNT",
+          "INVALID_WEIGHT",
+          "INVALID_MAX_KEY_COUNT",
+          "INVALID_WHEN_FULL",
+          "INVALID_CLOCK_READING",
+          "PARAMETERS_TOO_LARGE"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/rate-limit/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0"
+    },
+    {
       "module": "knotkit/sampling",
       "layer": "policy",
       "oneLiner": "Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness",

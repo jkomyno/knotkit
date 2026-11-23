@@ -7,7 +7,7 @@ export const domains = [
   {
     id: 'collections',
     label: 'Collections',
-    blurb: 'Queues, heaps, sets, maps, and caches.',
+    blurb: 'Queues, heaps, sets, maps, caches, and rate limits.',
     modules: [
       'bitset',
       'cache',
@@ -16,6 +16,7 @@ export const domains = [
       'frequency-table',
       'heap',
       'ordered-map',
+      'rate-limit',
       'snapshot-set',
       'sorted-merge',
     ],

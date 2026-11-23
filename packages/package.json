@@ -210,6 +210,12 @@
       "import": "./build/prng/index.mjs",
       "default": "./build/prng/index.mjs"
     },
+    "./rate-limit": {
+      "@knotkit/source": "./rate-limit/src/index.ts",
+      "types": "./build/rate-limit/index.d.mts",
+      "import": "./build/rate-limit/index.mjs",
+      "default": "./build/rate-limit/index.mjs"
+    },
     "./sampling": {
       "@knotkit/source": "./sampling/src/index.ts",
       "types": "./build/sampling/index.d.mts",

@@ -30,3 +30,4 @@ export type {
   UntrackedAllowedDecision,
 } from './keyed-table'
 export { keyedRateLimitTable } from './keyed-table'
+export { __RATE_LIMITER_LAYOUTS } from './layouts'

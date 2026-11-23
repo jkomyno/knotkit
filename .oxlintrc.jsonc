@@ -194,6 +194,7 @@
           "__MINIMIZER_INDEX_LAYOUTS",
           "__NEAREST_NEIGHBOR_LAYOUTS",
           "__ORDERED_MAP_LAYOUTS",
+          "__RATE_LIMITER_LAYOUTS",
           "__SEGMENTED_TRIE_LAYOUTS",
           "__E_GRAPH_LAYOUTS",
           "__SNAPSHOT_SET_LAYOUTS",

@@ -101,6 +101,20 @@ This file is scoped to packages that exist. A structure the tree has not started
 - **FIFO as a `kind`.** `sieve` dominates it on the pinned traces. Trigger: a measured trace where plain FIFO beats
   `sieve`.
 
+## `knotkit/rate-limit`
+
+- **Serialization.** Meter state stays in the closure, because a limit shared across processes needs the store's own
+  atomic operation and a byte format does not provide one. Trigger: a caller whose limiter must survive a restart
+  without forgiving every client, or one that reports state from a Durable Object.
+- **`RateLimit` and `Retry-After` headers, and framework middleware.** The decision already carries `retryAfter`, so the
+  header spelling belongs to the response layer rather than to the meter. Trigger: a caller wiring the same header
+  mapping in a second server.
+- **A fixed-memory arrival-time sketch for very many keys.** The table bounds how many keys it tracks, not how much
+  state one key's log holds. Trigger: a deployment where `capacity` instants per client, at millions of clients, is the
+  memory that hurts.
+- **Reserving weight and reconciling it afterwards.** Every kind here spends on admission, so a request that fails after
+  admission has already been charged. Trigger: a caller that must refund a failed request rather than let it count.
+
 ## `knotkit/deque`
 
 - **Serialization.** Trigger: a caller that must persist or transfer a queue or window across processes.

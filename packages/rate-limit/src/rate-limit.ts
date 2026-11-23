@@ -1,12 +1,12 @@
 import type { Clock } from 'knotkit/cache'
 
 /** The four algorithms a rate limit ships, each a different promise about a trailing window. */
-export const RATE_LIMITER_KINDS = [
+export const RATE_LIMITER_KINDS: readonly [
   'fixed-window',
   'sliding-window-log',
   'sliding-window-counter',
   'token-bucket',
-] as const
+] = Object.freeze(['fixed-window', 'sliding-window-log', 'sliding-window-counter', 'token-bucket'] as const)
 
 /** One of the algorithms {@link RATE_LIMITER_KINDS} names. */
 export type RateLimiterKind = (typeof RATE_LIMITER_KINDS)[number]
@@ -21,13 +21,21 @@ export type RateLimiterKind = (typeof RATE_LIMITER_KINDS)[number]
 export type CustomRateMeterKind = 'custom'
 
 /** Every outcome a rate limit reports: the three a meter returns, and the one only a keyed table does. */
-export const RATE_LIMIT_OUTCOMES = ['allowed', 'denied', 'never-fits', 'refused'] as const
+export const RATE_LIMIT_OUTCOMES: readonly ['allowed', 'denied', 'never-fits', 'refused'] = Object.freeze([
+  'allowed',
+  'denied',
+  'never-fits',
+  'refused',
+] as const)
 
 /** One of the outcomes {@link RATE_LIMIT_OUTCOMES} names. */
 export type RateLimitOutcome = (typeof RATE_LIMIT_OUTCOMES)[number]
 
 /** The two behaviors a keyed table applies to a new key it has no room for. */
-export const KEYED_TABLE_FULL_CHOICES = ['refuse', 'allow-untracked'] as const
+export const KEYED_TABLE_FULL_CHOICES: readonly ['refuse', 'allow-untracked'] = Object.freeze([
+  'refuse',
+  'allow-untracked',
+] as const)
 
 /** One of the behaviors {@link KEYED_TABLE_FULL_CHOICES} names. */
 export type KeyedTableFullChoice = (typeof KEYED_TABLE_FULL_CHOICES)[number]

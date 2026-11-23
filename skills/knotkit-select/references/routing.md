@@ -369,6 +369,28 @@ Use another option for these cases.
 - draw from a named distribution → knotkit/distribution
 - test whether draws fit a distribution → knotkit/hypothesis-test
 
+## `knotkit/rate-limit`
+
+Limits each client's request weight by a fixed window, a sliding window, or a token bucket, returning the least whole
+millisecond a denial must wait
+
+- limit one client's request weight and tell it the least whole millisecond to wait before retrying
+- limit many clients without letting the per-client table grow with every client ever seen
+- choose a rate-limit algorithm by the most weight it admits in a trailing window rather than by its name
+- combine two limits for one client into one meter a keyed table accepts like a built-in kind
+- prove a limiter's worst case and its retry boundary by replaying the same arrival schedules
+
+Use another option for these cases.
+
+- RateLimit or Retry-After response headers, or middleware for one server framework → the server's own response layer,
+  fed by the decision's retryAfter
+- a limit shared across processes or kept outside memory → a store with its own atomic increment and expiry, such as
+  Redis, behind a caller-supplied meter
+- delaying a request until it fits → a queue or a scheduler in front of the request handler
+- bounding how many requests are in flight at once → a concurrency semaphore in the server
+- a decision that survives the process, as meter state on disk → a caller-supplied meter over a durable store, which the
+  keyed table accepts
+
 ## `knotkit/sampling`
 
 Draws unbiased subsets, pairs, shuffles, and weighted samples over injected randomness

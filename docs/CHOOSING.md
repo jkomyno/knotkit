@@ -47,6 +47,8 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | encode a bounded binary envelope inside a structure package                                              | [`knotkit/wire`](../packages/wire)                       | `serializeEnvelope`                                                                                                                                                                                                                                                            |
 | store serialized artifacts once and prove what a key returns                                             | [`knotkit/cas`](../packages/cas)                         | `contentAddressedStore`                                                                                                                                                                                                                                                        |
 | bound an in-memory store by entry count or total weight, evicting what traffic stops using               | [`knotkit/cache`](../packages/cache)                     | `leastRecentlyUsedCache`, `sieveCache`, `s3FifoCache`                                                                                                                                                                                                                          |
+| limit one client's request weight and get the least wait a denial must observe                           | [`knotkit/rate-limit`](../packages/rate-limit)           | `fixedWindowRateLimiter`, `slidingWindowLogRateLimiter`, `slidingWindowCounterRateLimiter`, `tokenBucketRateLimiter`                                                                                                                                                           |
+| limit many clients under a fixed bound on how many clients you track                                     | [`knotkit/rate-limit`](../packages/rate-limit)           | `keyedRateLimitTable`                                                                                                                                                                                                                                                          |
 | keep a queue you add to and take from at both ends, or a sliding window over a stream                    | [`knotkit/deque`](../packages/deque)                     | `arrayDeque`, `float64ArrayDeque`                                                                                                                                                                                                                                              |
 
 [frequency-table]: ../packages/frequency-table
@@ -188,6 +190,21 @@ Every policy takes the same options: `capacity`, an optional `weigh` that makes 
 `timeToLive` with an injected `clock`. Switching policy changes the factory name and nothing else. When no built-in
 policy provides the order you need, `customCache` takes the same options plus a `policy` you write; it runs slower than
 the built-ins.
+
+### Rate limits — `knotkit/rate-limit`
+
+| Situation                                                                                                            | Choose                            |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| a trailing window may never admit more than the capacity, and `capacity` buffered instants per client fit the budget | `slidingWindowLogRateLimiter`     |
+| two counters per client fit, and capacity plus the previous window's decayed remainder is acceptable                 | `slidingWindowCounterRateLimiter` |
+| the contract is a sustained rate rather than a calendar window                                                       | `tokenBucketRateLimiter`          |
+| the reset must land on a clock face every client can predict, and a boundary burst of twice the capacity is fine     | `fixedWindowRateLimiter`          |
+
+Four algorithms share one `RateMeter` contract, and each states the most weight it admits in one trailing window: the
+log exactly the capacity, the counter up to capacity plus the previous window's decayed remainder, the bucket the
+capacity plus what refills during the window, and the fixed window twice the capacity across a boundary. A
+`keyedRateLimitTable` holds one meter per client under a `maxKeyCount` bound and takes any object meeting the contract,
+so two quotas per client are one meter you write.
 
 ### Queues and windows — `knotkit/deque`
 

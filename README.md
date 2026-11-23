@@ -17,7 +17,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
 - **Formally verified.** 24 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
-- **Browser verified.** All 36 subpaths (28 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 37 subpaths (29 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
@@ -140,6 +140,8 @@ The gallery also records the panels where native JavaScript wins.
   duplicates and source order on ties
 - [`knotkit/cache`](./packages/cache): Bounds an in-memory key-value store by entry count or total weight, with
   least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry
+- [`knotkit/rate-limit`](./packages/rate-limit): Limits each client's request weight by a fixed window, a sliding
+  window, or a token bucket, returning the least whole millisecond a denial must wait
 
 ### Graphs, search & hashing
 
