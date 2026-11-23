@@ -5,7 +5,8 @@ description:
   the heap that makes lazy greedy work.
 ---
 
-import { Aside } from '@astrojs/starlight/components'
+import { Aside, Code } from '@astrojs/starlight/components'
+import lazyGreedy from '../../../guides/budgeted-coverage.ts?raw'
 import Complexity from '../../../components/Complexity.astro'
 
 Pick a fixed number of items from a large pool to maximize a set function `f`. If `f` is monotone — adding an item never
@@ -45,31 +46,10 @@ repeat. Diminishing returns do the rest: each item is re-evaluated at most once 
 
 The heap is the whole trick, and `knotkit/heap` is the max-heap it needs:
 
-```ts
-import { mapInputOrder, maxBinaryHeap, numberOrder } from 'knotkit/heap'
+<Code code={lazyGreedy} lang="ts" title="lazy-greedy.ts" meta="twoslash" />
 
-interface Candidate {
-  readonly id: number
-  /** Cached marginal gain: an upper bound, never stale-low under submodularity. */
-  readonly gain: number
-}
-
-const byGain = mapInputOrder(numberOrder, (candidate: Candidate) => candidate.gain)
-const frontier = maxBinaryHeap(byGain, candidates)
-
-const picks: number[] = []
-while (picks.length < budget) {
-  const top = frontier.peek()
-  const fresh = marginalGain(top.id, picks) // the only expensive call in the loop
-
-  if (fresh < top.gain) {
-    frontier.replaceRoot({ ...top, gain: fresh }) // stale: lower the bound, retry
-    continue
-  }
-
-  picks.push(frontier.pop().id) // the bound held: this is optimal by submodularity
-}
-```
+The same snippet runs, with every stated result checked, on the guide
+[Pick the k items that cover the most](/guides/budgeted-coverage/).
 
 `replaceRoot` is the member that makes this shape possible: it installs a value and returns the displaced one, with no
 pop-then-push pair and no allocation per re-evaluation. The order is derived with `mapInputOrder` rather than a
@@ -109,12 +89,3 @@ the number of candidates is small enough that a scan is free.
     at most 3.69% of reach for a bounded sample per step.
   </figcaption>
 </figure>
-
-## Where this goes next
-
-The literature map in
-[`docs/research/monotone-submodular-maximization.md`](https://github.com/jkomyno/knotkit/blob/main/docs/research/monotone-submodular-maximization.md)
-ranks the workloads that would exercise the rest of the tree: influence maximization over reverse-reachable sets
-(`graph`, `inverted-index`, `bitset`), decreasing-threshold greedy (`bitset`), sieve-streaming (`ordered-map`), and
-sketch-based coverage (`scalar-sketch`, once it carries a bottom-k MinHash). Each is a `problems/*` candidate, not a
-module: the structures ship, the workload that would prove them is what is missing.

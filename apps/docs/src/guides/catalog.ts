@@ -39,6 +39,13 @@ export const guideGroups: readonly GuideGroup[] = [
         modules: ['heap'],
       },
       {
+        slug: 'budgeted-coverage',
+        title: 'Pick the k items that cover the most',
+        lead: 'Lazy greedy keeps every candidate in a max heap keyed by its last known gain and re-evaluates only the top.',
+        note: 'Gains only shrink as the selection grows, so a stale gain is an upper bound: when the refreshed top still beats every other bound, it is the greedy choice without evaluating the rest. The algorithm page explains the guarantee and the measured savings.',
+        modules: ['heap'],
+      },
+      {
         slug: 'merge-sorted',
         title: 'Read the first n items of several sorted lists',
         lead: 'Merge sorted inputs lazily, and stop as soon as you have enough.',
