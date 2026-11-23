@@ -11,7 +11,11 @@ import { assertClockReading } from './validation'
  * which forgives the client exactly when the server is least able to afford it.
  * Clamping is the cheapest answer that keeps every decision replayable: one
  * highest reading per owner, and the meter sees time move forward or stand
- * still.
+ * still. The other side of the same rule is a freeze: after a reading far ahead,
+ * a clock that comes back behind it cannot roll a window or refill a bucket, so
+ * the meter stays where that jump left it until the clock passes the jump again.
+ * That is the price of never forgiving a client, and it is bounded by how far
+ * the clock really jumped.
  */
 export type ClampedClock = () => number
 

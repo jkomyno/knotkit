@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { arrivalSchedules, scriptedClock, scriptedRandomSource } from 'knotkit/testing'
+import { splitmix32 } from 'knotkit/prng'
+import { arrivalSchedules, scriptedClock } from 'knotkit/testing'
 import fc from 'fast-check'
 import { describe, it } from 'vitest'
 import {
@@ -93,8 +94,11 @@ function assertBound(kind: RateLimiterKind, admitted: readonly Admission[]): voi
   }
 }
 
+// A stream, not a handful of draws: the corpus' poisson shape takes one draw per
+// gap, so a short script would spend most of the schedule on the one-millisecond
+// floor and never reach a window boundary.
 const corpus = arrivalSchedules({
-  source: scriptedRandomSource([0x1234_5678, 0x9abc_def0, 0x0f0f_0f0f, 0xdead_beef]).source,
+  source: splitmix32(20_261_123),
   capacity: CAPACITY,
   windowDuration: WINDOW_DURATION,
   count: COUNT,
@@ -206,17 +210,22 @@ describe('the schedule that reaches each bound', () => {
     assert.equal(mostWeightInWindow(admitted, WINDOW_DURATION), CAPACITY + 9)
   })
 
-  it('sliding-window-log never exceeds the capacity on any schedule', () => {
-    for (const arrivals of Object.values(corpus)) {
-      const admitted = replay('sliding-window-log', scriptedClock(), arrivals)
+  it('sliding-window-log reaches exactly the capacity on the boundary burst', () => {
+    const admitted = replay('sliding-window-log', scriptedClock(), corpus['boundary-burst'])
 
-      assert.ok(mostWeightInWindow(admitted, WINDOW_DURATION) <= CAPACITY)
-    }
+    assert.equal(mostWeightInWindow(admitted, WINDOW_DURATION), CAPACITY)
   })
 
-  it('token-bucket settles at the refill amount on the smooth schedule', () => {
-    const admitted = replay('token-bucket', scriptedClock(), corpus.smooth)
+  it('token-bucket admits exactly the refill amount in the window after a full burst', () => {
+    const admitted = replay('token-bucket', scriptedClock(), corpus['end-of-previous-window'])
+    const laterWindow = admitted.filter(
+      (admission) => admission.at >= WINDOW_DURATION && admission.at < 2 * WINDOW_DURATION,
+    )
 
-    assert.ok(mostWeightInWindow(admitted, WINDOW_DURATION) <= CAPACITY + REFILL_AMOUNT)
+    assert.equal(
+      laterWindow.reduce((weight, admission) => weight + admission.weight, 0),
+      REFILL_AMOUNT,
+      'the bucket admitted more than its refill amount once its burst was spent',
+    )
   })
 })

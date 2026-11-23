@@ -3296,7 +3296,7 @@
         {
           "value": "sliding-window-log",
           "factory": "slidingWindowLogRateLimiter",
-          "chooseWhen": "no trailing window of windowDuration may admit more than capacity, and capacity buffered instants per key fit the memory budget; it admits exactly capacity on every arrival schedule",
+          "chooseWhen": "no trailing window of windowDuration may admit more than capacity, and capacity buffered instants per key fit the memory budget; the boundary-burst schedule reaches exactly capacity in one trailing window",
           "cost": "one instant and one weight per admitted unit, at most capacity of them; O(k) amortised per decision"
         },
         {
@@ -3308,7 +3308,7 @@
         {
           "value": "token-bucket",
           "factory": "tokenBucketRateLimiter",
-          "chooseWhen": "the contract is a sustained rate rather than a calendar window, and capacity plus what refills during a trailing window is acceptable; the smooth and poisson schedules settle it at refillAmount per window",
+          "chooseWhen": "the contract is a sustained rate rather than a calendar window, and capacity plus what refills during a trailing window is acceptable; the end-of-previous-window schedule spends its capacity at once and then admits exactly refillAmount in the next window",
           "cost": "one arrival time per key, held as two integers; O(1) per decision"
         }
       ],

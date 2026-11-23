@@ -43,7 +43,8 @@ import type { RateLimitDecision, RateLimiterOptions, RateMeter } from './rate-li
  * @throws {RateLimitInvalidInputError} With code `INVALID_CAPACITY` when
  * `options.capacity` is not a positive safe integer,
  * `INVALID_WINDOW_DURATION` when `options.windowDuration` is not one, or
- * `PARAMETERS_TOO_LARGE` when their product would stop being exact.
+ * `PARAMETERS_TOO_LARGE` when three times `capacity x windowDuration` would stop
+ * being exact.
  * @throws {RateLimitInvalidInputError} With code `INVALID_WEIGHT` from `take`
  * and `peek` when the weight is not a positive safe integer, and
  * `INVALID_CLOCK_READING` from `take`, `peek`, and `freshAt` when the injected
@@ -163,6 +164,10 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
 
       // Counters that hold nothing equal a fresh meter at this reading; otherwise
       // the estimate still sees them until the window after the next one starts.
+      // That instant is conservative rather than tight: with an empty current
+      // counter and a spent previous one, the estimate is already fresh at the
+      // next boundary, and the table may keep the key one window longer than it
+      // needs to. Forgetting early is the one answer it must never give.
       if (current === 0 && previous === 0) {
         return now
       }

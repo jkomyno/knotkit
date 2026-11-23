@@ -14,7 +14,11 @@ export interface ArrivalScheduleOptions {
   readonly capacity: number
   /** The width of the trailing window, in the clock's milliseconds. */
   readonly windowDuration: number
-  /** How many arrivals `smooth` and `poisson` carry. */
+  /**
+   * How many arrivals `smooth` and `poisson` carry. Keep it at most
+   * `windowDuration`: `smooth` spaces its arrivals one millisecond apart at
+   * best, so a larger count repeats instants instead of ascending.
+   */
   readonly count: number
 }
 
@@ -40,9 +44,11 @@ export type ArrivalSchedules = Readonly<Record<ArrivalScheduleKind, readonly Arr
  * and options rebuild the same corpus, so a failure is a failure of the code
  * under test.
  *
- * Every schedule is ascending, every instant is a whole millisecond, and every
- * weight is a positive integer no larger than `capacity`. Only `poisson` reads
- * `source`; the other three ignore it, so their output is fixed.
+ * Every schedule is ascending while `count` is at most `windowDuration` (which is
+ * what keeps `smooth`'s spacing at one millisecond or more), every instant is a
+ * whole millisecond, and every weight is a positive integer no larger than
+ * `capacity`. Only `poisson` reads `source`; the other three ignore it, so their
+ * output is fixed.
  *
  * @param options - The window to describe, the capacity to bound, the arrival
  * count, and the source the random shapes draw from.

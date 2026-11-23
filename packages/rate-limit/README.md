@@ -189,7 +189,9 @@ the request rather than a caller bug, and a limiter already returns a decision.
 the highest value it has already seen. A server passes `Date.now()`, which can step backwards, and a regressed reading
 would otherwise rewind a window or move a bucket's arrival time back, forgiving the client exactly when the server is
 least able to afford it. A keyed table clamps once and builds every meter with that one reading, so a meter it forgot
-and rebuilt sees the time the one it replaced would have seen.
+and rebuilt sees the time the one it replaced would have seen. The same clamp holds a large forward jump: after the
+clock reads far ahead, a later real reading behind it cannot roll a window or refill a bucket, so every meter it feeds
+stays frozen at the jumped reading until the clock passes it again.
 
 **Fixed window.** Windows sit on one grid anchored at clock zero, `windowIndex = floor(now / windowDuration)`, so every
 client's allowance resets at the same instant. The state is that index and the weight spent in it.

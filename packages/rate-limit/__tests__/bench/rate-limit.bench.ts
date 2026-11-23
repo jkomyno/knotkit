@@ -105,32 +105,43 @@ describe(`take (kind = fixed-window, clients = ${CAPACITY.toLocaleString()}, dec
       return true
     }
 
+    const runTable = (): number => {
+      let allowed = 0
+
+      for (let index = 0; index < DECISIONS; index += 1) {
+        time.set(index)
+        allowed += table.take(index % CAPACITY, WEIGHTS[index]!).outcome === 'allowed' ? 1 : 0
+      }
+
+      return allowed
+    }
+
+    const runNaive = (): number => {
+      let allowed = 0
+
+      for (let index = 0; index < DECISIONS; index += 1) {
+        time.set(index)
+        allowed += naiveTake(index % CAPACITY, WEIGHTS[index]!) ? 1 : 0
+      }
+
+      return allowed
+    }
+
+    // Both sides decide the same schedule before either is timed: the table is
+    // the same fixed window with a bound no client here reaches, plus the weight
+    // check and the clamp that schedule never exercises.
+    assert.equal(runTable(), runNaive(), 'the table and the baseline disagree on the schedule')
+    assert.equal(table.size, CAPACITY)
+    assert.equal(counters.size, CAPACITY)
+
     await bench.compare(
-      bench('keyedRateLimitTable', () => {
-        let allowed = 0
-
-        for (let index = 0; index < DECISIONS; index += 1) {
-          time.set(index)
-          allowed += table.take(index % CAPACITY, WEIGHTS[index]!).outcome === 'allowed' ? 1 : 0
-        }
-
-        sink[0] = allowed
-      }),
       bench('Map of counters', () => {
-        let allowed = 0
-
-        for (let index = 0; index < DECISIONS; index += 1) {
-          time.set(index)
-          allowed += naiveTake(index % CAPACITY, WEIGHTS[index]!) ? 1 : 0
-        }
-
-        sink[0] = allowed
+        sink[0] = runNaive()
+      }),
+      bench('keyedRateLimitTable', () => {
+        sink[0] = runTable()
       }),
       BENCH_OPTIONS,
     )
-
-    // The table holds every client the run touched, so neither side forgot one.
-    assert.equal(table.size, CAPACITY)
-    assert.equal(counters.size, CAPACITY)
   })
 })

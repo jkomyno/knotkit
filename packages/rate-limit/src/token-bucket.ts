@@ -82,7 +82,8 @@ import type { RateLimitDecision, RateMeter, TokenBucketOptions } from './rate-li
  * `options.capacity` is not a positive safe integer,
  * `INVALID_WINDOW_DURATION` when `options.windowDuration` is not one,
  * `INVALID_REFILL_AMOUNT` when `options.refillAmount` is not one, or
- * `PARAMETERS_TOO_LARGE` when their product would stop being exact.
+ * `PARAMETERS_TOO_LARGE` when three times `capacity x windowDuration` would stop
+ * being exact.
  * @throws {RateLimitInvalidInputError} With code `INVALID_WEIGHT` from `take`
  * and `peek` when the weight is not a positive safe integer, and
  * `INVALID_CLOCK_READING` from `take`, `peek`, and `freshAt` when the injected
