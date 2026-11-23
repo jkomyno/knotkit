@@ -140,10 +140,10 @@ scripted rejection costs exactly one more draw, and the result is face 2 in ever
 | `editArtifact(bytes, edits)`  | Change a binary artifact's header or sections, reframed valid |
 | `wireConformanceRows(input)`  | One `[code, probe]` row per wire failure reason for a decoder |
 
-`layoutRows` returns a frozen array in the order the `*_KINDS` array declares, paired with the factory the `__*_LAYOUTS`
-table keys to each value. The type system requires the two arguments to agree; from untyped JavaScript a table missing
-an entry produces an `undefined` factory, which this helper does not validate — a harness that throws would trade a
-clear failure in the sweep for a failure in the harness.
+`layoutRows` returns an array in the order the `*_KINDS` array declares, paired with the factory the `__*_LAYOUTS` table
+keys to each value. The type system requires the two arguments to agree; from untyped JavaScript a table missing an
+entry produces an `undefined` factory, which this helper does not validate — a harness that throws would trade a clear
+failure in the sweep for a failure in the harness.
 
 `captureError` discards the probe's return value. It exists because an assertion on a thrown error's shape cannot run
 inside the `catch` that caught it: a test runner sees that as a conditional assertion and its lint rules reject it.
@@ -166,7 +166,7 @@ the test controls every reading the package sees. Readings are whole millisecond
 differences between them matter — and `set` may go below the current reading, because a wall clock can move backwards
 and an assumption that only a real clock exercises is the one that breaks in production.
 
-`arrivalSchedules` returns a frozen record with one ascending list per shape (`smooth`, `poisson`, `boundary-burst`,
+`arrivalSchedules` returns a record with one ascending list per shape (`smooth`, `poisson`, `boundary-burst`,
 `end-of-previous-window`), every instant a whole millisecond and every weight a positive integer no larger than
 `capacity`. `smooth` places arrival `i` at `Math.floor((i * windowDuration) / count)`, one per equal slice of the width;
 `poisson` draws `count - 1` exponential gaps of mean `windowDuration / capacity`, floored and held at one millisecond,
@@ -259,18 +259,17 @@ Re-measure on your deployment hardware and keep generated reports local.
 Every helper is a factory returning plain values, so a suite can pass them around, serialize them into a fixture, or
 assert on them without a runner's globals.
 
-`layoutRows` maps over the `*_KINDS` array and indexes the `__*_LAYOUTS` record, then freezes the result. It does not
-inspect the factories, dispatch on `kind`, or call anything: the pairing is the whole contract, and the type parameter
-carries it.
+`layoutRows` maps over the `*_KINDS` array and indexes the `__*_LAYOUTS` record. It does not inspect the factories,
+dispatch on `kind`, or call anything: the pairing is the whole contract, and the type parameter carries it.
 
 `captureError` wraps the probe in `try`/`catch` and returns the caught value untouched, including a thrown non-`Error`.
 `throughJson` wraps the two platform calls and converts their single failure mode into `NOT_JSON`.
 `scriptedRandomSource` holds the draw list and an index in its closure and returns two arrow properties over that state,
 so reading `drawsConsumed()` cannot perturb the script. `scriptedClock` holds one number in its closure and returns
 three arrows over it, so a reading is a plain variable read and a test can advance it as often as it likes.
-`arrivalSchedules` builds the four lists eagerly, freezes the record and its arrays, and draws the exponential gaps in
-order, so a scripted source makes them exact. `benchmarkSink` allocates one `Float64Array` per call, which is enough for
-the store to be observable while staying out of the measured body's allocations.
+`arrivalSchedules` builds the four lists eagerly and draws the exponential gaps in order, so a scripted source makes
+them exact. `benchmarkSink` allocates one `Float64Array` per call, which is enough for the store to be observable while
+staying out of the measured body's allocations.
 
 ## References
 

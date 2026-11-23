@@ -71,15 +71,14 @@ export type ArrivalSchedules = Readonly<Record<ArrivalScheduleKind, readonly Arr
 export function arrivalSchedules(options: ArrivalScheduleOptions): ArrivalSchedules {
   const { source, capacity, windowDuration, count } = options
 
-  return Object.freeze({
-    smooth: Object.freeze(smoothArrivals(windowDuration, count)),
-    poisson: Object.freeze(poissonArrivals(source, capacity, windowDuration, count)),
-    'boundary-burst': Object.freeze(boundaryBurstArrivals(capacity, windowDuration)),
-    'end-of-previous-window': Object.freeze(endOfPreviousWindowArrivals(capacity, windowDuration)),
-  })
+  return {
+    smooth: smoothArrivals(windowDuration, count),
+    poisson: poissonArrivals(source, capacity, windowDuration, count),
+    'boundary-burst': boundaryBurstArrivals(capacity, windowDuration),
+    'end-of-previous-window': endOfPreviousWindowArrivals(capacity, windowDuration),
+  }
 }
 
-/** `count` unit arrivals, one per equal slice of the window, so a refill amount can be checked against a straight line. */
 function smoothArrivals(windowDuration: number, count: number): Arrival[] {
   const arrivals: Arrival[] = []
 
@@ -90,12 +89,6 @@ function smoothArrivals(windowDuration: number, count: number): Arrival[] {
   return arrivals
 }
 
-/**
- * `count` unit arrivals with exponential gaps of mean `windowDuration / capacity`,
- * the first one at instant `0` and each later one a drawn gap after the previous.
- * The gap is floored and held at one millisecond so the instants stay strictly
- * increasing whatever the source returns.
- */
 function poissonArrivals(source: () => number, capacity: number, windowDuration: number, count: number): Arrival[] {
   const meanGap = windowDuration / capacity
   const arrivals: Arrival[] = []
@@ -112,7 +105,6 @@ function poissonArrivals(source: () => number, capacity: number, windowDuration:
   return arrivals
 }
 
-/** The whole capacity on the last millisecond before the boundary, and again on the boundary itself. */
 function boundaryBurstArrivals(capacity: number, windowDuration: number): Arrival[] {
   return [
     { at: windowDuration - 1, weight: capacity },
@@ -120,7 +112,6 @@ function boundaryBurstArrivals(capacity: number, windowDuration: number): Arriva
   ]
 }
 
-/** The whole capacity on the last millisecond before the boundary, then a unit arrival on every millisecond after it. */
 function endOfPreviousWindowArrivals(capacity: number, windowDuration: number): Arrival[] {
   const arrivals: Arrival[] = [{ at: windowDuration - 1, weight: capacity }]
 

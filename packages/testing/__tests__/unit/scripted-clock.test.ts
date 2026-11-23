@@ -8,18 +8,6 @@ describe('scriptedClock', () => {
     expect(scriptedClock().clock()).toBe(0)
   })
 
-  it('reads the reading it was built at', () => {
-    expect(scriptedClock(1_700_000_000_000).clock()).toBe(1_700_000_000_000)
-  })
-
-  it('advances by the scripted milliseconds', () => {
-    const time = scriptedClock()
-
-    time.advance(10)
-
-    expect(time.clock()).toBe(10)
-  })
-
   it('sets a reading below the current one, scripting a backward clock step', () => {
     const time = scriptedClock()
 
@@ -27,15 +15,6 @@ describe('scriptedClock', () => {
     time.set(5)
 
     expect(time.clock()).toBe(5)
-  })
-
-  it('advances backwards when the step is negative', () => {
-    const time = scriptedClock()
-
-    time.set(5)
-    time.advance(-2)
-
-    expect(time.clock()).toBe(3)
   })
 
   it('reads the initial reading plus every advance, whatever the order and sign', () => {

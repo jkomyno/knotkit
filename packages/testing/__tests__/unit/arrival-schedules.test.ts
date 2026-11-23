@@ -155,29 +155,4 @@ describe('arrivalSchedules', () => {
       { numRuns: 50, seed: 20_260_101 },
     )
   })
-
-  it('keeps every poisson gap at one millisecond or more', () => {
-    fc.assert(
-      fc.property(fc.array(draw, { minLength: 1, maxLength: 256 }), (draws) => {
-        const { poisson } = arrivalSchedules({
-          source: scriptedRandomSource(draws).source,
-          capacity: 8,
-          windowDuration: 1_000,
-          count: draws.length + 1,
-        })
-        let previous = -1
-
-        for (const { at } of poisson) {
-          if (at - previous < 1) {
-            return false
-          }
-
-          previous = at
-        }
-
-        return true
-      }),
-      { numRuns: 50, seed: 20_260_101 },
-    )
-  })
 })

@@ -44,5 +44,5 @@ export function layoutRows<
   const Kinds extends readonly string[],
   Layouts extends Readonly<Record<Kinds[number], unknown>>,
 >(kinds: Kinds, layouts: Layouts): LayoutRows<Kinds[number], Layouts[Kinds[number]]> {
-  return Object.freeze(kinds.map((kind) => [kind, layouts[kind as Kinds[number]]] as const))
+  return kinds.map((kind) => [kind, layouts[kind as Kinds[number]]] as const)
 }

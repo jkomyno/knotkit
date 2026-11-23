@@ -27,12 +27,6 @@ describe('layoutRows', () => {
     }
   })
 
-  it('returns a frozen array so a suite cannot mutate the sweep', () => {
-    const rows = layoutRows(KINDS, LAYOUTS)
-
-    expect(Object.isFrozen(rows)).toBe(true)
-  })
-
   it('preserves the enum order and the pairing for every generated table', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 12 }), (size) => {
