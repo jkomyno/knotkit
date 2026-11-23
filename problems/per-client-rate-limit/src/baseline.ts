@@ -11,27 +11,18 @@ interface WindowCounter {
 /**
  * The per-client fixed-window counter a server writes by hand before it reaches
  * for a bounded table: a `Map` from client key to that client's window index and
- * weight spent, with nothing that ever removes a key.
+ * weight spent, with nothing that ever removes a key. It decides what
+ * `fixedWindowRateLimiter` decides.
  *
- * The algorithm is the one `fixedWindowRateLimiter` runs — windows on one grid,
- * `windowIndex = floor(now / windowDuration)`, admit while the window has room —
- * so the replay compares a hand-written counter with a held one on equal
- * decisions. The differences are the ones the benchmark is about: this counter
- * never forgets a client, so its key count grows with every client it has ever
- * answered, and it keeps each client's state in an allocated record the `Map`
- * points at rather than in a closure.
- *
- * The clock is read as it is, without the clamp every meter applies. That is safe
- * here for the reason it is unsafe in a server: this trace's instants are whole
- * milliseconds and nondecreasing, so rounding down and monotonicity are already
- * true. A caller handing this counter a wall clock inherits the bug.
+ * The clock is read without the clamp every meter applies, so readings must be
+ * whole milliseconds and nondecreasing.
  *
  * `take` runs in O(1) expected time.
  */
 export function mapFixedWindowDecider(parameters: PresetParameters, clock: Clock): ClientDecider {
   const counters = new Map<string, WindowCounter>()
 
-  return Object.freeze({
+  return {
     kind: 'map-fixed-window',
     get size(): number {
       return counters.size
@@ -56,5 +47,5 @@ export function mapFixedWindowDecider(parameters: PresetParameters, clock: Clock
 
       return 'denied'
     },
-  })
+  }
 }

@@ -33,10 +33,6 @@ export type ClientDeciderKind = RateLimiterKind | 'map-fixed-window'
 /**
  * One preset's answer to a trace: one decision per arrival, and the clients it
  * holds state for.
- *
- * A keyed table and the baseline both meet this contract, so a replay never
- * learns which one it drives. Every callable member is declared in property
- * syntax, so `strictFunctionTypes` keeps the parameters contravariant.
  */
 export interface ClientDecider {
   /** The preset answering: a rate-limit kind, or `'map-fixed-window'` for the baseline. */

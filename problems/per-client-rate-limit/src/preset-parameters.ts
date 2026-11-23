@@ -16,14 +16,7 @@ export interface PresetParameterValues {
   readonly maxKeyCount: number
 }
 
-/**
- * One replay's parameters, checked once at the input boundary.
- *
- * Both the keyed-table presets and the hand-written baseline read these values,
- * and only `knotkit/rate-limit` also receives them: it owns the bounds on its own
- * options record, so the check here is the one the baseline relies on and the
- * package repeats, not a second copy of the same rule.
- */
+/** One replay's parameters, checked once at the input boundary. */
 // oxlint-disable-next-line no-redeclare -- The type and its constructor share one public name.
 export type PresetParameters = PresetParameterValues & { readonly [presetParametersBrand]: true }
 

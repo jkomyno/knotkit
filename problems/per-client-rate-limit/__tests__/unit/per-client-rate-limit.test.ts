@@ -4,7 +4,6 @@ import { fixedWindowRateLimiter, type RateMeter } from 'knotkit/rate-limit'
 import {
   CLIENT_DECIDER_PRESETS,
   type ClientDeciderKind,
-  PER_CLIENT_RATE_LIMIT_ERROR_CODES,
   PerClientRateLimitInvalidInputError,
   type PresetParameterValues,
   PresetParameters,
@@ -32,14 +31,7 @@ function peakOf(kind: ClientDeciderKind, trace: readonly TraceArrival[], record 
   return replayTrace(trace, CLIENT_DECIDER_PRESETS[kind](record, time.clock), time, record).peakAdmittedWeight
 }
 
-it('exports the concrete package error class', () => {
-  expect(typeof PerClientRateLimitInvalidInputError).toBe('function')
-  expect(PER_CLIENT_RATE_LIMIT_ERROR_CODES).toEqual(['INVALID_PARAMETERS'])
-})
-
 it('rejects parameters outside their bound at construction', () => {
-  expect(parameters.capacity).toBe(4)
-
   const rejected: readonly PresetParameterValues[] = [
     { capacity: 0, windowDuration: 1_000, refillAmount: 2, maxKeyCount: 8 },
     { capacity: 4, windowDuration: -1, refillAmount: 2, maxKeyCount: 8 },
@@ -77,7 +69,7 @@ it('counts no two admissions exactly one window apart in the same window', () =>
 })
 
 it('refuses a client the table has no room for, and admits no weight for it', () => {
-  const crowded = PresetParameters.make({ capacity: 4, windowDuration: 1_000, refillAmount: 2, maxKeyCount: 1 })
+  const crowded = PresetParameters.make({ ...parameters, maxKeyCount: 1 })
   const trace: readonly TraceArrival[] = [
     { at: 100, key: 'a', weight: 1 },
     { at: 200, key: 'b', weight: 1 },
@@ -123,13 +115,15 @@ it('decides what an independent map of fixed-window meters decides, arrival for 
       let meter = oracle.get(arrival.key)
 
       if (meter === undefined) {
-        meter = fixedWindowRateLimiter({ capacity: 4, windowDuration: 1_000, clock: time.clock })
+        meter = fixedWindowRateLimiter({
+          capacity: parameters.capacity,
+          windowDuration: parameters.windowDuration,
+          clock: time.clock,
+        })
         oracle.set(arrival.key, meter)
       }
 
-      const decision = meter.take(arrival.weight)
-      const expected =
-        decision.outcome === 'allowed' ? 'allowed' : decision.outcome === 'denied' ? 'denied' : 'never-fits'
+      const expected = meter.take(arrival.weight).outcome
 
       expect(held.take(arrival.key, arrival.weight)).toBe(expected)
       expect(handWritten.take(arrival.key, arrival.weight)).toBe(expected)

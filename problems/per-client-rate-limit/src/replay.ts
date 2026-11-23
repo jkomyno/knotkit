@@ -1,6 +1,7 @@
 import {
   type ClientDecider,
   type ClientDeciderKind,
+  DECISION_OUTCOMES,
   type DecisionOutcome,
   type ReplayClock,
   type TraceArrival,
@@ -31,11 +32,6 @@ export interface ReplaySummary {
  *
  * `admitted` is one client's admitted arrivals in ascending instant order, which
  * is the order a replay appends them in. O(n) time and O(1) extra space.
- *
- * The window's maximum is reached at an arrival instant: between two instants the
- * window holds the same arrivals, and it can only gain one when `end` passes an
- * arrival, so sweeping `end` over the arrivals finds the same maximum as sweeping
- * it over every whole millisecond.
  */
 function mostAdmittedWeight(admitted: readonly TraceArrival[], windowDuration: number): number {
   let peak = 0
@@ -45,8 +41,6 @@ function mostAdmittedWeight(admitted: readonly TraceArrival[], windowDuration: n
   for (let newest = 0; newest < admitted.length; newest += 1) {
     total += admitted[newest].weight
 
-    // An arrival exactly one window behind the end has left the window, which is
-    // the excluded edge `(end − windowDuration, end]` names.
     while (admitted[oldest].at <= admitted[newest].at - windowDuration) {
       total -= admitted[oldest].weight
       oldest += 1
@@ -75,16 +69,19 @@ function mostAdmittedWeight(admitted: readonly TraceArrival[], windowDuration: n
  *
  * @param trace - The arrivals, in nondecreasing instant order.
  * @param decider - The preset, already built over `time.clock`.
- * @param time - The clock `decider` reads, moved to each arrival's instant.
+ * @param time - Moves the clock `decider` reads to each arrival's instant.
  * @param parameters - The parameters `decider` was built from, for the window width.
  */
 export function replayTrace(
   trace: readonly TraceArrival[],
   decider: ClientDecider,
-  time: ReplayClock,
+  time: Pick<ReplayClock, 'set'>,
   parameters: PresetParameters,
 ): ReplaySummary {
-  const outcomes: Record<DecisionOutcome, number> = { allowed: 0, untracked: 0, denied: 0, 'never-fits': 0, refused: 0 }
+  const outcomes = Object.fromEntries(DECISION_OUTCOMES.map((outcome) => [outcome, 0])) as Record<
+    DecisionOutcome,
+    number
+  >
   const admitted = new Map<string, TraceArrival[]>()
 
   for (const arrival of trace) {
@@ -109,11 +106,11 @@ export function replayTrace(
     peakAdmittedWeight = Math.max(peakAdmittedWeight, mostAdmittedWeight(client, parameters.windowDuration))
   }
 
-  return Object.freeze({
+  return {
     kind: decider.kind,
     decisions: trace.length,
-    outcomes: Object.freeze(outcomes),
+    outcomes,
     clients: decider.size,
     peakAdmittedWeight,
-  })
+  }
 }

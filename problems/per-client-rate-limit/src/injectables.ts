@@ -15,22 +15,7 @@ import { mapFixedWindowDecider } from './baseline'
 import type { ClientDecider, ClientDeciderFactory, ClientDeciderKind, DecisionOutcome } from './injection'
 import type { PresetParameters } from './preset-parameters'
 
-/**
- * The only module in this package that names a concrete knotkit structure.
- *
- * Every preset is a {@link ClientDeciderFactory}, so a replay never learns which
- * structure it drives, and a kind Knotkit adds later is enrolled by adding its row
- * to {@link CLIENT_DECIDER_PRESETS}.
- */
-
-/**
- * What a keyed table does with a client it has no room for: refuse it.
- *
- * This workload's server holds its memory bound, so a client the table cannot
- * track is turned away rather than admitted untracked. The other choice would make
- * the key bound invisible to the measurement: an untracked allowance admits weight
- * no meter recorded, which the trailing-window bound cannot account for.
- */
+/** What a keyed table does with a client it has no room for: refuse it. */
 export const TABLE_FULL_CHOICE: KeyedTableFullChoice = 'refuse'
 
 /** The decision as one of this problem's outcomes, folding a table's tracked and untracked allowances apart. */
@@ -42,16 +27,7 @@ function outcomeOf(decision: KeyedTableDecision): DecisionOutcome {
   return decision.outcome
 }
 
-/**
- * One meter of `kind`, over this problem's shared parameters and the clock the
- * table hands it.
- *
- * `__RATE_LIMITER_LAYOUTS` is the sweep table, and enrolling a kind through it is
- * what makes a kind added to `RATE_LIMITER_KINDS` reach this benchmark without an
- * edit here. `RateLimiterParametersByKind` relates each kind to its own options
- * row, and the token bucket is the one row carrying a refill amount, so that kind
- * is the one branch that reads it.
- */
+/** One meter of `kind`, over this problem's shared parameters and the clock the table hands it. */
 function presetMeter(kind: RateLimiterKind, parameters: PresetParameters): (clock: Clock) => RateMeter {
   if (kind === 'token-bucket') {
     return (clock: Clock): RateMeter => {
@@ -87,27 +63,17 @@ function tableDecider(kind: RateLimiterKind): ClientDeciderFactory {
       meter: presetMeter(kind, parameters),
     })
 
-    return Object.freeze({
+    return {
       kind,
       get size(): number {
         return table.size
       },
       take: (key: string, weight: number): DecisionOutcome => outcomeOf(table.take(key, weight)),
-    })
+    }
   }
 }
 
-/**
- * Every preset this problem replays a trace through, keyed by the label that
- * identifies it in test names and benchmark rows.
- *
- * The keys are `ClientDeciderKind` exactly, so a benchmark row and the `kind` a
- * decider reports read the same, and a rate-limit kind added to `RATE_LIMITER_KINDS`
- * fails to typecheck here until its row is enrolled. The suite, the benchmark, and
- * the memory measurement all iterate this table rather than each keeping its own
- * list. The baseline is last, so it reads as the reference beside the held
- * structures.
- */
+/** Every preset this problem replays a trace through, keyed by the `kind` its decider reports. */
 export const CLIENT_DECIDER_PRESETS: Readonly<Record<ClientDeciderKind, ClientDeciderFactory>> = Object.freeze({
   'fixed-window': tableDecider('fixed-window'),
   'sliding-window-log': tableDecider('sliding-window-log'),

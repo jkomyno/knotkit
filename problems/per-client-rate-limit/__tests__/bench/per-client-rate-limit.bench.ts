@@ -14,9 +14,7 @@ const OPTIONS = { iterations: 20, time: 0, warmupIterations: 5, warmupTime: 0 } 
  * a new client and forget a fresh one.
  */
 const roomy: PresetParameters = PresetParameters.make({
-  capacity: parameters.capacity,
-  windowDuration: parameters.windowDuration,
-  refillAmount: parameters.refillAmount,
+  ...parameters,
   maxKeyCount: new Set(trace.map((arrival) => arrival.key)).size,
 })
 

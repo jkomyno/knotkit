@@ -17,7 +17,6 @@ import { loadTrace, parameters } from '../support/fixtures'
  * what stayed reachable rather than what was allocated on the way.
  */
 
-/** How many independent replays one measurement retains, so one run's rounding averages out. */
 const COPIES = 16
 
 const requested = process.argv[2]
@@ -52,8 +51,6 @@ for (const kind of kinds) {
     return { decider, summary: replayTrace(trace, decider, time, parameters) }
   }
 
-  // One warm replay outside the measurement, so the trace and the preset tables are
-  // already built and the first pass's allocations are collected before `before`.
   run()
 
   const before = heapUsed()

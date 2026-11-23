@@ -10,17 +10,6 @@ import {
 } from '../../src/index'
 import spec from '../../fixtures/workloads.json'
 
-/**
- * The trace simulator, which is the only place this package turns the fixture's
- * parameters into arrivals.
- *
- * It is outside `src/` because it draws from `knotkit/prng` and takes two shapes
- * from the shared arrival corpus in `knotkit/testing`, which is the harness rather
- * than something a shipped structure depends on. Everything downstream reads the
- * same generated list, so the dataset test's pinned hash covers what the
- * benchmark and the memory measurement replay.
- */
-
 /** The parameters every preset is replayed with, checked once from the fixture. */
 export const parameters: PresetParameters = PresetParameters.make({
   capacity: spec.capacity,
@@ -32,11 +21,7 @@ export const parameters: PresetParameters = PresetParameters.make({
 /** The instant, on the trace's millisecond scale, at which the flood of brand-new keys starts. */
 export const floodStartAt: number = spec.flood.startAt
 
-/**
- * Steady clients, one arrival at a time, at a gap drawn from the fixture's range
- * for each client's whole run. Every one of them is a key the trace has already
- * seen, so this part measures the metering of a client already in the table.
- */
+/** Steady clients, one unit arrival at a time, at gaps drawn from the fixture's range. */
 function steadyArrivals(random: () => number): TraceArrival[] {
   const { clientCount, gapMin, gapMax, span } = spec.steady
   const arrivals: TraceArrival[] = []
@@ -54,10 +39,9 @@ function steadyArrivals(random: () => number): TraceArrival[] {
 }
 
 /**
- * The two fixed shapes of the shared arrival corpus, which are the traffic a
- * trailing window is wrong about if it is wrong at all: `burst` spends the whole
- * capacity on each side of three successive boundaries, and `drip` spends it on the
- * millisecond before one boundary and then one unit per millisecond after it.
+ * `burst` spends the whole capacity on each side of three successive boundaries,
+ * and `drip` spends it on the millisecond before one boundary and then one unit
+ * per millisecond after it.
  */
 function burstArrivals(): TraceArrival[] {
   const schedules = arrivalSchedules({
@@ -92,10 +76,6 @@ function floodArrivals(): TraceArrival[] {
   return arrivals
 }
 
-/**
- * Total order on arrivals, so the merged trace is the same list whatever order the
- * three generators push in and whatever the engine's sort stability is.
- */
 function compareArrivals(left: TraceArrival, right: TraceArrival): number {
   if (left.at !== right.at) {
     return left.at - right.at
@@ -127,7 +107,7 @@ export interface TraceFixture {
   readonly load: () => readonly TraceArrival[]
 }
 
-/** The generated stream inventory, shaped like the sibling problems' fixture helpers. */
+/** The generated stream inventory. */
 export function loadFixtures(): readonly TraceFixture[] {
   return [{ name: 'per-client', load: loadTrace }]
 }
