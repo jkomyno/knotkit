@@ -4,15 +4,33 @@
  */
 import { registerSidecar } from 'mpl'
 import { sidecar } from 'mpl/annotate'
-import { figureOf } from './draw'
+import { figureOf, type FigureLayout } from './draw'
 import type { Figure } from './types'
 
 registerSidecar(sidecar)
 
 /**
- * One figure as an inline SVG, drawn with `style` (the text of knotkit.mplstyle). Panels stack in one column so
- * labels stay legible at docs width.
+ * The width, in inches, of the variant the docs site shows below 40rem. Narrower
+ * than a phone's content column at any type size, so a figure never scrolls sideways.
  */
-export function figureSvg(figure: Figure, style: string, idPrefix: string): string {
-  return figureOf(figure, style, { columns: 1 }).toSVG({ interactive: true, idPrefix })
+export const NARROW_FIGURE_WIDTH = 4.4
+
+/** The layout of the wide variant: panels stack in one column, so labels stay legible at docs width. */
+export const WIDE_FIGURE_LAYOUT: FigureLayout = { columns: 1 }
+
+/** The layout of the narrow variant: one column on a phone-width canvas, with comparison metrics stacked. */
+export const NARROW_FIGURE_LAYOUT: FigureLayout = {
+  columns: 1,
+  stackedMetrics: true,
+  width: NARROW_FIGURE_WIDTH,
+}
+
+/** One figure as an inline SVG, drawn with `style` (the text of knotkit.mplstyle). */
+export function figureSvg(
+  figure: Figure,
+  style: string,
+  idPrefix: string,
+  layout: FigureLayout = WIDE_FIGURE_LAYOUT,
+): string {
+  return figureOf(figure, style, layout).toSVG({ interactive: true, idPrefix })
 }

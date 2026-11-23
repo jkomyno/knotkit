@@ -37,7 +37,3 @@ export function markdownPath(url: string): string {
 export function pagePath(url: string): string {
   return url.endsWith('/') ? url : `${url}/`
 }
-
-export function problemUrl(problem: CatalogProblem): string {
-  return `/problems/#${problem.name}`
-}

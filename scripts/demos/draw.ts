@@ -22,6 +22,8 @@ interface Span {
 
 const LABEL_GAP_PT = 11
 const AXES_SHARE = 0.6
+/** Room a title leaves for the y-axis labels and their pad, in points. */
+const TITLE_INSET_PT = 46
 
 function tonesOf(axis: Axes): Tones {
   const { theme } = axis
@@ -259,7 +261,37 @@ const NOTE_PLACEMENTS = {
   'below-left': { offset: [-7, -7], ha: 'right', va: 'top' },
 } as const
 
-function drawPlot(axis: Axes, plot: Plot, axesHeightPt: number): number {
+/**
+ * How many characters of a title fit across `widthPt`, taking Inter Semibold's
+ * average glyph at about 0.55em.
+ */
+function titleBudget(widthPt: number, fontSize: number): number {
+  return Math.max(12, Math.floor(widthPt / (fontSize * 0.55)))
+}
+
+/** Breaks a title at whitespace so a narrow canvas wraps it instead of running off its edge. */
+function wrapTitle(title: string, widthPt: number, fontSize: number): string {
+  const budget = titleBudget(widthPt, fontSize)
+  if (title.length <= budget) {
+    return title
+  }
+  const lines: string[] = []
+  let line = ''
+  for (const word of title.split(' ')) {
+    if (line === '') {
+      line = word
+    } else if (`${line} ${word}`.length <= budget) {
+      line = `${line} ${word}`
+    } else {
+      lines.push(line)
+      line = word
+    }
+  }
+  lines.push(line)
+  return lines.join('\n')
+}
+
+function drawPlot(axis: Axes, plot: Plot, axesHeightPt: number, titleWidthPt?: number): number {
   const tones = tonesOf(axis)
   drawMarks(axis, plot, tones)
   const xScale = plot.xScale ?? 'linear'
@@ -358,7 +390,7 @@ function drawPlot(axis: Axes, plot: Plot, axesHeightPt: number): number {
     })
   }
 
-  axis.set_title(plot.title, { pad: 26 })
+  axis.set_title(titleWidthPt === undefined ? plot.title : wrapTitle(plot.title, titleWidthPt, 12), { pad: 26 })
   axis.annotate(plot.yLabel, [0, 1], {
     xycoords: 'axes fraction',
     xytext: [0, 9],
@@ -463,16 +495,29 @@ function labelSeries(
 export interface FigureLayout {
   /** Panels per row. The default puts an even number of panels side by side. */
   readonly columns?: 1 | 2
+  /**
+   * Draw a comparison figure's two metrics one above the other instead of side
+   * by side. The docs site stacks them on a phone, where two columns leave no
+   * room for a row label and its value.
+   */
+  readonly stackedMetrics?: boolean
+  /**
+   * Figure width in inches. The defaults are the README PNG sizes; the docs site
+   * passes a narrower width to draw the variant it shows on a phone.
+   */
+  readonly width?: number
 }
 
 export function figureOf(spec: Figure, styles: string | readonly string[], layout: FigureLayout = {}): MplFigure {
   if ('metrics' in spec) {
-    return comparisonFigure(spec, styles)
+    return comparisonFigure(spec, styles, layout)
   }
   const columns = layout.columns ?? (spec.plots.length % 2 === 0 ? 2 : 1)
   const rows = Math.ceil(spec.plots.length / columns)
   const rowHeight = 3.7
-  const width = columns === 1 ? 7.6 : 11
+  const width = layout.width ?? (columns === 1 ? 7.6 : 11)
+  // A figure only wraps its titles when the caller sets a width, so the README PNGs stay as they were drawn.
+  const titleWidthPt = layout.width === undefined ? undefined : width * 72 - TITLE_INSET_PT
   const [figure, axes] = subplots(rows, columns, {
     squeeze: false,
     style: styles,
@@ -480,7 +525,7 @@ export function figureOf(spec: Figure, styles: string | readonly string[], layou
   })
   let labelMargin = 0
   for (const [index, axis] of axes.flat().entries()) {
-    labelMargin = Math.max(labelMargin, drawPlot(axis, spec.plots[index], rowHeight * 72 * AXES_SHARE))
+    labelMargin = Math.max(labelMargin, drawPlot(axis, spec.plots[index], rowHeight * 72 * AXES_SHARE, titleWidthPt))
   }
   figure.tight_layout({ pad: 1.2, w_pad: 2.4, h_pad: 1.6 })
   reserveDirectLabelMargin(figure, columns, width, labelMargin)
@@ -500,24 +545,34 @@ function reserveDirectLabelMargin(figure: MplFigure, columns: number, width: num
   figure.subplots_adjust({ right: nextRight, wspace: columns > 1 ? gap / nextAxes : wspace })
 }
 
-function comparisonFigure(spec: ComparisonFigure, styles: string | readonly string[]): MplFigure {
+function comparisonFigure(
+  spec: ComparisonFigure,
+  styles: string | readonly string[],
+  layout: FigureLayout = {},
+): MplFigure {
   const positions = spec.rows.map((_, index) => spec.rows.length - 1 - index)
   const plotted = spec.metrics.some((metric) => 'plot' in metric)
   const rowHeight = Math.max(plotted ? 4 : 0, 2.4 + 0.32 * spec.rows.length)
-  const width = 10.6
+  const stacked = layout.stackedMetrics ?? false
+  const width = layout.width ?? 10.6
+  // A figure only wraps its titles when the caller sets a width, so the README PNGs stay as they were drawn.
+  const titleWidthPt = layout.width === undefined ? undefined : width * 72 - TITLE_INSET_PT
+  const rows = stacked ? 2 : 1
+  const columns = stacked ? 1 : 2
   let labelMargin = 0
-  const [figure, axes] = subplots(1, 2, {
+  const [figure, grid] = subplots(rows, columns, {
+    squeeze: false,
     style: styles,
     rc: {
-      'figure.figsize': [width, rowHeight],
+      'figure.figsize': [width, rows * rowHeight],
       'figure.dpi': 160,
       'ytick.major.size': 0,
     },
   })
-  for (const [index, axis] of axes.entries()) {
+  for (const [index, axis] of grid.flat().entries()) {
     const metric = spec.metrics[index]
     if ('plot' in metric) {
-      labelMargin = drawPlot(axis, metric.plot, rowHeight * 72 * AXES_SHARE)
+      labelMargin = drawPlot(axis, metric.plot, rowHeight * 72 * AXES_SHARE, titleWidthPt)
       continue
     }
     const tones = tonesOf(axis)
@@ -525,9 +580,11 @@ function comparisonFigure(spec: ComparisonFigure, styles: string | readonly stri
     const min = ticks[0]
     const max = ticks[ticks.length - 1]
     const right = scale === 'log' ? max * (max / min) ** 0.29 : max + (max - min) * 0.29
+    // A figure title takes the top of the canvas, so a panel title under it is small and muted.
+    const titled = spec.title === undefined
     axis.set_title(
-      title,
-      spec.title === undefined ? { pad: plotted ? 26 : 12 } : { pad: 12, fontsize: 10.5, color: tones.muted },
+      titleWidthPt === undefined ? title : wrapTitle(title, titleWidthPt, titled ? 12 : 10.5),
+      titled ? { pad: plotted ? 26 : 12 } : { pad: 12, fontsize: 10.5, color: tones.muted },
     )
     axis.set_xlabel(unit)
     axis.set_xscale(scale ?? 'linear')
@@ -538,7 +595,7 @@ function comparisonFigure(spec: ComparisonFigure, styles: string | readonly stri
     axis.tick_params({ which: 'minor', length: 0 })
     axis.set_yticks(positions)
     axis.tick_params({ axis: 'y', pad: 10 })
-    const showMethods = index === 0 || 'plot' in spec.metrics[0]
+    const showMethods = stacked || index === 0 || 'plot' in spec.metrics[0]
     axis.set_yticklabels(spec.rows.map(({ method }) => (showMethods ? method : '')))
     axis.hlines(-0.65, min, max, { colors: tones.frame, linewidth: axis.theme.axes.linewidthPt, clip_on: false })
     // A dot plot: one hue for every row, since the row label already names the method (VDQI p.183).
@@ -561,18 +618,22 @@ function comparisonFigure(spec: ComparisonFigure, styles: string | readonly stri
       })
     }
   }
-  figure.tight_layout({ pad: 1.2, w_pad: 2.4 })
-  reserveDirectLabelMargin(figure, 2, width, labelMargin)
+  figure.tight_layout({ pad: 1.2, w_pad: 2.4, h_pad: stacked ? 3.2 : 1.6 })
+  reserveDirectLabelMargin(figure, columns, width, labelMargin)
   if (spec.title !== undefined) {
-    const headroom = 0.42
-    figure.subplots_adjust({ top: figure.subplotpars.top - headroom / rowHeight })
-    axes[0].annotate(spec.title, [14 / 72 / width, 1 - 12 / 72 / rowHeight], {
+    const title = titleWidthPt === undefined ? spec.title : wrapTitle(spec.title, (width - 28 / 72) * 72, 12.5)
+    // Each wrapped line needs its own leading above the first panel.
+    const headroom = 0.42 + (title.split('\n').length - 1) * ((12.5 * 1.25) / 72)
+    const height = rows * rowHeight
+    figure.subplots_adjust({ top: figure.subplotpars.top - headroom / height })
+    const [first] = grid.flat()
+    first.annotate(title, [14 / 72 / width, 1 - 12 / 72 / height], {
       xycoords: 'figure fraction',
       ha: 'left',
       va: 'top',
       fontsize: 12.5,
       fontweight: 'semibold',
-      color: axes[0].theme.axes.titleColor.color.hex,
+      color: first.theme.axes.titleColor.color.hex,
     })
   }
   return figure

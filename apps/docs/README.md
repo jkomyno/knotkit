@@ -22,15 +22,17 @@ Nothing on the site is typed twice. Three of the four content layers are derived
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
 | API reference (`/reference`)                  | `packages/*/src` through the `@knotkit/source` export condition                                  | `starlight-typedoc` (TypeDoc + typedoc-plugin-markdown) |
 | Module pages (`/modules/<name>`)              | `packages/<name>/knotkit.capability.json`, plus hand-written prose for `heap` and `sorted-merge` | `scripts/generate.ts`                                   |
+| Problem pages (`/problems/<name>`)            | each problem's README and `problems/<name>/demo.ts`                                              | `scripts/generate.ts`                                   |
 | Gallery, benchmark explorer                   | `problems/README.md`, each problem README, `docs/benchmarks/results.json`                        | `scripts/generate.ts`                                   |
 | Guide runner assets (`/run/**`)               | each guide snippet, and `packages/*/src` through `@knotkit/source`                               | `scripts/lib/runnable.ts`                               |
 | `llms.txt`, `llms-full.txt`, `llms-small.txt` | the content collection                                                                           | `starlight-llms-txt`                                    |
 | `<page>.md`                                   | each rendered page, HTML → Markdown with remark                                                  | `src/pages/[...slug].md.ts`                             |
 
 `scripts/generate.ts` writes `src/data/catalog.json`, `src/data/aliases.json`, `typedoc.entries.json`, the `.typedoc/`
-stubs, the generated `modules/*.mdx` pages, the copied figures, `public/data/benchmarks.json`, and the guide runner's
-assets under `public/run/`. It runs before every `dev` and `build`, and `bun run check` fails when a committed generated
-page no longer matches its record. Everything under `public/` is derived, gitignored, and left alone by `--check`.
+stubs, the generated `modules/*.mdx` and `problems/*.mdx` pages, the copied figures, `public/data/benchmarks.json`, the
+guide runner's assets under `public/run/`, and the problem figures under `public/data/problem-figures/`. It runs before
+every `dev` and `build`, and `bun run check` fails when a committed generated page no longer matches its record.
+Everything under `public/` is derived, gitignored, and left alone by `--check`.
 
 The `.typedoc/entries/*.ts` stubs exist for one reason: TypeDoc names a page after its entry file, and 36 files called
 `index.ts` would all be called `index`. Each stub is a two-line `@module knotkit/<name>` re-export.
@@ -51,7 +53,7 @@ apps/docs
 │     lib/runnable.ts       the browser ESM behind each guide's Run button
 ├─ src/
 │  ├─ components/           Complexity, ModuleReference, AgentPrompt, Gallery, islands
-│  ├─ content/docs/         hand-written pages, generated `modules/*`, generated `reference/**`
+│  ├─ content/docs/         hand-written pages, generated `modules/*`, `problems/*`, `reference/**`
 │  ├─ lib/                  the catalog loader, and the demo arithmetic + its tests
 │  ├─ pages/[...slug].md.ts every page as Markdown
 │  └─ styles/theme.css      one visual system for prose, reference, and islands
@@ -78,6 +80,11 @@ apps/docs
   `mpl/interactive`), and `src/scripts/demo-worker.ts` redraws it when a reader changes one of the demo's `inputs`.
   `bun run check:demos` (repository root) requires the defaults to reproduce the PNG and every input to change the
   figure.
+- **Every figure ships in two widths**: wide for the page above 40rem, and a narrow one drawn at 4.4 inches for phones,
+  so the CSS breakpoint picks a variant and nothing scrolls sideways. Both are in the HTML.
+- **Figures on problem pages** come from `problems/<name>/demo.ts` and are drawn once by `scripts/generate.ts` into
+  `public/data/problem-figures/`, because those demos read their fixtures with Node APIs and cannot run inside Astro's
+  bundle. Their pages offer no inputs.
 - **Guides** are listed once, in `src/guides/catalog.ts`; the sidebar, the index, and each page are generated from it.
   Each snippet is a file in `src/guides/`, and `bun test` turns every `expression // literal` line into an assertion.
 - **A guide's Run button executes the same snippet in the reader's browser.** `scripts/lib/runnable.ts` bundles one

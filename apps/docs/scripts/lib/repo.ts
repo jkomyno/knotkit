@@ -66,6 +66,9 @@ export interface FigureRecord {
   readonly src: string
   readonly alt: string
   readonly source: string
+  /** The PNG's pixel size, read from its header, so a thumbnail reserves its box before it loads. */
+  readonly width: number
+  readonly height: number
 }
 
 export interface CatalogModule extends CapabilityRecord {
@@ -123,10 +126,14 @@ export interface CatalogProblem {
   readonly modules: readonly string[]
   readonly headline: string
   readonly figures: readonly FigureRecord[]
+  /** Whether problems/<name>/demo.ts exists; its figures then render live instead of as README PNGs. */
+  readonly demo: boolean
+  readonly pageUrl: string
   readonly readmeUrl: string
   readonly benchmarkAnchorUrl: string
   readonly resultLinks: readonly { readonly label: string; readonly url: string }[]
-  readonly demoCommand: string
+  /** The root script that draws this problem's figures; `null` when the package ships no demo.ts. */
+  readonly demoCommand: string | null
 }
 
 export interface Catalog {
@@ -294,6 +301,15 @@ export function readBenchmarks(): BenchmarkRecord {
 }
 
 /**
+ * A PNG's pixel size, read from the IHDR chunk at offset 16, so a page can size
+ * an <img> before the file arrives.
+ */
+function readPngSize(file: string): { width: number; height: number } {
+  const header = readFileSync(file).subarray(0, 24)
+  return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) }
+}
+
+/**
  * Reads every `![alt](figures/…)` reference in a README so a copied figure
  * keeps the caption the repository already writes for it.
  */
@@ -318,7 +334,12 @@ function readFigures(directory: string, readmeName: string, publicPrefix: string
     }
 
     seen.add(file)
-    figures.push({ src: `${publicPrefix}/${file}`, alt: alt ?? '', source })
+    figures.push({
+      src: `${publicPrefix}/${file}`,
+      alt: alt ?? '',
+      source,
+      ...readPngSize(path.join(figuresDirectory, file)),
+    })
   }
 
   return figures
@@ -430,6 +451,7 @@ export function readProblems(): CatalogProblem[] {
     }
 
     const leading = readLeadingParagraph(path.join(problemsRoot, directory, 'README.md'))
+    const demo = existsSync(path.join(problemsRoot, directory, 'demo.ts'))
 
     problems.push({
       name: directory,
@@ -438,13 +460,15 @@ export function readProblems(): CatalogProblem[] {
       modules: entry.modules,
       headline: entry.headline,
       figures: readFigures(path.join(problemsRoot, directory), 'README.md', `/figures/problems/${directory}`),
+      demo,
+      pageUrl: `/problems/${directory}/`,
       readmeUrl: `${GitHubRoot}/problems/${directory}/README.md`,
       benchmarkAnchorUrl: `${GitHubRoot}/problems/${directory}/README.md#benchmarks`,
       resultLinks: entry.links.map((link) => ({
         label: link.label,
         url: link.url.startsWith('./') ? `${GitHubRoot}/problems/${directory}/${link.url.slice(2)}` : link.url,
       })),
-      demoCommand: `bun run demo:problem:${directory}`,
+      demoCommand: demo ? `bun run demo:problem:${directory}` : null,
     })
   }
 

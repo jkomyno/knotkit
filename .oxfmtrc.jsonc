@@ -11,10 +11,11 @@
   "semi": false,
   "sortPackageJson": false,
   // The evaluation harness generates and hashes these files.
-  // `apps/docs/src/content/docs/reference`, `.../modules/*.mdx`, and `.../guides/*.mdx`
-  // are likewise generated: TypeDoc writes the first, `apps/docs/scripts/generate.ts`
-  // writes the others, and `bun --bun run docs:check` compares them byte for byte
-  // against their sources. Formatting them here would show up as drift.
+  // `apps/docs/src/content/docs/reference`, `.../modules`, `.../guides`, and
+  // `.../problems` are likewise generated: TypeDoc writes the first,
+  // `apps/docs/scripts/generate.ts` writes the rest, and `bun --bun run docs:check`
+  // compares them byte for byte against their sources. Formatting them here would
+  // show up as drift.
   "ignorePatterns": [
     "**/node_modules",
     "**/build",
@@ -25,6 +26,7 @@
     "apps/docs/src/content/docs/reference",
     "apps/docs/src/content/docs/modules",
     "apps/docs/src/content/docs/guides",
+    "apps/docs/src/content/docs/problems",
     "apps/docs/.typedoc",
   ],
   "overrides": [

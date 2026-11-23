@@ -1,7 +1,8 @@
 ---
 /**
  * One benchmarked problem: its figure, the headline result its README states,
- * and the modules it imports.
+ * and the modules it imports. The figure's pixel size comes from the PNG header
+ * at generate time, so the card reserves its box and the gallery never shifts.
  */
 import type { CatalogProblem } from '../../scripts/lib/repo'
 
@@ -20,12 +21,18 @@ const [figure] = problem.figures
   data-modules={problem.modules.join(' ')}
   data-search={[problem.name, problem.title, problem.headline, problem.summary, ...problem.modules].join(' ').toLowerCase()}
 >
-  <a class="kx-example__figure" href={problem.readmeUrl} tabindex="-1" aria-hidden="true">
-    {figure !== undefined ? <img src={figure.src} alt="" loading="lazy" /> : <span>{problem.name}</span>}
+  <a class="kx-example__figure" href={problem.pageUrl} tabindex="-1" aria-hidden="true">
+    {
+      figure !== undefined ? (
+        <img src={figure.src} alt="" width={figure.width} height={figure.height} loading="lazy" decoding="async" />
+      ) : (
+        <span>{problem.name}</span>
+      )
+    }
   </a>
   <div class="kx-example__body">
     <h3>
-      <a href={problem.readmeUrl}>{problem.title}</a>
+      <a href={problem.pageUrl}>{problem.title}</a>
     </h3>
     <p>{problem.headline}</p>
     <ul class="kx-example__modules" aria-label="Modules used">

@@ -1,25 +1,37 @@
 ---
 /**
- * A module demo's figures, drawn at build time from packages/<name>/demo.ts
- * and redrawn in a Web Worker when the reader changes an input. The default
- * render is in the HTML, so the figure takes its final size before any script
- * runs and nothing shifts when it is replaced.
+ * A demo's figures: drawn at build time from `packages/<name>/demo.ts` and
+ * redrawn in a Web Worker when the reader changes an input. A problem's figures
+ * are drawn once by `scripts/generate.ts`, because its demo reads fixtures with
+ * Node APIs and offers no controls. Every figure ships both variants, so the
+ * 40rem breakpoint swaps them with CSS and nothing shifts.
  */
 import { loadDemo, renderDemo } from '../lib/demo-figures'
+import { renderProblemDemo } from '../lib/problem-figures'
 
-interface Props {
-  module: string
-  /** Show only this figure id; the default shows every figure the demo draws. */
-  figure?: string
-}
+type Props =
+  | {
+      /** A module whose demo draws the figures: `packages/<name>/demo.ts`. */
+      readonly module: string
+      readonly problem?: never
+      /** Show only this figure id; the default shows every figure the demo draws. */
+      readonly figure?: string
+    }
+  | {
+      /** A problem whose demo draws the figures: `problems/<name>/demo.ts`, at build time only. */
+      readonly problem: string
+      readonly module?: never
+      readonly figure?: string
+    }
 
-const { module, figure } = Astro.props
-const demo = await loadDemo(module)
-const rendered = await renderDemo(module)
-const inputs = demo.inputs ?? []
+const { module, problem, figure } = Astro.props as Props
+const demo = module === undefined ? undefined : await loadDemo(module)
+const rendered = problem === undefined ? await renderDemo(module) : renderProblemDemo(problem)
+// A problem demo reads fixtures with Node APIs, so it is build-time only: its page shows the default figures and no controls.
+const inputs = demo?.inputs ?? []
 const ids = rendered.figures.map(({ id }) => id).join(' ')
 const scenarios: { index: number; label: string }[] = []
-if (inputs.length === 0) {
+if (inputs.length === 0 && demo !== undefined && problem === undefined) {
   for (const [index, choice] of (demo.choices ?? []).entries()) {
     const result = await choice.build()
     if (result.figures.map(({ id }) => id).join(' ') === ids) {
@@ -28,6 +40,8 @@ if (inputs.length === 0) {
   }
 }
 const shown = rendered.figures.filter(({ id }) => figure === undefined || id === figure)
+const name = problem ?? module
+const demoUrl = `https://github.com/jkomyno/knotkit/blob/main/${problem === undefined ? 'packages' : 'problems'}/${name}/demo.ts`
 const count = new Intl.NumberFormat('en-US')
 const exponent = (value: number): number => Math.round(Math.log2(value))
 ---
@@ -35,7 +49,7 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
 <div class="kx-mpl not-content" data-demo={module}>
   {
     (inputs.length > 0 || scenarios.length > 0) && (
-      <form class="kx-mpl__controls" data-demo-controls aria-label={`Inputs for the knotkit/${module} demo`}>
+      <form class="kx-mpl__controls" data-demo-controls aria-label={`Inputs for the knotkit/${module ?? name} demo`}>
         {inputs.map((input) =>
           input.kind === 'range' ? (
             <label class="kx-mpl__control">
@@ -88,7 +102,18 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
   {
     shown.map((item) => (
       <figure class="kx-mpl__figure" data-figure={item.id}>
-        <div class="kx-mpl__canvas" style={`aspect-ratio: ${item.width} / ${item.height}`} set:html={item.svg} />
+        <div
+          class="kx-mpl__canvas kx-mpl__canvas--wide"
+          data-variant="wide"
+          style={`aspect-ratio: ${item.wide.width} / ${item.wide.height}`}
+          set:html={item.wide.svg}
+        />
+        <div
+          class="kx-mpl__canvas kx-mpl__canvas--narrow"
+          data-variant="narrow"
+          style={`aspect-ratio: ${item.narrow.width} / ${item.narrow.height}`}
+          set:html={item.narrow.svg}
+        />
       </figure>
     ))
   }
@@ -97,17 +122,31 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
   </ul>
   <p class="kx-mpl__note">
     Hover or focus a chart for exact values. {inputs.length > 0 || scenarios.length > 0 ? 'Each change reruns ' : 'Drawn by '}
-    <a href={`https://github.com/jkomyno/knotkit/blob/main/packages/${module}/demo.ts`}><code>demo.ts</code></a>
-    {' '}against <code>knotkit/{module}</code>{inputs.length > 0 || scenarios.length > 0 ? ' in your browser; the defaults reproduce the README figure.' : '.'}
+    <a href={demoUrl}><code>demo.ts</code></a>
+    {problem === undefined ? (
+      <>
+        {' '}against <code>knotkit/{module}</code>{inputs.length > 0 || scenarios.length > 0 ? ' in your browser; the defaults reproduce the README figure.' : '.'}
+      </>
+    ) : (
+      ' at build time, from the fixtures the benchmark uses; it reproduces the README figure.'
+    )}
   </p>
 </div>
 
 <script>
   import { attach } from '../../../../scripts/demos/interactive'
 
+  interface Variant {
+    readonly svg: string
+  }
+
   interface Rendered {
     readonly summary: readonly string[]
-    readonly figures: readonly { readonly id: string; readonly svg: string }[]
+    readonly figures: readonly {
+      readonly id: string
+      readonly wide: Variant
+      readonly narrow: Variant
+    }[]
   }
 
   const formatter = new Intl.NumberFormat('en-US')
@@ -124,9 +163,13 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
 
   function show(root: HTMLElement, rendered: Rendered): void {
     for (const figure of rendered.figures) {
-      const canvas = root.querySelector<HTMLElement>(`[data-figure="${figure.id}"] .kx-mpl__canvas`)
-      if (canvas !== null) {
-        canvas.innerHTML = figure.svg
+      for (const variant of ['wide', 'narrow'] as const) {
+        const canvas = root.querySelector<HTMLElement>(
+          `[data-figure="${figure.id}"] .kx-mpl__canvas[data-variant="${variant}"]`,
+        )
+        if (canvas !== null) {
+          canvas.innerHTML = figure[variant].svg
+        }
       }
     }
     const summary = root.querySelector<HTMLElement>('[data-demo-summary]')

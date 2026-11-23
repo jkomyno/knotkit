@@ -1871,6 +1871,12 @@ nav.sidebar .sidebar-content {
   height: auto;
 }
 
+/* Both variants are drawn at build time and both are in the HTML, so the
+   breakpoint swaps one for the other with no layout shift and no script. */
+.kx-mpl__canvas--narrow {
+  display: none;
+}
+
 .kx-mpl[aria-busy='true'] .kx-mpl__canvas {
   opacity: 0.55;
   transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1);
@@ -1904,14 +1910,12 @@ nav.sidebar .sidebar-content {
 }
 
 @media (max-width: 40rem) {
-  .kx-mpl__canvas {
-    aspect-ratio: auto !important;
-    overflow-x: auto;
+  .kx-mpl__canvas--wide {
+    display: none;
   }
 
-  .kx-mpl__canvas svg {
-    width: 34rem;
-    max-width: none;
+  .kx-mpl__canvas--narrow {
+    display: block;
   }
 }
 

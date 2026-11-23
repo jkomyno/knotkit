@@ -288,7 +288,7 @@ const isModule = (target: string): boolean => /^knotkit\/[a-z-]+$/.test(target)
       )}
       {!record.demo && record.figures.map((figure) => (
         <figure class="kx-figure">
-          <img src={figure.src} alt={figure.alt} loading="lazy" />
+          <img src={figure.src} alt={figure.alt} width={figure.width} height={figure.height} loading="lazy" decoding="async" />
           <figcaption>{figure.alt}</figcaption>
         </figure>
       ))}

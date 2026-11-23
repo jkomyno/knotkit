@@ -7,6 +7,7 @@
  * - `src/data/catalog.json`, the build-time data every page and component reads;
  * - `src/content/docs/modules/<name>.mdx` for every module whose page is not
  *   written by hand;
+ * - `src/content/docs/problems/<name>.mdx`, one page per benchmarked problem;
  * - `.typedoc/entries/*.ts`, one `@module` stub per public entrypoint, so
  *   TypeDoc names a page `knotkit/heap` rather than `index`;
  * - `public/figures/**`, `public/data/benchmarks.json`, and `public/run/**`, the
@@ -26,7 +27,9 @@ import {
   repoRoot,
   type Catalog,
   type CatalogModule,
+  type CatalogProblem,
 } from './lib/repo'
+import { problemFigureAssets } from './lib/problem-figures'
 import { buildRunnableAssets } from './lib/runnable'
 import { siteUrl } from './lib/site'
 import { guideGroups, guides, type Guide } from '../src/guides/catalog'
@@ -137,6 +140,107 @@ import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'${module.demo ? `\nimport DemoFigures from '../../../components/DemoFigures.astro'` : ''}
 
 ${sections.join('\n\n')}
+`
+}
+
+/**
+ * Prose from a README is Markdown, not MDX: `{` and `}` in it are text, so they
+ * are escaped rather than read as an expression.
+ */
+function mdxText(markdown: string): string {
+  return markdown.replaceAll('{', '\\{').replaceAll('}', '\\}')
+}
+
+/**
+ * A problem page: the README's lead paragraph and headline result, the modules
+ * the solution imports, its live figures, and how to reproduce it. A problem
+ * demo reads fixtures with Node APIs, so its figures are drawn at build time.
+ */
+function problemPage(problem: CatalogProblem, modules: readonly CatalogModule[]): string {
+  const sections = [mdxText(problem.summary)]
+
+  sections.push(`## Result
+
+> ${mdxText(problem.headline)}`)
+
+  const used = problem.modules.map((name) => {
+    const record = modules.find((module) => module.name === name)
+    return `- [\`knotkit/${name}\`](/modules/${name}/)${record === undefined ? '' : `: ${record.oneLiner}`}`
+  })
+  sections.push(`## Modules
+
+${used.join('\n')}`)
+
+  if (problem.demo) {
+    sections.push(`## Figures
+
+<DemoFigures problem="${problem.name}" />`)
+  }
+
+  sections.push(
+    problem.demoCommand === null
+      ? `## Reproduce
+
+\`\`\`bash
+git clone https://github.com/jkomyno/knotkit.git && cd knotkit && bun install
+\`\`\`
+
+This package ships no \`demo.ts\`; its README lists the commands that produce the result above.`
+      : `## Reproduce
+
+\`\`\`bash
+git clone https://github.com/jkomyno/knotkit.git && cd knotkit && bun install
+${problem.demoCommand}
+\`\`\``,
+  )
+
+  sections.push(
+    `[\`problems/${problem.name}/README.md\`](${problem.readmeUrl}) states the fixture, the seed, and the result table.`,
+  )
+
+  return `---
+title: ${JSON.stringify(problem.title)}
+description: ${JSON.stringify(mdxText(problem.summary))}
+sidebar:
+  label: ${JSON.stringify(problem.title)}
+---
+
+${generatedBanner(`problems/${problem.name}/README.md`)}${problem.demo ? "\n\nimport DemoFigures from '../../../components/DemoFigures.astro'" : ''}
+
+${sections.join('\n\n')}
+`
+}
+
+/**
+ * The examples index: the gallery, plus how to run one example. Generated with
+ * the problem pages so `src/content/docs/problems/` holds no hand-written file
+ * and the formatter can leave the whole directory to `generate.ts`.
+ */
+function problemsIndex(): string {
+  return `---
+title: Examples
+description: Complete solutions to real problems, each built from Knotkit modules and measured against a baseline.
+---
+
+${generatedBanner('src/data/catalog.json')}
+
+import Gallery from '../../../components/Gallery.astro'
+
+Each example solves one problem end to end: shortest paths on a road network, near-duplicate detection, LSM compaction.
+It imports Knotkit like any other project would, pins its input data and seed, and states its result against a baseline.
+Open one to read the solution and how to run it.
+
+<Gallery />
+
+## Run one yourself
+
+\`\`\`bash
+git clone https://github.com/jkomyno/knotkit.git && cd knotkit
+bun install
+bun run demo:problem:near-duplicate-detection
+\`\`\`
+
+Results come from one machine. Expect different absolute numbers on yours.
 `
 }
 
@@ -259,6 +363,20 @@ async function writeRunnableGuides(): Promise<void> {
   }
 }
 
+/**
+ * A problem's live figures, drawn once here. A problem demo reads its fixtures
+ * with Node APIs, so it cannot run while Astro renders the page; `src/lib/problem-figures.ts`
+ * reads these files back at build time.
+ */
+async function writeProblemFigures(catalog: Catalog): Promise<void> {
+  if (check) {
+    return
+  }
+  for (const asset of await problemFigureAssets(catalog.problems)) {
+    emit(asset.path, asset.contents)
+  }
+}
+
 function writeBenchmarkData(catalog: Catalog): void {
   emit('public/data/benchmarks.json', `${JSON.stringify(catalog.benchmarks, null, 2)}\n`)
 }
@@ -294,12 +412,19 @@ async function main(): Promise<void> {
   writeProblemsData(catalog)
   writeModulesData(catalog)
   writeGuides()
+  await writeProblemFigures(catalog)
   await writeRunnableGuides()
 
   const generatedModules = catalog.modules.filter((module) => !handwrittenModulePages.has(module.name))
 
   for (const module of generatedModules) {
     emit(`src/content/docs/modules/${module.name}.mdx`, modulePage(module))
+  }
+
+  emit('src/content/docs/problems/index.mdx', problemsIndex())
+
+  for (const problem of catalog.problems) {
+    emit(`src/content/docs/problems/${problem.name}.mdx`, problemPage(problem, catalog.modules))
   }
 
   if (check) {

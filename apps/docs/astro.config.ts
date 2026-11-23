@@ -10,6 +10,7 @@ import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc'
 import { guideGroups } from './src/guides/catalog'
 
 import { domains } from './scripts/lib/domains'
+import type { CatalogProblem } from './scripts/lib/repo'
 import { repoUrl, siteUrl } from './scripts/lib/site'
 
 /**
@@ -32,9 +33,14 @@ const typeDocEntries = readGenerated<{ stub: string }[]>('typedoc.entries.json',
  * read from the export map's `@knotkit/source` condition.
  */
 const knotkitAliases = readGenerated<Record<string, string>>('src/data/aliases.json', {})
-const catalogModules = readGenerated<{ modules: { name: string; domain: string }[] }>('src/data/catalog.json', {
-  modules: [],
-}).modules
+const catalog = readGenerated<{
+  modules: { name: string; domain: string }[]
+  problems: CatalogProblem[]
+}>('src/data/catalog.json', { modules: [], problems: [] })
+const catalogModules = catalog.modules
+
+/** One sidebar entry per benchmarked problem, in the order the gallery lists them. */
+const problemItems = catalog.problems.map((problem) => ({ label: problem.title, slug: `problems/${problem.name}` }))
 
 const moduleGroups = domains.map((domain) => ({
   label: domain.label,
@@ -117,7 +123,15 @@ export default defineConfig({
 - Install: \`npm install knotkit\`. ESM only; TypeScript 5.x or later with \`moduleResolution\` set to \`bundler\` or \`nodenext\`; browsers, Node.js 22.12+, Bun.
 - Import one module at a time from \`knotkit/<name>\`. There is no root entrypoint.
 - Create structures with factory functions, choose layouts by \`kind\`, branch on \`error.code\`, and pass seeds, hashes, and orderings explicitly.`,
-          promote: ['getting-started*', 'choosing*', 'conventions*', 'agents*', 'guides/**', 'modules/**'],
+          promote: [
+            'getting-started*',
+            'choosing*',
+            'conventions*',
+            'agents*',
+            'guides/**',
+            'modules/**',
+            'problems/**',
+          ],
           demote: ['reference/**'],
           exclude: ['reference/**'],
           customSets: domains.map((domain) => ({
@@ -211,6 +225,7 @@ export default defineConfig({
                     { label: 'All examples', slug: 'problems' },
                     { label: 'Algorithms', slug: 'algorithms' },
                     { label: 'Submodular selection', slug: 'algorithms/submodular-selection' },
+                    ...problemItems,
                   ],
                 },
               ],
