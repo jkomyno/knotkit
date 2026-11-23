@@ -17,6 +17,7 @@ description: Run a TypeScript snippet in your browser, see what it returns, and 
 
 - [Deduplicate records by numeric id](/guides/dedupe-ids/): A Roaring bitset records which ids you have seen in about two bytes per id, or one bit per id once ids are dense.
 - [Cap a cache by entry count](/guides/bounded-cache/): A SIEVE cache keeps at most capacity entries and returns what it evicted from every set.
+- [Limit each client to a request rate](/guides/per-client-rate-limit/): A keyed table builds one rate-limit meter per client, spends and refuses weight on that client alone, and forgets a client only once its meter would decide like a fresh one.
 - [Find which items are connected](/guides/connected-groups/): A disjoint set merges groups as links arrive and answers whether two items are in the same group.
 
 ## Randomness and statistics

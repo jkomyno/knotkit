@@ -79,6 +79,13 @@ export const guideGroups: readonly GuideGroup[] = [
         modules: ['cache'],
       },
       {
+        slug: 'per-client-rate-limit',
+        title: 'Limit each client to a request rate',
+        lead: 'A keyed table builds one rate-limit meter per client, spends and refuses weight on that client alone, and forgets a client only once its meter would decide like a fresh one.',
+        note: 'The table holds at most maxKeyCount clients, and whenFull decides what a client it cannot hold is told. On the pinned per-client trace it keeps 64 clients inside 170 KB where a Map of counters keeps 4,146 in 684 KB, at 7 to 11 times the cost per decision: [the measurements](/problems/per-client-rate-limit/).',
+        modules: ['rate-limit'],
+      },
+      {
         slug: 'connected-groups',
         title: 'Find which items are connected',
         lead: 'A disjoint set merges groups as links arrive and answers whether two items are in the same group.',
