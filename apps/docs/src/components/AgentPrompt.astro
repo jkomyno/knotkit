@@ -5,6 +5,7 @@
  * exist in this release.
  */
 import { moduleByName } from '../lib/catalog'
+import { markdownPath } from '../lib/markdown-path'
 import { siteUrl } from '../../scripts/lib/site'
 
 interface Props {
@@ -52,12 +53,12 @@ function modulePrompt(name: string): { label: string; body: string } {
 
   return {
     label: `Prompt · ${record.module}`,
-    body: `Use ${record.module} for this task. Install with \`npm install knotkit\` and import from '${record.module}' (there is no root 'knotkit' import).
+    body: `Use ${record.module} for this task. If Knotkit is missing, follow ${siteUrl}/getting-started.md#install-from-source. Import from '${record.module}'.
 
 Exports:
 ${factories}${layouts}${injects}${notFor}${errors}${serialization}
 
-Full page: ${siteUrl}${record.pageUrl.replace(/\/$/, '')}.md
+Full page: ${siteUrl}${markdownPath(record.pageUrl)}
 Types: node_modules/knotkit/${record.name}/ and ${siteUrl}${record.apiAnchor}`,
   }
 }
@@ -67,7 +68,7 @@ const presets = {
     label: 'Prompt · set up Knotkit',
     body: `Set up Knotkit in this project.
 
-1. Run \`npm install knotkit\`. It is ESM only; TypeScript needs "moduleResolution" set to "bundler" or "nodenext".
+1. Follow ${siteUrl}/getting-started.md#install-from-source to build and install the package. Use "bundler" or "nodenext" module resolution in TypeScript.
 2. Run \`npx skills add jkomyno/knotkit --skill knotkit-select\` to install the skill that picks a module for a task.
 3. Add this to AGENTS.md (or CLAUDE.md):
 
@@ -85,7 +86,7 @@ Then, for any task that needs a data structure, sampling, a distribution, or a s
   },
   llms: {
     label: 'Prompt · read the docs',
-    body: `Before writing code that uses Knotkit, read ${siteUrl}/llms.txt and pick the module that fits. Then read that module's page as Markdown at ${siteUrl}/modules/<name>.md.
+    body: `Before writing code that uses Knotkit, pick a module at ${siteUrl}/choosing.md. Then read its page at ${siteUrl}/modules/<name>.md.
 
 Import from 'knotkit/<name>' (there is no root import), create structures with the exported factories, branch on error.code, and pass seeds and orderings explicitly.`,
   },

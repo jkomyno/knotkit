@@ -1272,48 +1272,6 @@ nav.sidebar .sidebar-content {
   color: var(--sl-color-gray-2);
 }
 
-.kx-install {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: 24rem;
-  margin-top: 2rem;
-  padding: 0 0.4rem 0 1rem;
-  height: 2.75rem;
-  border: 1px solid var(--kx-line-strong);
-  border-radius: var(--kx-radius);
-  background: var(--kx-panel);
-}
-
-.kx-install code {
-  font-family: var(--sl-font-mono);
-  font-size: 0.875rem;
-  color: var(--sl-color-white);
-}
-
-.kx-install code::before {
-  content: '$ ';
-  color: var(--kx-muted);
-}
-
-.kx-icon-button {
-  height: 1.9rem;
-  padding: 0 0.6rem;
-  border: 1px solid var(--kx-line);
-  border-radius: var(--kx-radius);
-  background: var(--sl-color-black);
-  color: var(--kx-muted);
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.kx-icon-button:hover,
-.kx-icon-button[data-copied='true'] {
-  color: var(--sl-color-white);
-}
-
 .kx-hero__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1477,12 +1435,6 @@ nav.sidebar .sidebar-content {
 .kx-steps li:first-child {
   padding-left: 0;
   border-left: 0;
-}
-
-.kx-steps__number {
-  font-family: var(--sl-font-mono);
-  font-size: 0.75rem;
-  color: var(--kx-muted);
 }
 
 .kx-steps pre {

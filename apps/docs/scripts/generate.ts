@@ -16,7 +16,7 @@
  * `--check` recomputes the committed outputs and fails when one drifted.
  * `public/` is derived and uncommitted, so `--check` leaves it alone.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import {
@@ -30,45 +30,23 @@ import {
   type CatalogProblem,
 } from './lib/repo'
 import { problemFigureAssets } from './lib/problem-figures'
+import { emitGeneratedFile } from './lib/generated-file'
 import { buildRunnableAssets } from './lib/runnable'
 import { siteUrl } from './lib/site'
+import { markdownPath } from '../src/lib/markdown-path'
 import { guideGroups, guides, type Guide } from '../src/guides/catalog'
 
 const check = process.argv.includes('--check')
 const drifted: string[] = []
 const written: string[] = []
 
-function emit(relativePath: string, contents: string): void {
-  const absolutePath = path.join(docsRoot, relativePath)
-
-  if (check) {
-    const current = existsSync(absolutePath) ? readFileSync(absolutePath, 'utf8') : null
-    if (current !== contents) {
-      drifted.push(relativePath)
-    }
-
-    return
-  }
-
-  mkdirSync(path.dirname(absolutePath), { recursive: true })
-
-  if (!existsSync(absolutePath) || readFileSync(absolutePath, 'utf8') !== contents) {
-    writeFileSync(absolutePath, contents)
+function emit(relativePath: string, contents: string | Uint8Array): void {
+  const status = emitGeneratedFile(path.join(docsRoot, relativePath), contents, check)
+  if (status === 'drifted') {
+    drifted.push(relativePath)
+  } else if (status === 'written') {
     written.push(relativePath)
   }
-}
-
-function copyFigure(relativeTarget: string, absoluteSource: string): void {
-  const target = path.join(docsRoot, relativeTarget)
-  const source = absoluteSource
-
-  if (check || existsSync(target)) {
-    return
-  }
-
-  mkdirSync(path.dirname(target), { recursive: true })
-  writeFileSync(target, readFileSync(source))
-  written.push(relativeTarget)
 }
 
 const generatedBanner = (source: string): string =>
@@ -219,16 +197,15 @@ ${sections.join('\n\n')}
 function problemsIndex(): string {
   return `---
 title: Examples
-description: Complete solutions to real problems, each built from Knotkit modules and measured against a baseline.
+description: See Knotkit modules work together on routing, search, streaming, and optimization problems.
 ---
 
 ${generatedBanner('src/data/catalog.json')}
 
 import Gallery from '../../../components/Gallery.astro'
 
-Each example solves one problem end to end: shortest paths on a road network, near-duplicate detection, LSM compaction.
-It imports Knotkit like any other project would, pins its input data and seed, and states its result against a baseline.
-Open one to read the solution and how to run it.
+Find a route across a real road network, detect near-duplicate documents, or compact sorted runs in an LSM tree.
+Open an example to see how the modules fit together, what the baseline does, and how to rerun the comparison.
 
 <Gallery />
 
@@ -279,7 +256,7 @@ function guidesIndex(): string {
 
   return `---
 title: Guides
-description: One task per page, with one snippet you can paste. Every result a snippet states is checked by the docs test suite.
+description: Run a TypeScript snippet in your browser, see what it returns, and adapt it to your project.
 ---
 
 ${generatedBanner('src/guides/catalog.ts')}
@@ -288,8 +265,8 @@ ${groups}
 
 ## Larger examples
 
-[Examples](/problems/) are complete solutions to real problems, such as road-network routing or near-duplicate
-detection, each measured against a baseline.
+See how the same modules work together on larger workloads, from [road routing](/problems/road-network/) to
+[near-duplicate detection](/problems/near-duplicate-detection/). [Browse all examples](/problems/).
 `
 }
 
@@ -300,50 +277,27 @@ function writeGuides(): void {
   }
 }
 
-function writeCatalog(catalog: Catalog): void {
+function writeCatalog(catalog: Catalog, aliases: Readonly<Record<string, string>>): void {
   emit('src/data/catalog.json', `${JSON.stringify(catalog, null, 2)}\n`)
-  emit('src/data/aliases.json', `${JSON.stringify(readExportAliases(), null, 2)}\n`)
+  emit('src/data/aliases.json', `${JSON.stringify(aliases, null, 2)}\n`)
 }
 
-function writeTypeDocEntries(catalog: Catalog): void {
-  const entries: { name: string; stub: string }[] = []
-  const stubDirectory = path.join(docsRoot, '.typedoc/entries')
-
-  for (const module of catalog.modules) {
-    entries.push({ name: module.module, stub: `.typedoc/entries/${module.name}.ts` })
-    emit(
-      `.typedoc/entries/${module.name}.ts`,
-      `/**\n * @module ${module.module}\n */\nexport * from ${JSON.stringify(module.sourceFile.replaceAll(path.sep, '/'))}\n`,
-    )
-
-    if (module.wireEntry !== null) {
-      entries.push({ name: module.wireEntry, stub: `.typedoc/entries/${module.name}.wire.ts` })
-      emit(
-        `.typedoc/entries/${module.name}.wire.ts`,
-        `/**\n * @module ${module.wireEntry}\n */\nexport * from ${JSON.stringify(
-          module.sourceFile.replace(/index\.ts$/, 'wire.ts').replaceAll(path.sep, '/'),
-        )}\n`,
-      )
-    }
-  }
+function writeTypeDocEntries(aliases: Readonly<Record<string, string>>): void {
+  const entries = Object.entries(aliases)
+    .toSorted(([left], [right]) => left.localeCompare(right))
+    .map(([name, source]) => {
+      const stub = `.typedoc/entries/${name.slice('knotkit/'.length).replace('/', '.')}.ts`
+      emit(stub, `/**\n * @module ${name}\n */\nexport * from ${JSON.stringify(source.replaceAll(path.sep, '/'))}\n`)
+      return { name, stub }
+    })
 
   emit('typedoc.entries.json', `${JSON.stringify(entries, null, 2)}\n`)
-
-  if (!check) {
-    mkdirSync(stubDirectory, { recursive: true })
-  }
 }
 
 function writeFigures(catalog: Catalog): void {
-  for (const module of catalog.modules) {
-    for (const figure of module.figures) {
-      copyFigure(path.join('public', figure.src), path.join(repoRoot, figure.source, path.basename(figure.src)))
-    }
-  }
-
-  for (const problem of catalog.problems) {
-    for (const figure of problem.figures) {
-      copyFigure(path.join('public', figure.src), path.join(repoRoot, figure.source, path.basename(figure.src)))
+  for (const { figures } of [...catalog.modules, ...catalog.problems]) {
+    for (const figure of figures) {
+      emit(path.join('public', figure.src), readFileSync(path.join(repoRoot, figure.source, path.basename(figure.src))))
     }
   }
 }
@@ -355,9 +309,6 @@ function writeFigures(catalog: Catalog): void {
  * derived and gitignored, so `--check` has nothing to compare.
  */
 async function writeRunnableGuides(): Promise<void> {
-  if (check) {
-    return
-  }
   for (const asset of await buildRunnableAssets()) {
     emit(asset.path, asset.contents)
   }
@@ -369,9 +320,6 @@ async function writeRunnableGuides(): Promise<void> {
  * reads these files back at build time.
  */
 async function writeProblemFigures(catalog: Catalog): Promise<void> {
-  if (check) {
-    return
-  }
   for (const asset of await problemFigureAssets(catalog.problems)) {
     emit(asset.path, asset.contents)
   }
@@ -390,7 +338,7 @@ function writeModulesData(catalog: Catalog): void {
     solves: module.solves,
     notFor: module.notFor,
     page: module.pageUrl,
-    markdown: `${module.pageUrl.replace(/\/$/, '')}.md`,
+    markdown: markdownPath(module.pageUrl),
     liveDemo: module.demo,
   }))
   emit('public/data/modules.json', `${JSON.stringify(modules, null, 2)}\n`)
@@ -403,17 +351,21 @@ function writeProblemsData(catalog: Catalog): void {
 }
 
 async function main(): Promise<void> {
-  const catalog = buildCatalog()
+  const aliases = readExportAliases()
+  const catalog = buildCatalog(aliases)
 
-  writeCatalog(catalog)
-  writeTypeDocEntries(catalog)
-  writeFigures(catalog)
-  writeBenchmarkData(catalog)
-  writeProblemsData(catalog)
-  writeModulesData(catalog)
+  if (!check) {
+    writeCatalog(catalog, aliases)
+    writeTypeDocEntries(aliases)
+    writeFigures(catalog)
+    writeBenchmarkData(catalog)
+    writeProblemsData(catalog)
+    writeModulesData(catalog)
+    await writeProblemFigures(catalog)
+    await writeRunnableGuides()
+  }
+
   writeGuides()
-  await writeProblemFigures(catalog)
-  await writeRunnableGuides()
 
   const generatedModules = catalog.modules.filter((module) => !handwrittenModulePages.has(module.name))
 

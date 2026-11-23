@@ -32,7 +32,7 @@ export interface MergeMeasurement {
 }
 
 /** `count` sorted runs of `size` items, drawn from one seed so both sides see the same input. */
-export function makeSortedSources(count: number, size: number, seed = 42): MergeItem[][] {
+function makeSortedSources(count: number, size: number, seed: number): MergeItem[][] {
   const random = splitmix32(seed)
   const pool = Array.from({ length: count * size }, () => Math.floor(random() * 1_000_000))
 

@@ -1,13 +1,14 @@
 ---
 title: Agents
-description: Set up a coding agent to use Knotkit, and give it the docs in a form it can read.
+description: Let your coding agent look up the right import, layout, and error codes for the version you use.
 ---
 
 import AgentPrompt from '../../components/AgentPrompt.astro'
 
 ## Quick setup
 
-Paste this into your agent. It installs the package and the skill, and adds a short note to your `AGENTS.md`.
+Paste this into your agent to install from source, add the selection skill, and show future sessions where to find the
+documentation.
 
 <AgentPrompt preset="quickstart" />
 
@@ -15,9 +16,9 @@ Paste this into your agent. It installs the package and the skill, and adds a sh
 
 | URL                      | Contents                                                                          |
 | ------------------------ | --------------------------------------------------------------------------------- |
-| `/llms.txt`              | Index of every page, one line each. Start here.                                   |
-| `/llms-small.txt`        | The guides and module pages, without the API reference.                           |
-| `/llms-full.txt`         | Every page, including the API reference.                                          |
+| `/llms.txt`              | Start here for the full, abridged, and topic-specific bundles.                    |
+| `/llms-small.txt`        | Abridged documentation focused on usage, guides, and module pages.                |
+| `/llms-full.txt`         | Full documentation, including the API reference.                                  |
 | `/<page>.md`             | Any single page: `/modules/heap/` is `/modules/heap.md`.                          |
 | `/_llms-txt/<group>.txt` | The module pages of one group, such as `collections.txt`. `/llms.txt` lists them. |
 
@@ -25,8 +26,8 @@ Every page also has **Copy page**, **Ask Claude**, and **Ask ChatGPT** buttons u
 
 ## Install the skill
 
-`knotkit-select` picks the module and layout for a task before any code is written. It reads the capability index in the
-installed package, so it always matches the version you have.
+`knotkit-select` reads the capability index from your installed package. Ask your agent to merge several sorted feeds,
+for example, and the skill can look up the relevant exports and when to use them.
 
 ```bash
 npx skills add jkomyno/knotkit --skill knotkit-select
@@ -51,9 +52,9 @@ An agent working offline finds the same facts in `node_modules/knotkit`:
 For an `AGENTS.md` or `CLAUDE.md` without the skill:
 
 ```md
-Knotkit: read https://knotkit.jkomyno.dev/llms.txt, then the .md page of the module it names. Import from
-'knotkit/<name>' (no root import), create structures with factories, branch on error.code, and pass seeds and orderings
-explicitly.
+Knotkit: use node_modules/knotkit/capabilities.json or https://knotkit.jkomyno.dev/choosing.md to pick a module. Then
+read its page at https://knotkit.jkomyno.dev/modules/<name>.md. Import from 'knotkit/<name>', create structures with
+factories, branch on error.code, and pass seeds and orderings explicitly.
 ```
 
 Each module page ends with a prompt specific to that module.

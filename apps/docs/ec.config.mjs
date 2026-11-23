@@ -9,11 +9,14 @@
  */
 import { defineEcConfig } from '@astrojs/starlight/expressive-code'
 import ecTwoSlash from 'expressive-code-twoslash'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const docsRoot = path.dirname(fileURLToPath(import.meta.url))
-const repoRoot = path.resolve(docsRoot, '../..')
+// Astro bundles this config into the prerender directory. The working directory stays at apps/docs.
+const docsRoot = process.cwd()
+/** @type {Record<string, string>} */
+const aliases = JSON.parse(readFileSync(path.join(docsRoot, 'src/data/aliases.json'), 'utf8'))
+const paths = Object.fromEntries(Object.entries(aliases).map(([name, source]) => [name, [source]]))
 
 export default defineEcConfig({
   themes: ['github-dark-default', 'github-light-default'],
@@ -28,8 +31,6 @@ export default defineEcConfig({
     codePaddingInline: '1rem',
     uiFontFamily: 'var(--sl-font)',
     uiFontSize: '0.75rem',
-    // A flat header: the file name on the left, the copy button on the right, one
-    // hairline under both. No tab shape and no accent line on the active tab.
     frames: {
       shadowColor: 'transparent',
       frameBoxShadowCssValue: 'none',
@@ -66,19 +67,12 @@ export default defineEcConfig({
   },
   plugins: [
     ecTwoSlash({
-      cwd: repoRoot,
+      cwd: docsRoot,
       instanceConfigs: { twoslash: { explicitTrigger: true, languages: ['ts', 'tsx'] } },
       twoslashOptions: {
         compilerOptions: {
-          // Twoslash type-checks a snippet with a real compiler, so `knotkit/<name>`
-          // resolves the way the `@knotkit/source` export condition does: against the
-          // package source. The `/wire` pattern is listed first because TypeScript
-          // picks the longest matching prefix.
-          baseUrl: repoRoot,
-          paths: {
-            'knotkit/*/wire': ['packages/*/src/wire.ts'],
-            'knotkit/*': ['packages/*/src/index.ts'],
-          },
+          baseUrl: docsRoot,
+          paths,
           moduleResolution: 100, // Bundler
           target: 99, // ESNext
           strict: true,

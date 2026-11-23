@@ -7,10 +7,11 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import type { RenderedDemo } from './demo-figures'
+import { problemFiguresDirectory } from './problem-figure-path'
+import type { RenderedDemo } from './render-figures'
 
 // `process.cwd()` is `apps/docs` for both `bun run dev` and `bun run build`.
-const directory = path.resolve(process.cwd(), 'public/data/problem-figures')
+const directory = path.resolve(process.cwd(), problemFiguresDirectory)
 
 export function renderProblemDemo(name: string): RenderedDemo {
   return JSON.parse(readFileSync(path.join(directory, `${name}.json`), 'utf8')) as RenderedDemo

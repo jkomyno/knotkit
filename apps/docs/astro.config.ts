@@ -8,6 +8,7 @@ import starlightSidebarTopics from 'starlight-sidebar-topics'
 import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc'
 
 import { guideGroups } from './src/guides/catalog'
+import { twoslashPopupClass } from './src/lib/code-markup'
 
 import { domains } from './scripts/lib/domains'
 import type { CatalogProblem } from './scripts/lib/repo'
@@ -93,7 +94,7 @@ export default defineConfig({
     starlight({
       title: 'Knotkit',
       description:
-        'Data structures, probability distributions, and SciPy-checked statistical tests for TypeScript, one zero-dependency subpath per module.',
+        'Zero-dependency TypeScript data structures, algorithms, and SciPy-checked statistical tests for browsers, Node.js, and Bun.',
       logo: { src: './src/assets/mark.svg', alt: 'Knotkit' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: repoUrl }],
@@ -108,8 +109,9 @@ export default defineConfig({
       plugins: [
         starlightLlmsTxt({
           projectName: 'Knotkit',
+          customSelectors: { all: [`.${twoslashPopupClass}`] },
           description:
-            'Knotkit is a zero-dependency ESM-only TypeScript package of data structures, probability distributions, and SciPy-verified statistical tests, published as one npm package with one entrypoint per module, `knotkit/<name>`. Every module is reached through a `camelCase` factory, every interchangeable layout carries a serializable `kind`, every throw carries a code from a closed exported list, and every randomness, hash, ordering, and clock input is an injected parameter.',
+            'Knotkit is a zero-dependency ESM TypeScript library for data structures, algorithms, probability distributions, and SciPy-checked statistical tests. Import the module you need from `knotkit/<name>`. Structures come from factories, interchangeable layouts carry a serializable `kind`, and package errors carry documented codes. Pass random sources, hashes, orderings, and clocks to the operations that require them.',
           details: `## How to read these docs
 
 - \`/modules/<name>.md\` is one module's page: a usage example, what it solves and does not, each layout and the rule for choosing it, every export with its cost, its error codes, and how to save and load it.
@@ -120,7 +122,7 @@ export default defineConfig({
 
 ## Package facts
 
-- Install: \`npm install knotkit\`. ESM only; TypeScript 5.x or later with \`moduleResolution\` set to \`bundler\` or \`nodenext\`; browsers, Node.js 22.12+, Bun.
+- [Build and install from source](${siteUrl}/getting-started.md#install-from-source). Knotkit uses ESM and runs in browsers, Node.js 22.12+, and Bun. Use TypeScript 5.x or later with \`moduleResolution\` set to \`bundler\` or \`nodenext\`.
 - Import one module at a time from \`knotkit/<name>\`. There is no root entrypoint.
 - Create structures with factory functions, choose layouts by \`kind\`, branch on \`error.code\`, and pass seeds, hashes, and orderings explicitly.`,
           promote: [

@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
-import { makeSortedSources, measureMergedPrefix } from './demos'
+import { measureMergedPrefix } from './demos'
 
 /**
  * The demos make claims on a page, so they are held to the module's documented
  * bound here rather than by eyeballing a chart:
  *
  * - a lazy prefix reads the prefix plus at most one head per source, never the input;
- * - the k-ary heap is a trade, so one operation must improve and the other must regress.
  */
 describe('measureMergedPrefix', () => {
   test('reads the prefix plus one head per source, not the input', () => {
@@ -28,16 +27,11 @@ describe('measureMergedPrefix', () => {
   })
 
   test('emits in order, keeping source order on ties', () => {
-    const measurement = measureMergedPrefix(4, 64, 20)
+    const { emitted } = measureMergedPrefix(4, 64, 20, 14)
 
-    for (let index = 1; index < measurement.emitted.length; index += 1) {
-      const previous = measurement.emitted[index - 1]!
-      const current = measurement.emitted[index]!
-      expect(current.value).toBeGreaterThanOrEqual(previous.value)
-      if (current.value === previous.value) {
-        expect(current.source).toBeGreaterThan(previous.source)
-      }
-    }
+    const sorted = emitted.toSorted((left, right) => left.value - right.value || left.source - right.source)
+    expect(emitted).toEqual(sorted)
+    expect(emitted.filter(({ value }) => value === 59_449).map(({ source }) => source)).toEqual([1, 2])
   })
 
   test('a prefix longer than the input drains everything', () => {
@@ -47,7 +41,10 @@ describe('measureMergedPrefix', () => {
     expect(measurement.pulled).toBe(24)
   })
 
-  test('the same seed produces the same input', () => {
-    expect(makeSortedSources(2, 16)).toEqual(makeSortedSources(2, 16))
+  test('an explicit seed reproduces the prefix and a different seed changes it', () => {
+    const first = measureMergedPrefix(2, 16, 8, 14).emitted
+    expect(first).toHaveLength(8)
+    expect(measureMergedPrefix(2, 16, 8, 14).emitted).toEqual(first)
+    expect(measureMergedPrefix(2, 16, 8, 15).emitted).not.toEqual(first)
   })
 })

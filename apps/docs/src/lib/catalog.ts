@@ -24,16 +24,3 @@ export function moduleByName(name: string): CatalogModule {
 export function comparisonById(id: string): BenchmarkComparison | undefined {
   return benchmarks.comparisons.find((comparison) => comparison.id === id)
 }
-
-/**
- * The Markdown twin of a page, served by `src/pages/[...slug].md.ts`. Every
- * agent-facing link in these docs uses it, so a page and its `.md` form cannot
- * point at different addresses.
- */
-export function markdownPath(url: string): string {
-  return `${url.replace(/\/$/, '')}.md`
-}
-
-export function pagePath(url: string): string {
-  return url.endsWith('/') ? url : `${url}/`
-}

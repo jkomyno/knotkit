@@ -4,7 +4,7 @@
  * description as a lead, and the actions that hand the page to an agent.
  * The landing page renders its own heading, so this renders nothing there.
  */
-import { markdownPath } from '../../lib/catalog'
+import { markdownPath } from '../../lib/markdown-path'
 import { siteUrl } from '../../../scripts/lib/site'
 
 // Starlight's own title id; its "Overview" table-of-contents entry links here.
@@ -14,7 +14,7 @@ const { title, description, template } = entry.data
 const pathname = Astro.url.pathname
 const isLanding = template === 'splash'
 const isNotFound = entry.id === '404' || entry.id.endsWith('/404')
-const markdown = markdownPath(pathname === '/' ? '/index/' : pathname)
+const markdown = markdownPath(pathname)
 const ask = encodeURIComponent(`Read ${siteUrl}${markdown} and answer my questions about it.`)
 ---
 

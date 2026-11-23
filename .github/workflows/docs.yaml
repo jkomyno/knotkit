@@ -7,7 +7,12 @@ on:
   pull_request:
     paths:
       - 'apps/docs/**'
+      - 'bun.lock'
+      - 'package.json'
+      - '.mise.toml'
+      - 'packages/package.json'
       - 'packages/*/knotkit.capability.json'
+      - 'packages/*/src/**'
       - 'packages/capabilities.json'
       - 'packages/*/README.md'
       - 'packages/*/figures/**'
@@ -16,8 +21,12 @@ on:
       - 'problems/README.md'
       - 'problems/*/README.md'
       - 'problems/*/figures/**'
+      - 'problems/*/demo.ts'
+      - 'problems/*/src/**'
+      - 'problems/*/fixtures/**'
       - 'docs/benchmarks/results.json'
       - 'skills/**'
+      - '.github/actions/setup-mise/**'
       - '.github/workflows/docs.yaml'
   workflow_dispatch:
 
@@ -34,7 +43,7 @@ permissions:
 
 jobs:
   docs:
-    name: 'Docs: drift, types, tests, build, links'
+    name: 'Docs: drift, types, tests, build, artifacts, browser, links'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
@@ -50,25 +59,37 @@ jobs:
         working-directory: ${{ env.DOCS_DIR }}
         run: bun install --frozen-lockfile
 
-      - name: '🔁 Check generated pages match the capability records'
+      - name: '🔁 Check generated pages from a clean checkout'
         working-directory: ${{ env.DOCS_DIR }}
-        run: bun run check
+        run: bun run check:generated
 
       - name: '🧪 Test demos, guides, and theme contrast'
         working-directory: ${{ env.DOCS_DIR }}
-        run: bun test
-
-      - name: '🧾 Typecheck the site'
-        working-directory: ${{ env.DOCS_DIR }}
-        run: bun run typecheck
+        run: bun run check:unit
 
       - name: '🏗️ Build'
         working-directory: ${{ env.DOCS_DIR }}
         run: bun run build
 
+      - name: '🧾 Typecheck the site'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run typecheck
+
+      - name: '📄 Check built snippets and generated assets'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run check:artifacts
+
       - name: '🔗 Check internal links'
         working-directory: ${{ env.DOCS_DIR }}
-        run: bun run scripts/check-links.ts
+        run: bun run check:links
+
+      - name: '🧰 Install Chromium for docs checks'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run playwright install --with-deps --only-shell chromium
+
+      - name: '🌐 Check demo interactions and agent routes'
+        working-directory: ${{ env.DOCS_DIR }}
+        run: bun run check:browser
 
       # Requires the repository variable `DOCS_DEPLOY=true` and a
       # `CLOUDFLARE_API_TOKEN` secret. The account id is optional: wrangler reads

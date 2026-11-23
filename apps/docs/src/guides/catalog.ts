@@ -35,7 +35,7 @@ export const guideGroups: readonly GuideGroup[] = [
         slug: 'reprioritize',
         title: 'Change the priority of queued work',
         lead: 'An indexed priority queue finds a queued item by its value and moves it in place.',
-        note: 'A plain heap would need a linear search and a remove for the same change. Use the indexed queue when priorities change while items wait, as in Dijkstra or a job scheduler.',
+        note: 'Use an indexed queue when jobs can change priority while they wait. The first key lookup or update builds the index in O(n). After that, a binary queue finds an entry by value and changes its priority in O(log n).',
         modules: ['heap'],
       },
       {

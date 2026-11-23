@@ -82,8 +82,6 @@ export interface CatalogModule extends CapabilityRecord {
   readonly apiAnchor: string
   readonly readmeUrl: string
   readonly sourceUrl: string
-  readonly wireEntry: string | null
-  readonly sourceFile: string
   readonly benchmarkId: string | null
   readonly figures: readonly FigureRecord[]
   readonly demoCommand: string
@@ -180,46 +178,6 @@ export const handwrittenModulePages = new Set(['heap', 'sorted-merge'])
 
 const comparisonAliases: Readonly<Record<string, string>> = {
   trie: 'segmented-trie',
-}
-
-export function readExportMap(): { name: string; entry: string; wireEntry: string | null }[] {
-  const manifest = JSON.parse(readFileSync(path.join(packagesRoot, 'package.json'), 'utf8')) as {
-    exports: Record<string, string | Record<string, string>>
-  }
-
-  const modules: { name: string; entry: string; wireEntry: string | null }[] = []
-  const byName = new Map<string, { name: string; entry: string; wireEntry: string | null }>()
-
-  for (const [subpath, target] of Object.entries(manifest.exports)) {
-    if (subpath === '.' || subpath === './package.json' || subpath === './capabilities.json') {
-      continue
-    }
-
-    if (typeof target !== 'object' || !('@knotkit/source' in target)) {
-      continue
-    }
-
-    const source = target['@knotkit/source']
-    // `./wire` is a module whose main entrypoint *is* the wire format. The `/wire`
-    // suffix below means a second entrypoint, not that module.
-    const wire = subpath !== './wire' && subpath.endsWith('/wire')
-    const name = subpath.slice(2).replace(/\/wire$/, '')
-    const existing = byName.get(name)
-
-    if (existing) {
-      if (wire) {
-        existing.wireEntry = source
-      }
-
-      continue
-    }
-
-    const record = { name, entry: wire ? '' : source, wireEntry: wire ? source : null }
-    byName.set(name, record)
-    modules.push(record)
-  }
-
-  return modules.toSorted((left, right) => left.name.localeCompare(right.name))
 }
 
 /**
@@ -475,37 +433,41 @@ export function readProblems(): CatalogProblem[] {
   return problems
 }
 
-export function buildCatalog(): Catalog {
+export function buildCatalog(aliases: Readonly<Record<string, string>>): Catalog {
   const capabilities = readCapabilities()
   const benchmarks = readBenchmarks()
   const problems = readProblems()
   const benchmarkIds = new Set(benchmarks.comparisons.map((comparison) => comparison.id))
   const modules: CatalogModule[] = []
 
-  for (const exported of readExportMap()) {
-    const record = capabilities.modules.find((candidate) => candidate.module === `knotkit/${exported.name}`)
+  const moduleNames = Object.keys(aliases)
+    .filter((specifier) => specifier.startsWith('knotkit/'))
+    .map((specifier) => specifier.slice('knotkit/'.length))
+    .filter((name) => !name.includes('/'))
+    .toSorted((left, right) => left.localeCompare(right))
+
+  for (const name of moduleNames) {
+    const record = capabilities.modules.find((candidate) => candidate.module === `knotkit/${name}`)
 
     if (record === undefined) {
-      throw new Error(`No capability record for ${exported.name}; run \`bun --bun run capabilities:build\` first.`)
+      throw new Error(`No capability record for ${name}; run \`bun --bun run capabilities:build\` first.`)
     }
 
-    const comparisonId = comparisonAliases[exported.name] ?? exported.name
+    const comparisonId = comparisonAliases[name] ?? name
 
     modules.push({
       ...record,
-      name: exported.name,
-      domain: domainOf(exported.name),
-      example: readUseExample(path.join(packagesRoot, exported.name, 'README.md')),
-      demo: existsSync(path.join(packagesRoot, exported.name, 'demo.ts')),
-      pageUrl: `/modules/${exported.name}/`,
-      apiAnchor: `/reference/knotkit/${exported.name}/`,
-      readmeUrl: `${GitHubRoot}/packages/${exported.name}/README.md`,
-      sourceUrl: `${GitHubRoot}/packages/${exported.name}/src`,
-      wireEntry: exported.wireEntry === null ? null : `knotkit/${exported.name}/wire`,
-      sourceFile: path.join(packagesRoot, exported.entry),
+      name,
+      domain: domainOf(name),
+      example: readUseExample(path.join(packagesRoot, name, 'README.md')),
+      demo: existsSync(path.join(packagesRoot, name, 'demo.ts')),
+      pageUrl: `/modules/${name}/`,
+      apiAnchor: `/reference/knotkit/${name}/`,
+      readmeUrl: `${GitHubRoot}/packages/${name}/README.md`,
+      sourceUrl: `${GitHubRoot}/packages/${name}/src`,
       benchmarkId: benchmarkIds.has(comparisonId) ? comparisonId : null,
-      figures: readFigures(path.join(packagesRoot, exported.name), 'README.md', `/figures/packages/${exported.name}`),
-      demoCommand: `bun run demo:${exported.name}`,
+      figures: readFigures(path.join(packagesRoot, name), 'README.md', `/figures/packages/${name}`),
+      demoCommand: `bun run demo:${name}`,
     })
   }
 

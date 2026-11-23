@@ -1,8 +1,7 @@
 ---
 title: Monotone submodular maximization
 description:
-  Greedy, lazy greedy, and stochastic greedy — the same guarantee at three different counts of gain evaluations, with
-  the heap that makes lazy greedy work.
+  Use a heap to make greedy selections with fewer gain evaluations, then compare the results with a full scan.
 ---
 
 import { Aside, Code } from '@astrojs/starlight/components'
@@ -10,50 +9,50 @@ import lazyGreedy from '../../../guides/budgeted-coverage.ts?raw'
 import Complexity from '../../../components/Complexity.astro'
 
 Pick a fixed number of items from a large pool to maximize a set function `f`. If `f` is monotone — adding an item never
-hurts — and submodular — the marginal gain of an item shrinks as the set grows — then greedy is within `1 − 1/e` (about
-63.2%) of the optimum, and no polynomial method does better in general (Nemhauser, Wolsey, and Fisher, 1978).
+hurts — and submodular — the marginal gain of an item can only shrink as the set grows — then greedy achieves at least
+`1 − 1/e` (about 63.2%) of the optimal value for a normalized objective (Nemhauser, Wolsey, and Fisher, 1978).
 
-The interesting engineering is not the guarantee. It is that the guarantee survives when you stop evaluating every
-candidate at every step, which is what makes the method usable on a pool of thousands.
+When evaluating a gain is expensive, a heap of cached upper bounds can save most of those evaluations while keeping
+greedy's guarantee. On the advertising benchmark below, lazy greedy needed 576 evaluations where a full scan needed
+22,500.
 
 ## The three methods
 
-| Method                     | Gain evaluations                     | Guarantee                    | Structure it needs                |
-| -------------------------- | ------------------------------------ | ---------------------------- | --------------------------------- |
-| Full-scan greedy           | `k · n` — every candidate every step | `1 − 1/e`                    | none                              |
-| Lazy greedy (Minoux, 1978) | `n +` re-evaluations of stale roots  | `1 − 1/e` (unchanged)        | a max-heap of cached upper bounds |
-| Stochastic greedy          | `(n/k) · log(1/ε)` per step          | `1 − 1/e − ε` in expectation | an injected random source         |
+| Method                     | Gain evaluations                                           | Guarantee                    | Structure it needs                |
+| -------------------------- | ---------------------------------------------------------- | ---------------------------- | --------------------------------- |
+| Full-scan greedy           | up to `k · n`, scanning every remaining candidate per pick | `1 − 1/e`                    | none                              |
+| Lazy greedy (Minoux, 1978) | `n +` re-evaluations of stale roots                        | `1 − 1/e` (unchanged)        | a max-heap of cached upper bounds |
+| Stochastic greedy          | `(n/k) · log(1/ε)` per step                                | `1 − 1/e − ε` in expectation | an injected random source         |
 
 Lazy greedy works because of submodularity itself: a cached marginal gain is an **upper bound** on the true gain now, so
 the heap's root is an upper bound on the best remaining choice. Re-evaluate the root. If the fresh value still beats
 every other cached value, it is provably the maximum, so take it. If it dropped, put it back with its smaller value and
-repeat. Diminishing returns do the rest: each item is re-evaluated at most once per accepted pick.
+repeat. A candidate with a fresh gain below another candidate's cached bound may be revisited before the next pick.
 
 <div class="kx-complexity-block">
   <Complexity
-    time="O(k · n · c) worst case, O((n + k log n) · c) when gains collapse quickly"
+    time="O(nc + r(c + log n)), where r counts heap iterations after initialization"
     space="O(n), one cached gain per candidate"
-    note="c is the cost of one marginal-gain evaluation; lazy greedy changes the count, not the bound"
+    note="c is the cost of one marginal-gain evaluation"
   />
 </div>
 
-<Aside type="note" title="Say the bound, then say what changes">
-  Worst-case complexity is identical to full-scan greedy. What changes is the number of evaluations on the inputs people
-  actually run, and that number is empirical — which is why it is stated with a measurement rather than a promise.
+<Aside type="note" title="When the heap pays off">
+  Lazy greedy adds heap maintenance. It helps when bounds stay tight enough to skip many gain evaluations, especially
+  when each evaluation is expensive.
 </Aside>
 
 ## What it looks like in Knotkit
 
-The heap is the whole trick, and `knotkit/heap` is the max-heap it needs:
+Use `maxBinaryHeap` from `knotkit/heap` to keep the candidate with the highest upper bound at the root.
 
 <Code code={lazyGreedy} lang="ts" title="lazy-greedy.ts" meta="twoslash" />
 
 The same snippet runs, with every stated result checked, on the guide
 [Pick the k items that cover the most](/guides/budgeted-coverage/).
 
-`replaceRoot` is the member that makes this shape possible: it installs a value and returns the displaced one, with no
-pop-then-push pair and no allocation per re-evaluation. The order is derived with `mapInputOrder` rather than a
-hand-written comparator, so the same ordering is reusable and testable.
+`replaceRoot` installs the updated candidate with a single sift down. `mapInputOrder` tells the heap to compare
+candidates by their cached gain.
 
 Stochastic greedy instead draws a uniform sample of candidates per step, which is where `knotkit/sampling` and an
 injected `knotkit/prng` source enter: the sample is reproducible from the seed, so a reported result is replayable.

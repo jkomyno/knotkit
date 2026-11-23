@@ -7,47 +7,48 @@ import { Code } from '@astrojs/starlight/components'
 import AgentPrompt from './AgentPrompt.astro'
 import { modules } from '../lib/catalog'
 import { domains } from '../../scripts/lib/domains'
-
-const repo = 'https://github.com/jkomyno/knotkit'
-const example = `import { minPriorityQueue, numberOrder } from 'knotkit/heap'
-
-const queue = minPriorityQueue(numberOrder, [
-  [5, 'render'],
-  [1, 'parse'],
-  [3, 'layout'],
-])
-
-queue.updateKey(0, 'layout') // re-prioritize in place, no search
-queue.pop() // 'layout'
-queue.pop() // 'parse'`
+import { repoUrl } from '../../scripts/lib/site'
+import example from '../guides/reprioritize.ts?raw'
 
 const results = [
-  { value: '528×', what: 'Bitset intersection count', baseline: 'a manual Set loop', module: 'bitset' },
-  { value: '408×', what: 'First 32 ids of a sorted merge', baseline: 'concatenate, then sort', module: 'sorted-merge' },
-  { value: '272×', what: 'Priority-queue key update', baseline: 'heap-js remove and push', module: 'heap' },
-  { value: '164×', what: 'Disjoint-set construction', baseline: 'a Map of Sets', module: 'disjoint-set' },
+  { value: '528×', what: 'Count the overlap between two bitsets', baseline: 'a manual Set loop', comparison: 'bitset', workload: 2 },
+  {
+    value: '408×',
+    what: 'Read the first 32 sorted IDs',
+    baseline: 'materializing and sorting all IDs',
+    comparison: 'sorted-merge',
+    workload: 0,
+  },
+  {
+    value: '272×',
+    what: 'Build a queue and update all 1,000 priorities',
+    baseline: 'heap-js linear remove and push',
+    comparison: 'priority-queue',
+    workload: 1,
+  },
+  { value: '164×', what: 'Build 100,000 singleton sets', baseline: 'a Map of Sets', comparison: 'disjoint-set', workload: 0 },
 ]
 
 const conventions = [
   {
-    title: 'Factories, not classes',
+    title: 'Start with a factory',
     code: 'const heap = minBinaryHeap(numberOrder)',
-    text: 'Every structure comes from a function that returns a typed interface. No new, no subclassing.',
+    text: 'A factory gives you a typed structure you can pass directly to your code and tests.',
   },
   {
-    title: 'Layouts you choose by rule',
+    title: 'Choose a layout for your data',
     code: "roaringBitset()  // kind: 'roaring'\ndenseBitset()    // kind: 'dense'",
-    text: 'Where there is more than one implementation, each page says when to pick which.',
+    text: 'For integer sets, the density and range of your IDs help you choose between Roaring and dense bitsets.',
   },
   {
     title: 'Errors with codes',
     code: "if (error.code === 'EMPTY') { … }",
-    text: 'Every error carries a code from an exported list, so you can handle each case.',
+    text: 'Handle a specific failure using the codes listed on each module page.',
   },
   {
-    title: 'Seeds are arguments',
+    title: 'Replay a result from its seed',
     code: 'shuffled(splitmix32(42), items)',
-    text: 'Randomness, hashing, and ordering are parameters. The same seed gives the same result.',
+    text: 'Pass in a random source so you can replay a shuffle, a sample, or a simulation.',
   },
 ]
 ---
@@ -56,20 +57,14 @@ const conventions = [
   <section class="kx-hero">
     <div class="kx-hero__copy">
       <p class="kx-eyebrow">TypeScript · zero dependencies · browsers, Node.js, Bun</p>
-      <h1 id="_top">Data structures and statistics, one import at a time.</h1>
+      <h1 id="_top">Process more data with less work.</h1>
       <p class="kx-hero__lead">
-        Heaps, bitsets, caches, graphs, sketches, distributions, and hypothesis tests checked against SciPy. Each module is
-        its own subpath, so your bundle carries only what you import.
+        Keep the top results from a stream. Merge sorted lists just far enough for the next page. Compare samples with
+        tests checked against SciPy. Knotkit gives you the data structures and algorithms to do it in TypeScript.
       </p>
-      <div class="kx-install">
-        <code>npm install knotkit</code>
-        <button class="kx-icon-button" type="button" data-copy data-copy-text="npm install knotkit" aria-label="Copy install command">
-          <span data-copy-label>Copy</span>
-        </button>
-      </div>
       <div class="kx-hero__actions">
-        <a class="kx-button kx-button--primary" href="/getting-started/">Get started</a>
-        <a class="kx-button" href="/choosing/">Find a module by task</a>
+        <a class="kx-button kx-button--primary" href="/guides/reprioritize/">Run this example</a>
+        <a class="kx-button" href="/getting-started/">Get started</a>
       </div>
     </div>
     <div class="kx-hero__code">
@@ -79,10 +74,10 @@ const conventions = [
 
   <section class="kx-band" aria-labelledby="results">
     <div class="kx-band__head">
-      <h2 id="results">Measured against what you would write instead</h2>
+      <h2 id="results">Less work shows up in the timings.</h2>
       <p>
-        Each result compares a different algorithm, not a faster copy of the same one, on one recorded machine.{' '}
-        <a href="/evidence/">Methods and caveats</a>
+        A lazy merge can stop after 32 IDs. An indexed queue can update a task in place. See what these choices saved
+        on the recorded workloads. <a href="/evidence/">Read the measurements and baselines</a>
       </p>
     </div>
     <dl class="kx-results">
@@ -90,10 +85,10 @@ const conventions = [
         results.map((result) => (
           <div>
             <dt>
-              <a href={`/modules/${result.module}/`}>{result.what}</a>
+              <a href={`/benchmarks/?workload=${result.workload}#${result.comparison}`}>{result.what}</a>
             </dt>
             <dd class="kx-results__value">{result.value}</dd>
-            <dd class="kx-results__baseline">vs {result.baseline}</dd>
+            <dd class="kx-results__baseline">faster than {result.baseline}</dd>
           </div>
         ))
       }
@@ -103,7 +98,7 @@ const conventions = [
   <section class="kx-section" aria-labelledby="modules">
     <div class="kx-section__head">
       <p class="kx-eyebrow">{modules.length} modules</p>
-      <h2 id="modules">Pick by what you are doing.</h2>
+      <h2 id="modules">Find the right tool for your workload.</h2>
     </div>
     <div class="kx-catalog">
       {
@@ -125,7 +120,7 @@ const conventions = [
         ))
       }
     </div>
-    <p class="kx-section__more"><a href="/modules/">Every module, with what it solves →</a></p>
+    <p class="kx-section__more"><a href="/choosing/">Search modules by task →</a></p>
   </section>
 
   <section class="kx-section" aria-labelledby="conventions">
@@ -133,32 +128,31 @@ const conventions = [
       <p class="kx-eyebrow">Conventions</p>
       <h2 id="conventions">Learn one module, and you can use the rest.</h2>
     </div>
-    <ol class="kx-steps">
+    <ul class="kx-steps">
       {
-        conventions.map((item, index) => (
+        conventions.map((item) => (
           <li>
-            <span class="kx-steps__number">{String(index + 1).padStart(2, '0')}</span>
             <h3>{item.title}</h3>
             <pre><code>{item.code}</code></pre>
             <p>{item.text}</p>
           </li>
         ))
       }
-    </ol>
+    </ul>
     <p class="kx-section__more"><a href="/conventions/">Read the conventions →</a></p>
   </section>
 
   <section class="kx-section kx-agents" aria-labelledby="agents">
     <div class="kx-agents__copy">
       <p class="kx-eyebrow">For coding agents</p>
-      <h2 id="agents">Your agent can read all of it.</h2>
+      <h2 id="agents">Give your agent the right API on the first try.</h2>
       <p>
-        Every page has a Markdown version, the site has an <a href="/llms.txt">llms.txt</a>, and the package ships a JSON
-        index of what each module solves. Paste the prompt into your agent to set it up.
+        The module-selection skill gives your agent the available imports, layout rules, and error codes for the
+        version you installed. Give it a task and let it look up the relevant module before it writes code.
       </p>
       <ul class="kx-endpoints">
-        <li><code>/llms.txt</code><span>index of every page</span></li>
-        <li><code>/modules/heap.md</code><span>any page, as Markdown</span></li>
+        <li><code>/llms.txt</code><span>docs in full, abridged, or by topic</span></li>
+        <li><code>/modules/heap.md</code><span>the heap page in Markdown</span></li>
         <li><code>knotkit/capabilities.json</code><span>shipped in the package</span></li>
         <li><code>knotkit-select</code><span>skill that picks the module</span></li>
       </ul>
@@ -170,15 +164,11 @@ const conventions = [
   </section>
 
   <section class="kx-cta">
-    <h2>Start with the problem you have.</h2>
+    <h2>Run a guide or explore a complete solution.</h2>
     <div class="kx-hero__actions">
-      <a class="kx-button kx-button--primary" href="/getting-started/">Get started</a>
-      <a class="kx-button" href="/guides/">Browse guides</a>
-      <a class="kx-button" href={repo}>GitHub</a>
+      <a class="kx-button kx-button--primary" href="/guides/">Browse guides</a>
+      <a class="kx-button" href="/problems/">Explore examples</a>
+      <a class="kx-button" href={repoUrl}>GitHub</a>
     </div>
   </section>
 </div>
-
-<script>
-  import '../scripts/copy'
-</script>

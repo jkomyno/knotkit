@@ -33,7 +33,6 @@ const { slug } = Astro.props
     readonly modules: Readonly<Record<string, string>>
   }
 
-  /** Everything the first click needs, built once per page and lazily: the index, the sources, and one session. */
   interface Ready {
     readonly guides: Readonly<Record<string, GuideRun>>
     readonly session: ModuleProjectSession
@@ -110,7 +109,6 @@ const { slug } = Astro.props
       button.disabled = true
       button.textContent = 'Running…'
       root.setAttribute('aria-busy', 'true')
-      // The panel takes its space only now, so a page that is read does not reserve an empty box.
       output.hidden = false
       output.textContent = ''
 
@@ -121,9 +119,19 @@ const { slug } = Astro.props
           line(`no runnable snippet for ${slug} — run \`bun run generate\` in apps/docs`)
           return
         }
+        const reads = Object.entries(guide.modules).map(([id, path]) =>
+          sourceOf(new URL(path, connected.url), connected.sources).then(
+            (source) => ({ id, source }),
+            (error: unknown) => ({ error }),
+          ),
+        )
         const modules: Record<string, string> = {}
-        for (const [id, path] of Object.entries(guide.modules)) {
-          modules[id] = await sourceOf(new URL(path, connected.url), connected.sources)
+        for (const read of reads) {
+          const entry = await read
+          if ('error' in entry) {
+            throw entry.error
+          }
+          modules[entry.id] = entry.source
         }
         const result = await connected.session.run(
           { modules, entry: guide.entry },

@@ -7,8 +7,13 @@
   "scripts": {
     "dev": "bun run generate && astro dev",
     "start": "astro dev",
-    "generate": "bun run scripts/generate.ts",
-    "check": "bun run scripts/generate.ts --check",
+    "generate": "bun --conditions=@knotkit/source scripts/generate.ts",
+    "check": "bun run check:generated",
+    "check:generated": "bun --conditions=@knotkit/source scripts/generate.ts --check",
+    "check:unit": "bun test --conditions=@knotkit/source",
+    "check:artifacts": "bun run scripts/check-artifacts.ts",
+    "check:browser": "bun run scripts/check-browser.ts",
+    "check:links": "bun run scripts/check-links.ts",
     "build": "bun run generate && astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
@@ -38,6 +43,7 @@
     "@expressive-code/core": "0.44.4",
     "acorn": "8.19.0",
     "expressive-code": "0.44.4",
+    "playwright": "1.65.1",
     "typescript": "5.9.3"
   }
 }

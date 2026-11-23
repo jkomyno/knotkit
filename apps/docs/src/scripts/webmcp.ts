@@ -1,3 +1,5 @@
+import { markdownPath } from '../lib/markdown-path'
+
 /**
  * Read-only tools for an agent running in this browser tab, through WebMCP
  * (document.modelContext). A browser without the API never loads more than this
@@ -89,11 +91,20 @@ const tools: readonly Tool[] = [
     },
     annotations: readOnly,
     execute: async (input) => {
-      const path = String(field(input, 'path') ?? '')
-      if (!path.startsWith('/') || path.startsWith('//')) {
+      const path = field(input, 'path')
+      if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
         return { error: 'Pass a site path that starts with a single /.' }
       }
-      const response = await fetch(`${path.replace(/\/$/, '')}.md`)
+
+      const url = URL.parse(path, location.origin)
+      if (url === null || url.origin !== location.origin) {
+        return { error: 'Pass a path on this site.' }
+      }
+
+      url.pathname = markdownPath(url.pathname)
+      url.search = ''
+      url.hash = ''
+      const response = await fetch(url, { redirect: 'error' })
       return response.ok ? { markdown: await response.text() } : { error: `No page at ${path}` }
     },
   },

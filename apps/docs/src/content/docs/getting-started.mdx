@@ -1,15 +1,33 @@
 ---
 title: Getting started
-description: Install the package, import one module, and make your first call.
+description: Run your first example in the browser or build the package for your own project.
 ---
 
 import { Aside, TabItem, Tabs } from '@astrojs/starlight/components'
 import AgentPrompt from '../../components/AgentPrompt.astro'
 
-## Install
+## Try it in the browser
+
+Open [Change the priority of queued work](/guides/reprioritize/) and click **Run**. The queue moves the layout task to
+the front when its priority changes, then returns it first.
+
+## Install from source
+
+Knotkit is preparing its first npm release. To use it in your project today, build a package tarball from a checkout.
+You’ll need Bun to build it and npm to pack it.
 
 ```bash
-npm install knotkit
+git clone https://github.com/jkomyno/knotkit.git
+cd knotkit
+bun install --frozen-lockfile
+bun run build
+npm pack ./packages
+```
+
+In your project, install the tarball using its absolute path. Use the filename printed by `npm pack`.
+
+```bash
+npm install /path/to/knotkit/knotkit-0.1.0.tgz
 ```
 
 Knotkit is ESM only. With TypeScript, use 5.x or later and set `moduleResolution` to `"bundler"` or `"nodenext"`.
@@ -18,15 +36,14 @@ Knotkit is ESM only. With TypeScript, use 5.x or later and set `moduleResolution
   <TabItem label="Node.js">Node.js 22.12 or later.</TabItem>
   <TabItem label="Bun">Supported, and tested in CI.</TabItem>
   <TabItem label="Browsers">
-    Any browser with ES2023 support. No module's main entrypoint uses a Node.js API, and parsers load only from the
-    `/wire` entrypoints.
+    Browsers with ES2023 support. Import the same module in your browser bundle and on the server.
   </TabItem>
 </Tabs>
 
 ## Import one module
 
-Each module is a subpath named after what it does: `knotkit/heap`, `knotkit/bitset`, `knotkit/sampling`. There is no
-root `knotkit` import, so a bundle contains only the modules you import.
+Import the capability you need directly from a subpath such as `knotkit/heap`, `knotkit/bitset`, or `knotkit/sampling`.
+Your bundler can start from that subpath and include its dependencies.
 
 ```ts
 import { minBinaryHeap, numberOrder } from 'knotkit/heap'
@@ -38,9 +55,8 @@ heap.pop() // 1
 heap.size // 3
 ```
 
-`minBinaryHeap` is a factory: a function that returns the structure. Nothing in Knotkit is created with `new`.
-`numberOrder` tells the heap how to compare values. You pass orderings, random sources, and hashes in yourself, which
-keeps every result reproducible.
+`minBinaryHeap` creates a heap, and `numberOrder` tells it how to compare numbers. Orderings, random sources, and hash
+functions are inputs to the operations that need them, so you can replay a workload with the same inputs.
 
 <Aside title="Not sure which module you need?">
   [Choose a module](/choosing/) lists every task the modules solve. Search it for what you are trying to do.
@@ -48,17 +64,21 @@ keeps every result reproducible.
 
 ## Handle errors
 
-Errors carry a `code`. Check the code, not the message:
+Use the exported error class and its `code` to handle a specific failure. Calling `pop()` on an empty heap raises
+`HeapInvalidInputError` with the code `EMPTY`.
 
 ```ts
-import { HeapInvalidInputError } from 'knotkit/heap'
+import { HeapInvalidInputError, minBinaryHeap, numberOrder } from 'knotkit/heap'
+
+const empty = minBinaryHeap(numberOrder)
 
 try {
-  heap.pop()
+  empty.pop()
 } catch (error) {
-  if (error instanceof HeapInvalidInputError && error.code === 'EMPTY') {
-    // the heap was empty
+  if (!(error instanceof HeapInvalidInputError) || error.code !== 'EMPTY') {
+    throw error
   }
+  // Handle the empty heap.
 }
 ```
 
@@ -72,10 +92,6 @@ Paste this into Claude Code, Cursor, Codex, or any agent that can run commands:
 
 ## Where to go next
 
-Take these in order the first time; each builds on the one before.
-
-1. [Conventions](/conventions/): the rules every module follows. Five minutes, and every module page reads the same way
-   afterwards.
-2. [Choose a module](/choosing/): every task the modules solve, searchable.
-3. [Guides](/guides/): one task per page, each with a snippet the test suite runs.
-4. [Reference](/modules/): every module, with live figures you can change, and the full API.
+- [Choose a module](/choosing/) when you know the task and want to find the right data structure.
+- [Run a guide](/guides/) for a small example you can adapt to your project.
+- [Read the module reference](/modules/) for operation costs, layout choices, and API signatures.

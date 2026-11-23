@@ -7,10 +7,10 @@ import rehypeRemark from 'rehype-remark'
 import remarkGfm from 'remark-gfm'
 import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
+import { twoslashPopupClass } from '../lib/code-markup'
 
 /**
- * Serves every page as Markdown at `<page>.md`, which is what an agent asks for
- * and what `llms.txt` points at.
+ * Serves each docs page as Markdown at `<page>.md`.
  *
  * The page is rendered to HTML with the real components, then converted back
  * with remark, the same pipeline `starlight-llms-txt` uses for `llms-full.txt`.
@@ -92,20 +92,17 @@ function normalizeStarlightHtml(node: HastNode): void {
   }
 
   node.children = node.children.flatMap((child) => {
-    if (child.type === 'comment') {
+    const classes = classList(child)
+    if (child.type === 'comment' || classes.includes(twoslashPopupClass)) {
       return []
     }
 
-    if (child.tagName === 'a' && classList(child).includes('sl-anchor-link')) {
+    if (child.tagName === 'a' && classes.includes('sl-anchor-link')) {
       return []
-    }
-
-    if (child.tagName === 'figure' && classList(child).includes('frame')) {
-      return [codeBlock(child)]
     }
 
     normalizeStarlightHtml(child)
-    return [child]
+    return [child.tagName === 'figure' && classes.includes('frame') ? codeBlock(child) : child]
   })
 }
 

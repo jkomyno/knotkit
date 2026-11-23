@@ -46,7 +46,7 @@ const count = new Intl.NumberFormat('en-US')
 const exponent = (value: number): number => Math.round(Math.log2(value))
 ---
 
-<div class="kx-mpl not-content" data-demo={module}>
+<div class="kx-mpl not-content" data-demo-figures data-demo={module}>
   {
     (inputs.length > 0 || scenarios.length > 0) && (
       <form class="kx-mpl__controls" data-demo-controls aria-label={`Inputs for the knotkit/${module ?? name} demo`}>
@@ -136,23 +136,18 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
 <script>
   import { attach } from '../../../../scripts/demos/interactive'
 
-  interface Variant {
-    readonly svg: string
-  }
+  import type { RenderedDemo } from '../lib/render-figures'
 
-  interface Rendered {
-    readonly summary: readonly string[]
-    readonly figures: readonly {
-      readonly id: string
-      readonly wide: Variant
-      readonly narrow: Variant
-    }[]
+  interface RenderRequest {
+    readonly module: string
+    readonly values: Record<string, number | string>
+    readonly choice: number | undefined
   }
 
   const formatter = new Intl.NumberFormat('en-US')
-  const pending = new Map<number, HTMLElement>()
-  const latest = new WeakMap<HTMLElement, number>()
+  const pending = new Map<HTMLElement, RenderRequest>()
   const detach = new WeakMap<HTMLElement, () => void>()
+  let active: { root: HTMLElement; id: number } | undefined
   let worker: Worker | undefined
   let sequence = 0
 
@@ -161,7 +156,7 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
     detach.set(root, attach(root))
   }
 
-  function show(root: HTMLElement, rendered: Rendered): void {
+  function show(root: HTMLElement, rendered: RenderedDemo): void {
     for (const figure of rendered.figures) {
       for (const variant of ['wide', 'narrow'] as const) {
         const canvas = root.querySelector<HTMLElement>(
@@ -183,28 +178,72 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
     connect(root)
   }
 
+  function finish(rendered: RenderedDemo | undefined, error: string | undefined): void {
+    if (active === undefined) {
+      return
+    }
+
+    const { root } = active
+    active = undefined
+    if (!pending.has(root)) {
+      root.removeAttribute('aria-busy')
+      if (rendered === undefined) {
+        root.dataset['error'] = error ?? 'render failed'
+      } else {
+        delete root.dataset['error']
+        show(root, rendered)
+      }
+    }
+    sendNext()
+  }
+
   function workerFor(): Worker {
     if (worker === undefined) {
-      worker = new Worker(new URL('../scripts/demo-worker.ts', import.meta.url), { type: 'module' })
-      worker.addEventListener('message', (event: MessageEvent<{ id: number; rendered?: Rendered; error?: string }>) => {
+      const instance = new Worker(new URL('../scripts/demo-worker.ts', import.meta.url), { type: 'module' })
+      instance.addEventListener('message', (event: MessageEvent<{ id: number; rendered?: RenderedDemo; error?: string }>) => {
         const { id, rendered, error } = event.data
-        const root = pending.get(id)
-        pending.delete(id)
-        if (root === undefined || latest.get(root) !== id) {
-          return
-        }
-        root.removeAttribute('aria-busy')
-        if (rendered !== undefined) {
-          show(root, rendered)
-        } else {
-          root.dataset['error'] = error ?? 'render failed'
+        if (active?.id === id) {
+          finish(rendered, error)
         }
       })
+      const reset = (): void => {
+        if (worker !== instance) {
+          return
+        }
+        instance.terminate()
+        worker = undefined
+        finish(undefined, 'render worker failed')
+      }
+      instance.addEventListener('error', reset)
+      instance.addEventListener('messageerror', reset)
+      worker = instance
     }
     return worker
   }
 
-  function request(root: HTMLElement, form: HTMLFormElement): void {
+  function sendNext(): void {
+    if (active !== undefined) {
+      return
+    }
+
+    const next = pending.entries().next()
+    if (next.done) {
+      return
+    }
+
+    const [root, job] = next.value
+    pending.delete(root)
+    sequence += 1
+    active = { root, id: sequence }
+    try {
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a Worker's postMessage has no target origin
+      workerFor().postMessage({ id: sequence, ...job })
+    } catch (error) {
+      finish(undefined, String(error))
+    }
+  }
+
+  function request(root: HTMLElement, form: HTMLFormElement, module: string): void {
     const values: Record<string, number | string> = {}
     let choice: number | undefined
     for (const element of form.elements) {
@@ -223,30 +262,28 @@ const exponent = (value: number): number => Math.round(Math.log2(value))
         }
       }
     }
-    sequence += 1
-    const id = sequence
-    latest.set(root, id)
-    pending.set(id, root)
-    // Announce work only when it outlasts a frame or two, so quick renders never flash a busy state.
-    setTimeout(() => {
-      if (latest.get(root) === id && pending.has(id)) {
-        root.setAttribute('aria-busy', 'true')
-      }
-    }, 150)
-    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a Worker's postMessage has no target origin
-    workerFor().postMessage({ id, module: root.dataset['demo'], values, choice })
+    if (active?.root !== root && !pending.has(root)) {
+      setTimeout(() => {
+        if (active?.root === root || pending.has(root)) {
+          root.setAttribute('aria-busy', 'true')
+        }
+      }, 150)
+    }
+    pending.set(root, { module, values, choice })
+    sendNext()
   }
 
-  for (const root of document.querySelectorAll<HTMLElement>('[data-demo]')) {
+  for (const root of document.querySelectorAll<HTMLElement>('[data-demo-figures]')) {
     connect(root)
     const form = root.querySelector<HTMLFormElement>('[data-demo-controls]')
-    if (form === null) {
+    const module = root.dataset['demo']
+    if (form === null || module === undefined) {
       continue
     }
     let frame = 0
     const schedule = (): void => {
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => request(root, form))
+      frame = requestAnimationFrame(() => request(root, form, module))
     }
     form.addEventListener('input', schedule)
     form.addEventListener('reset', () => requestAnimationFrame(schedule))

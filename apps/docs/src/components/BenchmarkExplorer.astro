@@ -135,7 +135,6 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
     }
 
     const currentComparison = (): Comparison | undefined => {
-      // The hash carries a comparison id, so a module page can deep-link its panel.
       return data.comparisons.find((comparison) => comparison.id === comparisonSelect?.value)
     }
 
@@ -237,6 +236,10 @@ const initial = Astro.props.initial ?? benchmarks.comparisons[0]?.id ?? 'heap'
     }
 
     renderWorkloads()
+    const workload = new URL(location.href).searchParams.get('workload')
+    if (workload !== null && workloadSelect !== null && [...workloadSelect.options].some(({ value }) => value === workload)) {
+      workloadSelect.value = workload
+    }
     render()
   }
 </script>

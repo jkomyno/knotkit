@@ -31,8 +31,8 @@ Nothing on the site is typed twice. Three of the four content layers are derived
 `scripts/generate.ts` writes `src/data/catalog.json`, `src/data/aliases.json`, `typedoc.entries.json`, the `.typedoc/`
 stubs, the generated `modules/*.mdx` and `problems/*.mdx` pages, the copied figures, `public/data/benchmarks.json`, the
 guide runner's assets under `public/run/`, and the problem figures under `public/data/problem-figures/`. It runs before
-every `dev` and `build`, and `bun run check` fails when a committed generated page no longer matches its record.
-Everything under `public/` is derived, gitignored, and left alone by `--check`.
+every `dev` and `build`. Run `bun run check:generated` on a fresh checkout to check committed pages against their
+sources. The generated catalog, TypeDoc stubs, and public assets are created during the build.
 
 The `.typedoc/entries/*.ts` stubs exist for one reason: TypeDoc names a page after its entry file, and 36 files called
 `index.ts` would all be called `index`. Each stub is a two-line `@module knotkit/<name>` re-export.
@@ -62,16 +62,21 @@ apps/docs
 
 ## Commands
 
-| Command                          | What it does                                                             |
-| -------------------------------- | ------------------------------------------------------------------------ |
-| `bun run dev`                    | `generate`, then the dev server                                          |
-| `bun run generate`               | rewrite the catalog, stubs, generated pages, figures, and benchmark JSON |
-| `bun run check`                  | fail if a committed generated page drifted from its record               |
-| `bun test`                       | the demo arithmetic: real `mergeSorted`/heap calls, held to their bounds |
-| `bun run typecheck`              | `astro check` over scripts, components, and content                      |
-| `bun run build`                  | `generate` + `astro build`                                               |
-| `bun run scripts/check-links.ts` | fail on a dead internal link in the built site                           |
-| `bun run deploy`                 | `wrangler deploy` (static assets, no Worker code)                        |
+| Command                   | What it does                                                             |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `bun run dev`             | `generate`, then the dev server                                          |
+| `bun run generate`        | rewrite the catalog, stubs, generated pages, figures, and benchmark JSON |
+| `bun run check:generated` | check committed generated pages against their sources                    |
+| `bun run check:unit`      | run guide, demo, contrast, and generated-file tests from source          |
+| `bun run typecheck`       | run Astro's typecheck after generation                                   |
+| `bun run build`           | `generate` + `astro build`                                               |
+| `bun run check:artifacts` | compare built guide snippets, TypeDoc entries, and figures with source   |
+| `bun run check:browser`   | exercise the built demos, guide runner, benchmarks, and WebMCP           |
+| `bun run check:links`     | check internal links and repository paths in the built site              |
+| `bun run deploy`          | `wrangler deploy` (static assets, no Worker code)                        |
+
+Run `bun run playwright install --only-shell chromium` once to install the browser for `check:browser`. On CI, the same
+installer also installs Chromium's system dependencies.
 
 ## Live figures and guides
 
