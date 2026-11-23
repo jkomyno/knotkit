@@ -176,7 +176,8 @@ function requestsAndTokens(clock: () => number): RateMeter {
 
 The table reads that meter's `freshAt` and trusts it. It cannot verify the report without running your algorithm again,
 so a meter that reports fresh while it is still in debt makes the table forget a key that was not done, which forgives
-its clients. Report the instant your meter's state really does equal a fresh one's.
+its clients. Report the instant your meter's state really does equal a fresh one's, and never an instant earlier than
+one a previous call reported: the table keeps a key's first report as a lower bound.
 
 ## Errors
 
@@ -195,6 +196,16 @@ Every failure is a `RateLimitInvalidInputError` with a `code`:
 
 An oversize request is not an error: a weight above `capacity` is the `never-fits` decision, because it is a fact about
 the request rather than a caller bug, and a limiter already returns a decision.
+
+## Performance
+
+Run the suite with `bun --bun run --filter knotkit bench rate-limit/`. It times each kind taking 100,000 cycling weights
+on one meter over a rising clock, and a keyed `fixed-window` table over 100 clients against a naive `Map` of counters.
+
+Measured figures are historical; re-run the suite on the target hardware before using them for a runtime decision. The
+per-kind cost of a realistic per-client workload, with retained memory and the most weight each kind admitted in a
+trailing window, is the
+[Benchmarks table of the per-client rate limit problem](../../problems/per-client-rate-limit/README.md#benchmarks).
 
 ## How it works
 
@@ -227,9 +238,11 @@ the admission comparison by `refillAmount` clears its only fraction, and the res
 `retryAfter` a continuously refilled two-number bucket makes under a monotonic clock, which
 `__tests__/unit/token-bucket.test.ts` asserts against an independent model.
 
-**The keyed table.** It orders its keys by the instant each becomes fresh, in a `knotkit/heap` priority queue, and moves
-a key later after each take. When a new key arrives with no room, it forgets the keys whose instant has passed until one
-is gone; if none is, the caller's `whenFull` choice answers.
+**The keyed table.** It orders its keys by the instant each becomes fresh, in a `knotkit/heap` priority queue. A meter's
+fresh instant never decreases, so the instant read when a key was created stays a lower bound, and a take leaves the
+queue alone. When a new key arrives with no room, the table asks each key whose queued instant has passed for its
+current one, forgets the first that is fresh, and queues the others at their corrected instants; if none is fresh, the
+caller's `whenFull` choice answers.
 
 ## References
 
