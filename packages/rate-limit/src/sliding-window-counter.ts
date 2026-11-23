@@ -95,23 +95,22 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
   /**
    * The least wait, in whole milliseconds, after which `weight` fits again with no
    * other traffic: inside the current window while the previous window's decay
-   * leaves room, else at the boundary, else inside the window after it, else at
-   * the start of the window where both counters are empty.
+   * leaves room, else inside the window after it, else at the start of the window
+   * where both counters are empty.
+   *
+   * A denial with an empty previous window means `current + weight` already
+   * exceeds the capacity, because only the current window contributes; so the
+   * oldest instant that can fit is the next window's, and no boundary answer
+   * exists to return first.
    */
   const retryAfterFor = (weight: number, now: number, elapsed: number): number => {
     if (previous > 0) {
       const need = previous * (windowDuration - elapsed) + (current + weight) * windowDuration - capacityProduct
       const delta = Math.ceil(need / previous)
 
-      if (delta >= 1 && delta <= windowDuration - elapsed) {
+      if (delta <= windowDuration - elapsed) {
         return delta
       }
-    }
-
-    if (current + weight <= capacity) {
-      // The current window has no room left, but the next one starts with the
-      // current window's spend behind it and nothing in front.
-      return windowDuration - elapsed
     }
 
     // The next window inherits this window's spend as its previous one, so the
