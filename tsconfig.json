@@ -39,6 +39,9 @@
       "path": "problems/notification-replay"
     },
     {
+      "path": "problems/per-client-rate-limit"
+    },
+    {
       "path": "problems/bit-width-allocation"
     },
     {

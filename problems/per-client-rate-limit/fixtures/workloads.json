@@ -1,0 +1,21 @@
+{
+  "seed": 20261119,
+  "capacity": 8,
+  "refillAmount": 4,
+  "windowDuration": 1000,
+  "maxKeyCount": 64,
+  "steady": {
+    "clientCount": 48,
+    "gapMin": 80,
+    "gapMax": 240,
+    "span": 8000
+  },
+  "burst": {
+    "windowCount": 3
+  },
+  "flood": {
+    "keyCount": 4096,
+    "gap": 1,
+    "startAt": 8000
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "private": true,
+  "name": "@knotkit/problem-per-client-rate-limit",
+  "version": "0.0.0",
+  "description": "Replay one seeded per-client trace through every rate-limit kind held in a bounded keyed table, and through the Map counter a server writes by hand",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkomyno/knotkit.git",
+    "directory": "problems/per-client-rate-limit"
+  },
+  "author": {
+    "name": "Alberto Schiabel",
+    "email": "alberto.schiabel@gmail.com"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "knotkit": "workspace:*"
+  },
+  "scripts": {
+    "clean": "rimraf build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project dataset",
+    "bench": "vitest bench --run",
+    "bench:watch": "vitest bench",
+    "memory": "bun --conditions=@knotkit/source __tests__/bench/retained-memory.ts"
+  }
+}
