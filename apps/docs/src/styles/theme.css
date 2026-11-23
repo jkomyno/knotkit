@@ -846,6 +846,46 @@ nav.sidebar .sidebar-content {
   color: var(--sl-color-text-accent);
 }
 
+/* --------------------------------------------------------------- runners */
+
+/* A guide's Run control and what the snippet printed when a reader clicked it. */
+.kx-run {
+  margin: 0.75rem 0 1.25rem;
+}
+
+.kx-run__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.kx-run__hint {
+  font-family: var(--sl-font);
+  font-size: 0.75rem;
+  color: var(--kx-muted);
+}
+
+.kx-run__output {
+  margin: 0.75rem 0 0;
+  max-height: 20rem;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--kx-line);
+  border-radius: var(--kx-radius);
+  background: var(--kx-panel);
+  color: var(--kx-text);
+  font-family: var(--sl-font-mono);
+  font-size: 0.78rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kx-run__output[hidden] {
+  display: none;
+}
+
 /* ----------------------------------------------------------------- prompts */
 
 .kx-prompt {

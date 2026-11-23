@@ -1,8 +1,10 @@
 /**
- * Turns a guide snippet into a test: every expression line that ends in a
- * literal comment, such as `queue.pop() // 'layout'`, becomes an assertion
- * that the expression equals that literal. A comment may continue in prose
- * after the literal: `observe(40) // 30, after 10 left the window`.
+ * Reads a guide snippet's stated results: every expression line that ends in a
+ * literal comment, such as `queue.pop() // 'layout'`, states the value that
+ * expression has. One reader feeds both uses — `doctest` turns a statement into
+ * an assertion, `runnable` turns it into a logged check — so the snippet, the
+ * generated test, and the page that runs the snippet in a browser cannot
+ * disagree about which lines are claims.
  */
 const statement = /^\s*(const|let|var|for|if|else|while|return|import|export|function|break|continue|\}|\/\/)/
 const opensBlock = /[{(,[]\s*$/
@@ -42,6 +44,38 @@ function parses(expression: string): boolean {
   }
 }
 
+/** One line's stated result: the expression, the literal it should equal, and how far to indent the rewrite. */
+export interface SnippetCheck {
+  readonly expression: string
+  readonly expected: string
+  readonly indent: string
+}
+
+/** A snippet line, with the claim it states when it states one. */
+export interface SnippetLine {
+  readonly text: string
+  readonly check?: SnippetCheck
+}
+
+/** Splits a snippet into lines, marking the ones that state a result. */
+export function scanSnippet(snippet: string): readonly SnippetLine[] {
+  return snippet.split('\n').map((line) => {
+    const at = line.lastIndexOf(' // ')
+    if (at === -1 || statement.test(line)) {
+      return { text: line }
+    }
+    const code = line.slice(0, at)
+    const literal = leadingLiteral(line.slice(at + 4).trim())
+    if (code.trim() === '' || opensBlock.test(code) || literal === undefined || !parses(literal)) {
+      return { text: line }
+    }
+    return {
+      text: line,
+      check: { expression: code.trim(), expected: literal, indent: /^\s*/.exec(code)?.[0] ?? '' },
+    }
+  })
+}
+
 export interface Doctest {
   readonly source: string
   readonly assertions: number
@@ -49,19 +83,12 @@ export interface Doctest {
 
 export function doctest(snippet: string): Doctest {
   let assertions = 0
-  const lines = snippet.split('\n').map((line) => {
-    const at = line.lastIndexOf(' // ')
-    if (at === -1 || statement.test(line)) {
-      return line
-    }
-    const code = line.slice(0, at)
-    const literal = leadingLiteral(line.slice(at + 4).trim())
-    if (code.trim() === '' || opensBlock.test(code) || literal === undefined || !parses(literal)) {
-      return line
+  const lines = scanSnippet(snippet).map((line) => {
+    if (line.check === undefined) {
+      return line.text
     }
     assertions += 1
-    const indent = /^\s*/.exec(code)?.[0] ?? ''
-    return `${indent}expect(${code.trim()}).toEqual(${literal})`
+    return `${line.check.indent}expect(${line.check.expression}).toEqual(${line.check.expected})`
   })
   return { source: `import { expect } from 'bun:test'\n${lines.join('\n')}`, assertions }
 }

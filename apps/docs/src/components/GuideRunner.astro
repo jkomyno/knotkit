@@ -1,0 +1,146 @@
+---
+/**
+ * Runs one guide's snippet in the reader's browser.
+ *
+ * The page is generated from the same snippet `bun test` checks, and the
+ * assets behind the button are built by `scripts/lib/runnable.ts`: every
+ * `knotkit/*` specifier as one browser module, the snippet as a module whose
+ * stated results print as it runs, and esmwell's project worker and service
+ * worker. esmwell itself is imported on the first click, so a page that is only
+ * read loads nothing beyond the snippet it already shows.
+ */
+interface Props {
+  /** The guide slug: the key into the generated `run/guides.json`. */
+  slug: string
+}
+
+const { slug } = Astro.props
+---
+
+<div class="kx-run" data-run={slug}>
+  <div class="kx-run__bar">
+    <button class="kx-button kx-button--small" type="button" data-run-button>Run</button>
+    <span class="kx-run__hint">Runs this snippet in a browser worker, against the module sources on this page.</span>
+  </div>
+  <pre class="kx-run__output" data-run-output aria-live="polite" hidden></pre>
+</div>
+
+<script>
+  import type { ModuleProjectResult, ModuleProjectSession } from 'esmwell'
+
+  interface GuideRun {
+    readonly entry: string
+    readonly modules: Readonly<Record<string, string>>
+  }
+
+  /** Everything the first click needs, built once per page and lazily: the index, the sources, and one session. */
+  interface Ready {
+    readonly guides: Readonly<Record<string, GuideRun>>
+    readonly session: ModuleProjectSession
+    readonly url: URL
+    readonly sources: Map<string, string>
+  }
+
+  const dataUrl = new URL(`${import.meta.env.BASE_URL}run/guides.json`, location.origin)
+  const ready: { promise?: Promise<Ready> } = {}
+
+  async function sourceOf(sourceUrl: URL, cache: Map<string, string>): Promise<string> {
+    const cached = cache.get(sourceUrl.href)
+    if (cached !== undefined) {
+      return cached
+    }
+    const response = await fetch(sourceUrl)
+    if (!response.ok) {
+      throw new Error(`could not load ${sourceUrl.pathname} (${response.status})`)
+    }
+    const text = await response.text()
+    cache.set(sourceUrl.href, text)
+    return text
+  }
+
+  function connect(): Promise<Ready> {
+    ready.promise ??= (async () => {
+      const [index, esmwell] = await Promise.all([
+        fetch(dataUrl).then((response) => response.json() as Promise<Record<string, GuideRun>>),
+        import('esmwell'),
+      ])
+      const workerUrl = new URL('esmwell/project-worker-entry.js', dataUrl)
+      const serviceWorkerUrl = new URL('esmwell/module-service-worker.js', dataUrl)
+      return {
+        guides: index,
+        url: dataUrl,
+        sources: new Map(),
+        // Five seconds is the whole budget, service-worker setup included: a snippet that hangs
+        // returns a TimeoutError instead of leaving the reader waiting.
+        session: esmwell.createModuleProjectSession({
+          workerUrl: workerUrl.href,
+          serviceWorkerUrl: serviceWorkerUrl.href,
+          autoInstall: false,
+          timeoutMs: 5000,
+        }),
+      }
+    })().catch((error: unknown) => {
+      // A failed first click (offline, a browser without service workers) retries on the next one.
+      ready.promise = undefined
+      throw error
+    })
+    return ready.promise
+  }
+
+  function summary(result: ModuleProjectResult): string {
+    const duration = `${Math.round(result.durationMs)} ms`
+    return result.error === undefined
+      ? `${result.status} · ${duration}`
+      : `${result.error.name}: ${result.error.message} · ${duration}`
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-run]')) {
+    const button = root.querySelector<HTMLButtonElement>('[data-run-button]')
+    const output = root.querySelector<HTMLElement>('[data-run-output]')
+    const slug = root.dataset['run']
+    if (button === null || output === null || slug === undefined) {
+      continue
+    }
+
+    const line = (text: string): void => {
+      output.textContent = output.textContent === '' ? text : `${output.textContent}\n${text}`
+    }
+
+    const run = async (): Promise<void> => {
+      button.disabled = true
+      button.textContent = 'Running…'
+      root.setAttribute('aria-busy', 'true')
+      // The panel takes its space only now, so a page that is read does not reserve an empty box.
+      output.hidden = false
+      output.textContent = ''
+
+      try {
+        const connected = await connect()
+        const guide = connected.guides[slug]
+        if (guide === undefined) {
+          line(`no runnable snippet for ${slug} — run \`bun run generate\` in apps/docs`)
+          return
+        }
+        const modules: Record<string, string> = {}
+        for (const [id, path] of Object.entries(guide.modules)) {
+          modules[id] = await sourceOf(new URL(path, connected.url), connected.sources)
+        }
+        const result = await connected.session.run(
+          { modules, entry: guide.entry },
+          { onConsoleChunk: (chunk) => line(chunk.parts.join(' ')) },
+        )
+        line(summary(result))
+      } catch (error) {
+        line(error instanceof Error ? `${error.name}: ${error.message}` : String(error))
+      } finally {
+        root.removeAttribute('aria-busy')
+        button.disabled = false
+        button.textContent = 'Run'
+      }
+    }
+
+    button.addEventListener('click', () => {
+      void run()
+    })
+  }
+</script>

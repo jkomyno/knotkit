@@ -14,6 +14,10 @@ public/llms/
 public/llms.txt
 public/llms-full.txt
 
+# Browser ESM for the guide Run buttons: the knotkit bundles, the instrumented
+# snippets, esmwell's worker and service worker, and their index.
+public/run/
+
 # TypeDoc writes into src/content/docs/reference on every build.
 src/content/docs/reference/
 

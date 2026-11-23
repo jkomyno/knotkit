@@ -23,12 +23,14 @@ Nothing on the site is typed twice. Three of the four content layers are derived
 | API reference (`/reference`)                  | `packages/*/src` through the `@knotkit/source` export condition                                  | `starlight-typedoc` (TypeDoc + typedoc-plugin-markdown) |
 | Module pages (`/modules/<name>`)              | `packages/<name>/knotkit.capability.json`, plus hand-written prose for `heap` and `sorted-merge` | `scripts/generate.ts`                                   |
 | Gallery, benchmark explorer                   | `problems/README.md`, each problem README, `docs/benchmarks/results.json`                        | `scripts/generate.ts`                                   |
+| Guide runner assets (`/run/**`)               | each guide snippet, and `packages/*/src` through `@knotkit/source`                               | `scripts/lib/runnable.ts`                               |
 | `llms.txt`, `llms-full.txt`, `llms-small.txt` | the content collection                                                                           | `starlight-llms-txt`                                    |
 | `<page>.md`                                   | each rendered page, HTML → Markdown with remark                                                  | `src/pages/[...slug].md.ts`                             |
 
 `scripts/generate.ts` writes `src/data/catalog.json`, `src/data/aliases.json`, `typedoc.entries.json`, the `.typedoc/`
-stubs, the generated `modules/*.mdx` pages, the copied figures, and `public/data/benchmarks.json`. It runs before every
-`dev` and `build`, and `bun run check` fails when a committed generated page no longer matches its record.
+stubs, the generated `modules/*.mdx` pages, the copied figures, `public/data/benchmarks.json`, and the guide runner's
+assets under `public/run/`. It runs before every `dev` and `build`, and `bun run check` fails when a committed generated
+page no longer matches its record. Everything under `public/` is derived, gitignored, and left alone by `--check`.
 
 The `.typedoc/entries/*.ts` stubs exist for one reason: TypeDoc names a page after its entry file, and 36 files called
 `index.ts` would all be called `index`. Each stub is a two-line `@module knotkit/<name>` re-export.
@@ -46,13 +48,14 @@ apps/docs
 │  ├─ generate.ts           the only writer of data and generated pages
 │  ├─ check-links.ts        fails on a dead internal link in `dist/`
 │  └─ lib/{repo,site}.ts    records, timings, problems; the one place the site URL lives
+│     lib/runnable.ts       the browser ESM behind each guide's Run button
 ├─ src/
 │  ├─ components/           Complexity, ModuleReference, AgentPrompt, Gallery, islands
 │  ├─ content/docs/         hand-written pages, generated `modules/*`, generated `reference/**`
 │  ├─ lib/                  the catalog loader, and the demo arithmetic + its tests
 │  ├─ pages/[...slug].md.ts every page as Markdown
 │  └─ styles/theme.css      one visual system for prose, reference, and islands
-└─ public/                  favicon; generated figures and data (gitignored)
+└─ public/                  favicon; generated figures, data, and `run/` assets (gitignored)
 ```
 
 ## Commands
@@ -77,6 +80,14 @@ apps/docs
   figure.
 - **Guides** are listed once, in `src/guides/catalog.ts`; the sidebar, the index, and each page are generated from it.
   Each snippet is a file in `src/guides/`, and `bun test` turns every `expression // literal` line into an assertion.
+- **A guide's Run button executes the same snippet in the reader's browser.** `scripts/lib/runnable.ts` bundles one
+  self-contained browser module per `knotkit/*` specifier a guide imports (knotkit is not on npm, so esm.sh cannot serve
+  it), strips the snippet's types at build time, and rewrites each stated result into a `__check` call that prints the
+  value it read beside the literal the snippet claims. [esmwell](https://github.com/jkomyno/esmwell), pinned in
+  `package.json`, runs those modules as a virtual project in a worker behind a scoped service worker with a 5 s hard
+  timeout; it is imported on the first click, so nothing about the runner loads until a reader runs one. Both of its
+  workers are bundled into `public/run/esmwell/`, a directory of its own, because the registration owns that scope and
+  because the published `.mjs` files import the bare `acorn` package a browser cannot resolve.
 
 ## Editing rules
 

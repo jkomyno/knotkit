@@ -9,10 +9,11 @@
  *   written by hand;
  * - `.typedoc/entries/*.ts`, one `@module` stub per public entrypoint, so
  *   TypeDoc names a page `knotkit/heap` rather than `index`;
- * - `public/figures/**` and `public/data/benchmarks.json`, the assets a page
- *   or an island reads.
+ * - `public/figures/**`, `public/data/benchmarks.json`, and `public/run/**`, the
+ *   assets a page or an island reads.
  *
  * `--check` recomputes the committed outputs and fails when one drifted.
+ * `public/` is derived and uncommitted, so `--check` leaves it alone.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -26,6 +27,7 @@ import {
   type Catalog,
   type CatalogModule,
 } from './lib/repo'
+import { buildRunnableAssets } from './lib/runnable'
 import { siteUrl } from './lib/site'
 import { guideGroups, guides, type Guide } from '../src/guides/catalog'
 
@@ -150,9 +152,12 @@ description: ${JSON.stringify(guide.lead)}
 ${generatedBanner('src/guides/catalog.ts')}
 
 import { Code } from '@astrojs/starlight/components'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import source from '../../../guides/${guide.slug}.ts?raw'
 
 <Code code={source} lang="ts" title="${guide.slug}.ts" meta="twoslash" />
+
+<GuideRunner slug="${guide.slug}" />
 
 ${guide.note}
 
@@ -239,6 +244,21 @@ function writeFigures(catalog: Catalog): void {
   }
 }
 
+/**
+ * The Run button's assets: browser ESM for every `knotkit/*` specifier the
+ * guides import, each snippet with its types stripped and its stated results
+ * instrumented, and esmwell's worker, service worker, and index. All of it is
+ * derived and gitignored, so `--check` has nothing to compare.
+ */
+async function writeRunnableGuides(): Promise<void> {
+  if (check) {
+    return
+  }
+  for (const asset of await buildRunnableAssets()) {
+    emit(asset.path, asset.contents)
+  }
+}
+
 function writeBenchmarkData(catalog: Catalog): void {
   emit('public/data/benchmarks.json', `${JSON.stringify(catalog.benchmarks, null, 2)}\n`)
 }
@@ -264,7 +284,7 @@ function writeProblemsData(catalog: Catalog): void {
   emit('public/data/problems.json', `${JSON.stringify(catalog.problems, null, 2)}\n`)
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const catalog = buildCatalog()
 
   writeCatalog(catalog)
@@ -274,6 +294,7 @@ function main(): void {
   writeProblemsData(catalog)
   writeModulesData(catalog)
   writeGuides()
+  await writeRunnableGuides()
 
   const generatedModules = catalog.modules.filter((module) => !handwrittenModulePages.has(module.name))
 
@@ -309,4 +330,4 @@ function main(): void {
   console.log(`Site URL: ${siteUrl}`)
 }
 
-main()
+await main()
