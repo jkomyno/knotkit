@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { scriptedClock } from 'knotkit/testing'
-import { slidingWindowLogRateLimiter } from '../../src/sliding-window-log'
+import { slidingWindowLogRateLimiter } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 const WINDOW = 1_000

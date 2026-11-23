@@ -1,8 +1,8 @@
 import fc from 'fast-check'
 import { scriptedClock } from 'knotkit/testing'
 import { describe, expect, it } from 'vitest'
-import { tokenBucketRateLimiter } from '../../src/token-bucket'
-import type { RateLimitDecision } from '../../src/rate-limit'
+import { tokenBucketRateLimiter } from '../../src'
+import type { RateLimitDecision } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 import { twoNumberBucket } from './helpers/two-number-bucket'
 

@@ -1,8 +1,8 @@
 import fc from 'fast-check'
 import { type ScriptedClock, scriptedClock } from 'knotkit/testing'
 import { describe, expect, it } from 'vitest'
-import { fixedWindowRateLimiter } from '../../src/fixed-window'
-import type { RateLimitDecision, RateMeter } from '../../src/rate-limit'
+import { fixedWindowRateLimiter } from '../../src'
+import type { RateLimitDecision, RateMeter } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 const ONE_DAY = 86_400_000

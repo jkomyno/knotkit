@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import fc from 'fast-check'
 import { type ScriptedClock, scriptedClock } from 'knotkit/testing'
 import { describe, expect, it } from 'vitest'
-import type { RateLimitDecision, RateMeter } from '../../src/rate-limit'
-import { slidingWindowCounterRateLimiter } from '../../src/sliding-window-counter'
+import type { RateLimitDecision, RateMeter } from '../../src'
+import { slidingWindowCounterRateLimiter } from '../../src'
 import { captureError, invalidInput } from './helpers/harness'
 
 const ONE_DAY = 86_400_000
