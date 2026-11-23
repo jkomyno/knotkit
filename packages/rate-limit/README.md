@@ -74,6 +74,20 @@ room for a new client and the caller chose `allow-untracked`, and `{ outcome: 'r
 table never guesses between them: `whenFull` is required, because refusing locks legitimate clients out during a flood
 and admitting lets the flood through, and only the server knows which loss it can absorb.
 
+### Demo
+
+See what each kind admits when the same arrivals hit all four.
+
+Run `bun run demo:rate-limit` from the repository root to change the capacity, or to pick another arrival schedule.
+
+![On the boundary-burst schedule the fixed window holds 16 units in one trailing window at a capacity of 8, while the log, the counter and the bucket hold 8.](./figures/trailing-window.png)
+
+The left plot is the weight each kind shares with the trailing window ending at every admission, so a line that stays
+under `capacity` is the log's exact promise and a line that reaches `2 x capacity` is the fixed window's worst case. The
+right plot is the weight admitted so far, which shows where the fixed window forgives a burst and the other three do
+not. The same corpus of schedules drives the property suite, so the demo and the proof are looking at the same traffic.
+[Choose an implementation](#choose-an-implementation)
+
 ## Choose an implementation
 
 Each kind keeps a different promise about the most weight it admits in one trailing window

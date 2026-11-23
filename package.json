@@ -50,6 +50,7 @@
     "demo:prefix-index": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:prefix-index",
     "demo:ordered-map": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:ordered-map",
     "demo:prng": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:prng",
+    "demo:rate-limit": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:rate-limit",
     "demo:sampling": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:sampling",
     "demo:scalar-sketch": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:scalar-sketch",
     "demo:snapshot-set": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:snapshot-set",
