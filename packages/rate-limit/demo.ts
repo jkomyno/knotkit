@@ -181,7 +181,7 @@ function build(capacity: number, schedule: ArrivalScheduleKind): DemoResult {
         metrics: [
           { title: 'Most weight in a window', unit: 'weight units', ticks: [0, capacity, peakTop] },
           {
-            title: 'Least wait a denial names',
+            title: 'Wait a denial reports',
             unit: 'milliseconds',
             ticks: [0, waitStep, waitStep * 2, waitStep * 3, waitStep * 4],
           },
