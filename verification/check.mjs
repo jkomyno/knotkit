@@ -8,6 +8,7 @@ import { eGraphClosure } from './e-graph.mjs'
 import { liveVariables } from './live-variables.mjs'
 import { lsmCompaction } from './lsm-compaction.mjs'
 import { nearestNeighbors } from './nearest-neighbors.mjs'
+import { rateLimit } from './rate-limit.mjs'
 import { sketches } from './sketches.mjs'
 import { sortedMerge } from './sorted-merge.mjs'
 import { structures } from './structures.mjs'
@@ -16,6 +17,7 @@ const plans = [
   ...structures,
   ...policies,
   ...sketches,
+  ...rateLimit,
   ...nearestNeighbors,
   ...budgetAllocation,
   ...lsmCompaction,

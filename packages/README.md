@@ -14,7 +14,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   faster than `heap-js` linear remove + push, and disjoint-set construction is 164× faster than a `Map` of `Set`s. These
   are algorithmic-class comparisons; native operations win some panels. See
   [the benchmark gallery](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md#reading-the-baselines).
-- **Formally verified.** 24 TLA+ models are replayed against the actual implementations
+- **Formally verified.** 25 TLA+ models are replayed against the actual implementations
   ([`verification/`](https://github.com/jkomyno/knotkit/blob/main/verification)).
 - **Browser verified.** All 37 subpaths (29 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package. Every module is its own entrypoint, so a bundle carries only the

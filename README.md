@@ -15,7 +15,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   faster than `heap-js` linear remove + push, and disjoint-set construction is 164× faster than a `Map` of `Set`s. These
   are algorithmic-class comparisons, not the same algorithm in faster code; native operations win some panels. See
   [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
-- **Formally verified.** 24 TLA+ models are replayed against the actual implementations
+- **Formally verified.** 25 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
 - **Browser verified.** All 37 subpaths (29 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
@@ -183,7 +183,7 @@ Supporting modules, separate from the domain modules above.
 
 ## Verification & Research
 
-- [`verification/`](./verification) holds 24 TLA+ models, replayed against the real implementations.
+- [`verification/`](./verification) holds 25 TLA+ models, replayed against the real implementations.
 - [`problems/speculative-decoding/docs/RESULTS.md`](./problems/speculative-decoding/docs/RESULTS.md) reports a 39.1%
   paired-latency reduction (95% CI 36.1–42.0%) on one NVIDIA A10, with 50 of 50 held-out continuations token-identical
   to the target-only output.
