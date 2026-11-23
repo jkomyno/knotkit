@@ -80,13 +80,12 @@ See what each kind admits when the same arrivals hit all four.
 
 Run `bun run demo:rate-limit` from the repository root to change the capacity, or to pick another arrival schedule.
 
-![On the boundary-burst schedule the fixed window holds 16 units in one trailing window at a capacity of 8, while the log, the counter and the bucket hold 8.](./figures/trailing-window.png)
+![On the boundary-burst schedule at a capacity of 8, the fixed window holds 16 weight units in one trailing window while the other three hold 8, and the log names a 999 ms wait against the fixed window's 1000 ms.](./figures/admission-bounds.png)
 
-The left plot is the weight each kind shares with the trailing window ending at every admission, so a line that stays
-under `capacity` is the log's exact promise and a line that reaches `2 x capacity` is the fixed window's worst case. The
-right plot is the weight admitted so far, which shows where the fixed window forgives a burst and the other three do
-not. The same corpus of schedules drives the property suite, so the demo and the proof are looking at the same traffic.
-[Choose an implementation](#choose-an-implementation)
+One row per kind. The left panel is the most weight that kind was admitted in a single trailing window, so the log's row
+is the capacity itself and the fixed window's is twice it. The right panel is the least wait the kind names when it
+denies, which is the number a server puts in `Retry-After`. The schedule is the one the property suite replays, so the
+demo and the proof look at the same traffic. [Choose an implementation](#choose-an-implementation)
 
 ## Choose an implementation
 

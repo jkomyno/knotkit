@@ -9,7 +9,7 @@ import {
 import { splitmix32 } from 'knotkit/prng'
 import { arrivalSchedules, type ArrivalScheduleKind, scriptedClock } from 'knotkit/testing'
 import { readRange } from '../../scripts/demos/types'
-import type { Demo, DemoResult, Plot, RangeInput } from '../../scripts/demos/types'
+import type { Demo, DemoResult, RangeInput } from '../../scripts/demos/types'
 
 const WINDOW_DURATION = 1_000
 const COUNT = 32
@@ -120,23 +120,6 @@ function trailingWeight(admitted: readonly Admission[]): {
   return { at, weight }
 }
 
-function cumulative(admitted: readonly Admission[]): {
-  readonly at: readonly number[]
-  readonly weight: readonly number[]
-} {
-  const at: number[] = []
-  const weight: number[] = []
-  let total = 0
-
-  for (const admission of admitted) {
-    total += admission.weight
-    at.push(admission.at)
-    weight.push(total)
-  }
-
-  return { at, weight }
-}
-
 function peak(admitted: readonly Admission[]): number {
   return Math.max(0, ...trailingWeight(admitted).weight)
 }
@@ -173,30 +156,18 @@ function build(capacity: number, schedule: ArrivalScheduleKind): DemoResult {
     leastWait = { kind, retryAfter, onTime: onTime === 'allowed', early: early === 'allowed' }
   }
 
-  const series = (
-    valuesOf: (admitted: readonly Admission[]) => {
-      readonly at: readonly number[]
-      readonly weight: readonly number[]
-    },
-  ): Plot['series'] =>
-    replays.map(({ kind, admitted }, colorIndex) => ({
-      label: kind,
-      kind: 'step' as const,
-      colorIndex,
-      x: valuesOf(admitted).at,
-      y: valuesOf(admitted).weight,
-    }))
-
-  const highest = Math.max(capacity, ...replays.map(({ admitted }) => peak(admitted)))
-  const ceiling = Math.max(2 * capacity, highest)
+  const peaks = replays.map(({ kind, admitted }) => ({ kind, peak: peak(admitted) }))
+  const waits = replays.map(({ kind, last }) => ({ kind, wait: last.outcome === 'denied' ? last.retryAfter : 0 }))
+  const peakTop = Math.ceil(Math.max(2 * capacity, ...peaks.map(({ peak: value }) => value)) / capacity) * capacity
+  const waitStep = Math.max(100, Math.ceil(Math.max(0, ...waits.map(({ wait }) => wait)) / 400) * 100)
 
   return {
     summary: [
       `On the ${schedule} schedule with a capacity of ${capacity}, the four kinds admit ${replays
         .map(({ admitted }) => admitted.reduce((weight, admission) => weight + admission.weight, 0))
         .join(' / ')} units.`,
-      `The most any one trailing window holds is ${replays
-        .map(({ kind, admitted }) => `${peak(admitted)} (${kind}, bound ${bounds[kind]})`)
+      `The most any one trailing window holds is ${peaks
+        .map(({ kind, peak: value }) => `${value} (${kind}, bound ${bounds[kind]})`)
         .join(', ')}.`,
       leastWait === undefined
         ? 'Every kind still admits another unit at the end of this schedule.'
@@ -204,28 +175,27 @@ function build(capacity: number, schedule: ArrivalScheduleKind): DemoResult {
     ],
     figures: [
       {
-        id: 'trailing-window',
-        plots: [
+        id: 'admission-bounds',
+        title: `${schedule} arrivals, capacity ${capacity}`,
+        highlight: 'sliding-window-log',
+        metrics: [
+          { title: 'Most weight in a window', unit: 'weight units', ticks: [0, capacity, peakTop] },
           {
-            title: `Weight held by the trailing window ending at each admission (capacity ${capacity})`,
-            xLabel: 'Time (ms)',
-            yLabel: 'Weight in the trailing window',
-            series: series(trailingWeight),
-            references: [
-              { axis: 'y', value: capacity, label: `Capacity ${capacity}: the log's promise` },
-              { axis: 'y', value: 2 * capacity, label: `2 x capacity: the fixed window's worst case` },
-            ],
-            xTicks: [0, 1_000, 2_000].map((value) => ({ value, label: `${value / 1_000} s` })),
-            yLimits: [0, ceiling + Math.ceil(ceiling / 8)],
-          },
-          {
-            title: `Weight admitted so far, by ${schedule} arrivals`,
-            xLabel: 'Time (ms)',
-            yLabel: 'Weight admitted',
-            series: series(cumulative),
-            xTicks: [0, 1_000, 2_000].map((value) => ({ value, label: `${value / 1_000} s` })),
+            title: 'Least wait a denial names',
+            unit: 'milliseconds',
+            ticks: [0, waitStep, waitStep * 2, waitStep * 3, waitStep * 4],
           },
         ],
+        rows: KINDS.map((kind, index) => ({
+          method: kind,
+          values: [
+            { value: peaks[index]?.peak ?? 0, label: `${peaks[index]?.peak ?? 0}` },
+            {
+              value: waits[index]?.wait ?? 0,
+              label: (waits[index]?.wait ?? 0) === 0 ? 'still admits' : `${waits[index]?.wait} ms`,
+            },
+          ] as const,
+        })),
       },
     ],
   }
