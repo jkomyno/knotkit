@@ -19,7 +19,7 @@ queue finds each entry by value after building its index. The table shows exactl
 | p-values agree with SciPy 1.15.3 to `1e-9`           | SciPy's published reference values, pinned as fixtures | statistical parity     | [`__tests__/fixtures/PROVENANCE.md`](https://github.com/jkomyno/knotkit/blob/main/packages/hypothesis-test/__tests__/fixtures/PROVENANCE.md)  |
 | 25 TLA+ models replay against the implementations    | each package's own implementation                      | model conformance      | [`verification/`](https://github.com/jkomyno/knotkit/tree/main/verification)                                                                  |
 | 37 subpaths smoke-tested in `Bun.WebView`            | 29 modules plus 8 `/wire` entrypoints                  | browser compatibility  | [CI workflow](https://github.com/jkomyno/knotkit/blob/main/.github/workflows/ci.yaml)                                                         |
-| 39.1% paired-latency reduction, 95% CI 36.1–42.0%    | target-model-only decoding, one NVIDIA A10             | research result        | [`problems/speculative-decoding/docs/RESULTS.md`](https://github.com/jkomyno/knotkit/blob/main/problems/speculative-decoding/docs/RESULTS.md) |
+| 39.1% lower latency, toy target, zero-cost draft     | target-only decoding; Qwen 0.5B draft: 37.4% slower    | research result        | [`problems/speculative-decoding/docs/RESULTS.md`](https://github.com/jkomyno/knotkit/blob/main/problems/speculative-decoding/docs/RESULTS.md) |
 
 <Aside type="note" title="Read each ratio in the context of its workload">
   These ratios capture differences in the work each implementation does. The [benchmark

@@ -17,7 +17,8 @@ the new prefix.
 [Fast Inference from Transformers via Speculative Decoding](https://proceedings.mlr.press/v202/leviathan23a.html)
 
 The same paper predicts the speedup. If each proposal is accepted with rate α, draft length γ commits (1 − α^(γ+1)) / (1
-− α) tokens per target call. Both studies fit that model once the draft's cost per call is included.
+− α) tokens per target call. With the draft's cost per call included, that model ranks the Qwen draft lengths correctly.
+In both studies it predicts lower latency than was measured, because it leaves out per-round overhead.
 [Decode arithmetic](./docs/RESULTS.md#decode-arithmetic)
 
 The study builds on Knotkit revision `3808d9de815f709262cc6766b8b0724f2f83c855`.

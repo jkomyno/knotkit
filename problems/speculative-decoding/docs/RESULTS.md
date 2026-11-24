@@ -6,6 +6,14 @@ A trained n-gram draft reduced paired latency by **39.1%** on one NVIDIA A10, eq
 decoding rate. The 95% interval for the latency reduction was **36.1% to 42.0%**. The runner checked that all 50
 held-out continuations matched the target-only output token for token.
 
+This is a toy setting. The target is a 260K-parameter TinyStories model, and the draft is a suffix table that runs no
+forward pass, so a proposal costs almost nothing. With a real draft model, Qwen2.5-0.5B proposing for Qwen2.5-1.5B,
+speculative decoding had 37.4% higher median paired latency than the target alone; see the
+[Qwen CUDA control](#qwen-cuda-control).
+
+The table reports each method's median latency over the 50 held-out runs. Their ratio, 141.3 / 229.8 = 0.615, is not
+paired, so it differs from 0.609, the geometric mean of the paired ratios behind the 39.1%.
+
 | Method                        | Median latency | Target decode calls |
 | ----------------------------- | -------------: | ------------------: |
 | Target only                   |       229.8 ms |               3,200 |
@@ -18,12 +26,12 @@ prompt bootstrap for the interval. Samples for both seeds travel with the prompt
 reduction at the interval's lower bound. Wall time includes both prompt prefill and generation. The forward counts in
 the table cover generation. [Study configuration](../configs/tiny-stories.json) · [CUDA runner](../python/tiny_study.py)
 
-The draft committed 1,439 proposals across 3,200 output tokens, saving 45.0% of target decode calls. Training on Modal
-scored 37,574 positions from 100 TinyStories training documents to produce 14,829 suffix entries. The checkpoint,
-tokenizer and draft table total 1,465,416 bytes (1.40 MiB). The CUDA timing used eager PyTorch 2.8.0 with CUDA 12.8,
-Transformers 4.57.1, float32 SDPA and NVIDIA driver 610.57.04. The preflight maximum difference between block and
-sequential probabilities was 1.16e-6. The numbers apply to story continuations on this CUDA runtime. Browser latency
-remains unmeasured.
+The draft made 10,075 proposals and the target accepted 1,439 of them (14.3%), across 3,200 output tokens. That saved
+45.0% of target decode calls. Training on Modal scored 37,574 positions from 100 TinyStories training documents to
+produce 14,829 suffix entries. The checkpoint, tokenizer and draft table total 1,465,416 bytes (1.40 MiB). The CUDA
+timing used eager PyTorch 2.8.0 with CUDA 12.8, Transformers 4.57.1, float32 SDPA and NVIDIA driver 610.57.04. The
+preflight maximum difference between block and sequential probabilities was 1.16e-6. The numbers apply to story
+continuations on this CUDA runtime. Browser latency remains unmeasured.
 [Pinned checkpoint](https://huggingface.co/karpathy/tinyllamas/tree/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K)
 · [Training corpus](https://huggingface.co/datasets/roneneldan/TinyStories)
 
@@ -196,5 +204,5 @@ graphs. [Transformer inference arithmetic](https://kipp.ly/transformer-inference
 [gpt-fast](https://pytorch.org/blog/accelerating-generative-ai-2/)
 
 TinyStories fits the same model with c near zero, because the n-gram draft runs no forward pass. The yield was 3,200 /
-1,761 = 1.82 tokens per target call, which predicts a latency ratio of 0.55. The measured ratio was 0.61, a 39.1%
-reduction. The yield model leaves out prompt prefill and per-round overhead.
+1,761 = 1.82 tokens per target call, which predicts a latency ratio of 0.55. The measured ratio, the geometric mean of
+the paired ratios, was 0.61, a 39.1% reduction. The yield model leaves out prompt prefill and per-round overhead.

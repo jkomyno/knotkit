@@ -186,7 +186,8 @@ Supporting modules, separate from the domain modules above.
 - [`verification/`](./verification) holds 25 TLA+ models, replayed against the real implementations.
 - [`problems/speculative-decoding/docs/RESULTS.md`](./problems/speculative-decoding/docs/RESULTS.md) reports a 39.1%
   paired-latency reduction (95% CI 36.1–42.0%) on one NVIDIA A10, with 50 of 50 held-out continuations token-identical
-  to the target-only output.
+  to the target-only output. The target is a 260K-parameter TinyStories model and the n-gram draft costs no forward
+  pass. With Qwen2.5-0.5B drafting for Qwen2.5-1.5B, latency was 37.4% higher than the target alone.
 - [`docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md`](./docs/evaluations/interface-tax/0.1.0/c379140dadb0/report.md)
   is an openly audited same-algorithm interface-tax study, including the losses.
 
@@ -209,10 +210,10 @@ from one machine each.
 
 | Problem                                                           | Result                                                                                                    |
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| [`speculative-decoding`](./problems/speculative-decoding)         | 39.1% paired-latency reduction on one NVIDIA A10; 50 of 50 held-out continuations token-identical         |
-| [`nearest-neighbors`](./problems/nearest-neighbors)               | On SIFT10K, HNSW reaches 99.4% held-out recall@10 at 0.219 ms p95, against 1.583 ms for exhaustive search |
+| [`speculative-decoding`](./problems/speculative-decoding)         | 39.1% lower paired latency for a toy 260K target with a zero-cost draft; Qwen 0.5B/1.5B was 37.4% slower  |
+| [`nearest-neighbors`](./problems/nearest-neighbors)               | On SIFT10K, HNSW reaches 99.4% held-out recall@10 at 0.21 ms p95, against 1.5 ms for exhaustive search    |
 | [`near-duplicate-detection`](./problems/near-duplicate-detection) | MinHash banding scores 77 of 79,800 pairs and recovers all 62 reference matches                           |
-| [`mst`](./problems/mst)                                           | At 100,000 vertices, Kruskal over the `indexed` disjoint set takes 26.04 ms against 52.22 ms for `object` |
+| [`mst`](./problems/mst)                                           | At 100,000 vertices, Kruskal over the `indexed` disjoint set takes 31.31 ms against 46.58 ms for `object` |
 | [`sliding-window-median`](./problems/sliding-window-median)       | Width 128, random input: sorting each window takes 147.19 ms, a sorted array 4.04 ms                      |
 | [`road-network`](./problems/road-network)                         | Shortest paths on the 9th DIMACS Rome and New York networks, checked against a hand-written baseline      |
 
