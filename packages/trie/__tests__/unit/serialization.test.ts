@@ -1,4 +1,4 @@
-import { type SegmentedTrie, TrieParseError, segmentedTrie, segmentedTrieCompressed } from '../../src'
+import { type SegmentedTrie, TrieParseError, uncompressedSegmentedTrie, compressedSegmentedTrie } from '../../src'
 import { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from '../../src/wire'
 import { captureError, entry, factories, throughJson } from './helpers/harness'
 
@@ -22,6 +22,17 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
     expect(restored.size).toBe(0)
     expect([...restored.keys()]).toEqual([])
+  })
+
+  it('rejects a trie whose kind no layout claims', () => {
+    // The one guard a caller can reach only by forging the discriminant: a value
+    // that is structurally a trie but reports a kind this package does not ship.
+    const forged = { ...create([entry('only', 1)]), kind: 'bogus' } as unknown as SegmentedTrie<number>
+
+    expect(captureError(() => serializeSegmentedTrieJson(forged))).toMatchObject({
+      code: 'FOREIGN_STRUCTURE',
+      moduleName: 'knotkit/trie',
+    })
   })
 
   it('round-trips a single entry', () => {
@@ -109,8 +120,8 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
 describe('serialization determinism', () => {
   it('produces deep-equal output for tries with the same iteration order', () => {
-    const left = segmentedTrie([entry('a', 1), entry('b', 2)])
-    const right = segmentedTrie([entry('a', 1), entry('b', 2), entry('tmp', 0)])
+    const left = uncompressedSegmentedTrie([entry('a', 1), entry('b', 2)])
+    const right = uncompressedSegmentedTrie([entry('a', 1), entry('b', 2), entry('tmp', 0)])
 
     right.delete(['tmp'])
 
@@ -118,8 +129,8 @@ describe('serialization determinism', () => {
   })
 
   it('distinguishes tries with different entries or order', () => {
-    const left = segmentedTrie([entry('a', 1), entry('b', 2)])
-    const right = segmentedTrie([entry('b', 2), entry('a', 1)])
+    const left = uncompressedSegmentedTrie([entry('a', 1), entry('b', 2)])
+    const right = uncompressedSegmentedTrie([entry('b', 2), entry('a', 1)])
 
     expect(serializeSegmentedTrieJson(left)).not.toEqual(serializeSegmentedTrieJson(right))
 
@@ -132,7 +143,7 @@ describe('serialization determinism', () => {
 
 describe('transport safety', () => {
   it('survives JSON round-tripping', () => {
-    const trie = segmentedTrie([entry('a_b', 1), { segments: [], value: 2 }])
+    const trie = uncompressedSegmentedTrie([entry('a_b', 1), { segments: [], value: 2 }])
 
     const serialized = serializeSegmentedTrieJson(trie)
     const parsed = throughJson(serialized)
@@ -143,7 +154,7 @@ describe('transport safety', () => {
   })
 
   it('survives JSON round-tripping for object values', () => {
-    const trie = segmentedTrie<{ readonly id: number }>([{ segments: ['k'], value: { id: 1 } }])
+    const trie = uncompressedSegmentedTrie<{ readonly id: number }>([{ segments: ['k'], value: { id: 1 } }])
 
     const restored = deserializeSegmentedTrieJson(throughJson(serializeSegmentedTrieJson(trie)))
 
@@ -151,7 +162,7 @@ describe('transport safety', () => {
   })
 
   it('survives structuredClone', () => {
-    const trie = segmentedTrie([entry('a', 1)])
+    const trie = uncompressedSegmentedTrie([entry('a', 1)])
 
     const serialized = serializeSegmentedTrieJson(trie)
     const cloned = structuredClone(serialized)
@@ -162,7 +173,7 @@ describe('transport safety', () => {
   })
 
   it('keeps canonical projection and entry key order', () => {
-    const serialized = serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)]))
+    const serialized = serializeSegmentedTrieJson(uncompressedSegmentedTrie([entry('a', 1)]))
 
     expect(Object.keys(serialized)).toEqual(['schemaVersion', 'kind', 'entries'])
     expect(Object.keys(serialized.entries[0])).toEqual(['segments', 'value'])
@@ -206,7 +217,9 @@ describe('deserializeSegmentedTrieJson validation', () => {
   })
 
   it('keeps the static value type of a typed serialized value', () => {
-    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)])))
+    const restored = deserializeSegmentedTrieJson(
+      serializeSegmentedTrieJson(uncompressedSegmentedTrie([entry('a', 1)])),
+    )
 
     expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<number>>()
   })
@@ -239,7 +252,7 @@ describe('deserializeSegmentedTrieJson validation', () => {
     )
     const restored = deserializeSegmentedTrieJson(decoded, {
       isValue: (value): value is number => typeof value === 'number',
-      create: segmentedTrieCompressed,
+      create: compressedSegmentedTrie,
     })
 
     expectTypeOf(restored).toEqualTypeOf<SegmentedTrie<number>>()
@@ -327,14 +340,16 @@ describe('deserializeSegmentedTrieJson validation', () => {
   })
 
   it('restores the serialized implementation by default', () => {
-    const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)])))
+    const restored = deserializeSegmentedTrieJson(
+      serializeSegmentedTrieJson(uncompressedSegmentedTrie([entry('a', 1)])),
+    )
 
     expect(restored.kind).toBe('uncompressed')
   })
 
   it('accepts a factory override for typed input', () => {
-    const serialized = serializeSegmentedTrieJson(segmentedTrie([entry('a', 1)]))
-    const restored = deserializeSegmentedTrieJson(serialized, segmentedTrie)
+    const serialized = serializeSegmentedTrieJson(uncompressedSegmentedTrie([entry('a', 1)]))
+    const restored = deserializeSegmentedTrieJson(serialized, uncompressedSegmentedTrie)
 
     expect(restored.get(['a'])).toBe(1)
   })

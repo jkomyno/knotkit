@@ -26,9 +26,9 @@ npm install knotkit
 Split keys once, on the delimiter you choose, and let the trie walk the segments:
 
 ```ts
-import { segmentedTrie } from 'knotkit/trie'
+import { uncompressedSegmentedTrie } from 'knotkit/trie'
 
-const catalog = segmentedTrie(
+const catalog = uncompressedSegmentedTrie(
   ['google', 'google_analytics', 'zoho', 'zoho_crm', 'internal_search'].map((slug, index) => ({
     segments: slug.split('_'),
     value: index,
@@ -45,8 +45,8 @@ catalog.longestPrefix(['zillow', 'list'])
 
 The empty key `[]` is legal and makes `longestPrefix` answer every query, which suits a default entry:
 
-```ts
-const regions = segmentedTrie<string>([
+```ts continue
+const regions = uncompressedSegmentedTrie<string>([
   { segments: ['eu', 'west', '1'], value: 'eu-west-1' },
   { segments: [], value: 'us-east-1' },
 ])
@@ -73,34 +73,35 @@ entries. [Layout guide](#choose-an-implementation)
 
 ## Choose an implementation
 
-| Situation                                                                    | Choose                    |
-| ---------------------------------------------------------------------------- | ------------------------- |
-| Shallow, branchy keys such as slugs, where most segments are keys themselves | `segmentedTrie`           |
-| Deep or mostly non-branching keys such as paths and dotted identifiers       | `segmentedTrieCompressed` |
-| Only exact matches are ever needed                                           | A plain `Map<string, V>`  |
+| Situation                                                                    | Choose                      |
+| ---------------------------------------------------------------------------- | --------------------------- |
+| Shallow, branchy keys such as slugs, where most segments are keys themselves | `uncompressedSegmentedTrie` |
+| Deep or mostly non-branching keys such as paths and dotted identifiers       | `compressedSegmentedTrie`   |
+| Only exact matches are ever needed                                           | A plain `Map<string, V>`    |
 
-`segmentedTrie` keeps one node per segment. `segmentedTrieCompressed` keeps one node per branch point or key end and
-carries the segments between them as edge labels. Every node owns a `Map`, so node count is the memory story: on 100,000
-slash paths of 8–12 segments, `segmentedTrie` allocates 786,791 nodes and `segmentedTrieCompressed` 118,994, around 7x
-fewer. On 100,000 underscore slugs of 1–4 segments the counts are 126,343 and 111,987, within 12%, because most nodes
-there are key ends, which neither layout can drop.
+`uncompressedSegmentedTrie` keeps one node per segment. `compressedSegmentedTrie` keeps one node per branch point or key
+end and carries the segments between them as edge labels. Every node owns a `Map`, so node count is the memory story: on
+100,000 slash paths of 8–12 segments, `uncompressedSegmentedTrie` allocates 786,791 nodes and `compressedSegmentedTrie`
+118,994, around 7x fewer. On 100,000 underscore slugs of 1–4 segments the counts are 126,343 and 111,987, within 12%,
+because most nodes there are key ends, which neither layout can drop.
 
 `SEGMENTED_TRIE_KINDS` lists every `kind` this package ships, and `__SEGMENTED_TRIE_LAYOUTS` maps each one to its
 factory, so a sweep covers a layout added later without an edit:
 
 ```ts
-import { __SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
+import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
+import { layoutRows } from 'knotkit/testing'
 
-for (const [kind, create] of Object.entries(__SEGMENTED_TRIE_LAYOUTS)) {
+for (const [kind, create] of layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS)) {
   console.log(kind, create<number>([{ segments: ['api', 'v1'], value: 1 }]).size)
 }
 ```
 
 ## API
 
-`segmentedTrie<V>(entries?)` and `segmentedTrieCompressed<V>(entries?)` return `SegmentedTrie<V>`. Both accept an
-optional iterable of `{ segments, value }` entries, stored in iteration order; a repeated key overwrites the earlier
-value, mirroring `Map`.
+`uncompressedSegmentedTrie<V>(entries?)` and `compressedSegmentedTrie<V>(entries?)` return `SegmentedTrie<V>`. Both
+accept an optional iterable of `{ segments, value }` entries, stored in iteration order; a repeated key overwrites the
+earlier value, mirroring `Map`.
 
 | Member                    | Description                                                                            | Complexity    |
 | ------------------------- | -------------------------------------------------------------------------------------- | ------------- |
@@ -134,7 +135,7 @@ lives in the `knotkit/trie/wire` subpath, which parses with [zod/mini](https://z
 entrypoint does not load it.
 
 ```ts
-import { segmentedTrie, segmentedTrieCompressed } from 'knotkit/trie'
+import { uncompressedSegmentedTrie, compressedSegmentedTrie } from 'knotkit/trie'
 import {
   deserializeSegmentedTrie,
   deserializeSegmentedTrieJson,
@@ -143,7 +144,7 @@ import {
 } from 'knotkit/trie/wire'
 import { uint32Codec } from 'knotkit/wire'
 
-const catalog = segmentedTrie([{ segments: ['google'], value: 0 }])
+const catalog = uncompressedSegmentedTrie([{ segments: ['google'], value: 0 }])
 
 const binary = serializeSegmentedTrie(catalog, uint32Codec, { integrity: true })
 const restored = deserializeSegmentedTrie(binary, { codec: uint32Codec })
@@ -157,7 +158,7 @@ const restoredJson = deserializeSegmentedTrieJson(decoded, {
 })
 
 // A factory override converts the storage layout.
-const asCompressed = deserializeSegmentedTrie(binary, { codec: uint32Codec, create: segmentedTrieCompressed })
+const asCompressed = deserializeSegmentedTrie(binary, { codec: uint32Codec, create: compressedSegmentedTrie })
 ```
 
 Binary requires an `ElementCodec<V>` on serialize and the matching codec on restore. The codec must be injective under
@@ -175,10 +176,10 @@ rejecting malformed state, both from [`knotkit/errors`](https://www.npmjs.com/pa
 
 ```ts
 import { isInvalidInputError } from 'knotkit/errors'
-import { segmentedTrie } from 'knotkit/trie'
+import { uncompressedSegmentedTrie } from 'knotkit/trie'
 
 try {
-  segmentedTrie().set(42, 1)
+  uncompressedSegmentedTrie().set(42, 1)
 } catch (error) {
   if (isInvalidInputError(error) && error.moduleName === 'knotkit/trie') {
     error.code // 'INVALID_KEY'
@@ -209,22 +210,22 @@ These figures are historical; re-run `bun --bun run --filter knotkit bench trie/
 them for a runtime decision. Each body resolves 10,000 queries against a matcher built outside the timed body; each
 number is the fastest sample in milliseconds. The slug corpus holds 1–4-word keys, the path corpus 8–12-segment keys.
 
-| Workload, 10,000 queries | `segmentedTrie` | `segmentedTrieCompressed` | Naive Set scan |
-| ------------------------ | --------------- | ------------------------- | -------------- |
-| Slug hits, N = 1,000     | 2.55            | 2.55                      | 3.07           |
-| Slug misses, N = 1,000   | 1.84            | 1.84                      | 2.29           |
-| Slug hits, N = 100,000   | 4.79            | 4.97                      | 3.87           |
-| Slug misses, N = 100,000 | 2.99            | 3.30                      | 2.80           |
-| Path hits, N = 1,000     | 7.57            | 6.35                      | 7.77           |
-| Path misses, N = 1,000   | 6.55            | 5.51                      | 19.78          |
-| Path hits, N = 100,000   | 16.71           | 14.52                     | 8.56           |
-| Path misses, N = 100,000 | 13.19           | 9.78                      | 22.97          |
+| Workload, 10,000 queries | `uncompressedSegmentedTrie` | `compressedSegmentedTrie` | Naive Set scan |
+| ------------------------ | --------------------------- | ------------------------- | -------------- |
+| Slug hits, N = 1,000     | 2.55                        | 2.55                      | 3.07           |
+| Slug misses, N = 1,000   | 1.84                        | 1.84                      | 2.29           |
+| Slug hits, N = 100,000   | 4.79                        | 4.97                      | 3.87           |
+| Slug misses, N = 100,000 | 2.99                        | 3.30                      | 2.80           |
+| Path hits, N = 1,000     | 7.57                        | 6.35                      | 7.77           |
+| Path misses, N = 1,000   | 6.55                        | 5.51                      | 19.78          |
+| Path hits, N = 100,000   | 16.71                       | 14.52                     | 8.56           |
+| Path misses, N = 100,000 | 13.19                       | 9.78                      | 22.97          |
 
 The naive scan, a `Set` of joined keys probed with ever-shorter re-joined prefixes, beats both tries on slug lookups and
 path hits at N = 100,000, because V8 slices, joins, and hashes short strings very fast. Deep misses are the trie's
 ground: the scan re-joins a candidate per step and pays around 23 ms where the tries pay 9.78–13.19 ms, and compression
-helps most there. Construction is the other cost: at N = 100,000 slug keys, building `segmentedTrie` and
-`segmentedTrieCompressed` takes about 17 and 21 times as long as a `Set` of the same keys, and about 10 and 12 times as
+helps most there. Construction is the other cost: at N = 100,000 slug keys, building `uncompressedSegmentedTrie` and
+`compressedSegmentedTrie` takes about 17 and 21 times as long as a `Set` of the same keys, and about 10 and 12 times as
 long as a `Map` from those keys to values, the baseline the [benchmark gallery](../../docs/benchmarks/README.md) charts.
 Those construction ratios compare medians of five p50 latencies from one Vitest run with `--repeats 4` of the
 `construct` tests, under Node.js 26.13.1 on an Apple M1 Pro, macOS 14.4.1, arm64. Build once and query many times.

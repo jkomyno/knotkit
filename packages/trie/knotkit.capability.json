@@ -36,10 +36,11 @@
   ],
   "factories": [
     {
-      "name": "segmentedTrie",
+      "name": "uncompressedSegmentedTrie",
       "returns": "SegmentedTrie<V>",
       "kind": "uncompressed",
       "summary": "Segment trie with one node per segment, each node holding a `Map` of children in insertion order.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "has": "O(m) expected",
@@ -51,13 +52,24 @@
         "entries": "O(k) total"
       },
       "mutates": true,
-      "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+      "throws": ["INVALID_KEY", "INVALID_SEGMENT"],
+      "example": {
+        "file": "__tests__/examples/uncompressedSegmentedTrie.ts",
+        "expected": [
+          {
+            "segments": ["google", "analytics"],
+            "value": 1
+          },
+          null
+        ]
+      }
     },
     {
-      "name": "segmentedTrieCompressed",
+      "name": "compressedSegmentedTrie",
       "returns": "SegmentedTrie<V>",
       "kind": "compressed",
       "summary": "Radix-compressed segment trie: one node per branch point or key end, with the skipped segments carried as an edge label.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "has": "O(m) expected",
@@ -69,19 +81,30 @@
         "entries": "O(k) total"
       },
       "mutates": true,
-      "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+      "throws": ["INVALID_KEY", "INVALID_SEGMENT"],
+      "example": {
+        "file": "__tests__/examples/compressedSegmentedTrie.ts",
+        "expected": [
+          "compressed",
+          {
+            "segments": ["api", "v1", "users", "list"],
+            "value": "listUsers"
+          },
+          false
+        ]
+      }
     }
   ],
   "kinds": [
     {
       "value": "uncompressed",
-      "factory": "segmentedTrie",
+      "factory": "uncompressedSegmentedTrie",
       "chooseWhen": "keys average four segments or fewer and most segments are keys themselves, so compression removes under 12% of nodes and only adds edge splits",
       "cost": "one Map lookup per segment; 126,343 nodes against 111,987 for the compressed layout on 100,000 underscore slugs of 1-4 segments"
     },
     {
       "value": "compressed",
-      "factory": "segmentedTrieCompressed",
+      "factory": "compressedSegmentedTrie",
       "chooseWhen": "keys average more than four segments and most of them do not branch, where node count falls around 7x and deep misses resolve in 9.78-13.19 ms against 13.19-16.71 ms uncompressed at 100,000 slash paths",
       "cost": "one Map lookup per edge plus a segment-by-segment comparison of the skipped label, and an edge split on any insert that lands inside an edge"
     }

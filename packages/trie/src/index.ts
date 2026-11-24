@@ -13,6 +13,6 @@ export type {
   SegmentedTrieEntry,
   SegmentedTrieFactory,
   SegmentedTrieKind,
-} from './segmented-trie'
-export { SEGMENTED_TRIE_KINDS, segmentedTrie } from './segmented-trie'
-export { segmentedTrieCompressed } from './segmented-trie-compressed'
+} from './uncompressed-segmented-trie'
+export { SEGMENTED_TRIE_KINDS, uncompressedSegmentedTrie } from './uncompressed-segmented-trie'
+export { compressedSegmentedTrie } from './compressed-segmented-trie'

@@ -1,5 +1,5 @@
 import fc from 'fast-check'
-import { type SegmentedTrie, segmentedTrie, segmentedTrieCompressed } from '../../src'
+import { type SegmentedTrie, uncompressedSegmentedTrie, compressedSegmentedTrie } from '../../src'
 import { deserializeSegmentedTrieJson, serializeSegmentedTrieJson } from '../../src/wire'
 import { expectTypeOf, test } from 'vitest'
 import { factories, throughJson } from './helpers/harness'
@@ -314,8 +314,8 @@ describe('cross-implementation equivalence', () => {
   test('produces the same entries and answers in either layout', () => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
-        const plain = segmentedTrie(entries)
-        const compressed = segmentedTrieCompressed(entries)
+        const plain = uncompressedSegmentedTrie(entries)
+        const compressed = compressedSegmentedTrie(entries)
         applyOperations(plain, referenceTrie(entries), operations)
         applyOperations(compressed, referenceTrie(entries), operations)
 
@@ -334,8 +334,8 @@ describe('cross-implementation equivalence', () => {
   test('keeps the layouts equivalent when entries arrive late', () => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
-        const plain = segmentedTrie<number>()
-        const compressed = segmentedTrieCompressed<number>()
+        const plain = uncompressedSegmentedTrie<number>()
+        const compressed = compressedSegmentedTrie<number>()
 
         for (const e of entries) {
           plain.set(e.segments, e.value)
@@ -357,8 +357,8 @@ describe('cross-implementation equivalence', () => {
   test('serializes either layout with the same entry data', () => {
     fc.assert(
       fc.property(entriesArb, operationsArb, (entries, operations) => {
-        const plain = segmentedTrie(entries)
-        const compressed = segmentedTrieCompressed(entries)
+        const plain = uncompressedSegmentedTrie(entries)
+        const compressed = compressedSegmentedTrie(entries)
         applyOperations(plain, referenceTrie(entries), operations)
         applyOperations(compressed, referenceTrie(entries), operations)
 
@@ -377,12 +377,12 @@ describe('cross-implementation equivalence', () => {
   test('restores one serialized value into either layout', () => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
-        const source = segmentedTrie(entries)
+        const source = uncompressedSegmentedTrie(entries)
         applyOperations(source, referenceTrie(entries), operations)
 
         const serialized = serializeSegmentedTrieJson(source)
-        const intoPlain = deserializeSegmentedTrieJson(serialized, segmentedTrie)
-        const intoCompressed = deserializeSegmentedTrieJson(serialized, segmentedTrieCompressed)
+        const intoPlain = deserializeSegmentedTrieJson(serialized, uncompressedSegmentedTrie)
+        const intoCompressed = deserializeSegmentedTrieJson(serialized, compressedSegmentedTrie)
 
         return (
           intoPlain.size === source.size &&

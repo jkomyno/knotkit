@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { captureError, editArtifact, wireConformanceRows } from 'knotkit/testing'
+import { captureError, editArtifact, layoutRows, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope, serializeEnvelope, encodeStringTable, uint32Codec } from 'knotkit/wire'
 import {
   SEGMENTED_TRIE_KINDS,
@@ -16,22 +16,25 @@ import {
 import { withCurrentProducerVersion } from './helpers/golden'
 
 describe('binary segmented-trie serialization', () => {
-  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))('round-trips %s with exact entry order', (_kind, create) => {
-    const source = create([
-      { segments: ['a'], value: 1 },
-      { segments: ['a', 'b'], value: 2 },
-      { segments: ['c'], value: 3 },
-    ])
+  it.each(layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS))(
+    'round-trips %s with exact entry order',
+    (_kind, create) => {
+      const source = create([
+        { segments: ['a'], value: 1 },
+        { segments: ['a', 'b'], value: 2 },
+        { segments: ['c'], value: 3 },
+      ])
 
-    const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
-      codec: uint32Codec,
-    })
+      const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
+        codec: uint32Codec,
+      })
 
-    expect(restored.kind).toBe(source.kind)
-    expect([...restored.entries()]).toEqual([...source.entries()])
-  })
+      expect(restored.kind).toBe(source.kind)
+      expect([...restored.entries()]).toEqual([...source.entries()])
+    },
+  )
 
-  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))(
+  it.each(layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS))(
     'round-trips empty, empty-key, and empty-string cases through %s',
     (_kind, create) => {
       const cases = [create<number>(), create([{ segments: [], value: 1 }]), create([{ segments: [''], value: 2 }])]
@@ -45,7 +48,7 @@ describe('binary segmented-trie serialization', () => {
     },
   )
 
-  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))(
+  it.each(layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS))(
     'round-trips shared prefixes and Unicode through %s',
     (_kind, create) => {
       const source = create([
@@ -253,17 +256,20 @@ describe('binary segmented-trie serialization', () => {
     expect(new Set(TRIE_PARSE_ERROR_CODES).size).toBe(TRIE_PARSE_ERROR_CODES.length)
   })
 
-  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))('matches the %s golden fixture', async (kind, create) => {
-    const source = create([
-      { segments: [], value: 0 },
-      { segments: ['alpha', 'shared'], value: 1 },
-      { segments: ['alpha', 'other'], value: 2 },
-    ])
-    const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
+  it.each(layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS))(
+    'matches the %s golden fixture',
+    async (kind, create) => {
+      const source = create([
+        { segments: [], value: 0 },
+        { segments: ['alpha', 'shared'], value: 1 },
+        { segments: ['alpha', 'other'], value: 2 },
+      ])
+      const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
 
-    expect(serializeSegmentedTrie(source, uint32Codec)).toEqual(withCurrentProducerVersion(fixture))
-    expect(deserializeSegmentedTrie(fixture, { codec: uint32Codec }).kind).toBe(kind)
-  })
+      expect(serializeSegmentedTrie(source, uint32Codec)).toEqual(withCurrentProducerVersion(fixture))
+      expect(deserializeSegmentedTrie(fixture, { codec: uint32Codec }).kind).toBe(kind)
+    },
+  )
 })
 
 interface ArtifactInput {

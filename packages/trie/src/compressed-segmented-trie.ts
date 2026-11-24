@@ -34,8 +34,8 @@
  * the labels it skips are compared with `===` instead of being hashed.
  */
 
-import type { SegmentedKey, SegmentedTrie, SegmentedTrieEntry } from './segmented-trie'
-import { validateKey } from './segmented-trie'
+import type { SegmentedKey, SegmentedTrie, SegmentedTrieEntry } from './uncompressed-segmented-trie'
+import { validateKey } from './uncompressed-segmented-trie'
 
 /**
  * One level of the compressed tree: the edge label that leads here, the
@@ -170,7 +170,7 @@ function* walkCompressed<T, V>(
  * chain back into its parent's edge, so the layout holds one node per branch
  * point or key end of the live keys, whatever the operation history.
  *
- * The observable contract matches {@link segmentedTrie} exactly. The trade is
+ * The observable contract matches {@link uncompressedSegmentedTrie} exactly. The trade is
  * in the constants: fewer nodes, and one `Map` lookup per edge instead of one
  * per segment during a walk, against edge comparisons on every operation and
  * split bookkeeping on insert. Prefer it when keys are deep or mostly
@@ -182,7 +182,7 @@ function* walkCompressed<T, V>(
  * @throws {TrieInvalidInputError} When an entry key is not an array
  * of strings.
  */
-export function segmentedTrieCompressed<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {
+export function compressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {
   const root = createNode<V>([])
   let count = 0
 

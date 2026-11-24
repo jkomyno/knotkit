@@ -6,7 +6,7 @@ import {
   type SegmentedTrieFactory,
   type SegmentedTrieKind,
   isSegmentedTrieKind,
-} from '../segmented-trie'
+} from '../uncompressed-segmented-trie'
 
 export interface CapturedSegmentedTrie<V> {
   readonly kind: SegmentedTrieKind

@@ -252,7 +252,7 @@ function* walkTrie<T, V>(root: TrieNode<V>, project: (segments: readonly string[
  *
  * Shared key prefixes are stored once and looked up once, which is what turns
  * longest-prefix resolution into a single top-down walk. Prefer
- * {@link segmentedTrieCompressed} when keys are deep or mostly non-branching,
+ * {@link compressedSegmentedTrie} when keys are deep or mostly non-branching,
  * which is when packing segment runs into edge labels pays for its split
  * bookkeeping; prefer a plain `Map<string, V>` keyed on the joined string
  * when only exact matches are needed.
@@ -263,7 +263,7 @@ function* walkTrie<T, V>(root: TrieNode<V>, project: (segments: readonly string[
  * @throws {TrieInvalidInputError} When an entry key is not an array
  * of strings.
  */
-export function segmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {
+export function uncompressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {
   const root = createNode<V>()
   let count = 0
 

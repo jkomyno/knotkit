@@ -46,7 +46,7 @@ DISJOINT_SET = {
 }
 MAP_OF_SETS = {"naive Map<T, Set<T>>": "Map of Sets"}
 BITSET_KINDS = {"roaring": "Roaring", "dense": "Dense"}
-TRIE = {"segmentedTrie": "Segmented trie", "segmentedTrieCompressed": "Compressed trie"}
+TRIE = {"uncompressedSegmentedTrie": "Segmented trie", "compressedSegmentedTrie": "Compressed trie"}
 STRING_MAP = {"Map<string, number>": "Map"}
 
 COMPARISONS = [

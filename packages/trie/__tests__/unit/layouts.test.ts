@@ -1,7 +1,14 @@
 import { readFile } from 'node:fs/promises'
-import { describe, expect, it } from 'vitest'
+import { layoutRows } from 'knotkit/testing'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import { WIRE_FAILURE_CODES, serializeEnvelope, uint32Codec } from 'knotkit/wire'
-import { SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS, TRIE_PARSE_ERROR_CODES } from '../../src'
+import {
+  SEGMENTED_TRIE_KINDS,
+  __SEGMENTED_TRIE_LAYOUTS,
+  TRIE_PARSE_ERROR_CODES,
+  uncompressedSegmentedTrie,
+  compressedSegmentedTrie,
+} from '../../src'
 import { deserializeSegmentedTrie, serializeSegmentedTrie } from '../../src/wire'
 import { withCurrentProducerVersion } from './helpers/golden'
 
@@ -10,8 +17,18 @@ describe('__SEGMENTED_TRIE_LAYOUTS', () => {
     expect(Object.keys(__SEGMENTED_TRIE_LAYOUTS).toSorted()).toEqual([...SEGMENTED_TRIE_KINDS].toSorted())
   })
 
+  it('narrows a literal kind to that layout\u2019s own factory', () => {
+    // The claim a sweep surface makes to a caller: holding one kind is enough to
+    // get that layout's signature back, not the union of every layout's.
+    expectTypeOf(__SEGMENTED_TRIE_LAYOUTS.uncompressed).toEqualTypeOf<typeof uncompressedSegmentedTrie>()
+    expectTypeOf(__SEGMENTED_TRIE_LAYOUTS.compressed).toEqualTypeOf<typeof compressedSegmentedTrie>()
+
+    const kind = 'compressed' as const
+    expectTypeOf(__SEGMENTED_TRIE_LAYOUTS[kind]).toEqualTypeOf<typeof compressedSegmentedTrie>()
+  })
+
   it('builds a trie that reports the kind it is keyed by', () => {
-    for (const [kind, create] of Object.entries(__SEGMENTED_TRIE_LAYOUTS)) {
+    for (const [kind, create] of layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS)) {
       expect(create<number>().kind).toBe(kind)
     }
   })
@@ -22,7 +39,7 @@ describe('__SEGMENTED_TRIE_LAYOUTS', () => {
 })
 
 describe('binary layout enrollment', () => {
-  it.each(Object.entries(__SEGMENTED_TRIE_LAYOUTS))(
+  it.each(layoutRows(SEGMENTED_TRIE_KINDS, __SEGMENTED_TRIE_LAYOUTS))(
     'round-trips and matches the %s golden artifact',
     async (kind, create) => {
       const source = create([

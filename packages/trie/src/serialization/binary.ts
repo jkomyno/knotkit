@@ -18,7 +18,12 @@ import {
   writeUnsigned,
 } from 'knotkit/wire'
 import { type TrieInvalidInputErrorCode, TrieInvalidInputError, TrieParseError } from '../errors'
-import type { SegmentedTrie, SegmentedTrieEntry, SegmentedTrieFactory, SegmentedTrieKind } from '../segmented-trie'
+import type {
+  SegmentedTrie,
+  SegmentedTrieEntry,
+  SegmentedTrieFactory,
+  SegmentedTrieKind,
+} from '../uncompressed-segmented-trie'
 import { captureSegmentedTrie, rebuildSegmentedTrie } from './support'
 
 const MAGIC = Uint8Array.of(0x4b, 0x4b, 0x54, 0x52)

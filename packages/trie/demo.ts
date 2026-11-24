@@ -1,4 +1,4 @@
-import { segmentedTrie, segmentedTrieCompressed } from 'knotkit/trie'
+import { uncompressedSegmentedTrie, compressedSegmentedTrie } from 'knotkit/trie'
 import { serializeSegmentedTrie } from 'knotkit/trie/wire'
 import { stringCodec } from 'knotkit/wire'
 import { readRange } from '../../scripts/demos/types'
@@ -16,7 +16,7 @@ function routing(values?: DemoValues): DemoResult {
     value: `handler-${route}`,
   }))
   const query = [...entries[0].segments, 'report', 'daily']
-  const layouts = [segmentedTrie(entries), segmentedTrieCompressed(entries)]
+  const layouts = [uncompressedSegmentedTrie(entries), compressedSegmentedTrie(entries)]
   const matches = layouts.map((layout) => layout.longestPrefix(query)?.value)
   const bytes = layouts.map((layout) => serializeSegmentedTrie(layout, stringCodec).byteLength)
   const uncompressed = branchDepths.map((length) => 2 + routeCount * (1 + length))

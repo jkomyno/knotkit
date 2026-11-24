@@ -23,7 +23,7 @@ and does not explain. If a row does not fit, the closest row's package README wi
 | track which elements are connected, and merge groups                                                     | [`knotkit/disjoint-set`](../packages/disjoint-set)       | `indexedDisjointSet`                                                                                                                                                                                                                                                           |
 | find the fewest hops or the cheapest route, order tasks by their dependencies, or count connected pieces | [`knotkit/graph`](../packages/graph)                     | `compressedSparseRowGraph`, `breadthFirstSearch`, `dijkstra`                                                                                                                                                                                                                   |
 | walk a grid of cells as a graph without storing it                                                       | [`knotkit/graph`](../packages/graph)                     | `gridAdjacency`                                                                                                                                                                                                                                                                |
-| resolve a delimiter-separated key by its longest matching prefix                                         | [`knotkit/trie`](../packages/trie)                       | `segmentedTrie`                                                                                                                                                                                                                                                                |
+| resolve a delimiter-separated key by its longest matching prefix                                         | [`knotkit/trie`](../packages/trie)                       | `uncompressedSegmentedTrie`                                                                                                                                                                                                                                                    |
 | read a set as it was at an earlier point, while it keeps changing                                        | [`knotkit/snapshot-set`](../packages/snapshot-set)       | `snapshotSet`                                                                                                                                                                                                                                                                  |
 | test membership over a huge set in bounded memory, tolerating false positives                            | [`knotkit/scalar-sketch`](../packages/scalar-sketch)     | `*SplitBlockBloomFilter`                                                                                                                                                                                                                                                       |
 | count distinct values in bounded memory                                                                  | [`knotkit/scalar-sketch`](../packages/scalar-sketch)     | `*HyperLogLog`                                                                                                                                                                                                                                                                 |
@@ -117,10 +117,10 @@ A range that a `dense` bitset is asked to span is a range it pays for, so one fa
 
 ### Prefix resolution — `knotkit/trie`
 
-| Situation                                           | Choose                    |
-| --------------------------------------------------- | ------------------------- |
-| keys are inserted and looked up in a mixed workload | `segmentedTrie`           |
-| the key set is mostly static and memory matters     | `segmentedTrieCompressed` |
+| Situation                                           | Choose                      |
+| --------------------------------------------------- | --------------------------- |
+| keys are inserted and looked up in a mixed workload | `uncompressedSegmentedTrie` |
+| the key set is mostly static and memory matters     | `compressedSegmentedTrie`   |
 
 ### Sketches — `knotkit/scalar-sketch`
 

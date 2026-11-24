@@ -1,4 +1,4 @@
-import { TrieInvalidInputError, type SegmentedKey, segmentedTrie, segmentedTrieCompressed } from '../../src'
+import { TrieInvalidInputError, type SegmentedKey, uncompressedSegmentedTrie, compressedSegmentedTrie } from '../../src'
 import { captureError, entry, factories } from './helpers/harness'
 
 const INVALID_KEY = 'A segmented-trie key must be an array of segments'
@@ -359,12 +359,12 @@ describe.each(factories)('%s', (_name, create) => {
 
   describe('storage layouts', () => {
     it('carries a stable kind discriminant per factory', () => {
-      expect(segmentedTrie<number>().kind).toBe('uncompressed')
-      expect(segmentedTrieCompressed<number>().kind).toBe('compressed')
+      expect(uncompressedSegmentedTrie<number>().kind).toBe('uncompressed')
+      expect(compressedSegmentedTrie<number>().kind).toBe('compressed')
     })
 
     it('packs a non-branching run into one edge and still resolves it', () => {
-      const trie = segmentedTrieCompressed([entry('a_b_c', 1), entry('a_b_d', 2)])
+      const trie = compressedSegmentedTrie([entry('a_b_c', 1), entry('a_b_d', 2)])
 
       expect(trie.size).toBe(2)
       expect(trie.get(['a', 'b', 'c'])).toBe(1)
@@ -375,7 +375,7 @@ describe.each(factories)('%s', (_name, create) => {
     })
 
     it('splits an edge when a key ends inside it', () => {
-      const trie = segmentedTrieCompressed([entry('a_b_c', 1)])
+      const trie = compressedSegmentedTrie([entry('a_b_c', 1)])
 
       trie.set(['a', 'b'], 2)
 
@@ -389,7 +389,7 @@ describe.each(factories)('%s', (_name, create) => {
     })
 
     it('splits an edge when a key diverges inside it', () => {
-      const trie = segmentedTrieCompressed([entry('a_b_c', 1)])
+      const trie = compressedSegmentedTrie([entry('a_b_c', 1)])
 
       trie.set(['a', 'x'], 2)
 
@@ -400,7 +400,7 @@ describe.each(factories)('%s', (_name, create) => {
     })
 
     it('reports a miss when a key or query ends inside an edge', () => {
-      const trie = segmentedTrieCompressed([entry('a_b_c', 1)])
+      const trie = compressedSegmentedTrie([entry('a_b_c', 1)])
 
       expect(trie.has(['a', 'b'])).toBe(false)
       expect(trie.get(['a'])).toBeUndefined()
@@ -409,7 +409,7 @@ describe.each(factories)('%s', (_name, create) => {
     })
 
     it('prunes emptied edges and re-splits on re-insert', () => {
-      const trie = segmentedTrieCompressed([entry('a_b_c', 1), entry('a_b_d', 2)])
+      const trie = compressedSegmentedTrie([entry('a_b_c', 1), entry('a_b_d', 2)])
 
       expect(trie.delete(['a', 'b', 'c'])).toBe(true)
       expect(trie.get(['a', 'b', 'd'])).toBe(2)
@@ -424,7 +424,7 @@ describe.each(factories)('%s', (_name, create) => {
     })
 
     it('merges a single-child chain back after a delete and re-splits on re-insert', () => {
-      const trie = segmentedTrieCompressed([entry('a', 1), entry('a_b', 2), entry('a_b_c', 3)])
+      const trie = compressedSegmentedTrie([entry('a', 1), entry('a_b', 2), entry('a_b_c', 3)])
 
       expect(trie.delete(['a', 'b'])).toBe(true)
 
@@ -440,7 +440,7 @@ describe.each(factories)('%s', (_name, create) => {
     })
 
     it('keeps iteration depth-first with keys before extensions', () => {
-      const trie = segmentedTrieCompressed([entry('a_b_c', 1), entry('a', 2), entry('z', 3)])
+      const trie = compressedSegmentedTrie([entry('a_b_c', 1), entry('a', 2), entry('z', 3)])
 
       expect([...trie.keys()]).toEqual([['a'], ['a', 'b', 'c'], ['z']])
     })
@@ -448,8 +448,8 @@ describe.each(factories)('%s', (_name, create) => {
     it('agrees with the uncompressed layout on a shared-prefix workload', () => {
       const words = ['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7']
       const keys = words.map((_, depth) => words.slice(0, depth + 1))
-      const plain = segmentedTrie(keys.map((segments, index) => ({ segments, value: index })))
-      const compressed = segmentedTrieCompressed(keys.map((segments, index) => ({ segments, value: index })))
+      const plain = uncompressedSegmentedTrie(keys.map((segments, index) => ({ segments, value: index })))
+      const compressed = compressedSegmentedTrie(keys.map((segments, index) => ({ segments, value: index })))
 
       expect([...compressed.entries()]).toEqual([...plain.entries()])
       expect(compressed.longestPrefix([...words, 'tail'])).toEqual(plain.longestPrefix([...words, 'tail']))
