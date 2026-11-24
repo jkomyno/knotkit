@@ -75,6 +75,7 @@ export default defineEcConfig({
           paths,
           moduleResolution: 100, // Bundler
           target: 99, // ESNext
+          lib: ['lib.esnext.d.ts', 'lib.dom.d.ts'],
           strict: true,
           skipLibCheck: true,
         },

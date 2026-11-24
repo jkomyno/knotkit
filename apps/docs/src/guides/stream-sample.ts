@@ -7,4 +7,4 @@ for (const request of ['GET /', 'GET /a', 'POST /b', 'GET /c', 'GET /d', 'PUT /e
   sampler.add(request)
 }
 
-sampler.snapshot().length // 3
+sampler.snapshot() // ['PUT /e', 'GET /c', 'POST /b']

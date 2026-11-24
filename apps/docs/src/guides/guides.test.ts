@@ -78,3 +78,32 @@ describe('guides', () => {
     }
   }
 })
+
+const kilobytes = (cell: string | undefined): string => `${(Number(cell?.replaceAll(',', '')) / 1000).toFixed(1)} KB`
+
+describe('per-client-rate-limit note', () => {
+  const readme = readFileSync(
+    path.join(import.meta.dir, '../../../../problems/per-client-rate-limit/README.md'),
+    'utf8',
+  )
+  const row = (preset: string): readonly string[] => {
+    const line = readme
+      .split('\n')
+      .find((text) => text.startsWith(`| \`${preset}\``) && /^\|[^|]+\|\s+[\d.]+\s+\|/.test(text))
+    if (line === undefined) {
+      throw new Error(`no ${preset} row in the per-client-rate-limit benchmark table`)
+    }
+    return line.split('|').map((cell) => cell.trim())
+  }
+  const note = guides.find((guide) => guide.slug === 'per-client-rate-limit')?.note ?? ''
+
+  test('quotes the fixed-window and Map rows of the benchmark table', () => {
+    const meter = row('fixed-window')
+    const baseline = row('map-fixed-window')
+    expect(note).toContain(`64 clients in ${kilobytes(meter[5])}`)
+    expect(note).toContain(`4,146 in ${kilobytes(baseline[5])}`)
+    expect(note).toContain(`about ${Math.round(Number(meter[2]) / Number(baseline[2]))} times the cost per decision`)
+    expect(readme).toContain('inside 64 clients')
+    expect(readme).toContain('at 4,146 clients')
+  })
+})
