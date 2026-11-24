@@ -295,6 +295,7 @@ build/
 # Local planning notes and research surveys
 docs/plans/
 docs/research/
+docs/ideation/
 
 # Python bytecode caches from the analysis fixtures
 __pycache__/
