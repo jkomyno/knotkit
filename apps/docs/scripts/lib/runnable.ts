@@ -32,10 +32,11 @@ export interface RunnableAsset {
   readonly contents: string
 }
 
-/** What a guide page fetches to run its snippet: the entry module id and every module's source URL. */
+/** What a guide or module page fetches to run (and optionally edit) its snippet. */
 interface GuideRun {
   readonly entry: string
   readonly modules: Readonly<Record<string, string>>
+  readonly source: string
 }
 
 const moduleRoot = 'knotkit/'
@@ -142,7 +143,7 @@ export async function buildRunnableAssets(
       modules[specifier] = `${specifier}.js`
     }
     assets.push({ path: `${assetDirectory}/guides/${guide.slug}.js`, contents: runnable(snippet).source })
-    index[guide.slug] = { entry: 'main', modules }
+    index[guide.slug] = { entry: 'main', modules, source: snippet.trimEnd() }
   }
 
   for (const module of catalogModules) {
@@ -156,7 +157,7 @@ export async function buildRunnableAssets(
       modules[specifier] = `${specifier}.js`
     }
     assets.push({ path: `${assetDirectory}/${slug}.js`, contents: runnableModule(module.example).source })
-    index[slug] = { entry: 'main', modules }
+    index[slug] = { entry: 'main', modules, source: module.example.trimEnd() }
   }
 
   for (const specifier of [...specifiers].toSorted()) {

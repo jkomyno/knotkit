@@ -1166,7 +1166,7 @@ nav.sidebar .sidebar-content {
 
 /* Starlight spaces every content sibling with a top margin; inside a grid
    that pushes every cell after the first out of line. */
-.sl-markdown-content :is(.kx-demo__controls, .kx-demo__stats, .kx-facts, .kx-codes) > * {
+.sl-markdown-content :is(.kx-demo__controls, .kx-demo__stats, .kx-facts, .kx-codes, .kx-run__bar) > * {
   margin-top: 0;
 }
 
@@ -1236,55 +1236,194 @@ nav.sidebar .sidebar-content {
 
 /* --------------------------------------------------------------- runners */
 
-/* A guide's Run control and what the snippet printed when a reader clicked it. */
+/* Single unified VS Code-style snippet tab: header bar on top, code pane in the middle, output below. */
 .kx-run {
-  margin: 0.85rem 0 1.5rem;
+  margin: 1.25rem 0 1.5rem;
+  border: 1px solid var(--kx-line);
+  border-radius: var(--kx-radius);
+  overflow: hidden;
+  background: var(--kx-panel);
 }
 
 .kx-run__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--kx-line);
-  border-radius: var(--kx-radius);
+  gap: 0.5rem 0.75rem;
+  padding: 0.42rem 0.65rem 0.42rem 0.85rem;
+  border-bottom: 1px solid var(--kx-line);
   background: var(--kx-panel);
 }
 
-.kx-run__trigger {
+.kx-run__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--sl-font-mono);
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: var(--sl-color-gray-1);
+}
+
+.kx-run__dirty {
+  font-size: 0.625rem;
+  color: var(--sl-color-accent);
+  line-height: 1;
+}
+
+.kx-run__controls {
+  display: inline-flex;
+  align-items: center;
   gap: 0.35rem;
+  margin-inline-start: auto;
+}
+
+.kx-run__controls > * {
+  margin-top: 0;
+}
+
+.kx-run__trigger {
+  gap: 0.4rem;
   border-color: var(--kx-line-strong);
   background: var(--sl-color-black);
 }
 
-.kx-run__icon {
+.kx-run__icon-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 0.75rem;
   height: 0.75rem;
-  fill: var(--sl-color-accent);
-  stroke: none;
+  flex: none;
 }
 
-.kx-run__hint {
-  font-family: var(--sl-font);
-  font-size: 0.78125rem;
+.kx-run__icon {
+  position: absolute;
+  inset: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  transition: opacity 120ms ease;
+}
+
+.kx-run__icon--play {
+  fill: var(--sl-color-accent);
+  stroke: none;
+  opacity: 1;
+}
+
+.kx-run__icon--spin {
+  color: var(--sl-color-accent);
+  opacity: 0;
+  animation: kx-spin 700ms linear infinite;
+}
+
+.kx-run__trigger[data-busy='true'] .kx-run__icon--play {
+  opacity: 0;
+}
+
+.kx-run__trigger[data-busy='true'] .kx-run__icon--spin {
+  opacity: 1;
+}
+
+@keyframes kx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.kx-run__edit-btn,
+.kx-run__reset-btn {
+  border-color: transparent;
+  background: transparent;
   color: var(--kx-muted);
 }
 
+.kx-run__edit-btn:hover,
+.kx-run__reset-btn:hover {
+  border-color: var(--kx-line);
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+}
+
+.kx-run__status {
+  font-family: var(--sl-font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sl-color-text-accent);
+}
+
+.kx-run__status[data-state='error'] {
+  color: var(--kx-warn);
+}
+
+.kx-run__pane {
+  margin: 0;
+}
+
+.kx-run__pane > * {
+  margin-top: 0;
+}
+
+/* Strip outer chrome from the embedded Expressive Code frame so it sits seamlessly inside the unified tab. */
+.sl-markdown-content .kx-run__static {
+  margin: 0;
+}
+
+.sl-markdown-content .kx-run__static .frame {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.sl-markdown-content .kx-run__static .frame .header {
+  display: none;
+}
+
+.sl-markdown-content .kx-run__static pre {
+  border: 0;
+  border-radius: 0;
+}
+
+.kx-run__editor {
+  margin: 0;
+  background: var(--sl-color-black);
+}
+
+.kx-run__editor[hidden],
+.kx-run__static[hidden],
+.kx-run [hidden] {
+  display: none;
+}
+
 .kx-run__output {
-  margin: 0.6rem 0 0;
+  margin: 0;
   max-height: 20rem;
-  padding: 0.8rem 1rem;
+  padding: 0.75rem 1rem;
   overflow: auto;
-  border: 1px solid var(--kx-line);
-  border-radius: var(--kx-radius);
-  background: var(--kx-panel);
+  border: 0;
+  border-top: 1px solid var(--kx-line);
+  border-radius: 0;
+  background: var(--sl-color-black);
   color: var(--kx-text);
   font-family: var(--sl-font-mono);
   font-size: 0.78rem;
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.kx-run__output[data-flash='true'] {
+  animation: kx-output-flash 280ms ease-out;
+}
+
+@keyframes kx-output-flash {
+  from {
+    border-top-color: var(--sl-color-accent);
+  }
+  to {
+    border-top-color: var(--kx-line);
+  }
 }
 
 .kx-run__output[hidden] {

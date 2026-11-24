@@ -1,41 +1,60 @@
 ---
 /**
- * Runs one guide's snippet in the reader's browser.
- *
- * The page is generated from the same snippet `bun test` checks, and the
- * assets behind the button are built by `scripts/lib/runnable.ts`: every
- * `knotkit/*` specifier as one browser module, the snippet as a module whose
- * stated results print as it runs, and esmwell's project worker and service
- * worker. esmwell itself is imported on the first click, so a page that is only
- * read loads nothing beyond the snippet it already shows.
+ * Upgrades the preceding Expressive Code snippet into a single in-place
+ * VS Code-style snippet tab: one header bar (filename, Edit/Done, Reset, Run,
+ * status), one code pane (static Twoslash by default, swapped in-place for
+ * lazy-loaded CodeMirror 6 when editing), and an attached output drawer.
  */
 interface Props {
-  /** The guide slug: the key into the generated `run/guides.json`. */
+  /** The guide or module slug: the key into the generated `run/guides.json`. */
   slug: string
 }
 
 const { slug } = Astro.props
+const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
 ---
 
-<div class="kx-run" data-run={slug}>
-  <div class="kx-run__bar">
-    <button class="kx-button kx-button--small kx-run__trigger" type="button" data-run-button>
-      <svg class="kx-run__icon" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M5 3.5l7.5 4.5L5 12.5V3.5z" />
-      </svg>
-      <span data-run-label>Run</span>
-    </button>
-    <span class="kx-run__hint">Runs this snippet in a browser worker, against the module sources on this page.</span>
+<div class="kx-run" data-run={slug} data-run-filename={fallbackName}>
+  <div class="kx-run__bar" data-run-bar>
+    <span class="kx-run__tab">
+      <span class="kx-run__file" data-run-file>{fallbackName}</span>
+      <span class="kx-run__dirty" data-run-dirty hidden title="Modified">●</span>
+    </span>
+    <span class="kx-run__status" data-run-status aria-live="polite" hidden></span>
+    <div class="kx-run__controls">
+      <button class="kx-button kx-button--small kx-run__reset-btn" type="button" data-reset-button hidden>
+        Reset
+      </button>
+      <button class="kx-button kx-button--small kx-run__edit-btn" type="button" data-edit-button aria-expanded="false">
+        Edit
+      </button>
+      <button class="kx-button kx-button--small kx-run__trigger" type="button" data-run-button>
+        <span class="kx-run__icon-slot" aria-hidden="true">
+          <svg class="kx-run__icon kx-run__icon--play" viewBox="0 0 16 16">
+            <path d="M5 3.5l7.5 4.5L5 12.5V3.5z" />
+          </svg>
+          <svg class="kx-run__icon kx-run__icon--spin" viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="22 14" />
+          </svg>
+        </span>
+        <span data-run-label>Run</span>
+      </button>
+    </div>
+  </div>
+  <div class="kx-run__pane" data-run-pane>
+    <div class="kx-run__editor" data-run-editor hidden></div>
   </div>
   <pre class="kx-run__output" data-run-output aria-live="polite" hidden></pre>
 </div>
 
 <script>
   import type { ModuleProjectResult, ModuleProjectSession } from 'esmwell'
+  import type { PlaygroundEditorHandle } from '../scripts/playground-editor'
 
   interface GuideRun {
     readonly entry: string
     readonly modules: Readonly<Record<string, string>>
+    readonly source: string
   }
 
   interface Ready {
@@ -47,6 +66,12 @@ const { slug } = Astro.props
 
   const dataUrl = new URL(`${import.meta.env.BASE_URL}run/guides.json`, location.origin)
   const ready: { promise?: Promise<Ready> } = {}
+  const guidesIndex: { promise?: Promise<Record<string, GuideRun>> } = {}
+
+  function fetchGuidesIndex(): Promise<Record<string, GuideRun>> {
+    guidesIndex.promise ??= fetch(dataUrl).then((response) => response.json() as Promise<Record<string, GuideRun>>)
+    return guidesIndex.promise
+  }
 
   async function sourceOf(sourceUrl: URL, cache: Map<string, string>): Promise<string> {
     const cached = cache.get(sourceUrl.href)
@@ -64,18 +89,13 @@ const { slug } = Astro.props
 
   function connect(): Promise<Ready> {
     ready.promise ??= (async () => {
-      const [index, esmwell] = await Promise.all([
-        fetch(dataUrl).then((response) => response.json() as Promise<Record<string, GuideRun>>),
-        import('esmwell'),
-      ])
+      const [index, esmwell] = await Promise.all([fetchGuidesIndex(), import('esmwell')])
       const workerUrl = new URL('esmwell/project-worker-entry.js', dataUrl)
       const serviceWorkerUrl = new URL('esmwell/module-service-worker.js', dataUrl)
       return {
         guides: index,
         url: dataUrl,
         sources: new Map(),
-        // Five seconds is the whole budget, service-worker setup included: a snippet that hangs
-        // returns a TimeoutError instead of leaving the reader waiting.
         session: esmwell.createModuleProjectSession({
           workerUrl: workerUrl.href,
           serviceWorkerUrl: serviceWorkerUrl.href,
@@ -84,7 +104,6 @@ const { slug } = Astro.props
         }),
       }
     })().catch((error: unknown) => {
-      // A failed first click (offline, a browser without service workers) retries on the next one.
       ready.promise = undefined
       throw error
     })
@@ -100,22 +119,59 @@ const { slug } = Astro.props
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-run]')) {
     const button = root.querySelector<HTMLButtonElement>('[data-run-button]')
+    const editButton = root.querySelector<HTMLButtonElement>('[data-edit-button]')
+    const resetButton = root.querySelector<HTMLButtonElement>('[data-reset-button]')
+    const fileLabel = root.querySelector<HTMLElement>('[data-run-file]')
+    const dirtyDot = root.querySelector<HTMLElement>('[data-run-dirty]')
+    const status = root.querySelector<HTMLElement>('[data-run-status]')
+    const pane = root.querySelector<HTMLElement>('[data-run-pane]')
+    const editorHost = root.querySelector<HTMLElement>('[data-run-editor]')
     const output = root.querySelector<HTMLElement>('[data-run-output]')
     const slug = root.dataset['run']
-    if (button === null || output === null || slug === undefined) {
+    if (button === null || output === null || pane === null || slug === undefined) {
       continue
     }
+
+    // Pull the immediately preceding Expressive Code block inside our single unified snippet frame.
+    const previous = root.previousElementSibling
+    const staticCode =
+      previous instanceof HTMLElement && previous.classList.contains('expressive-code') ? previous : null
+    if (staticCode !== null) {
+      const titleText = staticCode.querySelector('.title')?.textContent?.trim()
+      if (titleText && fileLabel !== null) {
+        fileLabel.textContent = titleText
+      }
+      staticCode.classList.add('kx-run__static')
+      pane.prepend(staticCode)
+    }
+
+    let editor: PlaygroundEditorHandle | null = null
+    let editorModule: typeof import('../scripts/playground-editor') | null = null
+    let initialSource: string | null = null
+    let isModified = false
+    let running = false
 
     const line = (text: string): void => {
       output.textContent = output.textContent === '' ? text : `${output.textContent}\n${text}`
     }
 
-    const label = button.querySelector<HTMLElement>('[data-run-label]') ?? button
+    const pulseOutput = (): void => {
+      output.removeAttribute('data-flash')
+      void output.offsetWidth
+      output.setAttribute('data-flash', 'true')
+    }
 
     const run = async (): Promise<void> => {
+      if (running) {
+        return
+      }
+      running = true
       button.disabled = true
-      label.textContent = 'Running…'
       root.setAttribute('aria-busy', 'true')
+      const busyTimer = window.setTimeout(() => {
+        button.dataset['busy'] = 'true'
+      }, 150)
+
       output.hidden = false
       output.textContent = ''
 
@@ -126,36 +182,140 @@ const { slug } = Astro.props
           line(`no runnable snippet for ${slug} — run \`bun run generate\` in apps/docs`)
           return
         }
-        const reads = Object.entries(guide.modules).map(([id, path]) =>
-          sourceOf(new URL(path, connected.url), connected.sources).then(
-            (source) => ({ id, source }),
-            (error: unknown) => ({ error }),
-          ),
-        )
+
         const modules: Record<string, string> = {}
-        for (const read of reads) {
-          const entry = await read
-          if ('error' in entry) {
-            throw entry.error
+
+        if (editor !== null && isModified && editorModule !== null) {
+          const compiled = editorModule.compileEditedSnippet(editor.value())
+          modules[guide.entry] = compiled.code
+          const reads = compiled.specifiers.map((specifier) =>
+            sourceOf(new URL(`${specifier}.js`, connected.url), connected.sources).then(
+              (source) => ({ id: specifier, source }),
+              (error: unknown) => ({ error }),
+            ),
+          )
+          for (const read of reads) {
+            const entry = await read
+            if ('error' in entry) {
+              throw entry.error
+            }
+            modules[entry.id] = entry.source
           }
-          modules[entry.id] = entry.source
+        } else {
+          const reads = Object.entries(guide.modules).map(([id, path]) =>
+            sourceOf(new URL(path, connected.url), connected.sources).then(
+              (source) => ({ id, source }),
+              (error: unknown) => ({ error }),
+            ),
+          )
+          for (const read of reads) {
+            const entry = await read
+            if ('error' in entry) {
+              throw entry.error
+            }
+            modules[entry.id] = entry.source
+          }
         }
+
         const result = await connected.session.run(
           { modules, entry: guide.entry },
           { onConsoleChunk: (chunk) => line(chunk.parts.join(' ')) },
         )
-        line(summary(result))
+        const text = summary(result)
+        line(text)
+        if (status !== null) {
+          status.hidden = false
+          status.textContent = text
+          status.dataset['state'] = result.error === undefined ? 'pass' : 'error'
+        }
+        pulseOutput()
       } catch (error) {
-        line(error instanceof Error ? `${error.name}: ${error.message}` : String(error))
+        const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+        line(message)
+        if (status !== null) {
+          status.hidden = false
+          status.textContent = 'error'
+          status.dataset['state'] = 'error'
+        }
+        pulseOutput()
       } finally {
+        window.clearTimeout(busyTimer)
+        delete button.dataset['busy']
         root.removeAttribute('aria-busy')
         button.disabled = false
-        label.textContent = 'Run'
+        running = false
       }
     }
 
     button.addEventListener('click', () => {
       void run()
     })
+
+    if (editButton !== null && editorHost !== null) {
+      editButton.addEventListener('click', async () => {
+        const opening = editorHost.hidden
+        if (!opening) {
+          editorHost.hidden = true
+          if (staticCode !== null) {
+            staticCode.hidden = false
+          }
+          editButton.setAttribute('aria-expanded', 'false')
+          editButton.textContent = 'Edit'
+          return
+        }
+
+        editButton.disabled = true
+        try {
+          if (editor === null) {
+            const [index, mod] = await Promise.all([fetchGuidesIndex(), import('../scripts/playground-editor')])
+            const guide = index[slug]
+            if (guide === undefined) {
+              return
+            }
+            editorModule = mod
+            initialSource = guide.source
+            if (staticCode !== null) {
+              staticCode.hidden = true
+            }
+            editorHost.hidden = false
+            editor = mod.mountPlaygroundEditor(editorHost, guide.source, {
+              onRun: () => void run(),
+              onChange: (value) => {
+                isModified = value !== initialSource
+                if (resetButton !== null) {
+                  resetButton.hidden = !isModified
+                }
+                if (dirtyDot !== null) {
+                  dirtyDot.hidden = !isModified
+                }
+              },
+            })
+          } else {
+            if (staticCode !== null) {
+              staticCode.hidden = true
+            }
+            editorHost.hidden = false
+          }
+          editButton.setAttribute('aria-expanded', 'true')
+          editButton.textContent = 'Done'
+          editor.focus()
+        } finally {
+          editButton.disabled = false
+        }
+      })
+    }
+
+    if (resetButton !== null) {
+      resetButton.addEventListener('click', () => {
+        if (editor !== null && initialSource !== null) {
+          editor.replace(initialSource)
+          isModified = false
+          resetButton.hidden = true
+          if (dirtyDot !== null) {
+            dirtyDot.hidden = true
+          }
+        }
+      })
+    }
   }
 </script>

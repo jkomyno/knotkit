@@ -1,7 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-width="2.4" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <title>Knotkit</title>
-  <g stroke="#8ad6a8">
-    <path d="M7 5c0 7 18 7 18 11S7 20 7 27" />
-    <path d="M25 5c0 7-18 7-18 11s18 4 18 11" />
+  <style>
+    .ink { stroke: #0c0f0e; }
+    .accent { stroke: #4f46e5; }
+    @media (prefers-color-scheme: dark) {
+      .ink { stroke: #f2f4f3; }
+      .accent { stroke: #818cf8; }
+    }
+  </style>
+  <defs>
+    <polygon id="hexagon" points="8.2,0 4.1,7.101 -4.1,7.101 -8.2,0 -4.1,-7.101 4.1,-7.101" />
+    <use id="hex-a" href="#hexagon" transform="translate(10.335 16) rotate(30)" />
+    <use id="hex-b" href="#hexagon" transform="translate(20.335 16)" />
+    <clipPath id="upper-half"><rect width="32" height="16" /></clipPath>
+    <clipPath id="lower-half"><rect y="16" width="32" height="16" /></clipPath>
+    <mask id="mask-b" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+      <rect width="32" height="32" fill="white" />
+      <g clip-path="url(#upper-half)">
+        <use href="#hex-a" fill="none" stroke="black" stroke-width="5.8" />
+        <path d="M0 0 H13" transform="translate(10.335 7.8) rotate(30)" stroke="black" stroke-width="5.8" />
+      </g>
+    </mask>
+    <mask id="mask-a" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+      <rect width="32" height="32" fill="white" />
+      <g clip-path="url(#lower-half)">
+        <use href="#hex-b" fill="none" stroke="black" stroke-width="5.8" />
+      </g>
+    </mask>
+  </defs>
+  <g fill="none" stroke-width="3">
+    <use href="#hex-b" class="accent" mask="url(#mask-b)" />
+    <use href="#hex-a" class="ink" mask="url(#mask-a)" />
   </g>
 </svg>

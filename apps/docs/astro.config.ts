@@ -95,7 +95,11 @@ export default defineConfig({
       title: 'Knotkit',
       description:
         'Zero-dependency TypeScript data structures, algorithms, and SciPy-checked statistical tests for browsers, Node.js, and Bun.',
-      logo: { src: './src/assets/mark.svg', alt: 'Knotkit' },
+      logo: {
+        light: './src/assets/mark-light.svg',
+        dark: './src/assets/mark-dark.svg',
+        alt: 'Knotkit',
+      },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: repoUrl }],
       editLink: { baseUrl: `${repoUrl}/edit/main/apps/docs/` },
