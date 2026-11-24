@@ -1,4 +1,5 @@
-import type { Graph } from 'src'
+import { splitmix32 } from 'knotkit/prng'
+import { type Graph, randomGraph } from 'src'
 import { loadFixtures } from '../support/fixtures'
 
 export const benchmarkSink: Float64Array = new Float64Array(1)
@@ -45,4 +46,19 @@ export function loadBenchGraphs(): readonly BenchGraph[] {
       options: vertexCount >= 40_000 ? LARGE_BENCH_OPTIONS : BENCH_OPTIONS,
     }
   })
+}
+
+export const DENSE_BENCH_SHAPES: readonly (readonly [vertexCount: number, edgeCount: number])[] = [
+  [4_000, 64_000],
+  [16_000, 256_000],
+]
+
+/** Seeded random graphs at 16 edges per vertex, where Borůvka's phases stop shedding most edges. */
+export function denseBenchGraphs(): readonly BenchGraph[] {
+  return DENSE_BENCH_SHAPES.map(([vertexCount, edgeCount]) => ({
+    name: `randomGraph seed ${vertexCount}`,
+    vertexCount,
+    graph: randomGraph(vertexCount, edgeCount, splitmix32(vertexCount)),
+    options: LARGE_BENCH_OPTIONS,
+  }))
 }

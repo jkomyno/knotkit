@@ -2,7 +2,7 @@
   "private": true,
   "name": "@knotkit/problem-mst",
   "version": "0.0.0",
-  "description": "Minimum spanning tree solved seven ways over injected knotkit data structures, benchmarked against the algorithms-hw1 datasets",
+  "description": "Minimum spanning tree solved by Prim, Kruskal, Borůvka, and the 2026 linear-comparison algorithm, benchmarked against the algorithms-hw1 datasets",
   "type": "module",
   "repository": {
     "type": "git",

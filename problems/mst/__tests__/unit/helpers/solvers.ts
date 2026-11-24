@@ -1,5 +1,8 @@
+import { splitmix32 } from 'knotkit/prng'
 import {
   DISJOINT_SET_PRESETS,
+  boruvka,
+  certificateMst,
   type Graph,
   type MstResult,
   PRIORITY_QUEUE_PRESETS,
@@ -24,6 +27,8 @@ export const SOLVERS: readonly Solver[] = [
     `kruskal/${label}`,
     (graph) => kruskal(graph, { disjointSet }),
   ]),
+  ['boruvka', (graph) => boruvka(graph)],
+  ['certificate', (graph) => certificateMst(graph, { random: splitmix32(graph.edgeCount) })],
 ]
 
 export const NAIVE_SOLVER: Solver = ['kruskal/naive', kruskalNaive]

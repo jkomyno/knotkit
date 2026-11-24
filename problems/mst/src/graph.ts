@@ -95,11 +95,7 @@ export function parseGraph(text: string): Graph {
   const edgeU = new Int32Array(edgeCount)
   const edgeV = new Int32Array(edgeCount)
   const edgeW = new Int32Array(edgeCount)
-  const offsets = new Int32Array(vertexCount + 1)
 
-  // First pass: read the edge list, normalize to 0-based ids, and accumulate
-  // each vertex's degree one slot to the right of its own, so the prefix sum
-  // below turns the counts into row starts without a second scratch array.
   for (let edge = 0; edge < edgeCount; edge += 1) {
     const u = scanner.next()
     const v = scanner.next()
@@ -120,8 +116,23 @@ export function parseGraph(text: string): Graph {
     edgeU[edge] = u - 1
     edgeV[edge] = v - 1
     edgeW[edge] = weight
-    offsets[u] += 1
-    offsets[v] += 1
+  }
+
+  return graphFromEdges(vertexCount, edgeU, edgeV, edgeW)
+}
+
+/**
+ * Build both views over an edge list whose endpoints already lie in
+ * `0..vertexCount - 1`, in O(n + m): count degrees one slot to the right,
+ * prefix-sum them into row starts, then place each edge in both rows.
+ */
+export function graphFromEdges(vertexCount: number, edgeU: Int32Array, edgeV: Int32Array, edgeW: Int32Array): Graph {
+  const edgeCount = edgeU.length
+  const offsets = new Int32Array(vertexCount + 1)
+
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    offsets[edgeU[edge] + 1] += 1
+    offsets[edgeV[edge] + 1] += 1
   }
 
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {

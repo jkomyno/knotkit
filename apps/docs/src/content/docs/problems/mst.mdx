@@ -1,6 +1,6 @@
 ---
 title: "Minimum spanning tree"
-description: "Minimum spanning tree, solved seven ways over the same vendored graphs, so the knotkit data structures can be compared inside a real workload instead of a micro-benchmark."
+description: "Minimum spanning tree, solved by Prim and Kruskal over every injected knotkit layout, by Borůvka, and by the deterministic linear-comparison algorithm of Khanna, Putterman and Song (2026), over the same vendored graphs. The data structures are compared inside a real workload instead of a micro-benchmark, and the new algorithm is measured against the classics in the unit its proof counts: weight comparisons per edge."
 sidebar:
   label: "Minimum spanning tree"
 ---
@@ -9,7 +9,7 @@ sidebar:
 
 import DemoFigures from '../../../components/DemoFigures.astro'
 
-Minimum spanning tree, solved seven ways over the same vendored graphs, so the knotkit data structures can be compared inside a real workload instead of a micro-benchmark.
+Minimum spanning tree, solved by Prim and Kruskal over every injected knotkit layout, by Borůvka, and by the deterministic linear-comparison algorithm of Khanna, Putterman and Song (2026), over the same vendored graphs. The data structures are compared inside a real workload instead of a micro-benchmark, and the new algorithm is measured against the classics in the unit its proof counts: weight comparisons per edge.
 
 ## Result
 
@@ -19,6 +19,7 @@ Minimum spanning tree, solved seven ways over the same vendored graphs, so the k
 
 - [`knotkit/heap`](/modules/heap/): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators
 - [`knotkit/disjoint-set`](/modules/disjoint-set/): Tracks which elements belong to the same set, with dense-index, object, and struct-of-arrays layouts
+- [`knotkit/prng`](/modules/prng/): Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests
 
 ## Figures
 

@@ -1,10 +1,13 @@
 # `@knotkit/problem-mst`
 
-Minimum spanning tree, solved seven ways over the same vendored graphs, so the knotkit data structures can be compared
-inside a real workload instead of a micro-benchmark.
+Minimum spanning tree, solved by Prim and Kruskal over every injected knotkit layout, by Borůvka, and by the
+deterministic linear-comparison algorithm of Khanna, Putterman and Song (2026), over the same vendored graphs. The data
+structures are compared inside a real workload instead of a micro-benchmark, and the new algorithm is measured against
+the classics in the unit its proof counts: weight comparisons per edge.
 
-This package is **private and never published**. It consumes `knotkit/heap` and `knotkit/disjoint-set` through their
-public entrypoints, and nothing consumes it. It has no build step and no export map, because it exists to be run.
+This package is **private and never published**. It consumes `knotkit/heap`, `knotkit/disjoint-set`, and `knotkit/prng`
+through their public entrypoints, and nothing consumes it. It has no build step and no export map, because it exists to
+be run.
 
 ## Origin
 
@@ -24,12 +27,15 @@ data structure and nothing else.
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import { DISJOINT_SET_PRESETS, PRIORITY_QUEUE_PRESETS, kruskal, parseGraph, prim } from './src'
+import { splitmix32 } from 'knotkit/prng'
+import { DISJOINT_SET_PRESETS, PRIORITY_QUEUE_PRESETS, boruvka, certificateMst, kruskal, parseGraph, prim } from './src'
 
 const graph = parseGraph(await readFile('fixtures/input_random_1_10.txt', 'utf8'))
 
 prim(graph, { priorityQueue: PRIORITY_QUEUE_PRESETS['k=4'] }).weight // -7430
 kruskal(graph, { disjointSet: DISJOINT_SET_PRESETS['struct-of-arrays'] }).weight // -7430
+boruvka(graph).weight // -7430
+certificateMst(graph, { random: splitmix32(1), onStats: ({ comparisons }) => console.log(comparisons) }).weight // -7430
 ```
 
 `prim` and `kruskal` never name a concrete structure. Each takes one constructor-shaped parameter, and
@@ -58,12 +64,69 @@ See how many sorted edges Kruskal tests for cycles before it has enough edges to
 bun run demo:problem:mst
 ```
 
+![Weight comparisons per edge on seeded random graphs with 16 edges per vertex, from 8,000 to 256,000 edges. The certificate algorithm rises from 8.4 to 9.3; Kruskal's sort climbs from 11.7 to 16.6; Borůvka climbs from 6.5 to 10.0 and crosses above the certificate algorithm at 64,000 edges.](./figures/comparisons-per-edge.png)
+
+The first plot counts weight comparisons on six graphs drawn by `randomGraph`; fewer is better, since a comparison is
+the unit the linear bound counts. The certificate algorithm's line bends flat while Kruskal's sort and Borůvka keep
+climbing, which is the shape the linear bound predicts. From 64,000 edges on, the certificate algorithm makes the fewest
+comparisons of the three.
+
 ![Share of each fixture's input edges that Kruskal keeps in the tree, rejects because they would close a cycle, or never examines. At 1,000 vertices it keeps 75%, rejects 24%, and skips 1%; the 20-vertex fixture leaves 7 of 27 edges unexamined.](./figures/kruskal-edge-work.png)
 
 The plot counts calls to the indexed disjoint set on eight [vendored graphs](./fixtures) and splits each graph's edges
 by what Kruskal did with them. Kruskal stops once it accepts enough edges for the tree, but these graphs carry only
 about 1.3 edges per vertex, so early stopping skips few of them. The demo also runs eager Prim on the same inputs. Both
 return weight −7,430 on the ten-vertex example.
+
+## The linear-time algorithm
+
+Khanna, Putterman and Song,
+["A Deterministic Linear Time Algorithm for Minimum Spanning Tree"](https://github.com/Louiealbp/DLMST/blob/main/final.pdf)
+(November 2026), prove that a minimum spanning tree needs only `O(m)` weight comparisons. Pettie and Ramachandran
+(JACM 2002) had already given an algorithm whose running time matches the comparison complexity, so the bound gives a
+deterministic `O(m)` running time. `certificateMst` is the comparison algorithm itself, the paper's Algorithm 2:
+
+1. Run Borůvka phases, keeping the edges they contract, until the contracted graph is dense enough (below).
+2. Build a certificate forest `F` on the contracted graph (Algorithm 1). Edges are scheduled into `t²` rounds. An edge
+   whose endpoints both have spokes to different portals, and which `F` does not already join below its spokes' weight,
+   is projected onto those portals and handed to a child call. Every other edge waits for the end of its block, where
+   each vertex declares its `r²` lightest admissible neighbours, new portals cover every full neighbourhood, and spokes
+   move to the lightest new portal.
+3. Drop every edge `F` supports, meaning `F` joins its endpoints through lighter edges, and recurse on what is left.
+
+Each edge the recursion drops is the heaviest on some cycle, and every forest edge comes out of an exact recursive call,
+so the result is a minimum spanning tree for any choice of constants and any schedule. A property test holds that over
+random graphs, constants, and seeds. The constants move only the cost. `CertificateStats.shrink` reports the quantity
+the proof rests on, `(|F| + |U(F)| + Σ|Eᵢ|) / m` at each outer level, which Theorem 4.1 needs at or below 1/2; on the
+dense benchmark graphs it is 0.31–0.32, and a unit test holds it under 1/2.
+
+Three substitutions separate this from the paper's construction. None of them changes the output.
+
+- **The schedule.** Lemma 3.11 proves a schedule exists that puts few edges in bad rounds for every possible history,
+  and finds it by enumerating schedules. `certificateMst` draws one uniformly at random from `options.random`, which is
+  the distribution the lemma's averaging argument starts from.
+- **Preferred actions.** Section 3.5 estimates each edge's preferred action from a sample it also finds by enumeration.
+  `certificateMst` computes every preferred action exactly with one batch of path-maximum queries per round.
+- **The constants.** The paper sets `t = γ·d³` and `r = 8t³` at depth `d`, with `γ ≥ 128`. That is 16,384 rounds in the
+  first call and a quota of `r² ≈ 2.8·10¹⁶` edges per vertex, so on any real graph every vertex declares everything and
+  the certificate does no work. `CERTIFICATE_PARAMETERS` keeps both formulas and scales them down: `t = ⌈2d³⌉` and
+  `r = max(2, ⌊t³/4⌉)`, so `t = 2, 16, 54` and `r = 2, 1024, …`. The paper's phase count `k` is "large enough" that
+  `C·√(m·n′) ≤ 3m/8`, a condition on the contracted density; `density: 32` runs phases until `m/n′ ≥ 32`, which
+  collapses to plain Borůvka on sparse graphs and starts the certificate early on dense ones.
+
+Path-maximum queries use King's simplification of Komlós (Algorithmica 1997), as Lemma 2.9 asks. A naive tree climb here
+made comparisons per edge grow with `n` again. Below depth 1, vertex selection is Lemma 3.3's halving over
+median-of-medians, which saves admissibility tests. At depth 1 no edge has been projected, so a test costs nothing;
+there a single scan keeps the `r²` lightest groups in `O(deg · log r²)` comparisons. That one change took the dense
+graph from 34.5 comparisons per edge to 9.3.
+
+**What it costs.** The vendored fixtures are too sparse to separate the algorithms: random graphs at `m ≈ 1.33n` shed
+most edges in each Borůvka phase, so Borůvka is already close to linear on them, and the density rule leaves the
+certificate little to do (4.6 comparisons per edge at 100,000 vertices against Borůvka's 4.3). On `randomGraph` at 16
+edges per vertex, the certificate algorithm levels off near 9.3 comparisons per edge while sorting and Borůvka keep
+climbing, and it makes the fewest comparisons from 64,000 edges on. Fewer comparisons do not yet mean less time: each
+comparison carries more bookkeeping, so it stays 1.15–1.25× Borůvka's time and 2.2–5.0× Kruskal's, whose native integer
+sort is cheap per comparison.
 
 ## Injected layouts
 
@@ -72,6 +135,8 @@ return weight −7,430 on the ten-vertex example.
 | Prim (eager)    | `PriorityQueueFactory` | `binary`, `k=2`, `k=4`, `k=8`           |
 | Kruskal         | `DisjointSetFactory`   | `indexed`, `object`, `struct-of-arrays` |
 | Kruskal (naive) | none                   | one, as an algorithmic baseline         |
+| Borůvka         | none                   | one                                     |
+| Certificate     | none                   | one, with tunable constants             |
 
 ## Correctness
 
@@ -84,8 +149,9 @@ Three independent oracles:
    priority queue, just a DFS over accepted edges. A bug inside either knotkit package cannot push it wrong in the same
    direction.
 3. **Property tests.** Generated connected graphs, checked for cross-variant weight agreement, spanning-tree structure,
-   no fabricated edges, the cut and cycle properties, and identical `DISCONNECTED_GRAPH` failure across all seven
-   variants.
+   no fabricated edges, the cut and cycle properties, and identical `DISCONNECTED_GRAPH` failure across every variant.
+   `certificateMst` is also checked against the naive reference under randomly drawn constants, and its two
+   comparison-counting subroutines, path maxima and lightest representatives, each against a brute-force model.
 
 The naive reference runs in the conformance sweep only up to 2 000 vertices. Above that its `O(m · n)` cost is
 impractical, and the suite names the graphs it skipped rather than dropping them quietly.
@@ -114,6 +180,19 @@ Times are the mean of a `vitest bench` run in milliseconds; lower is better.
 |  40 000 |  53 376 |  **9.55** |    16.76 |              14.64 |
 | 100 000 | 133 127 | **26.04** |    52.22 |              40.39 |
 
+### Comparison-model algorithms (ms)
+
+The four vendored sizes, then two `randomGraph` draws at 16 edges per vertex.
+
+|       n |       m | `kruskal / indexed` | `boruvka` | `certificate` |
+| ------: | ------: | ------------------: | --------: | ------------: |
+|   1 000 |   1 333 |            **0.23** |      0.72 |          0.84 |
+|  10 000 |  13 259 |            **2.82** |      5.83 |          7.23 |
+|  40 000 |  53 376 |           **13.08** |     25.78 |         32.19 |
+| 100 000 | 133 127 |           **36.18** |     67.39 |         77.82 |
+|   4 000 |  64 000 |           **13.06** |     54.28 |         65.68 |
+|  16 000 | 256 000 |           **61.47** |    238.75 |        296.87 |
+
 ### Naive Kruskal baseline
 
 |     n |     m | `naive` |
@@ -137,6 +216,12 @@ smaller graphs and up to about 2.1× ahead at a hundred thousand. It is the only
 `struct-of-arrays` overtakes `object` from ten thousand vertices upward, as the typed-array storage starts paying off
 once the node objects stop fitting comfortably in cache. At a thousand vertices `struct-of-arrays` is still slower than
 `object`, but the gap is now narrow.
+
+**The linear-comparison algorithm is the slowest correct solver at every size, but now close to Borůvka.** It spends
+1.15–1.25× Borůvka's time and 2.2–5.0× Kruskal's. On the dense graphs it makes fewer comparisons than Borůvka and still
+loses on time: each certificate call makes up to `t² + t` exact recursive calls and rebuilds a Borůvka tree for every
+batch of path-maximum queries, work the comparison count does not see. Kruskal leads both because a native integer sort
+is far cheaper per comparison than either algorithm's bookkeeping.
 
 ### What the numbers do not say
 
@@ -164,7 +249,13 @@ src/
   graph.ts        Graph type, CSR + edge-list construction
   injection.ts    the two factory contracts, importing nothing concrete
   injectables.ts  the only module naming concrete knotkit structures
-  prim.ts kruskal.ts kruskal-naive.ts
+  prim.ts kruskal.ts kruskal-naive.ts boruvka.ts
+  certificate-mst.ts  Khanna–Putterman–Song, with its constants and counters
+  random-graph.ts     seeded connected multigraphs for the dense benchmark rows
+  internal/
+    certificate.ts      Algorithms 1 and 2
+    forest-paths.ts     King–Komlós path maxima
+    representatives.ts  Lemma 3.3 selection over median-of-medians
 __tests__/
   unit/       examples and fast-check properties
   dataset/    the 68-graph conformance sweep

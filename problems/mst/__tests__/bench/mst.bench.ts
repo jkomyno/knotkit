@@ -1,9 +1,12 @@
 import { BUILD_INVOCATIONS_PER_SAMPLE, buildBatch } from '../../../../scripts/benchmarks/tax-build.mjs'
+import { splitmix32 } from 'knotkit/prng'
 import { benchmarkSink } from 'knotkit/testing'
 import { assert, describe, test, type TestContext } from 'vitest'
 import {
   baselineHeap,
   baselineUnionFind,
+  boruvka,
+  certificateMst,
   DISJOINT_SET_PRESETS,
   priorityQueuePresets,
   kruskal,
@@ -12,7 +15,7 @@ import {
   weightOrder,
 } from 'src'
 import { seedEntries } from 'src/prim'
-import { type BenchGraph, NAIVE_BENCH_VERTEX_LIMIT, loadBenchGraphs } from './bench-support'
+import { type BenchGraph, NAIVE_BENCH_VERTEX_LIMIT, denseBenchGraphs, loadBenchGraphs } from './bench-support'
 
 const benchGraphs = loadBenchGraphs()
 const sink = benchmarkSink()
@@ -132,6 +135,25 @@ for (const benchGraph of benchGraphs.filter((candidate) => candidate.vertexCount
   describe(`Naive Kruskal baseline (not comparable at scale): ${describeGraph(benchGraph)}`, () => {
     test('naive baseline', async ({ bench }) => {
       await bench('kruskal / naive', () => emit(kruskalNaive(graph).weight)).run(options)
+    })
+  })
+}
+
+for (const benchGraph of [...benchGraphs, ...denseBenchGraphs()]) {
+  const { graph, options } = benchGraph
+
+  describe(`Comparison-model algorithms: ${describeGraph(benchGraph)}`, () => {
+    test(`kruskal, boruvka, certificate (n = ${graph.vertexCount}, m = ${graph.edgeCount})`, async ({ bench }) => {
+      const expected = kruskal(graph, { disjointSet: DISJOINT_SET_PRESETS.indexed }).weight
+      assert.strictEqual(boruvka(graph).weight, expected)
+      assert.strictEqual(certificateMst(graph, { random: splitmix32(1) }).weight, expected)
+
+      await bench.compare(
+        bench('kruskal / indexed', () => emit(kruskal(graph, { disjointSet: DISJOINT_SET_PRESETS.indexed }).weight)),
+        bench('boruvka', () => emit(boruvka(graph).weight)),
+        bench('certificate', () => emit(certificateMst(graph, { random: splitmix32(1) }).weight)),
+        options,
+      )
     })
   })
 }
