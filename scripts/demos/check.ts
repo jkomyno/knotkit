@@ -235,8 +235,9 @@ if (!noRender) {
   const { requireRenderer } = await import('./setup')
   await requireRenderer()
   const { renderImage, renderTerminalPlot } = await import('./render')
+  const stale: string[] = []
   for (const {
-    entry: { command },
+    entry: { command, directory },
     figures,
   } of demos) {
     for (const figure of figures) {
@@ -247,6 +248,10 @@ if (!noRender) {
         `${command} ${figure.id} did not render a PNG`,
       )
       assert.deepEqual(renderImage(figure), rendered, `${command} ${figure.id} renders differently twice`)
+      const committed = await Bun.file(new URL(`figures/${figure.id}.png`, directory)).bytes()
+      if (!Bun.deepEquals(committed, rendered)) {
+        stale.push(`${command} figures/${figure.id}.png: run bun run demo:figures ${command}`)
+      }
       if ('plots' in figure) {
         for (const plot of figure.plots) {
           renderTerminalPlot(plot, 79)
@@ -259,5 +264,6 @@ if (!noRender) {
       checkTerminalPlot(renderTerminalPlot(figure.plots[0], 79))
     }
   }
-  console.log('Verified figure rendering and terminal plot layout.')
+  assert.deepEqual(stale, [], `Committed figures differ from a fresh render:\n${stale.join('\n')}`)
+  console.log('Verified figure rendering, committed figure bytes, and terminal plot layout.')
 }
