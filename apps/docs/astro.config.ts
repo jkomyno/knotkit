@@ -94,7 +94,7 @@ export default defineConfig({
     starlight({
       title: 'Knotkit',
       description:
-        'Zero-dependency TypeScript data structures, algorithms, and SciPy-checked statistical tests for browsers, Node.js, and Bun.',
+        'Composable data structures, seeded probability distributions, and SciPy-checked statistical tests in zero-dependency TypeScript for browsers, Node.js, and Bun.',
       logo: {
         light: './src/assets/mark-light.svg',
         dark: './src/assets/mark-dark.svg',
@@ -116,7 +116,7 @@ export default defineConfig({
           projectName: 'Knotkit',
           customSelectors: { all: [`.${twoslashPopupClass}`] },
           description:
-            'Knotkit is a zero-dependency ESM TypeScript library for data structures, algorithms, probability distributions, and SciPy-checked statistical tests. Import the module you need from `knotkit/<name>`. Structures come from factories, interchangeable layouts carry a serializable `kind`, and package errors carry documented codes. Pass random sources, hashes, orderings, and clocks to the operations that require them.',
+            'Knotkit is a zero-dependency ESM TypeScript library of data structures, algorithms, probability distributions, and SciPy-checked statistical tests. Import the module you need from `knotkit/<name>`. Structures come from factories, interchangeable layouts carry a serializable `kind`, and package errors carry documented codes. Constrained values are constructed once at the boundary, as `Probability.make(0.95)` does, and random sources, hashes, orderings, and clocks are arguments to the operations that require them.',
           details: `## How to read these docs
 
 - \`/modules/<name>.md\` is one module's page: a usage example, what it solves and does not, each layout and the rule for choosing it, every export with its cost, its error codes, and how to save and load it.

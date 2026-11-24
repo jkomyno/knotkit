@@ -31,24 +31,24 @@ const results = [
 
 const conventions = [
   {
-    title: 'Start with a factory',
-    code: 'const heap = minBinaryHeap(numberOrder)',
-    text: 'A factory gives you a typed structure you can pass directly to your code and tests.',
+    title: 'Construct a value once',
+    code: 'const p = Probability.make(0.95)',
+    text: 'A value with a rule is checked where it enters. The branded type carries the proof from there, so no caller re-asserts a number.',
   },
   {
-    title: 'Choose a layout for your data',
-    code: "roaringBitset()  // kind: 'roaring'\ndenseBitset()    // kind: 'dense'",
-    text: 'For integer sets, the density and range of your IDs help you choose between Roaring and dense bitsets.',
+    title: 'Pass the seed',
+    code: 'shuffled(splitmix32(42), cards)',
+    text: 'A random source is an argument, not a global, so a probabilistic call cannot run without the one you pass. Record the seed and the draw replays in a test, a benchmark, or someone else’s browser.',
   },
   {
-    title: 'Errors with codes',
+    title: 'Errors carry codes',
     code: "if (error.code === 'EMPTY') { … }",
-    text: 'Handle a specific failure using the codes listed on each module page.',
+    text: 'Every failure is a package error carrying a code from an exported list. A switch that misses a code added in a new release fails the typecheck.',
   },
   {
-    title: 'Replay a result from its seed',
-    code: 'shuffled(splitmix32(42), items)',
-    text: 'Pass in a random source so you can replay a shuffle, a sample, or a simulation.',
+    title: 'Choose a layout by kind',
+    code: "roaringBitset()  // kind: 'roaring'\ndenseBitset()    // kind: 'dense'",
+    text: 'The kind string survives serialization and two copies of the package in one bundle, while instanceof survives neither.',
   },
 ]
 ---
@@ -56,22 +56,26 @@ const conventions = [
 <div class="kx-landing not-content">
   <section class="kx-hero">
     <h1 id="_top" class="kx-hero__headline">
-      Data structures and math for TypeScript.
+      A small, tested block for each job.
     </h1>
 
     <div class="kx-hero__grid">
       <div class="kx-thesis">
-        <h2>Not just in Python.</h2>
+        <h2>What Python ships, in one TypeScript package.</h2>
         <p>
           Python ships <code>heapq</code>, <code>bisect</code>, and <code>scipy.stats</code> as standard tools. In
-          TypeScript, teams still hand-roll priority queues, maintain WebAssembly bridges, or sort a whole array to read
-          32 items.
+          TypeScript, teams hand-roll priority queues, maintain WebAssembly bridges, or sort a whole array to read 32
+          items.
         </p>
         <p>
-          Easy-to-use data structure APIs and core math modules should not stay reserved to the Python ecosystem.
-          Knotkit ships <strong>{modules.length} zero-dependency TypeScript modules</strong>: indexed queues, roaring
-          bitsets, streaming sketches, probability distributions, and SciPy-checked statistical tests for browsers,
-          Node.js, and Bun.
+          Knotkit is one zero-dependency package: <strong>{modules.length} modules</strong> behind subpath imports, 16
+          probability distributions, and hypothesis tests whose p-values match SciPy 1.15.3 to <code>1e-9</code>. Each
+          structure hands back a typed value you can pass to a service, a test, or a widget that draws what the
+          algorithm does.
+        </p>
+        <p>
+          Seeded inputs make a run replayable, so the block behind a request can also redraw a figure in a lecture.
+          Where a native <code>Set</code> or <code>Map</code> is the better answer, the module page says so.
         </p>
       </div>
 
@@ -118,10 +122,15 @@ const conventions = [
 
   <section class="kx-section" aria-labelledby="modules">
     <div class="kx-section__head">
-      <h2 id="modules">{modules.length} modules for real workloads.</h2>
+      <h2 id="modules">{modules.length} modules, one import rule.</h2>
       <p>
-        Import only the subpath you need. Every structure is deterministic, typed, and tested against reference models
-        and SciPy.
+        Import a subpath and the bundle carries that module alone. Every structure is property-tested against a
+        reference model, the TLA+ models replay against the implementations, and the statistical modules hold their
+        p-values to SciPy 1.15.3 within <code>1e-9</code>.
+      </p>
+      <p>
+        Module pages draw their figures from that module's own <code>demo.ts</code>. Where the demo declares inputs,
+        moving one reruns the module in a web worker.
       </p>
     </div>
     <div class="kx-catalog">
@@ -156,8 +165,11 @@ const conventions = [
 
   <section class="kx-section" aria-labelledby="conventions">
     <div class="kx-section__head">
-      <h2 id="conventions">Learn one module, and you can use the rest.</h2>
-      <p>Every package follows the same four contracts so you never guess how a factory, layout, error, or seed works.</p>
+      <h2 id="conventions">Four rules, in every module.</h2>
+      <p>
+        Every structure comes from a factory that hands you a typed value, and these rules decide how that value
+        behaves, in a service and in an explainer alike.
+      </p>
     </div>
     <ul class="kx-steps">
       {
