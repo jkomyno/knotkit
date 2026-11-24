@@ -27,13 +27,13 @@ export interface Xoroshiro128StarStar {
   readonly kind: 'xoroshiro128-star-star'
 
   /** Advance the state once and return an unsigned 64-bit value. */
-  next(): bigint
+  readonly next: () => bigint
 
   /** Advance the state by 2^64 calls to {@link Xoroshiro128StarStar.next}. */
-  jump(): void
+  readonly jump: () => void
 
   /** Advance the state by 2^96 calls to {@link Xoroshiro128StarStar.next}. */
-  longJump(): void
+  readonly longJump: () => void
 }
 
 function toUint64(value: bigint): bigint {

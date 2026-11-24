@@ -33,7 +33,7 @@ describe('__WORD_GRAPH_LAYOUTS', () => {
 
   it.each(layoutRows(WORD_GRAPH_KINDS, __WORD_GRAPH_LAYOUTS))(
     'reports every edge of an unweighted graph with weight 1: %s',
-    (kind, factory) => {
+    (_kind, factory) => {
       const { adjacency } = factory(dictionary)
       const weights: number[] = []
 
