@@ -716,9 +716,16 @@ function getRecordSchema() {
     returns: nonEmptyString,
     kind: z.optional(z.unknown()),
     summary: nonEmptyString,
+    since: nonEmptyString,
     complexity: z.optional(z.nullable(z.record(z.string(), z.unknown(), shapeError('expected an object or null')))),
     mutates: z.boolean(shapeError('expected a boolean')),
     throws: stringArray,
+    example: z.optional(
+      object({
+        file: nonEmptyString,
+        expected: present,
+      }),
+    ),
   })
   const kind = object({
     value: nonEmptyString,
@@ -814,6 +821,37 @@ function validateRecordShape(record, label) {
   }
 
   return problems.length === before
+}
+
+/** A throw a record attributes to a sibling module, as `knotkit/<name>:<CODE>`. */
+const DELEGATED_CODE = /^knotkit\/[a-z0-9-]+:[A-Z][A-Z0-9_]*$/
+
+/**
+ * Every delegate a record names must be a real module that really ships the
+ * code. A signature that says `knotkit/distribution:INVALID_PARAMETER` is
+ * useful only while that address resolves.
+ */
+function validateDelegatedThrows(records) {
+  const codesByModule = new Map(records.map((record) => [record.module, new Set(record.errors?.codes ?? [])]))
+
+  for (const record of records) {
+    for (const factory of record.factories ?? []) {
+      for (const code of factory.throws ?? []) {
+        if (!DELEGATED_CODE.test(code)) {
+          continue
+        }
+        const [module, delegated] = [code.slice(0, code.indexOf(':')), code.slice(code.indexOf(':') + 1)]
+        const codes = codesByModule.get(module)
+        if (codes === undefined) {
+          problem(`${record.module}.factories.${factory.name}.throws: "${code}" names an unknown module`)
+        } else if (!codes.has(delegated)) {
+          problem(
+            `${record.module}.factories.${factory.name}.throws: "${code}" is not in ${module}'s *_ERROR_CODES list`,
+          )
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -931,6 +969,22 @@ function validateRecordAgainstSurface(record, surface, label) {
     }
   }
 
+  // A code a factory says it can raise must belong to the module's closed set,
+  // or name the sibling module it delegates to. `throws` is what an agent
+  // branches on before calling, so an unqualified code no error class in this
+  // package can carry is a promise the package cannot keep, and a delegated one
+  // has to say where it comes from.
+  for (const factory of record.factories ?? []) {
+    for (const code of factory.throws ?? []) {
+      if (DELEGATED_CODE.test(code)) {
+        continue
+      }
+      if (!shippedCodes.has(code)) {
+        problem(`${label}.factories.${factory.name}.throws: "${code}" is not in any exported *_ERROR_CODES list`)
+      }
+    }
+  }
+
   const shippedSerialization = functions.filter((name) => /^(serialize|deserialize)/.test(name)).toSorted()
   if (record.serialization === null) {
     if (shippedSerialization.length > 0) {
@@ -1021,6 +1075,12 @@ async function validateRecordAgainstPackage(record, workspace, label) {
     problem(`${label}.since: ${record.since} is newer than the package version ${manifest.version}`)
   }
 
+  for (const factory of record.factories ?? []) {
+    if (typeof factory.since === 'string' && !isVersionAtMost(factory.since, manifest.version)) {
+      problem(`${label}.factories.${factory.name}.since: ${factory.since} is newer than ${manifest.version}`)
+    }
+  }
+
   const expectedLayer = EXPECTED_LAYER[manifest.name]
   if (expectedLayer === undefined) {
     problem(`${label}.layer: ${manifest.name} is not placed on the tower in scripts/capabilities.mjs`)
@@ -1052,6 +1112,36 @@ async function validateRecordAgainstPackage(record, workspace, label) {
   }
 
   await validateEvaluationAgreement(record, `${label}.evidence.evaluations`)
+
+  // A record's example is the one part of tier 1 a caller can execute, so the
+  // address it names must be a real file in the package's own tests and not a
+  // snippet that only exists in the record.
+  for (const factory of record.factories ?? []) {
+    const example = factory.example
+
+    if (example === undefined) {
+      continue
+    }
+
+    const relative = example.file
+    if (relative.startsWith('/') || relative.split('/').includes('..')) {
+      problem(`${label}.factories.${factory.name}.example.file: expected a path inside packages/${directory}`)
+      continue
+    }
+    if (!relative.startsWith('__tests__/examples/')) {
+      problem(`${label}.factories.${factory.name}.example.file: expected a path under __tests__/examples/`)
+      continue
+    }
+    let exists = false
+    try {
+      exists = statSync(`${repositoryRoot}/packages/${directory}/${relative}`).isFile()
+    } catch {
+      exists = false
+    }
+    if (!exists) {
+      problem(`${label}.factories.${factory.name}.example.file: ${relative} is not a file`)
+    }
+  }
 }
 
 function renderIndex(modules, manifest) {
@@ -1167,6 +1257,35 @@ async function checkRoutingCoverage(records) {
   })
   if (moduleOrders[0].join() !== moduleOrders[1].join()) {
     problem(`${readmes[0].name} and ${readmes[1].name}: must list modules in the same order`)
+  }
+
+  await checkProblemInventory()
+}
+
+/**
+ * `problems/README.md` is the index a reader and an agent use to find a
+ * workload. A problem directory no row mentions is a benchmark nobody can
+ * discover, and a row whose directory is gone sends a reader to a 404.
+ */
+async function checkProblemInventory() {
+  const directory = `${repositoryRoot}/problems`
+  const readme = await Bun.file(`${directory}/README.md`).text()
+  const listed = new Set([...readme.matchAll(/\]\(\.\/([a-z0-9-]+)/g)].map((match) => match[1]))
+  const shipped = new Set()
+
+  for await (const entry of new Bun.Glob('*/package.json').scan({ cwd: directory })) {
+    shipped.add(entry.split('/')[0])
+  }
+
+  for (const name of shipped) {
+    if (!listed.has(name)) {
+      problem(`problems/README.md: no row for problems/${name}`)
+    }
+  }
+  for (const name of listed) {
+    if (!shipped.has(name)) {
+      problem(`problems/README.md: lists problems/${name}, which has no package manifest`)
+    }
   }
 }
 
@@ -1372,8 +1491,24 @@ function selfTest() {
       record: {
         ...empty,
         factories: [
-          { name: 'aFactory', returns: 'A', summary: 'a', mutates: false, throws: [], complexity: null },
-          { name: 'bFactory', returns: 'B', summary: 'b', mutates: false, throws: [], complexity: null },
+          {
+            name: 'aFactory',
+            returns: 'A',
+            summary: 'a',
+            since: '0.1.0',
+            mutates: false,
+            throws: [],
+            complexity: null,
+          },
+          {
+            name: 'bFactory',
+            returns: 'B',
+            summary: 'b',
+            since: '0.1.0',
+            mutates: false,
+            throws: [],
+            complexity: null,
+          },
         ],
         kinds: [{ value: 'only', factory: 'bFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
       },
@@ -1395,7 +1530,17 @@ function selfTest() {
       name: 'kind missing from the exported enumeration',
       record: {
         ...empty,
-        factories: [{ name: 'aFactory', returns: 'A', summary: 'a', mutates: false, throws: [], complexity: null }],
+        factories: [
+          {
+            name: 'aFactory',
+            returns: 'A',
+            summary: 'a',
+            since: '0.1.0',
+            mutates: false,
+            throws: [],
+            complexity: null,
+          },
+        ],
         kinds: [{ value: 'absent', factory: 'aFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
       },
       expected: '"absent" is not in any exported *_KINDS array',
@@ -1405,7 +1550,17 @@ function selfTest() {
       name: 'kind naming a factory that does not exist',
       record: {
         ...empty,
-        factories: [{ name: 'aFactory', returns: 'A', summary: 'a', mutates: false, throws: [], complexity: null }],
+        factories: [
+          {
+            name: 'aFactory',
+            returns: 'A',
+            summary: 'a',
+            since: '0.1.0',
+            mutates: false,
+            throws: [],
+            complexity: null,
+          },
+        ],
         kinds: [{ value: 'only', factory: 'ghostFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
       },
       expected: 'names ghostFactory, which is not an exported factory',
@@ -1416,6 +1571,26 @@ function selfTest() {
       record: { ...empty, errors: { classes: [], codes: ['GHOST_CODE'] } },
       expected: '"GHOST_CODE" is not in any exported *_ERROR_CODES list',
       surface: { EXAMPLE_ERROR_CODES: ['REAL_CODE'] },
+    },
+    {
+      name: 'factory throwing a code outside the closed set',
+      record: {
+        ...empty,
+        factories: [
+          {
+            name: 'aFactory',
+            returns: 'A',
+            summary: 'a',
+            since: '0.1.0',
+            mutates: false,
+            throws: ['GHOST_CODE'],
+            complexity: null,
+          },
+        ],
+        kinds: [{ value: 'only', factory: 'aFactory', chooseWhen: 'n exceeds 10', cost: 'O(1)' }],
+      },
+      expected: '.throws: "GHOST_CODE" is not in any exported *_ERROR_CODES list',
+      surface: { aFactory, EXAMPLE_KINDS: ['only'], __EXAMPLE_LAYOUTS: { only: aFactory } },
     },
     {
       name: 'serialization function the package does not export',
@@ -1447,6 +1622,42 @@ function selfTest() {
 
     if (!found) {
       console.error(`self-test "${testCase.name}" reported no problem containing "${testCase.expected}"`)
+      return false
+    }
+  }
+
+  // The delegated half of the `throws` rule: an address that does not resolve.
+  const delegatedCases = [
+    {
+      records: [
+        {
+          module: 'knotkit/example',
+          errors: { codes: [] },
+          factories: [{ name: 'aFactory', throws: ['knotkit/absent:CODE'] }],
+        },
+      ],
+      expected: '"knotkit/absent:CODE" names an unknown module',
+    },
+    {
+      records: [
+        {
+          module: 'knotkit/example',
+          errors: { codes: [] },
+          factories: [{ name: 'aFactory', throws: ['knotkit/sibling:GHOST_CODE'] }],
+        },
+        { module: 'knotkit/sibling', errors: { codes: ['REAL_CODE'] }, factories: [] },
+      ],
+      expected: "is not in knotkit/sibling's *_ERROR_CODES list",
+    },
+  ]
+
+  for (const { records, expected } of delegatedCases) {
+    const before = problems.length
+    validateDelegatedThrows(records)
+    const reported = problems.splice(before)
+
+    if (!reported.some((message) => message.includes(expected))) {
+      console.error(`self-test "delegated throws" reported no problem containing "${expected}"`)
       return false
     }
   }
@@ -1586,6 +1797,7 @@ async function main() {
   if (packageFilter === undefined) {
     await checkRoutingCoverage(records)
     await checkTower(records)
+    validateDelegatedThrows(records)
 
     for (const { path, text } of generatedFiles(records, packageManifest)) {
       const file = Bun.file(path)

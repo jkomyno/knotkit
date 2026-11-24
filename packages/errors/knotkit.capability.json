@@ -32,6 +32,7 @@
       "name": "safeString",
       "returns": "string",
       "summary": "Format an unknown value for a message without letting a hostile toString or Symbol.toPrimitive replace the caller's error.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": []

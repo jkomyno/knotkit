@@ -37,6 +37,7 @@
       "returns": "RateMeter",
       "kind": "fixed-window",
       "summary": "Anchors every key to one clock grid and admits until the current window's capacity is spent.",
+      "since": "0.1.0",
       "complexity": {
         "take": "O(1)",
         "peek": "O(1)",
@@ -56,6 +57,7 @@
       "returns": "RateMeter",
       "kind": "sliding-window-log",
       "summary": "Keeps the instant and weight of every request still inside the trailing window, so its decisions and retry times are exact.",
+      "since": "0.1.0",
       "complexity": {
         "take": "O(k) amortised, k entries pruned plus the retry scan",
         "peek": "O(k) amortised",
@@ -75,6 +77,7 @@
       "returns": "RateMeter",
       "kind": "sliding-window-counter",
       "summary": "Estimates the trailing window from the current and previous anchored windows, weighting the previous one by how much of it has elapsed.",
+      "since": "0.1.0",
       "complexity": {
         "take": "O(1)",
         "peek": "O(1)",
@@ -94,6 +97,7 @@
       "returns": "RateMeter",
       "kind": "token-bucket",
       "summary": "Refills continuously at refillAmount per windowDuration, carrying the bucket as one exact arrival time rather than a fractional token count.",
+      "since": "0.1.0",
       "complexity": {
         "take": "O(1)",
         "peek": "O(1)",
@@ -113,6 +117,7 @@
       "name": "keyedRateLimitTable",
       "returns": "KeyedRateLimitTable<K>",
       "summary": "Holds one caller-built meter per key under a key bound, forgetting a key only once its meter is fresh.",
+      "since": "0.1.0",
       "complexity": {
         "take": "O(log n) expected",
         "peek": "O(log n) expected",

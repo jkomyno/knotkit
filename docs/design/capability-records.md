@@ -60,9 +60,11 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
       "returns": "BinaryPriorityQueue",
       "kind": "binary-priority-queue-min",
       "summary": "Indexed binary min priority queue with decrease-key.",
+      "since": "0.1.0", // when this factory appeared, not when the module did
       "complexity": { "push": "O(log n)", "pop": "O(log n)", "decreaseKey": "O(log n)", "peek": "O(1)" },
       "mutates": true,
       "throws": ["INVALID_ARITY"],
+      "example": { "file": "__tests__/examples/minPriorityQueue.ts", "expected": [1, 2] }, // optional; executed
     },
   ],
 
@@ -127,7 +129,19 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
 - **`complexity` keys are the interface's own member names.** An agent matching a record against a `.d.ts` should not
   have to translate.
 - **`throws` lists codes, not classes.** The class is derivable from the category; the code is the branch an agent
-  writes.
+  writes. An unqualified code must belong to this module's `errors.codes`; a failure the module delegates to a sibling
+  is written with its address, `knotkit/distribution:INVALID_PARAMETER`, so the caller can still catch it without the
+  record pretending the sibling's closed set is its own. The check resolves every delegate against the named module's
+  record, so a stale address fails rather than reads well.
+- **`since` is per factory.** The module-level `since` says when the module appeared; `factories[].since` says when that
+  factory did, so a caller reading a new layout knows whether it predates their lockfile. Both are checked against the
+  package version, and neither is an input to a decoder.
+- **`example` is the record's executable edge.** A factory's `example` is `{ file, expected }`, where `file` is a path
+  under the package's own `__tests__/examples/` and `expected` is the value that call produces. The check requires the
+  file to exist; `check:record-examples` imports it, calls its default export, and deep-equals `expected`. This is the
+  only field that turns a claim into a call a reader or an agent can run without leaving tier 1, which is why it is a
+  path and not a snippet: a snippet in a JSON string is never typechecked, and this one is compiled by the package's own
+  `tsconfig`.
 - **`injects` is empty only for a package that is genuinely deterministic end to end.** An empty array is a claim, and
   the property suite is where it is defended.
 - **`serialization` lists every public format and pair.** `binary` precedes `json`; the canonical binary pair is

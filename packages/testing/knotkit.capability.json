@@ -41,6 +41,7 @@
       "name": "layoutRows",
       "returns": "LayoutRows<Kind, Factory>",
       "summary": "Derive a [kind, factory] sweep from a package's own *_KINDS array and __*_LAYOUTS table.",
+      "since": "0.1.0",
       "complexity": {
         "layoutRows": "O(kinds)"
       },
@@ -51,6 +52,7 @@
       "name": "captureError",
       "returns": "unknown",
       "summary": "Run a probe and return whatever it threw, so assertions on an error's shape run unconditionally.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["NOT_THROWN"]
@@ -59,6 +61,7 @@
       "name": "throughJson",
       "returns": "Projection",
       "summary": "Round-trip a projection through JSON.stringify and JSON.parse.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["NOT_JSON"]
@@ -67,6 +70,7 @@
       "name": "scriptedRandomSource",
       "returns": "ScriptedRandomSource",
       "summary": "Hand out unsigned 32-bit draws as fractions, in order, and count them.",
+      "since": "0.1.0",
       "complexity": {
         "source": "O(1)",
         "drawsConsumed": "O(1)"
@@ -78,6 +82,7 @@
       "name": "scriptedClock",
       "returns": "ScriptedClock",
       "summary": "Drive a clock one reading at a time, a backward step included.",
+      "since": "0.1.0",
       "complexity": {
         "clock": "O(1)",
         "advance": "O(1)",
@@ -90,6 +95,7 @@
       "name": "arrivalSchedules",
       "returns": "ArrivalSchedules",
       "summary": "Build the smooth, poisson, boundary-burst, and end-of-previous-window arrival corpora for one window.",
+      "since": "0.1.0",
       "complexity": {
         "arrivalSchedules": "O(count + windowDuration)"
       },
@@ -100,6 +106,7 @@
       "name": "benchmarkSink",
       "returns": "Float64Array",
       "summary": "Allocate the one-element slot a timed body writes its checksum into.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": []
@@ -108,6 +115,7 @@
       "name": "sha256Hex",
       "returns": "Promise<string>",
       "summary": "Hash a string's UTF-8 bytes or a byte array with Web Crypto SHA-256, as lowercase hex.",
+      "since": "0.1.0",
       "complexity": {
         "sha256Hex": "O(bytes)"
       },
@@ -118,6 +126,7 @@
       "name": "editArtifact",
       "returns": "Uint8Array",
       "summary": "Change the header or sections of a valid binary artifact and frame it as a valid envelope again.",
+      "since": "0.1.0",
       "complexity": {
         "editArtifact": "O(bytes)"
       },
@@ -128,6 +137,7 @@
       "name": "wireConformanceRows",
       "returns": "readonly WireConformanceRow[]",
       "summary": "Derive one [code, probe] row per wire failure reason for a module's binary decoder.",
+      "since": "0.1.0",
       "complexity": {
         "wireConformanceRows": "O(reasons * bytes)"
       },

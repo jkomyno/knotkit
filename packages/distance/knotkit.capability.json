@@ -28,6 +28,7 @@
       "name": "manhattanDistance",
       "returns": "number",
       "summary": "Sum of absolute coordinate differences.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -38,6 +39,7 @@
       "name": "euclideanDistance",
       "returns": "number",
       "summary": "Straight-line distance with a scaled sum of squares.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -48,6 +50,7 @@
       "name": "squaredEuclideanDistance",
       "returns": "number",
       "summary": "Sum of squared coordinate differences.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -58,6 +61,7 @@
       "name": "meanSquaredError",
       "returns": "number",
       "summary": "Mean of squared coordinate differences.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -68,6 +72,7 @@
       "name": "cosineSimilarity",
       "returns": "number",
       "summary": "Cosine of the angle between nonzero vectors.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -78,6 +83,7 @@
       "name": "cosineDistance",
       "returns": "number",
       "summary": "One minus cosine similarity, computed from unit differences.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -88,6 +94,7 @@
       "name": "kullbackLeiblerDivergence",
       "returns": "number",
       "summary": "Directional discrete relative entropy in nats, with infinity for missing support.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -98,6 +105,7 @@
       "name": "totalVariationDistance",
       "returns": "number",
       "summary": "Largest absolute difference in event probability between aligned probability vectors.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -108,6 +116,7 @@
       "name": "jaccardSimilarity",
       "returns": "number",
       "summary": "Exact fraction of the union also in the intersection.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
       },
@@ -118,6 +127,7 @@
       "name": "jaccardDistance",
       "returns": "number",
       "summary": "Exact fraction of the union present in only one set.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
       },
@@ -128,6 +138,7 @@
       "name": "jaccardOverlap",
       "returns": "JaccardOverlap",
       "summary": "Return exact intersection and union counts and the corresponding Jaccard similarity in one pass.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
       },
@@ -138,6 +149,7 @@
       "name": "uncheckedEuclideanDistance2D",
       "returns": "number",
       "summary": "Straight-line distance between two points with caller-validated finite coordinates.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(1) time and space"
       },
@@ -148,6 +160,7 @@
       "name": "uncheckedSquaredEuclideanDistance",
       "returns": "number",
       "summary": "Sum squared differences in coordinate order over a caller-validated window, with an optional offset into the second vector.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(n) time and O(1) extra space"
       },
@@ -158,6 +171,7 @@
       "name": "uncheckedSquaredEuclideanDistance2D",
       "returns": "number",
       "summary": "Sum squared differences between two caller-validated planar points in ordinary binary64 arithmetic.",
+      "since": "0.1.0",
       "complexity": {
         "compare": "O(1) time and space"
       },

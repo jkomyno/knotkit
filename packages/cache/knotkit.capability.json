@@ -38,6 +38,7 @@
       "returns": "Cache<K, V>",
       "kind": "least-recently-used",
       "summary": "Bounded cache that evicts the entry used least recently; a use moves the entry to the front of a recency list.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "totalWeight": "O(1)",
@@ -61,13 +62,26 @@
         "INVALID_TIME_TO_LIVE",
         "MISSING_CLOCK",
         "INVALID_CLOCK_READING"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/leastRecentlyUsedCache.ts",
+        "expected": [
+          [
+            {
+              "key": "b",
+              "value": 2
+            }
+          ],
+          null
+        ]
+      }
     },
     {
       "name": "sieveCache",
       "returns": "Cache<K, V>",
       "kind": "sieve",
       "summary": "Bounded cache that evicts with SIEVE: a hand clears visited bits from the oldest entry toward the newest and evicts the first unvisited entry.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "totalWeight": "O(1)",
@@ -91,13 +105,27 @@
         "INVALID_TIME_TO_LIVE",
         "MISSING_CLOCK",
         "INVALID_CLOCK_READING"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/sieveCache.ts",
+        "expected": [
+          [
+            {
+              "key": "b",
+              "value": 2
+            }
+          ],
+          true,
+          false
+        ]
+      }
     },
     {
       "name": "s3FifoCache",
       "returns": "Cache<K, V>",
       "kind": "s3-fifo",
       "summary": "Bounded cache that evicts with S3-FIFO: a probationary queue, a main queue, and a ghost queue of recently evicted keys.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "totalWeight": "O(1)",
@@ -121,13 +149,21 @@
         "INVALID_TIME_TO_LIVE",
         "MISSING_CLOCK",
         "INVALID_CLOCK_READING"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/s3FifoCache.ts",
+        "expected": {
+          "evicted": ["s1", "s2", "s3"],
+          "hotResident": true
+        }
+      }
     },
     {
       "name": "customCache",
       "returns": "Cache<K, V>",
       "kind": "custom",
       "summary": "Bounded cache that evicts the key a caller-supplied CacheEvictionPolicy chooses; the policy sees keys only, is told when keys are added, used, and deleted, and its chosen victim is validated before anything is removed.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "totalWeight": "O(1)",
@@ -153,7 +189,16 @@
         "INVALID_CLOCK_READING",
         "INVALID_VICTIM",
         "REENTRANT_POLICY"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/customCache.ts",
+        "expected": [
+          {
+            "key": "a",
+            "value": 1
+          }
+        ]
+      }
     }
   ],
   "kinds": [

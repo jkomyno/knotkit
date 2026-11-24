@@ -35,6 +35,7 @@
       "name": "contentAddressedStore",
       "returns": "ContentAddressedStore",
       "summary": "Bind a backend, a deterministic content hash, and one family magic into a deduplicating, verifying store.",
+      "since": "0.1.0",
       "complexity": {
         "addressOf": "O(n)",
         "add": "O(n)",

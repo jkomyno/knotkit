@@ -17,6 +17,7 @@
       "name": "invertedIndex",
       "returns": "InvertedIndex<K>",
       "summary": "Build once from an iterable and its key selector. Every query yields matching zero-based record positions in ascending order.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "recordCount": "O(1)",

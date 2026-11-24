@@ -17,6 +17,7 @@
       "returns": "EGraph<Op>",
       "kind": "hash-consed",
       "summary": "Interns ordered terms and eagerly closes each merge under congruence.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "add": "O(k * alpha(n)) amortized for k children",

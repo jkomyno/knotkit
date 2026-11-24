@@ -40,6 +40,7 @@
       "name": "splitmix32",
       "returns": "RandomSource",
       "summary": "Seeded 32-bit generator; the seed is coerced to a signed 32-bit integer and each call yields a value in `[0, 1)`.",
+      "since": "0.1.0",
       "complexity": {
         "draw": "O(1)"
       },
@@ -50,6 +51,7 @@
       "name": "xoroshiro128StarStar",
       "returns": "Xoroshiro128StarStar",
       "summary": "Seeded 128-bit-state generator over unsigned 64-bit `bigint` draws, matching xoroshiro128** 1.0; input words are reduced modulo 2^64 and must not both reduce to zero.",
+      "since": "0.1.0",
       "complexity": {
         "kind": "O(1)",
         "next": "O(1)",
@@ -63,6 +65,7 @@
       "name": "uniformInt",
       "returns": "number",
       "summary": "Unbiased integer in `0..upperExclusive - 1` from an injected `RandomSource`; holds no state but advances the source once per consumed draw, rejected draws included.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]
@@ -71,6 +74,7 @@
       "name": "uniformInt64",
       "returns": "bigint",
       "summary": "Unbiased `bigint` in `0..upperExclusive - 1` from an injected `RandomSource64`, with no floating-point step, so bounds above 2^32 stay exact.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]

@@ -17,6 +17,7 @@
       "name": "termIndex",
       "returns": "TermIndex",
       "summary": "Build once from an iterable of documents and a token selector. Search exact terms with BM25 and return scored input positions.",
+      "since": "0.1.0",
       "complexity": {
         "build": "O(n + t) expected for n documents and t input tokens",
         "documentLength": "O(1)",

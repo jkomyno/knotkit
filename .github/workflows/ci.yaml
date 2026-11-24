@@ -205,6 +205,12 @@ jobs:
       - name: '🧭 Check capability records'
         run: bun --bun run check:capabilities
 
+      - name: '▶️ Run capability record examples'
+        run: bun run check:record-examples
+
+      - name: '📄 Run module README examples'
+        run: bun run check:examples
+
       - name: '📚 Check vocabulary rules'
         run: bun --bun run check:vocabulary
 

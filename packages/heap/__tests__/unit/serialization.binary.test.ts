@@ -17,6 +17,7 @@ import {
   stringOrder,
 } from '../../src'
 import {
+  HEAP_MAX_DECODE_ELEMENTS,
   type DeserializeHeapOptions,
   type DeserializePriorityQueueOptions,
   deserializeHeap,
@@ -74,6 +75,20 @@ describe('binary heap serialization', () => {
     expect(restored.kind).toBe(source.kind)
     expect((restored as { readonly arity?: number }).arity).toBe((source as { readonly arity?: number }).arity)
     expect(serializeHeapJson(restored).nodes).toEqual(serializeHeapJson(source).nodes)
+  })
+
+  it('rejects a heap larger than the binary serialization limit', () => {
+    // The size guard is the only way this code is raised, so the test has to cross
+    // it: one node past the ceiling, which the O(n) Floyd build makes affordable.
+    const oversized = minBinaryHeap(
+      numberOrder,
+      Array.from({ length: HEAP_MAX_DECODE_ELEMENTS + 1 }, (_unused, index) => index),
+    )
+
+    expect(captureError(() => serializeHeap(oversized, uint32Codec))).toMatchObject({
+      code: 'SERIALIZATION_LIMIT_EXCEEDED',
+      moduleName: 'knotkit/heap',
+    })
   })
 
   it.each(priorityQueueCases)('round-trips $kind with exact internal entry order', ({ create }) => {

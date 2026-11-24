@@ -37,6 +37,7 @@
       "returns": "IndexedDisjointSet",
       "kind": "indexed",
       "summary": "Dense integer disjoint set over `0..size - 1`: parent and rank in typed arrays, no element-to-index registry; `append` mints the next index.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "setCount": "O(1)",
@@ -56,6 +57,7 @@
       "returns": "GrowableDisjointSet<T>",
       "kind": "object",
       "summary": "Growable disjoint set over any values, keeping one `{ parent, rank }` object per element and a registry from value to dense index.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "setCount": "O(1)",
@@ -75,6 +77,7 @@
       "returns": "GrowableDisjointSet<T>",
       "kind": "struct-of-arrays",
       "summary": "Growable disjoint set over any values, keeping parent and rank in typed arrays behind the same value-to-index registry.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "setCount": "O(1)",

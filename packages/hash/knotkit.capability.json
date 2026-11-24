@@ -36,6 +36,7 @@
       "name": "xxh64",
       "returns": "ScalarHash<'xxh64', bigint, bigint>",
       "summary": "Frozen one-shot XXH64 value over bytes, text, `uint32`, and `uint64`, plus `create()` for an independent incremental byte state; the seed defaults to `0n`.",
+      "since": "0.1.0",
       "complexity": {
         "kind": "O(1)",
         "version": "O(1)",
@@ -59,6 +60,7 @@
       "name": "hashFromIdentity",
       "returns": "ScalarHash<'xxh64', bigint, bigint>",
       "summary": "Restore the current implementation matching a validated hash identity, so a persisted version and seed reproduce the same digests.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": []

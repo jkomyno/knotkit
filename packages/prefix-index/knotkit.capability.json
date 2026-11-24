@@ -17,6 +17,7 @@
       "name": "prefixIndex",
       "returns": "PrefixIndex",
       "summary": "Snapshot distinct strings and enumerate at most the requested number of keys beginning with a prefix.",
+      "since": "0.1.0",
       "complexity": {
         "build": "O(n) expected set operations for n input keys, plus O(u log(u + 1)) comparisons for u distinct keys",
         "size": "O(1)",

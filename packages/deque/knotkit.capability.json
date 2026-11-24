@@ -37,6 +37,7 @@
       "returns": "Deque<A>",
       "kind": "array",
       "summary": "Double-ended queue over a plain array ring buffer for any element type except undefined; an optional capacity evicts from the opposite end and returns the evicted element.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "capacity": "O(1)",
@@ -59,13 +60,18 @@
         "INVALID_INDEX",
         "MAX_CAPACITY_EXCEEDED",
         "MODIFIED_DURING_ITERATION"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/arrayDeque.ts",
+        "expected": ["parse", "layout", "render"]
+      }
     },
     {
       "name": "float64ArrayDeque",
       "returns": "Deque<number>",
       "kind": "float64-array",
       "summary": "Double-ended queue of numbers over a Float64Array ring buffer, eight bytes per slot; an optional capacity evicts from the opposite end and returns the evicted element.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "capacity": "O(1)",
@@ -88,7 +94,14 @@
         "INVALID_INDEX",
         "MAX_CAPACITY_EXCEEDED",
         "MODIFIED_DURING_ITERATION"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/float64ArrayDeque.ts",
+        "expected": {
+          "evicted": [null, null, null, 12],
+          "window": [15, 11, 28]
+        }
+      }
     }
   ],
   "kinds": [

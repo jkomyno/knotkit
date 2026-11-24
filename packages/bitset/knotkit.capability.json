@@ -41,6 +41,7 @@
       "returns": "Bitset",
       "kind": "roaring",
       "summary": "Bitset over 65,536-id chunks, each a sorted Uint16Array below the Roaring crossover and an 8 KB bitmap above it, so storage follows the ids stored rather than the span they occupy.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "has": "O(log c + log n) array container, O(log c) bitmap container; the O(log c) lookup is one indexed read once the key table is built",
@@ -75,13 +76,23 @@
         "MAX_CAPACITY_EXCEEDED",
         "MODIFIED_DURING_ITERATION",
         "SERIALIZATION_LIMIT_EXCEEDED"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/roaringBitset.ts",
+        "expected": {
+          "size": 3,
+          "smallest": 2,
+          "rankOf3": 1,
+          "ceilingOf3": 5
+        }
+      }
     },
     {
       "name": "denseBitset",
       "returns": "Bitset",
       "kind": "dense",
       "summary": "Bitset over one flat Uint32Array bitmap that doubles on growth and keeps its high-water capacity until clear, so its storage follows the largest id it has held.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "has": "O(1)",
@@ -116,7 +127,15 @@
         "MAX_CAPACITY_EXCEEDED",
         "MODIFIED_DURING_ITERATION",
         "SERIALIZATION_LIMIT_EXCEEDED"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/denseBitset.ts",
+        "expected": {
+          "added": 1,
+          "overlap": 1,
+          "today": [1, 2, 3, 4]
+        }
+      }
     }
   ],
   "kinds": [

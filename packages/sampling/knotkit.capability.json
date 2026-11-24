@@ -45,6 +45,7 @@
       "name": "sampleIndices",
       "returns": "readonly number[]",
       "summary": "Floyd's uniform subset returned in ascending source order; O(k) expected plus O(k log k) to sort, with no population-sized allocation.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_POPULATION_SIZE", "INVALID_SAMPLE_SIZE"]
@@ -53,6 +54,7 @@
       "name": "samplePair",
       "returns": "readonly [number, number]",
       "summary": "Two distinct indices in ascending order, drawn as a two-item subset offset into the requested range; O(1) time and space.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_RANGE"]
@@ -61,6 +63,7 @@
       "name": "sampleConstrainedPair",
       "returns": "readonly [number, number]",
       "summary": "Two ascending indices whose gap lies inside the requested inclusive interval, each valid pair equally likely; one draw plus a binary search over the pair rank.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_RANGE", "INVALID_GAP"]
@@ -69,6 +72,7 @@
       "name": "shuffled",
       "returns": "readonly T[]",
       "summary": "Fisher-Yates permutation of a copy; O(n) time and O(n) space, and the input array is left untouched.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": []
@@ -77,6 +81,7 @@
       "name": "weightedChoice",
       "returns": "number",
       "summary": "One index placed across cumulative intervals proportional to the weights, scaled by the largest weight so the sum stays finite; O(n) time and O(1) space.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_WEIGHT", "ZERO_TOTAL_WEIGHT"]
@@ -85,6 +90,7 @@
       "name": "weightedSample",
       "returns": "readonly number[]",
       "summary": "k indices without replacement by Efraimidis-Spirakis logarithmic keys in a bounded min queue, one draw per eligible entry, ties to the lower index; O(n log k) time and O(k) space.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
@@ -93,6 +99,7 @@
       "name": "weightedSampleFromLogWeights",
       "returns": "readonly number[]",
       "summary": "The same k indices without replacement taken from log-weights directly, skipping `Math.exp`, so a log-weight of `-800` stays eligible and `-Infinity` marks an entry as unreachable; O(n log k) time and O(k) space.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": ["INVALID_LOG_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
@@ -101,6 +108,7 @@
       "name": "reservoirSampler",
       "returns": "ReservoirSampler<T>",
       "summary": "Vitter's Algorithm R over a stream: fills the first `capacity` values, then retains the n-th with probability `capacity / n`. `add` throws `STREAM_LIMIT_EXCEEDED` once 2^32 values have been observed.",
+      "since": "0.1.0",
       "complexity": {
         "add": "O(1) amortized",
         "addAll": "O(1) per value",

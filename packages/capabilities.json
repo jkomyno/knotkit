@@ -46,6 +46,7 @@
           "returns": "Bitset",
           "kind": "roaring",
           "summary": "Bitset over 65,536-id chunks, each a sorted Uint16Array below the Roaring crossover and an 8 KB bitmap above it, so storage follows the ids stored rather than the span they occupy.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "has": "O(log c + log n) array container, O(log c) bitmap container; the O(log c) lookup is one indexed read once the key table is built",
@@ -80,13 +81,23 @@
             "MAX_CAPACITY_EXCEEDED",
             "MODIFIED_DURING_ITERATION",
             "SERIALIZATION_LIMIT_EXCEEDED"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/roaringBitset.ts",
+            "expected": {
+              "size": 3,
+              "smallest": 2,
+              "rankOf3": 1,
+              "ceilingOf3": 5
+            }
+          }
         },
         {
           "name": "denseBitset",
           "returns": "Bitset",
           "kind": "dense",
           "summary": "Bitset over one flat Uint32Array bitmap that doubles on growth and keeps its high-water capacity until clear, so its storage follows the largest id it has held.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "has": "O(1)",
@@ -121,7 +132,15 @@
             "MAX_CAPACITY_EXCEEDED",
             "MODIFIED_DURING_ITERATION",
             "SERIALIZATION_LIMIT_EXCEEDED"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/denseBitset.ts",
+            "expected": {
+              "added": 1,
+              "overlap": 1,
+              "today": [1, 2, 3, 4]
+            }
+          }
         }
       ],
       "kinds": [
@@ -221,6 +240,7 @@
           "returns": "Cache<K, V>",
           "kind": "least-recently-used",
           "summary": "Bounded cache that evicts the entry used least recently; a use moves the entry to the front of a recency list.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "totalWeight": "O(1)",
@@ -244,13 +264,26 @@
             "INVALID_TIME_TO_LIVE",
             "MISSING_CLOCK",
             "INVALID_CLOCK_READING"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/leastRecentlyUsedCache.ts",
+            "expected": [
+              [
+                {
+                  "key": "b",
+                  "value": 2
+                }
+              ],
+              null
+            ]
+          }
         },
         {
           "name": "sieveCache",
           "returns": "Cache<K, V>",
           "kind": "sieve",
           "summary": "Bounded cache that evicts with SIEVE: a hand clears visited bits from the oldest entry toward the newest and evicts the first unvisited entry.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "totalWeight": "O(1)",
@@ -274,13 +307,27 @@
             "INVALID_TIME_TO_LIVE",
             "MISSING_CLOCK",
             "INVALID_CLOCK_READING"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/sieveCache.ts",
+            "expected": [
+              [
+                {
+                  "key": "b",
+                  "value": 2
+                }
+              ],
+              true,
+              false
+            ]
+          }
         },
         {
           "name": "s3FifoCache",
           "returns": "Cache<K, V>",
           "kind": "s3-fifo",
           "summary": "Bounded cache that evicts with S3-FIFO: a probationary queue, a main queue, and a ghost queue of recently evicted keys.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "totalWeight": "O(1)",
@@ -304,13 +351,21 @@
             "INVALID_TIME_TO_LIVE",
             "MISSING_CLOCK",
             "INVALID_CLOCK_READING"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/s3FifoCache.ts",
+            "expected": {
+              "evicted": ["s1", "s2", "s3"],
+              "hotResident": true
+            }
+          }
         },
         {
           "name": "customCache",
           "returns": "Cache<K, V>",
           "kind": "custom",
           "summary": "Bounded cache that evicts the key a caller-supplied CacheEvictionPolicy chooses; the policy sees keys only, is told when keys are added, used, and deleted, and its chosen victim is validated before anything is removed.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "totalWeight": "O(1)",
@@ -336,7 +391,16 @@
             "INVALID_CLOCK_READING",
             "INVALID_VICTIM",
             "REENTRANT_POLICY"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/customCache.ts",
+            "expected": [
+              {
+                "key": "a",
+                "value": 1
+              }
+            ]
+          }
         }
       ],
       "kinds": [
@@ -440,6 +504,7 @@
           "name": "contentAddressedStore",
           "returns": "ContentAddressedStore",
           "summary": "Bind a backend, a deterministic content hash, and one family magic into a deduplicating, verifying store.",
+          "since": "0.1.0",
           "complexity": {
             "addressOf": "O(n)",
             "add": "O(n)",
@@ -520,6 +585,7 @@
           "name": "factorial",
           "returns": "bigint",
           "summary": "Permutations of all n items.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(n) multiplications"
           },
@@ -530,6 +596,7 @@
           "name": "logFactorial",
           "returns": "number",
           "summary": "Natural logarithm of n factorial for any non-negative safe integer n.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(1)"
           },
@@ -540,6 +607,7 @@
           "name": "binomialCoefficient",
           "returns": "bigint",
           "summary": "Combinations of k from n items.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(min(k, n - k)) arithmetic operations for k <= n"
           },
@@ -550,6 +618,7 @@
           "name": "logBinomialCoefficient",
           "returns": "number",
           "summary": "Natural logarithm of the number of combinations of k from n items, including when n is far larger than k.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(1)"
           },
@@ -560,6 +629,7 @@
           "name": "stirlingFirstKind",
           "returns": "bigint",
           "summary": "Permutations of n items with k cycles, the unsigned Stirling number of the first kind.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(nk) arithmetic operations for k <= n"
           },
@@ -570,6 +640,7 @@
           "name": "stirlingFirstKindRow",
           "returns": "readonly bigint[]",
           "summary": "Permutations of n items for each cycle count from 0 to n.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(n²) arithmetic operations and O(n) bigint storage"
           },
@@ -580,6 +651,7 @@
           "name": "logStirlingFirstKind",
           "returns": "number",
           "summary": "Natural logarithm of the number of permutations with k cycles.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(nk) arithmetic operations for k <= n"
           },
@@ -590,6 +662,7 @@
           "name": "stirlingSecondKind",
           "returns": "bigint",
           "summary": "Partitions of n items into k non-empty blocks.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(nk) arithmetic operations for k <= n"
           },
@@ -600,6 +673,7 @@
           "name": "stirlingSecondKindRow",
           "returns": "readonly bigint[]",
           "summary": "Partitions of n items for each non-empty block count from 0 to n.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(n²) arithmetic operations and O(n) bigint storage"
           },
@@ -610,6 +684,7 @@
           "name": "logStirlingSecondKind",
           "returns": "number",
           "summary": "Natural logarithm of the number of partitions into k non-empty blocks.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(nk) arithmetic operations for k <= n"
           },
@@ -620,6 +695,7 @@
           "name": "bellNumber",
           "returns": "bigint",
           "summary": "Set partitions across all block counts.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(n²) additions and O(n) bigint storage"
           },
@@ -630,6 +706,7 @@
           "name": "logBellNumber",
           "returns": "number",
           "summary": "Natural logarithm of the number of set partitions across all block counts.",
+          "since": "0.1.0",
           "complexity": {
             "compute": "O(n²) additions and O(n) bigint storage"
           },
@@ -689,6 +766,7 @@
           "returns": "Deque<A>",
           "kind": "array",
           "summary": "Double-ended queue over a plain array ring buffer for any element type except undefined; an optional capacity evicts from the opposite end and returns the evicted element.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "capacity": "O(1)",
@@ -711,13 +789,18 @@
             "INVALID_INDEX",
             "MAX_CAPACITY_EXCEEDED",
             "MODIFIED_DURING_ITERATION"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/arrayDeque.ts",
+            "expected": ["parse", "layout", "render"]
+          }
         },
         {
           "name": "float64ArrayDeque",
           "returns": "Deque<number>",
           "kind": "float64-array",
           "summary": "Double-ended queue of numbers over a Float64Array ring buffer, eight bytes per slot; an optional capacity evicts from the opposite end and returns the evicted element.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "capacity": "O(1)",
@@ -740,7 +823,14 @@
             "INVALID_INDEX",
             "MAX_CAPACITY_EXCEEDED",
             "MODIFIED_DURING_ITERATION"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/float64ArrayDeque.ts",
+            "expected": {
+              "evicted": [null, null, null, 12],
+              "window": [15, 11, 28]
+            }
+          }
         }
       ],
       "kinds": [
@@ -815,6 +905,7 @@
           "returns": "IndexedDisjointSet",
           "kind": "indexed",
           "summary": "Dense integer disjoint set over `0..size - 1`: parent and rank in typed arrays, no element-to-index registry; `append` mints the next index.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "setCount": "O(1)",
@@ -834,6 +925,7 @@
           "returns": "GrowableDisjointSet<T>",
           "kind": "object",
           "summary": "Growable disjoint set over any values, keeping one `{ parent, rank }` object per element and a registry from value to dense index.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "setCount": "O(1)",
@@ -853,6 +945,7 @@
           "returns": "GrowableDisjointSet<T>",
           "kind": "struct-of-arrays",
           "summary": "Growable disjoint set over any values, keeping parent and rank in typed arrays behind the same value-to-index registry.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "setCount": "O(1)",
@@ -982,6 +1075,7 @@
           "name": "manhattanDistance",
           "returns": "number",
           "summary": "Sum of absolute coordinate differences.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -992,6 +1086,7 @@
           "name": "euclideanDistance",
           "returns": "number",
           "summary": "Straight-line distance with a scaled sum of squares.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1002,6 +1097,7 @@
           "name": "squaredEuclideanDistance",
           "returns": "number",
           "summary": "Sum of squared coordinate differences.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1012,6 +1108,7 @@
           "name": "meanSquaredError",
           "returns": "number",
           "summary": "Mean of squared coordinate differences.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1022,6 +1119,7 @@
           "name": "cosineSimilarity",
           "returns": "number",
           "summary": "Cosine of the angle between nonzero vectors.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1032,6 +1130,7 @@
           "name": "cosineDistance",
           "returns": "number",
           "summary": "One minus cosine similarity, computed from unit differences.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1042,6 +1141,7 @@
           "name": "kullbackLeiblerDivergence",
           "returns": "number",
           "summary": "Directional discrete relative entropy in nats, with infinity for missing support.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1052,6 +1152,7 @@
           "name": "totalVariationDistance",
           "returns": "number",
           "summary": "Largest absolute difference in event probability between aligned probability vectors.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1062,6 +1163,7 @@
           "name": "jaccardSimilarity",
           "returns": "number",
           "summary": "Exact fraction of the union also in the intersection.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
           },
@@ -1072,6 +1174,7 @@
           "name": "jaccardDistance",
           "returns": "number",
           "summary": "Exact fraction of the union present in only one set.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
           },
@@ -1082,6 +1185,7 @@
           "name": "jaccardOverlap",
           "returns": "JaccardOverlap",
           "summary": "Return exact intersection and union counts and the corresponding Jaccard similarity in one pass.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(min(a.size, b.size)) membership checks and O(1) extra space"
           },
@@ -1092,6 +1196,7 @@
           "name": "uncheckedEuclideanDistance2D",
           "returns": "number",
           "summary": "Straight-line distance between two points with caller-validated finite coordinates.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(1) time and space"
           },
@@ -1102,6 +1207,7 @@
           "name": "uncheckedSquaredEuclideanDistance",
           "returns": "number",
           "summary": "Sum squared differences in coordinate order over a caller-validated window, with an optional offset into the second vector.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time and O(1) extra space"
           },
@@ -1112,6 +1218,7 @@
           "name": "uncheckedSquaredEuclideanDistance2D",
           "returns": "number",
           "summary": "Sum squared differences between two caller-validated planar points in ordinary binary64 arithmetic.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(1) time and space"
           },
@@ -1227,6 +1334,7 @@
           "returns": "PoissonDistribution",
           "kind": "poisson",
           "summary": "A nonnegative finite mean defines the distribution.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1235,6 +1343,7 @@
           "returns": "BinomialDistribution",
           "kind": "binomial",
           "summary": "Construct successProbability with Probability.make.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1243,6 +1352,7 @@
           "returns": "GeometricDistribution",
           "kind": "geometric",
           "summary": "Construct successProbability with Probability.make.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1251,6 +1361,7 @@
           "returns": "HypergeometricDistribution",
           "kind": "hypergeometric",
           "summary": "Population, success count and sample size fix the distribution.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1259,6 +1370,7 @@
           "returns": "NormalDistribution",
           "kind": "normal",
           "summary": "Location and standard deviation define the real-valued distribution.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1267,6 +1379,7 @@
           "returns": "LogNormalDistribution",
           "kind": "log-normal",
           "summary": "Parameters describe the natural logarithm of the quantity.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1275,6 +1388,7 @@
           "returns": "GammaDistribution",
           "kind": "gamma",
           "summary": "Rate is the reciprocal of scale.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1283,6 +1397,7 @@
           "returns": "ExponentialDistribution",
           "kind": "exponential",
           "summary": "Rate is the reciprocal of the mean.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1291,6 +1406,7 @@
           "returns": "ChiSquaredDistribution",
           "kind": "chi-squared",
           "summary": "Degrees of freedom determine the shape.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1299,6 +1415,7 @@
           "returns": "BetaDistribution",
           "kind": "beta",
           "summary": "Alpha and beta define the bounded distribution.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1307,6 +1424,7 @@
           "returns": "StudentTDistribution",
           "kind": "student-t",
           "summary": "Degrees of freedom define the heavy-tailed real-valued distribution.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1315,6 +1433,7 @@
           "returns": "FDistribution",
           "kind": "f",
           "summary": "Numerator and denominator degrees of freedom define the nonnegative ratio distribution.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1323,6 +1442,7 @@
           "returns": "UniformDistribution",
           "kind": "uniform",
           "summary": "Two ordered finite bounds define the interval.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1331,6 +1451,7 @@
           "returns": "ProbabilityTableDistribution",
           "kind": "probability-table",
           "summary": "Construct the probability array with Probability.make.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_TABLE"]
         },
@@ -1339,6 +1460,7 @@
           "returns": "CustomDiscreteDistribution",
           "kind": "custom-discrete",
           "summary": "Evaluates a caller-provided mass function.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1347,6 +1469,7 @@
           "returns": "CustomContinuousDistribution",
           "kind": "custom-continuous",
           "summary": "Uses an optional caller-supplied survival function and quantile.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["INVALID_PARAMETER"]
         },
@@ -1354,6 +1477,7 @@
           "name": "sampleMean",
           "returns": "number",
           "summary": "Running arithmetic mean of a finite sample.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time"
           },
@@ -1364,6 +1488,7 @@
           "name": "sampleVariance",
           "returns": "number",
           "summary": "Welford variance; degreesOfFreedomCorrection defaults to 1.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time"
           },
@@ -1374,6 +1499,7 @@
           "name": "median",
           "returns": "number",
           "summary": "Exact median of a sorted copy.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n log n) time and O(n) extra space"
           },
@@ -1384,6 +1510,7 @@
           "name": "sampleQuantile",
           "returns": "number",
           "summary": "Type 7 linear-interpolation quantile of a sorted copy.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n log n) time and O(n) extra space"
           },
@@ -1394,6 +1521,7 @@
           "name": "histogram",
           "returns": "Histogram",
           "summary": "Counts per half-open bin, last bin closed, as np.histogram.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n log n + n log k) time"
           },
@@ -1404,6 +1532,7 @@
           "name": "covariance",
           "returns": "number",
           "summary": "Welford co-moment covariance; degreesOfFreedomCorrection defaults to 1.",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time"
           },
@@ -1414,6 +1543,7 @@
           "name": "pearsonCorrelation",
           "returns": "number",
           "summary": "Product-moment correlation clamped to [-1, 1].",
+          "since": "0.1.0",
           "complexity": {
             "compare": "O(n) time"
           },
@@ -1577,6 +1707,7 @@
           "returns": "EGraph<Op>",
           "kind": "hash-consed",
           "summary": "Interns ordered terms and eagerly closes each merge under congruence.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "add": "O(k * alpha(n)) amortized for k children",
@@ -1648,6 +1779,7 @@
           "name": "safeString",
           "returns": "string",
           "summary": "Format an unknown value for a message without letting a hostile toString or Symbol.toPrimitive replace the caller's error.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": []
@@ -1705,6 +1837,7 @@
           "name": "evolution",
           "returns": "Evolution<T>",
           "summary": "Generation-at-a-time engine: construction evaluates the initial population once, each `step` calls the caller's policy and evaluates its output once, and no intermediate generation is retained.",
+          "since": "0.1.0",
           "complexity": {
             "snapshot": "O(1)",
             "step": "O(n) plus evaluator and policy work",
@@ -1717,6 +1850,7 @@
           "name": "tournamentSelection",
           "returns": "readonly number[]",
           "summary": "`selectionSize` winners, each from a tournament of distinct indices sampled by Floyd's algorithm; the same winner may repeat across tournaments and ties keep the first sampled index. O(k(n + t log t)) with tournament size t.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": [
@@ -1731,6 +1865,7 @@
           "name": "exponentialRankWeights",
           "returns": "readonly number[]",
           "summary": "`Math.exp(-rank)` per score after one ranking pass from best to worst, equal scores sharing a competition rank; O(n log n).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_OBJECTIVE"]
@@ -1739,6 +1874,7 @@
           "name": "exponentialRankLogWeights",
           "returns": "readonly number[]",
           "summary": "`-rank` from that same ranking pass, finite for every entry so it feeds `weightedSampleFromLogWeights` without an exponentiation that underflows; O(n log n).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_OBJECTIVE"]
@@ -1747,6 +1883,7 @@
           "name": "rankSelection",
           "returns": "readonly number[]",
           "summary": "`exponentialRankWeights` consumed once per output through `weightedChoice`, selecting with replacement; O(n log n + k n).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["EMPTY_POPULATION", "INVALID_SCORE", "INVALID_SELECTION_SIZE", "INVALID_OBJECTIVE"]
@@ -1755,6 +1892,7 @@
           "name": "orderCrossover",
           "returns": "readonly T[]",
           "summary": "One child that keeps the inclusive cut segment of the first parent and fills the remaining positions in the second parent's cyclic order; O(n) expected, allocating a `Set` and a donor cycle.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_PERMUTATION", "DUPLICATE_ELEMENT", "UNEQUAL_PARENT_DOMAIN", "INVALID_CUT"]
@@ -1763,6 +1901,7 @@
           "name": "swapMutation",
           "returns": "readonly T[]",
           "summary": "Swap two positions in a copy; either index order is accepted and equal indices are a valid no-op. O(n).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
@@ -1771,6 +1910,7 @@
           "name": "inversionMutation",
           "returns": "readonly T[]",
           "summary": "Reverse the inclusive segment between two positions in a copy; either index order is accepted. O(n).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
@@ -1779,6 +1919,7 @@
           "name": "rotateLeftMutation",
           "returns": "readonly T[]",
           "summary": "Rotate the inclusive segment one position left in a copy; requires `first <= second`. O(n).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
@@ -1787,6 +1928,7 @@
           "name": "rotateRightMutation",
           "returns": "readonly T[]",
           "summary": "Rotate the inclusive segment one position right in a copy; requires `first <= second`. O(n).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_PERMUTATION", "INVALID_INDEX"]
@@ -1872,6 +2014,7 @@
           "returns": "FrequencyTable",
           "kind": "fenwick",
           "summary": "Binary indexed tree of exact nonnegative integer frequencies.",
+          "since": "0.1.0",
           "complexity": {
             "add": "O(log C)",
             "prefixSum": "O(log C)",
@@ -1896,6 +2039,7 @@
           "returns": "FrequencyTable",
           "kind": "flat",
           "summary": "One unsigned counter per key. Range sums and rank selection scan counters.",
+          "since": "0.1.0",
           "complexity": {
             "add": "O(1)",
             "prefixSum": "O(end + 1)",
@@ -1989,6 +2133,7 @@
           "returns": "CompressedSparseRowGraph",
           "kind": "compressed-sparse-row",
           "summary": "Immutable graph packed as an Int32Array of row offsets and one flat Int32Array of neighbors, plus a flat Float64Array of weights when weighted; a directed graph counts its in-degrees on the first inDegree call and builds its transposed rows on the first forEachPredecessor call.",
+          "since": "0.1.0",
           "complexity": {
             "build": "O(n + m)",
             "hasEdge": "O(log d)",
@@ -2011,13 +2156,22 @@
             "SELF_LOOP",
             "PARALLEL_EDGE",
             "MAX_CAPACITY_EXCEEDED"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/compressedSparseRowGraph.ts",
+            "expected": {
+              "edgeCount": 3,
+              "neighborsOf0": [1, 2],
+              "hasEdge": [true, false]
+            }
+          }
         },
         {
           "name": "adjacencyListGraph",
           "returns": "MutableGraph",
           "kind": "adjacency-list",
           "summary": "Mutable graph with one sorted row per vertex, each a slot with spare capacity in one shared Int32Array that compacts once edits leave enough dead space, and a reverse row per vertex when directed; the only layout with addVertex, addEdge, and deleteEdge.",
+          "since": "0.1.0",
           "complexity": {
             "build": "O(n + m)",
             "hasEdge": "O(log d)",
@@ -2044,13 +2198,18 @@
             "PARALLEL_EDGE",
             "MAX_CAPACITY_EXCEEDED",
             "MODIFIED_DURING_ITERATION"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/adjacencyListGraph.ts",
+            "expected": [2, true, false, true, 0]
+          }
         },
         {
           "name": "adjacencyMatrixGraph",
           "returns": "AdjacencyMatrixGraph",
           "kind": "adjacency-matrix",
           "summary": "Immutable dense graph with one bit per vertex pair when unweighted or one Float64Array cell per pair when weighted, checked against GRAPH_MAX_MATRIX_BYTES before allocation; it cannot hold parallel edges.",
+          "since": "0.1.0",
           "complexity": {
             "build": "O(n² / 32 + m), O(n²) weighted",
             "hasEdge": "O(1)",
@@ -2074,12 +2233,17 @@
             "PARALLEL_EDGE",
             "MAX_CAPACITY_EXCEEDED",
             "PARALLEL_EDGES_UNSUPPORTED"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/adjacencyMatrixGraph.ts",
+            "expected": [true, false]
+          }
         },
         {
           "name": "breadthFirstSearch",
           "returns": "BreadthFirstSearchResult",
           "summary": "Fewest-hops distance, parent, and visit order from one or more sources over any Adjacency, optionally stopping at a target; O(n + m) on compressed-sparse-row and adjacency-list, O(n² / 32 + m) on an unweighted adjacency-matrix and O(n²) on a weighted one, because every reached row's walk costs its degree on compressed-sparse-row and adjacency-list, but O(n / 32 + d) on an unweighted adjacency-matrix and O(n) on a weighted one.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": [
@@ -2088,12 +2252,20 @@
             "INVALID_VERTEX_COUNT",
             "INVALID_FLAG",
             "MODIFIED_DURING_ITERATION"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/breadthFirstSearch.ts",
+            "expected": {
+              "distance": [0, 1, 2, 1, -1],
+              "visitOrder": [0, 1, 3, 2]
+            }
+          }
         },
         {
           "name": "dijkstra",
           "returns": "DijkstraResult",
           "summary": "Least total cost and parent from one or more sources over any Adjacency. Stops once all requested destinations settle, or searches all reachable vertices. Supports a per-edge cost override and checks non-negative costs on every edge walked. Uses knotkit/heap's indexed priority queue, with O((n + m) log n) time on compressed-sparse-row and adjacency-list, plus O(n² / 32) on an unweighted adjacency-matrix and O(n²) on a weighted one for the row walks.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": [
@@ -2103,12 +2275,17 @@
             "INVALID_VERTEX_COUNT",
             "INVALID_FLAG",
             "MODIFIED_DURING_ITERATION"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/dijkstra.ts",
+            "expected": [0, 1, 2]
+          }
         },
         {
           "name": "topologicalOrder",
           "returns": "TopologicalOrderResult",
           "summary": "Kahn's algorithm over a directed Adjacency, returning an order or one directed cycle as a result rather than a throw; O(n + m) on compressed-sparse-row and adjacency-list, O(n² / 32 + m) on an unweighted adjacency-matrix and O(n²) on a weighted one, because it walks every row.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": [
@@ -2118,12 +2295,17 @@
             "INVALID_VERTEX_COUNT",
             "INVALID_FLAG",
             "MODIFIED_DURING_ITERATION"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/topologicalOrder.ts",
+            "expected": [0, 1, 2, 3]
+          }
         },
         {
           "name": "connectedComponents",
           "returns": "ConnectedComponentsResult",
           "summary": "Component count and a label per vertex for an undirected Adjacency, labels numbered by each component's smallest vertex, every isolated or closed grid cell a component of its own; O(n + m) on compressed-sparse-row and adjacency-list, O(n² / 32 + m) on an unweighted adjacency-matrix and O(n²) on a weighted one.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": [
@@ -2133,31 +2315,56 @@
             "INVALID_VERTEX_COUNT",
             "INVALID_FLAG",
             "MODIFIED_DURING_ITERATION"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/connectedComponents.ts",
+            "expected": {
+              "count": 3,
+              "component": [0, 0, 1, 1, 2]
+            }
+          }
         },
         {
           "name": "floydWarshall",
           "returns": "FloydWarshallResult",
           "summary": "Every pairwise shortest distance as a row-major n × n Float64Array, or a vertex on a negative cycle; runs on every layout and allocates its own 8n²-byte matrix, so it does not decide the storage; O(n³) time plus one walk of every row, and a Bellman-Ford pass over the rows when a cycle is negative.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
-          "throws": ["MAX_CAPACITY_EXCEEDED"]
+          "throws": ["MAX_CAPACITY_EXCEEDED"],
+          "example": {
+            "file": "__tests__/examples/floydWarshall.ts",
+            "expected": [0, 4, 5, null, 0, 1, null, null, 0]
+          }
         },
         {
           "name": "path",
           "returns": "Int32Array | undefined",
           "summary": "The vertices from a source to a target, read back from a breadthFirstSearch or dijkstra result; O(path length).",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
-          "throws": ["INVALID_VERTEX"]
+          "throws": ["INVALID_VERTEX"],
+          "example": {
+            "file": "__tests__/examples/path.ts",
+            "expected": [0, 1, 2]
+          }
         },
         {
           "name": "gridAdjacency",
           "returns": "GridAdjacency",
           "summary": "An Adjacency over a rows × columns board with 4 or 8 moves per cell, closed cells, and refused moves, computed on demand rather than stored.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
-          "throws": ["INVALID_GRID", "INVALID_VERTEX"]
+          "throws": ["INVALID_GRID", "INVALID_VERTEX"],
+          "example": {
+            "file": "__tests__/examples/gridAdjacency.ts",
+            "expected": {
+              "target": 6,
+              "steps": 6
+            }
+          }
         }
       ],
       "kinds": [
@@ -2271,6 +2478,7 @@
           "name": "xxh64",
           "returns": "ScalarHash<'xxh64', bigint, bigint>",
           "summary": "Frozen one-shot XXH64 value over bytes, text, `uint32`, and `uint64`, plus `create()` for an independent incremental byte state; the seed defaults to `0n`.",
+          "since": "0.1.0",
           "complexity": {
             "kind": "O(1)",
             "version": "O(1)",
@@ -2294,6 +2502,7 @@
           "name": "hashFromIdentity",
           "returns": "ScalarHash<'xxh64', bigint, bigint>",
           "summary": "Restore the current implementation matching a validated hash identity, so a persisted version and seed reproduce the same digests.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": []
@@ -2375,6 +2584,7 @@
           "returns": "BinaryHeap<A>",
           "kind": "binary-min",
           "summary": "Binary min heap over any order; O(n) Floyd build from an iterable.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
@@ -2386,13 +2596,18 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": []
+          "throws": ["EMPTY"],
+          "example": {
+            "file": "__tests__/examples/minBinaryHeap.ts",
+            "expected": [1, 20, 30, 50]
+          }
         },
         {
           "name": "maxBinaryHeap",
           "returns": "BinaryHeap<A>",
           "kind": "binary-max",
           "summary": "Binary max heap over any order; O(n) Floyd build from an iterable.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
@@ -2404,13 +2619,21 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": []
+          "throws": ["EMPTY"],
+          "example": {
+            "file": "__tests__/examples/maxBinaryHeap.ts",
+            "expected": {
+              "largest": [50, 30],
+              "remaining": 2
+            }
+          }
         },
         {
           "name": "minKHeap",
           "returns": "KHeap<A>",
           "kind": "k-min",
           "summary": "k-ary min heap; `k` is the arity and is taken first.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(k log_k n)",
@@ -2422,13 +2645,21 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": ["INVALID_ARITY"]
+          "throws": ["EMPTY", "INVALID_ARITY"],
+          "example": {
+            "file": "__tests__/examples/minKHeap.ts",
+            "expected": {
+              "arity": 4,
+              "drained": [1, 7, 20, 30, 50]
+            }
+          }
         },
         {
           "name": "maxKHeap",
           "returns": "KHeap<A>",
           "kind": "k-max",
           "summary": "k-ary max heap; `k` is the arity and is taken first.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(k log_k n)",
@@ -2440,13 +2671,18 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": ["INVALID_ARITY"]
+          "throws": ["EMPTY", "INVALID_ARITY"],
+          "example": {
+            "file": "__tests__/examples/maxKHeap.ts",
+            "expected": [50, 30]
+          }
         },
         {
           "name": "minPriorityQueue",
           "returns": "BinaryPriorityQueue<K, V>",
           "kind": "binary-priority-queue-min",
           "summary": "Indexed binary min queue: unique values, O(1) key lookup, in-place decrease-key.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
@@ -2458,13 +2694,22 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": []
+          "throws": ["EMPTY"],
+          "example": {
+            "file": "__tests__/examples/minPriorityQueue.ts",
+            "expected": [
+              [0, "c"],
+              [1, "b"],
+              [5, "a"]
+            ]
+          }
         },
         {
           "name": "maxPriorityQueue",
           "returns": "BinaryPriorityQueue<K, V>",
           "kind": "binary-priority-queue-max",
           "summary": "Indexed binary max queue: unique values, O(1) key lookup, in-place decrease-key.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(log n)",
@@ -2476,13 +2721,18 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": []
+          "throws": ["EMPTY"],
+          "example": {
+            "file": "__tests__/examples/maxPriorityQueue.ts",
+            "expected": ["b", 10]
+          }
         },
         {
           "name": "minKPriorityQueue",
           "returns": "KPriorityQueue<K, V>",
           "kind": "k-priority-queue-min",
           "summary": "Indexed k-ary min queue; `k` is the arity and is taken first.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(k log_k n)",
@@ -2494,13 +2744,18 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": ["INVALID_ARITY"]
+          "throws": ["EMPTY", "INVALID_ARITY"],
+          "example": {
+            "file": "__tests__/examples/minKPriorityQueue.ts",
+            "expected": ["a", "b", "c"]
+          }
         },
         {
           "name": "maxKPriorityQueue",
           "returns": "KPriorityQueue<K, V>",
           "kind": "k-priority-queue-max",
           "summary": "Indexed k-ary max queue; `k` is the arity and is taken first.",
+          "since": "0.1.0",
           "complexity": {
             "peek": "O(1)",
             "pop": "O(k log_k n)",
@@ -2512,37 +2767,57 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": ["INVALID_ARITY"]
+          "throws": ["EMPTY", "INVALID_ARITY"],
+          "example": {
+            "file": "__tests__/examples/maxKPriorityQueue.ts",
+            "expected": ["a", false, 1]
+          }
         },
         {
           "name": "makeOrder",
           "returns": "Order<A>",
           "summary": "Build an order from a `(a, b) => number` comparator, short-circuiting on referential equality.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
-          "throws": []
+          "throws": ["EMPTY"],
+          "example": {
+            "file": "__tests__/examples/makeOrder.ts",
+            "expected": ["a", "bb", "ccc"]
+          }
         },
         {
           "name": "reverseOrder",
           "returns": "Order<A>",
           "summary": "Flip an order's direction, turning a min-comparator into a max-comparator.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
-          "throws": []
+          "throws": ["EMPTY"],
+          "example": {
+            "file": "__tests__/examples/reverseOrder.ts",
+            "expected": [9, 4, 2]
+          }
         },
         {
           "name": "mapInputOrder",
           "returns": "Order<B>",
           "summary": "Derive an order on `B` by projecting each value to an `A` first.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
-          "throws": []
+          "throws": ["EMPTY"],
+          "example": {
+            "file": "__tests__/examples/mapInputOrder.ts",
+            "expected": ["page", "review", "deploy"]
+          }
         },
         {
           "name": "denseIntegerMinPriorityQueue",
           "returns": "DenseIntegerPriorityQueue",
           "kind": "dense-integer-priority-queue-min",
           "summary": "Preallocate a known dense integer domain for a numeric min queue with direct-index decrease-key.",
+          "since": "0.1.0",
           "complexity": {
             "construction": "O(capacity + entries)",
             "capacity": "O(1)",
@@ -2560,7 +2835,11 @@
             "[Symbol.iterator]": "O(n)"
           },
           "mutates": true,
-          "throws": ["INVALID_CAPACITY", "INVALID_VALUE", "DUPLICATE_VALUE"]
+          "throws": ["DUPLICATE_VALUE", "EMPTY", "INVALID_CAPACITY", "INVALID_VALUE"],
+          "example": {
+            "file": "__tests__/examples/denseIntegerMinPriorityQueue.ts",
+            "expected": [2, 1, 0]
+          }
         }
       ],
       "kinds": [
@@ -2720,6 +2999,7 @@
           "name": "chiSquaredGoodnessOfFitTest",
           "returns": "ChiSquaredGoodnessOfFitTestResult",
           "summary": "Pearson goodness of fit with optional adjacent pooling. Construct category probabilities with Probability.make. Degrees of freedom above CHI_SQUARED_MAX_DEGREES_OF_FREEDOM surface DistributionInvalidInputError.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": [
             "INVALID_COUNT",
@@ -2729,13 +3009,14 @@
             "INVALID_DEGREES_OF_FREEDOM",
             "ZERO_TOTAL_COUNT",
             "INVALID_OPTION",
-            "INVALID_PARAMETER"
+            "knotkit/distribution:INVALID_PARAMETER"
           ]
         },
         {
           "name": "kolmogorovSmirnovTest",
           "returns": "KolmogorovSmirnovTestResult",
           "summary": "Compare a sample with a continuous distribution, using the exact null distribution at fewer than 100 observations without repeated values.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
         },
@@ -2743,6 +3024,7 @@
           "name": "twoSampleKolmogorovSmirnovTest",
           "returns": "TwoSampleKolmogorovSmirnovTestResult",
           "summary": "Compare two samples, using the exact null distribution below 10,000 pairs without repeated pooled values.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "INVALID_OPTION"]
         },
@@ -2750,6 +3032,7 @@
           "name": "oneSampleTTest",
           "returns": "OneSampleTTestResult",
           "summary": "Student's t-test of a sample mean against an expected mean, as scipy.stats.ttest_1samp. A constant sample throws ZERO_VARIANCE where SciPy returns NaN.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": [
             "EMPTY_SAMPLE",
@@ -2757,13 +3040,14 @@
             "NON_FINITE_SAMPLE",
             "ZERO_VARIANCE",
             "INVALID_OPTION",
-            "INVALID_PARAMETER"
+            "knotkit/distribution:INVALID_PARAMETER"
           ]
         },
         {
           "name": "twoSampleTTest",
           "returns": "TwoSampleTTestResult",
           "summary": "Pooled-variance t-test of two independent samples, as scipy.stats.ttest_ind with equal_var=True. Choose welchTTest when the variances may differ.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": [
             "EMPTY_SAMPLE",
@@ -2771,13 +3055,14 @@
             "NON_FINITE_SAMPLE",
             "ZERO_VARIANCE",
             "INVALID_OPTION",
-            "INVALID_PARAMETER"
+            "knotkit/distribution:INVALID_PARAMETER"
           ]
         },
         {
           "name": "welchTTest",
           "returns": "WelchTTestResult",
           "summary": "Unequal-variance t-test with Welch-Satterthwaite degrees of freedom, as scipy.stats.ttest_ind with equal_var=False.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": [
             "EMPTY_SAMPLE",
@@ -2785,13 +3070,14 @@
             "NON_FINITE_SAMPLE",
             "ZERO_VARIANCE",
             "INVALID_OPTION",
-            "INVALID_PARAMETER"
+            "knotkit/distribution:INVALID_PARAMETER"
           ]
         },
         {
           "name": "pairedTTest",
           "returns": "PairedTTestResult",
           "summary": "t-test of paired measurements, as scipy.stats.ttest_rel: oneSampleTTest of the differences against zero.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": [
             "EMPTY_SAMPLE",
@@ -2800,13 +3086,14 @@
             "NON_FINITE_SAMPLE",
             "ZERO_VARIANCE",
             "INVALID_OPTION",
-            "INVALID_PARAMETER"
+            "knotkit/distribution:INVALID_PARAMETER"
           ]
         },
         {
           "name": "oneWayAnova",
           "returns": "OneWayAnovaResult",
           "summary": "One-way ANOVA F-test of k >= 2 independent groups, as scipy.stats.f_oneway. The p-value is the upper tail, so it takes no alternative.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": [
             "TOO_FEW_GROUPS",
@@ -2814,13 +3101,14 @@
             "TOO_SMALL_SAMPLE",
             "NON_FINITE_SAMPLE",
             "ZERO_VARIANCE",
-            "INVALID_PARAMETER"
+            "knotkit/distribution:INVALID_PARAMETER"
           ]
         },
         {
           "name": "mannWhitneyUTest",
           "returns": "MannWhitneyUTestResult",
           "summary": "Mann-Whitney U rank test of two independent samples, as scipy.stats.mannwhitneyu. Exact without ties when the smaller sample has at most 8 values, else a tie-corrected normal approximation. All-equal values throw ZERO_VARIANCE where SciPy returns NaN.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "ZERO_VARIANCE", "INVALID_OPTION"]
         },
@@ -2828,6 +3116,7 @@
           "name": "wilcoxonSignedRankTest",
           "returns": "WilcoxonSignedRankTestResult",
           "summary": "Wilcoxon signed-rank test of paired differences, as scipy.stats.wilcoxon with zero_method wilcox: zeros are dropped and ties take average ranks. All-zero differences throw ZERO_VARIANCE.",
+          "since": "0.1.0",
           "mutates": false,
           "throws": ["EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "ZERO_VARIANCE", "INVALID_OPTION"]
         },
@@ -2835,22 +3124,36 @@
           "name": "kruskalWallisTest",
           "returns": "KruskalWallisTestResult",
           "summary": "Tie-corrected Kruskal-Wallis H-test of k >= 2 independent groups, as scipy.stats.kruskal, with a chi-squared upper-tail p-value. It takes no alternative.",
+          "since": "0.1.0",
           "mutates": false,
-          "throws": ["TOO_FEW_GROUPS", "EMPTY_SAMPLE", "NON_FINITE_SAMPLE", "ZERO_VARIANCE", "INVALID_PARAMETER"]
+          "throws": [
+            "TOO_FEW_GROUPS",
+            "EMPTY_SAMPLE",
+            "NON_FINITE_SAMPLE",
+            "ZERO_VARIANCE",
+            "knotkit/distribution:INVALID_PARAMETER"
+          ]
         },
         {
           "name": "binomialTest",
           "returns": "BinomialTestResult",
           "summary": "Test a success count under a binomial null. Construct the null successProbability with Probability.make. Trial counts above BINOMIAL_MAX_TRIALS surface DistributionInvalidInputError.",
+          "since": "0.1.0",
           "mutates": false,
-          "throws": ["INVALID_COUNT", "SUCCESSES_EXCEED_TRIALS", "INVALID_OPTION", "INVALID_PARAMETER"]
+          "throws": [
+            "INVALID_COUNT",
+            "SUCCESSES_EXCEED_TRIALS",
+            "INVALID_OPTION",
+            "knotkit/distribution:INVALID_PARAMETER"
+          ]
         },
         {
           "name": "fisherExactTest",
           "returns": "FisherExactTestResult",
           "summary": "Test the top-left count of a 2-by-2 table under its fixed margins. Tables above HYPERGEOMETRIC_MAX_POPULATION_SIZE surface DistributionInvalidInputError.",
+          "since": "0.1.0",
           "mutates": false,
-          "throws": ["INVALID_TABLE", "INVALID_COUNT", "INVALID_OPTION", "INVALID_PARAMETER"]
+          "throws": ["INVALID_TABLE", "INVALID_COUNT", "INVALID_OPTION", "knotkit/distribution:INVALID_PARAMETER"]
         }
       ],
       "kinds": [],
@@ -2909,6 +3212,7 @@
           "name": "invertedIndex",
           "returns": "InvertedIndex<K>",
           "summary": "Build once from an iterable and its key selector. Every query yields matching zero-based record positions in ascending order.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "recordCount": "O(1)",
@@ -2969,6 +3273,7 @@
           "returns": "OrderedMap<K, V>",
           "kind": "indexed-skip-list",
           "summary": "Comparator-keyed skip list with a span on each forward link.",
+          "since": "0.1.0",
           "complexity": {
             "set": "expected O(log n)",
             "get": "expected O(log n)",
@@ -2980,7 +3285,18 @@
             "size": "O(1)"
           },
           "mutates": true,
-          "throws": ["INVALID_INDEX", "INVALID_SOURCE_VALUE", "MODIFIED_DURING_ITERATION"]
+          "throws": ["INVALID_INDEX", "INVALID_SOURCE_VALUE", "MODIFIED_DURING_ITERATION"],
+          "example": {
+            "file": "__tests__/examples/indexedSkipListOrderedMap.ts",
+            "expected": [
+              [20, "Sam"],
+              2,
+              [
+                [10, "Lin"],
+                [20, "Sam"]
+              ]
+            ]
+          }
         }
       ],
       "kinds": [
@@ -3042,6 +3358,7 @@
           "name": "prefixIndex",
           "returns": "PrefixIndex",
           "summary": "Snapshot distinct strings and enumerate at most the requested number of keys beginning with a prefix.",
+          "since": "0.1.0",
           "complexity": {
             "build": "O(n) expected set operations for n input keys, plus O(u log(u + 1)) comparisons for u distinct keys",
             "size": "O(1)",
@@ -3113,6 +3430,7 @@
           "name": "splitmix32",
           "returns": "RandomSource",
           "summary": "Seeded 32-bit generator; the seed is coerced to a signed 32-bit integer and each call yields a value in `[0, 1)`.",
+          "since": "0.1.0",
           "complexity": {
             "draw": "O(1)"
           },
@@ -3123,6 +3441,7 @@
           "name": "xoroshiro128StarStar",
           "returns": "Xoroshiro128StarStar",
           "summary": "Seeded 128-bit-state generator over unsigned 64-bit `bigint` draws, matching xoroshiro128** 1.0; input words are reduced modulo 2^64 and must not both reduce to zero.",
+          "since": "0.1.0",
           "complexity": {
             "kind": "O(1)",
             "next": "O(1)",
@@ -3136,6 +3455,7 @@
           "name": "uniformInt",
           "returns": "number",
           "summary": "Unbiased integer in `0..upperExclusive - 1` from an injected `RandomSource`; holds no state but advances the source once per consumed draw, rejected draws included.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]
@@ -3144,6 +3464,7 @@
           "name": "uniformInt64",
           "returns": "bigint",
           "summary": "Unbiased `bigint` in `0..upperExclusive - 1` from an injected `RandomSource64`, with no floating-point step, so bounds above 2^32 stay exact.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_BOUND", "INVALID_SOURCE_VALUE"]
@@ -3201,6 +3522,7 @@
           "returns": "RateMeter",
           "kind": "fixed-window",
           "summary": "Anchors every key to one clock grid and admits until the current window's capacity is spent.",
+          "since": "0.1.0",
           "complexity": {
             "take": "O(1)",
             "peek": "O(1)",
@@ -3220,6 +3542,7 @@
           "returns": "RateMeter",
           "kind": "sliding-window-log",
           "summary": "Keeps the instant and weight of every request still inside the trailing window, so its decisions and retry times are exact.",
+          "since": "0.1.0",
           "complexity": {
             "take": "O(k) amortised, k entries pruned plus the retry scan",
             "peek": "O(k) amortised",
@@ -3239,6 +3562,7 @@
           "returns": "RateMeter",
           "kind": "sliding-window-counter",
           "summary": "Estimates the trailing window from the current and previous anchored windows, weighting the previous one by how much of it has elapsed.",
+          "since": "0.1.0",
           "complexity": {
             "take": "O(1)",
             "peek": "O(1)",
@@ -3258,6 +3582,7 @@
           "returns": "RateMeter",
           "kind": "token-bucket",
           "summary": "Refills continuously at refillAmount per windowDuration, carrying the bucket as one exact arrival time rather than a fractional token count.",
+          "since": "0.1.0",
           "complexity": {
             "take": "O(1)",
             "peek": "O(1)",
@@ -3277,6 +3602,7 @@
           "name": "keyedRateLimitTable",
           "returns": "KeyedRateLimitTable<K>",
           "summary": "Holds one caller-built meter per key under a key bound, forgetting a key only once its meter is fresh.",
+          "since": "0.1.0",
           "complexity": {
             "take": "O(log n) expected",
             "peek": "O(log n) expected",
@@ -3391,6 +3717,7 @@
           "name": "sampleIndices",
           "returns": "readonly number[]",
           "summary": "Floyd's uniform subset returned in ascending source order; O(k) expected plus O(k log k) to sort, with no population-sized allocation.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_POPULATION_SIZE", "INVALID_SAMPLE_SIZE"]
@@ -3399,6 +3726,7 @@
           "name": "samplePair",
           "returns": "readonly [number, number]",
           "summary": "Two distinct indices in ascending order, drawn as a two-item subset offset into the requested range; O(1) time and space.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_RANGE"]
@@ -3407,6 +3735,7 @@
           "name": "sampleConstrainedPair",
           "returns": "readonly [number, number]",
           "summary": "Two ascending indices whose gap lies inside the requested inclusive interval, each valid pair equally likely; one draw plus a binary search over the pair rank.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_RANGE", "INVALID_GAP"]
@@ -3415,6 +3744,7 @@
           "name": "shuffled",
           "returns": "readonly T[]",
           "summary": "Fisher-Yates permutation of a copy; O(n) time and O(n) space, and the input array is left untouched.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": []
@@ -3423,6 +3753,7 @@
           "name": "weightedChoice",
           "returns": "number",
           "summary": "One index placed across cumulative intervals proportional to the weights, scaled by the largest weight so the sum stays finite; O(n) time and O(1) space.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_WEIGHT", "ZERO_TOTAL_WEIGHT"]
@@ -3431,6 +3762,7 @@
           "name": "weightedSample",
           "returns": "readonly number[]",
           "summary": "k indices without replacement by Efraimidis-Spirakis logarithmic keys in a bounded min queue, one draw per eligible entry, ties to the lower index; O(n log k) time and O(k) space.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
@@ -3439,6 +3771,7 @@
           "name": "weightedSampleFromLogWeights",
           "returns": "readonly number[]",
           "summary": "The same k indices without replacement taken from log-weights directly, skipping `Math.exp`, so a log-weight of `-800` stays eligible and `-Infinity` marks an entry as unreachable; O(n log k) time and O(k) space.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["INVALID_LOG_WEIGHT", "INVALID_SAMPLE_SIZE", "INSUFFICIENT_POSITIVE_WEIGHT"]
@@ -3447,6 +3780,7 @@
           "name": "reservoirSampler",
           "returns": "ReservoirSampler<T>",
           "summary": "Vitter's Algorithm R over a stream: fills the first `capacity` values, then retains the n-th with probability `capacity / n`. `add` throws `STREAM_LIMIT_EXCEEDED` once 2^32 values have been observed.",
+          "since": "0.1.0",
           "complexity": {
             "add": "O(1) amortized",
             "addAll": "O(1) per value",
@@ -3523,6 +3857,7 @@
           "returns": "StringSplitBlockBloomFilter",
           "kind": "split-block-bloom-filter",
           "summary": "String membership with no false negatives. `expectedEntries` is required; the block count rounds up to a power of two.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(length)",
             "mightContain": "O(length)",
@@ -3530,13 +3865,22 @@
             "reduce": "O(blockCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/stringSplitBlockBloomFilter.ts",
+            "expected": {
+              "blockCount": 512,
+              "seen": true,
+              "unseen": false
+            }
+          }
         },
         {
           "name": "bytesSplitBlockBloomFilter",
           "returns": "BytesSplitBlockBloomFilter",
           "kind": "split-block-bloom-filter",
           "summary": "Membership over `Uint8Array` values, hashing the raw bytes.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(length)",
             "mightContain": "O(length)",
@@ -3544,13 +3888,18 @@
             "reduce": "O(blockCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/bytesSplitBlockBloomFilter.ts",
+            "expected": [true, false]
+          }
         },
         {
           "name": "uint32SplitBlockBloomFilter",
           "returns": "Uint32SplitBlockBloomFilter",
           "kind": "split-block-bloom-filter",
           "summary": "Membership over integers in `0..2^32 - 1`, hashed without an encoding step.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(1)",
             "mightContain": "O(1)",
@@ -3558,13 +3907,18 @@
             "reduce": "O(blockCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint32SplitBlockBloomFilter.ts",
+            "expected": [true, false]
+          }
         },
         {
           "name": "uint64SplitBlockBloomFilter",
           "returns": "Uint64SplitBlockBloomFilter",
           "kind": "split-block-bloom-filter",
           "summary": "Membership over `bigint` values in `0n..2^64 - 1n`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(1)",
             "mightContain": "O(1)",
@@ -3572,13 +3926,18 @@
             "reduce": "O(blockCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_DIMENSION", "INVALID_PROBABILITY", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint64SplitBlockBloomFilter.ts",
+            "expected": [true, false]
+          }
         },
         {
           "name": "stringHyperLogLog",
           "returns": "StringHyperLogLog",
           "kind": "hyperloglog",
           "summary": "Distinct-count estimate over strings, by Ertl's improved raw estimator over one-byte registers.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(length)",
             "estimate": "O(registerCount) after a write, O(1) for repeated reads",
@@ -3586,13 +3945,21 @@
             "reduce": "O(registerCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/stringHyperLogLog.ts",
+            "expected": {
+              "registerCount": 4096,
+              "estimate": 997
+            }
+          }
         },
         {
           "name": "bytesHyperLogLog",
           "returns": "BytesHyperLogLog",
           "kind": "hyperloglog",
           "summary": "Distinct-count estimate over `Uint8Array` values; `precision` defaults to 14 and may be reduced exactly.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(length)",
             "estimate": "O(registerCount) after a write, O(1) for repeated reads",
@@ -3600,13 +3967,18 @@
             "reduce": "O(registerCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/bytesHyperLogLog.ts",
+            "expected": 2
+          }
         },
         {
           "name": "uint32HyperLogLog",
           "returns": "Uint32HyperLogLog",
           "kind": "hyperloglog",
           "summary": "Distinct-count estimate over integers in `0..2^32 - 1`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(1)",
             "estimate": "O(registerCount) after a write, O(1) for repeated reads",
@@ -3614,13 +3986,18 @@
             "reduce": "O(registerCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint32HyperLogLog.ts",
+            "expected": 905
+          }
         },
         {
           "name": "uint64HyperLogLog",
           "returns": "Uint64HyperLogLog",
           "kind": "hyperloglog",
           "summary": "Distinct-count estimate over `bigint` values in `0n..2^64 - 1n`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(1)",
             "estimate": "O(registerCount) after a write, O(1) for repeated reads",
@@ -3628,13 +4005,21 @@
             "reduce": "O(registerCount)"
           },
           "mutates": true,
-          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PRECISION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint64HyperLogLog.ts",
+            "expected": {
+              "estimate": 90,
+              "relativeStandardError": 0.065
+            }
+          }
         },
         {
           "name": "stringCountMinSketch",
           "returns": "StringCountMinSketch",
           "kind": "count-min-sketch",
           "summary": "Per-value frequency over strings; the minimum counter across rows never underestimates an accepted stream.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(depth * length)",
             "estimate": "O(depth * length)",
@@ -3642,13 +4027,22 @@
             "reduce": "O(width * depth)"
           },
           "mutates": true,
-          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/stringCountMinSketch.ts",
+            "expected": {
+              "search": 41,
+              "checkout": 3,
+              "totalWeight": 44
+            }
+          }
         },
         {
           "name": "bytesCountMinSketch",
           "returns": "BytesCountMinSketch",
           "kind": "count-min-sketch",
           "summary": "Per-value frequency over `Uint8Array` values; weights are unsigned 32-bit integers and zero is a no-op.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(depth * length)",
             "estimate": "O(depth * length)",
@@ -3656,13 +4050,18 @@
             "reduce": "O(width * depth)"
           },
           "mutates": true,
-          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/bytesCountMinSketch.ts",
+            "expected": 5
+          }
         },
         {
           "name": "uint32CountMinSketch",
           "returns": "Uint32CountMinSketch",
           "kind": "count-min-sketch",
           "summary": "Per-value frequency over integers in `0..2^32 - 1`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(depth)",
             "estimate": "O(depth)",
@@ -3670,13 +4069,18 @@
             "reduce": "O(width * depth)"
           },
           "mutates": true,
-          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint32CountMinSketch.ts",
+            "expected": [15, 2]
+          }
         },
         {
           "name": "uint64CountMinSketch",
           "returns": "Uint64CountMinSketch",
           "kind": "count-min-sketch",
           "summary": "Per-value frequency over `bigint` values in `0n..2^64 - 1n`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(depth)",
             "estimate": "O(depth)",
@@ -3684,13 +4088,22 @@
             "reduce": "O(width * depth)"
           },
           "mutates": true,
-          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_PROBABILITY", "INVALID_DIMENSION", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint64CountMinSketch.ts",
+            "expected": {
+              "width": 4096,
+              "depth": 7,
+              "estimate": 7
+            }
+          }
         },
         {
           "name": "stringMinHash",
           "returns": "StringMinHash",
           "kind": "minhash",
           "summary": "Jaccard-estimate signature over strings: `signatureSize` ordered coordinate minima, prefix-stable under `reduce`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(signatureSize * length)",
             "snapshot": "O(signatureSize)",
@@ -3699,13 +4112,18 @@
             "reduce": "O(signatureSize)"
           },
           "mutates": true,
-          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/stringMinHash.ts",
+            "expected": 0.5703125
+          }
         },
         {
           "name": "bytesMinHash",
           "returns": "BytesMinHash",
           "kind": "minhash",
           "summary": "Jaccard-estimate signature over `Uint8Array` values; `signatureSize` defaults to 128.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(signatureSize * length)",
             "snapshot": "O(signatureSize)",
@@ -3714,13 +4132,18 @@
             "reduce": "O(signatureSize)"
           },
           "mutates": true,
-          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/bytesMinHash.ts",
+            "expected": 1
+          }
         },
         {
           "name": "uint32MinHash",
           "returns": "Uint32MinHash",
           "kind": "minhash",
           "summary": "Jaccard-estimate signature over integers in `0..2^32 - 1`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(signatureSize)",
             "snapshot": "O(signatureSize)",
@@ -3729,13 +4152,18 @@
             "reduce": "O(signatureSize)"
           },
           "mutates": true,
-          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint32MinHash.ts",
+            "expected": 0.3203125
+          }
         },
         {
           "name": "uint64MinHash",
           "returns": "Uint64MinHash",
           "kind": "minhash",
           "summary": "Jaccard-estimate signature over `bigint` values in `0n..2^64 - 1n`.",
+          "since": "0.1.0",
           "complexity": {
             "update": "O(signatureSize)",
             "snapshot": "O(signatureSize)",
@@ -3744,7 +4172,11 @@
             "reduce": "O(signatureSize)"
           },
           "mutates": true,
-          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"]
+          "throws": ["INVALID_SIGNATURE_SIZE", "STATE_TOO_LARGE"],
+          "example": {
+            "file": "__tests__/examples/uint64MinHash.ts",
+            "expected": 0
+          }
         }
       ],
       "kinds": [
@@ -4136,6 +4568,7 @@
           "returns": "SnapshotSet<T>",
           "kind": "version-chain",
           "summary": "Mutable set whose snapshots are O(1) ids over a per-value toggle-version history, so a minted id never changes its answer.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "has": "O(1) average",
@@ -4255,6 +4688,7 @@
           "name": "mergeSorted",
           "returns": "Generator<A, void, unknown>",
           "summary": "Merges a finite collection of sorted iterables by pulling from the last emitted item's source.",
+          "since": "0.1.0",
           "complexity": {
             "first next": "O(k) time and space for k sources",
             "subsequent next": "O(log(k + 1)) time plus one iterator advance",
@@ -4311,6 +4745,7 @@
           "name": "termIndex",
           "returns": "TermIndex",
           "summary": "Build once from an iterable of documents and a token selector. Search exact terms with BM25 and return scored input positions.",
+          "since": "0.1.0",
           "complexity": {
             "build": "O(n + t) expected for n documents and t input tokens",
             "documentLength": "O(1)",
@@ -4389,6 +4824,7 @@
           "name": "layoutRows",
           "returns": "LayoutRows<Kind, Factory>",
           "summary": "Derive a [kind, factory] sweep from a package's own *_KINDS array and __*_LAYOUTS table.",
+          "since": "0.1.0",
           "complexity": {
             "layoutRows": "O(kinds)"
           },
@@ -4399,6 +4835,7 @@
           "name": "captureError",
           "returns": "unknown",
           "summary": "Run a probe and return whatever it threw, so assertions on an error's shape run unconditionally.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["NOT_THROWN"]
@@ -4407,6 +4844,7 @@
           "name": "throughJson",
           "returns": "Projection",
           "summary": "Round-trip a projection through JSON.stringify and JSON.parse.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": ["NOT_JSON"]
@@ -4415,6 +4853,7 @@
           "name": "scriptedRandomSource",
           "returns": "ScriptedRandomSource",
           "summary": "Hand out unsigned 32-bit draws as fractions, in order, and count them.",
+          "since": "0.1.0",
           "complexity": {
             "source": "O(1)",
             "drawsConsumed": "O(1)"
@@ -4426,6 +4865,7 @@
           "name": "scriptedClock",
           "returns": "ScriptedClock",
           "summary": "Drive a clock one reading at a time, a backward step included.",
+          "since": "0.1.0",
           "complexity": {
             "clock": "O(1)",
             "advance": "O(1)",
@@ -4438,6 +4878,7 @@
           "name": "arrivalSchedules",
           "returns": "ArrivalSchedules",
           "summary": "Build the smooth, poisson, boundary-burst, and end-of-previous-window arrival corpora for one window.",
+          "since": "0.1.0",
           "complexity": {
             "arrivalSchedules": "O(count + windowDuration)"
           },
@@ -4448,6 +4889,7 @@
           "name": "benchmarkSink",
           "returns": "Float64Array",
           "summary": "Allocate the one-element slot a timed body writes its checksum into.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": []
@@ -4456,6 +4898,7 @@
           "name": "sha256Hex",
           "returns": "Promise<string>",
           "summary": "Hash a string's UTF-8 bytes or a byte array with Web Crypto SHA-256, as lowercase hex.",
+          "since": "0.1.0",
           "complexity": {
             "sha256Hex": "O(bytes)"
           },
@@ -4466,6 +4909,7 @@
           "name": "editArtifact",
           "returns": "Uint8Array",
           "summary": "Change the header or sections of a valid binary artifact and frame it as a valid envelope again.",
+          "since": "0.1.0",
           "complexity": {
             "editArtifact": "O(bytes)"
           },
@@ -4476,6 +4920,7 @@
           "name": "wireConformanceRows",
           "returns": "readonly WireConformanceRow[]",
           "summary": "Derive one [code, probe] row per wire failure reason for a module's binary decoder.",
+          "since": "0.1.0",
           "complexity": {
             "wireConformanceRows": "O(reasons * bytes)"
           },
@@ -4534,10 +4979,11 @@
       ],
       "factories": [
         {
-          "name": "segmentedTrie",
+          "name": "uncompressedSegmentedTrie",
           "returns": "SegmentedTrie<V>",
           "kind": "uncompressed",
           "summary": "Segment trie with one node per segment, each node holding a `Map` of children in insertion order.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "has": "O(m) expected",
@@ -4549,13 +4995,24 @@
             "entries": "O(k) total"
           },
           "mutates": true,
-          "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+          "throws": ["INVALID_KEY", "INVALID_SEGMENT"],
+          "example": {
+            "file": "__tests__/examples/uncompressedSegmentedTrie.ts",
+            "expected": [
+              {
+                "segments": ["google", "analytics"],
+                "value": 1
+              },
+              null
+            ]
+          }
         },
         {
-          "name": "segmentedTrieCompressed",
+          "name": "compressedSegmentedTrie",
           "returns": "SegmentedTrie<V>",
           "kind": "compressed",
           "summary": "Radix-compressed segment trie: one node per branch point or key end, with the skipped segments carried as an edge label.",
+          "since": "0.1.0",
           "complexity": {
             "size": "O(1)",
             "has": "O(m) expected",
@@ -4567,19 +5024,30 @@
             "entries": "O(k) total"
           },
           "mutates": true,
-          "throws": ["INVALID_KEY", "INVALID_SEGMENT"]
+          "throws": ["INVALID_KEY", "INVALID_SEGMENT"],
+          "example": {
+            "file": "__tests__/examples/compressedSegmentedTrie.ts",
+            "expected": [
+              "compressed",
+              {
+                "segments": ["api", "v1", "users", "list"],
+                "value": "listUsers"
+              },
+              false
+            ]
+          }
         }
       ],
       "kinds": [
         {
           "value": "uncompressed",
-          "factory": "segmentedTrie",
+          "factory": "uncompressedSegmentedTrie",
           "chooseWhen": "keys average four segments or fewer and most segments are keys themselves, so compression removes under 12% of nodes and only adds edge splits",
           "cost": "one Map lookup per segment; 126,343 nodes against 111,987 for the compressed layout on 100,000 underscore slugs of 1-4 segments"
         },
         {
           "value": "compressed",
-          "factory": "segmentedTrieCompressed",
+          "factory": "compressedSegmentedTrie",
           "chooseWhen": "keys average more than four segments and most of them do not branch, where node count falls around 7x and deep misses resolve in 9.78-13.19 ms against 13.19-16.71 ms uncompressed at 100,000 slash paths",
           "cost": "one Map lookup per edge plus a segment-by-segment comparison of the skipped label, and an edge split on any insert that lands inside an edge"
         }
@@ -4681,6 +5149,7 @@
           "name": "artifactFormat",
           "returns": "ArtifactFormat<Kind, Failure>",
           "summary": "Declare a module's magic, payload version, kind tags, and section tags once; frame its payloads and run its decoder prelude.",
+          "since": "0.1.0",
           "complexity": {
             "serialize": "O(bytes)",
             "deserialize": "O(bytes)",
@@ -4694,6 +5163,7 @@
           "name": "serializeEnvelope",
           "returns": "Uint8Array",
           "summary": "Frame package bytes into an aligned, sectioned envelope with an optional CRC-32 integrity section.",
+          "since": "0.1.0",
           "complexity": {
             "serializeEnvelope": "O(bytes)"
           },
@@ -4704,6 +5174,7 @@
           "name": "deserializeEnvelope",
           "returns": "WireEnvelope",
           "summary": "Validate envelope geometry and hand the owning package its sections.",
+          "since": "0.1.0",
           "complexity": {
             "deserializeEnvelope": "O(bytes)"
           },
@@ -4714,6 +5185,7 @@
           "name": "inspectEnvelope",
           "returns": "WireEnvelopeParts",
           "summary": "Take a valid envelope apart into owned copies of the parts serializeEnvelope takes back, whichever module wrote it.",
+          "since": "0.1.0",
           "complexity": {
             "inspectEnvelope": "O(bytes)"
           },
@@ -4724,6 +5196,7 @@
           "name": "tamperEnvelope",
           "returns": "Uint8Array",
           "summary": "Copy a valid artifact and damage the copy so decoding fails for exactly one named reason.",
+          "since": "0.1.0",
           "complexity": {
             "tamperEnvelope": "O(bytes)"
           },
@@ -4734,6 +5207,7 @@
           "name": "crc32",
           "returns": "number",
           "summary": "Checksum the bytes an integrity section covers.",
+          "since": "0.1.0",
           "complexity": {
             "crc32": "O(bytes)"
           },
@@ -4744,6 +5218,7 @@
           "name": "chooseIntegerWidth",
           "returns": "IntegerWidth",
           "summary": "Pick the smallest declared little-endian width that holds a maximum, so an artifact spends no bytes on headroom.",
+          "since": "0.1.0",
           "complexity": {
             "chooseIntegerWidth": "O(1)"
           },
@@ -4754,6 +5229,7 @@
           "name": "integerWidthMaximum",
           "returns": "number",
           "summary": "The largest value a declared integer width can hold.",
+          "since": "0.1.0",
           "complexity": {
             "integerWidthMaximum": "O(1)"
           },
@@ -4764,6 +5240,7 @@
           "name": "requireSection",
           "returns": "WireSection",
           "summary": "Return the only section carrying a tag, or fail with the package's geometry error.",
+          "since": "0.1.0",
           "complexity": {
             "requireSection": "O(sections)"
           },
@@ -4774,6 +5251,7 @@
           "name": "rejectSection",
           "returns": "void",
           "summary": "Fail when an artifact carries a section tag the package's layout forbids.",
+          "since": "0.1.0",
           "complexity": {
             "rejectSection": "O(sections)"
           },
@@ -4784,6 +5262,7 @@
           "name": "stateBridge",
           "returns": "StateBridge<State>",
           "summary": "Package-scoped bridge a factory attaches its closure state through, readable by the package's serializer only.",
+          "since": "0.1.0",
           "complexity": {
             "attach": "O(1)",
             "stateOf": "O(1)"
@@ -4795,6 +5274,7 @@
           "name": "mapWireSerializationError",
           "returns": "T",
           "summary": "Translate wire caller-contract failures into a package's own closed invalid-input codes.",
+          "since": "0.1.0",
           "complexity": null,
           "mutates": false,
           "throws": []

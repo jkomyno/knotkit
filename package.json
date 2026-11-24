@@ -32,6 +32,8 @@
     "demo:setup": "bun scripts/demos/setup.ts",
     "demo:figures": "bun --conditions=@knotkit/source scripts/demos/figures.ts",
     "check:demos": "bun --conditions=@knotkit/source scripts/demos/check.ts",
+    "check:examples": "bun --conditions=@knotkit/source scripts/examples/check.ts",
+    "check:record-examples": "bun --conditions=@knotkit/source scripts/record-examples/run.ts",
     "demo:bitset": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:bitset",
     "demo:cache": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:cache",
     "demo:cas": "bun --conditions=@knotkit/source scripts/demos/run.ts demo:cas",

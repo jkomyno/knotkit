@@ -37,6 +37,7 @@
       "returns": "SnapshotSet<T>",
       "kind": "version-chain",
       "summary": "Mutable set whose snapshots are O(1) ids over a per-value toggle-version history, so a minted id never changes its answer.",
+      "since": "0.1.0",
       "complexity": {
         "size": "O(1)",
         "has": "O(1) average",

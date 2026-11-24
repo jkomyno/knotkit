@@ -29,6 +29,7 @@
       "name": "artifactFormat",
       "returns": "ArtifactFormat<Kind, Failure>",
       "summary": "Declare a module's magic, payload version, kind tags, and section tags once; frame its payloads and run its decoder prelude.",
+      "since": "0.1.0",
       "complexity": {
         "serialize": "O(bytes)",
         "deserialize": "O(bytes)",
@@ -42,6 +43,7 @@
       "name": "serializeEnvelope",
       "returns": "Uint8Array",
       "summary": "Frame package bytes into an aligned, sectioned envelope with an optional CRC-32 integrity section.",
+      "since": "0.1.0",
       "complexity": {
         "serializeEnvelope": "O(bytes)"
       },
@@ -52,6 +54,7 @@
       "name": "deserializeEnvelope",
       "returns": "WireEnvelope",
       "summary": "Validate envelope geometry and hand the owning package its sections.",
+      "since": "0.1.0",
       "complexity": {
         "deserializeEnvelope": "O(bytes)"
       },
@@ -62,6 +65,7 @@
       "name": "inspectEnvelope",
       "returns": "WireEnvelopeParts",
       "summary": "Take a valid envelope apart into owned copies of the parts serializeEnvelope takes back, whichever module wrote it.",
+      "since": "0.1.0",
       "complexity": {
         "inspectEnvelope": "O(bytes)"
       },
@@ -72,6 +76,7 @@
       "name": "tamperEnvelope",
       "returns": "Uint8Array",
       "summary": "Copy a valid artifact and damage the copy so decoding fails for exactly one named reason.",
+      "since": "0.1.0",
       "complexity": {
         "tamperEnvelope": "O(bytes)"
       },
@@ -82,6 +87,7 @@
       "name": "crc32",
       "returns": "number",
       "summary": "Checksum the bytes an integrity section covers.",
+      "since": "0.1.0",
       "complexity": {
         "crc32": "O(bytes)"
       },
@@ -92,6 +98,7 @@
       "name": "chooseIntegerWidth",
       "returns": "IntegerWidth",
       "summary": "Pick the smallest declared little-endian width that holds a maximum, so an artifact spends no bytes on headroom.",
+      "since": "0.1.0",
       "complexity": {
         "chooseIntegerWidth": "O(1)"
       },
@@ -102,6 +109,7 @@
       "name": "integerWidthMaximum",
       "returns": "number",
       "summary": "The largest value a declared integer width can hold.",
+      "since": "0.1.0",
       "complexity": {
         "integerWidthMaximum": "O(1)"
       },
@@ -112,6 +120,7 @@
       "name": "requireSection",
       "returns": "WireSection",
       "summary": "Return the only section carrying a tag, or fail with the package's geometry error.",
+      "since": "0.1.0",
       "complexity": {
         "requireSection": "O(sections)"
       },
@@ -122,6 +131,7 @@
       "name": "rejectSection",
       "returns": "void",
       "summary": "Fail when an artifact carries a section tag the package's layout forbids.",
+      "since": "0.1.0",
       "complexity": {
         "rejectSection": "O(sections)"
       },
@@ -132,6 +142,7 @@
       "name": "stateBridge",
       "returns": "StateBridge<State>",
       "summary": "Package-scoped bridge a factory attaches its closure state through, readable by the package's serializer only.",
+      "since": "0.1.0",
       "complexity": {
         "attach": "O(1)",
         "stateOf": "O(1)"
@@ -143,6 +154,7 @@
       "name": "mapWireSerializationError",
       "returns": "T",
       "summary": "Translate wire caller-contract failures into a package's own closed invalid-input codes.",
+      "since": "0.1.0",
       "complexity": null,
       "mutates": false,
       "throws": []

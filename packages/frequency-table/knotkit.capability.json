@@ -32,6 +32,7 @@
       "returns": "FrequencyTable",
       "kind": "fenwick",
       "summary": "Binary indexed tree of exact nonnegative integer frequencies.",
+      "since": "0.1.0",
       "complexity": {
         "add": "O(log C)",
         "prefixSum": "O(log C)",
@@ -56,6 +57,7 @@
       "returns": "FrequencyTable",
       "kind": "flat",
       "summary": "One unsigned counter per key. Range sums and rank selection scan counters.",
+      "since": "0.1.0",
       "complexity": {
         "add": "O(1)",
         "prefixSum": "O(end + 1)",

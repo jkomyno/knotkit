@@ -17,6 +17,7 @@
       "name": "mergeSorted",
       "returns": "Generator<A, void, unknown>",
       "summary": "Merges a finite collection of sorted iterables by pulling from the last emitted item's source.",
+      "since": "0.1.0",
       "complexity": {
         "first next": "O(k) time and space for k sources",
         "subsequent next": "O(log(k + 1)) time plus one iterator advance",
