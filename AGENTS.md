@@ -47,9 +47,10 @@ and why breaking one is more expensive than it looks.
   carry different error codes, parse in stages so each keeps its code.
 - Ship a package's serialization from `src/wire.ts`, exported as the `./wire` subpath (`knotkit/<name>/wire`), never
   from `src/index.ts`. Only `src/wire.ts` and `src/serialization*` may import `zod/mini`, so a caller that never
-  serializes never loads a parser. `knotkit/wire` is the exception: its main entrypoint is the wire format.
-  `knotkit/wire-entrypoint`, `knotkit/parser-boundary`, `knotkit/parse-unknown`, and `check:capabilities` enforce both
-  rules.
+  serializes never loads a parser. `knotkit/wire` is the exception: its main entrypoint is the wire format. The
+  `wire-entrypoint`, `parser-boundary`, and `parse-unknown` rules in `oxlint-plugins/knotkit-vocabulary.mjs`, plus
+  `check:capabilities`, enforce both rules. Those three names are lint rule ids, not importable modules; the plugin
+  fails the import that would need them.
 - Expose a stateful data structure as a factory function returning a documented interface, not a class. Keep state and
   helpers in closure scope, so the declaration emit carries the contract and nothing else, and so a factory stays a
   value that callers, tests, and deserializers can pass around.
@@ -208,6 +209,22 @@ bun --bun run typecheck
 bun --bun run test
 bun --bun run build
 ```
+
+The narrowest check for a change, so an agent does not run forty packages to prove one module:
+
+| Change                                     | Run while iterating                                          | Gate                                 |
+| ------------------------------------------ | ------------------------------------------------------------ | ------------------------------------ |
+| One module's source or tests               | `cd packages && bunx vitest run <name>/__tests__`            | `bun run test`, `typecheck`          |
+| A capability record                        | `bun run capabilities:build && bun run check:capabilities`   | `check:capabilities`                 |
+| A record `example`                         | `bun run check:record-examples`                              | `check:record-examples`              |
+| A module README's `## Use` fence           | `bun run check:examples`                                     | `check:examples`, `docs:check`       |
+| A public declaration or exported interface | `bun run typecheck`                                          | `typecheck`, and `test` for behavior |
+| Export map, `files`, or packed manifest    | `bun run check:packed`                                       | `check:packed`                       |
+| A vocabulary rule                          | `bun run check:vocabulary`                                   | `check:vocabulary`                   |
+| A generated docs page or routing table     | `bun --bun run capabilities:build` then `bun run docs:check` | `docs:check`                         |
+| A TLA+ model or a structure's contract     | `bun run check:structures`                                   | `check:structures`                   |
+| A Dafny proof in `verification/proofs`     | `bun run check:proofs`                                       | `check:proofs`                       |
+| Documentation only                         | `bun run lint:ci`                                            | `lint:ci`                            |
 
 For documentation-only changes, run `bun --bun run lint:ci` unless the documentation describes executable behavior that
 needs another check.
