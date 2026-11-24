@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -23,6 +24,8 @@ const firstCutoff = calls.quantile(atMostFive)
 const percentile95 = calls.quantile(Probability.make(0.95))
 const nextCount = calls.draw(splitmix32(20261119))
 ```
+
+<GuideRunner slug="modules/distribution" />
 
 ## What it solves
 

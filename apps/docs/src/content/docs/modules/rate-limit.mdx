@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -24,8 +25,10 @@ const meter = fixedWindowRateLimiter({
 
 meter.take(1) // { outcome: 'allowed' }
 meter.take(1) // { outcome: 'allowed' }
-meter.take(1) // { outcome: 'denied', retryAfter: 418 }, with 418 ms left in the window
+meter.take(1) // { outcome: 'denied', retryAfter: 418 }
 ```
+
+<GuideRunner slug="modules/rate-limit" />
 
 ## What it solves
 

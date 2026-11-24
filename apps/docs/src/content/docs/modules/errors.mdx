@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 
 ## Use
 
@@ -17,7 +18,7 @@ import { isKnotkitError, isParseError } from 'knotkit/errors'
 import { deserializeSnapshotSet } from 'knotkit/snapshot-set/wire'
 import { stringCodec } from 'knotkit/wire'
 
-const payload = new Uint8Array() // An empty payload demonstrates the parse error.
+const payload = new Uint8Array() // Empty payload triggers a parse error.
 try {
   deserializeSnapshotSet(payload, { codec: stringCodec })
 } catch (error) {
@@ -30,6 +31,8 @@ try {
   }
 }
 ```
+
+<GuideRunner slug="modules/errors" />
 
 ## What it solves
 

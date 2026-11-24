@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -24,6 +25,8 @@ cache.get('a') // 1, counts as a use
 cache.set('c', 3) // [{ key: 'b', value: 2 }], the entries evicted to make room
 cache.peek('b') // undefined
 ```
+
+<GuideRunner slug="modules/cache" />
 
 ## What it solves
 

@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -21,14 +22,17 @@ const digest = hash.string('hello')
 
 digest // 0x26c7_827d_889f_6da3n
 hash.encodeHex(digest) // '26c7827d889f6da3'
-hash.encode(digest) // Uint8Array [0x26, 0xc7, 0x82, 0x7d, 0x88, 0x9f, 0x6d, 0xa3]
+// Uint8Array [0x26, 0xc7, 0x82, 0x7d, 0x88, 0x9f, 0x6d, 0xa3]
+hash.encode(digest)
 ```
+
+<GuideRunner slug="modules/hash" />
 
 ## What it solves
 
 <ModuleReference module="hash" part="solves" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="hash" />
 

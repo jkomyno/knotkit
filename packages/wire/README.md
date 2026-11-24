@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/wire&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fwire)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/wire/)
 
 `knotkit/wire` encodes bounded binary envelopes and element codecs for Knotkit structures. Structure packages use it to
 validate hostile bytes before materializing state; applications normally use those structure packages directly, and only

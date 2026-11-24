@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -21,11 +22,13 @@ Array.from(commands.keysWithPrefix('ca', 2)) // ['cache', 'cat']
 Array.from(commands.keysWithPrefix('co', 1)) // ['compile']
 ```
 
+<GuideRunner slug="modules/prefix-index" />
+
 ## What it solves
 
 <ModuleReference module="prefix-index" part="solves" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="prefix-index" />
 

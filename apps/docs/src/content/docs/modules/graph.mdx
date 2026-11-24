@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -16,7 +17,7 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 ```ts twoslash
 import { compressedSparseRowGraph, topologicalOrder } from 'knotkit/graph'
 
-// [course, prerequisite] pairs: each edge runs from the prerequisite to the course.
+// [course, prerequisite] pairs: each edge runs prerequisite -> course.
 const prerequisites = [
   [1, 0],
   [2, 0],
@@ -35,6 +36,8 @@ if (result.acyclic) result.order // Int32Array [0, 1, 2, 3]
 else result.cycle // the courses that wait on each other
 ```
 
+<GuideRunner slug="modules/graph" />
+
 ## What it solves
 
 <ModuleReference module="graph" part="solves" />
@@ -43,7 +46,7 @@ else result.cycle // the courses that wait on each other
 
 <ModuleReference module="graph" part="layouts" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="graph" />
 

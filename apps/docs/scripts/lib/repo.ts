@@ -78,6 +78,10 @@ export interface CatalogModule extends CapabilityRecord {
   readonly example: string | null
   /** Whether packages/<name>/demo.ts exists; its figures then render live instead of as README PNGs. */
   readonly demo: boolean
+  /** Whether packages/<name>/demo.ts declares interactive controls or scenario choices. */
+  readonly demoInteractive: boolean
+  /** Whether the module's `## Use` snippet can execute in the browser worker via esmwell. */
+  readonly runnableExample: boolean
   readonly pageUrl: string
   readonly apiAnchor: string
   readonly readmeUrl: string
@@ -433,6 +437,27 @@ export function readProblems(): CatalogProblem[] {
   return problems
 }
 
+const importSpecifier = /^\s*import\b[\s\S]*?\bfrom\s+['"]([^'"]+)['"]/gm
+
+/** A module's `## Use` snippet is runnable in esmwell when it only imports `knotkit/*` and has no bare `throw`/`eval`. */
+function isRunnableModuleExample(example: string | null): boolean {
+  if (example === null) {
+    return false
+  }
+  const specifiers = [...example.matchAll(importSpecifier)].map((match) => match[1] ?? '')
+  if (specifiers.length === 0 || specifiers.some((specifier) => !specifier.startsWith('knotkit/'))) {
+    return false
+  }
+  if (/\b(?:eval|Function|process|require|import\.meta)\b/.test(example)) {
+    return false
+  }
+  // Skip snippets that intentionally demonstrate an uncaught error or placeholder `...`.
+  if (/\b(?:describe|it|expect|test)\s*\(/.test(example) || /^\s*\.\.\./m.test(example)) {
+    return false
+  }
+  return true
+}
+
 export function buildCatalog(aliases: Readonly<Record<string, string>>): Catalog {
   const capabilities = readCapabilities()
   const benchmarks = readBenchmarks()
@@ -454,13 +479,20 @@ export function buildCatalog(aliases: Readonly<Record<string, string>>): Catalog
     }
 
     const comparisonId = comparisonAliases[name] ?? name
+    const demoPath = path.join(packagesRoot, name, 'demo.ts')
+    const demo = existsSync(demoPath)
+    const demoInteractive = demo && /\b(?:controls|choices)\s*:/.test(readFileSync(demoPath, 'utf8'))
+    const example = readUseExample(path.join(packagesRoot, name, 'README.md'))
+    const runnableExample = isRunnableModuleExample(example)
 
     modules.push({
       ...record,
       name,
       domain: domainOf(name),
-      example: readUseExample(path.join(packagesRoot, name, 'README.md')),
-      demo: existsSync(path.join(packagesRoot, name, 'demo.ts')),
+      example,
+      demo,
+      demoInteractive,
+      runnableExample,
       pageUrl: `/modules/${name}/`,
       apiAnchor: `/reference/knotkit/${name}/`,
       readmeUrl: `${GitHubRoot}/packages/${name}/README.md`,

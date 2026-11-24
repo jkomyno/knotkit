@@ -1,5 +1,7 @@
 # `knotkit/distance`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/distance/)
+
 Compare numeric vectors by coordinate difference or direction, probability distributions by information loss or event
 probability gaps, and sets by exact overlap. The catalog exposes each comparison's input domain, score direction,
 symmetry, and triangle-inequality guarantee.

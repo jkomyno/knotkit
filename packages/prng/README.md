@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/prng&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fprng)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/prng/)
 
 `knotkit/prng` provides seeded pseudorandom number generators and unbiased integer sampling: the same seed replays the
 same sequence in browsers, Node.js, and Bun. It ships SplitMix32 for 32-bit draws in `[0, 1)` and xoroshiro128\*\* for

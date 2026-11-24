@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/errors&style=flat-square)](https://bundlejs.com/?q=knotkit%2Ferrors)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/errors/)
 
 `knotkit/errors` provides the base error classes and guards every other `knotkit` module throws from. Use it to catch
 any Knotkit error without knowing which package raised it, then read its package, category, and exact code.
@@ -29,7 +30,7 @@ import { isKnotkitError, isParseError } from 'knotkit/errors'
 import { deserializeSnapshotSet } from 'knotkit/snapshot-set/wire'
 import { stringCodec } from 'knotkit/wire'
 
-const payload = new Uint8Array() // An empty payload demonstrates the parse error.
+const payload = new Uint8Array() // Empty payload triggers a parse error.
 try {
   deserializeSnapshotSet(payload, { codec: stringCodec })
 } catch (error) {

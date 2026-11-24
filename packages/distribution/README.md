@@ -1,5 +1,7 @@
 # `knotkit/distribution`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/distribution/)
+
 Evaluate named probability distributions, look up quantiles, calculate raw moments, and draw values with a seed you
 supply. Provide a probability table or your own callbacks to use the same operations with a caller-defined distribution.
 

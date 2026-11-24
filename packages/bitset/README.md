@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/bitset&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fbitset)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/bitset/)
 
 `knotkit/bitset` is a set of unsigned 32-bit ids: exact membership, O(1) cardinality, set algebra, ascending traversal,
 and order statistics — the k-th smallest id, how many ids are at or below a value, and which id comes next. Two

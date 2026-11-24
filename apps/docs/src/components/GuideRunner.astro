@@ -19,7 +19,12 @@ const { slug } = Astro.props
 
 <div class="kx-run" data-run={slug}>
   <div class="kx-run__bar">
-    <button class="kx-button kx-button--small" type="button" data-run-button>Run</button>
+    <button class="kx-button kx-button--small kx-run__trigger" type="button" data-run-button>
+      <svg class="kx-run__icon" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M5 3.5l7.5 4.5L5 12.5V3.5z" />
+      </svg>
+      <span data-run-label>Run</span>
+    </button>
     <span class="kx-run__hint">Runs this snippet in a browser worker, against the module sources on this page.</span>
   </div>
   <pre class="kx-run__output" data-run-output aria-live="polite" hidden></pre>
@@ -105,9 +110,11 @@ const { slug } = Astro.props
       output.textContent = output.textContent === '' ? text : `${output.textContent}\n${text}`
     }
 
+    const label = button.querySelector<HTMLElement>('[data-run-label]') ?? button
+
     const run = async (): Promise<void> => {
       button.disabled = true
-      button.textContent = 'Running…'
+      label.textContent = 'Running…'
       root.setAttribute('aria-busy', 'true')
       output.hidden = false
       output.textContent = ''
@@ -143,7 +150,7 @@ const { slug } = Astro.props
       } finally {
         root.removeAttribute('aria-busy')
         button.disabled = false
-        button.textContent = 'Run'
+        label.textContent = 'Run'
       }
     }
 

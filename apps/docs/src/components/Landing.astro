@@ -55,20 +55,41 @@ const conventions = [
 
 <div class="kx-landing not-content">
   <section class="kx-hero">
-    <div class="kx-hero__copy">
-      <p class="kx-eyebrow">TypeScript · zero dependencies · browsers, Node.js, Bun</p>
-      <h1 id="_top">Process more data with less work.</h1>
-      <p class="kx-hero__lead">
-        Keep the top results from a stream. Merge sorted lists just far enough for the next page. Compare samples with
-        tests checked against SciPy. Knotkit gives you the data structures and algorithms to do it in TypeScript.
-      </p>
-      <div class="kx-hero__actions">
-        <a class="kx-button kx-button--primary" href="/guides/reprioritize/">Run this example</a>
-        <a class="kx-button" href="/getting-started/">Get started</a>
+    <h1 id="_top" class="kx-hero__headline">
+      Data structures and math for TypeScript.
+    </h1>
+
+    <div class="kx-hero__grid">
+      <div class="kx-thesis">
+        <h2>Not just in Python.</h2>
+        <p>
+          Python ships <code>heapq</code>, <code>bisect</code>, and <code>scipy.stats</code> as standard tools. In
+          TypeScript, teams still hand-roll priority queues, maintain WebAssembly bridges, or sort a whole array to read
+          32 items.
+        </p>
+        <p>
+          Easy-to-use data structure APIs and core math modules should not stay reserved to the Python ecosystem.
+          Knotkit ships <strong>{modules.length} zero-dependency TypeScript modules</strong>: indexed queues, roaring
+          bitsets, streaming sketches, probability distributions, and SciPy-checked statistical tests for browsers,
+          Node.js, and Bun.
+        </p>
       </div>
-    </div>
-    <div class="kx-hero__code">
-      <Code code={example} lang="ts" title="schedule.ts" />
+
+      <div class="kx-hero__right">
+        <div class="kx-hero__cta-row">
+          <a class="kx-block-btn kx-block-btn--ink" href="/getting-started/">
+            <span>Read the docs</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a class="kx-block-btn kx-block-btn--accent" href="/guides/reprioritize/">
+            <span>Run this example</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <div class="kx-hero__code">
+          <Code code={example} lang="ts" title="schedule.ts" />
+        </div>
+      </div>
     </div>
   </section>
 
@@ -77,7 +98,7 @@ const conventions = [
       <h2 id="results">Less work shows up in the timings.</h2>
       <p>
         A lazy merge can stop after 32 IDs. An indexed queue can update a task in place. See what these choices saved
-        on the recorded workloads. <a href="/evidence/">Read the measurements and baselines</a>
+        on the recorded workloads. <a href="/evidence/">Read the measurements and baselines →</a>
       </p>
     </div>
     <dl class="kx-results">
@@ -97,27 +118,37 @@ const conventions = [
 
   <section class="kx-section" aria-labelledby="modules">
     <div class="kx-section__head">
-      <p class="kx-eyebrow">{modules.length} modules</p>
-      <h2 id="modules">Find the right tool for your workload.</h2>
+      <h2 id="modules">{modules.length} modules for real workloads.</h2>
+      <p>
+        Import only the subpath you need. Every structure is deterministic, typed, and tested against reference models
+        and SciPy.
+      </p>
     </div>
     <div class="kx-catalog">
       {
-        domains.map((domain) => (
-          <div class="kx-catalog__group">
-            <h3>{domain.label}</h3>
-            <ul>
-              {modules
-                .filter((module) => module.domain === domain.id)
-                .map((module) => (
+        domains.map((domain) => {
+          const domainModules = modules.filter((module) => module.domain === domain.id)
+          return (
+            <div class="kx-catalog__group">
+              <div class="kx-catalog__head">
+                <h3>{domain.label}</h3>
+                <span class="kx-catalog__count">{domainModules.length}</span>
+              </div>
+              <ul>
+                {domainModules.map((module) => (
                   <li>
                     <a href={module.pageUrl} title={module.oneLiner}>
-                      {module.name}
+                      <span>{module.name}</span>
+                      <span class="kx-catalog__arrow" aria-hidden="true">
+                        →
+                      </span>
                     </a>
                   </li>
                 ))}
-            </ul>
-          </div>
-        ))
+              </ul>
+            </div>
+          )
+        })
       }
     </div>
     <p class="kx-section__more"><a href="/choosing/">Search modules by task →</a></p>
@@ -125,16 +156,18 @@ const conventions = [
 
   <section class="kx-section" aria-labelledby="conventions">
     <div class="kx-section__head">
-      <p class="kx-eyebrow">Conventions</p>
       <h2 id="conventions">Learn one module, and you can use the rest.</h2>
+      <p>Every package follows the same four contracts so you never guess how a factory, layout, error, or seed works.</p>
     </div>
     <ul class="kx-steps">
       {
         conventions.map((item) => (
           <li>
-            <h3>{item.title}</h3>
+            <div class="kx-steps__copy">
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
             <pre><code>{item.code}</code></pre>
-            <p>{item.text}</p>
           </li>
         ))
       }
@@ -144,7 +177,6 @@ const conventions = [
 
   <section class="kx-section kx-agents" aria-labelledby="agents">
     <div class="kx-agents__copy">
-      <p class="kx-eyebrow">For coding agents</p>
       <h2 id="agents">Give your agent the right API on the first try.</h2>
       <p>
         The module-selection skill gives your agent the available imports, layout rules, and error codes for the
@@ -164,11 +196,19 @@ const conventions = [
   </section>
 
   <section class="kx-cta">
-    <h2>Run a guide or explore a complete solution.</h2>
+    <div class="kx-cta__copy">
+      <h2>Run a guide or explore a complete solution.</h2>
+      <p>Enjoying Knotkit? A star on GitHub helps more people find it.</p>
+    </div>
     <div class="kx-hero__actions">
       <a class="kx-button kx-button--primary" href="/guides/">Browse guides</a>
       <a class="kx-button" href="/problems/">Explore examples</a>
-      <a class="kx-button" href={repoUrl}>GitHub</a>
+      <a class="kx-button kx-button--star" href={repoUrl} target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 1.75l1.85 3.75 4.15.6-3 2.92.71 4.13L8 11.2l-3.71 1.95.71-4.13-3-2.92 4.15-.6L8 1.75z" />
+        </svg>
+        <span>Star on GitHub</span>
+      </a>
     </div>
   </section>
 </div>

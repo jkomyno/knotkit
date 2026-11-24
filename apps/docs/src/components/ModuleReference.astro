@@ -42,6 +42,16 @@ const errorGroups =
         { label: parseClass ?? 'Other', codes: otherCodes },
       ]
 const isModule = (target: string): boolean => /^knotkit\/[a-z-]+$/.test(target)
+const parseNamedLink = (target: string): { label: string; href: string } | null => {
+  const match = /^(.+?)\s*\((https?:\/\/[^)]+)\)$/.exec(target)
+  return match !== null && match[1] !== undefined && match[2] !== undefined
+    ? { label: match[1].trim(), href: match[2] }
+    : null
+}
+const handwrittenModules = new Set(['heap', 'sorted-merge'])
+const editPageUrl = handwrittenModules.has(record.name)
+  ? `${repo}/edit/main/apps/docs/src/content/docs/modules/${record.name}.mdx`
+  : `${repo}/edit/main/packages/${record.name}/knotkit.capability.json`
 ---
 
 {
@@ -250,13 +260,24 @@ const isModule = (target: string): boolean => /^knotkit\/[a-z-]+$/.test(target)
             <tr>
               <td>{entry.need}</td>
               <td>
-                {isModule(entry.use) ? (
-                  <a href={`/modules/${entry.use.slice('knotkit/'.length)}/`}>
-                    <code>{entry.use}</code>
-                  </a>
-                ) : (
-                  entry.use
-                )}
+                {(() => {
+                  if (isModule(entry.use)) {
+                    return (
+                      <a href={`/modules/${entry.use.slice('knotkit/'.length)}/`}>
+                        <code>{entry.use}</code>
+                      </a>
+                    )
+                  }
+                  const link = parseNamedLink(entry.use)
+                  if (link !== null) {
+                    return (
+                      <a href={link.href} target="_blank" rel="noopener noreferrer">
+                        <code>{link.label}</code>
+                      </a>
+                    )
+                  }
+                  return entry.use
+                })()}
               </td>
             </tr>
           ))}
@@ -304,16 +325,14 @@ const isModule = (target: string): boolean => /^knotkit\/[a-z-]+$/.test(target)
         <span>every type and signature</span>
       </li>
       <li>
-        <a href={record.readmeUrl}>README</a>
-        <span>how it works, with references</span>
-      </li>
-      <li>
-        <a href={record.sourceUrl}>Source</a>
-        <span>implementation and tests</span>
-      </li>
-      <li>
         <a href={`${repo}/blob/main/packages/${record.name}/knotkit.capability.json`}>Capability record</a>
         <span>this page as JSON, also in the installed package</span>
+      </li>
+      <li>
+        <a href={editPageUrl} target="_blank" rel="noopener noreferrer">
+          Edit this page on GitHub
+        </a>
+        <span>suggest a change to the source record</span>
       </li>
     </ul>
   )

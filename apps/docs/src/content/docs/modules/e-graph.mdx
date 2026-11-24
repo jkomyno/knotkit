@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -27,6 +28,8 @@ graph.unite(x, plusZero) // the caller supplies x = x + 0
 graph.equivalent(left, right) // true, by congruence
 ```
 
+<GuideRunner slug="modules/e-graph" />
+
 ## What it solves
 
 <ModuleReference module="e-graph" part="solves" />
@@ -35,7 +38,7 @@ graph.equivalent(left, right) // true, by congruence
 
 <ModuleReference module="e-graph" part="layouts" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="e-graph" />
 

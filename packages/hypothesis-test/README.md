@@ -1,5 +1,7 @@
 # `knotkit/hypothesis-test`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/hypothesis-test/)
+
 Calculate t-test, ANOVA, rank-test, goodness-of-fit, and exact-test p-values for category counts, continuous samples,
 and 2×2 tables. Each result records its statistic and the method used to evaluate the null distribution. The caller
 chooses a significance level and compares it with `pValue`.
@@ -26,9 +28,13 @@ import {
 } from 'knotkit/hypothesis-test'
 
 const fairCoin = binomialTest(63, 100)
-const ratio = binomialTest(682, 925, { successProbability: Probability.make(0.75) })
+const ratio = binomialTest(682, 925, {
+  successProbability: Probability.make(0.75),
+})
 const fit = chiSquaredGoodnessOfFitTest([23, 21, 30, 26], [0.25, 0.25, 0.25, 0.25].map(Probability.make))
-const means = welchTTest([2.1, 3.4, 1.9, 5.6], [1.2, 2.9, 3.1, 0.8, 2.2], { alternative: 'greater' })
+const means = welchTTest([2.1, 3.4, 1.9, 5.6], [1.2, 2.9, 3.1, 0.8, 2.2], {
+  alternative: 'greater',
+})
 const groups = oneWayAnova([
   [6, 8, 4, 5],
   [8, 12, 9, 11],

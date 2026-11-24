@@ -1,5 +1,7 @@
 # `knotkit/sorted-merge`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/sorted-merge/)
+
 Merge independently sorted iterables into one ordered stream. `mergeSorted` keeps duplicates and breaks ties by source
 order. Consume the prefix you need and close the generator to release unfinished inputs.
 

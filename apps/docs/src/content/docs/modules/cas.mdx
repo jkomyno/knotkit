@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -21,7 +22,7 @@ const blobs = new Map<string, Uint8Array>()
 const hasher = xxh64()
 
 const store = contentAddressedStore({
-  // Any object with has/get/set. A Map, an S3 client, or a fetch-backed store all fit.
+  // Any object with has/get/set works: a Map, S3 client, or fetch-backed store.
   backend: {
     has: async (address) => blobs.has(address),
     get: async (address) => blobs.get(address),
@@ -47,11 +48,13 @@ await store.add(artifact) // one stored copy: the address is already present
 const envelope = await store.get(address) // re-hashed, then decoded
 ```
 
+<GuideRunner slug="modules/cas" />
+
 ## What it solves
 
 <ModuleReference module="cas" part="solves" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="cas" />
 

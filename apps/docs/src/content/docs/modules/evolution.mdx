@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -33,11 +34,13 @@ engine.run(20)
 engine.snapshot().best // { value, score }
 ```
 
+<GuideRunner slug="modules/evolution" />
+
 ## What it solves
 
 <ModuleReference module="evolution" part="solves" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="evolution" />
 

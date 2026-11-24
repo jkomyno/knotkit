@@ -1,5 +1,7 @@
 # `knotkit/e-graph`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/e-graph/)
+
 Store several equivalent expressions over named operators. Declare an equality once and every enclosing expression sees
 it. Choose a finite expression from the resulting class by assigning prices to operators.
 

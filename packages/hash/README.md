@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/hash&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fhash)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/hash/)
 
 `knotkit/hash` provides deterministic, non-cryptographic scalar hashing for browsers, Node.js, and Bun. It currently
 ships seeded XXH64 with one-shot paths for bytes, strings, unsigned 32-bit integers, and unsigned 64-bit integers, plus
@@ -31,7 +32,8 @@ const digest = hash.string('hello')
 
 digest // 0x26c7_827d_889f_6da3n
 hash.encodeHex(digest) // '26c7827d889f6da3'
-hash.encode(digest) // Uint8Array [0x26, 0xc7, 0x82, 0x7d, 0x88, 0x9f, 0x6d, 0xa3]
+// Uint8Array [0x26, 0xc7, 0x82, 0x7d, 0x88, 0x9f, 0x6d, 0xa3]
+hash.encode(digest)
 ```
 
 Pass an unsigned 64-bit `bigint` to select a seed (the default is `0n`), or call `create()` for an independent mutable

@@ -153,7 +153,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
   const rows = spec.rows
   const width = 680
   const rowHeight = 27
-  const padding = { top: 8, right: 96, bottom: 26, left: 172 }
+  const padding = { top: 8, right: 112, bottom: 36, left: 172 }
   const labelWidth = padding.left
   const plotWidth = width - padding.left - padding.right
   const height = padding.top + rows.length * rowHeight + padding.bottom
@@ -214,9 +214,12 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
       }),
     )
 
+    let labelAnchor = padding.left + barWidth
+
     if (row.min !== undefined && row.max !== undefined && row.max > row.min) {
       const from = padding.left + position(row.min)
       const to = padding.left + position(row.max)
+      labelAnchor = Math.max(labelAnchor, to)
 
       svg.append(
         element('line', {
@@ -233,7 +236,7 @@ export function renderBarPlot(container: HTMLElement, spec: BarPlotSpec): void {
     }
 
     const text = element('text', {
-      x: padding.left + barWidth + 8,
+      x: labelAnchor + 10,
       y: y + 3.5,
       class: 'kx-plot__value',
     })

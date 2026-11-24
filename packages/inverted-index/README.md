@@ -1,5 +1,7 @@
 # `knotkit/inverted-index`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/inverted-index/)
+
 Build an index over a collection once, then find the records that carry a particular tag, token, or other exact key.
 Each result is the record's position in the original input. You can also query several keys together and visit each
 matching record once in input order.

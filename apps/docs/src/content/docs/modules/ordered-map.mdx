@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -25,6 +26,8 @@ scores.rank(25) // 2
 Array.from(scores.entries(10, 30)) // [[10, 'Lin'], [20, 'Sam']]
 ```
 
+<GuideRunner slug="modules/ordered-map" />
+
 ## What it solves
 
 <ModuleReference module="ordered-map" part="solves" />
@@ -33,7 +36,7 @@ Array.from(scores.entries(10, 30)) // [[10, 'Lin'], [20, 'Sam']]
 
 <ModuleReference module="ordered-map" part="layouts" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="ordered-map" />
 

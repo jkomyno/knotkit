@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/graph&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fgraph)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/graph/)
 
 `knotkit/graph` is a graph over the vertices `0 … vertexCount - 1`, with the questions callers ask first: how far is
 everything from here, what is the cheapest route, in what order can these be built, and how many separate pieces are
@@ -27,7 +28,7 @@ An order for courses with prerequisites, or the cycle that makes one impossible:
 ```ts
 import { compressedSparseRowGraph, topologicalOrder } from 'knotkit/graph'
 
-// [course, prerequisite] pairs: each edge runs from the prerequisite to the course.
+// [course, prerequisite] pairs: each edge runs prerequisite -> course.
 const prerequisites = [
   [1, 0],
   [2, 0],

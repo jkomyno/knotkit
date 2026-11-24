@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/cache&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fcache)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/cache/)
 
 `knotkit/cache` keeps an in-memory key-value store within a fixed bound, counted in entries or in total weight, and
 evicts entries under a policy you choose by the shape of your traffic. Three policies share one `Cache<K, V>` contract:

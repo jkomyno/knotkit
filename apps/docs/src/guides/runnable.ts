@@ -101,3 +101,56 @@ export function runnable(snippet: string): RunnableSnippet {
 
   return { source: `${prelude}${outputText}`, checks }
 }
+
+const nonExpressionStart =
+  /^\s*(const|let|var|for|if|else|while|return|import|export|function|class|type|interface|try|catch|finally|throw|break|continue|\}|\/\/)/
+const opensExpression = /[{(,[]\s*$/
+
+function isConcreteLiteral(expression: string): boolean {
+  try {
+    // Only true when every token inside the comment is a concrete JS literal (no free identifiers like `{ value, score }`).
+    void new Function(`'use strict'; return (${expression})`)()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Turns a module's `## Use` snippet into a browser-executable ES module:
+ * literal `expression // literal` lines become `__check(...)`, and descriptive
+ * `expression // { value, score }` lines log their live result to the output.
+ */
+export function runnableModule(snippet: string): RunnableSnippet {
+  let checks = 0
+  const instrumented = scanSnippet(snippet)
+    .map((line) => {
+      if (line.check !== undefined && isConcreteLiteral(line.check.expected)) {
+        checks += 1
+        const { expression, expected, indent } = line.check
+        return `${indent}__check(${JSON.stringify(expression)}, () => (${expression}), ${expected}, ${JSON.stringify(expected)})`
+      }
+      const at = line.text.lastIndexOf(' // ')
+      if (at !== -1 && !nonExpressionStart.test(line.text)) {
+        const code = line.text.slice(0, at)
+        const trimmed = code.trim()
+        if (trimmed !== '' && !opensExpression.test(code) && !trimmed.includes('=')) {
+          const indent = /^\s*/.exec(code)?.[0] ?? ''
+          return `${indent}console.log(${JSON.stringify(`${trimmed}  →`)}, (${trimmed}))`
+        }
+      }
+      return line.text
+    })
+    .join('\n')
+
+  const { outputText } = transpileModule(instrumented, {
+    compilerOptions: {
+      module: ModuleKind.ESNext,
+      target: ScriptTarget.ES2023,
+      isolatedModules: true,
+      removeComments: false,
+    },
+  })
+
+  return { source: `${prelude}${outputText}`, checks }
+}

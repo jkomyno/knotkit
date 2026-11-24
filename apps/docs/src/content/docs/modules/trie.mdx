@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -24,12 +25,14 @@ const catalog = segmentedTrie(
 )
 
 catalog.longestPrefix('GOOGLE_ANALYTICS_RUN_REPORT'.toLowerCase().split('_'))
-// { segments: ['google', 'analytics'], value: 1 } — the longest stored prefix wins
+// { segments: ['google', 'analytics'], value: 1 } (longest stored prefix wins)
 catalog.longestPrefix(['zoho', 'sheets', 'read'])
 // { segments: ['zoho'], value: 2 }
 catalog.longestPrefix(['zillow', 'list'])
 // undefined — no stored key prefixes the query
 ```
+
+<GuideRunner slug="modules/trie" />
 
 ## What it solves
 
@@ -39,7 +42,7 @@ catalog.longestPrefix(['zillow', 'list'])
 
 <ModuleReference module="trie" part="layouts" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="trie" />
 

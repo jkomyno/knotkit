@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -31,6 +32,8 @@ for (const row of rows) {
 seen.size // 2, exact and O(1)
 ```
 
+<GuideRunner slug="modules/bitset" />
+
 ## What it solves
 
 <ModuleReference module="bitset" part="solves" />
@@ -39,7 +42,7 @@ seen.size // 2, exact and O(1)
 
 <ModuleReference module="bitset" part="layouts" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="bitset" />
 

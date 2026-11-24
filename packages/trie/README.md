@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/trie&style=flat-square)](https://bundlejs.com/?q=knotkit%2Ftrie)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/trie/)
 
 `knotkit/trie` resolves delimiter-separated token keys by longest prefix. Build it once from a known key set, then
 resolve any query with a single top-down walk: `GOOGLE_ANALYTICS_RUN_REPORT` resolves to `google_analytics` even though
@@ -35,7 +36,7 @@ const catalog = segmentedTrie(
 )
 
 catalog.longestPrefix('GOOGLE_ANALYTICS_RUN_REPORT'.toLowerCase().split('_'))
-// { segments: ['google', 'analytics'], value: 1 } — the longest stored prefix wins
+// { segments: ['google', 'analytics'], value: 1 } (longest stored prefix wins)
 catalog.longestPrefix(['zoho', 'sheets', 'read'])
 // { segments: ['zoho'], value: 2 }
 catalog.longestPrefix(['zillow', 'list'])

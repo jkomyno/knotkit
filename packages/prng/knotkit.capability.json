@@ -12,7 +12,7 @@
   "notFor": [
     {
       "need": "generate tokens, passwords, keys, or nonces an attacker cannot predict",
-      "use": "crypto.getRandomValues from Web Crypto"
+      "use": "uniku (https://www.npmjs.com/package/uniku)"
     },
     {
       "need": "one throwaway random number with no reproducibility requirement",

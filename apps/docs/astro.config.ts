@@ -103,6 +103,7 @@ export default defineConfig({
       components: {
         Head: './src/components/overrides/Head.astro',
         Footer: './src/components/overrides/Footer.astro',
+        PageSidebar: './src/components/overrides/PageSidebar.astro',
         PageTitle: './src/components/overrides/PageTitle.astro',
         SocialIcons: './src/components/overrides/SocialIcons.astro',
       },
@@ -206,6 +207,13 @@ export default defineConfig({
                   items: [
                     { label: 'Measured results', slug: 'evidence' },
                     { label: 'Benchmark explorer', slug: 'benchmarks' },
+                  ],
+                },
+                {
+                  label: 'Explore',
+                  items: [
+                    { label: 'Guides', link: '/guides/' },
+                    { label: 'Reference', link: '/modules/' },
                   ],
                 },
               ],

@@ -70,7 +70,8 @@ function modulePage(module: CatalogModule): string {
   }
 
   if (module.example !== null) {
-    sections.push(`## Use\n\n${fence(module.example)}`)
+    const runner = module.runnableExample ? `\n\n<GuideRunner slug="modules/${module.name}" />` : ''
+    sections.push(`## Use\n\n${fence(module.example)}${runner}`)
   }
 
   part('What it solves', 'solves')
@@ -80,7 +81,8 @@ function modulePage(module: CatalogModule): string {
   }
 
   if (module.demo) {
-    sections.push(`## Try it\n\n<DemoFigures module="${module.name}" />`)
+    const demoHeading = module.demoInteractive ? 'Try it' : 'Worked example'
+    sections.push(`## ${demoHeading}\n\n<DemoFigures module="${module.name}" />`)
   }
 
   part('API', 'api')
@@ -115,7 +117,7 @@ sidebar:
 ${generatedBanner(`packages/${module.name}/knotkit.capability.json`)}
 
 import ModuleReference from '../../../components/ModuleReference.astro'
-import AgentPrompt from '../../../components/AgentPrompt.astro'${module.demo ? `\nimport DemoFigures from '../../../components/DemoFigures.astro'` : ''}
+import AgentPrompt from '../../../components/AgentPrompt.astro'${module.runnableExample ? `\nimport GuideRunner from '../../../components/GuideRunner.astro'` : ''}${module.demo ? `\nimport DemoFigures from '../../../components/DemoFigures.astro'` : ''}
 
 ${sections.join('\n\n')}
 `
@@ -308,8 +310,8 @@ function writeFigures(catalog: Catalog): void {
  * instrumented, and esmwell's worker, service worker, and index. All of it is
  * derived and gitignored, so `--check` has nothing to compare.
  */
-async function writeRunnableGuides(): Promise<void> {
-  for (const asset of await buildRunnableAssets()) {
+async function writeRunnableGuides(modules: readonly CatalogModule[]): Promise<void> {
+  for (const asset of await buildRunnableAssets(modules)) {
     emit(asset.path, asset.contents)
   }
 }
@@ -362,7 +364,7 @@ async function main(): Promise<void> {
     writeProblemsData(catalog)
     writeModulesData(catalog)
     await writeProblemFigures(catalog)
-    await writeRunnableGuides()
+    await writeRunnableGuides(catalog.modules)
   }
 
   writeGuides()

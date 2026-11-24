@@ -1,5 +1,7 @@
 # `knotkit/combinatorics`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/combinatorics/)
+
 Count combinations, permutations by cycle count, and set partitions with exact `bigint` results. Use the logarithmic
 functions to work with counts beyond the floating-point range, including factorials and binomial coefficients whose
 inputs reach `Number.MAX_SAFE_INTEGER`.

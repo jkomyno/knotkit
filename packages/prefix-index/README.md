@@ -1,5 +1,7 @@
 # `knotkit/prefix-index`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/prefix-index/)
+
 Build a read-only vocabulary once and fetch the first few keys that start with a prefix. Use it for autocomplete,
 identifier or path lookup, or expanding a partial token into exact search terms.
 

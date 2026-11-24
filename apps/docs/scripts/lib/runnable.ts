@@ -23,8 +23,8 @@ import { parse } from 'acorn'
 import { preProcessFile } from 'typescript'
 
 import { guides } from '../../src/guides/catalog'
-import { runnable } from '../../src/guides/runnable'
-import { docsRoot, repoRoot } from './repo'
+import { runnable, runnableModule } from '../../src/guides/runnable'
+import { docsRoot, repoRoot, type CatalogModule } from './repo'
 
 export interface RunnableAsset {
   /** Path relative to apps/docs, where `scripts/generate.ts` writes it. */
@@ -126,8 +126,10 @@ async function bundle(entrypoint: string, root: string): Promise<string> {
   return output.text()
 }
 
-/** One asset per specifier a guide imports, one per guide, the esmwell workers, and the index the page reads. */
-export async function buildRunnableAssets(): Promise<readonly RunnableAsset[]> {
+/** One asset per specifier a guide or module example imports, one per runnable snippet, the esmwell workers, and the index. */
+export async function buildRunnableAssets(
+  catalogModules: readonly CatalogModule[] = [],
+): Promise<readonly RunnableAsset[]> {
   const index: Record<string, GuideRun> = {}
   const assets: RunnableAsset[] = []
   const specifiers = new Set<string>()
@@ -141,6 +143,20 @@ export async function buildRunnableAssets(): Promise<readonly RunnableAsset[]> {
     }
     assets.push({ path: `${assetDirectory}/guides/${guide.slug}.js`, contents: runnable(snippet).source })
     index[guide.slug] = { entry: 'main', modules }
+  }
+
+  for (const module of catalogModules) {
+    if (!module.runnableExample || module.example === null) {
+      continue
+    }
+    const slug = `modules/${module.name}`
+    const modules: Record<string, string> = { main: `${slug}.js` }
+    for (const specifier of specifiersOf(module.example)) {
+      specifiers.add(specifier)
+      modules[specifier] = `${specifier}.js`
+    }
+    assets.push({ path: `${assetDirectory}/${slug}.js`, contents: runnableModule(module.example).source })
+    index[slug] = { entry: 'main', modules }
   }
 
   for (const specifier of [...specifiers].toSorted()) {

@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://img.shields.io/bundlejs/badge/knotkit/rate-limit?style=flat-square)](https://bundlejs.com/?q=knotkit%2Frate-limit)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/rate-limit/)
 
 `knotkit/rate-limit` answers one question per request: may this request spend its weight now, and if not, how long until
 it may. Four algorithms share one `RateMeter` contract — fixed window, sliding-window log, sliding-window counter, and
@@ -39,7 +40,7 @@ const meter = fixedWindowRateLimiter({
 
 meter.take(1) // { outcome: 'allowed' }
 meter.take(1) // { outcome: 'allowed' }
-meter.take(1) // { outcome: 'denied', retryAfter: 418 }, with 418 ms left in the window
+meter.take(1) // { outcome: 'denied', retryAfter: 418 }
 ```
 
 A decision is one of three shapes, and the third one is not a denial:

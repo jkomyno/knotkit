@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/sampling&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fsampling)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/sampling/)
 
 `knotkit/sampling` draws random subsets, pairs, shuffles, and weighted picks from a seeded `knotkit/prng` source, so the
 same seed replays the same result. It also ships a reservoir sampler for streams whose length is not known in advance.

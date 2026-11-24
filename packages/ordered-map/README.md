@@ -1,5 +1,7 @@
 # `knotkit/ordered-map`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/ordered-map/)
+
 Keep key-value entries sorted by a caller-supplied total order. Look up by key, select by position, count keys at or
 below a bound, or walk a half-open range while the collection changes between queries.
 

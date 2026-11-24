@@ -362,7 +362,7 @@ Generates seeded pseudorandom numbers and unbiased integers for reproducible sim
 
 Use another option for these cases.
 
-- generate tokens, passwords, keys, or nonces an attacker cannot predict → crypto.getRandomValues from Web Crypto
+- generate tokens, passwords, keys, or nonces an attacker cannot predict → uniku (https://www.npmjs.com/package/uniku)
 - one throwaway random number with no reproducibility requirement → the platform Math.random function
 - shuffle an array or pick a weighted choice → knotkit/sampling
 - derive a fingerprint or a shard key from bytes or text → knotkit/hash

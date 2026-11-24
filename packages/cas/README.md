@@ -3,6 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/knotkit?style=flat-square&color=blue)](https://www.npmjs.com/package/knotkit)
 [![bundle size](https://deno.bundlejs.com/badge?q=knotkit/cas&style=flat-square)](https://bundlejs.com/?q=knotkit%2Fcas)
 [![install size](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackagephobia.com%2Fv2%2Fapi.json%3Fp%3Dknotkit&query=%24.install.pretty&label=install%20size&style=flat-square)](https://packagephobia.com/result?p=knotkit)
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/cas/)
 
 `knotkit/cas` turns a [`knotkit/wire`](https://www.npmjs.com/package/knotkit) envelope into a content address and stores
 it through a backend you inject. Two identical artifacts become one stored copy, a read re-hashes what it found before
@@ -30,7 +31,7 @@ const blobs = new Map<string, Uint8Array>()
 const hasher = xxh64()
 
 const store = contentAddressedStore({
-  // Any object with has/get/set. A Map, an S3 client, or a fetch-backed store all fit.
+  // Any object with has/get/set works: a Map, S3 client, or fetch-backed store.
   backend: {
     has: async (address) => blobs.has(address),
     get: async (address) => blobs.get(address),

@@ -1,5 +1,7 @@
 # `knotkit/term-index`
 
+[![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/term-index/)
+
 Build a read-only keyword index for a docs site, catalog, or other fixed collection. Supply a token array for each
 document and get ranked input positions back, or read exact term counts and document lengths for your own scorer.
 
@@ -27,9 +29,13 @@ const index = termIndex(pages, (page) => tokenize(page.text))
 
 const hits = index.search(tokenize('Cache'), { limit: 2 })
 hits.map(({ id }) => pages[id].title) // ['Cache guide', 'Setup']
-Array.from(index.postings('cache')) // [{ id: 0, count: 2 }, { id: 1, count: 1 }]
+Array.from(index.postings('cache'))
+// [{ id: 0, count: 2 }, { id: 1, count: 1 }]
 
-const setupOnly = index.search(['cache'], { limit: 1, eligibleIds: new Set([1]) })
+const setupOnly = index.search(['cache'], {
+  limit: 1,
+  eligibleIds: new Set([1]),
+})
 setupOnly[0].id // 1
 ```
 

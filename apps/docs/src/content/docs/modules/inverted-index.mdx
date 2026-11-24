@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -32,6 +33,8 @@ const titles: string[] = []
 index.forEachAny(['urgent', 'open'], (id) => titles.push(issues[id].title))
 // titles holds ['Fix login', 'Fix export']
 ```
+
+<GuideRunner slug="modules/inverted-index" />
 
 ## What it solves
 

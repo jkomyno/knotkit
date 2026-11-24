@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -27,17 +28,23 @@ const index = termIndex(pages, (page) => tokenize(page.text))
 
 const hits = index.search(tokenize('Cache'), { limit: 2 })
 hits.map(({ id }) => pages[id].title) // ['Cache guide', 'Setup']
-Array.from(index.postings('cache')) // [{ id: 0, count: 2 }, { id: 1, count: 1 }]
+Array.from(index.postings('cache'))
+// [{ id: 0, count: 2 }, { id: 1, count: 1 }]
 
-const setupOnly = index.search(['cache'], { limit: 1, eligibleIds: new Set([1]) })
+const setupOnly = index.search(['cache'], {
+  limit: 1,
+  eligibleIds: new Set([1]),
+})
 setupOnly[0].id // 1
 ```
+
+<GuideRunner slug="modules/term-index" />
 
 ## What it solves
 
 <ModuleReference module="term-index" part="solves" />
 
-## Try it
+## Worked example
 
 <DemoFigures module="term-index" />
 
