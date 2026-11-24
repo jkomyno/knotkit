@@ -1265,6 +1265,42 @@ nav.sidebar .sidebar-content {
   color: var(--sl-color-gray-1);
 }
 
+/* A guide's two inputs are tabs, not two stacked code blocks. */
+.kx-run__tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  margin-block: -0.2rem;
+}
+
+.kx-run__tab--button {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--kx-radius);
+  background: transparent;
+  font-family: var(--sl-font-mono);
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: var(--kx-muted);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.kx-run__tab--button:hover {
+  background: var(--kx-hover);
+  color: var(--sl-color-gray-1);
+}
+
+.kx-run__tab--button[aria-selected='true'] {
+  border-color: var(--kx-line-strong);
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+}
+
 .kx-run__dirty {
   font-size: 0.625rem;
   color: var(--sl-color-accent);
@@ -1363,6 +1399,25 @@ nav.sidebar .sidebar-content {
 
 .kx-run__pane > * {
   margin-top: 0;
+}
+
+.kx-run__variant {
+  margin: 0;
+}
+
+/* The pane is the frame: neither the variant wrapper nor the tab bar repeats a code window chrome. */
+.kx-run__variant .expressive-code {
+  margin: 0;
+}
+
+.kx-run__variant .frame {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.kx-run__variant .frame .header {
+  display: none;
 }
 
 /* Strip outer chrome from the embedded Expressive Code frame so it sits seamlessly inside the unified tab. */
@@ -2176,6 +2231,17 @@ nav.sidebar .sidebar-content {
   line-height: 1.6;
   color: var(--sl-color-gray-2);
   text-wrap: pretty;
+}
+
+/* A card names an identifier in backticks; it renders like the thesis card's inline code. */
+.kx-steps p code {
+  font-family: var(--sl-font-mono);
+  font-size: 0.85em;
+  padding: 0.1em 0.3em;
+  border: 1px solid var(--kx-line-strong);
+  border-radius: var(--kx-radius-sm);
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
 }
 
 .kx-agents {

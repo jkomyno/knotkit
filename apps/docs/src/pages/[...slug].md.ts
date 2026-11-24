@@ -82,6 +82,39 @@ function codeBlock(node: HastNode): HastNode {
 }
 
 /**
+ * A guide's runner becomes its labelled snippets: the tab bar, the buttons, and
+ * the hidden editor and output drawer are page machinery, not content. A
+ * module page's runner contributes no variants, so its example stays the
+ * fence above it.
+ */
+function runnerBlocks(node: HastNode): HastNode[] {
+  const variants = findNodes(node, (candidate) => classList(candidate).includes('kx-run__variant'))
+  const bar = findNodes(node, (candidate) => classList(candidate).includes('kx-run__bar'))[0]
+  const labels =
+    bar === undefined
+      ? []
+      : findNodes(bar, (candidate) => candidate.tagName === 'button').map((button) => textOf(button).trim())
+
+  return variants.flatMap((variant, index) => {
+    // Normalize first: the twoslash popups and per-line wrappers have to go before the text is read.
+    normalizeStarlightHtml(variant)
+    const blocks = variant.children ?? []
+    const label = labels[index]
+
+    return label === undefined || label === '' ? blocks : [paragraph(label), ...blocks]
+  })
+}
+
+function paragraph(text: string): HastNode {
+  return {
+    type: 'element',
+    tagName: 'p',
+    properties: {},
+    children: [{ type: 'element', tagName: 'strong', properties: {}, children: [{ type: 'text', value: text }] }],
+  }
+}
+
+/**
  * Starlight decorates rendered HTML in ways that matter on a page and get in the
  * way in Markdown: heading anchor links, and Expressive Code's per-line `<div>`s
  * which would otherwise become blank lines inside every code sample.
@@ -95,6 +128,10 @@ function normalizeStarlightHtml(node: HastNode): void {
     const classes = classList(child)
     if (child.type === 'comment' || classes.includes(twoslashPopupClass)) {
       return []
+    }
+
+    if (classes.includes('kx-run')) {
+      return runnerBlocks(child)
     }
 
     if (child.tagName === 'a' && classes.includes('sl-anchor-link')) {

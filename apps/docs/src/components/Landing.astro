@@ -29,11 +29,22 @@ const results = [
   { value: '164×', what: 'Build 100,000 singleton sets', baseline: 'a Map of Sets', comparison: 'disjoint-set', workload: 0 },
 ]
 
+/**
+ * Inline code in a card: `name` renders as a code element, the same convention
+ * the MDX pages use. Everything else is escaped, so a card never needs HTML.
+ */
+const inlineCode = (text: string): string =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+
 const conventions = [
   {
     title: 'Construct a value once',
     code: 'const p = Probability.make(0.95)',
-    text: 'A value with a rule is checked where it enters. The branded type carries the proof from there, so no caller re-asserts a number.',
+    text: 'A value with a rule is checked where it enters, by a constructor such as `Probability.make`, and carries a branded type from there. No caller re-asserts a number.',
   },
   {
     title: 'Pass the seed',
@@ -43,12 +54,12 @@ const conventions = [
   {
     title: 'Errors carry codes',
     code: "if (error.code === 'EMPTY') { … }",
-    text: 'Every failure is a package error carrying a code from an exported list. A switch that misses a code added in a new release fails the typecheck.',
+    text: 'Every failure is a package error carrying a `code` from an exported list, so a `switch` that misses one added in a new release fails the typecheck.',
   },
   {
     title: 'Choose a layout by kind',
     code: "roaringBitset()  // kind: 'roaring'\ndenseBitset()    // kind: 'dense'",
-    text: 'The kind string survives serialization and two copies of the package in one bundle, while instanceof survives neither.',
+    text: 'The `kind` string survives serialization and two copies of the package in one bundle, while `instanceof` survives neither.',
   },
 ]
 ---
@@ -177,7 +188,7 @@ const conventions = [
           <li>
             <div class="kx-steps__copy">
               <h3>{item.title}</h3>
-              <p>{item.text}</p>
+              <p set:html={inlineCode(item.text)} />
             </div>
             <pre><code>{item.code}</code></pre>
           </li>

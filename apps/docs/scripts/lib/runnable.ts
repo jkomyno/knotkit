@@ -22,7 +22,7 @@ import path from 'node:path'
 import { parse } from 'acorn'
 import { preProcessFile } from 'typescript'
 
-import { guides } from '../../src/guides/catalog'
+import { guideVariants, guides, variantFile, variantRunKey } from '../../src/guides/catalog'
 import { runnable, runnableModule } from '../../src/guides/runnable'
 import { docsRoot, repoRoot, type CatalogModule } from './repo'
 
@@ -136,14 +136,17 @@ export async function buildRunnableAssets(
   const specifiers = new Set<string>()
 
   for (const guide of guides) {
-    const snippet = readFileSync(path.join(docsRoot, 'src/guides', `${guide.slug}.ts`), 'utf8')
-    const modules: Record<string, string> = { main: `guides/${guide.slug}.js` }
-    for (const specifier of specifiersOf(snippet)) {
-      specifiers.add(specifier)
-      modules[specifier] = `${specifier}.js`
+    for (const variant of guideVariants) {
+      const snippet = readFileSync(path.join(docsRoot, 'src/guides', variantFile(guide.slug, variant)), 'utf8')
+      const key = variantRunKey(guide.slug, variant)
+      const modules: Record<string, string> = { main: `guides/${key}.js` }
+      for (const specifier of specifiersOf(snippet)) {
+        specifiers.add(specifier)
+        modules[specifier] = `${specifier}.js`
+      }
+      assets.push({ path: `${assetDirectory}/guides/${key}.js`, contents: runnable(snippet).source })
+      index[key] = { entry: 'main', modules, source: snippet.trimEnd() }
     }
-    assets.push({ path: `${assetDirectory}/guides/${guide.slug}.js`, contents: runnable(snippet).source })
-    index[guide.slug] = { entry: 'main', modules, source: snippet.trimEnd() }
   }
 
   for (const module of catalogModules) {

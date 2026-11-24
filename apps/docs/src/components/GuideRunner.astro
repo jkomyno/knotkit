@@ -1,24 +1,64 @@
 ---
 /**
- * Upgrades the preceding Expressive Code snippet into a single in-place
- * VS Code-style snippet tab: one header bar (filename, Edit/Done, Reset, Run,
- * status), one code pane (static Twoslash by default, swapped in-place for
- * lazy-loaded CodeMirror 6 when editing), and an attached output drawer.
+ * Upgrades a guide's snippets into one in-place VS Code-style runner: a tab per
+ * input variant, one header bar (Edit/Done, Reset, Run, status), one code pane
+ * (static Twoslash by default, swapped in-place for a lazy-loaded CodeMirror 6
+ * when editing), and an attached output drawer.
+ *
+ * A guide passes every variant's raw source in `codes`, so a tab switch needs no
+ * fetch and every pane exists server-side. The variant keys are the same ones
+ * `scripts/lib/runnable.ts` emits, computed here from the catalog so the two
+ * cannot drift. A module page runs one example and passes nothing: its runner
+ * adopts the Expressive Code block that precedes it in the generated page.
  */
+import { Code } from '@astrojs/starlight/components'
+
+import { guideVariants, variantRunKey } from '../guides/catalog'
+
 interface Props {
-  /** The guide or module slug: the key into the generated `run/guides.json`. */
+  /** The guide or module slug: the base key into the generated `run/guides.json`. */
   slug: string
+  /** One tab label per variant, in the order the tabs appear. */
+  labels?: readonly string[]
+  /** Raw source per variant. Omitted by a module page, which shows the fence above it instead. */
+  codes?: readonly string[]
 }
 
-const { slug } = Astro.props
-const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
+const { slug, labels = [], codes } = Astro.props as Props
+const variants = codes?.map((code, index) => ({ code, label: labels[index] ?? `Variant ${index + 1}` })) ?? []
+const runKeys =
+  codes === undefined
+    ? [slug]
+    : guideVariants.slice(0, codes.length).map((variant) => variantRunKey(slug, variant))
 ---
 
-<div class="kx-run" data-run={slug} data-run-filename={fallbackName}>
+<div class="kx-run" data-run={slug} data-run-keys={JSON.stringify(runKeys)}>
   <div class="kx-run__bar" data-run-bar>
-    <span class="kx-run__tab">
-      <span class="kx-run__file" data-run-file>{fallbackName}</span>
-      <span class="kx-run__dirty" data-run-dirty hidden title="Modified">●</span>
+    {
+      variants.length > 1 ? (
+        <div class="kx-run__tabs" role="tablist" aria-label="Example input">
+          {variants.map((variant, index) => (
+            <button
+              class="kx-run__tab kx-run__tab--button"
+              type="button"
+              role="tab"
+              data-run-tab={index}
+              aria-selected={index === 0 ? 'true' : 'false'}
+            >
+              {variant.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <span class="kx-run__tab">
+          <span class="kx-run__file" data-run-file>
+            {`${slug.split('/').at(-1) ?? 'example'}.ts`}
+          </span>
+        </span>
+      )
+    }
+    <span class="kx-run__dirty" data-run-dirty hidden title="Modified">
+      ●
     </span>
     <span class="kx-run__status" data-run-status aria-live="polite" hidden></span>
     <div class="kx-run__controls">
@@ -42,8 +82,15 @@ const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
     </div>
   </div>
   <div class="kx-run__pane" data-run-pane>
-    <div class="kx-run__editor" data-run-editor hidden></div>
+    {
+      variants.map((variant, index) => (
+        <div class="kx-run__variant" data-run-variant={index} hidden={index !== 0}>
+          <Code code={variant.code} lang="ts" meta="twoslash" />
+        </div>
+      ))
+    }
   </div>
+  <div class="kx-run__editor" data-run-editor hidden></div>
   <pre class="kx-run__output" data-run-output aria-live="polite" hidden></pre>
 </div>
 
@@ -128,28 +175,38 @@ const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
     const editorHost = root.querySelector<HTMLElement>('[data-run-editor]')
     const output = root.querySelector<HTMLElement>('[data-run-output]')
     const slug = root.dataset['run']
-    if (button === null || output === null || pane === null || slug === undefined) {
+    if (button === null || output === null || pane === null || editorHost === null || slug === undefined) {
       continue
     }
 
-    // Pull the immediately preceding Expressive Code block inside our single unified snippet frame.
+    const tabButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-run-tab]')]
+    const variants = [...root.querySelectorAll<HTMLElement>('[data-run-variant]')]
+    const keys = JSON.parse(root.dataset['runKeys'] ?? '[]') as string[]
+
+    // A module page passes no variants: adopt the Expressive Code block the generated page put above us.
     const previous = root.previousElementSibling
-    const staticCode =
-      previous instanceof HTMLElement && previous.classList.contains('expressive-code') ? previous : null
-    if (staticCode !== null) {
-      const titleText = staticCode.querySelector('.title')?.textContent?.trim()
+    const adopted =
+      variants.length === 0 && previous instanceof HTMLElement && previous.classList.contains('expressive-code')
+        ? previous
+        : null
+    if (adopted !== null) {
+      const titleText = adopted.querySelector('.title')?.textContent?.trim()
       if (titleText && fileLabel !== null) {
         fileLabel.textContent = titleText
       }
-      staticCode.classList.add('kx-run__static')
-      pane.prepend(staticCode)
+      adopted.classList.add('kx-run__static')
+      pane.prepend(adopted)
     }
 
+    let active = 0
     let editor: PlaygroundEditorHandle | null = null
     let editorModule: typeof import('../scripts/playground-editor') | null = null
     let initialSource: string | null = null
     let isModified = false
     let running = false
+
+    const key = (): string => keys[active] ?? slug
+    const editing = (): boolean => editor !== null && !editorHost.hidden
 
     const line = (text: string): void => {
       output.textContent = output.textContent === '' ? text : `${output.textContent}\n${text}`
@@ -159,6 +216,57 @@ const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
       output.removeAttribute('data-flash')
       void output.offsetWidth
       output.setAttribute('data-flash', 'true')
+    }
+
+    const setModified = (modified: boolean): void => {
+      isModified = modified
+      if (resetButton !== null) {
+        resetButton.hidden = !modified
+      }
+      if (dirtyDot !== null) {
+        dirtyDot.hidden = !modified
+      }
+    }
+
+    /** Shows one variant's code, and points the editor and the Run button at that variant. */
+    const select = async (next: number): Promise<void> => {
+      if (next === active) {
+        return
+      }
+      active = next
+      for (const [index, tab] of tabButtons.entries()) {
+        tab.setAttribute('aria-selected', index === active ? 'true' : 'false')
+      }
+      for (const [index, variant] of variants.entries()) {
+        variant.hidden = editing() || index !== active
+      }
+      output.hidden = true
+      output.textContent = ''
+      if (status !== null) {
+        status.hidden = true
+      }
+      if (editor !== null && editorModule !== null) {
+        const guide = (await fetchGuidesIndex())[key()]
+        if (guide !== undefined) {
+          initialSource = guide.source
+          editor.replace(guide.source)
+          setModified(false)
+        }
+      }
+    }
+
+    const showEditor = (open: boolean): void => {
+      for (const [index, variant] of variants.entries()) {
+        variant.hidden = open || index !== active
+      }
+      if (adopted !== null) {
+        adopted.hidden = open
+      }
+      editorHost.hidden = !open
+      if (editButton !== null) {
+        editButton.setAttribute('aria-expanded', open ? 'true' : 'false')
+        editButton.textContent = open ? 'Done' : 'Edit'
+      }
     }
 
     const run = async (): Promise<void> => {
@@ -177,9 +285,9 @@ const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
 
       try {
         const connected = await connect()
-        const guide = connected.guides[slug]
+        const guide = connected.guides[key()]
         if (guide === undefined) {
-          line(`no runnable snippet for ${slug} — run \`bun run generate\` in apps/docs`)
+          line(`no runnable snippet for ${key()} — run \`bun run generate\` in apps/docs`)
           return
         }
 
@@ -247,20 +355,20 @@ const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
       }
     }
 
+    for (const [index, tab] of tabButtons.entries()) {
+      tab.addEventListener('click', () => {
+        void select(index)
+      })
+    }
+
     button.addEventListener('click', () => {
       void run()
     })
 
-    if (editButton !== null && editorHost !== null) {
+    if (editButton !== null) {
       editButton.addEventListener('click', async () => {
-        const opening = editorHost.hidden
-        if (!opening) {
-          editorHost.hidden = true
-          if (staticCode !== null) {
-            staticCode.hidden = false
-          }
-          editButton.setAttribute('aria-expanded', 'false')
-          editButton.textContent = 'Edit'
+        if (editing()) {
+          showEditor(false)
           return
         }
 
@@ -268,36 +376,28 @@ const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
         try {
           if (editor === null) {
             const [index, mod] = await Promise.all([fetchGuidesIndex(), import('../scripts/playground-editor')])
-            const guide = index[slug]
+            const guide = index[key()]
             if (guide === undefined) {
               return
             }
             editorModule = mod
             initialSource = guide.source
-            if (staticCode !== null) {
-              staticCode.hidden = true
-            }
-            editorHost.hidden = false
+            showEditor(true)
             editor = mod.mountPlaygroundEditor(editorHost, guide.source, {
               onRun: () => void run(),
               onChange: (value) => {
-                isModified = value !== initialSource
-                if (resetButton !== null) {
-                  resetButton.hidden = !isModified
-                }
-                if (dirtyDot !== null) {
-                  dirtyDot.hidden = !isModified
-                }
+                setModified(value !== initialSource)
               },
             })
           } else {
-            if (staticCode !== null) {
-              staticCode.hidden = true
+            const guide = (await fetchGuidesIndex())[key()]
+            if (guide !== undefined && initialSource !== guide.source) {
+              initialSource = guide.source
+              editor.replace(guide.source)
+              setModified(false)
             }
-            editorHost.hidden = false
+            showEditor(true)
           }
-          editButton.setAttribute('aria-expanded', 'true')
-          editButton.textContent = 'Done'
           editor.focus()
         } finally {
           editButton.disabled = false
@@ -309,11 +409,7 @@ const fallbackName = `${slug.split('/').at(-1) ?? 'example'}.ts`
       resetButton.addEventListener('click', () => {
         if (editor !== null && initialSource !== null) {
           editor.replace(initialSource)
-          isModified = false
-          resetButton.hidden = true
-          if (dirtyDot !== null) {
-            dirtyDot.hidden = true
-          }
+          setModified(false)
         }
       })
     }

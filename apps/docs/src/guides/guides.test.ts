@@ -2,14 +2,14 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { guides } from './catalog'
+import { guideVariants, guides, variantFile } from './catalog'
 import { doctest } from './doctest'
 import { runnable } from './runnable'
 
 // Inside the app, so the knotkit/* paths in tsconfig.json resolve to the module sources.
 const scratch = path.join(import.meta.dir, '.doctest')
 
-const snippetOf = (slug: string): string => readFileSync(path.join(import.meta.dir, `${slug}.ts`), 'utf8')
+const snippetOf = (file: string): string => readFileSync(path.join(import.meta.dir, file), 'utf8')
 
 describe('doctest', () => {
   test('turns a literal comment into an assertion and leaves prose alone', () => {
@@ -45,31 +45,36 @@ describe('guides', () => {
   mkdirSync(scratch, { recursive: true })
 
   for (const guide of guides) {
-    test(`${guide.slug}: every stated result holds`, async () => {
-      const { source, assertions } = doctest(snippetOf(guide.slug))
-      expect(assertions).toBeGreaterThan(0)
-      const target = path.join(scratch, `${guide.slug}.ts`)
-      writeFileSync(target, source)
-      await import(target)
-    })
+    for (const variant of guideVariants) {
+      const file = variantFile(guide.slug, variant)
+      const name = `${guide.slug}${variant.suffix || ''}`
 
-    test(`${guide.slug}: the module the page runs states the same results`, async () => {
-      const snippet = snippetOf(guide.slug)
-      const { source, checks } = runnable(snippet)
-      // One reader of the snippet feeds both uses, so the page cannot run fewer checks than the test asserts.
-      expect(checks).toBe(doctest(snippet).assertions)
-      const target = path.join(scratch, `${guide.slug}.runnable.ts`)
-      writeFileSync(target, source)
-      const printed = spyOn(console, 'log').mockImplementation(() => {})
-      try {
-        const module = await import(target)
-        expect(module.statedResults.map((check: { ok: boolean }) => check.ok)).toStrictEqual(
-          Array.from({ length: checks }, () => true),
-        )
-        expect(printed).toHaveBeenCalledTimes(checks)
-      } finally {
-        printed.mockRestore()
-      }
-    })
+      test(`${name}: every stated result holds`, async () => {
+        const { source, assertions } = doctest(snippetOf(file))
+        expect(assertions).toBeGreaterThan(0)
+        const target = path.join(scratch, `${name}.ts`)
+        writeFileSync(target, source)
+        await import(target)
+      })
+
+      test(`${name}: the module the page runs states the same results`, async () => {
+        const snippet = snippetOf(file)
+        const { source, checks } = runnable(snippet)
+        // One reader of the snippet feeds both uses, so the page cannot run fewer checks than the test asserts.
+        expect(checks).toBe(doctest(snippet).assertions)
+        const target = path.join(scratch, `${name}.runnable.ts`)
+        writeFileSync(target, source)
+        const printed = spyOn(console, 'log').mockImplementation(() => {})
+        try {
+          const module = await import(target)
+          expect(module.statedResults.map((check: { ok: boolean }) => check.ok)).toStrictEqual(
+            Array.from({ length: checks }, () => true),
+          )
+          expect(printed).toHaveBeenCalledTimes(checks)
+        } finally {
+          printed.mockRestore()
+        }
+      })
+    }
   }
 })

@@ -34,7 +34,7 @@ import { emitGeneratedFile } from './lib/generated-file'
 import { buildRunnableAssets } from './lib/runnable'
 import { siteUrl } from './lib/site'
 import { markdownPath } from '../src/lib/markdown-path'
-import { guideGroups, guides, type Guide } from '../src/guides/catalog'
+import { guideGroups, guideVariants, guides, variantFile, type Guide } from '../src/guides/catalog'
 
 const check = process.argv.includes('--check')
 const drifted: string[] = []
@@ -129,6 +129,11 @@ ${sections.join('\n\n')}
  */
 function mdxText(markdown: string): string {
   return markdown.replaceAll('{', '\\{').replaceAll('}', '\\}')
+}
+
+/** A sentence for frontmatter: inline-code backticks would be read literally in a meta description. */
+function plainText(markdown: string): string {
+  return markdown.replaceAll('`', '')
 }
 
 /**
@@ -226,21 +231,26 @@ Results come from one machine. Expect different absolute numbers on yours.
 function guidePage(guide: Guide): string {
   const [primary] = guide.modules
   const related = guide.modules.map((name) => `[\`knotkit/${name}\`](/modules/${name}/)`).join(' · ')
+  const imports = guideVariants
+    .map((variant, index) => `import variant${index} from '../../../guides/${variantFile(guide.slug, variant)}?raw'`)
+    .join('\n')
+  const labels = JSON.stringify(guideVariants.map((variant) => variant.label))
 
   return `---
 title: ${JSON.stringify(guide.title)}
-description: ${JSON.stringify(guide.lead)}
+description: ${JSON.stringify(plainText(guide.lead))}
 ---
 
 ${generatedBanner('src/guides/catalog.ts')}
 
-import { Code } from '@astrojs/starlight/components'
 import GuideRunner from '../../../components/GuideRunner.astro'
-import source from '../../../guides/${guide.slug}.ts?raw'
+${imports}
 
-<Code code={source} lang="ts" title="${guide.slug}.ts" meta="twoslash" />
-
-<GuideRunner slug="${guide.slug}" />
+<GuideRunner
+  slug="${guide.slug}"
+  labels={${labels}}
+  codes={[${guideVariants.map((_, index) => `variant${index}`).join(', ')}]}
+/>
 
 ${guide.note}
 
