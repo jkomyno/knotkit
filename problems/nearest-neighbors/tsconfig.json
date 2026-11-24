@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.test.json",
   "include": ["src", "__tests__"],
   "compilerOptions": {
+    "paths": { "src": ["./src/index.ts"], "src/*": ["./src/*"] },
     "outDir": "build",
     "emitDeclarationOnly": true
   }

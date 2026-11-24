@@ -26,38 +26,57 @@ export interface KargerSteinOptions {
   readonly disjointSet?: DisjointSetFactory
 }
 
-/** Score the bipartition `mask` encodes over supervertices `1..n - 1`, with supervertex 0 fixed on the left. */
-function cutForMask(graph: ContractedGraph, mask: number): CutCandidate {
-  const rightSide = Array.from({ length: graph.vertexCount }, () => false)
-
-  for (let vertex = 1; vertex < graph.vertexCount; vertex += 1) {
-    rightSide[vertex] = (mask & (1 << (vertex - 1))) !== 0
+/**
+ * At most six supervertices remain. Count parallel edges once, then score each
+ * bipartition by adding one vertex to a previously scored right side. Edges
+ * into the old right side stop crossing; its other incident edges start crossing.
+ * Vertex zero stays on the left to avoid counting each cut twice.
+ */
+function exactMinCut(graph: ContractedGraph): CutCandidate {
+  const { vertexCount } = graph
+  const weights = new Float64Array(vertexCount * vertexCount)
+  const degrees = new Float64Array(vertexCount)
+  for (let edge = 0; edge < graph.edgeU.length; edge += 1) {
+    const u = graph.edgeU[edge]
+    const v = graph.edgeV[edge]
+    weights[u * vertexCount + v] += 1
+    weights[v * vertexCount + u] += 1
+    degrees[u] += 1
+    degrees[v] += 1
   }
 
-  let cutSize = 0
-
-  for (let edge = 0; edge < graph.edgeU.length; edge += 1) {
-    if (rightSide[graph.edgeU[edge]] !== rightSide[graph.edgeV[edge]]) {
-      cutSize += 1
+  const sizes = new Float64Array(1 << (vertexCount - 1))
+  let bestMask = 1
+  for (let vertex = 1; vertex < vertexCount; vertex += 1) {
+    const bit = 1 << (vertex - 1)
+    for (let previous = 0; previous < bit; previous += 1) {
+      let size = sizes[previous] + degrees[vertex]
+      for (let other = 1; other < vertex; other += 1) {
+        if ((previous & (1 << (other - 1))) !== 0) {
+          size -= 2 * weights[vertex * vertexCount + other]
+        }
+      }
+      const mask = previous | bit
+      sizes[mask] = size
+      if (size < sizes[bestMask]) {
+        bestMask = mask
+      }
     }
   }
 
-  return cutFromSides(graph, rightSide, cutSize)
-}
-
-/**
- * Enumerate every non-trivial bipartition while fixing supervertex 0 on the
- * left. Requires at least two supervertices, which the solver boundary
- * guarantees and contraction never reduces below.
- */
-function exactMinCut(graph: ContractedGraph): CutCandidate {
-  const partitionCount = 2 ** (graph.vertexCount - 1)
-  let best = cutForMask(graph, 1)
-
-  for (let mask = 2; mask < partitionCount; mask += 1) {
-    best = betterCut(best, cutForMask(graph, mask))
+  // Only minimum cuts need their original vertices expanded and sorted for the tie break.
+  const candidate = (mask: number): CutCandidate =>
+    cutFromSides(
+      graph,
+      Array.from({ length: vertexCount }, (_, vertex) => vertex > 0 && (mask & (1 << (vertex - 1))) !== 0),
+      sizes[mask],
+    )
+  let best = candidate(bestMask)
+  for (let mask = bestMask + 1; mask < sizes.length; mask += 1) {
+    if (sizes[mask] === best.cutSize) {
+      best = betterCut(best, candidate(mask))
+    }
   }
-
   return best
 }
 

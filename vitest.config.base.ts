@@ -37,7 +37,7 @@ export const baseResolveConfig: { readonly conditions: string[] } = {
 
 /**
  * Map `src/...` import specifiers to the package's own `src/` directory, mirroring the
- * `paths` mapping in the shared tsconfig, so tests avoid long relative imports.
+ * `paths` mapping in each problem tsconfig, so tests avoid long relative imports.
  * Pass the package vitest config's `import.meta.url`.
  */
 export const srcAlias = (configUrl: string): { src: string } => ({

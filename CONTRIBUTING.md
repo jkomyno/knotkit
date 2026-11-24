@@ -6,6 +6,9 @@ mirror it; every convention below is already implemented somewhere in the tree.
 
 ## Scripts
 
+- `bun run ci:local` runs root `verify` alongside the full docs build, drift, unit, type, artifact, link, and browser
+  checks. The docs check sets up the pinned figure renderer on first use. Install dependencies at the root and in
+  `apps/docs`, then install Chromium once with `cd apps/docs && bun run playwright install --only-shell chromium`.
 - `bun --bun run build`: build every package. `build:watch` rebuilds packages as their sources change.
 - `bun --bun run typecheck`: typecheck every package.
 - `bun --bun run lint:ci`: check formatting and lint rules without changing files. `lint` formats and applies fixes.
@@ -25,8 +28,10 @@ mirror it; every convention below is already implemented somewhere in the tree.
   index or preinstall guide is stale. Runs inside `verify` and in CI, after `build`.
 - `bun --bun run changeset`: record a consumer-visible package change.
 
-The root test commands run one workspace at a time. Vitest parallelizes test files within that workspace. Starting a
-worker pool for every workspace at once made unrelated correctness tests hit their timeouts on shared CI runners.
+The root `test` command runs the library’s Vitest suite alongside one native Bun pool for all problem tests. Bun uses
+four isolated workers and reads each suite’s deadline from its problem’s Vitest config. Keep the `src` paths local to
+each problem tsconfig so Bun resolves them from that problem. The Node test matrix and project-specific commands use
+Vitest and run one workspace at a time.
 
 ## Terminal demos and figures
 

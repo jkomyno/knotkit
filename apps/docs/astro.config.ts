@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import path from 'node:path'
 
 import starlight from '@astrojs/starlight'
@@ -87,6 +88,7 @@ export default defineConfig({
     },
   ],
   output: 'static',
+  experimental: { parallelPrerender: { workers: Math.min(4, availableParallelism()) } },
   trailingSlash: 'always',
   integrations: [
     // Starlight registers `@astrojs/mdx` and `astro-expressive-code` itself, in that

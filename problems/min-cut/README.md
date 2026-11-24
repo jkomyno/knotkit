@@ -116,18 +116,17 @@ partition oracle.
 
 The integration suite pins all 40 input/output pairs, representative SHA-256 hashes and graph shapes, then checks every
 recorded cut with one Karger–Stein trial using seed `fixture.index`. The budget is deliberately fixed rather than
-timeout-driven. On the benchmark machine, the complete seeded sweep takes about 92 seconds.
+timeout-driven. The exact base case counts edge multiplicities once and materializes partitions only for minimum cuts.
 
 ## Benchmarks
 
 Every number in this section and in the right panel above comes from
 [`__tests__/bench/results.json`](./__tests__/bench/results.json), which `bench:record` writes, and a unit test fails
-when a table or a ratio here disagrees with that file. The recorded run used an Apple M1 Pro, macOS 14.4.1, bun 1.4.4.
-Classic Karger is timed per trial over calls of 20 trials, ten calls per round for seven rounds. Karger–Stein is timed
-one run per round for five rounds. Every call gets its own seed. A median is the median of the per-round medians; the
-range is the fastest and slowest round. Lower is better. Re-record on the target hardware before using these for a
-runtime decision; the full recording takes about three and a half minutes, almost all of it Karger–Stein on the larger
-fixtures:
+when a table or a ratio here disagrees with that file. These timings predate the change to count parallel edges once per
+exact base case. The recorded run used an Apple M1 Pro, macOS 14.4.1, bun 1.4.4. Classic Karger is timed per trial over
+calls of 20 trials, ten calls per round for seven rounds. Karger–Stein is timed one run per round for five rounds. Every
+call gets its own seed. A median is the median of the per-round medians; the range is the fastest and slowest round.
+Lower is better. Run the following command on the target hardware to measure the current solver.
 
 ```bash
 bun --bun run --filter @knotkit/problem-min-cut bench:record

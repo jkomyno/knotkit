@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import manifest from '../../../packages/package.json'
 import catalog from '../src/data/catalog.json'
-import { guides } from '../src/guides/catalog'
+import { guides, guideVariants, variantFile } from '../src/guides/catalog'
 import { docsRoot, packagesRoot, repoRoot } from './lib/repo'
 
 const dist = path.join(docsRoot, 'dist')
@@ -12,22 +12,17 @@ const bundles = ['llms-full.txt', 'llms-small.txt'].map((name) => ({
   text: readFileSync(path.join(dist, name), 'utf8'),
 }))
 
-function typeScriptFence(page: string, label: string): string {
-  const code = /^```ts\n([\s\S]*?)\n```$/m.exec(page)?.[1]
-  assert.ok(code !== undefined, `${label}: missing TypeScript code fence`)
-  return code
-}
-
-// Starlight's bundle renderer can add blank lines between Expressive Code blocks.
-function codeLines(code: string): string[] {
-  return code.split('\n').filter((line) => line.trim() !== '')
+function typeScriptFences(page: string): string[] {
+  return Array.from(page.matchAll(/^```ts\n([\s\S]*?)\n```$/gm), (match) => match[1])
 }
 
 for (const { slug, title } of guides) {
-  const source = readFileSync(path.join(docsRoot, 'src/guides', `${slug}.ts`), 'utf8').trimEnd()
+  const sources = guideVariants.map((variant) =>
+    readFileSync(path.join(docsRoot, 'src/guides', variantFile(slug, variant)), 'utf8').trimEnd(),
+  )
   const twin = `guides/${slug}.md`
   const page = readFileSync(path.join(dist, twin), 'utf8')
-  assert.equal(typeScriptFence(page, twin), source, `${twin}: exported TypeScript differs from the guide source`)
+  assert.deepEqual(typeScriptFences(page), sources, `${twin}: exported TypeScript differs from the guide sources`)
 
   for (const { name, text } of bundles) {
     const heading = `\n# ${title}\n`
@@ -36,8 +31,8 @@ for (const { slug, title } of guides) {
     const end = text.indexOf('\n# ', start + heading.length)
     const section = text.slice(start, end < 0 ? undefined : end)
     assert.deepEqual(
-      codeLines(typeScriptFence(section, `${name} guide ${slug}`)),
-      codeLines(source),
+      typeScriptFences(section),
+      sources,
       `${name}: exported TypeScript differs from the source of guide ${slug}`,
     )
   }

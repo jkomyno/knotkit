@@ -13,6 +13,7 @@
  */
 import { Code } from '@astrojs/starlight/components'
 
+import { isTextExport } from '../lib/markdown-path'
 import { guideVariants, variantRunKey } from '../guides/catalog'
 
 interface Props {
@@ -85,7 +86,11 @@ const runKeys =
     {
       variants.map((variant, index) => (
         <div class="kx-run__variant" data-run-variant={index} hidden={index !== 0}>
-          <Code code={variant.code} lang="ts" meta="twoslash" />
+          {isTextExport(Astro.url.pathname) ? (
+            <pre><code class="language-ts">{variant.code.trimEnd()}</code></pre>
+          ) : (
+            <Code code={variant.code} lang="ts" meta="twoslash" />
+          )}
         </div>
       ))
     }

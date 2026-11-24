@@ -156,6 +156,13 @@
         "fast-check": "catalog:",
       },
     },
+    "problems/per-client-rate-limit": {
+      "name": "@knotkit/problem-per-client-rate-limit",
+      "version": "0.0.0",
+      "dependencies": {
+        "knotkit": "workspace:*",
+      },
+    },
     "problems/quantized-dot-product": {
       "name": "@knotkit/problem-quantized-dot-product",
       "version": "0.0.0",
@@ -347,6 +354,8 @@
     "@knotkit/problem-nearest-neighbors": ["@knotkit/problem-nearest-neighbors@workspace:problems/nearest-neighbors"],
 
     "@knotkit/problem-notification-replay": ["@knotkit/problem-notification-replay@workspace:problems/notification-replay"],
+
+    "@knotkit/problem-per-client-rate-limit": ["@knotkit/problem-per-client-rate-limit@workspace:problems/per-client-rate-limit"],
 
     "@knotkit/problem-quantized-dot-product": ["@knotkit/problem-quantized-dot-product@workspace:problems/quantized-dot-product"],
 

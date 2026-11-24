@@ -14,7 +14,7 @@ describe('hash identity', () => {
 
   it.each([
     null,
-    [],
+    [[]], // An array row supplies positional arguments. Pass the empty array as one argument.
     { kind: 'xxh64' },
     { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: 0 },
     { kind: 'xxh64', version: HASH_IDENTITY_VERSION, seed: '-1' },

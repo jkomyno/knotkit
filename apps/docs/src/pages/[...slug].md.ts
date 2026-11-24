@@ -166,10 +166,10 @@ export const getStaticPaths = (async () => {
   }))
 }) satisfies GetStaticPaths
 
-export const GET: APIRoute = async ({ props }) => {
+export const GET: APIRoute = async ({ props, request }) => {
   const { entry } = props as { entry: Entry }
   const { Content } = await render(entry)
-  const html = await astroContainer.renderToString(Content)
+  const html = await astroContainer.renderToString(Content, { request })
   const markdown = String(await htmlToMarkdown.process(html)).trim()
 
   const title = entry.data.hero?.title ?? entry.data.title

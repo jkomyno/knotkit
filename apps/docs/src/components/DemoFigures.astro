@@ -6,6 +6,7 @@
  * Node APIs and offers no controls. Every figure ships both variants, so the
  * 40rem breakpoint swaps them with CSS and nothing shifts.
  */
+import { isTextExport } from '../lib/markdown-path'
 import { loadDemo, renderDemo } from '../lib/demo-figures'
 import { renderProblemDemo } from '../lib/problem-figures'
 
@@ -39,7 +40,9 @@ if (inputs.length === 0 && demo !== undefined && problem === undefined) {
     }
   }
 }
-const shown = rendered.figures.filter(({ id }) => figure === undefined || id === figure)
+const shown = isTextExport(Astro.url.pathname)
+  ? []
+  : rendered.figures.filter(({ id }) => figure === undefined || id === figure)
 const name = problem ?? module
 const demoUrl = `https://github.com/jkomyno/knotkit/blob/main/${problem === undefined ? 'packages' : 'problems'}/${name}/demo.ts`
 const count = new Intl.NumberFormat('en-US')
