@@ -1,7 +1,7 @@
 import { sha256Hex } from 'knotkit/testing'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { type Graph, parseGraph } from 'src'
+import { type Graph, parseGraph } from '../../src'
 
 const fixturesDirectory = fileURLToPath(new URL('../../fixtures/', import.meta.url))
 

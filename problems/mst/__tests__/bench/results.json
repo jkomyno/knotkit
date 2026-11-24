@@ -1,0 +1,282 @@
+{
+  "command": "bun run --filter @knotkit/problem-mst bench:record",
+  "machine": {
+    "cpu": "Apple M1 Pro",
+    "os": "macOS 14.4.1",
+    "arch": "arm64",
+    "runtime": "bun 1.4.4"
+  },
+  "statistic": "Each row runs 3 warmups, then 7 rounds with rows interleaved. median is the median of the per-round medians; low and high are the fastest and slowest per-round medians. Milliseconds.",
+  "rounds": 7,
+  "graphs": [
+    {
+      "name": "input_random_33_1000.txt",
+      "source": "fixture",
+      "vertexCount": 1000,
+      "edgeCount": 1333,
+      "iterationsPerRound": 15,
+      "rows": {
+        "prim/binary": {
+          "median": 0.5198,
+          "low": 0.5019,
+          "high": 0.6275
+        },
+        "prim/k=2": {
+          "median": 0.5613,
+          "low": 0.5444,
+          "high": 0.6462
+        },
+        "prim/k=4": {
+          "median": 0.5325,
+          "low": 0.4974,
+          "high": 0.5844
+        },
+        "prim/k=8": {
+          "median": 0.5372,
+          "low": 0.5013,
+          "high": 0.6723
+        },
+        "kruskal/indexed": {
+          "median": 0.1826,
+          "low": 0.1727,
+          "high": 0.2185
+        },
+        "kruskal/object": {
+          "median": 0.2472,
+          "low": 0.2406,
+          "high": 0.2818
+        },
+        "kruskal/struct-of-arrays": {
+          "median": 0.2375,
+          "low": 0.2217,
+          "high": 0.2766
+        },
+        "boruvka": {
+          "median": 0.2893,
+          "low": 0.236,
+          "high": 0.4086
+        },
+        "certificate": {
+          "median": 0.3754,
+          "low": 0.2842,
+          "high": 0.5648
+        },
+        "naive": {
+          "median": 167.6179,
+          "low": 165.454,
+          "high": 170.3913
+        }
+      }
+    },
+    {
+      "name": "input_random_49_10000.txt",
+      "source": "fixture",
+      "vertexCount": 10000,
+      "edgeCount": 13259,
+      "iterationsPerRound": 15,
+      "rows": {
+        "prim/binary": {
+          "median": 5.9001,
+          "low": 5.7432,
+          "high": 6.4906
+        },
+        "prim/k=2": {
+          "median": 6.352,
+          "low": 6.2334,
+          "high": 7.3682
+        },
+        "prim/k=4": {
+          "median": 5.4968,
+          "low": 5.3721,
+          "high": 5.9906
+        },
+        "prim/k=8": {
+          "median": 5.7393,
+          "low": 5.5095,
+          "high": 5.889
+        },
+        "kruskal/indexed": {
+          "median": 2.4678,
+          "low": 2.448,
+          "high": 2.5418
+        },
+        "kruskal/object": {
+          "median": 3.1767,
+          "low": 3.0945,
+          "high": 3.2105
+        },
+        "kruskal/struct-of-arrays": {
+          "median": 3.0255,
+          "low": 2.969,
+          "high": 3.0795
+        },
+        "boruvka": {
+          "median": 2.2989,
+          "low": 2.2356,
+          "high": 2.372
+        },
+        "certificate": {
+          "median": 3.2655,
+          "low": 3.0802,
+          "high": 3.6794
+        }
+      }
+    },
+    {
+      "name": "input_random_57_40000.txt",
+      "source": "fixture",
+      "vertexCount": 40000,
+      "edgeCount": 53376,
+      "iterationsPerRound": 3,
+      "rows": {
+        "prim/binary": {
+          "median": 31.503,
+          "low": 30.1001,
+          "high": 32.9755
+        },
+        "prim/k=2": {
+          "median": 34.4172,
+          "low": 33.2184,
+          "high": 36.3541
+        },
+        "prim/k=4": {
+          "median": 29.1968,
+          "low": 28.2544,
+          "high": 31.3769
+        },
+        "prim/k=8": {
+          "median": 29.7153,
+          "low": 29.2572,
+          "high": 31.8801
+        },
+        "kruskal/indexed": {
+          "median": 11.4129,
+          "low": 11.3356,
+          "high": 11.7872
+        },
+        "kruskal/object": {
+          "median": 14.5774,
+          "low": 14.2597,
+          "high": 15.6424
+        },
+        "kruskal/struct-of-arrays": {
+          "median": 13.8944,
+          "low": 13.6405,
+          "high": 14.2642
+        },
+        "boruvka": {
+          "median": 10.8607,
+          "low": 10.7597,
+          "high": 10.9336
+        },
+        "certificate": {
+          "median": 13.5946,
+          "low": 13.3129,
+          "high": 13.7696
+        }
+      }
+    },
+    {
+      "name": "input_random_65_100000.txt",
+      "source": "fixture",
+      "vertexCount": 100000,
+      "edgeCount": 133127,
+      "iterationsPerRound": 3,
+      "rows": {
+        "prim/binary": {
+          "median": 116.0778,
+          "low": 108.0823,
+          "high": 128.2062
+        },
+        "prim/k=2": {
+          "median": 124.7015,
+          "low": 115.2882,
+          "high": 131.4628
+        },
+        "prim/k=4": {
+          "median": 106.107,
+          "low": 102.3473,
+          "high": 116.7858
+        },
+        "prim/k=8": {
+          "median": 106.2446,
+          "low": 101.0991,
+          "high": 116.3914
+        },
+        "kruskal/indexed": {
+          "median": 31.3065,
+          "low": 31.1272,
+          "high": 31.8849
+        },
+        "kruskal/object": {
+          "median": 46.5817,
+          "low": 44.3853,
+          "high": 50.3098
+        },
+        "kruskal/struct-of-arrays": {
+          "median": 39.7261,
+          "low": 38.8048,
+          "high": 42.2864
+        },
+        "boruvka": {
+          "median": 27.6807,
+          "low": 27.2497,
+          "high": 28.3091
+        },
+        "certificate": {
+          "median": 33.5542,
+          "low": 33.211,
+          "high": 34.0235
+        }
+      }
+    },
+    {
+      "name": "randomGraph seed 4000",
+      "source": "randomGraph",
+      "vertexCount": 4000,
+      "edgeCount": 64000,
+      "iterationsPerRound": 3,
+      "rows": {
+        "kruskal/indexed": {
+          "median": 12.0603,
+          "low": 11.9122,
+          "high": 13.6691
+        },
+        "boruvka": {
+          "median": 19.7411,
+          "low": 19.1862,
+          "high": 19.9187
+        },
+        "certificate": {
+          "median": 29.567,
+          "low": 28.6969,
+          "high": 30.0497
+        }
+      }
+    },
+    {
+      "name": "randomGraph seed 16000",
+      "source": "randomGraph",
+      "vertexCount": 16000,
+      "edgeCount": 256000,
+      "iterationsPerRound": 3,
+      "rows": {
+        "kruskal/indexed": {
+          "median": 57.2482,
+          "low": 56.406,
+          "high": 57.6352
+        },
+        "boruvka": {
+          "median": 84.9342,
+          "low": 84.3175,
+          "high": 86.5741
+        },
+        "certificate": {
+          "median": 130.3488,
+          "low": 126.8477,
+          "high": 143.524
+        }
+      }
+    }
+  ]
+}

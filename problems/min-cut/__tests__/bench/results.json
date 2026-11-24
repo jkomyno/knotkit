@@ -1,0 +1,154 @@
+{
+  "command": "bun run --filter @knotkit/problem-min-cut bench:record",
+  "machine": {
+    "cpu": "Apple M1 Pro",
+    "os": "macOS 14.4.1",
+    "arch": "arm64",
+    "runtime": "bun 1.4.4"
+  },
+  "statistic": "Classic Karger: 5 warmup calls, then 7 rounds of 10 calls, each call running 20 trials and timed per trial. Karger–Stein: 20 warmup runs on the smallest fixture only, then 5 rounds of one run. Every call has its own seed. median is the median of the per-round medians; low and high are the fastest and slowest per-round medians. Milliseconds per trial or run.",
+  "layouts": {
+    "fixture": "input_random_20_75.txt",
+    "vertexCount": 75,
+    "edgeCount": 1303,
+    "rows": {
+      "indexed": {
+        "median": 0.02511,
+        "low": 0.02249,
+        "high": 0.0323
+      },
+      "object": {
+        "median": 0.03932,
+        "low": 0.02847,
+        "high": 0.05253
+      },
+      "struct-of-arrays": {
+        "median": 0.03339,
+        "low": 0.029,
+        "high": 0.03688
+      }
+    }
+  },
+  "sizes": [
+    {
+      "fixture": "input_random_12_25.txt",
+      "vertexCount": 25,
+      "edgeCount": 173,
+      "karger": {
+        "median": 0.00674,
+        "low": 0.00654,
+        "high": 0.00752
+      },
+      "kargerStein": {
+        "median": 28.0675,
+        "low": 27.24958,
+        "high": 28.88454
+      }
+    },
+    {
+      "fixture": "input_random_16_50.txt",
+      "vertexCount": 50,
+      "edgeCount": 667,
+      "karger": {
+        "median": 0.01508,
+        "low": 0.01422,
+        "high": 0.01625
+      },
+      "kargerStein": {
+        "median": 217.57667,
+        "low": 216.28883,
+        "high": 219.92458
+      }
+    },
+    {
+      "fixture": "input_random_20_75.txt",
+      "vertexCount": 75,
+      "edgeCount": 1303,
+      "karger": {
+        "median": 0.02511,
+        "low": 0.02249,
+        "high": 0.0323
+      },
+      "kargerStein": {
+        "median": 643.89288,
+        "low": 634.84725,
+        "high": 671.61063
+      }
+    },
+    {
+      "fixture": "input_random_24_100.txt",
+      "vertexCount": 100,
+      "edgeCount": 2436,
+      "karger": {
+        "median": 0.03107,
+        "low": 0.02976,
+        "high": 0.0316
+      },
+      "kargerStein": {
+        "median": 1767.58454,
+        "low": 1689.83829,
+        "high": 1776.84921
+      }
+    },
+    {
+      "fixture": "input_random_28_125.txt",
+      "vertexCount": 125,
+      "edgeCount": 3745,
+      "karger": {
+        "median": 0.04042,
+        "low": 0.03998,
+        "high": 0.04318
+      },
+      "kargerStein": {
+        "median": 4225.93717,
+        "low": 4126.61975,
+        "high": 4381.005
+      }
+    },
+    {
+      "fixture": "input_random_32_150.txt",
+      "vertexCount": 150,
+      "edgeCount": 5642,
+      "karger": {
+        "median": 0.08666,
+        "low": 0.05413,
+        "high": 0.09681
+      },
+      "kargerStein": {
+        "median": 5911.36683,
+        "low": 5319.50804,
+        "high": 7290.43658
+      }
+    },
+    {
+      "fixture": "input_random_36_175.txt",
+      "vertexCount": 175,
+      "edgeCount": 7136,
+      "karger": {
+        "median": 0.06011,
+        "low": 0.05787,
+        "high": 0.0622
+      },
+      "kargerStein": {
+        "median": 12343.48892,
+        "low": 11506.44154,
+        "high": 13424.17583
+      }
+    },
+    {
+      "fixture": "input_random_40_200.txt",
+      "vertexCount": 200,
+      "edgeCount": 10570,
+      "karger": {
+        "median": 0.07035,
+        "low": 0.06997,
+        "high": 0.07159
+      },
+      "kargerStein": {
+        "median": 15179.12642,
+        "low": 14735.92183,
+        "high": 15883.5485
+      }
+    }
+  ]
+}

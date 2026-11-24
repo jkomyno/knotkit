@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.test.json",
-  "include": ["src", "__tests__"],
+  "include": ["src", "__tests__", "__tests__/bench/results.json"],
   "compilerOptions": {
     "outDir": "build",
     "emitDeclarationOnly": true

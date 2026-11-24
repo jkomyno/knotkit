@@ -64,12 +64,13 @@ See how many sorted edges Kruskal tests for cycles before it has enough edges to
 bun run demo:problem:mst
 ```
 
-![Weight comparisons per edge on seeded random graphs with 16 edges per vertex, from 8,000 to 256,000 edges. The certificate algorithm rises from 8.4 to 9.3; Kruskal's sort climbs from 11.7 to 16.6; Borůvka climbs from 6.5 to 10.0 and crosses above the certificate algorithm at 64,000 edges.](./figures/comparisons-per-edge.png)
+![Mean weight comparisons per edge over five seeded random graphs with 16 edges per vertex, from 8,000 to 256,000 edges, with the range across seeds shaded. The certificate algorithm rises from 8.5 to 9.3; Kruskal's sort climbs from 11.6 to 16.6; Borůvka climbs from 6.8 to 10.3 and averages more comparisons than the certificate algorithm from 128,000 edges.](./figures/comparisons-per-edge.png)
 
-The first plot counts weight comparisons on six graphs drawn by `randomGraph`; fewer is better, since a comparison is
-the unit the linear bound counts. The certificate algorithm's line bends flat while Kruskal's sort and Borůvka keep
-climbing, which is the shape the linear bound predicts. From 64,000 edges on, the certificate algorithm makes the fewest
-comparisons of the three.
+The first plot counts weight comparisons on graphs drawn by `randomGraph`, five seeds at each of six sizes; fewer is
+better, since a comparison is the unit the linear bound counts. Each doubling of the edge count adds 0.16 comparisons
+per edge to the certificate algorithm's mean, against 0.70 for Borůvka and 1.00 for Kruskal's sort. Six sizes cannot
+show a constant, but the certificate line grows the slowest of the three. From 128,000 edges on, it averages the fewest
+comparisons; the seed ranges of the certificate algorithm and Borůvka still overlap at 3 of the 6 sizes.
 
 ![Share of each fixture's input edges that Kruskal keeps in the tree, rejects because they would close a cycle, or never examines. At 1,000 vertices it keeps 75%, rejects 24%, and skips 1%; the 20-vertex fixture leaves 7 of 27 edges unexamined.](./figures/kruskal-edge-work.png)
 
@@ -123,10 +124,10 @@ graph from 34.5 comparisons per edge to 9.3.
 **What it costs.** The vendored fixtures are too sparse to separate the algorithms: random graphs at `m ≈ 1.33n` shed
 most edges in each Borůvka phase, so Borůvka is already close to linear on them, and the density rule leaves the
 certificate little to do (4.6 comparisons per edge at 100,000 vertices against Borůvka's 4.3). On `randomGraph` at 16
-edges per vertex, the certificate algorithm levels off near 9.3 comparisons per edge while sorting and Borůvka keep
-climbing, and it makes the fewest comparisons from 64,000 edges on. Fewer comparisons do not yet mean less time: each
-comparison carries more bookkeeping, so it stays 1.15–1.25× Borůvka's time and 2.2–5.0× Kruskal's, whose native integer
-sort is cheap per comparison.
+edges per vertex, the certificate algorithm's mean grows by 0.16 comparisons per edge for each doubling, reaching 9.3 at
+256,000 edges, while sorting and Borůvka grow faster, and it averages the fewest comparisons from 128,000 edges on.
+Fewer comparisons do not yet mean less time: each comparison carries more bookkeeping, so it takes 1.21–1.53× Borůvka's
+time and 1.07–2.45× Kruskal's in the [benchmarks](#benchmarks).
 
 ## Injected layouts
 
@@ -158,70 +159,82 @@ impractical, and the suite names the graphs it skipped rather than dropping them
 
 ## Benchmarks
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-mst bench` on the target hardware before
-using them for a runtime decision. One representative graph at each of four sizes, out of the seventeen in the dataset.
-Times are the mean of a `vitest bench` run in milliseconds; lower is better.
+Every number in this section comes from [`__tests__/bench/results.json`](./__tests__/bench/results.json), which
+`bench:record` writes, and a unit test fails when a table or a ratio below disagrees with that file. The recorded run
+used an Apple M1 Pro, macOS 14.4.1, bun 1.4.4. Each row runs three warmups, then seven rounds with the rows of one graph
+interleaved; a cell is the median of the seven per-round medians, in milliseconds, and the file keeps the fastest and
+slowest round beside it. Lower is better. Re-record on the target hardware before using these for a runtime decision:
+
+```bash
+bun --bun run --filter @knotkit/problem-mst bench:record
+```
+
+`bench` runs the same workloads under `vitest bench` for interactive comparison, and also splits each layout's
+construction from its use. The tables use one representative graph at each of four sizes, out of the seventeen in the
+dataset.
 
 ### Prim, by priority-queue layout (ms)
 
-|       n |       m | `binary` |  `k=2` |  `k=4` |      `k=8` |
-| ------: | ------: | -------: | -----: | -----: | ---------: |
-|   1 000 |   1 333 |     0.78 |   0.81 |   0.77 |   **0.68** |
-|  10 000 |  13 259 |    11.86 |  12.97 |   9.96 |  **10.16** |
-|  40 000 |  53 376 |    61.31 |  71.24 |  56.56 |  **51.19** |
-| 100 000 | 133 127 |   199.47 | 216.37 | 167.10 | **158.04** |
+|       n |       m | `binary` |  `k=2` |      `k=4` |  `k=8` |
+| ------: | ------: | -------: | -----: | ---------: | -----: |
+|   1 000 |   1 333 | **0.52** |   0.56 |       0.53 |   0.54 |
+|  10 000 |  13 259 |     5.90 |   6.35 |   **5.50** |   5.74 |
+|  40 000 |  53 376 |    31.50 |  34.42 |  **29.20** |  29.72 |
+| 100 000 | 133 127 |   116.08 | 124.70 | **106.11** | 106.24 |
 
 ### Kruskal, by disjoint-set layout (ms)
 
 |       n |       m | `indexed` | `object` | `struct-of-arrays` |
 | ------: | ------: | --------: | -------: | -----------------: |
-|   1 000 |   1 333 |  **0.16** |     0.24 |               0.34 |
-|  10 000 |  13 259 |  **2.17** |     4.12 |               3.28 |
-|  40 000 |  53 376 |  **9.55** |    16.76 |              14.64 |
-| 100 000 | 133 127 | **26.04** |    52.22 |              40.39 |
+|   1 000 |   1 333 |  **0.18** |     0.25 |               0.24 |
+|  10 000 |  13 259 |  **2.47** |     3.18 |               3.03 |
+|  40 000 |  53 376 | **11.41** |    14.58 |              13.89 |
+| 100 000 | 133 127 | **31.31** |    46.58 |              39.73 |
 
 ### Comparison-model algorithms (ms)
 
-The four vendored sizes, then two `randomGraph` draws at 16 edges per vertex.
+The four vendored sizes, then two `randomGraph` draws at 16 edges per vertex. The `kruskal / indexed` column is the same
+measurement as the `indexed` column above.
 
 |       n |       m | `kruskal / indexed` | `boruvka` | `certificate` |
 | ------: | ------: | ------------------: | --------: | ------------: |
-|   1 000 |   1 333 |            **0.23** |      0.72 |          0.84 |
-|  10 000 |  13 259 |            **2.82** |      5.83 |          7.23 |
-|  40 000 |  53 376 |           **13.08** |     25.78 |         32.19 |
-| 100 000 | 133 127 |           **36.18** |     67.39 |         77.82 |
-|   4 000 |  64 000 |           **13.06** |     54.28 |         65.68 |
-|  16 000 | 256 000 |           **61.47** |    238.75 |        296.87 |
+|   1 000 |   1 333 |            **0.18** |      0.29 |          0.38 |
+|  10 000 |  13 259 |                2.47 |  **2.30** |          3.27 |
+|  40 000 |  53 376 |               11.41 | **10.86** |         13.59 |
+| 100 000 | 133 127 |               31.31 | **27.68** |         33.55 |
+|   4 000 |  64 000 |           **12.06** |     19.74 |         29.57 |
+|  16 000 | 256 000 |           **57.25** |     84.93 |        130.35 |
 
 ### Naive Kruskal baseline
 
 |     n |     m | `naive` |
 | ----: | ----: | ------: |
-| 1 000 | 1 333 |  158.21 |
+| 1 000 | 1 333 |  167.62 |
 
-At a thousand vertices the naive baseline is already about 1,000× slower than Kruskal over the indexed layout, which is
-why it is reported at one size only.
+At a thousand vertices the naive baseline is already 918× slower than Kruskal over the indexed layout, which is why it
+is reported at one size only.
 
 ### What the numbers say
 
-**Within Prim, higher arity wins, and `k=2` is not the binary layout.** The ordering `k=8 < k=4 < binary < k=2` holds at
-every size and across repeated runs. The k-ary layout at arity 2 is consistently the slowest, because it pays k-ary
-indexing arithmetic for a tree of exactly binary shape, which is what the dedicated binary layout avoids. Above that,
-flattening the tree helps. MST does far more `updateKey` calls than pops, and decrease-key only ever sifts up, so it
-benefits from shallower depth without paying the wider sift-down comparisons that a pop-heavy workload would.
+**Within Prim, `k=2` is the slowest layout at 4 of 4 sizes, and `k=4` has the lowest median at 3 of 4 sizes.** From ten
+thousand vertices up, `k=4` runs 1.07–1.09× faster than `binary`, and `k=8` takes 1.00–1.04× as long. At a thousand
+vertices the four layouts are within 8% of each other and `binary` has the lowest median. The k-ary layout at arity 2
+pays k-ary indexing arithmetic for a tree of exactly binary shape, which is what the dedicated binary layout avoids.
+Above that, flattening the tree helps up to arity 4. MST does far more `updateKey` calls than pops, and decrease-key
+only ever sifts up, so it benefits from shallower depth without paying the wider sift-down comparisons that a pop-heavy
+workload would.
 
-**Within Kruskal, the dense typed-array layout wins decisively, and its margin grows.** `indexed` is about 1.5× ahead at
-smaller graphs and up to about 2.1× ahead at a hundred thousand. It is the only layout that skips the element-to-index
-`Map` entirely, and MST's vertices are exactly the dense integer range it is built for. Between the two generic layouts,
-`struct-of-arrays` overtakes `object` from ten thousand vertices upward, as the typed-array storage starts paying off
-once the node objects stop fitting comfortably in cache. At a thousand vertices `struct-of-arrays` is still slower than
-`object`, but the gap is now narrow.
+**Within Kruskal, the dense typed-array layout wins at every size.** `indexed` has the lowest median at 4 of 4 sizes,
+1.22–1.30× ahead of the next layout and 1.49× ahead of `object` at a hundred thousand vertices. It is the only layout
+that skips the element-to-index `Map` entirely, and MST's vertices are exactly the dense integer range it is built for.
+Between the two generic layouts, `struct-of-arrays` is faster than `object` at 4 of 4 sizes.
 
-**The linear-comparison algorithm is the slowest correct solver at every size, but now close to Borůvka.** It spends
-1.15–1.25× Borůvka's time and 2.2–5.0× Kruskal's. On the dense graphs it makes fewer comparisons than Borůvka and still
-loses on time: each certificate call makes up to `t² + t` exact recursive calls and rebuilds a Borůvka tree for every
-batch of path-maximum queries, work the comparison count does not see. Kruskal leads both because a native integer sort
-is far cheaper per comparison than either algorithm's bookkeeping.
+**The linear-comparison algorithm is the slowest of the three at 6 of 6 graphs.** It spends 1.21–1.53× Borůvka's time
+and 1.07–2.45× Kruskal's. On the dense graphs it makes fewer comparisons than Borůvka on average and still loses on
+time: each certificate call makes up to `t² + t` exact recursive calls and rebuilds a Borůvka tree for every batch of
+path-maximum queries, work the comparison count does not see. Borůvka beats Kruskal at 3 of 6 graphs, the three larger
+sparse fixtures; on the dense graphs Kruskal leads, because a native integer sort is far cheaper per comparison than
+either algorithm's bookkeeping.
 
 ### What the numbers do not say
 
@@ -237,9 +250,9 @@ injected layout varies, while Prim's is dominated by queue operations, which is 
 set up to measure within themselves. Across them, this is a fact about these sparse graphs (`m ≈ 1.33n`) and a fast
 sort, not a verdict on the algorithms.
 
-**This is one machine, one run, one dataset shape.** A `vitest bench` sweep is a directional signal about constant
-factors, not a claim about asymptotic behavior. The graphs are sparse and randomly generated, so a dense or adversarial
-graph could reorder these rows.
+**This is one machine, one recording, one dataset shape.** Seven interleaved rounds bound the noise within a run, not
+across machines or runtimes. The tables are a directional signal about constant factors, not a claim about asymptotic
+behavior. The graphs are sparse and randomly generated, so a dense or adversarial graph could reorder these rows.
 
 ## Layout
 

@@ -53,11 +53,15 @@ Use the trial counts to choose between classic and recursive contraction at scal
 bun run demo:problem:min-cut
 ```
 
-![Left: at 0.1% failure the classic Karger trial bound grows as n squared, reaching 903,642 trials at 512 vertices, while the Karger–Stein bound grows as log n, reaching 77. Right: weighting each trial by its modeled cost, n squared or n squared log n, narrows the gap at 512 vertices from 11,736 times to 1,304 times.](./figures/trial-bounds.png)
+![Left: at 0.1% failure the classic Karger trial bound grows as n squared, reaching 903,642 trials at 512 vertices, while the Karger–Stein bound grows as log n, reaching 77. Right: on the vendored fixtures from 25 to 200 vertices, multiplying those trial counts by the measured median time per trial puts classic Karger 53 to 123 times faster than Karger–Stein at every size, with no crossover.](./figures/trial-bounds.png)
 
-The curves use the documented success-probability bounds for a target failure probability of 0.1%. They predict
-independent trials, whose cost is different for the two solvers, so the right panel weights each trial by its textbook
-cost: O(n²) for one contraction and O(n² log n) for one recursive run. The demo also solves a four-cycle with seed 42.
+The left panel uses the documented success-probability bounds for a target failure probability of 0.1%. Those bounds
+count independent trials, and a trial costs different amounts for the two solvers, so the right panel multiplies each
+count by the median time per trial that [`results.json`](./__tests__/bench/results.json) records for that fixture size,
+with the fastest and slowest round shaded. The textbook costs, O(n²) per contraction and O(n² log n) per recursive run,
+favour Karger–Stein as `n` grows. The measured costs do not: fitted on log scales, one classic trial grows as n^1.2 here
+and one recursive run as n^3.1. Across 25 to 200 vertices, reaching 0.1% failure takes 53–123× longer with Karger–Stein,
+and the gap does not narrow with size. The demo also solves a four-cycle with seed 42.
 [Trial estimators](./src/trials.ts)
 
 ## Algorithms and budgets
@@ -116,40 +120,50 @@ timeout-driven. On the benchmark machine, the complete seeded sweep takes about 
 
 ## Benchmarks
 
-The benchmark parses `input_random_20_75.txt` once before timing. Every body receives the same graph, seed `20`, and
-one-trial budget. Counts are fixed at five measured iterations plus one warmup for the algorithm comparison, and 50 plus
-five for the classic layout comparison.
+Every number in this section and in the right panel above comes from
+[`__tests__/bench/results.json`](./__tests__/bench/results.json), which `bench:record` writes, and a unit test fails
+when a table or a ratio here disagrees with that file. The recorded run used an Apple M1 Pro, macOS 14.4.1, bun 1.4.4.
+Classic Karger is timed per trial over calls of 20 trials, ten calls per round for seven rounds. Karger–Stein is timed
+one run per round for five rounds. Every call gets its own seed. A median is the median of the per-round medians; the
+range is the fastest and slowest round. Lower is better. Re-record on the target hardware before using these for a
+runtime decision; the full recording takes about three and a half minutes, almost all of it Karger–Stein on the larger
+fixtures:
+
+```bash
+bun --bun run --filter @knotkit/problem-min-cut bench:record
+```
+
+`bench` runs the per-run and layout comparisons on `input_random_20_75.txt` under `vitest bench` for interactive use.
 
 The Karger and Karger–Stein rows measure **one run each, not equal-confidence solutions**. Their success probabilities
-differ, so the timing ratio is a cost comparison between algorithmic units rather than a recommendation about how long
-each solver should run for a target failure probability.
-
-These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-min-cut bench` on the target hardware
-before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better.
+differ, so the timing ratio is a cost comparison between algorithmic units. The right panel of the figure above is the
+equal-confidence comparison.
 
 ### Per-run algorithm cost
 
-| Algorithm unit                       | Mean (ms) |
-| ------------------------------------ | --------: |
-| Classic Karger, one full contraction |      0.22 |
-| Karger–Stein, one recursive run      |    343.94 |
+On `input_random_20_75.txt` (`n = 75`, `m = 1,303`), over the default `indexed` layout:
 
-The recursive run costs about 1,567 times as much here. That ratio is intentionally **not** an equal-confidence
-comparison: classic Karger's single-run success lower bound at `n = 75` is much smaller, and callers must use different
-trial counts to target the same failure probability.
+| Algorithm unit                  | Median (ms) | Round range (ms) |
+| ------------------------------- | ----------: | ---------------: |
+| Classic Karger, one trial       |      0.0251 |    0.0225–0.0323 |
+| Karger–Stein, one recursive run |         644 |          635–672 |
+
+One recursive run costs 25,643 times as much as one classic trial here. Classic Karger's single-trial success lower
+bound at `n = 75` is much smaller, so callers need different trial counts to target the same failure probability.
 
 ### Classic contraction by disjoint-set layout
 
-| Layout             | Mean (ms) |
-| ------------------ | --------: |
-| `indexed`          | **0.078** |
-| `object`           |     0.160 |
-| `struct-of-arrays` |     0.145 |
+Same graph, one classic trial. The `indexed` row is the same measurement as the classic row above.
 
-On this graph, the dense indexed layout is about 1.9 times faster than `struct-of-arrays` and 2.1 times faster than
-`object`. Vertices already are dense integers, so `indexed` avoids the generic layouts' element registry and map lookup.
-This is one machine, seed, graph shape, and bounded run; it is evidence about this workload, not a universal layout
-ranking.
+| Layout             | Median (ms) | Round range (ms) |
+| ------------------ | ----------: | ---------------: |
+| `indexed`          |  **0.0251** |    0.0225–0.0323 |
+| `object`           |      0.0393 |    0.0285–0.0525 |
+| `struct-of-arrays` |      0.0334 |     0.029–0.0369 |
+
+On this graph, the dense indexed layout is 1.33× faster than `struct-of-arrays` and 1.57× faster than `object`. Vertices
+already are dense integers, so `indexed` avoids the generic layouts' element registry and map lookup. This is one
+machine and one graph shape; it is evidence about this workload, not a universal layout ranking.
 
 ## Layout
 

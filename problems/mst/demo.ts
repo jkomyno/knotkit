@@ -15,6 +15,7 @@ import {
 
 const EDGES_PER_VERTEX = 16
 const LADDER = [500, 1_000, 2_000, 4_000, 8_000, 16_000]
+const SEEDS = [0, 1, 2, 3, 4]
 
 function sortComparisons(graph: Graph): number {
   let comparisons = 0
@@ -26,40 +27,80 @@ function sortComparisons(graph: Graph): number {
   return comparisons
 }
 
+interface ComparisonRow {
+  readonly sort: number
+  readonly boruvka: number
+  readonly certificate: number
+}
+
+function comparisonsPerEdge(vertexCount: number, seed: number): ComparisonRow {
+  const graph = randomGraph(vertexCount, EDGES_PER_VERTEX * vertexCount, splitmix32(vertexCount + seed))
+  let boruvkaComparisons = 0
+  let certificateComparisons = 0
+  const expected = boruvka(graph, { onStats: ({ comparisons }) => (boruvkaComparisons = comparisons) }).weight
+  const weight = certificateMst(graph, {
+    random: splitmix32(1 + seed),
+    onStats: ({ comparisons }) => (certificateComparisons = comparisons),
+  }).weight
+
+  if (weight !== expected) {
+    throw new Error(`certificateMst disagrees with boruvka on ${vertexCount} vertices, seed ${seed}`)
+  }
+
+  return {
+    sort: sortComparisons(graph) / graph.edgeCount,
+    boruvka: boruvkaComparisons / graph.edgeCount,
+    certificate: certificateComparisons / graph.edgeCount,
+  }
+}
+
+function mean(values: readonly number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length
+}
+
 function comparisonFigure(): { readonly figure: Figure; readonly summary: readonly string[] } {
+  const algorithms = ['certificate', 'sort', 'boruvka'] as const
   const rows = LADDER.map((vertexCount) => {
-    const graph = randomGraph(vertexCount, EDGES_PER_VERTEX * vertexCount, splitmix32(vertexCount))
-    let boruvkaComparisons = 0
-    let certificateComparisons = 0
-    const expected = boruvka(graph, { onStats: ({ comparisons }) => (boruvkaComparisons = comparisons) }).weight
-    const weight = certificateMst(graph, {
-      random: splitmix32(1),
-      onStats: ({ comparisons }) => (certificateComparisons = comparisons),
-    }).weight
-
-    if (weight !== expected) {
-      throw new Error(`certificateMst disagrees with boruvka on ${vertexCount} vertices`)
+    const samples = SEEDS.map((seed) => comparisonsPerEdge(vertexCount, seed))
+    const spread = (key: keyof ComparisonRow) => {
+      const values = samples.map((sample) => sample[key])
+      return { mean: mean(values), low: Math.min(...values), high: Math.max(...values) }
     }
-
     return {
-      edgeCount: graph.edgeCount,
-      sort: sortComparisons(graph) / graph.edgeCount,
-      boruvka: boruvkaComparisons / graph.edgeCount,
-      certificate: certificateComparisons / graph.edgeCount,
+      edgeCount: EDGES_PER_VERTEX * vertexCount,
+      sort: spread('sort'),
+      boruvka: spread('boruvka'),
+      certificate: spread('certificate'),
     }
   })
   const edges = rows.map(({ edgeCount }) => edgeCount)
+  const first = rows[0]
   const last = rows[rows.length - 1]
+  const firstEdges = first.edgeCount.toLocaleString('en-US')
   const lastEdges = last.edgeCount.toLocaleString('en-US')
-  const crossingIndex = rows.findIndex((_row, index) => rows.slice(index).every((row) => row.certificate < row.boruvka))
+  const crossingIndex = rows.findIndex((_row, index) =>
+    rows.slice(index).every((row) => row.certificate.mean < row.boruvka.mean),
+  )
   const crossing = crossingIndex === -1 ? undefined : rows[crossingIndex]
+  const overlapping = rows.filter(
+    ({ certificate, boruvka: other }) => certificate.low <= other.high && other.low <= certificate.high,
+  ).length
+  const doublings = Math.log2(last.edgeCount / first.edgeCount)
+  const climb = (key: (typeof algorithms)[number]) =>
+    `${first[key].mean.toFixed(1)} to ${last[key].mean.toFixed(1)} (+${((last[key].mean - first[key].mean) / doublings).toFixed(2)} per doubling)`
+  const labels = {
+    certificate: 'Certificate (Khanna, Putterman, Song)',
+    sort: "Kruskal's sort",
+    boruvka: 'Boruvka',
+  } as const
 
   return {
     summary: [
-      `At ${lastEdges} edges, comparisons per edge are ${last.certificate.toFixed(1)} for the certificate algorithm, ${last.boruvka.toFixed(1)} for Borůvka, and ${last.sort.toFixed(1)} for Kruskal's sort.`,
+      `Mean comparisons per edge over ${SEEDS.length} seeded graphs, from ${firstEdges} to ${lastEdges} edges: the certificate algorithm ${climb('certificate')}, Borůvka ${climb('boruvka')}, Kruskal's sort ${climb('sort')}.`,
       crossing === undefined
-        ? `Borůvka uses fewer at every size: ${last.boruvka.toFixed(1)} per edge against ${last.certificate.toFixed(1)} at ${lastEdges} edges.`
-        : `From ${crossing.edgeCount.toLocaleString('en-US')} edges on, the certificate algorithm makes fewer comparisons than Borůvka: ${last.certificate.toFixed(1)} per edge against ${last.boruvka.toFixed(1)} at ${lastEdges} edges.`,
+        ? 'Borůvka averages fewer comparisons than the certificate algorithm at the largest size.'
+        : `From ${crossing.edgeCount.toLocaleString('en-US')} edges on, the certificate algorithm averages fewer comparisons than Borůvka.`,
+      `The two algorithms' seed ranges overlap at ${overlapping} of ${rows.length} sizes.`,
     ],
     figure: {
       id: 'comparisons-per-edge',
@@ -67,16 +108,18 @@ function comparisonFigure(): { readonly figure: Figure; readonly summary: readon
         {
           title:
             crossing === undefined
-              ? `Boruvka makes the fewest comparisons at every size`
-              : `The certificate algorithm makes the fewest comparisons from ${crossing.edgeCount.toLocaleString('en-US')} edges`,
+              ? 'Boruvka averages the fewest comparisons at the largest size'
+              : `The certificate algorithm averages the fewest comparisons from ${crossing.edgeCount.toLocaleString('en-US')} edges`,
           xLabel: `Edges in a random graph with ${EDGES_PER_VERTEX} edges per vertex (log scale)`,
-          yLabel: 'Weight comparisons per edge (lower is better)',
+          yLabel: `Weight comparisons per edge, mean of ${SEEDS.length} seeds (lower is better)`,
           xScale: 'log',
-          series: [
-            { label: 'Certificate (Khanna, Putterman, Song)', x: edges, y: rows.map(({ certificate }) => certificate) },
-            { label: "Kruskal's sort", x: edges, y: rows.map(({ sort }) => sort) },
-            { label: 'Boruvka', x: edges, y: rows.map((row) => row.boruvka) },
-          ],
+          series: algorithms.map((key) => ({ label: labels[key], x: edges, y: rows.map((row) => row[key].mean) })),
+          bands: algorithms.map((key, colorIndex) => ({
+            x: edges,
+            lower: rows.map((row) => row[key].low),
+            upper: rows.map((row) => row[key].high),
+            colorIndex,
+          })),
         },
       ],
     },

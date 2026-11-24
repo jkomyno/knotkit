@@ -1,5 +1,5 @@
 import { splitmix32 } from 'knotkit/prng'
-import { type Graph, randomGraph } from 'src'
+import { type Graph, randomGraph } from '../../src'
 import { loadFixtures } from '../support/fixtures'
 
 export const benchmarkSink: Float64Array = new Float64Array(1)
