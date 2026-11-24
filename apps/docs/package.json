@@ -14,7 +14,7 @@
     "check:artifacts": "bun run scripts/check-artifacts.ts",
     "check:browser": "bun run scripts/check-browser.ts",
     "check:links": "bun run scripts/check-links.ts",
-    "build": "bun run generate && astro build",
+    "build": "bun run generate && NODE_OPTIONS=--max-old-space-size=8192 astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
     "deploy": "bunx wrangler deploy"

@@ -24,6 +24,38 @@ frontier.popFront() // 'layout'
 frontier.popFront() // 'render'
 ```
 
+```ts twoslash
+import { float64ArrayDeque } from 'knotkit/deque'
+
+const window = float64ArrayDeque({ capacity: 60 })
+let sum = 0
+
+function observe(value: number): number {
+  sum += value
+  const evicted = window.pushBack(value) // undefined until the window is full
+  if (evicted !== undefined) sum -= evicted
+  return sum / window.size
+}
+```
+
+```ts
+const readings = arrayDeque<number | null>({ capacity: 5 })
+for (const reading of stream) readings.pushBack(reading ?? null) // reading: number | undefined
+const last = [...readings].map((value) => value ?? undefined)
+```
+
+```ts
+const second = recent.size >= 2 ? recent.at(-2) : undefined
+```
+
+```ts
+const recent = arrayDeque({ items: ['a', 'b', 'c'] })
+
+recent.at(0) // 'a'
+recent.at(-1) // 'c'
+for (const item of recent) console.log(item)
+```
+
 <GuideRunner slug="modules/deque" />
 
 ## What it solves

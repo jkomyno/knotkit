@@ -38,7 +38,7 @@ set.hasAt(s1, 'a') // true — the snapshot is unaffected by the later delete
 `add` and `delete` report whether they changed membership, and iteration keeps first-registration order even after a
 delete-then-re-add:
 
-```ts
+```ts continue
 const s = snapshotSet<string>()
 
 s.add('a') // true

@@ -9,6 +9,7 @@ sidebar:
 
 import ModuleReference from '../../../components/ModuleReference.astro'
 import AgentPrompt from '../../../components/AgentPrompt.astro'
+import GuideRunner from '../../../components/GuideRunner.astro'
 import DemoFigures from '../../../components/DemoFigures.astro'
 
 ## Use
@@ -26,6 +27,67 @@ describe.each(L)('%s', (kind, create: SegmentedTrieFactory) => {
   })
 })
 ```
+
+```ts
+import { scriptedRandomSource } from 'knotkit/testing'
+import { weightedChoice } from 'knotkit/sampling'
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+
+describe('weightedChoice', () => {
+  it('draws proportionally to weight', () => {
+    const scripted = scriptedRandomSource([0x8000_0000])
+
+    expect(weightedChoice(scripted.source, [1, 1])).toBe(1)
+    expect(scripted.drawsConsumed()).toBe(1)
+  })
+
+  it('always returns a resident item', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 1, max: 1_000 }), { minLength: 1 }), (weights) => {
+        const scripted = scriptedRandomSource([0])
+        const index = weightedChoice(scripted.source, weights)
+
+        return index >= 0 && index < weights.length
+      }),
+      { numRuns: 100 },
+    )
+  })
+})
+```
+
+```ts
+import { scriptedClock } from 'knotkit/testing'
+import { createMeter } from './meter'
+
+const time = scriptedClock()
+const meter = createMeter({ clock: time.clock, capacity: 2, windowDuration: 1_000 })
+
+meter.take(2) // allowed
+
+time.advance(999)
+meter.take(1) // denied, retryAfter 1
+
+time.advance(1)
+meter.take(1) // allowed: the weight spent in the first window has left it
+```
+
+```ts twoslash
+import { arrivalSchedules, scriptedRandomSource } from 'knotkit/testing'
+
+const schedules = arrivalSchedules({
+  source: scriptedRandomSource([0x8000_0000]).source,
+  capacity: 4,
+  windowDuration: 1_000,
+  count: 3,
+})
+
+schedules.smooth.length // 3
+schedules['boundary-burst'] // [{ at: 999, weight: 4 }, { at: 1_000, weight: 4 }]
+schedules['end-of-previous-window'][0] // { at: 999, weight: 4 }
+```
+
+<GuideRunner slug="modules/testing" />
 
 ## What it solves
 

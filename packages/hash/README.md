@@ -39,7 +39,7 @@ hash.encode(digest)
 Pass an unsigned 64-bit `bigint` to select a seed (the default is `0n`), or call `create()` for an independent mutable
 state that hashes byte chunks; chunk boundaries do not affect the digest:
 
-```ts
+```ts continue
 const seeded = xxh64(0x0123_4567_89ab_cdefn)
 
 seeded.bytes(Uint8Array.of(1, 2, 3))

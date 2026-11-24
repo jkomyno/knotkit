@@ -31,7 +31,11 @@ worker pool for every workspace at once made unrelated correctness tests hit the
 ## Terminal demos and figures
 
 Demos are opt-in for modules and problems. A module or problem without a demo is fine. Every module README keeps a
-short, copyable public-entrypoint example in its `Use` section. Keep that example current in review.
+short, copyable public-entrypoint example in its `Use` section. Keep that example current in review. Every unmarked
+fence in that section is compiled by the docs build, and every self-contained one is executed by
+`bun run check:examples`, so an example that stops running fails CI. A fence that leans on a binding an earlier snippet
+declared carries the `continue` marker after its `ts` tag: it is prose, so the docs build renders it without
+type-checking and the runner skips it. Mark one only when making it a whole program would misrepresent the workflow.
 
 Put an opted-in demo in the owner's `demo.ts`, add its root script, and advertise the command in the README. Use the
 normal entrypoint with a small local input. Write the terminal output so a screenshot stands on its own. Name the

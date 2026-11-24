@@ -45,7 +45,7 @@ unguessable.
 ### Export plane
 
 The interface is a noun; the factory is that noun in `camelCase`. `BinaryHeap` / `minBinaryHeap`, `SnapshotSet` /
-`snapshotSet`, `SegmentedTrie` / `segmentedTrie`.
+`snapshotSet`, `SegmentedTrie` / `uncompressedSegmentedTrie`.
 
 Qualifiers prefix the noun, in a fixed order — **domain, then order, then arity, then structure**:
 

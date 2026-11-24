@@ -45,7 +45,7 @@ describe.each(L)('%s', (kind, create: SegmentedTrieFactory) => {
 The rest of this section is the suite shape the helpers exist for. Vitest 5 and `fast-check` are the versions this tree
 tests with; nothing here depends on either.
 
-```ts
+```ts continue
 import { scriptedRandomSource } from 'knotkit/testing'
 import { weightedChoice } from 'knotkit/sampling'
 import fc from 'fast-check'
@@ -76,7 +76,7 @@ describe('weightedChoice', () => {
 A time-based package reads a clock it is handed instead of calling `Date.now()`, so the test owns the reading. Move it
 to the millisecond before a boundary, assert, and move it across:
 
-```ts
+```ts continue
 import { scriptedClock } from 'knotkit/testing'
 import { createMeter } from './meter'
 

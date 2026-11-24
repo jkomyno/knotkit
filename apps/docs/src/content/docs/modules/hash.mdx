@@ -26,6 +26,19 @@ hash.encodeHex(digest) // '26c7827d889f6da3'
 hash.encode(digest)
 ```
 
+```ts
+const seeded = xxh64(0x0123_4567_89ab_cdefn)
+
+seeded.bytes(Uint8Array.of(1, 2, 3))
+seeded.uint32(42)
+seeded.uint64(42n)
+
+const state = seeded.create()
+state.update(new TextEncoder().encode('hel'))
+state.update(new TextEncoder().encode('lo'))
+state.digest() // same as seeded.string('hello')
+```
+
 <GuideRunner slug="modules/hash" />
 
 ## What it solves

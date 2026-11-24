@@ -29,6 +29,25 @@ filter.mightContain('omega') // almost always false
 filter.blockCount // 512 — a power of two, chosen by the model
 ```
 
+```ts twoslash
+import { stringSplitBlockBloomFilter } from 'knotkit/scalar-sketch'
+import { deserializeScalarSketch, serializeScalarSketch } from 'knotkit/scalar-sketch/wire'
+
+const options = { expectedEntries: 10_000, seed: 7n }
+const shard = stringSplitBlockBloomFilter(options)
+const other = stringSplitBlockBloomFilter(options)
+
+shard.update('alpha')
+other.update('beta')
+shard.merge(other) // union in place; `other` is untouched
+
+const smaller = shard.reduce(shard.blockCount / 2) // half the state, a higher error model
+const restored = deserializeScalarSketch(serializeScalarSketch(smaller))
+if (restored.kind === 'split-block-bloom-filter' && restored.scalarKind === 'string') {
+  restored.mightContain('alpha') // true
+}
+```
+
 <GuideRunner slug="modules/scalar-sketch" />
 
 ## What it solves

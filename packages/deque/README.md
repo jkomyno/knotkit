@@ -55,7 +55,7 @@ push returns `undefined`. `undefined` is never a storable value, so a push retur
 was evicted. The type parameter excludes it too: `arrayDeque<number | undefined>()` does not compile. For a stream where
 a value can be missing, store `null` and map it back on the way out:
 
-```ts
+```ts continue
 const readings = arrayDeque<number | null>({ capacity: 5 })
 for (const reading of stream) readings.pushBack(reading ?? null) // reading: number | undefined
 const last = [...readings].map((value) => value ?? undefined)
@@ -64,14 +64,14 @@ const last = [...readings].map((value) => value ?? undefined)
 `popBack`, `popFront`, `peekBack`, and `peekFront` throw `EMPTY` on an empty deque, and `at` throws `INVALID_INDEX` for
 a position that does not exist, where an `Array` would return `undefined`. Check `size` first:
 
-```ts
+```ts continue
 const second = recent.size >= 2 ? recent.at(-2) : undefined
 ```
 
 Read by position with `at`, from the front with `0..size-1` and from the back with `-size..-1`, and walk front to back
 with `for…of`:
 
-```ts
+```ts continue
 const recent = arrayDeque({ items: ['a', 'b', 'c'] })
 
 recent.at(0) // 'a'

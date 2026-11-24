@@ -36,6 +36,8 @@ To keep the three largest values, start a min heap with the first three. Once fu
 current minimum. `replaceRoot` always installs its argument and returns the displaced element.
 
 ```ts
+import { minBinaryHeap, numberOrder } from 'knotkit/heap'
+
 const largest = minBinaryHeap(numberOrder, [5, 8, 3])
 if (7 > largest.peek()) largest.replaceRoot(7) // returns 3
 largest.peek() // 5

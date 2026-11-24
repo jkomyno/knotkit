@@ -36,6 +36,87 @@ if (result.acyclic) result.order // Int32Array [0, 1, 2, 3]
 else result.cycle // the courses that wait on each other
 ```
 
+```ts twoslash
+import { compressedSparseRowGraph, dijkstra, path } from 'knotkit/graph'
+
+const times = [
+  [2, 1, 1],
+  [2, 3, 1],
+  [3, 4, 1],
+] as const
+const network = compressedSparseRowGraph({ vertexCount: 5, directed: true, weighted: true, edges: times })
+
+const delays = dijkstra(network, { sources: [2] })
+delays.distance // Float64Array [Infinity, 1, 0, 1, 2]
+path(delays, 4) // Int32Array [2, 3, 4]
+```
+
+```ts twoslash
+import { breadthFirstSearch, connectedComponents, gridAdjacency } from 'knotkit/graph'
+
+const grid = [
+  [2, 1, 1],
+  [1, 1, 0],
+  [0, 1, 1],
+]
+const board = gridAdjacency({ rows: 3, columns: 3, open: (cell) => grid[Math.floor(cell / 3)][cell % 3] !== 0 })
+
+const { distance } = breadthFirstSearch(board, { sources: [board.cell(0, 0)] })
+Math.max(...distance) // 4 minutes until the last orange rots
+
+// A closed cell is still a vertex, alone in its own component, so count patches among the open cells.
+const { component } = connectedComponents(board)
+const patches = new Set<number>()
+for (let cell = 0; cell < board.vertexCount; cell += 1)
+  if (grid[Math.floor(cell / 3)][cell % 3] !== 0) patches.add(component[cell])
+patches.size // 1 patch of oranges; connectedComponents(board).count is 3, counting each empty cell
+```
+
+```ts twoslash
+import { adjacencyListGraph } from 'knotkit/graph'
+
+const roads = adjacencyListGraph({ vertexCount: 2, directed: false, weighted: true })
+const town = roads.addVertex() // 2
+roads.addEdge(0, town, 7) // true
+roads.addEdge(town, 0, 7) // false: the same road, already stored
+roads.deleteEdge(0, town) // true
+```
+
+```ts twoslash
+import { breadthFirstSearch, type Adjacency } from 'knotkit/graph'
+
+const words = ['hot', 'dot', 'dog', 'cog', 'lot', 'log']
+const oneLetterApart = (a: string, b: string) => [...a].filter((letter, index) => letter !== b[index]).length === 1
+const ladder: Adjacency = {
+  vertexCount: words.length,
+  directed: false,
+  forEachNeighbor: (word, visit) => {
+    for (let other = 0; other < words.length; other += 1) if (oneLetterApart(words[word], words[other])) visit(other, 1)
+  },
+}
+
+breadthFirstSearch(ladder, { sources: [0] }).distance[3] // 3 steps from "hot" to "cog"
+```
+
+```ts
+import { __GRAPH_LAYOUTS } from 'knotkit/graph'
+
+const { directed, weighted, parallelEdges, selfLoops } = mutable
+const frozen = __GRAPH_LAYOUTS['compressed-sparse-row']({
+  vertexCount: mutable.vertexCount,
+  directed,
+  weighted,
+  parallelEdges,
+  selfLoops,
+  edges: mutable.edges(),
+})
+```
+
+```ts twoslash
+const ids = new Map<string, number>()
+const id = (key: string) => ids.get(key) ?? (ids.set(key, ids.size), ids.size - 1)
+```
+
 <GuideRunner slug="modules/graph" />
 
 ## What it solves

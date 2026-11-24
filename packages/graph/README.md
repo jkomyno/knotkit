@@ -123,7 +123,7 @@ breadthFirstSearch(ladder, { sources: [0] }).distance[3] // 3 steps from "hot" t
 
 `edges()` returns columns, and every factory accepts them back, so a conversion is one call and never builds a tuple:
 
-```ts
+```ts continue
 import { __GRAPH_LAYOUTS } from 'knotkit/graph'
 
 const { directed, weighted, parallelEdges, selfLoops } = mutable

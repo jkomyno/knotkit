@@ -28,6 +28,19 @@ meter.take(1) // { outcome: 'allowed' }
 meter.take(1) // { outcome: 'denied', retryAfter: 418 }
 ```
 
+```ts twoslash
+import { keyedRateLimitTable, tokenBucketRateLimiter } from 'knotkit/rate-limit'
+
+const limits = keyedRateLimitTable<string>({
+  maxKeyCount: 100_000,
+  whenFull: 'refuse',
+  clock: () => Date.now(),
+  meter: (clock) => tokenBucketRateLimiter({ capacity: 20, windowDuration: 1_000, refillAmount: 10, clock }),
+})
+
+limits.take('client-7', 1) // { outcome: 'allowed', untracked: false }
+```
+
 <GuideRunner slug="modules/rate-limit" />
 
 ## What it solves

@@ -15,9 +15,9 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 ## Use
 
 ```ts twoslash
-import { segmentedTrie } from 'knotkit/trie'
+import { uncompressedSegmentedTrie } from 'knotkit/trie'
 
-const catalog = segmentedTrie(
+const catalog = uncompressedSegmentedTrie(
   ['google', 'google_analytics', 'zoho', 'zoho_crm', 'internal_search'].map((slug, index) => ({
     segments: slug.split('_'),
     value: index,
@@ -30,6 +30,16 @@ catalog.longestPrefix(['zoho', 'sheets', 'read'])
 // { segments: ['zoho'], value: 2 }
 catalog.longestPrefix(['zillow', 'list'])
 // undefined — no stored key prefixes the query
+```
+
+```ts
+const regions = uncompressedSegmentedTrie<string>([
+  { segments: ['eu', 'west', '1'], value: 'eu-west-1' },
+  { segments: [], value: 'us-east-1' },
+])
+
+regions.longestPrefix(['eu', 'west', '1', 'a']) // { segments: ['eu', 'west', '1'], value: 'eu-west-1' }
+regions.longestPrefix(['ap', 'south', '1']) // { segments: [], value: 'us-east-1' }
 ```
 
 <GuideRunner slug="modules/trie" />

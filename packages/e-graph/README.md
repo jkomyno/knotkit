@@ -31,7 +31,7 @@ graph.equivalent(left, right) // true, by congruence
 
 For an integer expression, supply a second equality and ask for two different representatives of the same class.
 
-```ts
+```ts continue
 const product = graph.add('×', [graph.add('2'), x])
 const sum = graph.add('+', [x, x])
 graph.unite(product, sum)

@@ -26,6 +26,19 @@ set.has('a') // false
 set.hasAt(s1, 'a') // true — the snapshot is unaffected by the later delete
 ```
 
+```ts
+const s = snapshotSet<string>()
+
+s.add('a') // true
+s.add('a') // false, already present
+s.add('b')
+s.add('c')
+s.delete('b') // true
+s.delete('z') // false, never present
+s.add('b')
+;[...s.values()] // ['a', 'b', 'c'] — 'b' keeps its original position
+```
+
 <GuideRunner slug="modules/snapshot-set" />
 
 ## What it solves

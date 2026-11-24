@@ -25,6 +25,15 @@ shuffled(random, ['a', 'b', 'c']) // a new array; the input is untouched
 weightedChoice(random, [1, 2, 0]) // index 0 or 1; never 2
 ```
 
+```ts twoslash
+import { splitmix32 } from 'knotkit/prng'
+import { reservoirSampler } from 'knotkit/sampling'
+
+const sampler = reservoirSampler<number>(splitmix32(42), 3)
+sampler.addAll([1, 2, 3, 4, 5])
+sampler.snapshot() // three of the five values, each retained with probability 3/5
+```
+
 <GuideRunner slug="modules/sampling" />
 
 ## What it solves

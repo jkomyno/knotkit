@@ -22,6 +22,22 @@ Array.from(commands.keysWithPrefix('ca', 2)) // ['cache', 'cat']
 Array.from(commands.keysWithPrefix('co', 1)) // ['compile']
 ```
 
+```ts twoslash
+import { prefixIndex } from 'knotkit/prefix-index'
+import { termIndex } from 'knotkit/term-index'
+
+const docs = [
+  ['cache', 'setup'],
+  ['caching', 'rules'],
+  ['queue', 'setup'],
+]
+const index = termIndex(docs, (tokens) => tokens)
+const vocabulary = prefixIndex(index.keys())
+
+const terms = Array.from(vocabulary.keysWithPrefix('cac', 8))
+const hits = index.search(terms, { limit: 5 })
+```
+
 <GuideRunner slug="modules/prefix-index" />
 
 ## What it solves

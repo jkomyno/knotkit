@@ -32,6 +32,70 @@ for (const row of rows) {
 seen.size // 2, exact and O(1)
 ```
 
+```ts twoslash
+import { denseBitset } from 'knotkit/bitset'
+
+const todayIds = [40, 41, 42, 43, 44]
+const yesterdayIds = [42, 43, 44, 45]
+const today = denseBitset({ items: todayIds })
+const yesterday = denseBitset({ items: yesterdayIds })
+
+today.addAll(yesterday) // union: ids added
+today.retainAll(yesterday) // intersection: ids deleted
+today.deleteAll(yesterday) // difference: ids deleted
+today.intersectionSize(yesterday) // |A ∩ B|, allocating nothing
+```
+
+```ts twoslash
+import { roaringBitset } from 'knotkit/bitset'
+
+const ids = roaringBitset({ items: [2, 5, 9] })
+
+ids.at(0) // 2, the smallest
+ids.at(-1) // 9, the largest
+ids.rank(3) // 1, ids at or below 3
+ids.ceiling(3) // 5, the next id at or above 3
+ids.ceiling(10) // undefined
+ids.floor(8) // 5, the previous id at or below 8
+ids.floor(1) // undefined
+ids.countRange(0, 6) // 2, ids in [0, 6)
+```
+
+```ts twoslash
+import { denseBitset } from 'knotkit/bitset'
+
+const slots = denseBitset()
+
+slots.addRange(0, 1_000) // 1,000 ids added
+slots.deleteRange(500, 600) // 100 ids deleted
+```
+
+```ts
+import { roaringBitset } from 'knotkit/bitset'
+
+const cached = roaringBitset({ items: [1, 2, 3] })
+const requested = new Set([2, 3, 9])
+
+// A native Set, built from the bitset, without materializing its ids first.
+new Set(requested.union(cached)) // Set { 2, 3, 9, 1 }
+requested.isSubsetOf(cached) // false
+new Set(cached) // Set { 1, 2, 3 }
+
+// And the other way round: a bitset compares against any set-like.
+cached.isSubsetOf(requested) // false
+cached.intersectionSize(requested) // 2
+```
+
+```ts twoslash
+import { __BITSET_LAYOUTS, roaringBitset } from 'knotkit/bitset'
+
+const a = roaringBitset({ items: [1, 2] })
+const b = roaringBitset({ items: [2, 3] })
+
+const union = __BITSET_LAYOUTS[a.kind]({ items: a })
+union.addAll(b) // a ∪ b; a and b are untouched
+```
+
 <GuideRunner slug="modules/bitset" />
 
 ## What it solves

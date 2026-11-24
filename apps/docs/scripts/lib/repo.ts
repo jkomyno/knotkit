@@ -74,7 +74,9 @@ export interface FigureRecord {
 export interface CatalogModule extends CapabilityRecord {
   readonly name: string
   readonly domain: DomainId
-  /** The first TypeScript example under the module README's `## Use` heading. */
+  /** Every TypeScript example under the module README's `## Use` heading, in order. */
+  readonly examples: readonly UseExample[]
+  /** The first of {@link examples}, kept for the pages that open with one snippet. */
   readonly example: string | null
   /** Whether packages/<name>/demo.ts exists; its figures then render live instead of as README PNGs. */
   readonly demo: boolean
@@ -148,19 +150,41 @@ export interface Catalog {
 }
 
 /**
- * The first fenced TypeScript block under a README's `## Use` heading: the
- * example the module page opens with.
+ * One fenced TypeScript block under a module README's `## Use` heading.
+ *
+ * `continued` is the fence's `ts continue` marker: prose that leans on a binding
+ * an earlier snippet declared. A continuation is not a program, so the docs
+ * build renders it without twoslash and the example runner skips it. Anything
+ * unmarked is checked and, when self-contained, executed.
  */
-function readUseExample(readmePath: string): string | null {
+export interface UseExample {
+  readonly code: string
+  readonly continued: boolean
+}
+
+/**
+ * Every fenced TypeScript block under a README's `## Use` heading, in the order
+ * the README presents them.
+ *
+ * All of them, not the first: a README that shows a second snippet is teaching a
+ * second call, and a snippet nobody compiles is a snippet that rots quietly.
+ */
+function readUseExamples(readmePath: string): readonly UseExample[] {
   if (!existsSync(readmePath)) {
-    return null
+    return []
   }
 
   const readme = readFileSync(readmePath, 'utf8')
   const section = /^## Use\s*$([\s\S]*?)(?=^## )/m.exec(readme)?.[1]
-  const code = section === undefined ? undefined : /^```ts\n([\s\S]*?)^```/m.exec(section)?.[1]
 
-  return code === undefined ? null : code.trimEnd()
+  if (section === undefined) {
+    return []
+  }
+
+  return [...section.matchAll(/^```ts([^\n]*)\n([\s\S]*?)^```/gm)].map((match) => ({
+    code: (match[2] ?? '').trimEnd(),
+    continued: /\bcontinue\b/.test(match[1] ?? ''),
+  }))
 }
 
 /**
@@ -482,13 +506,17 @@ export function buildCatalog(aliases: Readonly<Record<string, string>>): Catalog
     const demoPath = path.join(packagesRoot, name, 'demo.ts')
     const demo = existsSync(demoPath)
     const demoInteractive = demo && /\b(?:controls|choices)\s*:/.test(readFileSync(demoPath, 'utf8'))
-    const example = readUseExample(path.join(packagesRoot, name, 'README.md'))
-    const runnableExample = isRunnableModuleExample(example)
+    const examples = readUseExamples(path.join(packagesRoot, name, 'README.md'))
+    const example = examples[0]?.code ?? null
+    const runnableExample = examples.some(
+      (candidate) => !candidate.continued && isRunnableModuleExample(candidate.code),
+    )
 
     modules.push({
       ...record,
       name,
       domain: domainOf(name),
+      examples,
       example,
       demo,
       demoInteractive,

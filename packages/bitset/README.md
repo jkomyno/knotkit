@@ -47,6 +47,8 @@ Set algebra is in place and reports how many memberships changed, so a hot loop 
 ```ts
 import { denseBitset } from 'knotkit/bitset'
 
+const todayIds = [40, 41, 42, 43, 44]
+const yesterdayIds = [42, 43, 44, 45]
 const today = denseBitset({ items: todayIds })
 const yesterday = denseBitset({ items: yesterdayIds })
 
@@ -86,7 +88,7 @@ slots.deleteRange(500, 600) // 100 ids deleted
 
 Because a bitset is an ES set-like, the platform's allocating methods work against it without a copy:
 
-```ts
+```ts continue
 import { roaringBitset } from 'knotkit/bitset'
 
 const cached = roaringBitset({ items: [1, 2, 3] })

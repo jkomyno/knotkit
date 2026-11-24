@@ -34,6 +34,17 @@ engine.run(20)
 engine.snapshot().best // { value, score }
 ```
 
+```ts twoslash
+import { type EvolutionContext, inversionMutation, rankSelection } from 'knotkit/evolution'
+
+const nextPopulation = ({ snapshot, random }: EvolutionContext<readonly number[]>) => {
+  const scores = snapshot.population.map(({ score }) => score)
+  const selected = rankSelection(random, scores, scores.length, 'minimize')
+
+  return selected.map((index) => inversionMutation(snapshot.population[index].value, 1, 2))
+}
+```
+
 <GuideRunner slug="modules/evolution" />
 
 ## What it solves
