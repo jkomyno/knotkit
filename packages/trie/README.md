@@ -223,8 +223,11 @@ number is the fastest sample in milliseconds. The slug corpus holds 1–4-word k
 The naive scan, a `Set` of joined keys probed with ever-shorter re-joined prefixes, beats both tries on slug lookups and
 path hits at N = 100,000, because V8 slices, joins, and hashes short strings very fast. Deep misses are the trie's
 ground: the scan re-joins a candidate per step and pays around 23 ms where the tries pay 9.78–13.19 ms, and compression
-helps most there. Construction costs the tries roughly 15–20x a `Set` of the same keys, so build once and query many
-times.
+helps most there. Construction is the other cost: at N = 100,000 slug keys, building `segmentedTrie` and
+`segmentedTrieCompressed` takes about 17 and 21 times as long as a `Set` of the same keys, and about 10 and 12 times as
+long as a `Map` from those keys to values, the baseline the [benchmark gallery](../../docs/benchmarks/README.md) charts.
+Those construction ratios compare medians of five p50 latencies from one Vitest run with `--repeats 4` of the
+`construct` tests, under Node.js 26.13.1 on an Apple M1 Pro, macOS 14.4.1, arm64. Build once and query many times.
 
 ## How it works
 

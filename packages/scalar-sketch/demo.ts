@@ -180,15 +180,16 @@ function minhash(seed: bigint): Figure {
       }
     }
     const envelope = exact.map((jaccard) => 2 * Math.sqrt((jaccard * (1 - jaccard)) / signatureSize))
-    return { signatureSize, errors, envelope, worst: Math.max(...errors.map(({ y }) => Math.abs(y))) }
+    const inside = errors.filter(({ y }, index) => Math.abs(y) <= envelope[index % shared.length]).length
+    return { signatureSize, errors, envelope, inside, worst: Math.max(...errors.map(({ y }) => Math.abs(y))) }
   })
   const reach = Math.max(
     ...panels.flatMap(({ errors, envelope }) => [...envelope, ...errors.map(({ y }) => Math.abs(y))]),
   )
   return {
     id: 'minhash',
-    plots: panels.map(({ signatureSize, errors, envelope, worst }): Plot => ({
-      title: `${signatureSize} coordinates miss by at most ${worst.toFixed(2)}`,
+    plots: panels.map(({ signatureSize, errors, envelope, inside, worst }): Plot => ({
+      title: `${signatureSize} coordinates: ${inside} of ${errors.length} within ±2 SE, worst miss ${worst.toFixed(2)}`,
       xLabel: `Exact Jaccard similarity of two ${size}-ID sets`,
       yLabel: `Estimate − exact, ${runs} seeded runs`,
       yLimits: [-reach * 1.05, reach * 1.05],

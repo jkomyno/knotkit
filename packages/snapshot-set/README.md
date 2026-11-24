@@ -198,22 +198,24 @@ try {
 
 ## Performance
 
-These figures are historical; re-run `bun --bun run --filter knotkit bench snapshot-set/` on the target hardware before
-using them for a runtime decision. Every timed body rebuilds its structure from scratch, so each row includes
-construction. The table reports the fastest sample of each benchmark at 100,000 elements, in milliseconds. The baseline
-is a live `Set` for current membership plus a `Map` from snapshot id to a full clone of that `Set`.
+Re-run `bun --bun run --filter knotkit bench snapshot-set/` on the target hardware before using these figures for a
+runtime decision. Every timed body rebuilds its structure from scratch, so each row includes construction. The table
+reports, for 100,000 elements, the median of five p50 latencies in milliseconds: one Vitest run with `--repeats 4` of
+`__tests__/bench/snapshot-set.bench.ts` under Node.js 26.13.1 on an Apple M1 Pro, macOS 14.4.1, arm64, the statistic the
+[benchmark gallery](../../docs/benchmarks/README.md) uses. The baseline is a live `Set` for current membership plus a
+`Map` from snapshot id to a full clone of that `Set`.
 
 | Workload over 100,000 elements                  | `snapshotSet` | Naive full-copy `Set`/`Map` |
 | ----------------------------------------------- | ------------- | --------------------------- |
-| Construct                                       | 12.87         | 3.37                        |
-| Mutate, no snapshots                            | 17.79         | 10.03                       |
-| Mutate with a snapshot every 10,000 operations  | 17.17         | 33.67                       |
-| `hasAt` against the oldest snapshot after churn | 33.18         | 24.73                       |
-| `valuesAt` on the oldest snapshot after churn   | 30.98         | 22.47                       |
+| Construct                                       | 15.75         | 4.01                        |
+| Mutate, no snapshots                            | 26.04         | 13.22                       |
+| Mutate with a snapshot every 10,000 operations  | 24.57         | 44.91                       |
+| `hasAt` against the oldest snapshot after churn | 43.57         | 36.21                       |
+| `valuesAt` on the oldest snapshot after churn   | 42.54         | 36.21                       |
 
 Plain construction and mutation favor the naive baseline, which has no registry or toggle-history bookkeeping to pay
-for. The picture flips once snapshots enter the workload: cloning a 100,000-element `Set` on every snapshot costs
-roughly twice what O(1) `createSnapshot()` costs, and the gap widens with size and snapshot frequency. `hasAt` and
+for. The picture flips once snapshots enter the workload: cloning a 100,000-element `Set` on every snapshot costs about
+1.8 times what O(1) `createSnapshot()` costs, and the gap widens with size and snapshot frequency. `hasAt` and
 `valuesAt` after heavy churn cost more than a hash lookup into an already-cloned `Set`, which is the O(log h) and O(r
 log h) price paid for O(1) mutation and snapshot cost.
 

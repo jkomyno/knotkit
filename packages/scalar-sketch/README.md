@@ -83,7 +83,7 @@ Count-Min Sketch estimates frequencies on a skewed stream of 1,024 IDs. The plot
 grey line is the epsilon × N bound each `epsilon` advertises, which holds with the configured confidence.
 [Metadata](#metadata)
 
-![MinHash estimates miss the exact Jaccard similarity by at most 0.14 with 32 coordinates and 0.08 with 256, inside a ±2 standard error envelope.](./figures/minhash.png)
+![MinHash estimates miss the exact Jaccard similarity by at most 0.14 with 32 coordinates and 0.08 with 256; 54 and 53 of 56 estimates sit inside ±2 standard errors, where about 95% is expected.](./figures/minhash.png)
 
 MinHash compares ordered signature coordinates when exact intersection is expensive. Each dot is the estimate minus the
 exact similarity for one of 8 seeded runs, with 32 and 256 coordinates on one scale. The examples hash from seed 7.
@@ -310,29 +310,29 @@ These timings cover the 14 core sketch workloads in `__tests__/bench/`, excludin
 Bloom uses string inputs. HyperLogLog, Count-Min, and MinHash use unsigned 32-bit integers. Update workloads batch 32
 inputs, as do Bloom queries and Count-Min estimates. The other rows time one operation.
 
-Measured on an Apple M4 Pro, macOS arm64, Node.js 26.8.1 (V8 14.6.202.34-node.28). Each value is the median of the
-final-repeat p50 latencies from three fresh processes, with three repeats per process. Times are milliseconds per
-workload invocation. These are standalone measurements, not comparisons with other libraries.
+Measured on an Apple M1 Pro, macOS 14.4.1, arm64, Node.js 26.13.1. Each value is the median of the final-repeat p50
+latencies from three fresh processes, with three repeats per process. Times are milliseconds per workload invocation.
+These are standalone measurements, not comparisons with other libraries.
 
 | Sketch      | Workload                              |   p50 ms |
 | ----------- | ------------------------------------- | -------: |
-| Bloom       | Update                                | 0.060958 |
-| Bloom       | Membership query                      | 0.060834 |
-| HyperLogLog | Update                                | 0.009417 |
-| HyperLogLog | Repeated estimate                     | 0.000041 |
-| HyperLogLog | Merge                                 | 0.000666 |
-| HyperLogLog | Reduce precision 10 to 9              | 0.001042 |
-| Count-Min   | Update weight 1                       | 0.049792 |
-| Count-Min   | Estimate                              | 0.054167 |
-| Count-Min   | Merge                                 | 0.004166 |
-| Count-Min   | Reduce width 512 to 256, depth 5 to 4 | 0.003104 |
-| MinHash     | Update                                | 1.262291 |
-| MinHash     | Similarity                            | 0.000292 |
-| MinHash     | Merge                                 | 0.000292 |
-| MinHash     | Reduce 128 to 64 coordinates          | 0.000417 |
+| Bloom       | Update                                | 0.065687 |
+| Bloom       | Membership query                      | 0.065313 |
+| HyperLogLog | Update                                | 0.009667 |
+| HyperLogLog | Repeated estimate                     | 0.000042 |
+| HyperLogLog | Merge                                 | 0.001250 |
+| HyperLogLog | Reduce precision 10 to 9              | 0.001667 |
+| Count-Min   | Update weight 1                       | 0.055667 |
+| Count-Min   | Estimate                              | 0.056062 |
+| Count-Min   | Merge                                 | 0.006208 |
+| Count-Min   | Reduce width 512 to 256, depth 5 to 4 | 0.004792 |
+| MinHash     | Update                                | 1.200416 |
+| MinHash     | Similarity                            | 0.000459 |
+| MinHash     | Merge                                 | 0.000458 |
+| MinHash     | Reduce 128 to 64 coordinates          | 0.000625 |
 
 The repeated HyperLogLog estimate reads unchanged state and reuses its cached result. The first estimate after an update
-or merge that changes a register must scan the registers. The roughly 41 ns cached timing is sensitive to timer
+or merge that changes a register must scan the registers. The roughly 42 ns cached timing is sensitive to timer
 resolution.
 
 Run the existing Vitest suite from `packages/scalar-sketch`:
