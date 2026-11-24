@@ -1,4 +1,5 @@
 import type { Demo } from '../../scripts/demos/types'
+import sift10kRun from './__tests__/bench/results/hnsw-sift10k.json' with { type: 'json' }
 import { countHits } from './__tests__/support/measurement'
 import { searchDataset } from './__tests__/support/search-datasets'
 import { K } from './__tests__/support/workloads'
@@ -12,13 +13,12 @@ import {
   invertedFileFlatClustered,
 } from './src'
 
-// Held-out SIFT10K rows from the in-memory benchmark in README.md.
-const sift10k = [
-  { method: 'HNSW width 10', recall: 93.8, p95Ms: 0.153 },
-  { method: 'HNSW width 32', recall: 99.4, p95Ms: 0.219 },
-  { method: 'Clustered IVF-Flat, 4 probes', recall: 94.4, p95Ms: 0.291 },
-  { method: 'Exhaustive', recall: 100, p95Ms: 1.583 },
-]
+const sift10k = sift10kRun.rows.map(({ heldOutRecall, p95Ms }) => {
+  const sorted = p95Ms.toSorted((left, right) => left - right)
+  return { recall: Number((100 * heldOutRecall).toFixed(1)), p95Ms: sorted[Math.floor(sorted.length / 2)] }
+})
+const [processor] = sift10kRun.machine.split(' · ')
+const milliseconds = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 }).format
 const SEARCH_WIDTHS = [10, 12, 16, 24, 32, 48, 64]
 const PROBES = [1, 2, 4, 8, 16]
 const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format
@@ -42,6 +42,7 @@ export const demo: Demo = {
     const flat = invertedFileFlat(vectors, { clusters: 2 }).search(query, { k, probes: 1 })
     const exact = exhaustiveFlat(vectors).search(query, k)
     const [narrow, hnswRow, ivfRow, exhaustive] = sift10k
+    const speedup = (exhaustive.p95Ms / hnswRow.p95Ms).toFixed(1)
 
     const synthetic = await searchDataset(undefined)
     const graph = hnsw(synthetic.vectors, { degree: 16, buildWidth: 100, seed: 20_261_118 })
@@ -67,8 +68,8 @@ export const demo: Demo = {
 
     return {
       summary: [
-        `HNSW finds ${hnswRow.recall}% of the true top 10 with ${(exhaustive.p95Ms / hnswRow.p95Ms).toFixed(1)}× lower p95 latency.`,
-        'Measured on 50 held-out SIFT10K queries.',
+        `HNSW finds ${hnswRow.recall}% of the true top 10 with ${speedup}× lower p95 latency.`,
+        `Measured on ${sift10kRun.heldOutQueries} held-out SIFT10K queries.`,
         `On the ${count(synthetic.vectors.length)}-vector synthetic fixture, HNSW reaches 100% recall@${K} scoring ${count(graphExact.scored)} vectors per query; clustered IVF-Flat needs ${count(ivfExact.scored)}.`,
         `In a separate tiny replay, IVF-Flat scores ${flat.candidates} candidates and exhaustive search scores ${exact.candidates}.`,
       ],
@@ -77,16 +78,23 @@ export const demo: Demo = {
           id: 'sift10k-recall-latency',
           plots: [
             {
-              title: `SIFT10K: HNSW keeps ${hnswRow.recall}% recall at ${(exhaustive.p95Ms / hnswRow.p95Ms).toFixed(1)}× lower p95`,
-              xLabel: 'p95 query latency (ms, log scale; Apple M1 Pro, Bun 1.4.0)',
+              title: `SIFT10K: HNSW keeps ${hnswRow.recall}% recall at ${speedup}× lower p95`,
+              xLabel: `Median p95 query latency of three processes (ms, log scale; ${processor}, ${sift10kRun.runtime})`,
               yLabel: 'Held-out recall@10 (%)',
               xScale: 'log',
+              xTicks: sift10k.map(({ p95Ms }) => ({ value: p95Ms, label: milliseconds(p95Ms) })),
               legend: false,
               series: [
                 { label: 'HNSW', x: [narrow.p95Ms, hnswRow.p95Ms], y: [narrow.recall, hnswRow.recall] },
-                { label: ivfRow.method, kind: 'scatter', x: [ivfRow.p95Ms], y: [ivfRow.recall], colorIndex: 1 },
                 {
-                  label: exhaustive.method,
+                  label: 'Clustered IVF-Flat, 4 probes',
+                  kind: 'scatter',
+                  x: [ivfRow.p95Ms],
+                  y: [ivfRow.recall],
+                  colorIndex: 1,
+                },
+                {
+                  label: 'Exhaustive',
                   kind: 'scatter',
                   x: [exhaustive.p95Ms],
                   y: [exhaustive.recall],
@@ -94,15 +102,30 @@ export const demo: Demo = {
                 },
               ],
               notes: [
-                { x: narrow.p95Ms, y: narrow.recall, text: 'HNSW width 10', placement: 'right' },
-                { x: hnswRow.p95Ms, y: hnswRow.recall, text: 'HNSW width 32', placement: 'right' },
+                {
+                  x: narrow.p95Ms,
+                  y: narrow.recall,
+                  text: `HNSW width 10, ${milliseconds(narrow.p95Ms)} ms`,
+                  placement: 'right',
+                },
+                {
+                  x: hnswRow.p95Ms,
+                  y: hnswRow.recall,
+                  text: `HNSW width 32, ${milliseconds(hnswRow.p95Ms)} ms`,
+                  placement: 'right',
+                },
                 {
                   x: ivfRow.p95Ms,
                   y: ivfRow.recall,
-                  text: 'IVF-Flat, 4 probes: slower and lower than width 32',
+                  text: `IVF-Flat, 4 probes, ${milliseconds(ivfRow.p95Ms)} ms: slower and lower than width 32`,
                   placement: 'right',
                 },
-                { x: exhaustive.p95Ms, y: exhaustive.recall, text: 'exhaustive', placement: 'below' },
+                {
+                  x: exhaustive.p95Ms,
+                  y: exhaustive.recall,
+                  text: `exhaustive, ${milliseconds(exhaustive.p95Ms)} ms`,
+                  placement: 'below',
+                },
               ],
             },
             {

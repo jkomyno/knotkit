@@ -1,0 +1,160 @@
+{
+  "command": "bun run bench:record",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro · Darwin 23.4.0 arm64",
+  "statistic": "p50 milliseconds, one value per fresh process",
+  "rows": [
+    {
+      "name": "solvers (instance = low-overlap, budget = 75) > lazy-greedy (576 evaluations)",
+      "p50": [0.2721039999999846, 0.26906199999999103, 0.271291500000018]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 75) > stochastic-greedy (2052 evaluations)",
+      "p50": [0.6350210000000232, 0.6220835000000022, 0.6368535000000008]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 75) > greedy (22500 evaluations)",
+      "p50": [4.334333499999985, 4.3065625000000125, 4.331583499999994]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 150) > lazy-greedy (956 evaluations)",
+      "p50": [0.4438959999999952, 0.4247710000000211, 0.4365619999999808]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 150) > stochastic-greedy (2052 evaluations)",
+      "p50": [0.652104500000064, 0.647478499999977, 0.6547290000000316]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 150) > greedy (45000 evaluations)",
+      "p50": [8.705812499999979, 8.636895999999979, 8.63289549999999]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 300) > stochastic-greedy (2094 evaluations)",
+      "p50": [0.7210414999999557, 0.7138545000001386, 0.6944790000000012]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 300) > lazy-greedy (1768 evaluations)",
+      "p50": [0.7705624999999827, 0.7491459999999961, 0.7531874999999673]
+    },
+    {
+      "name": "solvers (instance = low-overlap, budget = 300) > greedy (90000 evaluations)",
+      "p50": [17.271229000000062, 17.09391649999992, 17.06835449999994]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = low-overlap, budget = 300) > binary",
+      "p50": [0.7660205000000815, 0.7350414999999657, 0.7424584999999979]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = low-overlap, budget = 300) > k=4",
+      "p50": [0.8337709999999561, 0.8051669999999831, 0.8075834999999643]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = low-overlap, budget = 300) > k=8",
+      "p50": [0.8680414999998902, 0.8363749999999754, 0.8576874999999973]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = low-overlap, budget = 300) > k=2",
+      "p50": [0.8657500000000482, 0.8091874999998936, 0.8282494999999699]
+    },
+    {
+      "name": "greedyAllocation graph layouts (instance = low-overlap, budget = 75) > adjacency-list",
+      "p50": [4.1889790000000175, 4.126145500000007, 4.215938000000051]
+    },
+    {
+      "name": "greedyAllocation graph layouts (instance = low-overlap, budget = 75) > compressed-sparse-row",
+      "p50": [4.192812500000059, 4.195833499999935, 4.201771000000008]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 75) > stochastic-greedy (870 evaluations)",
+      "p50": [0.8580414999998993, 0.8178125000001728, 0.800041500000134]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 75) > lazy-greedy (1176 evaluations)",
+      "p50": [1.2966879999999037, 1.2554170000000795, 1.2962704999999914]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 75) > greedy (11250 evaluations)",
+      "p50": [7.821062500000039, 7.783895499999971, 7.5808750000001055]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 150) > stochastic-greedy (900 evaluations)",
+      "p50": [0.8887500000000728, 0.9427915000001121, 0.8812915000000885]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 150) > lazy-greedy (2484 evaluations)",
+      "p50": [2.566020999999864, 2.5765000000001237, 2.5913960000000316]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 150) > greedy (22500 evaluations)",
+      "p50": [15.195354499999894, 15.359208499999795, 15.256083499999704]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 300) > stochastic-greedy (900 evaluations)",
+      "p50": [1.0260005000000092, 1.0243540000001303, 1.0137915000000248]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 300) > lazy-greedy (5125 evaluations)",
+      "p50": [5.155812500000138, 5.171187499999633, 5.108062500000187]
+    },
+    {
+      "name": "solvers (instance = high-overlap, budget = 300) > greedy (45000 evaluations)",
+      "p50": [30.248291999999992, 30.16218700000013, 30.263041499999872]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = high-overlap, budget = 300) > binary",
+      "p50": [5.103166499999588, 5.067166499999985, 5.081062500000371]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = high-overlap, budget = 300) > k=4",
+      "p50": [5.270959000000403, 5.237666499999705, 5.246583499999815]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = high-overlap, budget = 300) > k=8",
+      "p50": [5.26654150000013, 5.330854000000272, 5.183125000000018]
+    },
+    {
+      "name": "lazyGreedyAllocation heaps (instance = high-overlap, budget = 300) > k=2",
+      "p50": [5.306208000000424, 5.227062500000557, 5.234457999999904]
+    },
+    {
+      "name": "greedyAllocation graph layouts (instance = high-overlap, budget = 75) > compressed-sparse-row",
+      "p50": [7.506854499999463, 7.53997900000013, 7.569145999999819]
+    },
+    {
+      "name": "greedyAllocation graph layouts (instance = high-overlap, budget = 75) > adjacency-list",
+      "p50": [7.698249999999916, 7.690104500000416, 7.742228999999952]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 8) > lazy-greedy (33 evaluations)",
+      "p50": [0.007875500000409374, 0.008750500000132888, 0.008874999999534339]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 8) > greedy (123 evaluations)",
+      "p50": [0.012916499999846565, 0.013062999999874592, 0.013437499999781721]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 8) > stochastic-greedy (seed 42) (61 evaluations)",
+      "p50": [0.012520999999651394, 0.013166999999612017, 0.012771000000157073]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 8) > branch-and-bound (82255 evaluations)",
+      "p50": [175.92174999999952, 176.67299999999977, 178.71110399999998]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 16) > stochastic-greedy (seed 42) (62 evaluations)",
+      "p50": [0.01379200000064884, 0.014291499999671942, 0.014146000000437198]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 16) > lazy-greedy (55 evaluations)",
+      "p50": [0.013832999999976892, 0.013979500000459666, 0.013895500000216998]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 16) > greedy (216 evaluations)",
+      "p50": [0.022916999999324617, 0.023895500000435277, 0.022666500000923406]
+    },
+    {
+      "name": "exact search (instance = saturating-0, budget = 16) > branch-and-bound (362942 evaluations)",
+      "p50": [716.0115215000005, 714.7799999999997, 749.6759169999996]
+    }
+  ]
+}

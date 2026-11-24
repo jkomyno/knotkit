@@ -95,20 +95,23 @@ Compare how many people each solver expects to reach and what it costs to find t
 bun run demo:problem:budget-allocation
 ```
 
-![Left: reach below the certified best at each even budget. Lazy greedy is 0% short at every budget; stochastic greedy is at most 3.69% short, at 6 units. Right: at 16 units, lazy greedy takes 27.2 microseconds, while branch and bound takes 733 milliseconds to certify the optimum.](./figures/reach-and-time.png)
+![Left: reach below the certified best at each even budget. Full-scan and lazy greedy are 0% short at every budget. Stochastic greedy over seeds 0 to 19 is drawn as its median with a band from the best to the worst seed: the median is at most 2.17% short, at 12 units, and the worst seed is 10.75% short, at 6 units. Right: at 16 units, lazy greedy takes 13.9 microseconds, stochastic greedy 14.1, and full-scan greedy 22.9, while branch and bound takes 716 milliseconds to certify the optimum.](./figures/reach-and-time.png)
 
 The left panel sweeps even budgets from zero to 16 units on `saturating-0` and plots how far each heuristic falls below
 the certified optimum. Lazy greedy matches it at each budget, so its line stays at zero. At 16 units there are 1,384,623
-feasible splits across 16 channels, and the best reaches 59.37 customers in expectation. Stochastic greedy starts from
-seed 42 at each budget and reaches 99.77% of the optimum at 16 units. The exact problem includes maximum coverage as a
-special case. Give each channel a one-unit cap and set each reach probability to one to recover the problem of choosing
-sets that cover the most people. Exact optimization is NP-hard, and branch and bound can visit exponentially many nodes.
+feasible splits across 16 channels, and the best reaches 59.37 customers in expectation. Full-scan greedy spends the
+same units as lazy greedy, so the two lines coincide. Stochastic greedy runs from seeds 0 to 19 at each budget, the
+seeds of the quality table below. At 16 units the median seed reaches 99.69% of the optimum and the worst 97.77%; at 6
+units one seed falls 10.75% short. The exact problem includes maximum coverage as a special case. Give each channel a
+one-unit cap and set each reach probability to one to recover the problem of choosing sets that cover the most people.
+Exact optimization is NP-hard, and branch and bound can visit exponentially many nodes.
 [Budget allocation model](https://www.cs.tau.ac.il/~nogaa/PDFS/influence0.pdf)
 
-The time panel compares the methods at 16 units. It shows the median of the p50 solve times from three Bun 1.4.4
+The time panel compares the methods at 16 units. The demo reads it from the
+[recorded benchmark run](./__tests__/bench/results.json): the median of the p50 solve times from three Bun 1.4.4
 processes on an Apple M1 Pro running macOS 14.4.1. Each row warms up twice and times ten solves, with instance setup
-outside the timer. Reproduce the measurement from this directory with
-`bun --bun run bench -t 'exact search .*budget = 16' --reporter=verbose`.
+outside the timer, and stochastic greedy is timed from seed 42. Re-record every row from this directory with
+`bun run bench:record`.
 
 ## Solvers
 
@@ -212,28 +215,28 @@ the public result. A general proof of the floating-point relaxation would requir
 
 These figures are historical. Re-run the benchmark on the target hardware before using them for a runtime decision.
 
-From this directory, run `bun --bun run bench --reporter=json --outputFile=/tmp/budget-allocation.json`. Both instances
-use SplitMix32 seeds from 20261119, with bounds drawn from 10 to 50. `low-overlap` has 300 channels, 6,000 customers,
-and 7,763 edges, about 1.3 channels per customer. `high-overlap` has 150 channels, 1,500 customers, and 14,918 edges,
-about ten channels per customer. Each row uses 5 warmups and 30 measured runs. Times are milliseconds per solve, taking
-the median p50 of three fresh Bun 1.4.4 processes on an Apple M1 Pro. Stochastic greedy uses seed 20261119.
-`bun run quality` prints the value table. [Timed cases](./__tests__/bench/budget-allocation.bench.ts) ·
-[Quality report](./__tests__/bench/quality.ts)
+From this directory, run `bun run bench:record`. It runs the suite in three fresh processes and writes each row's p50
+per process to [`__tests__/bench/results.json`](./__tests__/bench/results.json). Both instances use SplitMix32 seeds
+from 20261119, with bounds drawn from 10 to 50. `low-overlap` has 300 channels, 6,000 customers, and 7,763 edges, about
+1.3 channels per customer. `high-overlap` has 150 channels, 1,500 customers, and 14,918 edges, about ten channels per
+customer. Each row uses 5 warmups and 30 measured runs. Times are milliseconds per solve, taking the median p50 of three
+fresh Bun 1.4.4 processes on an Apple M1 Pro. Stochastic greedy uses seed 20261119. `bun run quality` prints the value
+table. [Timed cases](./__tests__/bench/budget-allocation.bench.ts) · [Quality report](./__tests__/bench/quality.ts)
 
 | Instance       | Budget | Greedy ms (evaluations) | Lazy ms (evaluations) | Stochastic ms (evaluations) | Stochastic / greedy, 20 seeds (min, mean) |
 | -------------- | -----: | ----------------------: | --------------------: | --------------------------: | ----------------------------------------: |
-| `low-overlap`  |     75 |          4.274 (22,500) |           0.267 (576) |               0.631 (2,052) |                            0.9967, 0.9979 |
-| `low-overlap`  |    150 |          8.465 (45,000) |           0.456 (956) |               0.618 (2,052) |                            0.9957, 0.9971 |
-| `low-overlap`  |    300 |         17.022 (90,000) |         0.809 (1,768) |               0.730 (2,094) |                            0.9955, 0.9967 |
-| `high-overlap` |     75 |          7.672 (11,250) |         1.286 (1,176) |                 0.804 (870) |                            0.9945, 0.9970 |
-| `high-overlap` |    150 |         15.306 (22,500) |         2.673 (2,484) |                 0.873 (900) |                            0.9956, 0.9969 |
-| `high-overlap` |    300 |         30.327 (45,000) |         5.262 (5,125) |                 1.035 (900) |                            0.9952, 0.9961 |
+| `low-overlap`  |     75 |          4.332 (22,500) |           0.271 (576) |               0.635 (2,052) |                            0.9967, 0.9979 |
+| `low-overlap`  |    150 |          8.637 (45,000) |           0.437 (956) |               0.652 (2,052) |                            0.9957, 0.9971 |
+| `low-overlap`  |    300 |         17.094 (90,000) |         0.753 (1,768) |               0.714 (2,094) |                            0.9955, 0.9967 |
+| `high-overlap` |     75 |          7.784 (11,250) |         1.296 (1,176) |                 0.818 (870) |                            0.9945, 0.9970 |
+| `high-overlap` |    150 |         15.256 (22,500) |         2.577 (2,484) |                 0.889 (900) |                            0.9956, 0.9969 |
+| `high-overlap` |    300 |         30.248 (45,000) |         5.156 (5,125) |                 1.024 (900) |                            0.9952, 0.9961 |
 
 Which fast solver wins depends on overlap. When a customer hears from about one channel, a spent unit barely changes
 other channels' gains, so lazy greedy's stale bounds stay tight. It needed 576 evaluations at budget 75, under a third
 of stochastic greedy's, and was faster up to budget 150. When ten channels share each customer, every spent unit lowers
 many cached bounds. Lazy greedy then made 5,125 evaluations at budget 300, against stochastic greedy's fixed 900, and
-took 5.1 times as long. Stochastic greedy stayed within 0.55% of greedy's value on every seed.
+took 5.0 times as long. Stochastic greedy stayed within 0.55% of greedy's value on every seed.
 
 ### Distance from the optimum
 
@@ -257,17 +260,17 @@ The `saturating` family is small enough to search. It has 16 channels each reach
 from 1 to 3, and upstream's unscaled probabilities from 0.1 to 1. Branch and bound proved the optimum on all ten
 instances at both budgets, and greedy reached it every time. High probabilities loosen the relaxation, so the optimum
 was between 91% and 99% of the bound. The search needed a median of 200 nodes at budget 8 and 257 at budget 16, with at
-most 1,123. On `saturating-0`, greedy took 0.012 ms at budget 8 and 0.017 ms at budget 16, and branch and bound took
-190.5 ms and 761.7 ms, as the median p50 of three processes with 10 measured runs each. In exploratory runs outside the
+most 1,123. On `saturating-0`, greedy took 0.013 ms at budget 8 and 0.023 ms at budget 16, and branch and bound took
+176.7 ms and 716.0 ms, as the median p50 of three processes with 10 measured runs each. In exploratory runs outside the
 fixture, the search finished on 58 of 60 instances of this shape at 16 and 20 channels, and greedy fell short of the
 optimum on 2 of them, by at most 0.13%.
 
 ### Layout sensitivity
 
-The heap and the graph layout barely matter here. At budget 300, the binary heap took 0.798 ms on `low-overlap` and
-5.296 ms on `high-overlap`. The k-ary heaps at arities 2, 4, and 8 were within 7% of it, because the heap never holds
-more than 300 entries. Gain evaluations dominate. Compressed sparse rows and adjacency lists were within 3% of each
-other under full-scan greedy at budget 75 on both instances.
+The heap and the graph layout matter little here. At budget 300, the binary heap took 0.743 ms on `low-overlap` and
+5.081 ms on `high-overlap`. The k-ary heaps at arities 2, 4, and 8 were 9% to 16% slower on `low-overlap` and within 4%
+on `high-overlap`, where gain evaluations dominate. The heap never holds more than 300 entries. Compressed sparse rows
+and adjacency lists were within 3% of each other under full-scan greedy at budget 75 on both instances.
 
 ## Layout
 

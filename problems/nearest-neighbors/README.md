@@ -55,13 +55,14 @@ Compare held-out recall and latency across methods on the same set of queries.
 bun run demo:problem:nearest-neighbors
 ```
 
-![Left: on the held-out SIFT10K queries, HNSW at width 32 reaches 99.4% recall at 0.219 ms p95, 7.2 times faster than exhaustive search, while IVF-Flat with 4 probes is both slower and less accurate. Right: on the 2,048-vector synthetic fixture, HNSW reaches 100% recall scoring 179 vectors per query, while clustered IVF-Flat needs 1,065.](./figures/sift10k-recall-latency.png)
+![Left: on the held-out SIFT10K queries, HNSW at width 32 reaches 99.4% recall at 0.21 ms p95, 7.1 times faster than exhaustive search, while IVF-Flat with 4 probes is both slower and less accurate. Right: on the 2,048-vector synthetic fixture, HNSW reaches 100% recall scoring 179 vectors per query, while clustered IVF-Flat needs 1,065.](./figures/sift10k-recall-latency.png)
 
-The historical comparison uses the same 50 held-out SIFT10K queries for every setting. HNSW at width 32 reached 99.4%
-recall at 0.219 ms p95 on the recorded Apple M1 Pro and Bun 1.4.0 run. The right panel is computed when the demo runs:
-it sweeps HNSW search width and IVF probe count on the 2,048 × 8 synthetic fixture and counts vectors scored per query,
-which, unlike latency, does not vary between runs. HNSW reaches 100% held-out recall@10 at 179 vectors per query;
-clustered IVF-Flat needs 1,065. The demo also runs a small local query through IVF-Flat and exhaustive search.
+The historical comparison uses the same 50 held-out SIFT10K queries for every setting. The left panel reads
+[the recorded run](./__tests__/bench/results/hnsw-sift10k.json): HNSW at width 32 reached 99.4% recall at 0.21 ms p95,
+the median of three Bun 1.4.4 processes on an Apple M1 Pro. The right panel is computed when the demo runs: it sweeps
+HNSW search width and IVF probe count on the 2,048 × 8 synthetic fixture and counts vectors scored per query, which,
+unlike latency, does not vary between runs. HNSW reaches 100% held-out recall@10 at 179 vectors per query; clustered
+IVF-Flat needs 1,065. The demo also runs a small local query through IVF-Flat and exhaustive search.
 [Benchmark settings and results](#in-memory-hnsw)
 
 ## Layouts
@@ -260,20 +261,25 @@ query width on the same graph. Held-out timings exclude construction and use fiv
 rotating layout order. HNSW counts distinct vectors scored at every layer. IVF counts full vectors scored in probed
 lists. [Benchmark](./__tests__/bench/hnsw-search.ts).
 
+`bun run bench:hnsw:record`, with or without `--sift`, runs the benchmark in three fresh processes and writes
+[`hnsw-sift10k.json`](./__tests__/bench/results/hnsw-sift10k.json) or
+[`hnsw-synthetic.json`](./__tests__/bench/results/hnsw-synthetic.json) under `__tests__/bench/results/`. The p95
+latencies below are the median of the three processes' p95s, rounded to two significant figures.
+
 On SIFT10K (10,000 × 128), the graph and its full-precision coordinates occupied 11,388,848 bytes. The 95% calibration
 target selected width 10. That setting missed the target on the 50 held-out queries. The default query width of 32
-recovered 497 of the 500 reference neighbors. These timings are from one Apple M1 Pro running Bun 1.4.0 with the index
-in memory.
+recovered 497 of the 500 reference neighbors. These timings are from one Apple M1 Pro running macOS 14.4.1 and Bun 1.4.4
+with the index in memory.
 
 | Method             | Setting  | Calibration recall@10 | Held-out recall@10 | Vectors scored/query | p95 latency |
 | ------------------ | -------- | --------------------: | -----------------: | -------------------: | ----------: |
-| HNSW               | width 10 |                 96.8% |              93.8% |               231.52 |    0.153 ms |
-| HNSW               | width 32 |                 99.8% |              99.4% |               443.94 |    0.219 ms |
-| Clustered IVF-Flat | 4 probes |                 97.0% |              94.4% |             1,297.24 |    0.291 ms |
-| Exhaustive         | all      |                  100% |               100% |               10,000 |    1.583 ms |
+| HNSW               | width 10 |                 96.8% |              93.8% |               231.52 |     0.13 ms |
+| HNSW               | width 32 |                 99.8% |              99.4% |               443.94 |     0.21 ms |
+| Clustered IVF-Flat | 4 probes |                 97.0% |              94.4% |             1,297.24 |     0.28 ms |
+| Exhaustive         | all      |                  100% |               100% |               10,000 |      1.5 ms |
 
 On the 2,048 × 8 synthetic fixture, HNSW retained 367,004 numerical bytes. Width 10 reached 99.84% held-out recall at
-0.028 ms p95 and scored 165.75 vectors per query. Clustered IVF-Flat reached 97.97% at 0.024 ms and scored 542.75
+0.030 ms p95 and scored 165.75 vectors per query. Clustered IVF-Flat reached 97.97% at 0.020 ms and scored 542.75
 vectors. The file-backed workloads below operate under smaller resident budgets.
 
 ### File-backed search at a fixed resident budget

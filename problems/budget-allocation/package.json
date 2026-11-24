@@ -25,6 +25,7 @@
     "test:integration": "vitest run --project dataset",
     "bench": "vitest bench --run",
     "bench:watch": "vitest bench",
+    "bench:record": "bun __tests__/bench/record.ts",
     "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts"
   },
   "devDependencies": {

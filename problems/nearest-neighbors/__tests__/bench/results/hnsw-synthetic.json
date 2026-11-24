@@ -1,0 +1,44 @@
+{
+  "dataset": "synthetic",
+  "vectors": 2048,
+  "dimensions": 8,
+  "heldOutQueries": 64,
+  "residentBytes": 367004,
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro · Darwin 23.4.0 arm64",
+  "rows": [
+    {
+      "method": "HNSW",
+      "setting": "width=10",
+      "calibrationRecall": 0.990625,
+      "heldOutRecall": 0.9984375,
+      "scoredPerQuery": 165.75,
+      "p95Ms": [0.02829100000002427, 0.03079200000001947, 0.029583999999999833]
+    },
+    {
+      "method": "HNSW (default query)",
+      "setting": "width=32",
+      "calibrationRecall": 1,
+      "heldOutRecall": 1,
+      "scoredPerQuery": 289.171875,
+      "p95Ms": [0.05841600000002245, 0.06283399999995254, 0.05983400000002348]
+    },
+    {
+      "method": "IVF-Flat clustered",
+      "setting": "probes=4",
+      "calibrationRecall": 0.9734375,
+      "heldOutRecall": 0.9796875,
+      "scoredPerQuery": 542.75,
+      "p95Ms": [0.0202499999999759, 0.019583000000011452, 0.01870800000000372]
+    },
+    {
+      "method": "Exhaustive",
+      "setting": "all",
+      "calibrationRecall": 1,
+      "heldOutRecall": 1,
+      "scoredPerQuery": 2048,
+      "p95Ms": [0.06233299999996689, 0.053084000000012566, 0.05725000000001046]
+    }
+  ],
+  "statistic": "p95 milliseconds over the held-out queries, one value per fresh process"
+}

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { splitmix32 } from 'knotkit/prng'
 import { solveTime } from '../../scripts/demos/comparison'
 import type { Demo } from '../../scripts/demos/types'
+import results from './__tests__/bench/results.json' with { type: 'json' }
 import {
   METRIC_TSP_GRAPH_PRESETS,
   closestInsertion,
@@ -12,8 +13,25 @@ import {
   parseTsplib,
 } from './src'
 
-// ulysses16. Median of the p50 solve times from three Bun 1.4.4 runs on an Apple M1 Pro.
-const timings = { exact: 12.4630625, farthest: 0.002333, closest: 0.002292, tree: 0.002583 }
+function medianTime(name: string): number {
+  const row = results.rows.find((candidate) => candidate.name === name)
+  if (row === undefined) {
+    throw new Error(`No recorded benchmark row is named ${name}`)
+  }
+  const sorted = row.p50.toSorted((left, right) => left - right)
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+const timings = {
+  exact: medianTime(
+    'heldKarp (instance = burma14, n = 14; instance = ulysses16, n = 16) > exact solve at two vertex counts > held-karp (n = 16)',
+  ),
+  farthest: medianTime('demo heuristics on ulysses16 > farthest insertion'),
+  closest: medianTime('demo heuristics on ulysses16 > closest insertion'),
+  tree: medianTime('demo heuristics on ulysses16 > mst walk'),
+}
+const [processor] = results.machine.split(' · ')
 const count = new Intl.NumberFormat('en-US').format
 const SEEDS = 200
 const COLUMN_HEIGHT = 0.9
@@ -82,7 +100,7 @@ export const demo: Demo = {
             {
               title: `On ulysses16, farthest insertion is optimal from ${optimalStarts} of ${SEEDS} seeds`,
               xLabel: `Tour length above the shortest, ${count(best)} units (%); tick height is the share of seeds`,
-              yLabel: 'Solver, median solve time (Apple M1 Pro, Bun 1.4.4)',
+              yLabel: `Solver, median p50 solve time (${processor}, ${results.runtime})`,
               series: ticks,
               legend: false,
               yLimits: [-0.5, methods.length - 0.5],

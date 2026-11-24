@@ -27,7 +27,8 @@
     "bench:watch": "vitest bench",
     "quality": "bun --conditions=@knotkit/source __tests__/bench/quality.ts",
     "bench:disk": "bun --conditions=@knotkit/source __tests__/bench/disk-search.ts",
-    "bench:hnsw": "bun --conditions=@knotkit/source __tests__/bench/hnsw-search.ts"
+    "bench:hnsw": "bun --conditions=@knotkit/source __tests__/bench/hnsw-search.ts",
+    "bench:hnsw:record": "bun --conditions=@knotkit/source __tests__/bench/record-hnsw.ts"
   },
   "devDependencies": {
     "fast-check": "catalog:"

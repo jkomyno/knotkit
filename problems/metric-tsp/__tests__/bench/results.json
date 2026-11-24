@@ -1,0 +1,64 @@
+{
+  "command": "bun run bench:record",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro · Darwin 23.4.0 arm64",
+  "statistic": "p50 milliseconds, one value per fresh process",
+  "rows": [
+    {
+      "name": "mstWalk (n = 100, instance = kroA100) > every layout in GRAPH_KINDS > mst walk / compressed-sparse-row",
+      "p50": [0.04112500000019281, 0.042125000000169166, 0.0420000000001437]
+    },
+    {
+      "name": "mstWalk (n = 100, instance = kroA100) > every layout in GRAPH_KINDS > mst walk / adjacency-list",
+      "p50": [0.04133300000012241, 0.04250000000001819, 0.04254199999991215]
+    },
+    {
+      "name": "mstWalk (n = 100, instance = kroA100) > every layout in GRAPH_KINDS > mst walk / adjacency-matrix",
+      "p50": [0.043333999999958905, 0.04420799999979863, 0.044082999999773165]
+    },
+    {
+      "name": "mstWalk (n = 442, instance = pcb442) > every layout in GRAPH_KINDS > mst walk / compressed-sparse-row",
+      "p50": [0.6958755000000565, 0.696583500000088, 0.7165829999999005]
+    },
+    {
+      "name": "mstWalk (n = 442, instance = pcb442) > every layout in GRAPH_KINDS > mst walk / adjacency-matrix",
+      "p50": [0.723084000000199, 0.7139159999996991, 0.7460000000000946]
+    },
+    {
+      "name": "mstWalk (n = 442, instance = pcb442) > every layout in GRAPH_KINDS > mst walk / adjacency-list",
+      "p50": [0.7196669999993901, 0.6821875000000546, 0.7096670000000813]
+    },
+    {
+      "name": "mstWalk, closestInsertion, farthestInsertion (n = 100, instance = kroA100) > tree walk and both insertion heuristics > mst walk",
+      "p50": [0.04416700000001583, 0.04141600000002654, 0.04270799999994779]
+    },
+    {
+      "name": "mstWalk, closestInsertion, farthestInsertion (n = 100, instance = kroA100) > tree walk and both insertion heuristics > farthest insertion",
+      "p50": [0.04679099999975733, 0.04116700000031415, 0.041708000000653556]
+    },
+    {
+      "name": "mstWalk, closestInsertion, farthestInsertion (n = 100, instance = kroA100) > tree walk and both insertion heuristics > closest insertion",
+      "p50": [0.043750000000727596, 0.04016700000011042, 0.04108399999950052]
+    },
+    {
+      "name": "heldKarp (instance = burma14, n = 14; instance = ulysses16, n = 16) > exact solve at two vertex counts > held-karp (n = 14)",
+      "p50": [3.050333000000137, 2.5608329999995476, 2.6101669999998194]
+    },
+    {
+      "name": "heldKarp (instance = burma14, n = 14; instance = ulysses16, n = 16) > exact solve at two vertex counts > held-karp (n = 16)",
+      "p50": [16.764415999999983, 12.277458999998998, 12.689915999999357]
+    },
+    {
+      "name": "demo heuristics on ulysses16 > closest insertion",
+      "p50": [0.00225000000136788, 0.0022499999995488906, 0.0022499999995488906]
+    },
+    {
+      "name": "demo heuristics on ulysses16 > farthest insertion",
+      "p50": [0.002332999998543528, 0.002291000000695931, 0.002291000000695931]
+    },
+    {
+      "name": "demo heuristics on ulysses16 > mst walk",
+      "p50": [0.0027079999999841675, 0.002624999999170541, 0.0026250000009895302]
+    }
+  ]
+}

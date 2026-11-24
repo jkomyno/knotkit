@@ -1,0 +1,44 @@
+{
+  "dataset": "sift10k",
+  "vectors": 10000,
+  "dimensions": 128,
+  "heldOutQueries": 50,
+  "residentBytes": 11388848,
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro · Darwin 23.4.0 arm64",
+  "rows": [
+    {
+      "method": "HNSW",
+      "setting": "width=10",
+      "calibrationRecall": 0.968,
+      "heldOutRecall": 0.938,
+      "scoredPerQuery": 231.52000000000004,
+      "p95Ms": [0.13087500000074215, 0.13237500000013824, 0.11345900000014808]
+    },
+    {
+      "method": "HNSW (default query)",
+      "setting": "width=32",
+      "calibrationRecall": 0.998,
+      "heldOutRecall": 0.994,
+      "scoredPerQuery": 443.93999999999994,
+      "p95Ms": [0.18166699999983393, 0.22554199999922275, 0.2141249999995125]
+    },
+    {
+      "method": "IVF-Flat clustered",
+      "setting": "probes=4",
+      "calibrationRecall": 0.97,
+      "heldOutRecall": 0.944,
+      "scoredPerQuery": 1297.24,
+      "p95Ms": [0.2822500000002037, 0.29304099999990285, 0.2736669999994774]
+    },
+    {
+      "method": "Exhaustive",
+      "setting": "all",
+      "calibrationRecall": 1,
+      "heldOutRecall": 1,
+      "scoredPerQuery": 10000,
+      "p95Ms": [1.524583000000348, 1.5483329999997295, 1.513833999999406]
+    }
+  ],
+  "statistic": "p95 milliseconds over the held-out queries, one value per fresh process"
+}

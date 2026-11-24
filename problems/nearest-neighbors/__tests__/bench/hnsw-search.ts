@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs'
+import { arch, cpus, release, type } from 'node:os'
 import { exhaustiveFlat, hnsw, invertedFileFlatClustered, type SearchResult, type Vector } from '../../src/index'
 import { defaultSearchWidth } from '../../src/validation'
 import { RECALL_TARGET, countHits, p95 } from '../support/measurement'
@@ -7,6 +9,8 @@ import { K } from '../support/workloads'
 type Search = (query: Vector) => SearchResult
 
 const directory = siftDirectory(process.argv)
+const outIndex = process.argv.indexOf('--out')
+const out = outIndex < 0 ? undefined : process.argv[outIndex + 1]
 const { vectors, calibration, heldOut } = await searchDataset(directory)
 const graph = hnsw(vectors, { degree: 16, buildWidth: 100, seed: 20_261_118 })
 const clusters = directory === undefined ? 16 : 32
@@ -81,13 +85,34 @@ for (let pass = 0; pass < repetitions; pass += 1) {
     total.candidates += result.candidates
   }
 }
+const measured = totals.map(({ row, times, recall, candidates }) => ({
+  method: row.name,
+  setting: row.setting,
+  calibrationRecall: row.recall,
+  heldOutRecall: recall / repetitions,
+  scoredPerQuery: candidates / repetitions,
+  p95Ms: p95(times),
+}))
 console.table(
-  totals.map(({ row, times, recall, candidates }) => ({
-    method: row.name,
+  measured.map((row) => ({
+    method: row.method,
     setting: row.setting,
-    'calibration recall': row.recall.toFixed(4),
-    'test recall': (recall / repetitions).toFixed(4),
-    'scored/query': (candidates / repetitions).toFixed(2),
-    'p95 ms': p95(times).toFixed(3),
+    'calibration recall': row.calibrationRecall.toFixed(4),
+    'test recall': row.heldOutRecall.toFixed(4),
+    'scored/query': row.scoredPerQuery.toFixed(2),
+    'p95 ms': row.p95Ms.toFixed(3),
   })),
 )
+if (out !== undefined) {
+  const results = {
+    dataset: directory === undefined ? 'synthetic' : 'sift10k',
+    vectors: vectors.length,
+    dimensions: vectors[0].length,
+    heldOutQueries: heldOut.queries.length,
+    residentBytes: graph.residentBytes,
+    runtime: `Bun ${Bun.version}`,
+    machine: `${cpus()[0].model} · ${type()} ${release()} ${arch()}`,
+    rows: measured,
+  }
+  writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`)
+}

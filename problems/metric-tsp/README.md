@@ -76,17 +76,17 @@ Compare extra travel distance with the time each solver spends finding a tour.
 bun run demo:problem:metric-tsp
 ```
 
-![One row per solver, labelled with its median solve time: Held–Karp 12.5 milliseconds, the three heuristics about 2.3 to 2.6 microseconds. Ticks mark how far each tour lands above the exact 6,859-unit tour across 200 seeds, with height proportional to the share of seeds. Farthest insertion is exact from 45 seeds and at most 3.25% longer; closest insertion lands 4.05% to 12.44% above; the tree walk always lands 13.54% above.](./figures/distance-and-time.png)
+![One row per solver, labelled with its median solve time: Held–Karp 12.7 milliseconds, the three heuristics 2.25 to 2.63 microseconds. Ticks mark how far each tour lands above the exact 6,859-unit tour across 200 seeds, with height proportional to the share of seeds. Farthest insertion is exact from 45 seeds and at most 3.25% longer; closest insertion lands 4.05% to 12.44% above; the tree walk always lands 13.54% above.](./figures/distance-and-time.png)
 
 Both insertion runs on [TSPLIB ulysses16](./fixtures/ulysses16.tsp) start from seed 42. Farthest insertion matches the
 exact 6,859-unit tour on this instance from that seed. The figure repeats both insertion heuristics from 200 seeds:
 farthest insertion finds the exact tour from 45 of them and is never more than 3.25% longer. Held–Karp takes
 `O(n² · 2ⁿ)` time. Both insertion heuristics take `O(n²)` and can return longer tours.
 
-The solve times in the row labels are the median of the p50 solve times from three Bun 1.4.4 processes on an Apple M1
-Pro running macOS 14.4.1. Each row warms up for 300 ms and samples for 1,000 ms, with instance setup outside the timer.
-Reproduce the measurement from this directory with
-`bun --bun run bench -t 'demo solvers on ulysses16' --reporter=verbose`.
+The demo reads its solve times from the [recorded benchmark run](./__tests__/bench/results.json): the median of the p50
+times from three Bun 1.4.4 processes on an Apple M1 Pro running macOS 14.4.1. Held–Karp is the `ulysses16` row of the
+exact-solve table below. The heuristics warm up for 200 ms and sample for 500 ms, with instance setup outside the timer.
+Re-record every row from this directory with `bun run bench:record`.
 
 ## Solvers and budgets
 
@@ -185,37 +185,34 @@ at most once, and the whole `test` run takes about 1.5 seconds under Bun and und
 Every graph and instance is built before its row is timed, and the insertion rows receive the seed `100`. Sampling is
 time-bounded rather than iteration-counted, because one walk at `n = 100` is microseconds and a fixed count collected
 too little to separate the layouts: 300 ms of warmup then 500 ms measured per layout row, 200 ms then 500 ms per
-algorithm row, and 300 ms then 1,000 ms for the exact rows. The run quoted below reports a relative margin of error
-between 0.2 and 1.7 percent on every row.
+algorithm row, and 300 ms then 1,000 ms for the exact rows.
 
-These figures are historical. Re-run `bun --bun run --filter @knotkit/problem-metric-tsp bench` on the target hardware
-before using them for a runtime decision. Times are arithmetic means in milliseconds; lower is better. The default
-reporter prints no table, so re-run with `--reporter=verbose` to read the samples behind these numbers.
-
-Measured on an Apple M1 Pro, macOS 14.4.1, inside the Vitest bench runner under Bun 1.4.0 (JSC).
+These figures are historical. Re-run `bun run bench:record` on the target hardware before using them for a runtime
+decision. It runs the suite in three fresh processes and writes each row's p50 per process to
+[`__tests__/bench/results.json`](./__tests__/bench/results.json). The tables show the median of those three p50s in
+milliseconds; lower is better. Measured on an Apple M1 Pro, macOS 14.4.1, inside the Vitest bench runner under Bun 1.4.4
+(JSC).
 
 ### MST walk by graph layout
 
 | Layout                  | `n = 100` | `n = 442` |
 | ----------------------- | --------: | --------: |
-| `adjacency-matrix`      | **0.066** | **1.195** |
-| `compressed-sparse-row` |     0.069 |     1.244 |
-| `adjacency-list`        |     0.080 |     1.430 |
+| `compressed-sparse-row` |    0.0420 |     0.697 |
+| `adjacency-list`        |    0.0425 |     0.710 |
+| `adjacency-matrix`      |    0.0441 |     0.723 |
 
-A complete graph is the matrix's home ground, and this is the one workload in the tree where it wins. Its usual penalty,
-walking the absent pairs in every row, disappears when every pair is an edge, and a weighted matrix row is one
-contiguous `Float64Array` with no offset indirection. `compressed-sparse-row` pays two array loads per neighbor instead
-of one and finishes 4 to 5 percent behind. The adjacency list is 20 percent behind; its rows sit in one shared array of
-neighbor ids and one of weights, as packed rows do, and these runs did not profile where the difference goes. All three
-orderings held across three recorded runs.
+On a complete graph the three layouts finish within 5 percent of one another. A weighted matrix row is one contiguous
+`Float64Array` and walks no absent pairs when every pair is an edge, `compressed-sparse-row` pays two array loads per
+neighbor, and the adjacency list keeps its rows in one shared array of neighbor ids and one of weights. At `n = 442` the
+three processes' p50s overlap between layouts, so this run does not rank them.
 
 ### Tour construction by algorithm (`n = 100`, `kroA100`)
 
-| Algorithm          | Mean (ms) |
-| ------------------ | --------: |
-| farthest insertion | **0.059** |
-| closest insertion  |     0.061 |
-| MST walk           |     0.072 |
+| Algorithm          | Median p50 (ms) |
+| ------------------ | --------------: |
+| closest insertion  |          0.0411 |
+| farthest insertion |          0.0417 |
+| MST walk           |          0.0427 |
 
 The walk is the most expensive of the three because it pays an API call per vertex on top of its `O(n²)` row scans,
 while both heuristics read the distance table directly. On the vendored fixtures and the dataset sweep's seeds, farthest
@@ -224,13 +221,13 @@ between 1.13 and 1.44. Only the walk carries a guarantee, and it costs the most,
 
 ### Exact solve by vertex count
 
-| Instance              | Mean (ms) |
-| --------------------- | --------: |
-| `burma14`, `n = 14`   |      3.11 |
-| `ulysses16`, `n = 16` |     14.29 |
+| Instance              | Median p50 (ms) |
+| --------------------- | --------------: |
+| `burma14`, `n = 14`   |            2.61 |
+| `ulysses16`, `n = 16` |            12.7 |
 
-Two more vertices cost 4.6 times as much: the state table grows from `2^13 × 13` to `2^15 × 15` cells, which is 4.3
-times the work before the extra vertex widens the inner loop.
+Two more vertices cost 4.9 times as much. The state table grows from `2^13 × 13` to `2^15 × 15` cells, 4.6 times as
+many, and each cell scans one more predecessor, so the inner-loop work grows by `4 × 15² / 13²`, 5.3 times.
 
 ## Layout
 
