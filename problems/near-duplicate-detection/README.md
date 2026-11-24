@@ -52,13 +52,16 @@ Compare how many pairs MinHash sends to exact scoring with how many matches you 
 bun run demo:problem:near-duplicate-detection
 ```
 
-![Left: the theoretical S-curves 1 − (1 − s^r)^b for 48 × 2, 24 × 3, and 16 × 4 banding against the 0.6 match threshold, with the measured candidate share of each similarity bin for 16 × 4. Right: pairs scored, 77 for 16 × 4, 101 for 24 × 3, 153 for 48 × 2, and 79,800 for scoring every pair](./figures/banding-tradeoff.png)
+![Left: the theoretical S-curves 1 − (1 − s^r)^b for 48 × 2, 24 × 3, and 16 × 4 banding against the 0.6 match threshold, with the measured candidate share of each 0.1 similarity bin for 16 × 4, each dot labelled with its pair count n, from 79,680 pairs in the lowest bin to 5 to 24 above the threshold. Right: pairs scored, 77 for 16 × 4, 101 for 24 × 3, 153 for 48 × 2, and 79,800 for scoring every pair](./figures/banding-tradeoff.png)
 
 Each curve is the probability `1 − (1 − s^r)^b` that a pair at similarity `s` shares at least one of `b` bands of `r`
 coordinates. The dots are what the pinned 400-document fixture measured for 16 bands of four rows: dissimilar pairs
-almost never share a band, and every pair above the 0.6 threshold does. That filter scores 77 of 79,800 pairs and still
-recovers all 62 reference matches. Shorter bands move the curve left and score more pairs without finding more matches.
-Change the banding in the demo to compare the settings. [Fixture and settings](#benchmarks)
+almost never share a band, and every pair above the 0.6 threshold does. Each dot is labelled with the number of pairs in
+its bin, and the bins near and above the threshold hold 5 to 24 pairs, so one pair moves a dot by 4 to 20 points. That
+filter scores 77 of 79,800 pairs and still recovers all 62 reference matches. The 100% recall is one corpus seed and one
+MinHash seed. The curve gives a pair at exactly 0.6 an 89% chance of sharing a band, so another MinHash seed can miss
+one. Shorter bands move the curve left and score more pairs without finding more matches. Change the banding in the demo
+to compare the settings. [Fixture and settings](#benchmarks)
 
 ## Candidate generation and injected layouts
 
@@ -103,7 +106,8 @@ bun --bun run --filter @knotkit/problem-near-duplicate-detection bench
 ```
 
 The report uses corpus seed 38025, MinHash seed 42, 128 signature coordinates, three-word windows, and similarity
-threshold 0.6. An Apple M1 Pro with Bun 1.4.4 produced the following work counts.
+threshold 0.6. An Apple M1 Pro with Bun 1.4.4 produced the following work counts. Recall is measured on that single
+corpus and MinHash seed, not averaged over seeds.
 
 | Bands × rows | Candidate pairs scored | Verified pairs | Recall |
 | ------------ | ---------------------: | -------------: | -----: |

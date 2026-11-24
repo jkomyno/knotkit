@@ -47,7 +47,7 @@ export const demo: Demo = {
           id: 'posting-lengths',
           plots: [
             {
-              title: `${singletonShare}% of ${grouped.format(lengths.minimizers)} minimizers hold one posting; the longest holds ${longest.length}`,
+              title: `${singletonShare}% of ${grouped.format(lengths.minimizers)} minimizers hold one posting; ${longest.minimizers === 1 ? 'one holds' : `${longest.minimizers} hold`} ${longest.length}`,
               xLabel: 'Representative IDs per minimizer (posting length)',
               yLabel: 'Minimizers with that posting length',
               xScale: 'log',

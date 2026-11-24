@@ -37,15 +37,14 @@ function sCurve(
     for (const [similarity, count] of similarities[bin]) {
       weighted += similarity * count
     }
-    return [{ similarity: weighted / total, rate: (100 * candidates) / total }]
+    return [{ similarity: weighted / total, rate: (100 * candidates) / total, pairCount: total }]
   })
-  const annotated = populated.findLast(({ rate }) => rate > 0 && rate < 40) ?? populated[0]
   const matched = pinned.pairs.length
   const total = Math.round(matched / pinned.recall)
   return {
     title: `${chosen.bandCount} × ${chosen.rowsPerBand} banding scores ${formatCount(pinned.candidateCount)} pairs, keeps ${matched}/${total} matches`,
     xLabel: 'Exact Jaccard similarity of a document pair',
-    yLabel: 'Pairs that share a band and get scored',
+    yLabel: 'Pairs that share a band and get scored; dots are 0.1 bins of n pairs',
     yLimits: [0, 100],
     legend: false,
     yTicks: [0, 25, 50, 75, 100].map((value) => ({ value, label: `${value}%` })),
@@ -76,13 +75,20 @@ function sCurve(
         placement: 'right' as const,
         colorIndex: index,
       })),
-      {
-        x: annotated.similarity,
-        y: annotated.rate,
-        text: 'measured share per 0.1 bin',
-        placement: 'right',
+      ...populated.map(({ similarity, rate, pairCount }, index) => ({
+        x: similarity,
+        y: rate,
+        text: `n=${formatCount(pairCount)}`,
+        placement:
+          rate < 5
+            ? ('above-right' as const)
+            : rate < 50
+              ? ('right' as const)
+              : index % 2 === 0
+                ? ('below-left' as const)
+                : ('below-right' as const),
         colorIndex: chosenIndex,
-      },
+      })),
     ],
   }
 }
