@@ -192,6 +192,12 @@
       "import": "./build/inverted-index/index.mjs",
       "default": "./build/inverted-index/index.mjs"
     },
+    "./key-encoding": {
+      "@knotkit/source": "./key-encoding/src/index.ts",
+      "types": "./build/key-encoding/index.d.mts",
+      "import": "./build/key-encoding/index.mjs",
+      "default": "./build/key-encoding/index.mjs"
+    },
     "./ordered-map": {
       "@knotkit/source": "./ordered-map/src/index.ts",
       "types": "./build/ordered-map/index.d.mts",

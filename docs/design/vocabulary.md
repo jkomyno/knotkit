@@ -665,6 +665,34 @@ discriminant.
 `CombinatoricsInvalidInputError` carries `INVALID_COUNT` for an input outside the nonnegative safe integers and
 `COUNT_TOO_LARGE` for an input above the bounded function's supported count.
 
+## Key encoding vocabulary
+
+| Name                                      | Means                                                                                 | Never spelled                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------- |
+| key                                       | a `Uint8Array` compared by `compareBytes`, unsigned and left to right, a prefix first | `sortKey`, `memcmpKey`, `binaryKey`           |
+| `encode<Domain>Key` / `decode<Domain>Key` | order-preserving element codec for one value domain                                   | `pack`, `toSortableBytes`, `serializeKey`     |
+| `encodeKeyTuple` / `decodeKeyTuple`       | composite key over typed parts                                                        | `encodeComposite`, `packTuple`, `encodeKeys`  |
+| part                                      | one element of a key tuple: `kind`, `value`, and `direction`                          | `field`, `component`, `segment`, `element`    |
+| `direction: 'ascending' \| 'descending'`  | the order one part sorts in; omitted means `'ascending'`                              | `asc`, `desc`, `order`, `reverse`, `inverted` |
+| `compareBytes`                            | the byte order every key is defined by, an `Order<Uint8Array>`                        | `compareKeys`, `memcmp`, `byteCompare`        |
+| `commonPrefixLength`                      | count of leading bytes two keys share                                                 | `sharedPrefix`, `lcp`                         |
+| `bytesPrefixEnd`                          | the exclusive upper bound of a prefix scan                                            | `prefixSuccessor`, `nextPrefix`, `upperBound` |
+| `invertKeyBytes`                          | the bitwise complement of a key                                                       | `negate`, `flip`, `reverseKey`                |
+
+`encode` and `decode` keep their wire meaning: one element to and from bytes. A key is an element, so these codecs never
+take the `serialize*` verbs. Every `decode*Key` reads `bytes` as exactly one key when `offset` is omitted, and reads in
+place, leaving the rest to the caller, when it is given.
+
+`KEY_TUPLE_PART_KINDS` lists the value domains a part can hold — `bytes`, `string`, `uint32`, `int32`, `uint64`,
+`int64`, `float64` — spelled as `knotkit/scalar-sketch` spells `SCALAR_KINDS`. They discriminate data, not layouts, so
+no `__*_LAYOUTS` table accompanies them; each kind's record entry names its scalar encoder. The array's order is the tag
+order of the format and only grows at the end.
+
+`KeyEncodingInvalidInputError` carries `INVALID_KEY_VALUE` for a value outside its codec's domain and `INVALID_OFFSET`
+for a decode offset outside the array. `KeyEncodingParseError` carries `TRUNCATED_KEY`, `INVALID_ESCAPE_SEQUENCE`,
+`UNKNOWN_PART_TAG`, `INVALID_UTF8`, `NON_CANONICAL_FLOAT64` for a `NaN` or `-0` bit pattern no encoder writes, and
+`TRAILING_BYTES` for bytes after a key decoded without an offset.
+
 ## Hypothesis test vocabulary
 
 | Name                                              | Means                                                                        | Never spelled                 |

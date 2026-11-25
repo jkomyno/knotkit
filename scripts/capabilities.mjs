@@ -69,6 +69,7 @@ const EXPECTED_LAYER = {
   'knotkit/sampling': 'policy',
   'knotkit/evolution': 'policy',
   'knotkit/combinatorics': 'substrate',
+  'knotkit/key-encoding': 'substrate',
   'knotkit/distance': 'policy',
   'knotkit/distribution': 'policy',
   'knotkit/hypothesis-test': 'policy',

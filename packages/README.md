@@ -16,7 +16,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   [the benchmark gallery](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md#reading-the-baselines).
 - **Formally verified.** 25 TLA+ models are replayed against the actual implementations
   ([`verification/`](https://github.com/jkomyno/knotkit/blob/main/verification)).
-- **Browser verified.** All 37 subpaths (29 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 38 subpaths (30 modules and 8 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package. Every module is its own entrypoint, so a bundle carries only the
   modules it imports.
 
@@ -87,6 +87,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   selection over a fixed integer domain
 - [`knotkit/sorted-merge`](./sorted-merge/README.md): Lazily merges sorted iterables in comparator order, preserving
   duplicates and source order on ties
+- [`knotkit/key-encoding`](./key-encoding/README.md): Encodes integers, doubles, byte strings, strings, and tuples of
+  them as byte keys whose unsigned byte order matches the values' order
 - [`knotkit/cache`](./cache/README.md): Bounds an in-memory key-value store by entry count or total weight, with
   least-recently-used, SIEVE, S3-FIFO, or caller-supplied eviction and optional expiry
 - [`knotkit/rate-limit`](./rate-limit/README.md): Limits each client's request weight by a fixed window, a sliding

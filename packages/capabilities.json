@@ -3245,6 +3245,217 @@
       "since": "0.1.0"
     },
     {
+      "module": "knotkit/key-encoding",
+      "layer": "substrate",
+      "oneLiner": "Encodes integers, doubles, byte strings, strings, and tuples of them as byte keys whose unsigned byte order matches the values' order",
+      "solves": [
+        "build a composite key such as (user id, timestamp) that a byte-ordered store sorts field by field",
+        "sort one field of a composite key descending, such as newest version first, without a custom comparator",
+        "store signed integers or doubles as keys that sort numerically rather than by their raw bytes",
+        "scan every key that starts with a prefix by computing the range's exclusive upper bound",
+        "compare or sort Uint8Array keys in the order memcmp, LevelDB, or IndexedDB uses"
+      ],
+      "notFor": [
+        {
+          "need": "persist a whole data structure and read it back later",
+          "use": "the structure package's serialize function, over knotkit/wire"
+        },
+        {
+          "need": "fingerprint or shard keys where only equality matters, not order",
+          "use": "knotkit/hash"
+        },
+        {
+          "need": "sort strings by human language rules, case-insensitively, or with accents folded",
+          "use": "Intl.Collator"
+        },
+        {
+          "need": "keep keys in comparator order in memory and query rank or ranges",
+          "use": "knotkit/ordered-map"
+        },
+        {
+          "need": "encode arbitrary nested JSON values or schema-evolving records",
+          "use": "a general serializer such as JSON, CBOR, or MessagePack, which does not preserve order"
+        }
+      ],
+      "factories": [
+        {
+          "name": "encodeKeyTuple",
+          "returns": "Uint8Array",
+          "summary": "Composite key over bytes, string, 32- and 64-bit integer, and float64 parts, each ascending or descending, ordered part by part under compareBytes with a prefix tuple first.",
+          "since": "0.1.0",
+          "complexity": {
+            "encode": "O(total key bytes), one allocation"
+          },
+          "mutates": false,
+          "throws": ["INVALID_KEY_VALUE"],
+          "example": {
+            "file": "__tests__/examples/encodeKeyTuple.ts",
+            "expected": ["a@7", "a@2", "b@1"]
+          }
+        },
+        {
+          "name": "decodeKeyTuple",
+          "returns": "readonly KeyTuplePart[]",
+          "summary": "Parts of an encodeKeyTuple key, each with an explicit direction; accepts exactly the bytes encodeKeyTuple writes.",
+          "since": "0.1.0",
+          "complexity": {
+            "decode": "O(total key bytes)"
+          },
+          "mutates": false,
+          "throws": [
+            "INVALID_KEY_VALUE",
+            "UNKNOWN_PART_TAG",
+            "TRUNCATED_KEY",
+            "INVALID_ESCAPE_SEQUENCE",
+            "INVALID_UTF8",
+            "NON_CANONICAL_FLOAT64"
+          ],
+          "example": {
+            "file": "__tests__/examples/decodeKeyTuple.ts",
+            "expected": [
+              {
+                "kind": "int32",
+                "value": -5,
+                "direction": "ascending"
+              },
+              {
+                "kind": "float64",
+                "value": 0.5,
+                "direction": "descending"
+              }
+            ]
+          }
+        },
+        {
+          "name": "compareBytes",
+          "returns": "-1 | 0 | 1",
+          "summary": "Unsigned lexicographic order over Uint8Array keys, a proper prefix first; an Order<Uint8Array> for sorting and comparator-based structures. Does not validate its arguments.",
+          "since": "0.1.0",
+          "complexity": {
+            "compare": "O(shared prefix length + 1)"
+          },
+          "mutates": false,
+          "throws": [],
+          "example": {
+            "file": "__tests__/examples/compareBytes.ts",
+            "expected": [-1e300, -2, -0.25, 0, 1e-300, 3.5]
+          }
+        },
+        {
+          "name": "commonPrefixLength",
+          "returns": "number",
+          "summary": "Count of leading bytes two keys share, from 0 through the shorter length. Does not validate its arguments.",
+          "since": "0.1.0",
+          "complexity": {
+            "compute": "O(result)"
+          },
+          "mutates": false,
+          "throws": [],
+          "example": {
+            "file": "__tests__/examples/commonPrefixLength.ts",
+            "expected": 7
+          }
+        },
+        {
+          "name": "bytesPrefixEnd",
+          "returns": "Uint8Array | undefined",
+          "summary": "Smallest key greater than every key that starts with a prefix, the exclusive end of a prefix scan; undefined when the prefix is empty or all 0xff.",
+          "since": "0.1.0",
+          "complexity": {
+            "compute": "O(prefix length), one allocation"
+          },
+          "mutates": false,
+          "throws": ["INVALID_KEY_VALUE"],
+          "example": {
+            "file": "__tests__/examples/bytesPrefixEnd.ts",
+            "expected": {
+              "inRange": [false, true, false],
+              "end": [3, 0, 0, 0, 8]
+            }
+          }
+        },
+        {
+          "name": "invertKeyBytes",
+          "returns": "Uint8Array",
+          "summary": "Bitwise complement of every byte as a new array, reversing the order of keys of one length; a variable-length descending field needs encodeDescendingBytesKey.",
+          "since": "0.1.0",
+          "complexity": {
+            "compute": "O(length), one allocation"
+          },
+          "mutates": false,
+          "throws": ["INVALID_KEY_VALUE"],
+          "example": {
+            "file": "__tests__/examples/invertKeyBytes.ts",
+            "expected": [3, 2, 1]
+          }
+        }
+      ],
+      "kinds": [
+        {
+          "value": "bytes",
+          "factory": "encodeBytesKey",
+          "chooseWhen": "the field is a Uint8Array whose keys must sort by the raw bytes, with a byte string sorting before every longer string it prefixes",
+          "cost": "length + 2 bytes, plus one byte per 0x00 in the value"
+        },
+        {
+          "value": "string",
+          "factory": "encodeStringKey",
+          "chooseWhen": "the field is a JavaScript string without unpaired surrogates and Unicode code point order is the order the caller needs",
+          "cost": "UTF-8 length + 2 bytes, plus one byte per U+0000; one TextEncoder pass per encode"
+        },
+        {
+          "value": "uint32",
+          "factory": "encodeUint32Key",
+          "chooseWhen": "the field is an integer in 0 .. 2^32 - 1",
+          "cost": "4 bytes"
+        },
+        {
+          "value": "int32",
+          "factory": "encodeInt32Key",
+          "chooseWhen": "the field is an integer in -2^31 .. 2^31 - 1 that can be negative",
+          "cost": "4 bytes"
+        },
+        {
+          "value": "uint64",
+          "factory": "encodeUint64Key",
+          "chooseWhen": "the field is a bigint in 0n .. 2n ** 64n - 1n, such as a sequence number or a 64-bit id",
+          "cost": "8 bytes"
+        },
+        {
+          "value": "int64",
+          "factory": "encodeInt64Key",
+          "chooseWhen": "the field is a bigint in -(2n ** 63n) .. 2n ** 63n - 1n that can be negative",
+          "cost": "8 bytes"
+        },
+        {
+          "value": "float64",
+          "factory": "encodeFloat64Key",
+          "chooseWhen": "the field is a non-NaN number that is fractional or beyond the safe integers, and -0 and 0 may share one key",
+          "cost": "8 bytes"
+        }
+      ],
+      "injects": [],
+      "serialization": null,
+      "errors": {
+        "classes": ["KeyEncodingInvalidInputError", "KeyEncodingParseError"],
+        "codes": [
+          "INVALID_KEY_VALUE",
+          "INVALID_OFFSET",
+          "TRUNCATED_KEY",
+          "INVALID_ESCAPE_SEQUENCE",
+          "UNKNOWN_PART_TAG",
+          "INVALID_UTF8",
+          "NON_CANONICAL_FLOAT64",
+          "TRAILING_BYTES"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/key-encoding/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0"
+    },
+    {
       "module": "knotkit/ordered-map",
       "layer": "structure",
       "oneLiner": "Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans",

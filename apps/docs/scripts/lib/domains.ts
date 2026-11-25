@@ -42,8 +42,8 @@ export const domains = [
   {
     id: 'utilities',
     label: 'Serialization and utilities',
-    blurb: 'Hashing, error classes, binary envelopes, and test helpers.',
-    modules: ['cas', 'errors', 'hash', 'testing', 'wire'],
+    blurb: 'Hashing, order-preserving keys, error classes, binary envelopes, and test helpers.',
+    modules: ['cas', 'errors', 'hash', 'key-encoding', 'testing', 'wire'],
   },
 ] as const
 

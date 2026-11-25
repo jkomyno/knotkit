@@ -322,6 +322,26 @@ Use another option for these cases.
 - match a delimiter-separated key by longest prefix → knotkit/trie
 - combine mutable sets of integer IDs → knotkit/bitset
 
+## `knotkit/key-encoding`
+
+Encodes integers, doubles, byte strings, strings, and tuples of them as byte keys whose unsigned byte order matches the
+values' order
+
+- build a composite key such as (user id, timestamp) that a byte-ordered store sorts field by field
+- sort one field of a composite key descending, such as newest version first, without a custom comparator
+- store signed integers or doubles as keys that sort numerically rather than by their raw bytes
+- scan every key that starts with a prefix by computing the range's exclusive upper bound
+- compare or sort Uint8Array keys in the order memcmp, LevelDB, or IndexedDB uses
+
+Use another option for these cases.
+
+- persist a whole data structure and read it back later → the structure package's serialize function, over knotkit/wire
+- fingerprint or shard keys where only equality matters, not order → knotkit/hash
+- sort strings by human language rules, case-insensitively, or with accents folded → Intl.Collator
+- keep keys in comparator order in memory and query rank or ranges → knotkit/ordered-map
+- encode arbitrary nested JSON values or schema-evolving records → a general serializer such as JSON, CBOR, or
+  MessagePack, which does not preserve order
+
 ## `knotkit/ordered-map`
 
 Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans
