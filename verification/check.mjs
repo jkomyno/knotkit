@@ -5,6 +5,7 @@ import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
 import { dijkstraTargets } from './dijkstra.mjs'
 import { eGraphClosure } from './e-graph.mjs'
+import { keyEncoding } from './key-encoding.mjs'
 import { liveVariables } from './live-variables.mjs'
 import { lsmCompaction } from './lsm-compaction.mjs'
 import { nearestNeighbors } from './nearest-neighbors.mjs'
@@ -23,6 +24,7 @@ const plans = [
   ...lsmCompaction,
   ...liveVariables,
   ...dijkstraTargets,
+  ...keyEncoding,
   eGraphClosure,
   sortedMerge,
 ]
@@ -77,6 +79,8 @@ const otherFactories = {
   ],
   graph: ['breadthFirstSearch', 'topologicalOrder', 'connectedComponents', 'floydWarshall', 'path'],
   hash: ['xxh64', 'hashFromIdentity'],
+  // The encodeKeyTuple replays also decode, compare and invert every key they check.
+  'key-encoding': ['commonPrefixLength', 'compareBytes', 'decodeKeyTuple', 'invertKeyBytes'],
   'hypothesis-test': [
     'chiSquaredGoodnessOfFitTest',
     'kolmogorovSmirnovTest',
@@ -181,7 +185,11 @@ for (const pkg of moduleDirectories) {
   const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
   records.set(pkg, await Bun.file(record).json())
 }
-checkInventory(records, plans, otherFactories, statelessPackages)
+// A targeted run classifies only the requested packages; the complete run classifies all of them.
+const requested = process.argv.slice(2)
+const inventory = requested.length ? new Map([...records].filter(([pkg]) => requested.includes(pkg))) : records
+const stateless = new Set([...statelessPackages].filter((pkg) => inventory.has(pkg)))
+checkInventory(inventory, plans, otherFactories, stateless)
 
 // Keep histories distinct even when a public observation hides internal state.
 // JsonDeserialize reads these observations through tla-ts's virtual file API.
@@ -211,7 +219,6 @@ async function observations(plan) {
   return { table, errors }
 }
 
-const requested = process.argv.slice(2)
 for (const pkg of requested) {
   assert.ok(
     plans.some((plan) => plan.pkg === pkg),

@@ -154,6 +154,29 @@ encoding.
 A tuple is the concatenation of its parts. Each part is self-delimiting, so the first differing part decides the
 comparison, and a tuple that runs out first sorts first.
 
+### Formal verification
+
+Run `bun run check:structures key-encoding`. The [TLA+ model](../../verification/models/KeyEncoding.tla) holds each key
+as a tuple of parts and orders it independently: byte strings by their bytes, strings by code point, numbers by their
+rank under JavaScript's `<`, tuples part by part with each tag first and a proper prefix first. For every pair of keys,
+the [replay](../../verification/key-encoding.mjs) checks that `compareBytes` gives the model's sign and that each key
+decodes to the value encoded. It does so through `encodeKeyTuple` and through the matching scalar codec, both ascending
+and descending, so equal values share one key and distinct values never do.
+
+Each kind runs ten byte strings or strings, or five to ten numbers, in both directions, through depth two: 1,799
+histories. The byte strings mix `0x00` and `0xff` with prefixes. The strings include U+0000, a leading U+FEFF, and
+U+10000 against U+E000. The numbers include each kind's bounds, `±Infinity`, the smallest subnormals, and `-0`. Fourteen
+composite keys of zero to two parts run through depth three: 2,955 histories. A
+[second model](../../verification/models/PrefixEnd.tla) checks `bytesPrefixEnd` on every prefix of up to three bytes
+from `0x00`, `0x01`, `0xfe`, and `0xff`. The bound must match drop-trailing-`0xff`-then-increment, and the keys in
+`[prefix, end)` must be exactly the keys of up to four bytes that start with the prefix.
+
+In a scratch change, each of these failed: writing `-0`'s own bit pattern after `float64 -0`, a decoder that strips
+U+FEFF after `string "\uFEFF"`, a terminator above the escaped zero after `bytes []` then `bytes [0]`, an uncomplemented
+descending terminator after descending `bytes []`, `int32` without the sign flip after `-2^31` then `0`, keeping a
+trailing `0xff` in `bytesPrefixEnd` after appending `0xff`, and a `compareBytes` that puts a prefix last after the empty
+tuple then `("a")`.
+
 ## References
 
 - [FoundationDB tuple layer](https://github.com/apple/foundationdb/blob/main/design/tuple.md), the source of the
