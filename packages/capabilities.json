@@ -4872,6 +4872,120 @@
       "since": "0.1.0"
     },
     {
+      "module": "knotkit/sorted-block",
+      "layer": "structure",
+      "oneLiner": "Packs byte-keyed entries, given in ascending key order, into one immutable prefix-compressed block with point reads, seeks, and range scans",
+      "solves": [
+        "build the data or index block of a sorted string table from key-value pairs already in key order",
+        "store many sorted Uint8Array keys that share long prefixes in fewer bytes than an array of pairs",
+        "look up, seek to the first key at or above a bound, or scan a key range in a block built once",
+        "persist a sorted run as bytes and reload it with every offset, varint, and key order validated",
+        "trade block size against lookup cost by choosing how often a key is stored whole"
+      ],
+      "notFor": [
+        {
+          "need": "insert, update, or delete keys after the structure is built",
+          "use": "knotkit/ordered-map"
+        },
+        {
+          "need": "turn integers, strings, or tuples into byte keys whose order matches the values",
+          "use": "knotkit/key-encoding"
+        },
+        {
+          "need": "merge several sorted runs into one ordered stream before building a block",
+          "use": "knotkit/sorted-merge"
+        },
+        {
+          "need": "look up keys by exact match only, with no order, seek, or range scan",
+          "use": "Map"
+        },
+        {
+          "need": "a whole persistent store with writes, compaction, and crash recovery",
+          "use": "an embedded key-value store such as SQLite, LevelDB, or RocksDB"
+        }
+      ],
+      "factories": [
+        {
+          "name": "restartPointSortedBlock",
+          "returns": "SortedBlock",
+          "kind": "restart-point",
+          "summary": "Immutable block of entries in strictly ascending compareBytes key order, each key prefix-compressed against the previous one except at every restartInterval-th entry, a restart point stored whole.",
+          "since": "0.1.0",
+          "complexity": {
+            "build": "O(total key and value bytes)",
+            "size": "O(1)",
+            "firstKey": "O(k)",
+            "lastKey": "O(k)",
+            "get": "O(k log(n / r) + r k)",
+            "has": "O(k log(n / r) + r k)",
+            "ceiling": "O(k log(n / r) + r k)",
+            "entries": "O(k log(n / r) + r k) to start, then O(k) per entry"
+          },
+          "mutates": false,
+          "throws": [
+            "INVALID_RESTART_INTERVAL",
+            "INVALID_ENTRY",
+            "UNSORTED_KEY",
+            "DUPLICATE_KEY",
+            "MAX_CAPACITY_EXCEEDED"
+          ],
+          "example": {
+            "file": "__tests__/examples/restartPointSortedBlock.ts",
+            "expected": [5, 2, false, "banana", ["apricot", "banana"]]
+          }
+        }
+      ],
+      "kinds": [
+        {
+          "value": "restart-point",
+          "factory": "restartPointSortedBlock",
+          "chooseWhen": "the entries are known up front, arrive in strictly ascending compareBytes key order, and are only read after the block is built",
+          "cost": "three varints, the unshared key bytes, and the value per entry, 4 bytes per restart point, and an 8-byte trailer; 385,963 bytes at restartInterval 16 for 10,000 23-byte keys with 32-byte values, 550,000 bytes raw"
+        }
+      ],
+      "injects": [],
+      "serialization": {
+        "entrypoint": "knotkit/sorted-block/wire",
+        "formats": ["binary"],
+        "functions": ["serializeSortedBlock", "deserializeSortedBlock"],
+        "wireVersion": 1,
+        "stability": "schema-versioned"
+      },
+      "errors": {
+        "classes": ["SortedBlockInvalidInputError", "SortedBlockParseError"],
+        "codes": [
+          "INVALID_RESTART_INTERVAL",
+          "INVALID_ENTRY",
+          "INVALID_KEY",
+          "UNSORTED_KEY",
+          "DUPLICATE_KEY",
+          "INVALID_RANGE",
+          "MAX_CAPACITY_EXCEEDED",
+          "FOREIGN_SORTED_BLOCK",
+          "INVALID_PACKAGE_HEADER",
+          "UNKNOWN_KIND",
+          "CORRUPT_BLOCK_PAYLOAD",
+          "INVALID_MAGIC",
+          "UNSUPPORTED_ENVELOPE_VERSION",
+          "UNSUPPORTED_PAYLOAD_VERSION",
+          "INVALID_SECTION_GEOMETRY",
+          "NONZERO_PADDING",
+          "MISALIGNED_SECTION",
+          "TRUNCATED_PAYLOAD",
+          "INVALID_CODEC_RESULT",
+          "DECODE_BUDGET_EXCEEDED",
+          "UNSTABLE_BUFFER",
+          "WRONG_FORMAT",
+          "INTEGRITY_MISMATCH"
+        ]
+      },
+      "evidence": {
+        "bench": "packages/sorted-block/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0"
+    },
+    {
       "module": "knotkit/sorted-merge",
       "layer": "structure",
       "oneLiner": "Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties",

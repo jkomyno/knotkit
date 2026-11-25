@@ -161,6 +161,26 @@ A **sorted run** is an immutable sequence with one record per key in ascending o
 record that masks older values for its key. In an LSM workload, `flush` seals the write buffer into a run, and `compact`
 merges immutable runs. A `scan(start, end)` reads a half-open range from the combined view.
 
+## Sorted block vocabulary
+
+| Name                  | Means                                                                                | Never spelled                              |
+| --------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
+| block                 | one immutable `Uint8Array` of entries in strictly ascending `compareBytes` key order | `page`, `chunk`, `sstable`, `run`          |
+| entry                 | a `[key, value]` pair of `Uint8Array`                                                | `record`, `item`, `cell`, `kv`             |
+| restart point         | an entry whose key is stored whole, so a read can start decoding there               | `checkpoint`, `anchor`, `sync point`       |
+| `restartInterval`     | entries between two restart points, `16` when omitted                                | `blockRestartInterval`, `stride`, `every`  |
+| `ceiling(key)`        | the first entry whose key is at or above `key`                                       | `seek`, `lowerBound`, `floor`, `findFirst` |
+| `entries(start, end)` | a walk of the half-open key range `[start, end)`                                     | `scan`, `range`, `iterate`                 |
+
+A block is one sorted run, or one slice of one, in the [LSM vocabulary](#lsm-compaction-vocabulary) above. It is built
+whole from entries the caller has already sorted, so a block has no `set`, `delete`, or `flush`; a caller holding
+unsorted or changing keys builds a new block. `restart-point` is the one kind in `SORTED_BLOCK_KINDS`.
+
+`SortedBlockInvalidInputError` carries `UNSORTED_KEY` and `DUPLICATE_KEY` for entries out of strictly ascending order,
+`INVALID_RANGE` for an `end` that sorts before `start`, and `FOREIGN_SORTED_BLOCK` for an object this package did not
+build passed to `serializeSortedBlock`. `SortedBlockParseError` carries `CORRUPT_BLOCK_PAYLOAD` for a block section that
+breaks the layout, beside the shared wire codes.
+
 ## Cache and time vocabulary
 
 A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with

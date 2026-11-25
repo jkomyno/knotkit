@@ -64,6 +64,7 @@ const EXPECTED_LAYER = {
   'knotkit/graph': 'structure',
   'knotkit/trie': 'structure',
   'knotkit/snapshot-set': 'structure',
+  'knotkit/sorted-block': 'structure',
   'knotkit/rate-limit': 'structure',
   'knotkit/scalar-sketch': 'structure',
   'knotkit/sampling': 'policy',

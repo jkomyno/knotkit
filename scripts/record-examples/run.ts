@@ -35,6 +35,7 @@ const REQUIRED_MODULES: readonly string[] = Object.freeze([
   'key-encoding',
   'ordered-map',
   'scalar-sketch',
+  'sorted-block',
   'trie',
 ])
 

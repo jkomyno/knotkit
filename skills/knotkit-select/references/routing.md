@@ -471,6 +471,26 @@ Use another option for these cases.
 - serialize identically-behaving sets to identical bytes → your own canonical projection, because a snapshot-set
   artifact records the mutation path it took
 
+## `knotkit/sorted-block`
+
+Packs byte-keyed entries, given in ascending key order, into one immutable prefix-compressed block with point reads,
+seeks, and range scans
+
+- build the data or index block of a sorted string table from key-value pairs already in key order
+- store many sorted Uint8Array keys that share long prefixes in fewer bytes than an array of pairs
+- look up, seek to the first key at or above a bound, or scan a key range in a block built once
+- persist a sorted run as bytes and reload it with every offset, varint, and key order validated
+- trade block size against lookup cost by choosing how often a key is stored whole
+
+Use another option for these cases.
+
+- insert, update, or delete keys after the structure is built → knotkit/ordered-map
+- turn integers, strings, or tuples into byte keys whose order matches the values → knotkit/key-encoding
+- merge several sorted runs into one ordered stream before building a block → knotkit/sorted-merge
+- look up keys by exact match only, with no order, seek, or range scan → Map
+- a whole persistent store with writes, compaction, and crash recovery → an embedded key-value store such as SQLite,
+  LevelDB, or RocksDB
+
 ## `knotkit/sorted-merge`
 
 Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties

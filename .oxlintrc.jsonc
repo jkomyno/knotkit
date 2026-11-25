@@ -198,6 +198,7 @@
           "__SEGMENTED_TRIE_LAYOUTS",
           "__E_GRAPH_LAYOUTS",
           "__SNAPSHOT_SET_LAYOUTS",
+          "__SORTED_BLOCK_LAYOUTS",
           "__WORD_GRAPH_LAYOUTS",
         ],
       },
