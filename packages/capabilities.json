@@ -3185,6 +3185,123 @@
       "since": "0.1.0"
     },
     {
+      "module": "knotkit/interval-index",
+      "layer": "structure",
+      "oneLiner": "Indexes closed intervals over a caller-supplied order and finds every interval that holds a point or overlaps a range",
+      "solves": [
+        "find which SSTables' [minKey, maxKey] fence pointers can hold a key on a level-0 read",
+        "select every table in the next level whose key range overlaps a compaction input",
+        "find every booking, lease, or time window that covers a moment or overlaps a span",
+        "keep a set of ranges that are added and removed by id while answering overlap queries",
+        "match ranges whose endpoints are byte strings, numbers, or any keys with a total order"
+      ],
+      "notFor": [
+        {
+          "need": "look up, rank, or scan single keys rather than ranges",
+          "use": "knotkit/ordered-map"
+        },
+        {
+          "need": "membership or range counts over unsigned 32-bit integer ids",
+          "use": "knotkit/bitset"
+        },
+        {
+          "need": "a compact immutable block of sorted byte-keyed entries with seeks",
+          "use": "knotkit/sorted-block"
+        },
+        {
+          "need": "the longest stored prefix of a delimiter-separated key",
+          "use": "knotkit/trie"
+        },
+        {
+          "need": "overlap queries over rectangles or boxes in two or more dimensions",
+          "use": "an R-tree library such as rbush"
+        }
+      ],
+      "factories": [
+        {
+          "name": "augmentedRedBlackIntervalIndex",
+          "returns": "IntervalIndex<K, V>",
+          "kind": "augmented-red-black-tree",
+          "summary": "Red-black tree keyed by (start, id) with each node's subtree maximum end, maintained on every insertion, deletion, and rotation, plus a map from id to node.",
+          "since": "0.1.0",
+          "complexity": {
+            "build": "O(n log n)",
+            "size": "O(1)",
+            "add": "O(log n)",
+            "delete": "O(log n)",
+            "has": "O(1)",
+            "get": "O(1)",
+            "atPoint": "O(min(n, (k + 1) log n)) for k entries reported",
+            "overlapping": "O(min(n, (k + 1) log n)) for k entries reported",
+            "entries": "O(n)",
+            "clear": "O(1)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_INTERVAL", "MODIFIED_DURING_ITERATION"],
+          "example": {
+            "file": "__tests__/examples/augmentedRedBlackIntervalIndex.ts",
+            "expected": [["sst-1", "sst-2"], ["sst-1", "sst-3"], 2]
+          }
+        },
+        {
+          "name": "sortedArrayIntervalIndex",
+          "returns": "IntervalIndex<K, V>",
+          "kind": "sorted-array",
+          "summary": "One array of entries sorted by (start, id) with a parallel running maximum of end, rebuilt by the first query after an out-of-order add or a deletion, plus a map from id to entry.",
+          "since": "0.1.0",
+          "complexity": {
+            "build": "O(n log n)",
+            "size": "O(1)",
+            "add": "O(1) amortized; an add whose start sorts before the last stored start defers an O(n log n) rebuild to the next query",
+            "delete": "O(1); defers an O(n) rebuild to the next query",
+            "has": "O(1)",
+            "get": "O(1)",
+            "atPoint": "O(log n + m) once settled, where m counts entries from the first whose running maximum end reaches the query start to the last starting at or before the query end; k <= m <= n",
+            "overlapping": "O(log n + m) once settled, where m counts entries from the first whose running maximum end reaches the query start to the last starting at or before the query end; k <= m <= n",
+            "entries": "O(n) once settled",
+            "clear": "O(1)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_INTERVAL", "MODIFIED_DURING_ITERATION"],
+          "example": {
+            "file": "__tests__/examples/sortedArrayIntervalIndex.ts",
+            "expected": [["sst-b", "sst-c"], 60]
+          }
+        }
+      ],
+      "kinds": [
+        {
+          "value": "augmented-red-black-tree",
+          "factory": "augmentedRedBlackIntervalIndex",
+          "chooseWhen": "intervals are added and deleted dynamically (such as L0 tables arriving on flush and leaving on compaction) and n exceeds a few hundred",
+          "cost": "one tree node with three links, a color, and a subtree maximum end per entry; 4.1 ms against sorted-array's 39.5 ms for 1,000 rounds of one flush, four point reads, and a compaction every fourth round over 1,000 tables, and 1.6 to 1.7 times slower than sorted-array on static queries over 1,000 to 10,000 tables"
+        },
+        {
+          "value": "sorted-array",
+          "factory": "sortedArrayIntervalIndex",
+          "chooseWhen": "the interval set is built once or changes infrequently relative to queries (such as immutable LSM level manifests)",
+          "cost": "two array slots per entry; 0.43 ms for 1,000 point queries over 10,000 tables against 0.72 ms for augmented-red-black-tree, but every query after an out-of-order add or a deletion first pays an O(n log n) or O(n) rebuild, and a single long interval near the start can make a query scan every entry after it"
+        }
+      ],
+      "injects": [
+        {
+          "what": "key order",
+          "as": "Order<K>",
+          "from": "knotkit/heap"
+        }
+      ],
+      "serialization": null,
+      "errors": {
+        "classes": ["IntervalIndexInvalidInputError"],
+        "codes": ["INVALID_INTERVAL", "MODIFIED_DURING_ITERATION"]
+      },
+      "evidence": {
+        "bench": "packages/interval-index/__tests__/bench",
+        "evaluations": null
+      },
+      "since": "0.1.0"
+    },
+    {
       "module": "knotkit/inverted-index",
       "layer": "structure",
       "oneLiner": "Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting lists",

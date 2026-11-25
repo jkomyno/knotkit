@@ -186,6 +186,12 @@
       "import": "./build/hypothesis-test/index.mjs",
       "default": "./build/hypothesis-test/index.mjs"
     },
+    "./interval-index": {
+      "@knotkit/source": "./interval-index/src/index.ts",
+      "types": "./build/interval-index/index.d.mts",
+      "import": "./build/interval-index/index.mjs",
+      "default": "./build/interval-index/index.mjs"
+    },
     "./inverted-index": {
       "@knotkit/source": "./inverted-index/src/index.ts",
       "types": "./build/inverted-index/index.d.mts",

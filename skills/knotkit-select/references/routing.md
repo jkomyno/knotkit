@@ -307,6 +307,24 @@ Use another option for these cases.
 - analyze regression, multi-factor or repeated-measures ANOVA, or paired-group rank tests such as Friedman → SciPy or R
 - test chi-squared independence or Fisher exact on a larger contingency table → SciPy or R
 
+## `knotkit/interval-index`
+
+Indexes closed intervals over a caller-supplied order and finds every interval that holds a point or overlaps a range
+
+- find which SSTables' [minKey, maxKey] fence pointers can hold a key on a level-0 read
+- select every table in the next level whose key range overlaps a compaction input
+- find every booking, lease, or time window that covers a moment or overlaps a span
+- keep a set of ranges that are added and removed by id while answering overlap queries
+- match ranges whose endpoints are byte strings, numbers, or any keys with a total order
+
+Use another option for these cases.
+
+- look up, rank, or scan single keys rather than ranges → knotkit/ordered-map
+- membership or range counts over unsigned 32-bit integer ids → knotkit/bitset
+- a compact immutable block of sorted byte-keyed entries with seeks → knotkit/sorted-block
+- the longest stored prefix of a delimiter-separated key → knotkit/trie
+- overlap queries over rectangles or boxes in two or more dimensions → an R-tree library such as rbush
+
 ## `knotkit/inverted-index`
 
 Indexes records by exact keys and scans sorted record IDs for one key or the union of several, using packed posting

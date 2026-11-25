@@ -181,6 +181,25 @@ unsorted or changing keys builds a new block. `restart-point` is the one kind in
 build passed to `serializeSortedBlock`. `SortedBlockParseError` carries `CORRUPT_BLOCK_PAYLOAD` for a block section that
 breaks the layout, beside the shared wire codes.
 
+## Interval index vocabulary
+
+| Name                      | Means                                                                                   | Never spelled                                     |
+| ------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| interval                  | a closed range `[start, end]` with `start` at or before `end` under the injected order  | `span`, `segment`, `extent`, `half-open interval` |
+| entry                     | a frozen `{ id, start, end, value }`, identified by the `id` that `add` returned        | `record`, `item`, `node`                          |
+| `atPoint(point)`          | a walk of every entry whose interval holds `point`                                      | `contains`, `stab`, `query`, `search`, `at`       |
+| `overlapping(start, end)` | a walk of every entry sharing at least one point with `[start, end]`; touching overlaps | `intersecting`, `overlaps`, `range`, `findAll`    |
+
+An interval index is a keyed store whose key is an id it mints, so it reads with `has` and `get` by id, adds with `add`,
+and removes with `delete(id)`, never by interval. Ids ascend and are never reused, so identical intervals coexist and
+every walk yields ascending `(start, id)`. `atPoint` is not `at`, which selects by position elsewhere in the tree. The
+kinds are `augmented-red-black-tree` and `sorted-array`, constructed by `augmentedRedBlackIntervalIndex` and
+`sortedArrayIntervalIndex` through `__INTERVAL_INDEX_LAYOUTS`.
+
+`IntervalIndexInvalidInputError` carries `INVALID_INTERVAL` for an interval or query range whose start sorts after its
+end, and `MODIFIED_DURING_ITERATION` for an iterator advanced after an `add`, a successful `delete`, or a `clear` of a
+nonempty index.
+
 ## Cache and time vocabulary
 
 A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with

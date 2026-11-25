@@ -42,7 +42,7 @@ frontier with `heap` within L2.
 ```
 L4  evidence     problems/*, packages/*/__tests__/bench
 L3  policy       sampling, evolution, cas, distance, distribution, hypothesis-test
-L2  structure    heap, disjoint-set, e-graph, trie, snapshot-set, scalar-sketch, cache, rate-limit, deque, bitset, graph, inverted-index, prefix-index, term-index, ordered-map, frequency-table, sorted-merge, sorted-block
+L2  structure    heap, disjoint-set, e-graph, trie, snapshot-set, scalar-sketch, cache, rate-limit, deque, bitset, graph, inverted-index, prefix-index, term-index, ordered-map, frequency-table, sorted-merge, sorted-block, interval-index
 L1  substrate    errors, prng, hash, wire, testing, combinatorics, key-encoding
 L0  vocabulary   AGENTS.md, docs/design/vocabulary.md
 ```

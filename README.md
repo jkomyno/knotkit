@@ -17,7 +17,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
 - **Formally verified.** 25 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
-- **Browser verified.** All 40 subpaths (31 modules and 9 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 41 subpaths (32 modules and 9 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
@@ -140,6 +140,8 @@ The gallery also records the panels where native JavaScript wins.
   duplicates and source order on ties
 - [`knotkit/sorted-block`](./packages/sorted-block): Packs byte-keyed entries, given in ascending key order, into one
   immutable prefix-compressed block with point reads, seeks, and range scans
+- [`knotkit/interval-index`](./packages/interval-index): Indexes closed intervals over a caller-supplied order and finds
+  every interval that holds a point or overlaps a range
 - [`knotkit/key-encoding`](./packages/key-encoding): Encodes integers, doubles, byte strings, strings, and tuples of
   them as byte keys whose unsigned byte order matches the values' order
 - [`knotkit/cache`](./packages/cache): Bounds an in-memory key-value store by entry count or total weight, with
