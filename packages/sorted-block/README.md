@@ -188,6 +188,24 @@ last restart point at or below the target, then walks forward, rebuilding each k
 reaches a key at or above the target. A range scan seeks the same way and keeps walking. Integers are little-endian and
 varints are unsigned LEB128.
 
+### Formal verification
+
+Run `bun run check:structures sorted-block`. The [TLA+ model](../../verification/models/SortedBlock.tla) orders byte
+keys itself, lexicographically with a proper prefix first, and holds the block as the distinct keys a history chose. The
+[replay](../../verification/sorted-block.mjs) builds a block from those keys sorted by its own comparator and checks
+`size`, `firstKey`, `lastKey`, the full walk, and `get`, `has`, `ceiling`, and `entries(start)` at twelve probes: every
+stored key, and misses before the first key, between keys sharing a prefix, and past the last key. It checks
+`entries(start, end)` for all 144 probe pairs, where a reversed pair must throw `INVALID_RANGE`. Building from the
+history as given must succeed only when its keys strictly ascend, and otherwise report `DUPLICATE_KEY` or `UNSORTED_KEY`
+for the first adjacent pair that does not.
+
+Six keys, including the empty key, `[1]`, `[1, 1]`, `[1, 2]`, and `[1, 2, 0]`, run through depth four at
+`restartInterval` 1, 2, and 3: 1,555 histories each, 4,665 in all.
+
+In a scratch change, each of these failed: a seek that stops only past the target, after `[1, 2]`, and
+prefix-compressing restart keys, after `[1, 2]` then `[1, 2, 0]` at interval 1. Binary-searching for the last restart
+strictly below the target passed, as it should: the forward walk from an earlier restart reaches the same entry.
+
 ## References
 
 - [LevelDB table format](https://github.com/google/leveldb/blob/main/doc/table_format.md), the block layout with restart

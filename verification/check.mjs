@@ -5,13 +5,16 @@ import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
 import { dijkstraTargets } from './dijkstra.mjs'
 import { eGraphClosure } from './e-graph.mjs'
+import { intervalIndex } from './interval-index.mjs'
 import { keyEncoding } from './key-encoding.mjs'
 import { liveVariables } from './live-variables.mjs'
 import { lsmCompaction } from './lsm-compaction.mjs'
 import { nearestNeighbors } from './nearest-neighbors.mjs'
 import { rateLimit } from './rate-limit.mjs'
 import { sketches } from './sketches.mjs'
+import { sortedBlock } from './sorted-block.mjs'
 import { sortedMerge } from './sorted-merge.mjs'
+import { staticFilter } from './static-filter.mjs'
 import { structures } from './structures.mjs'
 
 const plans = [
@@ -25,6 +28,9 @@ const plans = [
   ...liveVariables,
   ...dijkstraTargets,
   ...keyEncoding,
+  ...sortedBlock,
+  ...intervalIndex,
+  ...staticFilter,
   eGraphClosure,
   sortedMerge,
 ]

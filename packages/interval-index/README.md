@@ -169,6 +169,22 @@ Unit tests check the tree's invariants after every step of generated insertion a
 red node with a red child, one black height on every path, and an exact subtree maximum end at every node. A
 `fast-check` command suite drives both layouts against a brute-force map of entries.
 
+### Formal verification
+
+Run `bun run check:structures interval-index`. The [TLA+ model](../../verification/models/IntervalIndex.tla) holds a set
+of `(id, start, end, value)` entries, the next id, and the last return value. The
+[replay](../../verification/interval-index.mjs) runs both layouts through `add` of `[1, 2]`, `[2, 3]`, `[0, 4]`, and
+`[3, 3]`, `delete` of id 0 and of the id the last `add` returned, and `clear`. After every history it checks `size`, the
+last return value, `has` and `get` for ids 0 to 4, the full walk in `(start, id)` order, `atPoint` at -1 through 5, and
+`overlapping` for eight ranges, including ranges that only touch an endpoint and ranges that miss every entry. Every id
+must exceed the one before it, including across `clear`, and a reversed range must throw `INVALID_INTERVAL`. Repeating
+an add stores a duplicate interval under a new id.
+
+Seven actions run through depth five: 19,608 histories per layout. In a scratch change, each of these failed: a
+`sorted-array` scan that drops entries ending exactly at the query start, after `add(1,2)`; a `sorted-array` that never
+re-sorts after an out-of-order add, after `add(1,2)` then `add(0,4)`; and a tree rotation that skips refreshing the
+pivot's subtree maximum end, after `add(0,4)` then `add(1,2)` twice.
+
 ## References
 
 - Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, and Clifford Stein,

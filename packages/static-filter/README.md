@@ -180,6 +180,23 @@ implementation: segments of `2^floor(ln n / ln 3.33 + 2.25)` slots, and about `1
 small sets so that tiny filters still peel. An absent key passes only if its fingerprint happens to equal the XOR of
 three unrelated slots, which happens with probability `2^-fingerprintBits`.
 
+### Formal verification
+
+Run `bun run check:structures static-filter`. The [TLA+ model](../../verification/models/StaticFilter.tla) holds the set
+of keys a history handed to the builder and allows exactly what the contract does. `size` counts distinct keys, every
+stored key answers `true`, an empty filter answers `false` for every key, and any other answer is a permitted false
+positive. The [replay](../../verification/static-filter.mjs) builds both layouts under seeds `0n` and `2^64 - 1` and
+probes each key group, including two groups no history inserts. An empty filter must also report a zero false-positive
+rate and zero bytes. Rebuilding from the same keys reversed, deduplicated, or both must serialize to the same bytes.
+
+One scenario hands seven single keys to the builder, among them the empty key, `[0]` and `[0, 0]`, through depth five:
+3,906 histories per layout. The other hands groups of 200 two-byte keys that overlap their neighbors by 100, so a build
+reaches 600 distinct keys and every repeat is a duplicate, through depth four: 781 histories per layout.
+
+In a scratch change, each of these failed: deduplication that keeps repeated hashes, after the same key twice, when
+construction can no longer peel; a probe that XORs two slots instead of three, after one key; and an empty filter that
+answers `true`, in the initial state.
+
 ## References
 
 - Thomas Mueller Graf and Daniel Lemire,
