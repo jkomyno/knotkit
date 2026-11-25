@@ -276,6 +276,18 @@
       "import": "./build/sorted-merge/index.mjs",
       "default": "./build/sorted-merge/index.mjs"
     },
+    "./static-filter": {
+      "@knotkit/source": "./static-filter/src/index.ts",
+      "types": "./build/static-filter/index.d.mts",
+      "import": "./build/static-filter/index.mjs",
+      "default": "./build/static-filter/index.mjs"
+    },
+    "./static-filter/wire": {
+      "@knotkit/source": "./static-filter/src/wire.ts",
+      "types": "./build/static-filter/wire.d.mts",
+      "import": "./build/static-filter/wire.mjs",
+      "default": "./build/static-filter/wire.mjs"
+    },
     "./term-index": {
       "@knotkit/source": "./term-index/src/index.ts",
       "types": "./build/term-index/index.d.mts",

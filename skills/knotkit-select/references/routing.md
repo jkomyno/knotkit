@@ -467,6 +467,8 @@ Use another option for these cases.
 - the exact count of a value, or a count that never exaggerates → Map<K, number>
 - read back the values that were observed → knotkit/snapshot-set
 - keep a bounded random sample of the stream instead of a summary of it → knotkit/sampling
+- test membership in a key set that is complete before the first query and never changes, in fewer bytes →
+  knotkit/static-filter
 
 ## `knotkit/snapshot-set`
 
@@ -522,6 +524,26 @@ Use another option for these cases.
 - order an input whose items arrive unsorted → Array.from(input).toSorted(order)
 - keep one item per key from a stream of unsorted arrivals → Map
 - insert and remove independent items from an ordered queue → knotkit/heap
+
+## `knotkit/static-filter`
+
+Builds immutable Binary Fuse membership filters over a known set of byte keys, with no false negatives and fewer bytes
+than a Bloom filter at the same false-positive rate
+
+- skip a disk or network read for a key that an immutable table or file certainly does not hold
+- check membership in a set of byte keys that is known in full before the first query and never changes
+- keep a membership test for millions of keys in the smallest memory a Worker or browser tab can spare
+- ship a compact membership summary beside an SSTable, a static index, or a release artifact and reload it later
+- pick between a 0.39% and a 0.0015% false-positive rate at 9 to 10 or 18 to 20 bits per key
+
+Use another option for these cases.
+
+- add keys one at a time after the filter is built, or merge filters from several partitions → knotkit/scalar-sketch
+- an exact set, where a false positive is unacceptable → Set
+- read back, list, or count the keys that were stored → knotkit/sorted-block
+- count distinct keys or estimate how often a key occurs → knotkit/scalar-sketch
+- membership against an adversary who can choose keys to collide, or a signed proof of membership → a cryptographic
+  accumulator or a Merkle tree
 
 ## `knotkit/term-index`
 

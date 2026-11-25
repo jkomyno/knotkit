@@ -26,6 +26,10 @@
     {
       "need": "keep a bounded random sample of the stream instead of a summary of it",
       "use": "knotkit/sampling"
+    },
+    {
+      "need": "test membership in a key set that is complete before the first query and never changes, in fewer bytes",
+      "use": "knotkit/static-filter"
     }
   ],
   "factories": [

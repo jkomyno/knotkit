@@ -17,7 +17,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   [the gallery](./docs/benchmarks/README.md#reading-the-baselines).
 - **Formally verified.** 25 TLA+ models are replayed against the actual implementations
   ([`verification/`](./verification)).
-- **Browser verified.** All 41 subpaths (32 modules and 9 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 43 subpaths (33 modules and 10 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package targeting ES2023. Every module is its own entrypoint, such as
   `knotkit/heap`, so a bundle carries only the modules it imports.
 
@@ -124,6 +124,8 @@ The gallery also records the panels where native JavaScript wins.
   mutation and snapshot cost
 - [`knotkit/scalar-sketch`](./packages/scalar-sketch): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
   and MinHash sketches over four scalar domains
+- [`knotkit/static-filter`](./packages/static-filter): Builds immutable Binary Fuse membership filters over a known set
+  of byte keys, with no false negatives and fewer bytes than a Bloom filter at the same false-positive rate
 - [`knotkit/trie`](./packages/trie): Resolves delimiter-separated token keys by longest prefix in a single walk
 
 ### Ordering, queues & caches

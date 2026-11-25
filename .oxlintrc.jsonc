@@ -200,6 +200,7 @@
           "__INTERVAL_INDEX_LAYOUTS",
           "__SNAPSHOT_SET_LAYOUTS",
           "__SORTED_BLOCK_LAYOUTS",
+          "__STATIC_FILTER_LAYOUTS",
           "__WORD_GRAPH_LAYOUTS",
         ],
       },

@@ -1,0 +1,131 @@
+{
+  "module": "knotkit/static-filter",
+  "layer": "structure",
+  "oneLiner": "Builds immutable Binary Fuse membership filters over a known set of byte keys, with no false negatives and fewer bytes than a Bloom filter at the same false-positive rate",
+  "solves": [
+    "skip a disk or network read for a key that an immutable table or file certainly does not hold",
+    "check membership in a set of byte keys that is known in full before the first query and never changes",
+    "keep a membership test for millions of keys in the smallest memory a Worker or browser tab can spare",
+    "ship a compact membership summary beside an SSTable, a static index, or a release artifact and reload it later",
+    "pick between a 0.39% and a 0.0015% false-positive rate at 9 to 10 or 18 to 20 bits per key"
+  ],
+  "notFor": [
+    {
+      "need": "add keys one at a time after the filter is built, or merge filters from several partitions",
+      "use": "knotkit/scalar-sketch"
+    },
+    {
+      "need": "an exact set, where a false positive is unacceptable",
+      "use": "Set"
+    },
+    {
+      "need": "read back, list, or count the keys that were stored",
+      "use": "knotkit/sorted-block"
+    },
+    {
+      "need": "count distinct keys or estimate how often a key occurs",
+      "use": "knotkit/scalar-sketch"
+    },
+    {
+      "need": "membership against an adversary who can choose keys to collide, or a signed proof of membership",
+      "use": "a cryptographic accumulator or a Merkle tree"
+    }
+  ],
+  "factories": [
+    {
+      "name": "binaryFuse8StaticFilter",
+      "returns": "StaticFilter",
+      "kind": "binary-fuse-8",
+      "summary": "Immutable 3-wise Binary Fuse filter with 8-bit fingerprints, built once from a known set of Uint8Array keys hashed with XXH64; repeated keys count once.",
+      "since": "0.1.0",
+      "complexity": {
+        "build": "O(n) expected, plus O(total key bytes) hashing",
+        "mightContain": "O(key length) hash plus 3 slot reads",
+        "size": "O(1)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_KEYS", "INVALID_KEY", "INVALID_SEED", "CONSTRUCTION_FAILED", "MAX_CAPACITY_EXCEEDED"],
+      "example": {
+        "file": "__tests__/examples/binaryFuse8StaticFilter.ts",
+        "expected": [3, 8, true, false]
+      }
+    },
+    {
+      "name": "binaryFuse16StaticFilter",
+      "returns": "StaticFilter",
+      "kind": "binary-fuse-16",
+      "summary": "The same filter with 16-bit fingerprints: twice the bytes for a false-positive rate near 2^-16.",
+      "since": "0.1.0",
+      "complexity": {
+        "build": "O(n) expected, plus O(total key bytes) hashing",
+        "mightContain": "O(key length) hash plus 3 slot reads",
+        "size": "O(1)"
+      },
+      "mutates": false,
+      "throws": ["INVALID_KEYS", "INVALID_KEY", "INVALID_SEED", "CONSTRUCTION_FAILED", "MAX_CAPACITY_EXCEEDED"],
+      "example": {
+        "file": "__tests__/examples/binaryFuse16StaticFilter.ts",
+        "expected": ["binary-fuse-16", 1000, true, false]
+      }
+    }
+  ],
+  "kinds": [
+    {
+      "value": "binary-fuse-8",
+      "factory": "binaryFuse8StaticFilter",
+      "chooseWhen": "the key set is complete before the first query, never changes, and a false-positive rate near 0.39% costs less than the bytes a 16-bit filter adds",
+      "cost": "1 byte per slot, 12,800 bytes for 10,000 keys and 61,440 for 50,000 (9.8 bits per key); 0.39% false positives"
+    },
+    {
+      "value": "binary-fuse-16",
+      "factory": "binaryFuse16StaticFilter",
+      "chooseWhen": "the key set is complete before the first query, never changes, and each false positive costs more than 256 times the extra bit per key it saves",
+      "cost": "2 bytes per slot, 25,600 bytes for 10,000 keys and 122,880 for 50,000 (19.7 bits per key); 0.0015% false positives"
+    }
+  ],
+  "injects": [
+    {
+      "what": "seed, defaulting to `0n`, that selects the XXH64 identity every key and probe is hashed under and the first construction attempt; the same keys and seed build byte-identical filters",
+      "as": "bigint",
+      "from": "knotkit/hash"
+    }
+  ],
+  "serialization": {
+    "entrypoint": "knotkit/static-filter/wire",
+    "formats": ["binary"],
+    "functions": ["serializeStaticFilter", "deserializeStaticFilter"],
+    "wireVersion": 1,
+    "stability": "schema-versioned"
+  },
+  "errors": {
+    "classes": ["StaticFilterInvalidInputError", "StaticFilterParseError"],
+    "codes": [
+      "INVALID_KEYS",
+      "INVALID_KEY",
+      "INVALID_SEED",
+      "CONSTRUCTION_FAILED",
+      "MAX_CAPACITY_EXCEEDED",
+      "FOREIGN_STATIC_FILTER",
+      "INVALID_PACKAGE_HEADER",
+      "UNKNOWN_KIND",
+      "CORRUPT_FILTER_PAYLOAD",
+      "INVALID_MAGIC",
+      "UNSUPPORTED_ENVELOPE_VERSION",
+      "UNSUPPORTED_PAYLOAD_VERSION",
+      "INVALID_SECTION_GEOMETRY",
+      "NONZERO_PADDING",
+      "MISALIGNED_SECTION",
+      "TRUNCATED_PAYLOAD",
+      "INVALID_CODEC_RESULT",
+      "DECODE_BUDGET_EXCEEDED",
+      "UNSTABLE_BUFFER",
+      "WRONG_FORMAT",
+      "INTEGRITY_MISMATCH"
+    ]
+  },
+  "evidence": {
+    "bench": "packages/static-filter/__tests__/bench",
+    "evaluations": null
+  },
+  "since": "0.1.0"
+}

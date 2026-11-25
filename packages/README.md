@@ -16,7 +16,7 @@ statistical workloads without reaching for Python, NumPy, or SciPy.
   [the benchmark gallery](https://github.com/jkomyno/knotkit/blob/main/docs/benchmarks/README.md#reading-the-baselines).
 - **Formally verified.** 25 TLA+ models are replayed against the actual implementations
   ([`verification/`](https://github.com/jkomyno/knotkit/blob/main/verification)).
-- **Browser verified.** All 41 subpaths (32 modules and 9 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
+- **Browser verified.** All 43 subpaths (33 modules and 10 `/wire` entrypoints) are smoke-tested in `Bun.WebView`.
 - **Small and tree-shakable.** One ESM-only package. Every module is its own entrypoint, so a bundle carries only the
   modules it imports.
 
@@ -73,6 +73,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   mutation and snapshot cost
 - [`knotkit/scalar-sketch`](./scalar-sketch/README.md): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch,
   and MinHash sketches over four scalar domains
+- [`knotkit/static-filter`](./static-filter/README.md): Builds immutable Binary Fuse membership filters over a known set
+  of byte keys, with no false negatives and fewer bytes than a Bloom filter at the same false-positive rate
 - [`knotkit/trie`](./trie/README.md): Resolves delimiter-separated token keys by longest prefix in a single walk
 
 ### Ordering, queues & caches

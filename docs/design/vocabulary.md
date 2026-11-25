@@ -200,6 +200,31 @@ kinds are `augmented-red-black-tree` and `sorted-array`, constructed by `augment
 end, and `MODIFIED_DURING_ITERATION` for an iterator advanced after an `add`, a successful `delete`, or a `clear` of a
 nonempty index.
 
+## Static filter vocabulary
+
+| Name                        | Means                                                                                             | Never spelled                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| static filter               | an immutable approximate membership filter built once from a key set fixed before the first query | `frozen bloom`, `xor filter`, `static set`   |
+| `mightContain(key)`         | `true` for every key the filter was built from, and for a false positive; the scalar-sketch verb  | `has`, `contains`, `test`, `lookup`, `query` |
+| fingerprint                 | the 8 or 16 hash bits a key's three slots XOR to                                                  | `tag`, `signature`, `remainder`              |
+| slot                        | one fingerprint-wide cell of the filter's array                                                   | `bucket`, `cell`, `position`                 |
+| segment                     | a power-of-two run of slots; a key's three slots lie in three adjacent segments                   | `block`, `window`, `partition`               |
+| `fingerprintBits`           | bits per fingerprint, `8` or `16`                                                                 | `bitsPerEntry`, `width`, `fingerprintSize`   |
+| `falsePositiveRateEstimate` | the theoretical rate `2^-fingerprintBits`, `0` for an empty filter                                | `fpp`, `fpr`, `errorRate`                    |
+| attempt seed                | the mixing seed of the construction attempt whose peel succeeded                                  | `retrySeed`, `salt`, `round`                 |
+
+A static filter answers with `mightContain`, the verb `knotkit/scalar-sketch` settled for a Bloom filter, and not `has`,
+because `has` is exact membership everywhere else in the tree. It has no `update`, `add`, or `merge`: the key set is
+complete at construction, and a changed set builds a new filter. `size` counts distinct keys, so repeated keys count
+once. The kinds are `binary-fuse-8` and `binary-fuse-16`, Graf and Lemire's published name with the fingerprint width
+appended, constructed by `binaryFuse8StaticFilter` and `binaryFuse16StaticFilter` through `__STATIC_FILTER_LAYOUTS`.
+
+`StaticFilterInvalidInputError` carries `INVALID_KEYS` for keys that are not iterable, `INVALID_KEY` for a key or probe
+that is not a `Uint8Array`, `INVALID_SEED` for a seed outside `[0, 2^64)`, `CONSTRUCTION_FAILED` when every attempt
+fails to peel, and `FOREIGN_STATIC_FILTER` for an object this package did not build passed to `serializeStaticFilter`.
+`StaticFilterParseError` carries `CORRUPT_FILTER_PAYLOAD` for parameters or fingerprints that break the layout, beside
+the shared wire codes.
+
 ## Cache and time vocabulary
 
 A bounded cache is a keyed store, so it reads with `get`, `peek`, and `has`, writes with `set`, and removes with

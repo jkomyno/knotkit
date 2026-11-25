@@ -38,8 +38,8 @@ export const domains = [
   {
     id: 'statistics',
     label: 'Randomness and statistics',
-    blurb: 'Seeded sources, sampling, distributions, tests, and sketches.',
-    modules: ['distance', 'distribution', 'hypothesis-test', 'prng', 'sampling', 'scalar-sketch'],
+    blurb: 'Seeded sources, sampling, distributions, tests, sketches, and static filters.',
+    modules: ['distance', 'distribution', 'hypothesis-test', 'prng', 'sampling', 'scalar-sketch', 'static-filter'],
   },
   {
     id: 'utilities',
