@@ -60,7 +60,7 @@ export function bytesPrefixEnd(prefix: Uint8Array): Uint8Array | undefined {
     return undefined
   }
 
-  const bound = prefix.slice(0, end)
+  const bound = new Uint8Array(prefix.subarray(0, end))
   bound[end - 1] += 1
   return bound
 }

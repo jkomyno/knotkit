@@ -1,3 +1,4 @@
+import { ViewBytes } from '../../../__tests__/view-bytes'
 import type { KeyTuplePart } from '../../src'
 import { KEY_TUPLE_PART_KINDS, compareBytes, decodeKeyTuple, encodeKeyTuple, encodeUint32Key } from '../../src'
 
@@ -75,7 +76,10 @@ describe('decodeKeyTuple', () => {
       { kind: 'int64', value: -(2n ** 63n), direction: 'descending' },
       { kind: 'float64', value: -0.5, direction: 'descending' },
     ]
-    expect(decodeKeyTuple(encodeKeyTuple(parts))).toEqual(parts)
+    const encoded = encodeKeyTuple(parts)
+    const key = ViewBytes.from(encoded)
+    expect(decodeKeyTuple(key)).toEqual(parts)
+    expect([...key]).toEqual([...encoded])
   })
 
   it('fills in the ascending default', () => {

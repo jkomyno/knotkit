@@ -78,7 +78,7 @@ function plain(bytes: Uint8Array, offset: number, width: number, mask: number): 
   if (mask === ASCENDING_MASK) {
     return new DataView(bytes.buffer, bytes.byteOffset + offset, width)
   }
-  const copy = bytes.slice(offset, offset + width)
+  const copy = new Uint8Array(bytes.subarray(offset, offset + width))
   invertRange(copy, 0, width, mask)
   return view(copy)
 }
@@ -132,7 +132,7 @@ export function readInt64(bytes: Uint8Array, offset: number, mask: number): bigi
 
 export function readFloat64(bytes: Uint8Array, offset: number, mask: number): number {
   assertAvailable(bytes, offset, 8)
-  const copy = bytes.slice(offset, offset + 8)
+  const copy = new Uint8Array(bytes.subarray(offset, offset + 8))
   // A set top bit, after undoing the direction mask, marks a non-negative value whose sign bit was flipped.
   if (((copy[0] ^ mask) & 0x80) === 0) {
     invertRange(copy, 0, 8, mask ^ 0xff)

@@ -213,7 +213,7 @@ function decodeEnvelope<E extends KnotkitError>(
       integrityOffset = offset
       integrityValue = view.getUint32(offset, true)
     } else if (options?.retainSection?.(tag) ?? true) {
-      sections.push({ tag, bytes: bytes.slice(offset, end) })
+      sections.push({ tag, bytes: new Uint8Array(bytes.subarray(offset, end)) })
     }
     expectedOffset = alignedEnd
   }
@@ -228,7 +228,7 @@ function decodeEnvelope<E extends KnotkitError>(
 
   return {
     payloadVersion: view.getUint8(PAYLOAD_VERSION_OFFSET),
-    packageHeader: bytes.slice(PREFIX_BYTES, PREFIX_BYTES + packageHeaderLength),
+    packageHeader: new Uint8Array(bytes.subarray(PREFIX_BYTES, PREFIX_BYTES + packageHeaderLength)),
     sections,
     integrity: integrityOffset !== -1,
   }
@@ -254,8 +254,9 @@ export function inspectEnvelope(bytes: Uint8Array): WireEnvelopeParts {
     (code, detail) =>
       new WireInvalidInputError('INVALID_ARGUMENT', `inspectEnvelope accepts a valid envelope (${code}): ${detail}`),
   )
-  const decoded = decodeEnvelope(bytes, bytes.subarray(0, MAGIC_BYTES), inspectFailures)
-  return { magic: bytes.slice(0, MAGIC_BYTES), ...decoded }
+  const magic = bytes.subarray(0, MAGIC_BYTES)
+  const decoded = decodeEnvelope(bytes, magic, inspectFailures)
+  return { magic: new Uint8Array(magic), ...decoded }
 }
 
 const tamperReasons = [

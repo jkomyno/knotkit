@@ -1,4 +1,5 @@
 import { captureError } from 'knotkit/testing'
+import { ViewBytes } from '../../../__tests__/view-bytes'
 import {
   KeyEncodingInvalidInputError,
   KeyEncodingParseError,
@@ -148,6 +149,13 @@ describe('encodeFloat64Key', () => {
 })
 
 describe('decodeFloat64Key', () => {
+  it('preserves the encoded key when its slice returns a view', () => {
+    const encoded = encodeFloat64Key(1)
+    const key = ViewBytes.from(encoded)
+    expect(decodeFloat64Key(key)).toBe(1)
+    expect([...key]).toEqual([...encoded])
+  })
+
   it('restores the infinities and the smallest subnormal', () => {
     for (const value of [-Infinity, Infinity, Number.MIN_VALUE, -Number.MIN_VALUE]) {
       expect(decodeFloat64Key(encodeFloat64Key(value))).toBe(value)

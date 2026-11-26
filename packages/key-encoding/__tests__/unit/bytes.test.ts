@@ -1,4 +1,5 @@
 import { captureError } from 'knotkit/testing'
+import { ViewBytes } from '../../../__tests__/view-bytes'
 import { bytesPrefixEnd, commonPrefixLength, compareBytes } from '../../src'
 
 const bytes = (...values: number[]): Uint8Array => Uint8Array.from(values)
@@ -47,10 +48,10 @@ describe('bytesPrefixEnd', () => {
     expect(bytesPrefixEnd(bytes(0xff, 0xff))).toBeUndefined()
   })
 
-  it('leaves the prefix unchanged', () => {
-    const prefix = bytes(1, 2)
-    bytesPrefixEnd(prefix)
-    expect(prefix).toEqual(bytes(1, 2))
+  it('leaves the prefix unchanged when its slice returns a view', () => {
+    const prefix = ViewBytes.of(9, 1, 2, 0xff).subarray(1)
+    expect(bytesPrefixEnd(prefix)).toEqual(bytes(1, 3))
+    expect([...prefix]).toEqual([1, 2, 0xff])
   })
 
   it('rejects a value that is not a Uint8Array', () => {

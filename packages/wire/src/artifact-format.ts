@@ -85,7 +85,7 @@ export function artifactFormat<Kind extends string, Failure extends KnotkitError
   definition: ArtifactFormatDefinition<Kind, Failure, InvalidInputCode>,
 ): ArtifactFormat<Kind, Failure> {
   const { name, payloadVersion, serializationCodes, invalidInputError } = definition
-  const magic = definition.magic.slice()
+  const magic = new Uint8Array(definition.magic)
   if (magic.byteLength !== MAGIC_BYTES || !isByte(payloadVersion)) {
     throw new WireInvalidInputError(
       'INVALID_ARGUMENT',

@@ -1,6 +1,7 @@
 import { editArtifact, wireConformanceRows } from 'knotkit/testing'
 import { inspectEnvelope } from 'knotkit/wire'
 import { describe, expect, it } from 'vitest'
+import { ViewBytes } from '../../../__tests__/view-bytes'
 import { restartPointSortedBlock } from '../../src'
 import { deserializeSortedBlock, serializeSortedBlock } from '../../src/wire'
 import {
@@ -75,12 +76,6 @@ describe.each(factories)('%s serialization round trip', (kind, create) => {
   })
 
   it('copies typed arrays whose slice returns a view and returns independent values', () => {
-    // Node Buffer has the same slice semantics.
-    class ViewBytes extends Uint8Array<ArrayBuffer> {
-      override slice(start?: number, end?: number): Uint8Array<ArrayBuffer> {
-        return this.subarray(start, end)
-      }
-    }
     const bytes = ViewBytes.from(serializeSortedBlock(create(fruit)))
     const block = deserializeSortedBlock(bytes)
     const key = utf8('banana')

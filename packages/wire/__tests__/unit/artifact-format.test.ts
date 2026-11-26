@@ -1,6 +1,7 @@
 import { InvalidInputError, ParseError } from 'knotkit/errors'
 import { describe, expect, it } from 'vitest'
 
+import { ViewBytes } from '../../../__tests__/view-bytes'
 import {
   type ArtifactPayload,
   artifactFormat,
@@ -67,6 +68,13 @@ function captured(probe: () => unknown): unknown {
 }
 
 describe('artifactFormat', () => {
+  it('keeps its magic bytes when the caller overwrites the original view', () => {
+    const magic = ViewBytes.from(MAGIC)
+    const declared = artifactFormat({ ...definition, magic })
+    magic.fill(0)
+    expect(declared.serialize(() => payload)).toEqual(format.serialize(() => payload))
+  })
+
   it('round-trips a payload under its own magic and payload version', () => {
     const bytes = format.serialize(() => payload)
 

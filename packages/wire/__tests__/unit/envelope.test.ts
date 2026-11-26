@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ViewBytes } from '../../../__tests__/view-bytes'
 import {
   crc32,
   deserializeEnvelope,
@@ -142,16 +143,16 @@ describe('inspectEnvelope', () => {
     expect(serializeEnvelope(parts)).toEqual(bytes)
   })
 
-  it('returns copies, so changing a part leaves the input bytes untouched', () => {
-    const bytes = serializeEnvelope(input)
-    const before = bytes.slice()
+  it('returns independent parts when the input slice returns a view', () => {
+    const before = serializeEnvelope(input)
+    const bytes = ViewBytes.from(before)
     const parts = inspectEnvelope(bytes)
 
     parts.magic[0] = 0
     parts.packageHeader[0] = 9
     parts.sections[0].bytes[0] = 9
 
-    expect(bytes).toEqual(before)
+    expect([...bytes]).toEqual([...before])
   })
 
   it('refuses bytes that are not a valid envelope, naming the reason', () => {
