@@ -2,8 +2,8 @@
 
 The largest gap in this sample was a string-key lookup in the compressed trie. Reusing segmented keys cut a batch of
 10,000 lookups from **10.67 ms to 7.19 ms** in the package benchmark. A native Map still took **0.093 ms** for exact
-matches on the original strings. The largest repeatable implementation win was in snapshot-set construction, where
-recording each new value's first version directly saved **16%**.
+matches on the original strings. Recording each new snapshot-set value's first version directly saved **16%** on
+construction. Follow-up measurements below cover deque and inverted-index traversal.
 
 ![Time per benchmark invocation relative to its reference across ten Knotkit modules](./relative-time.png)
 
@@ -11,8 +11,8 @@ recording each new value's first version directly saved **16%**.
 
 We chose ten distinct modules from the repository's Node benchmark gallery. The selection covers large historical gaps
 in exact lookup, iteration and insertion, plus cases where the best choice depends on the layout, key domain or runtime.
-This is a targeted sample. Each row uses its own operation count and baseline. The snapshot-set row shows the original
-implementation. Times are microseconds per complete invocation on Bun 1.4.4, Apple M1 Pro, Darwin 23.4.0 arm64. Click a
+This is a targeted sample. Each row uses its own operation count and baseline. The chart and table show the original
+implementations. Times are microseconds per complete invocation on Bun 1.4.4, Apple M1 Pro, Darwin 23.4.0 arm64. Click a
 module for the candidate and reference flame graphs.
 
 | Module                                   | Timed workload                                                  | Knotkit (µs) |              Reference (µs) | What the profile supports                                                                                                                                                                                |
@@ -46,6 +46,28 @@ screening table above used separate runs and its absolute times differ. The mach
 The trie benchmark now measures repeated queries whose caller already has the segments. The 10.67 → 7.19 ms comparison
 used the same 10,000 queries and stored values in three fresh processes. Preparing the segments takes time and memory,
 so the saving applies when callers can supply or reuse them. [Pre-split control flame graph](./trie-presplit.svg)
+
+## Deque and inverted-index traversal
+
+Both original flame graphs put most samples in generator resumption. The deque now walks the ring one slot at a time and
+checks for mutation even on the step after the last value. The inverted index walks the offsets for one key directly in
+the packed ID array. Both iterators release their traversal state when a caller leaves a loop early.
+
+| Workload                              | Bun 1.4.4 before → after | Node 26.13.1 before → after |
+| ------------------------------------- | -----------------------: | --------------------------: |
+| Array deque, checksum 100,000 values  |             953 → 801 µs |              1,846 → 676 µs |
+| Float64 deque, same checksum          |           1,018 → 841 µs |              1,788 → 660 µs |
+| Packed postings, sum 256 matching IDs |           5.92 → 3.40 µs |              6.62 → 2.13 µs |
+
+Each cell compares the median of four fresh-process Vitest p50s per revision against `9661292`, in the same alternating
+order used above. The Node plain-array control varied substantially between processes.
+[All process p50s, including controls](./iterator-timings.json)
+
+In the separately warmed Bun profile, the array deque fell from 900 to 761 µs, with direct array iteration at 237 µs.
+Packed postings fell from 1.57 to 1.01 µs, with the Map-of-arrays scan at 0.26 µs. An earlier general-purpose cursor
+took 2.16 µs on the warmed postings workload despite an improvement in the short benchmark. Both retained cursors
+produced the original checksums. [Deque flame graph after the change](./deque-after.svg) ·
+[Postings flame graph after the change](./inverted-index-after.svg)
 
 ## Reproduce
 

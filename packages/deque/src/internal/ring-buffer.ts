@@ -13,6 +13,7 @@
  * the new storage, with the front at index 0.
  */
 
+import { CloseableIterator } from '../../../__internal__/closeable-iterator'
 import type { Deque, DequeKind, DequeOptions } from '../deque'
 import { failEmpty, failMaxCapacity, failModified, resolveCapacity, resolveIndex } from './validation'
 
@@ -38,6 +39,38 @@ export interface DequeLayout<A, S extends RingStorage<A> = RingStorage<A>> {
   readonly assertValue: (value: A) => void
   /** Whether a vacated slot must be overwritten so the element it held can be collected. */
   readonly releasesSlots: boolean
+}
+
+class RingIterator<A> extends CloseableIterator<A> {
+  #read: ((position: number) => A) | undefined
+  #modified: (() => boolean) | undefined
+  #position: number
+  readonly #end: number
+
+  constructor(read: (position: number) => A, head: number, size: number, modified: () => boolean) {
+    super()
+    this.#read = read
+    this.#position = head
+    this.#end = head + size
+    this.#modified = modified
+  }
+
+  next(): IteratorResult<A> {
+    if (this.#modified?.()) {
+      this.close()
+      failModified()
+    }
+    if (this.#read !== undefined && this.#position < this.#end) {
+      return { done: false, value: this.#read(this.#position++) }
+    }
+    this.close()
+    return { done: true, value: undefined }
+  }
+
+  protected close(): void {
+    this.#read = undefined
+    this.#modified = undefined
+  }
 }
 
 /** Storage a deque starts with, or returns to on `clear`, unless its capacity is smaller. */
@@ -136,21 +169,12 @@ export function createDeque<A, S extends RingStorage<A>>(
     return evicted
   }
 
-  function* walk(expected: number): Generator<A, undefined, undefined> {
-    for (let offset = 0; ; offset += 1) {
-      if (modifications !== expected) {
-        failModified()
-      }
-      if (offset >= size) {
-        return undefined
-      }
-      yield storage[(head + offset) & mask] as A
-    }
-  }
+  const readSlot = (position: number): A => storage[position & mask] as A
 
-  // Not a generator itself: the modification count is read when the iterator
-  // is created, not when its first step runs.
-  const values = (): IterableIterator<A> => walk(modifications)
+  function values(): IterableIterator<A> {
+    const expected = modifications
+    return new RingIterator(readSlot, head, size, () => modifications !== expected)
+  }
 
   for (const item of options.items ?? []) {
     pushBack(item)

@@ -195,6 +195,26 @@ describe.each(factories)('%s', (kind, create) => {
     expect(captureError(() => iterator.next())).toEqual(invalidInput('MODIFIED_DURING_ITERATION'))
   })
 
+  it('detects mutation after yielding the last value and closes after the error', () => {
+    const deque = create({ items: [1] })
+    const iterator = deque.values()
+    expect(iterator.next()).toEqual({ done: false, value: 1 })
+    deque.popFront()
+
+    expect(captureError(() => iterator.next())).toEqual(invalidInput('MODIFIED_DURING_ITERATION'))
+    expect(iterator.next()).toEqual({ done: true, value: undefined })
+  })
+
+  it('closes a partially consumed iterator on early exit', () => {
+    const deque = create({ items: [1, 2] })
+    const iterator = deque.values()
+    const [first] = iterator
+    deque.pushBack(3)
+
+    expect(first).toBe(1)
+    expect(iterator.next()).toEqual({ done: true, value: undefined })
+  })
+
   it('keeps iterating through reads, and leaves a finished iterator finished', () => {
     const deque = create({ items: [1, 2] })
     const iterator = deque.values()
