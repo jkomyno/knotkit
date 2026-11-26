@@ -1,7 +1,8 @@
 import type { Order } from 'knotkit/heap'
 import { type RandomSource, splitmix32 } from 'knotkit/prng'
+import { entryIterator, resolvePosition } from './cursor'
 import { OrderedMapInvalidInputError } from './errors'
-import type { OrderedMap } from './ordered-map'
+import type { OrderedMap, OrderedMapBounds } from './ordered-map'
 
 interface Tower<K, V> {
   next: (Node<K, V> | undefined)[]
@@ -11,11 +12,15 @@ interface Tower<K, V> {
 interface Node<K, V> extends Tower<K, V> {
   key: K
   value: V
+  /** The level-zero predecessor, or undefined for the first node. */
+  prev: Node<K, V> | undefined
 }
 
 /** Create an empty indexed skip list. The default generator is a fresh splitmix32(0).
  * Supply a stable total order and keep comparison keys unchanged while stored.
  * Neither the order nor the random source may mutate the map.
+ * Searches, writes, rank and selection take expected O(log n) time under independent uniform draws; a bounded walk in
+ * either direction adds O(k) for k results.
  * @see William Pugh, A Skip List Cookbook, section 3.4.
  */
 export function indexedSkipListOrderedMap<K, V>(
@@ -23,6 +28,7 @@ export function indexedSkipListOrderedMap<K, V>(
   random: RandomSource = splitmix32(0),
 ): OrderedMap<K, V> {
   const head: Tower<K, V> = { next: [undefined], span: [0] }
+  let tail: Node<K, V> | undefined
   let size = 0
   let revision = 0
 
@@ -70,7 +76,13 @@ export function indexedSkipListOrderedMap<K, V>(
       head.next.push(undefined)
       head.span.push(size)
     }
-    const node: Node<K, V> = { key, value, next: [], span: [] }
+    const node: Node<K, V> = {
+      key,
+      value,
+      next: [],
+      span: [],
+      prev: path[0] === head ? undefined : (path[0] as Node<K, V>),
+    }
     for (let level = 0; level < path.length; level++) {
       const predecessor = path[level]
       if (level < height) {
@@ -82,6 +94,12 @@ export function indexedSkipListOrderedMap<K, V>(
       } else {
         predecessor.span[level]++
       }
+    }
+    const successor = node.next[0]
+    if (successor) {
+      successor.prev = node
+    } else {
+      tail = node
     }
     size++
     revision++
@@ -102,6 +120,12 @@ export function indexedSkipListOrderedMap<K, V>(
         predecessor.span[level]--
       }
     }
+    const successor = match.next[0]
+    if (successor) {
+      successor.prev = match.prev
+    } else {
+      tail = match.prev
+    }
     while (head.next.length > 1 && !head.next.at(-1)) {
       head.next.pop()
       head.span.pop()
@@ -112,10 +136,7 @@ export function indexedSkipListOrderedMap<K, V>(
   }
 
   function at(position: number): readonly [K, V] {
-    const index = position < 0 ? size + position : position
-    if (!Number.isInteger(position) || index < 0 || index >= size) {
-      throw new OrderedMapInvalidInputError('INVALID_INDEX', 'position must address a stored entry')
-    }
+    const index = resolvePosition(position, size)
     let cursor = head
     let before = 0
     for (let level = head.next.length - 1; level >= 0; level--) {
@@ -130,22 +151,42 @@ export function indexedSkipListOrderedMap<K, V>(
     return [node.key, node.value]
   }
 
-  function entries(...bounds: [] | [K, K]): IterableIterator<readonly [K, V]> {
-    const expected = revision
+  const currentRevision = () => revision
+  const entry = (node: Node<K, V> | undefined): readonly [K, V] | undefined => node && [node.key, node.value]
+
+  function floorNode(key: K): Node<K, V> | undefined {
+    const { next, match } = locate(key)
+    return match ?? (next ? next.prev : tail)
+  }
+
+  function entries(...bounds: OrderedMapBounds<K>): IterableIterator<readonly [K, V]> {
     let next = bounds.length ? locate(bounds[0]).next : head.next[0]
-    function* walk(): IterableIterator<readonly [K, V]> {
-      while (true) {
-        if (expected !== revision) {
-          throw new OrderedMapInvalidInputError('MODIFIED_DURING_ITERATION', 'map changed during iteration')
-        }
-        if (!next || (bounds.length && order(next.key, bounds[1]) >= 0)) {
-          return
-        }
-        yield [next.key, next.value]
-        next = next.next[0]
+    return entryIterator(currentRevision, () => {
+      if (!next || (bounds.length === 2 && order(next.key, bounds[1]) >= 0)) {
+        next = undefined
+        return undefined
       }
+      const current = next
+      next = current.next[0]
+      return [current.key, current.value]
+    })
+  }
+
+  function entriesReverse(...bounds: OrderedMapBounds<K>): IterableIterator<readonly [K, V]> {
+    let next: Node<K, V> | undefined = tail
+    if (bounds.length === 2) {
+      const after = locate(bounds[1]).next
+      next = after ? after.prev : tail
     }
-    return walk()
+    return entryIterator(currentRevision, () => {
+      if (!next || (bounds.length && order(next.key, bounds[0]) < 0)) {
+        next = undefined
+        return undefined
+      }
+      const current = next
+      next = current.prev
+      return [current.key, current.value]
+    })
   }
 
   return {
@@ -162,7 +203,10 @@ export function indexedSkipListOrderedMap<K, V>(
       return before + Number(match !== undefined)
     },
     at,
+    ceiling: (key) => entry(locate(key).next),
+    floor: (key) => entry(floorNode(key)),
     entries,
+    entriesReverse,
     [Symbol.iterator]: entries,
   }
 }

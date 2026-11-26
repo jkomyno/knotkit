@@ -134,8 +134,8 @@ The gallery also records the panels where native JavaScript wins.
   caller-supplied comparators
 - [`knotkit/deque`](./packages/deque): Queues elements at both ends in O(1) amortized time, over array and Float64Array
   ring buffers, with an optional fixed capacity that turns the queue into a sliding window
-- [`knotkit/ordered-map`](./packages/ordered-map): Stores keys in comparator order with indexed skip-list insertion,
-  deletion, rank, selection, and range scans
+- [`knotkit/ordered-map`](./packages/ordered-map): Stores keys in comparator order with insertion, deletion, rank,
+  selection, ceiling, floor, and range scans in either direction, as a B-tree or an indexed skip list
 - [`knotkit/frequency-table`](./packages/frequency-table): Maintains exact counts, prefix sums, range sums, and rank
   selection over a fixed integer domain
 - [`knotkit/sorted-merge`](./packages/sorted-merge): Lazily merges sorted iterables in comparator order, preserving

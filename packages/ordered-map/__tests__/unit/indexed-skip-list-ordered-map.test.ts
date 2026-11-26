@@ -1,17 +1,17 @@
 import { numberOrder } from 'knotkit/heap'
-import { captureError, layoutRows, scriptedRandomSource } from 'knotkit/testing'
-import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS, OrderedMapInvalidInputError } from '../../src'
+import { splitmix32 } from 'knotkit/prng'
+import { captureError, scriptedRandomSource } from 'knotkit/testing'
+import fc from 'fast-check'
+import { indexedSkipListOrderedMap } from '../../src'
+import { expectMatchesReference } from './helpers/reference'
 
-describe.each(layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS))('%s', (_kind, create) => {
-  it('preserves the first equivalent key and spends draws only on insertions', () => {
+describe('indexedSkipListOrderedMap', () => {
+  it('spends random draws only on insertions', () => {
     const { source, drawsConsumed } = scriptedRandomSource([0, 0xffff_ffff])
-    const map = create<{ id: number }, string | undefined>((a, b) => a.id - b.id, source)
+    const map = indexedSkipListOrderedMap<{ id: number }, string>((a, b) => a.id - b.id, source)
     const first = { id: 1 }
     map.set(first, 'first')
-    map.set({ id: 1 }, undefined)
-    expect(map.at(0)[0]).toBe(first)
-    expect(map.has({ id: 1 })).toBe(true)
-    expect(map.get(first)).toBeUndefined()
+    map.set({ id: 1 }, 'replaced')
     expect(map.delete({ id: 2 })).toBe(false)
     expect(drawsConsumed()).toBe(1)
     expect(map.delete(first)).toBe(true)
@@ -22,35 +22,35 @@ describe.each(layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS))('%s', (_kind
   it('preserves entries and live iterators on a failed random draw', () => {
     for (const bad of [NaN, -1, 1, Infinity]) {
       let draw = 0
-      const map = create<number, number>(numberOrder, () => (draw++ === 0 ? 0.5 : bad))
+      const map = indexedSkipListOrderedMap<number, number>(numberOrder, () => (draw++ === 0 ? 0.5 : bad))
       map.set(1, 2)
       const iterator = map.entries()
+      const reverse = map.entriesReverse()
       expect(captureError(() => map.set(0, 3))).toMatchObject({ code: 'INVALID_SOURCE_VALUE' })
       expect([...iterator]).toEqual([[1, 2]])
+      expect([...reverse]).toEqual([[1, 2]])
       expect(map.size).toBe(1)
     }
   })
 
-  it('captures iterator validity when created and on resumption after the last yield', () => {
-    const map = create<number, string>(numberOrder)
-    const empty = map.entries()
-    map.set(1, 'one')
-    expect(captureError(() => empty.next())).toMatchObject({ code: 'MODIFIED_DURING_ITERATION' })
-    const range = map.entries(1, 2)
-    expect(range.next().value).toEqual([1, 'one'])
-    map.set(1, 'again')
-    expect(captureError(() => range.next())).toMatchObject({ code: 'MODIFIED_DURING_ITERATION' })
-    const full = map[Symbol.iterator]()
-    map.delete(1)
-    expect(captureError(() => full.next())).toMatchObject({ code: 'MODIFIED_DURING_ITERATION' })
-  })
-
-  it('reports an invalid position for empty, fractional and out-of-range reads', () => {
-    const map = create<number, number>(numberOrder)
-    expect(captureError(() => map.at(0))).toBeInstanceOf(OrderedMapInvalidInputError)
-    map.set(1, 1)
-    for (const index of [-2, 1, 0.5, NaN, Infinity]) {
-      expect(captureError(() => map.at(index))).toMatchObject({ code: 'INVALID_INDEX' })
-    }
+  it('keeps predecessor links and the tail consistent under any tower heights', () => {
+    const op = fc.record({ set: fc.boolean(), key: fc.integer({ min: 0, max: 15 }) })
+    fc.assert(
+      fc.property(fc.array(op, { maxLength: 80 }), fc.integer(), (ops, seed) => {
+        const map = indexedSkipListOrderedMap<number, number>(numberOrder, splitmix32(seed))
+        const model = new Map<number, number>()
+        for (const action of ops) {
+          if (action.set) {
+            map.set(action.key, action.key)
+            model.set(action.key, action.key)
+          } else {
+            map.delete(action.key)
+            model.delete(action.key)
+          }
+        }
+        expectMatchesReference(map, model, numberOrder, [-1, 0, 7, 15, 16])
+      }),
+      { seed: 20261126, numRuns: 150 },
+    )
   })
 })

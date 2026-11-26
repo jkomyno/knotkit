@@ -18,7 +18,7 @@ Replay the same key-value workload through size-tiered and full-level compaction
 ## Modules
 
 - [`knotkit/heap`](/modules/heap/): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators
-- [`knotkit/ordered-map`](/modules/ordered-map/): Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans
+- [`knotkit/ordered-map`](/modules/ordered-map/): Stores keys in comparator order with insertion, deletion, rank, selection, ceiling, floor, and range scans in either direction, as a B-tree or an indexed skip list
 - [`knotkit/prng`](/modules/prng/): Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests
 - [`knotkit/sorted-merge`](/modules/sorted-merge/): Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties
 

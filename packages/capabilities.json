@@ -3575,11 +3575,13 @@
     {
       "module": "knotkit/ordered-map",
       "layer": "structure",
-      "oneLiner": "Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans",
+      "oneLiner": "Stores keys in comparator order with insertion, deletion, rank, selection, ceiling, floor, and range scans in either direction, as a B-tree or an indexed skip list",
       "solves": [
         "read the k-th smallest key while keys enter and leave",
         "count keys at or below a bound",
-        "iterate key-value entries in a sorted range"
+        "find the nearest stored key at or above, or at or below, a probe",
+        "iterate key-value entries in a sorted range, from a start key onward, or in descending order",
+        "buffer sorted writes in memory before flushing them in key order, as an LSM MemTable does"
       ],
       "notFor": [
         {
@@ -3593,14 +3595,58 @@
         {
           "need": "only the smallest or largest element of a changing queue",
           "use": "knotkit/heap"
+        },
+        {
+          "need": "an immutable sorted block of byte-keyed entries with seeks",
+          "use": "knotkit/sorted-block"
         }
       ],
       "factories": [
         {
+          "name": "bTreeOrderedMap",
+          "returns": "OrderedMap<K, V>",
+          "kind": "b-tree",
+          "summary": "B+ tree with 64-entry linked leaves and 64-child branches that count the entries under each child.",
+          "since": "0.1.0",
+          "complexity": {
+            "set": "O(log n)",
+            "get": "O(log n)",
+            "has": "O(log n)",
+            "delete": "O(log n)",
+            "at": "O(log n)",
+            "rank": "O(log n)",
+            "ceiling": "O(log n)",
+            "floor": "O(log n)",
+            "entries": "O(n) full, O(log n + k) bounded",
+            "entriesReverse": "O(n) full, O(log n + k) bounded",
+            "size": "O(1)"
+          },
+          "mutates": true,
+          "throws": ["INVALID_INDEX", "MODIFIED_DURING_ITERATION"],
+          "example": {
+            "file": "__tests__/examples/bTreeOrderedMap.ts",
+            "expected": [
+              [20, "Sam"],
+              2,
+              [30, "Ada"],
+              [20, "Sam"],
+              [
+                [20, "Sam"],
+                [30, "Ada"]
+              ],
+              [
+                [30, "Ada"],
+                [20, "Sam"],
+                [10, "Lin"]
+              ]
+            ]
+          }
+        },
+        {
           "name": "indexedSkipListOrderedMap",
           "returns": "OrderedMap<K, V>",
           "kind": "indexed-skip-list",
-          "summary": "Comparator-keyed skip list with a span on each forward link.",
+          "summary": "Comparator-keyed skip list with a span on each forward link and a predecessor link on the base level.",
           "since": "0.1.0",
           "complexity": {
             "set": "expected O(log n)",
@@ -3609,7 +3655,10 @@
             "delete": "expected O(log n)",
             "at": "expected O(log n)",
             "rank": "expected O(log n)",
+            "ceiling": "expected O(log n)",
+            "floor": "expected O(log n)",
             "entries": "O(n) full, expected O(log n + k) bounded",
+            "entriesReverse": "O(n) full, expected O(log n + k) bounded",
             "size": "O(1)"
           },
           "mutates": true,
@@ -3629,10 +3678,16 @@
       ],
       "kinds": [
         {
+          "value": "b-tree",
+          "factory": "bTreeOrderedMap",
+          "chooseWhen": "keys change between point, rank, selection or range queries, a comparator defines key equality, and the layout needs no injected random source",
+          "cost": "worst-case O(log n) per operation; an insertion or deletion shifts up to 64 entries within one leaf"
+        },
+        {
           "value": "indexed-skip-list",
           "factory": "indexedSkipListOrderedMap",
-          "chooseWhen": "keys change between rank, selection or range queries and a comparator defines key equality",
-          "cost": "one forward link and span per tower level; worst-case linear search"
+          "chooseWhen": "the layout must draw its shape from an injected RandomSource, such as replaying a skip list recorded under a known seed",
+          "cost": "one node, forward link and span per tower level per entry; worst-case linear search"
         }
       ],
       "injects": [
@@ -3642,7 +3697,7 @@
           "from": "knotkit/heap"
         },
         {
-          "what": "tower heights",
+          "what": "tower heights for indexed-skip-list",
           "as": "RandomSource",
           "from": "knotkit/prng"
         }

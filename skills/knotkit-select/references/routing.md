@@ -362,17 +362,21 @@ Use another option for these cases.
 
 ## `knotkit/ordered-map`
 
-Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans
+Stores keys in comparator order with insertion, deletion, rank, selection, ceiling, floor, and range scans in either
+direction, as a B-tree or an indexed skip list
 
 - read the k-th smallest key while keys enter and leave
 - count keys at or below a bound
-- iterate key-value entries in a sorted range
+- find the nearest stored key at or above, or at or below, a probe
+- iterate key-value entries in a sorted range, from a start key onward, or in descending order
+- buffer sorted writes in memory before flushing them in key order, as an LSM MemTable does
 
 Use another option for these cases.
 
 - only keyed lookup with identity equality → Map
 - rank and selection over bounded unsigned integer IDs without payloads → knotkit/bitset
 - only the smallest or largest element of a changing queue → knotkit/heap
+- an immutable sorted block of byte-keyed entries with seeks → knotkit/sorted-block
 
 ## `knotkit/prefix-index`
 

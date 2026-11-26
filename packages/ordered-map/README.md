@@ -2,8 +2,10 @@
 
 [![docs](https://img.shields.io/badge/docs-knotkit.jkomyno.dev-137a47?style=flat-square)](https://knotkit.jkomyno.dev/modules/ordered-map/)
 
-Keep key-value entries sorted by a caller-supplied total order. Look up by key, select by position, count keys at or
-below a bound, or walk a half-open range while the collection changes between queries.
+Keep key-value entries sorted by a caller-supplied total order, as a B-tree or an indexed skip list. Look up by key,
+select by position, count keys at or below a bound, find the nearest key at or above or at or below a probe, or walk all
+entries, a half-open range, or everything from a start key onward in either direction while the collection changes
+between queries.
 
 ## Install
 
@@ -18,15 +20,18 @@ ESM only. Runs in browsers, Node.js 22.12 and later, and Bun.
 This example orders finite numeric scores.
 
 ```ts
-import { indexedSkipListOrderedMap } from 'knotkit/ordered-map'
+import { bTreeOrderedMap } from 'knotkit/ordered-map'
 
-const scores = indexedSkipListOrderedMap<number, string>((a, b) => a - b)
+const scores = bTreeOrderedMap<number, string>((a, b) => a - b)
 scores.set(30, 'Ada')
 scores.set(10, 'Lin')
 scores.set(20, 'Sam')
 scores.at(1) // [20, 'Sam']
 scores.rank(25) // 2
-Array.from(scores.entries(10, 30)) // [[10, 'Lin'], [20, 'Sam']]
+scores.ceiling(25) // [30, 'Ada']
+scores.floor(25) // [20, 'Sam']
+Array.from(scores.entries(15)) // [[20, 'Sam'], [30, 'Ada']]
+Array.from(scores.entriesReverse()) // [[30, 'Ada'], [20, 'Sam'], [10, 'Lin']]
 ```
 
 ### Demo
@@ -41,57 +46,131 @@ For each size the demo counts comparisons over 128 bounds generated with SplitMi
 keys to the bound. An indexed map also maintains order through insertion and deletion.
 [Indexed reads and median benchmarks](#performance)
 
+## Choose an implementation
+
+Both layouts implement the same `OrderedMap` contract and return the same answers in the same order; they differ in how
+they lay entries out and whether they draw randomness.
+
+| Fact you have                                                                                | Layout                      |
+| -------------------------------------------------------------------------------------------- | --------------------------- |
+| keys change between point, rank, selection or range queries, with no random source to inject | `bTreeOrderedMap`           |
+| the layout must come from an injected `RandomSource`, such as replaying a seeded skip list   | `indexedSkipListOrderedMap` |
+| only keyed lookup with identity equality                                                     | `Map`                       |
+| an immutable block of sorted byte-keyed entries                                              | `knotkit/sorted-block`      |
+
+`b-tree` is the recommended default and the first entry in `ORDERED_MAP_KINDS`. It has worst-case logarithmic bounds,
+needs no random source, and ran every [benchmarked workload](#performance) 1.4 to 4.5 times faster than
+`indexed-skip-list`. The skip list stays for callers who inject tower heights.
+
+`ORDERED_MAP_KINDS` lists every `kind` this package ships, and `__ORDERED_MAP_LAYOUTS` maps each to a factory taking
+only the order, so a sweep covers a layout added later without an edit:
+
+```ts
+import { numberOrder } from 'knotkit/heap'
+import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS } from 'knotkit/ordered-map'
+import { layoutRows } from 'knotkit/testing'
+
+for (const [kind, create] of layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS)) {
+  const map = create<number, string>(numberOrder)
+  map.set(1, 'one')
+  console.log(kind, map.ceiling(0))
+}
+```
+
 ## API
 
-`indexedSkipListOrderedMap<K, V>(order, random?)` creates an empty map. Comparator equality identifies a key. Keep the
-comparator, keys and their relative order stable, and keep both callbacks free of writes to the map. Each map defaults
-to its own `splitmix32(0)`. For numeric keys that include NaN, use `numberOrder` from `knotkit/heap`. Inject a source of
-fractions in [0, 1) to choose a different sequence of tower heights.
+`bTreeOrderedMap<K, V>(order)` and `indexedSkipListOrderedMap<K, V>(order, random?)` create an empty map. Comparator
+equality identifies a key. Keep the comparator, keys and their relative order stable, and keep callbacks free of writes
+to the map. For numeric keys that include NaN, use `numberOrder` from `knotkit/heap`. Each skip list defaults to its own
+`splitmix32(0)`; inject a source of fractions in [0, 1) to choose a different sequence of tower heights. The B-tree is
+deterministic and takes no random source.
 
-| Operation                          | Result                                                                                       |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `set(key, value)`                  | Insert or replace a value. Replacement retains the original key object and consumes no draw. |
-| `get(key)`, `has(key)`             | Read the value or test membership, including when the stored value is `undefined`.           |
-| `delete(key)`                      | Return whether an entry was removed.                                                         |
-| `rank(key)`                        | Count keys at or below the key, including when the key is absent.                            |
-| `at(position)`                     | Read a fresh key-value pair. Zero selects the smallest key and −1 the largest.               |
-| `entries()`, `[Symbol.iterator]()` | Walk all entries in comparator order.                                                        |
-| `entries(start, end)`              | Walk entries from start inclusive to end exclusive. Equal or reversed bounds yield nothing.  |
-| `size`, `kind`                     | Read the entry count and the layout name, `indexed-skip-list`.                               |
+| Operation                          | Result                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `set(key, value)`                  | Insert or replace a value. Replacement keeps the original key object and draws no tower height. |
+| `get(key)`, `has(key)`             | Read the value or test membership, including when the stored value is `undefined`.              |
+| `delete(key)`                      | Return whether an entry was removed.                                                            |
+| `rank(key)`                        | Count keys at or below the key, including when the key is absent.                               |
+| `at(position)`                     | Read a fresh key-value pair. Zero selects the smallest key and −1 the largest.                  |
+| `ceiling(key)`                     | Read the entry with the smallest key at or above `key`, or `undefined` when none is.            |
+| `floor(key)`                       | Read the entry with the largest key at or below `key`, or `undefined` when none is.             |
+| `entries()`, `[Symbol.iterator]()` | Walk all entries in ascending comparator order.                                                 |
+| `entries(start)`                   | Walk entries from start inclusive to the largest key.                                           |
+| `entries(start, end)`              | Walk entries from start inclusive to end exclusive. Equal or reversed bounds yield nothing.     |
+| `entriesReverse(...bounds)`        | Walk exactly the entries `entries(...bounds)` walks, in descending comparator order.            |
+| `size`, `kind`                     | Read the entry count and the layout name, `b-tree` or `indexed-skip-list`.                      |
 
 ## Errors
 
 `OrderedMapInvalidInputError` carries one of three codes. `INVALID_INDEX` means the requested position is fractional or
-outside the map. `INVALID_SOURCE_VALUE` means the source returned an invalid draw. Both leave the map intact.
-`MODIFIED_DURING_ITERATION` means a set or successful deletion occurred between iterator creation and advancement. A
-completed iterator stays exhausted.
+outside the map. `INVALID_SOURCE_VALUE` means a skip list's source returned an invalid draw. Both leave the map intact.
+`MODIFIED_DURING_ITERATION` means a set or successful deletion occurred between iterator creation, forward or reverse,
+and advancement. A completed iterator stays exhausted.
 
 ## Performance
 
-Under independent uniform draws, a search, insertion, deletion or positional read takes expected O(log n) time for sizes
-within the 32-bit height sampler's design range. Worst-case time is O(n). A bounded walk costs one search plus O(k) for
-k results. Full iteration takes O(n). Towers use expected O(n) space. A fixed seed makes a run reproducible. For key
-sequences chosen with knowledge of that seed, inject an independent source to randomize tower placement.
+`b-tree` bounds every search, insertion, deletion, positional read, `ceiling` and `floor` by O(log n) in the worst case.
+An insertion or deletion also shifts up to 64 entries inside one leaf. A bounded walk in either direction costs one
+descent plus O(k) for k results. Full iteration takes O(n). Leaves and branches are at least half full, so the tree
+holds O(n) space in a few large arrays rather than one object per entry.
 
-Run `bun --bun run bench` here for positional reads against direct indexing into a sorted array. The sliding-window
-median workload measures insertion, expiry and selection together across five widths.
+`indexed-skip-list` takes expected O(log n) time for the same operations under independent uniform draws, for sizes
+within the 32-bit height sampler's design range. Worst-case time is O(n). Towers use expected O(n) space. A fixed seed
+makes a run reproducible. For key sequences chosen with knowledge of that seed, inject an independent source to
+randomize tower placement.
+
+Run `bun --bun run bench` here for a MemTable-shaped workload over 16,384 uint31 keys. Each cell is the median across
+three fresh processes of the per-process p50, measured over 30 iterations after 3 warmups on an Apple M1 Pro with Bun
+1.4.4. [Benchmark](./__tests__/bench/ordered-map.bench.ts)
+
+| Workload                                       | `b-tree` | `indexed-skip-list` | Ratio |
+| ---------------------------------------------- | -------: | ------------------: | ----: |
+| `set` 16,384 random keys into an empty map     |  2.89 ms |             8.15 ms |  2.8× |
+| `set` 16,384 ascending keys into an empty map  |  1.33 ms |             3.36 ms |  2.5× |
+| `set` then `delete` 16,384 random keys         |  6.04 ms |            17.18 ms |  2.8× |
+| 1,024 `get` calls                              |   126 µs |              562 µs |  4.5× |
+| 256 `entries(start, end)` scans of 64 entries  |   464 µs |              954 µs |  2.1× |
+| 256 `entriesReverse(start, end)` scans of 64   |   429 µs |              596 µs |  1.4× |
+| 1,024 `rank` calls                             |   125 µs |              566 µs |  4.5× |
+| 1,024 `at` calls (sorted array index: 15.5 µs) |   170 µs |              351 µs |  2.1× |
+
+The B-tree node capacity of 64 came from the same workload at 100,000 keys: capacities from 32 to 128 stayed within
+measurement noise of each other, 16 was slower on point reads, and 256 was slower on deletion. The sliding-window median
+workload measures insertion, expiry and selection together across five widths.
 [Median benchmarks](../../problems/sliding-window-median/README.md#benchmarks)
 
 ## How it works
 
-Level zero links every key in order. Higher levels skip keys. Each forward span counts base-level positions crossed,
-with the head at position zero and an absent destination at the map size. Insertion splits the spans it joins and
-increments the spans that cross it. Deletion joins or shortens those spans. Selection adds spans while the next jump
-stays before the requested entry.
+`b-tree` is a B+ tree. Leaves hold up to 64 entries in parallel key and value arrays and link to both neighbours, so a
+walk in either direction moves leaf to leaf without re-descending. Each branch holds up to 64 children, a separator
+equal to the first key under each child after the first, and the entry count under each child. Search routes by binary
+search on separators. Rank adds the counts of the children left of the route, and selection subtracts them until the
+position falls inside a child. An overfull node splits in half and passes its new sibling up; an underfull one borrows
+from or merges with a sibling, and a root left with one child is replaced by it. Deleting a leaf's first key rewrites
+the one separator that named it.
 
-The bounded TLA+ check compares the public map with a three-key reference after every history of up to four writes or
-deletions under three tower-height schedules. Dafny verifies the span update arithmetic and proves the complete
-positional search selects the requested entry given valid spans. [TLA+ model](../../verification/models/OrderedMap.tla)
-· [Proof scope](../../verification/proofs/README.md#indexed-skip-list)
+`indexed-skip-list` links every key in order at level zero, in both directions. Higher levels skip keys. Each forward
+span counts base-level positions crossed, with the head at position zero and an absent destination at the map size.
+Insertion splits the spans it joins and increments the spans that cross it. Deletion joins or shortens those spans.
+Selection adds spans while the next jump stays before the requested entry. A reverse walk starts from the predecessor of
+the first key at or above its end bound.
+
+The bounded TLA+ check compares both layouts with a reference map after every history of writes, replacements and
+deletions, probing `get`, `rank`, `at`, `ceiling`, `floor`, and every forward and reverse walk over every pair of
+bounds. The skip list runs three keys through depth four under three tower-height schedules. The B-tree runs its public
+capacities, then the same code with two-entry leaves and three-child branches, and with one-entry leaves over four keys
+through depth five, so leaf splits, borrows and merges, branch splits and merges, and root growth and collapse all
+occur; that replay also asserts the tree's shape after every step. Branch borrows need five keys, so the property tests
+with the same small capacities cover them, checking the tree's shape after every generated write and deletion. Dafny
+verifies the skip list's span update arithmetic and proves the complete positional search selects the requested entry
+given valid spans. [TLA+ model](../../verification/models/OrderedMap.tla) ·
+[Proof scope](../../verification/proofs/README.md#indexed-skip-list)
 
 ## References
 
-William Pugh describes positional skip-list searches using forward distances in section 3.4 of
+Douglas Comer surveys B-trees and the B+ tree variant with entries in linked leaves in
+[The Ubiquitous B-Tree](https://doi.org/10.1145/356770.356776). William Pugh describes positional skip-list searches
+using forward distances in section 3.4 of
 [A Skip List Cookbook](https://drum.lib.umd.edu/items/56c44671-3973-46b6-9e52-f71dc95af178).
 
 ## License

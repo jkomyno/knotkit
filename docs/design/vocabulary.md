@@ -339,9 +339,17 @@ key.
 ## Ordered map vocabulary
 
 `rank(key)` counts comparator-ordered keys up to and including the argument. `at(position)` selects a key-value entry,
-and negative positions count from the largest. `entries(start, end)` walks a half-open key range. Comparator equality
-identifies the existing entry on `set`, which preserves the stored key. The `indexed-skip-list` layout indexes by
-position through forward spans.
+and negative positions count from the largest. `ceiling(key)` and `floor(key)` return the nearest stored entry at or
+above and at or below the argument, the same verbs `knotkit/bitset` uses for ids, and `undefined` when none exists.
+`entries()` walks every entry, `entries(start)` walks `[start, +∞)`, and `entries(start, end)` walks the half-open range
+`[start, end)`. `entriesReverse(...bounds)` walks exactly the entries `entries(...bounds)` would, in descending order;
+the bounds keep their ascending meaning rather than swapping, so one pair of bounds names one key set in both
+directions. Never spell it `reverseEntries`, `descendingEntries`, or `entries({ reverse: true })`. Comparator equality
+identifies the existing entry on `set`, which preserves the stored key.
+
+The `b-tree` layout is a B+ tree whose branches count the entries under each child; the name is the structure family,
+spelled out, and the leaf-linked B+ variant is an implementation detail its README documents. The `indexed-skip-list`
+layout indexes by position through forward spans.
 
 ## Term index vocabulary
 

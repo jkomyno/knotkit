@@ -1,6 +1,6 @@
 ---
 title: knotkit/ordered-map
-description: "Stores keys in comparator order with indexed skip-list insertion, deletion, rank, selection, and range scans"
+description: "Stores keys in comparator order with insertion, deletion, rank, selection, ceiling, floor, and range scans in either direction, as a B-tree or an indexed skip list"
 sidebar:
   label: ordered-map
 ---
@@ -15,15 +15,18 @@ import DemoFigures from '../../../components/DemoFigures.astro'
 ## Use
 
 ```ts twoslash
-import { indexedSkipListOrderedMap } from 'knotkit/ordered-map'
+import { bTreeOrderedMap } from 'knotkit/ordered-map'
 
-const scores = indexedSkipListOrderedMap<number, string>((a, b) => a - b)
+const scores = bTreeOrderedMap<number, string>((a, b) => a - b)
 scores.set(30, 'Ada')
 scores.set(10, 'Lin')
 scores.set(20, 'Sam')
 scores.at(1) // [20, 'Sam']
 scores.rank(25) // 2
-Array.from(scores.entries(10, 30)) // [[10, 'Lin'], [20, 'Sam']]
+scores.ceiling(25) // [30, 'Ada']
+scores.floor(25) // [20, 'Sam']
+Array.from(scores.entries(15)) // [[20, 'Sam'], [30, 'Ada']]
+Array.from(scores.entriesReverse()) // [[30, 'Ada'], [20, 'Sam'], [10, 'Lin']]
 ```
 
 <GuideRunner slug="modules/ordered-map" />

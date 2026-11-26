@@ -1,34 +1,151 @@
 import { numberOrder } from 'knotkit/heap'
 import { splitmix32 } from 'knotkit/prng'
 import { benchmarkSink, layoutRows } from 'knotkit/testing'
-import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS } from '../../src'
-import { test } from 'vitest'
+import { test, type TestContext } from 'vitest'
+import { ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS, type OrderedMap } from '../../src'
 
+// A MemTable-sized map: uint31 keys written in random order, then read by point, range, rank and position.
+const SIZE = 16_384
+const READS = 1_024
+const SCANS = 256
+const SCAN_LENGTH = 64
 const sink = benchmarkSink()
+const benchOptions = { iterations: 30, time: 0, warmupIterations: 3, warmupTime: 0 } as const
+
 const random = splitmix32(42)
-const size = 8192
-const positions = Array.from({ length: 1024 }, () => Math.floor(random() * size))
-const keys = Array.from({ length: size }, (_, i) => i)
-test('at (size = 8192, reads = 1024)', async ({ bench }) => {
+const keys = Array.from({ length: SIZE }, () => Math.floor(random() * 2 ** 31))
+const ascending = Array.from({ length: SIZE }, (_, i) => i)
+const sorted = [...new Set(keys)].toSorted((a, b) => a - b)
+const positions = Array.from({ length: READS }, () => Math.floor(random() * sorted.length))
+const probes = positions.map((position) => sorted[position])
+const scans = Array.from({ length: SCANS }, () => {
+  const first = Math.floor(random() * (sorted.length - SCAN_LENGTH))
+  return [sorted[first], sorted[first + SCAN_LENGTH]] as const
+})
+const layouts = layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS)
+const filled = layouts.map(([kind, create]) => {
+  const map = create<number, number>(numberOrder)
+  for (const key of keys) {
+    map.set(key, key)
+  }
+  return [kind, map] as const
+})
+
+function compareFilled(body: (map: OrderedMap<number, number>) => number) {
+  return async ({ bench }: TestContext) => {
+    await bench.compare(
+      ...filled.map(([kind, map]) =>
+        bench(kind, () => {
+          sink[0] = body(map)
+        }),
+      ),
+      benchOptions,
+    )
+  }
+}
+
+for (const [order, input] of [
+  ['random', keys],
+  ['ascending', ascending],
+] as const) {
+  test(`set (size = ${SIZE.toLocaleString()}, keys = ${order})`, async ({ bench }) => {
+    await bench.compare(
+      ...layouts.map(([kind, create]) =>
+        bench(kind, () => {
+          const map = create<number, number>(numberOrder)
+          for (const key of input) {
+            map.set(key, key)
+          }
+          sink[0] = map.size
+        }),
+      ),
+      benchOptions,
+    )
+  })
+}
+
+test(`delete (size = ${SIZE.toLocaleString()}, keys = random)`, async ({ bench }) => {
+  await bench.compare(
+    ...layouts.map(([kind, create]) =>
+      bench(kind, () => {
+        const map = create<number, number>(numberOrder)
+        for (const key of keys) {
+          map.set(key, key)
+        }
+        for (const key of keys) {
+          map.delete(key)
+        }
+        sink[0] = map.size
+      }),
+    ),
+    benchOptions,
+  )
+})
+
+test(
+  `get (size = ${SIZE.toLocaleString()}, reads = ${READS.toLocaleString()})`,
+  compareFilled((map) => {
+    let sum = 0
+    for (const key of probes) {
+      sum += map.get(key) ?? 0
+    }
+    return sum
+  }),
+)
+
+test(
+  `entries (size = ${SIZE.toLocaleString()}, scans = ${SCANS}, length = ${SCAN_LENGTH})`,
+  compareFilled((map) => {
+    let sum = 0
+    for (const [start, end] of scans) {
+      for (const [key] of map.entries(start, end)) {
+        sum += key
+      }
+    }
+    return sum
+  }),
+)
+
+test(
+  `entriesReverse (size = ${SIZE.toLocaleString()}, scans = ${SCANS}, length = ${SCAN_LENGTH})`,
+  compareFilled((map) => {
+    let sum = 0
+    for (const [start, end] of scans) {
+      for (const [key] of map.entriesReverse(start, end)) {
+        sum += key
+      }
+    }
+    return sum
+  }),
+)
+
+test(
+  `rank (size = ${SIZE.toLocaleString()}, reads = ${READS.toLocaleString()})`,
+  compareFilled((map) => {
+    let sum = 0
+    for (const key of probes) {
+      sum += map.rank(key)
+    }
+    return sum
+  }),
+)
+
+test(`at (size = ${SIZE.toLocaleString()}, reads = ${READS.toLocaleString()})`, async ({ bench }) => {
   const baseline = bench('sorted array', () => {
     let sum = 0
     for (const position of positions) {
-      sum += keys[position]
+      sum += sorted[position]
     }
     sink[0] = sum
   })
-  const rows = layoutRows(ORDERED_MAP_KINDS, __ORDERED_MAP_LAYOUTS).map(([kind, create]) => {
-    const map = create<number, number>(numberOrder)
-    for (const key of keys) {
-      map.set(key, key)
-    }
-    return bench(kind, () => {
+  const rows = filled.map(([kind, map]) =>
+    bench(kind, () => {
       let sum = 0
       for (const position of positions) {
         sum += map.at(position)[0]
       }
       sink[0] = sum
-    })
-  })
-  await bench.compare(baseline, ...rows)
+    }),
+  )
+  await bench.compare(baseline, ...rows, benchOptions)
 })

@@ -7,13 +7,6 @@ known and what evidence would move it.
 This file is scoped to packages that exist. A structure the tree has not started belongs in
 [`../FUTURE.md`](../FUTURE.md) instead, so that a missing package is never mistaken for a missing feature.
 
-## `knotkit/ordered-map`
-
-- **B-tree layout.** Trigger: an ordered workload where allocation or pointer traversal in the indexed skip list
-  dominates, and a packed-node prototype improves it under the same comparator and rank contract. The
-  [median workload](../problems/sliding-window-median/README.md#benchmarks) provides the sorted-array and skip-list
-  baselines.
-
 ## `knotkit/heap`
 
 - **`delete(value)` on priority queues.** A scheduler can lower a key but cannot cancel an entry. Trigger: a workload

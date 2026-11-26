@@ -14,13 +14,14 @@ import {
   numberOrder,
 } from 'knotkit/heap'
 import { invertedIndex } from 'knotkit/inverted-index'
-import { __ORDERED_MAP_LAYOUTS } from 'knotkit/ordered-map'
+import { bTreeOrderedMap, indexedSkipListOrderedMap } from 'knotkit/ordered-map'
 import { prefixIndex } from 'knotkit/prefix-index'
 import { reservoirSampler } from 'knotkit/sampling'
 import { __SNAPSHOT_SET_LAYOUTS } from 'knotkit/snapshot-set'
 import { termIndex } from 'knotkit/term-index'
 import { __SEGMENTED_TRIE_LAYOUTS } from 'knotkit/trie'
 import { inMemoryBackend } from '../packages/cas/__tests__/unit/helpers/in-memory-backend.ts'
+import { bTreeLayout } from '../packages/ordered-map/src/b-tree-ordered-map.ts'
 import { scanBm25 } from '../packages/term-index/__tests__/helpers/document-scan.ts'
 
 export const structures = []
@@ -37,43 +38,133 @@ function register(pkg, layouts, spec, replay) {
   }
 }
 
+const option = (entry) => (entry === undefined ? [] : [entry])
+
+// Mirrors OrderedMap.tla: action k <= keys sets k to k, action keys + 1 sets 2 to 9, action keys + 1 + k deletes k.
+/**
+ * Assert a B-tree's shape: occupancy within the capacity bounds, one leaf depth, separators equal to the first key under
+ * the child they lead to, exact per-child counts, and a leaf chain linked in both directions. A replay assertion is a
+ * violation, so a rebalance that keeps answers right but breaks the shape still fails.
+ */
+function assertBTree(root, leafCapacity, branchCapacity) {
+  const leaves = []
+  const visit = (node, isRoot) => {
+    if (node.children === undefined) {
+      assert.ok(node.keys.length <= leafCapacity && (isRoot || node.keys.length >= Math.ceil(leafCapacity / 2)))
+      leaves.push(node)
+      return { height: 0, count: node.keys.length, first: node.keys[0] }
+    }
+    assert.ok(node.children.length <= branchCapacity)
+    assert.ok(node.children.length >= (isRoot ? 2 : Math.ceil(branchCapacity / 2)))
+    assert.equal(node.keys.length, node.children.length - 1)
+    const parts = node.children.map((child) => visit(child, false))
+    for (const [i, part] of parts.entries()) {
+      assert.equal(part.height, parts[0].height)
+      assert.equal(node.sizes[i], part.count)
+      if (i > 0) {
+        assert.equal(node.keys[i - 1], part.first)
+      }
+    }
+    return {
+      height: parts[0].height + 1,
+      count: parts.reduce((sum, part) => sum + part.count, 0),
+      first: parts[0].first,
+    }
+  }
+  visit(root, true)
+  for (const [i, leaf] of leaves.entries()) {
+    assert.equal(leaf.prev, leaves[i - 1])
+    assert.equal(leaf.next, leaves[i + 1])
+  }
+}
+
+function orderedMapPlan(kind, factory, keys, depth, scenario, create, check = () => {}) {
+  const probes = Array.from({ length: keys + 2 }, (_, i) => i)
+  return {
+    pkg: 'ordered-map',
+    kinds: [kind],
+    factory,
+    scenario,
+    model: 'OrderedMap',
+    constants: `Keys = ${keys}`,
+    actions: [
+      ...probes.slice(1, -1).map((k) => `set(${k},${k})`),
+      'set(2,9)',
+      ...probes.slice(1, -1).map((k) => `delete(${k})`),
+    ],
+    depth,
+    replay(history) {
+      const map = create()
+      assert.equal(map.kind, kind)
+      for (const op of history) {
+        if (op <= keys) {
+          map.set(op, op)
+        } else if (op === keys + 1) {
+          map.set(2, 9)
+        } else {
+          map.delete(op - keys - 1)
+        }
+        check()
+      }
+      const all = [...map.entries()]
+      return [
+        map.size,
+        probes.slice(1, -1).map((k) => map.get(k) ?? 0),
+        all,
+        [...map],
+        [...map.entriesReverse()],
+        Array.from({ length: map.size }, (_, i) => map.at(i)),
+        Array.from({ length: map.size }, (_, i) => map.at(i - map.size)),
+        probes.map((p) => [
+          map.rank(p),
+          option(map.ceiling(p)),
+          option(map.floor(p)),
+          [...map.entries(p)],
+          [...map.entriesReverse(p)],
+        ]),
+        probes.map((p) => probes.map((q) => [[...map.entries(p, q)], [...map.entriesReverse(p, q)]])),
+      ]
+    },
+  }
+}
+
 for (const [scenario, draws] of [
   ['growing-towers', [0.75, 0.375, 0]],
   ['shrinking-towers', [0, 0.375, 0.75]],
   ['equal-towers', [0.375, 0.375, 0.75]],
 ]) {
-  register(
-    'ordered-map',
-    __ORDERED_MAP_LAYOUTS,
-    {
-      model: 'OrderedMap',
-      actions: ['set(1,1)', 'set(2,2)', 'set(3,3)', 'set(2,9)', 'delete(1)', 'delete(2)', 'delete(3)'],
-      depth: 4,
-      scenario,
-    },
-    (factory, history) => {
+  structures.push(
+    orderedMapPlan('indexed-skip-list', indexedSkipListOrderedMap.name, 3, 4, scenario, () => {
       let draw = 0
-      const map = factory(numberOrder, () => draws[draw++ % draws.length])
-      for (const op of history) {
-        if (op <= 3) {
-          map.set(op, op)
-        } else if (op === 4) {
-          map.set(2, 9)
-        } else {
-          map.delete(op - 4)
-        }
-      }
-      const keys = [1, 2, 3]
-      const positions = Array.from({ length: map.size }, (_, i) => map.at(i))
-      return [
-        map.size,
-        keys.map((k) => map.get(k) ?? 0),
-        keys.map((k) => map.rank(k)),
-        positions,
-        [...map],
-        [...map.entries(1, 3)],
-      ]
-    },
+      return indexedSkipListOrderedMap(numberOrder, () => draws[draw++ % draws.length])
+    }),
+  )
+}
+
+// The public factory's 64-entry nodes never split on a handful of keys, so the replay also drives the same B-tree code
+// at the smallest legal capacities: one-entry leaves split on the second key, and three-child branches split on the
+// fourth, so four keys through depth five reach leaf and branch splits, borrows, merges, and root growth and collapse.
+structures.push(
+  orderedMapPlan('b-tree', bTreeOrderedMap.name, 3, 4, 'default-capacity', () => bTreeOrderedMap(numberOrder)),
+)
+for (const [keys, depth, leafCapacity, branchCapacity] of [
+  [3, 4, 2, 3],
+  [4, 5, 1, 3],
+]) {
+  let layout
+  structures.push(
+    orderedMapPlan(
+      'b-tree',
+      bTreeOrderedMap.name,
+      keys,
+      depth,
+      `leaf-${leafCapacity}-branch-${branchCapacity}`,
+      () => {
+        layout = bTreeLayout(numberOrder, leafCapacity, branchCapacity)
+        return layout.map
+      },
+      () => assertBTree(layout.root(), leafCapacity, branchCapacity),
+    ),
   )
 }
 

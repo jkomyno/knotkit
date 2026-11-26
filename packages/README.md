@@ -83,8 +83,8 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
   caller-supplied comparators
 - [`knotkit/deque`](./deque/README.md): Queues elements at both ends in O(1) amortized time, over array and Float64Array
   ring buffers, with an optional fixed capacity that turns the queue into a sliding window
-- [`knotkit/ordered-map`](./ordered-map/README.md): Stores keys in comparator order with indexed skip-list insertion,
-  deletion, rank, selection, and range scans
+- [`knotkit/ordered-map`](./ordered-map/README.md): Stores keys in comparator order with insertion, deletion, rank,
+  selection, ceiling, floor, and range scans in either direction, as a B-tree or an indexed skip list
 - [`knotkit/frequency-table`](./frequency-table/README.md): Maintains exact counts, prefix sums, range sums, and rank
   selection over a fixed integer domain
 - [`knotkit/sorted-merge`](./sorted-merge/README.md): Lazily merges sorted iterables in comparator order, preserving
