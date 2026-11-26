@@ -6,13 +6,17 @@ export interface CompactionGeometry {
   readonly fanout: number
 }
 
-export interface Compaction {
+interface CompactionSource {
   readonly level: number
   /** Number of oldest runs to consume at the source level. */
   readonly count: number
-  /** Consume the next level as well, preserving one run at that level. */
-  readonly mergeDestination: boolean
 }
+
+export type Compaction = CompactionSource &
+  (
+    | { readonly mergeDestination: boolean }
+    | { readonly overlapping: ReadonlySet<SortedRun>; readonly fileEntries: number }
+  )
 
 export type CompactionPolicy = (
   levels: readonly (readonly SortedRun[])[],

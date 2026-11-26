@@ -21,6 +21,7 @@ export interface CompactionStore {
   readonly compact: () => number
   /** Read the size of each run from oldest to newest within its level. */
   readonly snapshot: () => {
+    readonly levelKeyRanges: readonly (readonly (readonly [number, number])[])[]
     readonly levelRunSizes: readonly (readonly number[])[]
     readonly storedBytes: number
     readonly filterBytes: number
@@ -129,25 +130,33 @@ export function compactionStore(
       return 0
     }
 
-    const { level, count, mergeDestination } = work
+    const { level, count } = work
     const source = levels[level]
-    const older = (levels[level + 1] ??= [])
+    const older = levels[level + 1] ?? []
     const selected = source.slice(0, count).toReversed()
-    const inputs = mergeDestination ? selected.concat(older.toReversed()) : selected
-    const merged = buildRun(mergeEntries(inputs.map((run) => run.entries)))
+    const retained: SortedRun[] = []
 
-    source.splice(0, count)
+    for (let index = older.length - 1; index >= 0; index--) {
+      const run = older[index]
 
-    if (mergeDestination) {
-      older.length = 0
+      if ('overlapping' in work ? work.overlapping.has(run) : work.mergeDestination) {
+        selected.push(run)
+      } else {
+        retained.push(run)
+      }
     }
 
-    older.push(merged)
-    return merged.bytes
+    const entries = mergeEntries(selected.map((run) => run.entries))
+    const outputs = 'overlapping' in work ? splitFiles(entries, work.fileEntries, buildRun) : [buildRun(entries)]
+
+    source.splice(0, count)
+    levels[level + 1] = retained.toReversed().concat(outputs)
+    return outputs.reduce((bytes, run) => bytes + run.bytes, 0)
   }
 
   function snapshot(): ReturnType<CompactionStore['snapshot']> {
     return {
+      levelKeyRanges: levels.map((runs) => runs.map(({ entries }) => [entries[0][0], entries[entries.length - 1][0]])),
       levelRunSizes: levels.map((runs) => runs.map((run) => run.entries.length)),
       filterBytes: levels.reduce((bytes, runs) => runs.reduce((sum, run) => sum + run.filterBytes, bytes), 0),
       storedBytes: levels.reduce((total, runs) => total + runs.reduce((bytes, run) => bytes + run.bytes, 0), 0),
@@ -163,4 +172,25 @@ export function compactionStore(
     compact,
     snapshot,
   }
+}
+
+function splitFiles(source: Iterable<RunEntry>, fileEntries: number, buildRun: typeof sortedRun): SortedRun[] {
+  const outputs = []
+
+  let file: RunEntry[] = []
+
+  for (const entry of source) {
+    file.push(entry)
+
+    if (file.length === fileEntries) {
+      outputs.push(buildRun(file))
+      file = []
+    }
+  }
+
+  if (file.length > 0) {
+    outputs.push(buildRun(file))
+  }
+
+  return outputs
 }

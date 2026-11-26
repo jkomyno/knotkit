@@ -33,13 +33,13 @@ A log-structured merge-tree (LSM tree) collects writes in a sorted buffer. A flu
 **sorted run**. A lookup can seek within each run by binary search. Compaction merges runs to give readers fewer places
 to look.
 
-Both policies use [Knotkit's indexed skip list](../../packages/ordered-map) as the write buffer and its
+All three policies use [Knotkit's indexed skip list](../../packages/ordered-map) as the write buffer and its
 [lazy sorted merge](../../packages/sorted-merge) for multiway merging. The [store](./src/compaction-store.ts) walks the
 buffer and runs newest first. For each key, the first record wins. A deletion leaves a **tombstone** so a read of an
 older run cannot bring the value back. For example, if an older level contains `x = 7` and two newer runs compact, the
 merge must carry forward the newer deletion of `x` while that old level remains.
 
-The two [policies](./src/injectables.ts) choose which runs the same merge reads:
+The three [policies](./src/injectables.ts) choose which runs the same merge reads:
 
 - **Size-tiered.** Merge the oldest `fanout` runs at a level and append the result to the next level. Runs in a level
   represent the same number of flush batches in the demo. Their byte sizes can differ after overwrites.
@@ -48,8 +48,14 @@ The two [policies](./src/injectables.ts) choose which runs the same merge reads:
   level. Systems such as RocksDB can split a level into files and rewrite just the overlapping files. This workload uses
   whole levels so the rewrite rule is visible in a few lines.
 
-Both policies keep tombstones at every level and materialize each compaction output, including promotions into an empty
-level. The model uses in-memory runs and synchronous compaction. It measures policy work in record bytes and run
+- **Overlap-only leveling.** Batch the oldest `fanout` flushes at level zero. Above it, use the same record-count
+  budgets as full-level compaction and move the oldest file from an over-budget level. Query an
+  [interval index](../../packages/interval-index) for all destination files that intersect the source's combined closed
+  key range, merge those inputs, and split the output every `flushEntries` records. Deeper files have disjoint key
+  ranges. The model rebuilds the fence index when selecting files and counts bytes written by compaction.
+
+All three policies keep tombstones at every level and materialize each compaction output, including promotions into an
+empty level. The model uses in-memory runs and synchronous compaction. It measures policy work in record bytes and run
 searches. Disk traffic, indexes and filters on disk blocks, and concurrent compaction outside the foreground write path
 require a different experiment.
 
@@ -77,8 +83,8 @@ flush and compaction. It excludes the common work of encoding and building each 
 
 ## Correctness
 
-Vitest checks generated histories and compares every query in both demo traces with a separate `Map` oracle across
-fanouts 2 through 8. The [dataset check](./__tests__/dataset/conformance.test.ts) pins the trace digests.
+Vitest checks generated histories and compares every query in both original demo traces with a separate `Map` oracle
+across fanouts 2 through 8. The [dataset check](./__tests__/dataset/conformance.test.ts) pins the trace digests.
 
 ### Formal verification
 
@@ -89,13 +95,15 @@ bun run check:structures lsm-compaction
 The [TLA+ model](../../verification/models/LsmCompaction.tla) specifies a newest-value map. Flushes and compactions
 leave the abstract map unchanged. [The replay](../../verification/lsm-compaction.mjs) constructs a fresh store for each
 history and compares four point reads, a full scan, a bounded scan, and an empty scan with the model. It also checks
-that every run is nonempty and full-level compaction keeps at most one run above level zero. Each policy starts once
-empty and once with an older run at level two. The checker explores all histories of up to five actions from five
-choices at fanout two, for 3,906 histories per configuration and 15,624 overall. These bounds cover sequential
-visibility and the run-shape invariant under the selected inputs and geometry.
+that every run is nonempty and full-level compaction keeps at most one run above level zero. For overlap-only leveling
+it also checks the file-size bound and pairwise disjoint ranges below level zero. Each policy starts once empty and once
+with older records at level two. The checker explores all histories of up to five actions from five choices at fanout
+two, for 3,906 histories per configuration and 23,436 overall. These bounds cover sequential visibility and the
+run-shape invariant under the selected inputs and geometry.
 
 A mutation that discards tombstones during merge fails after `set(2, 2) and flush → delete(1) and flush → compact`. The
-point read and full scan then resurrect key 1 from level two.
+point read and full scan then resurrect key 1 from level two. A mutation that skips overlapping destination files fails
+after two flushes of key 2 and a compaction. Two files in level one then both cover key 2.
 
 ## Benchmarks
 

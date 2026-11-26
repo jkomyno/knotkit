@@ -3,11 +3,11 @@ import { COMPACTION_KINDS, COMPACTION_PRESETS, compactionStore } from '../proble
 
 const actions = ['set(1, 1)', 'set(2, 2) and flush', 'delete(1) and flush', 'flush', 'compact']
 
-function seedOlderRun(store) {
+function seedOlderRun(store, policy) {
   for (const [key, value] of [
     [1, 7],
-    [2, 8],
     [3, 9],
+    [2, 8],
     [4, 10],
   ]) {
     store.set(key, value)
@@ -18,7 +18,7 @@ function seedOlderRun(store) {
     }
   }
 
-  assert.deepEqual(store.snapshot().levelRunSizes, [[], [], [4]])
+  assert.deepEqual(store.snapshot().levelRunSizes, policy === 'overlap-leveled' ? [[], [1, 1], [1, 1]] : [[], [], [4]])
 }
 
 export const lsmCompaction = COMPACTION_KINDS.flatMap((policy) =>
@@ -27,14 +27,14 @@ export const lsmCompaction = COMPACTION_KINDS.flatMap((policy) =>
     kinds: [],
     scenario: policy + (populated ? '/older-run' : '/empty'),
     model: 'LsmCompaction',
-    constants: `Populated = ${populated ? 'TRUE' : 'FALSE'} Leveled = ${policy === 'leveled' ? 'TRUE' : 'FALSE'}`,
+    constants: `Populated = ${populated ? 'TRUE' : 'FALSE'} Leveled = ${policy === 'leveled' ? 'TRUE' : 'FALSE'} Partitioned = ${policy === 'overlap-leveled' ? 'TRUE' : 'FALSE'}`,
     actions,
     depth: 5,
     replay(history) {
       const store = compactionStore(COMPACTION_PRESETS[policy], { fanout: 2, flushEntries: 1 })
 
       if (populated) {
-        seedOlderRun(store)
+        seedOlderRun(store, policy)
       }
 
       for (const op of history) {
@@ -59,12 +59,15 @@ export const lsmCompaction = COMPACTION_KINDS.flatMap((policy) =>
         }
       }
 
+      const snapshot = store.snapshot()
+
       return [
         [1, 2, 3, 4].map((key) => store.get(key).value ?? 0),
         store.scan(1, 5).entries,
         store.scan(2, 4).entries,
         store.scan(2, 2).entries,
-        store.snapshot().levelRunSizes,
+        snapshot.levelRunSizes,
+        snapshot.levelKeyRanges,
       ]
     },
   })),

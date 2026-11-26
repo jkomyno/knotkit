@@ -66,8 +66,9 @@ exit facts on all 256 two-block, one-variable inputs. Enqueuing successors after
 where block 1 leads to block 0 and only block 0 reads the variable.
 [Workload coverage](../../../problems/live-variables/README.md#correctness)
 
-The private LSM compaction workload uses `bun run check:structures lsm-compaction` to compare both policies with a
-newest-value map through writes, deletes, flushes, and compactions. Its
+The private LSM compaction workload uses `bun run check:structures lsm-compaction` to compare all three policies with a
+newest-value map through writes, deletes, flushes, and compactions. Overlap-only leveling also checks file sizes and
+disjoint key ranges below level zero. Its
 [coverage record](../../../problems/lsm-compaction/README.md#formal-verification) names the bounds and the older-run
 starting state that exposes premature tombstone removal.
 

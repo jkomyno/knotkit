@@ -52,6 +52,42 @@ describe('compactionStore', () => {
     expect(runSizes).toEqual([
       [[], [2, 2]],
       [[], [4]],
+      [[], [2, 2]],
+    ])
+  })
+
+  it('rewrites only the destination file containing the update and keeps the adjacent file', () => {
+    const store = compactionStore(COMPACTION_PRESETS['overlap-leveled'], { flushEntries: 4, fanout: 2 })
+
+    for (const batch of [
+      [1, 2, 3, 4],
+      [5, 6, 7, 8],
+    ]) {
+      for (const key of batch) {
+        store.set(key, key)
+      }
+
+      store.flush()
+    }
+
+    expect(store.compact()).toBe(72)
+
+    store.set(3, 30)
+    store.flush()
+    store.delete(4)
+    store.flush()
+    expect(store.compact()).toBe(32)
+    expect(store.snapshot().levelKeyRanges).toEqual([
+      [],
+      [
+        [5, 8],
+        [1, 4],
+      ],
+    ])
+    expect(store.scan(3, 7).entries).toEqual([
+      [3, 30],
+      [5, 5],
+      [6, 6],
     ])
   })
 
