@@ -32,7 +32,7 @@ export function indexedSkipListOrderedMap<K, V>(
   let size = 0
   let revision = 0
 
-  function locate(key: K, path?: Tower<K, V>[], ranks?: number[]) {
+  function locateWithRank(key: K, path?: Tower<K, V>[], ranks?: number[]) {
     let cursor = head
     let before = 0
     for (let level = head.next.length - 1; level >= 0; level--) {
@@ -51,13 +51,36 @@ export function indexedSkipListOrderedMap<K, V>(
     }
     const next = cursor.next[0]
     const match = next && order(next.key, key) === 0 ? next : undefined
-    return { before, next, match }
+    return { before, match }
+  }
+
+  function findNode(key: K, bound: 'exact' | 'ceiling' | 'floor'): Node<K, V> | undefined {
+    let cursor = head
+    for (let level = head.next.length - 1; level >= 0; level--) {
+      let next = cursor.next[level]
+      while (next) {
+        const comparison = order(next.key, key)
+        if (comparison === 0) {
+          return next
+        }
+        if (comparison > 0) {
+          break
+        }
+        cursor = next
+        next = cursor.next[level]
+      }
+    }
+    const successor = cursor.next[0]
+    if (bound === 'floor') {
+      return successor ? successor.prev : tail
+    }
+    return bound === 'ceiling' ? successor : undefined
   }
 
   function set(key: K, value: V): void {
     const path: Tower<K, V>[] = []
     const ranks: number[] = []
-    const { before, match } = locate(key, path, ranks)
+    const { before, match } = locateWithRank(key, path, ranks)
     if (match) {
       match.value = value
       revision++
@@ -107,7 +130,7 @@ export function indexedSkipListOrderedMap<K, V>(
 
   function deleteKey(key: K): boolean {
     const path: Tower<K, V>[] = []
-    const { match } = locate(key, path)
+    const { match } = locateWithRank(key, path)
     if (!match) {
       return false
     }
@@ -154,13 +177,8 @@ export function indexedSkipListOrderedMap<K, V>(
   const currentRevision = () => revision
   const entry = (node: Node<K, V> | undefined): readonly [K, V] | undefined => node && [node.key, node.value]
 
-  function floorNode(key: K): Node<K, V> | undefined {
-    const { next, match } = locate(key)
-    return match ?? (next ? next.prev : tail)
-  }
-
   function entries(...bounds: OrderedMapBounds<K>): IterableIterator<readonly [K, V]> {
-    let next = bounds.length ? locate(bounds[0]).next : head.next[0]
+    let next = bounds.length ? findNode(bounds[0], 'ceiling') : head.next[0]
     return entryIterator(currentRevision, () => {
       if (!next || (bounds.length === 2 && order(next.key, bounds[1]) >= 0)) {
         next = undefined
@@ -175,7 +193,7 @@ export function indexedSkipListOrderedMap<K, V>(
   function entriesReverse(...bounds: OrderedMapBounds<K>): IterableIterator<readonly [K, V]> {
     let next: Node<K, V> | undefined = tail
     if (bounds.length === 2) {
-      const after = locate(bounds[1]).next
+      const after = findNode(bounds[1], 'ceiling')
       next = after ? after.prev : tail
     }
     return entryIterator(currentRevision, () => {
@@ -195,16 +213,16 @@ export function indexedSkipListOrderedMap<K, V>(
       return size
     },
     set,
-    get: (key) => locate(key).match?.value,
-    has: (key) => locate(key).match !== undefined,
+    get: (key) => findNode(key, 'exact')?.value,
+    has: (key) => findNode(key, 'exact') !== undefined,
     delete: deleteKey,
     rank(key) {
-      const { before, match } = locate(key)
+      const { before, match } = locateWithRank(key)
       return before + Number(match !== undefined)
     },
     at,
-    ceiling: (key) => entry(locate(key).next),
-    floor: (key) => entry(floorNode(key)),
+    ceiling: (key) => entry(findNode(key, 'ceiling')),
+    floor: (key) => entry(findNode(key, 'floor')),
     entries,
     entriesReverse,
     [Symbol.iterator]: entries,

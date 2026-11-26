@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { check, formatValue } from 'tla-ts'
+import manifest from '../packages/package.json' with { type: 'json' }
+import { moduleDirectories } from '../scripts/package-modules.ts'
 import { budgetAllocation } from './budget-allocation.mjs'
 import { policies } from './cache.mjs'
 import { dijkstraTargets } from './dijkstra.mjs'
@@ -184,10 +186,7 @@ function selfTest() {
 
 selfTest()
 const records = new Map()
-const moduleDirectories = (await readdir(new URL('../packages/', import.meta.url), { withFileTypes: true }))
-  .filter((entry) => entry.isDirectory() && entry.name !== 'build' && entry.name !== 'node_modules')
-  .map((entry) => entry.name)
-for (const pkg of moduleDirectories) {
+for (const pkg of moduleDirectories(manifest)) {
   const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
   records.set(pkg, await Bun.file(record).json())
 }
