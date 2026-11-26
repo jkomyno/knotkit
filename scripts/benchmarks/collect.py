@@ -311,10 +311,10 @@ COMPARISONS = [
         "Ordered map",
         [
             Workload(
-                "at (size = 8192, reads = 1024)",
+                "at (size = 16384, reads = 1024)",
                 "Read keys by rank",
-                "1,024 lookups over 8,192 prebuilt entries",
-                {"indexed-skip-list": "Indexed skip list"},
+                "1,024 lookups over 16,384 prebuilt entries",
+                {"b-tree": "B-tree", "indexed-skip-list": "Indexed skip list"},
                 {"sorted array": "Sorted array direct read"},
             ),
         ],

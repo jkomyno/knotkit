@@ -59,7 +59,7 @@ they lay entries out and whether they draw randomness.
 | an immutable block of sorted byte-keyed entries                                              | `knotkit/sorted-block`      |
 
 `b-tree` is the recommended default and the first entry in `ORDERED_MAP_KINDS`. It has worst-case logarithmic bounds,
-needs no random source, and ran every [benchmarked workload](#performance) 1.4 to 4.5 times faster than
+needs no random source, and ran the [16,384-key layout comparison](#performance) 1.4 to 4.5 times faster than
 `indexed-skip-list`. The skip list stays for callers who inject tower heights.
 
 `ORDERED_MAP_KINDS` lists every `kind` this package ships, and `__ORDERED_MAP_LAYOUTS` maps each to a factory taking
@@ -138,6 +138,38 @@ The B-tree node capacity of 64 came from the same workload at 100,000 keys: capa
 measurement noise of each other, 16 was slower on point reads, and 256 was slower on deletion. The sliding-window median
 workload measures insertion, expiry and selection together across five widths.
 [Median benchmarks](../../problems/sliding-window-median/README.md#benchmarks)
+
+### When a native collection is enough
+
+All containers are built before timing. Each layout uses the same keys, hits and intervals from SplitMix32 seed 42.
+
+**1,024 exact lookups, all hits (µs per batch)**
+
+| Stored keys | Native Map | B-tree | Indexed skip list |
+| ----------: | ---------: | -----: | ----------------: |
+|         256 |         15 |    120 |                88 |
+|       4,096 |          7 |    107 |               203 |
+|      16,384 |          9 |    112 |               327 |
+
+**256 half-open range scans of 64 entries, summing the values (µs per batch)**
+
+| Stored keys | Native Map filter | Sorted pairs | B-tree | Indexed skip list |
+| ----------: | ----------------: | -----------: | -----: | ----------------: |
+|         256 |               777 |           80 |    488 |               609 |
+|       4,096 |             9,346 |           63 |    475 |               770 |
+|      16,384 |            36,296 |           62 |    491 |             1,984 |
+
+A native `Map` was fastest for exact lookups. For a range sum, its `forEach` visits every key in insertion order. At
+16,384 keys, the B-tree was 74× faster on this workload because it can seek to the first key and follow its leaves. A
+pre-sorted array of key-value pairs was fastest for scans. It binary-searches for the start and reads consecutive
+values, but inserting a key can shift the rest of the array. The timings exclude insertions and index construction.
+
+Values are whole microseconds per batch, the median of three fresh-process p50s on an Apple M1 Pro with Bun 1.4.4 (3
+warmups and 30 timed iterations per process). To repeat, run this command three times from `packages/`:
+
+```sh
+bun --bun run bench ordered-map/__tests__/bench/ordered-map.bench.ts --testNamePattern='^(get|entries) ' --reporter=json --outputFile=ordered-map-results.json
+```
 
 ## How it works
 
