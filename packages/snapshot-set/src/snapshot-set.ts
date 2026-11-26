@@ -292,11 +292,14 @@ function buildSnapshotSet<T>(state: InternalState<T>): SnapshotSet<T> {
   }
 
   function add(value: T): boolean {
-    let index = registry.indexOf(value)
+    const index = registry.indexOf(value)
 
     if (index === undefined) {
-      index = registry.register(value)
-      history.push([])
+      registry.register(value)
+      state.version += 1
+      history.push([state.version])
+      state.size += 1
+      return true
     }
 
     return toggle(index, 0, 1)
