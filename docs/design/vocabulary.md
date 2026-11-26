@@ -166,7 +166,9 @@ item's source.
 
 A **sorted run** is an immutable sequence with one record per key in ascending order. A **tombstone** is a deletion
 record that masks older values for its key. In an LSM workload, `flush` seals the write buffer into a run, and `compact`
-merges immutable runs. A `scan(start, end)` reads a half-open range from the combined view.
+merges immutable runs. The `overlap-leveled` policy partitions each level below level zero into files with disjoint
+closed key ranges and rewrites destination files intersecting the source key range. A `scan(start, end)` reads a
+half-open range from the combined view.
 
 ## Sorted block vocabulary
 

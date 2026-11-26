@@ -1,6 +1,6 @@
 import type { Demo, DemoResult, Note } from '../../scripts/demos/types'
 import { pointLookupDemo } from './read-demo'
-import { COMPACTION_KINDS, COMPACTION_PRESETS } from './src'
+import { COMPACTION_PRESETS } from './src'
 import { FANOUTS, FLUSH_ENTRIES, TRACE_SEED, type TraceShape, compactionTrace, replayTrace } from './src/trace'
 
 const labels = { 'size-tiered': 'Size-tiered', leveled: 'Leveled' }
@@ -154,7 +154,7 @@ function fanoutLabels(paths: readonly Path[]): Note[] {
 
 function compare(shape: TraceShape): DemoResult {
   const trace = compactionTrace(shape)
-  const results = COMPACTION_KINDS.map((kind, colorIndex) => {
+  const results = (['size-tiered', 'leveled'] as const).map((kind, colorIndex) => {
     const samples = FANOUTS.map((fanout) => {
       return replayTrace(COMPACTION_PRESETS[kind], { flushEntries: FLUSH_ENTRIES, fanout }, trace).stats
     })
