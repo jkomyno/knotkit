@@ -1,0 +1,52 @@
+{
+  "module": "snapshot-set",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 100000,
+  "results": [
+    {
+      "name": "snapshotSet",
+      "count": 1,
+      "milliseconds": [
+        12.194749999999999, 12.385208000000006, 11.423874999999995, 9.522917000000007, 10.241666999999978,
+        10.580291999999986, 9.605625000000003, 8.671042, 9.258375000000001, 9.940499999999986, 8.779583000000002,
+        8.354249999999979
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "snapshotSet", "add", "register"],
+          "weight": 332
+        },
+        {
+          "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "snapshotSet", "add", "toggle"],
+          "weight": 4
+        },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "snapshotSet", "add"], "weight": 31 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)"], "weight": 154 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "add", "register"], "weight": 94 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "snapshotSet"], "weight": 7 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "add", "toggle"], "weight": 1 }
+      ]
+    },
+    {
+      "name": "naive Set/Map",
+      "count": 1,
+      "milliseconds": [
+        9.37658300000001, 7.559541999999993, 7.2355420000000095, 8.483000000000018, 7.475707999999997,
+        7.695708999999994, 8.298999999999978, 8.099874999999997, 6.822125, 6.145292000000012, 5.961290999999989,
+        7.43341700000002
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "naiveSnapshotSet", "Set"],
+          "weight": 221
+        },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)"], "weight": 3 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "add"], "weight": 182 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "delete"], "weight": 220 }
+      ]
+    }
+  ],
+  "workload": "mutate, no snapshots (N = 100,000)",
+  "chartLabel": "Snapshot-set churn / Set"
+}

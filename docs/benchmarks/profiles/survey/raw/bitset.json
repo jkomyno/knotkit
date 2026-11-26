@@ -1,0 +1,215 @@
+{
+  "module": "bitset",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 99289,
+  "results": [
+    {
+      "name": "kind = roaring, n = 100000",
+      "count": 1,
+      "milliseconds": [
+        12.549667, 12.832917000000009, 12.713041999999973, 12.859874999999988, 14.38541600000002, 12.420208000000002,
+        12.696750000000009, 12.66295799999989, 12.131040999999982, 12.380374999999958, 12.578333000000043,
+        13.502292000000011
+      ],
+      "stacks": [
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "roaringBitset",
+            "createRoaringStorage"
+          ],
+          "weight": 1
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build"], "weight": 6 },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "add",
+            "addLowAt",
+            "arrayInsert",
+            "copyWithin"
+          ],
+          "weight": 9
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "addLowAt"], "weight": 27 },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add"], "weight": 3 },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "next", "arrayIteratorNextHelper"],
+          "weight": 30
+        },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "ensureKey", "findIndex"],
+          "weight": 1
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "assertId"], "weight": 2 },
+        { "stack": ["sample", "batch"], "weight": 1 },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "ensureKey"], "weight": 1 },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "tuneSlots"], "weight": 1 },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "add"], "weight": 24 },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "next",
+            "arrayIteratorNextHelper",
+            "typedArrayViewLength"
+          ],
+          "weight": 17
+        },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "add", "addLowAt"],
+          "weight": 277
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "add",
+            "add",
+            "addLowAt",
+            "arrayInsert",
+            "set"
+          ],
+          "weight": 1
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "add",
+            "add",
+            "addLowAt",
+            "arrayInsert",
+            "copyWithin"
+          ],
+          "weight": 132
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "add",
+            "add",
+            "addLowAt",
+            "arrayInsert"
+          ],
+          "weight": 10
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "countHits",
+            "next",
+            "arrayIteratorNextHelper"
+          ],
+          "weight": 2
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "add",
+            "add",
+            "ensureKey",
+            "findIndex"
+          ],
+          "weight": 18
+        },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "next", "typedArrayViewIsDetached"],
+          "weight": 10
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "next"], "weight": 3 },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "build",
+            "constructBitset",
+            "attach",
+            "defineProperty"
+          ],
+          "weight": 1
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "countHits", "has"], "weight": 3 },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "build", "add", "add", "ensureKey"],
+          "weight": 6
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "countHits"], "weight": 2 }
+      ]
+    },
+    {
+      "name": "Set<number>, n = 100000",
+      "count": 4,
+      "milliseconds": [
+        4.175562499999998, 3.1813855000000046, 5.2210937500000085, 5.353322999999989, 3.918656249999998,
+        3.6655520000000053, 3.857802000000021, 3.86169799999999, 3.579885499999989, 4.083947749999993,
+        3.2722187500000075, 4.0061667500000055
+      ],
+      "stacks": [
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "asSet"], "weight": 452 },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "asSet", "next"], "weight": 8 },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "asSet", "next", "arrayIteratorNextHelper"],
+          "weight": 37
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "asSet",
+            "next",
+            "arrayIteratorNextHelper",
+            "typedArrayViewLength"
+          ],
+          "weight": 44
+        },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "asSet", "next", "typedArrayViewIsDetached"],
+          "weight": 23
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "countHits", "has"], "weight": 2 },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in bitset.bench.ts)",
+            "countHits",
+            "next",
+            "arrayIteratorNextHelper"
+          ],
+          "weight": 12
+        },
+        {
+          "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "asSet", "typedArrayViewLength"],
+          "weight": 2
+        },
+        { "stack": ["sample", "batch", "(anonymous in bitset.bench.ts)", "countHits", "next"], "weight": 1 }
+      ]
+    }
+  ],
+  "workload": "membership and insertion",
+  "chartLabel": "Roaring build and probe / Set"
+}

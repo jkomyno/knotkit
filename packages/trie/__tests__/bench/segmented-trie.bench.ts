@@ -412,6 +412,7 @@ for (const { size, construct, lookup } of CONFIGS) {
     const trie = uncompressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const compressedSlugTrie = compressedSegmentedTrie(trieEntriesOf(slugs, '_'))
     const map = new Map(slugs.map((slug, index) => [slug, index] as const))
+    const segmentedQueries = exactQueries.map((query) => query.split('_'))
 
     await bench.compare(
       bench('uncompressedSegmentedTrie', () => {
@@ -438,6 +439,13 @@ for (const { size, construct, lookup } of CONFIGS) {
           }
         }
 
+        sink[0] = checksum
+      }),
+      bench('compressedSegmentedTrie, pre-split keys', () => {
+        let checksum = 0
+        for (const segments of segmentedQueries) {
+          checksum += compressedSlugTrie.get(segments) ?? 0
+        }
         sink[0] = checksum
       }),
       bench('Map<string, number>', () => {

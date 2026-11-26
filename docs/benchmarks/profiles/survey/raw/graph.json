@@ -1,0 +1,51 @@
+{
+  "module": "graph",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 100000,
+  "results": [
+    {
+      "name": "kind = adjacency-list",
+      "count": 1,
+      "milliseconds": [
+        8.700165999999967, 7.796249999999986, 5.817208999999991, 9.533582999999965, 4.403665999999987,
+        4.726499999999987, 4.640041999999994, 4.903541000000018, 6.167542000000026, 4.812165999999991,
+        4.280625000000043, 4.2067089999999325
+      ],
+      "stacks": [
+        { "stack": ["sample", "batch", "(anonymous in graph.bench.ts)", "breadthFirstSearch", "viewOf"], "weight": 1 },
+        { "stack": ["sample", "batch", "(anonymous in graph.bench.ts)", "breadthFirstSearch"], "weight": 590 },
+        { "stack": ["sample", "batch"], "weight": 1 },
+        { "stack": ["sample", "batch", "(anonymous in graph.bench.ts)", "breadthFirstSearch", "fill"], "weight": 7 }
+      ]
+    },
+    {
+      "name": "hand-rolled CSR loop, same outputs",
+      "count": 2,
+      "milliseconds": [
+        3.9860000000000184, 3.1447914999999966, 2.6771459999999934, 2.1122085000000084, 3.1102499999999793,
+        4.422937499999989, 6.102062499999988, 4.225062500000007, 4.337520499999982, 3.782166999999987, 5.07510400000001,
+        4.72902049999999
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in graph.bench.ts)", "rawBreadthFirstSearchWithParents"],
+          "weight": 612
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in graph.bench.ts)",
+            "rawBreadthFirstSearchWithParents",
+            "Int32Array"
+          ],
+          "weight": 11
+        },
+        { "stack": ["sample"], "weight": 1 }
+      ]
+    }
+  ],
+  "workload": "breadthFirstSearch (n = 100,000, m / n = 10)",
+  "chartLabel": "Adjacency-list BFS / raw CSR"
+}

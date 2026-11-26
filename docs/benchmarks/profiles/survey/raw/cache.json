@@ -1,0 +1,161 @@
+{
+  "module": "cache",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 33390,
+  "results": [
+    {
+      "name": "least-recently-used",
+      "count": 2,
+      "milliseconds": [
+        4.656791499999997, 4.483354499999997, 4.541708, 4.147333500000002, 4.009479499999998, 3.8005414999999942,
+        3.7563750000000056, 3.528083499999994, 3.6437295000000063, 3.9887085000000013, 3.6574164999999823,
+        3.734125000000006
+      ],
+      "stacks": [
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set", "allocate"], "weight": 108 },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set"], "weight": 66 },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set", "free"], "weight": 66 },
+        {
+          "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "get", "touch", "remove"],
+          "weight": 270
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in cache.bench.ts)",
+            "replay",
+            "get",
+            "liveSlotOf",
+            "liveSlot",
+            "stateAt"
+          ],
+          "weight": 2
+        },
+        { "stack": ["sample"], "weight": 1 },
+        {
+          "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "get", "touch", "pushHead"],
+          "weight": 8
+        },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay"], "weight": 41 },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in cache.bench.ts)",
+            "replay",
+            "set",
+            "allocate",
+            "takeSlot",
+            "grow"
+          ],
+          "weight": 4
+        },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "runBuiltIn", "createCache"], "weight": 2 },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set", "entryAt"], "weight": 9 },
+        {
+          "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set", "allocate", "fill"],
+          "weight": 17
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in cache.bench.ts)",
+            "replay",
+            "set",
+            "allocate",
+            "takeSlot",
+            "grow",
+            "sizeColumns",
+            "sizedColumn",
+            "Uint8Array"
+          ],
+          "weight": 1
+        },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set", "evict"], "weight": 18 },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "get", "valueAt"], "weight": 2 },
+        {
+          "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set", "allocate", "takeSlot"],
+          "weight": 3
+        },
+        { "stack": ["sample", "batch"], "weight": 1 },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in cache.bench.ts)",
+            "runBuiltIn",
+            "createCache",
+            "createSlotStore",
+            "reset",
+            "sizeColumns",
+            "sizedColumn"
+          ],
+          "weight": 1
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in cache.bench.ts)",
+            "replay",
+            "set",
+            "allocate",
+            "takeSlot",
+            "grow",
+            "sizeColumns",
+            "sizedColumn",
+            "Float64Array"
+          ],
+          "weight": 3
+        }
+      ]
+    },
+    {
+      "name": "lru-cache",
+      "count": 4,
+      "milliseconds": [
+        2.573739749999998, 2.4792812499999997, 2.4792707499999977, 2.385135499999997, 2.3875104999999976,
+        2.418229250000003, 2.340520749999996, 2.2766769999999994, 2.238041750000008, 2.500343749999999,
+        2.3354585000000014, 2.3161144999999976
+      ],
+      "stacks": [
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "get"], "weight": 61 },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set"], "weight": 167 },
+        {
+          "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "get", "#moveToTail"],
+          "weight": 267
+        },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "set", "#evict"], "weight": 59 },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay"], "weight": 56 },
+        {
+          "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "replay", "get", "#moveToTail", "#connect"],
+          "weight": 9
+        },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "runLibraryLru", "LRUCache"], "weight": 9 },
+        { "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "runLibraryLru"], "weight": 1 },
+        {
+          "stack": ["sample", "batch", "(anonymous in cache.bench.ts)", "runLibraryLru", "LRUCache", "Uint16Array"],
+          "weight": 2
+        },
+        {
+          "stack": [
+            "sample",
+            "batch",
+            "(anonymous in cache.bench.ts)",
+            "runLibraryLru",
+            "LRUCache",
+            "create",
+            "Stack",
+            "(anonymous in index.js)"
+          ],
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "workload": "read-through replay (trace = zipf, capacity = 1,000)",
+  "chartLabel": "LRU replay / lru-cache"
+}

@@ -1,0 +1,47 @@
+{
+  "module": "snapshot-set",
+  "runtime": "Bun 1.4.4",
+  "machine": "Apple M1 Pro / darwin 23.4.0 arm64",
+  "checksum": 100000,
+  "results": [
+    {
+      "name": "snapshotSet",
+      "count": 1,
+      "milliseconds": [
+        11.314124999999997, 12.140124999999998, 11.014458000000005, 12.073667, 10.20474999999999, 11.574375000000003,
+        9.770916, 10.218917000000005, 12.309292, 8.402417000000014, 8.57725000000002, 8.160583000000031
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "snapshotSet", "add", "register"],
+          "weight": 325
+        },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)"], "weight": 239 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "toggle"], "weight": 35 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "snapshotSet", "add"], "weight": 22 },
+        { "stack": ["sample", "batch"], "weight": 1 }
+      ]
+    },
+    {
+      "name": "naive Set/Map",
+      "count": 1,
+      "milliseconds": [
+        10.636583000000002, 9.076583999999997, 8.736000000000004, 9.157458000000005, 7.82012499999999,
+        8.297833999999995, 7.283874999999995, 8.171334000000002, 7.2555830000000014, 6.789958000000013,
+        10.468999999999994, 7.309833000000026
+      ],
+      "stacks": [
+        {
+          "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "naiveSnapshotSet", "Set"],
+          "weight": 216
+        },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "delete"], "weight": 252 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "add"], "weight": 154 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)"], "weight": 2 },
+        { "stack": ["sample", "batch", "(anonymous in snapshot-set.bench.ts)", "naiveSnapshotSet", "Map"], "weight": 1 }
+      ]
+    }
+  ],
+  "workload": "mutate, no snapshots (N = 100,000)",
+  "chartLabel": "Snapshot-set churn / Set"
+}
