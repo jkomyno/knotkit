@@ -918,7 +918,11 @@
             "append": "O(1) amortized"
           },
           "mutates": true,
-          "throws": ["SIZE_OUT_OF_RANGE"]
+          "throws": ["SIZE_OUT_OF_RANGE"],
+          "example": {
+            "file": "__tests__/examples/indexedDisjointSet.ts",
+            "expected": [2, true, 2]
+          }
         },
         {
           "name": "objectDisjointSet",
@@ -938,7 +942,11 @@
             "add": "O(1) amortized"
           },
           "mutates": true,
-          "throws": ["ELEMENT_ALREADY_REGISTERED"]
+          "throws": ["ELEMENT_ALREADY_REGISTERED"],
+          "example": {
+            "file": "__tests__/examples/objectDisjointSet.ts",
+            "expected": [false, true, 1]
+          }
         },
         {
           "name": "structOfArraysDisjointSet",
@@ -958,7 +966,11 @@
             "add": "O(1) amortized"
           },
           "mutates": true,
-          "throws": ["ELEMENT_ALREADY_REGISTERED"]
+          "throws": ["ELEMENT_ALREADY_REGISTERED"],
+          "example": {
+            "file": "__tests__/examples/structOfArraysDisjointSet.ts",
+            "expected": [true, 3, 1]
+          }
         }
       ],
       "kinds": [
@@ -2032,7 +2044,11 @@
             "INVALID_DELTA",
             "COUNT_UNDERFLOW",
             "COUNT_OVERFLOW"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/fenwickFrequencyTable.ts",
+            "expected": [3, 2, 6, 6]
+          }
         },
         {
           "name": "flatFrequencyTable",
@@ -2057,7 +2073,11 @@
             "INVALID_DELTA",
             "COUNT_UNDERFLOW",
             "COUNT_OVERFLOW"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/flatFrequencyTable.ts",
+            "expected": ["COUNT_UNDERFLOW", 1]
+          }
         }
       ],
       "kinds": [
@@ -3697,7 +3717,7 @@
           "from": "knotkit/heap"
         },
         {
-          "what": "tower heights for indexed-skip-list",
+          "what": "tower heights for indexed-skip-list (defaults to splitmix32(0))",
           "as": "RandomSource",
           "from": "knotkit/prng"
         }
@@ -3918,7 +3938,18 @@
             "PARAMETERS_TOO_LARGE",
             "INVALID_WEIGHT",
             "INVALID_CLOCK_READING"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/fixedWindowRateLimiter.ts",
+            "expected": [
+              {
+                "outcome": "allowed"
+              },
+              {
+                "outcome": "allowed"
+              }
+            ]
+          }
         },
         {
           "name": "slidingWindowLogRateLimiter",
@@ -3938,7 +3969,19 @@
             "PARAMETERS_TOO_LARGE",
             "INVALID_WEIGHT",
             "INVALID_CLOCK_READING"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/slidingWindowLogRateLimiter.ts",
+            "expected": [
+              {
+                "outcome": "allowed"
+              },
+              {
+                "outcome": "denied",
+                "retryAfter": 999
+              }
+            ]
+          }
         },
         {
           "name": "slidingWindowCounterRateLimiter",
@@ -3958,7 +4001,19 @@
             "PARAMETERS_TOO_LARGE",
             "INVALID_WEIGHT",
             "INVALID_CLOCK_READING"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/slidingWindowCounterRateLimiter.ts",
+            "expected": [
+              {
+                "outcome": "allowed"
+              },
+              {
+                "outcome": "denied",
+                "retryAfter": 500
+              }
+            ]
+          }
         },
         {
           "name": "tokenBucketRateLimiter",
@@ -3979,7 +4034,19 @@
             "PARAMETERS_TOO_LARGE",
             "INVALID_WEIGHT",
             "INVALID_CLOCK_READING"
-          ]
+          ],
+          "example": {
+            "file": "__tests__/examples/tokenBucketRateLimiter.ts",
+            "expected": [
+              {
+                "outcome": "allowed"
+              },
+              {
+                "outcome": "denied",
+                "retryAfter": 499
+              }
+            ]
+          }
         },
         {
           "name": "keyedRateLimitTable",
@@ -3992,7 +4059,23 @@
             "size": "O(1)"
           },
           "mutates": true,
-          "throws": ["INVALID_MAX_KEY_COUNT", "INVALID_WHEN_FULL", "INVALID_WEIGHT", "INVALID_CLOCK_READING"]
+          "throws": ["INVALID_MAX_KEY_COUNT", "INVALID_WHEN_FULL", "INVALID_WEIGHT", "INVALID_CLOCK_READING"],
+          "example": {
+            "file": "__tests__/examples/keyedRateLimitTable.ts",
+            "expected": [
+              {
+                "outcome": "allowed",
+                "untracked": false
+              },
+              {
+                "outcome": "refused"
+              },
+              {
+                "outcome": "allowed",
+                "untracked": false
+              }
+            ]
+          }
         }
       ],
       "kinds": [
@@ -5197,7 +5280,11 @@
             "return": "O(k) plus input cleanup"
           },
           "mutates": false,
-          "throws": []
+          "throws": [],
+          "example": {
+            "file": "__tests__/examples/mergeSorted.ts",
+            "expected": ["first", "new", "old"]
+          }
         },
         {
           "name": "mergeSortedAsync",
@@ -5210,7 +5297,11 @@
             "return": "O(k) plus input cleanup, awaited one source at a time"
           },
           "mutates": false,
-          "throws": []
+          "throws": [],
+          "example": {
+            "file": "__tests__/examples/mergeSortedAsync.ts",
+            "expected": [1, 2, 3]
+          }
         }
       ],
       "kinds": [],

@@ -27,6 +27,8 @@ const eventGap = totalVariationDistance([0.75, 0.25], [0.5, 0.5])
 // 0.25, or 25 percentage points
 ```
 
+<GuideRunner slug="modules/distance" />
+
 ```ts twoslash
 import { DISTANCE_KINDS, DISTANCE_RULES } from 'knotkit/distance'
 
@@ -39,8 +41,6 @@ const scores = DISTANCE_KINDS.flatMap((kind) => {
 })
 // [{ kind: 'manhattan', score: 7 }, { kind: 'euclidean', score: 5 }]
 ```
-
-<GuideRunner slug="modules/distance" />
 
 ## What it solves
 

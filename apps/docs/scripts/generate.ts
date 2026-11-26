@@ -31,6 +31,7 @@ import {
 } from './lib/repo'
 import { problemFigureAssets } from './lib/problem-figures'
 import { emitGeneratedFile } from './lib/generated-file'
+import { isDocumentedModule } from '../../../scripts/package-modules'
 import { buildRunnableAssets } from './lib/runnable'
 import { siteUrl } from './lib/site'
 import { markdownPath } from '../src/lib/markdown-path'
@@ -72,9 +73,11 @@ function modulePage(module: CatalogModule): string {
   }
 
   if (module.examples.length > 0) {
-    const snippets = module.examples.map((snippet) => fence(snippet.code, !snippet.continued)).join('\n\n')
-    const runner = module.runnableExample ? `\n\n<GuideRunner slug="modules/${module.name}" />` : ''
-    sections.push(`## Use\n\n${snippets}${runner}`)
+    const snippets = module.examples.map((snippet, index) => {
+      const block = fence(snippet.code, !snippet.continued)
+      return index === module.runnableExampleIndex ? `${block}\n\n<GuideRunner slug="modules/${module.name}" />` : block
+    })
+    sections.push(`## Use\n\n${snippets.join('\n\n')}`)
   }
 
   part('What it solves', 'solves')
@@ -120,7 +123,7 @@ sidebar:
 ${generatedBanner(`packages/${module.name}/knotkit.capability.json`)}
 
 import ModuleReference from '../../../components/ModuleReference.astro'
-import AgentPrompt from '../../../components/AgentPrompt.astro'${module.runnableExample ? `\nimport GuideRunner from '../../../components/GuideRunner.astro'` : ''}${module.demo ? `\nimport DemoFigures from '../../../components/DemoFigures.astro'` : ''}
+import AgentPrompt from '../../../components/AgentPrompt.astro'${module.runnableExampleIndex >= 0 ? `\nimport GuideRunner from '../../../components/GuideRunner.astro'` : ''}${module.demo ? `\nimport DemoFigures from '../../../components/DemoFigures.astro'` : ''}
 
 ${sections.join('\n\n')}
 `
@@ -299,6 +302,7 @@ function writeCatalog(catalog: Catalog, aliases: Readonly<Record<string, string>
 
 function writeTypeDocEntries(aliases: Readonly<Record<string, string>>): void {
   const entries = Object.entries(aliases)
+    .filter(([name]) => isDocumentedModule(name))
     .toSorted(([left], [right]) => left.localeCompare(right))
     .map(([name, source]) => {
       const stub = `.typedoc/entries/${name.slice('knotkit/'.length).replace('/', '.')}.ts`

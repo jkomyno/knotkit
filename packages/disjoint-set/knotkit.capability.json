@@ -50,7 +50,8 @@
         "append": "O(1) amortized"
       },
       "mutates": true,
-      "throws": ["SIZE_OUT_OF_RANGE"]
+      "throws": ["SIZE_OUT_OF_RANGE"],
+      "example": { "file": "__tests__/examples/indexedDisjointSet.ts", "expected": [2, true, 2] }
     },
     {
       "name": "objectDisjointSet",
@@ -70,7 +71,8 @@
         "add": "O(1) amortized"
       },
       "mutates": true,
-      "throws": ["ELEMENT_ALREADY_REGISTERED"]
+      "throws": ["ELEMENT_ALREADY_REGISTERED"],
+      "example": { "file": "__tests__/examples/objectDisjointSet.ts", "expected": [false, true, 1] }
     },
     {
       "name": "structOfArraysDisjointSet",
@@ -90,7 +92,8 @@
         "add": "O(1) amortized"
       },
       "mutates": true,
-      "throws": ["ELEMENT_ALREADY_REGISTERED"]
+      "throws": ["ELEMENT_ALREADY_REGISTERED"],
+      "example": { "file": "__tests__/examples/structOfArraysDisjointSet.ts", "expected": [true, 3, 1] }
     }
   ],
   "kinds": [

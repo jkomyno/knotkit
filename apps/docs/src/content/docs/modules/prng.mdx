@@ -24,6 +24,8 @@ random() // 0.03353364090435207
 uniformInt(random, 6) + 1 // a fair die roll
 ```
 
+<GuideRunner slug="modules/prng" />
+
 ```ts twoslash
 import { uniformInt64, xoroshiro128StarStar } from 'knotkit/prng'
 
@@ -33,8 +35,6 @@ random.next() // 0x1680n
 random.next() // 0x16c3804380n
 uniformInt64(random.next, 6n) + 1n // a fair die roll as a bigint
 ```
-
-<GuideRunner slug="modules/prng" />
 
 ## What it solves
 

@@ -138,10 +138,10 @@ The record is the missing rung: machine-read, drift-checked, and small enough th
   package version, and neither is an input to a decoder.
 - **`example` is the record's executable edge.** A factory's `example` is `{ file, expected }`, where `file` is a path
   under the package's own `__tests__/examples/` and `expected` is the value that call produces. The check requires the
-  file to exist; `check:record-examples` imports it, calls its default export, and deep-equals `expected`. This is the
-  only field that turns a claim into a call a reader or an agent can run without leaving tier 1, which is why it is a
-  path and not a snippet: a snippet in a JSON string is never typechecked, and this one is compiled by the package's own
-  `tsconfig`.
+  file to exist; `check:record-examples` imports it, calls its default export twice, awaits both results, and compares
+  them with each other and `expected`. This is the only field that turns a claim into a call a reader or an agent can
+  run without leaving tier 1, which is why it is a path and not a snippet: a snippet in a JSON string is never
+  typechecked, and this one is compiled by the package's own `tsconfig`.
 - **`injects` is empty only for a package that is genuinely deterministic end to end.** An empty array is a claim, and
   the property suite is where it is defended.
 - **`serialization` lists every public format and pair.** `binary` precedes `json`; the canonical binary pair is

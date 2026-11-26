@@ -26,6 +26,8 @@ hash.encodeHex(digest) // '26c7827d889f6da3'
 hash.encode(digest)
 ```
 
+<GuideRunner slug="modules/hash" />
+
 ```ts
 const seeded = xxh64(0x0123_4567_89ab_cdefn)
 
@@ -38,8 +40,6 @@ state.update(new TextEncoder().encode('hel'))
 state.update(new TextEncoder().encode('lo'))
 state.digest() // same as seeded.string('hello')
 ```
-
-<GuideRunner slug="modules/hash" />
 
 ## What it solves
 

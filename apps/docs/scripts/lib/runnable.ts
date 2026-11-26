@@ -150,17 +150,18 @@ export async function buildRunnableAssets(
   }
 
   for (const module of catalogModules) {
-    if (!module.runnableExample || module.example === null) {
+    const example = module.examples[module.runnableExampleIndex]?.code
+    if (example === undefined) {
       continue
     }
     const slug = `modules/${module.name}`
     const modules: Record<string, string> = { main: `${slug}.js` }
-    for (const specifier of specifiersOf(module.example)) {
+    for (const specifier of specifiersOf(example)) {
       specifiers.add(specifier)
       modules[specifier] = `${specifier}.js`
     }
-    assets.push({ path: `${assetDirectory}/${slug}.js`, contents: runnableModule(module.example).source })
-    index[slug] = { entry: 'main', modules, source: module.example.trimEnd() }
+    assets.push({ path: `${assetDirectory}/${slug}.js`, contents: runnableModule(example).source })
+    index[slug] = { entry: 'main', modules, source: example.trimEnd() }
   }
 
   for (const specifier of [...specifiers].toSorted()) {

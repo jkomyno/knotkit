@@ -165,6 +165,16 @@ async function checkGuideDownloads(page: Page): Promise<void> {
   }
 }
 
+async function checkModuleExample(page: Page): Promise<void> {
+  await page.goto(new URL('/modules/cache/', server.url).href)
+  const runner = page.locator('[data-run="modules/cache"]')
+  const displayed = await runner.locator('[data-run-pane]').innerText()
+  assert.ok(displayed.includes('sieveCache'), 'The runner must display the selected cache example')
+  await runner.getByRole('button', { name: 'Run', exact: true }).click()
+  await runner.locator('[data-run-status][data-state="pass"]').waitFor()
+  assert.match(await runner.locator('[data-run-output]').innerText(), /cache\.peek\('b'\)/)
+}
+
 async function checkBenchmarkLinks(page: Page): Promise<void> {
   await page.goto(server.url.href)
   const links = await page
@@ -200,6 +210,7 @@ try {
       checkProblemTooltip,
       checkAgentRoutes,
       checkGuideDownloads,
+      checkModuleExample,
       checkBenchmarkLinks,
     ]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })

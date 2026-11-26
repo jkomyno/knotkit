@@ -32,6 +32,8 @@ catalog.longestPrefix(['zillow', 'list'])
 // undefined — no stored key prefixes the query
 ```
 
+<GuideRunner slug="modules/trie" />
+
 ```ts
 const regions = uncompressedSegmentedTrie<string>([
   { segments: ['eu', 'west', '1'], value: 'eu-west-1' },
@@ -41,8 +43,6 @@ const regions = uncompressedSegmentedTrie<string>([
 regions.longestPrefix(['eu', 'west', '1', 'a']) // { segments: ['eu', 'west', '1'], value: 'eu-west-1' }
 regions.longestPrefix(['ap', 'south', '1']) // { segments: [], value: 'us-east-1' }
 ```
-
-<GuideRunner slug="modules/trie" />
 
 ## What it solves
 

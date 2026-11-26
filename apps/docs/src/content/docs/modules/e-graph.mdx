@@ -28,6 +28,8 @@ graph.unite(x, plusZero) // the caller supplies x = x + 0
 graph.equivalent(left, right) // true, by congruence
 ```
 
+<GuideRunner slug="modules/e-graph" />
+
 ```ts
 const product = graph.add('×', [graph.add('2'), x])
 const sum = graph.add('+', [x, x])
@@ -38,8 +40,6 @@ graph.extract(product, (op) => Number(op === 'x')).operator // '×'
 // A code generator charges five units for multiplication and one for every other operator.
 graph.extract(product, (op) => (op === '×' ? 5 : 1)).operator // '+'
 ```
-
-<GuideRunner slug="modules/e-graph" />
 
 ## What it solves
 

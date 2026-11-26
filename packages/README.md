@@ -126,7 +126,7 @@ entrypoint never loads a parser. There is no root entrypoint: import a module by
 - [`knotkit/evolution`](./evolution/README.md): Runs deterministic population evolution with index-based parent
   selection and immutable permutation operators
 
-### Serialization, errors, and contributor tooling
+### Serialization and errors
 
 Supporting modules, separate from the domain modules above.
 
@@ -135,9 +135,9 @@ Supporting modules, separate from the domain modules above.
 - [`knotkit/wire`](./wire/README.md): Encodes bounded binary envelopes and element codecs for Knotkit structures
 - [`knotkit/cas`](./cas/README.md): Addresses wire-envelope artifacts by content hash and stores them through an
   injected backend
-- [`knotkit/testing`](./testing/README.md): Provides the layout sweeps, model oracles, and scripted sources that keep
-  Knotkit's Vitest and fast-check suites uniform Each module's README documents how to choose a layout, the full API
-  with complexities, save and restore, error codes, performance evidence, and how the structure works.
+
+Each module's README documents how to choose a layout, the full API with complexities, save and restore, error codes,
+performance evidence, and how the structure works.
 
 ## Choose a module
 
