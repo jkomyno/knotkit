@@ -27,6 +27,8 @@ components.areConnected(0, 3) // false
 components.setCount // 2
 ```
 
+<GuideRunner slug="modules/disjoint-set" />
+
 ```ts twoslash
 import { objectDisjointSet } from 'knotkit/disjoint-set'
 
@@ -39,8 +41,6 @@ network.unite('a', 'c') // false, they were already connected
 network.areConnected('a', 'd') // false
 network.sets() // Map { 'a' => ['a', 'b', 'c'], 'd' => ['d'] }
 ```
-
-<GuideRunner slug="modules/disjoint-set" />
 
 ## What it solves
 

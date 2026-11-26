@@ -1,6 +1,6 @@
 /**
  * Groups modules by what a caller is doing, for the sidebar, the module index,
- * and the router. Every module in the export map must appear exactly once;
+ * and the router. Every documented module must appear exactly once;
  * `buildCatalog` fails otherwise, so a new module cannot land ungrouped.
  */
 export const domains = [
@@ -44,8 +44,8 @@ export const domains = [
   {
     id: 'utilities',
     label: 'Serialization and utilities',
-    blurb: 'Hashing, order-preserving keys, error classes, binary envelopes, and test helpers.',
-    modules: ['cas', 'errors', 'hash', 'key-encoding', 'testing', 'wire'],
+    blurb: 'Hashing, order-preserving keys, error classes, and binary envelopes.',
+    modules: ['cas', 'errors', 'hash', 'key-encoding', 'wire'],
   },
 ] as const
 

@@ -1,43 +1,16 @@
-/**
- * Run every module README's standalone `## Use` snippet.
- *
- * The docs build type-checks these snippets through twoslash, which proves they
- * compile. Nothing proved they ran, so a snippet could import a factory that
- * throws on its own example input and every gate would stay green. This script
- * closes that gap for the snippets that are self-contained: it writes each one
- * to a scratch module, imports it, and fails on a throw.
- *
- * A snippet is standalone when it imports only `knotkit/*` and touches nothing
- * the module system cannot provide (no `process`, `eval`, `require`,
- * `import.meta`, and no test globals). A fence marked `ts continue` leans on a
- * binding an earlier snippet declared, so it is skipped here and type-checked by
- * the docs build with its setup hidden behind twoslash's `// ---cut---`.
- *
- * Usage: `bun run check:examples` (runs with the `@knotkit/source` condition).
- */
+/** Run standalone module README examples with the @knotkit/source condition. */
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { parseUseExamples } from './use-examples'
 
 const repositoryRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 const packagesRoot = join(repositoryRoot, 'packages')
 const importSpecifier = /^\s*import\b[\s\S]*?\bfrom\s+['"]([^'"]+)['"]/gm
 const forbiddenGlobal = /\b(?:eval|Function|process|require|import\.meta|describe|it|expect|test)\s*[(.[]/
 const placeholder = /^\s*\.\.\./m
-
-/** Every fenced TypeScript block under a README's `## Use` heading, in order. */
-function useSnippets(readme: string): string[] {
-  const section = /^## Use\s*$([\s\S]*?)(?=^## )/m.exec(readme)?.[1]
-
-  if (section === undefined) {
-    return []
-  }
-
-  return [...section.matchAll(/^```ts([^\n]*)\n([\s\S]*?)^```/gm)]
-    .filter((match) => !/\bcontinue\b/.test(match[1] ?? ''))
-    .map((match) => (match[2] ?? '').trimEnd())
-}
 
 /** Whether a snippet is a whole program: imports only knotkit, uses no ambient host. */
 function isStandalone(snippet: string): boolean {
@@ -68,10 +41,10 @@ for (const module of directories.toSorted()) {
     continue
   }
 
-  const fences = useSnippets(readme)
+  const fences = parseUseExamples(readme).filter((snippet) => !snippet.continued)
   snippets += fences.length
 
-  for (const [index, snippet] of fences.entries()) {
+  for (const [index, { code: snippet }] of fences.entries()) {
     if (!isStandalone(snippet)) {
       continue
     }

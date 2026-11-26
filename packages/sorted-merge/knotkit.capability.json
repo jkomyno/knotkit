@@ -25,7 +25,8 @@
         "return": "O(k) plus input cleanup"
       },
       "mutates": false,
-      "throws": []
+      "throws": [],
+      "example": { "file": "__tests__/examples/mergeSorted.ts", "expected": ["first", "new", "old"] }
     },
     {
       "name": "mergeSortedAsync",
@@ -38,7 +39,8 @@
         "return": "O(k) plus input cleanup, awaited one source at a time"
       },
       "mutates": false,
-      "throws": []
+      "throws": [],
+      "example": { "file": "__tests__/examples/mergeSortedAsync.ts", "expected": [1, 2, 3] }
     }
   ],
   "kinds": [],

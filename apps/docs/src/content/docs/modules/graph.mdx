@@ -36,6 +36,8 @@ if (result.acyclic) result.order // Int32Array [0, 1, 2, 3]
 else result.cycle // the courses that wait on each other
 ```
 
+<GuideRunner slug="modules/graph" />
+
 ```ts twoslash
 import { compressedSparseRowGraph, dijkstra, path } from 'knotkit/graph'
 
@@ -116,8 +118,6 @@ const frozen = __GRAPH_LAYOUTS['compressed-sparse-row']({
 const ids = new Map<string, number>()
 const id = (key: string) => ids.get(key) ?? (ids.set(key, ids.size), ids.size - 1)
 ```
-
-<GuideRunner slug="modules/graph" />
 
 ## What it solves
 

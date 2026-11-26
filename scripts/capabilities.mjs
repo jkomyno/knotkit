@@ -31,6 +31,7 @@ import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod/mini'
+import { isDocumentedModule } from './package-modules.ts'
 
 const repositoryRoot = Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/+$/, '')
 const packagesRoot = `${repositoryRoot}/packages`
@@ -1204,9 +1205,13 @@ function formatGeneratedText(text, filename) {
 
 function generatedFiles(records, manifest) {
   const modules = records.toSorted((left, right) => left.module.localeCompare(right.module))
+  const routed = modules.filter((record) => isDocumentedModule(record.module))
   return [
     { path: indexPath, text: formatGeneratedText(renderIndex(modules, manifest), 'capabilities.json') },
-    { path: skillRoutingPath, text: formatGeneratedText(renderSkillRouting(modules, manifest), 'routing.md') },
+    {
+      path: skillRoutingPath,
+      text: formatGeneratedText(renderSkillRouting(routed, manifest), 'routing.md'),
+    },
   ]
 }
 
@@ -1224,7 +1229,7 @@ async function checkRoutingCoverage(records) {
   )
 
   for (const record of records) {
-    if (!choosing.includes(record.module)) {
+    if (isDocumentedModule(record.module) && !choosing.includes(record.module)) {
       problem(`docs/CHOOSING.md: does not mention ${record.module}`)
     }
     const moduleReadmePath = `${packagesRoot}/${record.module.slice('knotkit/'.length)}/README.md`
@@ -1234,7 +1239,10 @@ async function checkRoutingCoverage(records) {
       problem(`${record.module}: README.md must link the license as ../LICENSE (packages/LICENSE)`)
     }
     for (const readme of readmes) {
-      if (!readme.text.includes(`\`${record.module}\``) || !readme.text.includes(record.oneLiner)) {
+      if (
+        isDocumentedModule(record.module) &&
+        (!readme.text.includes(`\`${record.module}\``) || !readme.text.includes(record.oneLiner))
+      ) {
         problem(`${readme.name}: must list ${record.module} with its oneLiner verbatim`)
       }
     }
@@ -1793,7 +1801,7 @@ async function main() {
 
     for (const { path, text } of generatedFiles(records, packageManifest)) {
       await Bun.write(path, text)
-      console.log(`Wrote ${path.slice(repositoryRoot.length + 1)} with ${records.length} records`)
+      console.log(`Wrote ${path.slice(repositoryRoot.length + 1)}`)
     }
     return
   }

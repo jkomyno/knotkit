@@ -26,6 +26,8 @@ cache.set('c', 3) // [{ key: 'b', value: 2 }], the entries evicted to make room
 cache.peek('b') // undefined
 ```
 
+<GuideRunner slug="modules/cache" />
+
 ```ts twoslash
 import { leastRecentlyUsedCache } from 'knotkit/cache'
 
@@ -41,8 +43,6 @@ responses.set('/a', new Uint8Array(400_000))
 now = 60_000
 responses.get('/a') // undefined, its age has reached timeToLive
 ```
-
-<GuideRunner slug="modules/cache" />
 
 ## What it solves
 

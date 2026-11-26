@@ -35,7 +35,7 @@ import { fixedWindowRateLimiter } from 'knotkit/rate-limit'
 const meter = fixedWindowRateLimiter({
   capacity: 2,
   windowDuration: 1_000,
-  clock: () => Date.now(),
+  clock: () => 582,
 })
 
 meter.take(1) // { outcome: 'allowed' }

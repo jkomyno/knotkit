@@ -90,6 +90,7 @@ const editPageUrl = handwrittenModules.has(record.name)
           ))}
         </tbody>
       </table>
+      <p><a href={`${record.readmeUrl}#performance`}>Performance and benchmarks for this module</a></p>
     </div>
   )
 }
@@ -140,10 +141,6 @@ const editPageUrl = handwrittenModules.has(record.name)
 {
   part === 'injects' && (
     <>
-      <p>
-        This module never creates its own randomness, ordering, or clock. Pass them in, and the same inputs give the same
-        result everywhere.
-      </p>
       <div class="kx-table">
         <table>
           <thead>
@@ -200,8 +197,11 @@ const editPageUrl = handwrittenModules.has(record.name)
               </dt>
             )}
             <dd>
-              {group.codes.map((code) => (
-                <code>{code}</code>
+              {group.codes.map((code, index) => (
+                <>
+                  {index > 0 && ' '}
+                  <code>{code}</code>
+                </>
               ))}
             </dd>
           </div>
@@ -301,8 +301,9 @@ const editPageUrl = handwrittenModules.has(record.name)
           {comparison !== undefined && (
             <>
               {' '}
-              <a href={`/benchmarks/#${comparison.id}`}>Compare the recorded timings</a> across{' '}
-              {comparison.workloads.length} workload{comparison.workloads.length === 1 ? '' : 's'}.
+              <a href={`/benchmarks/#${comparison.id}`}>
+                {comparison.workloads.length === 1 ? comparison.workloads[0].title : 'Compare the recorded timings'}
+              </a>.
             </>
           )}
         </p>

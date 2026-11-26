@@ -11,3 +11,8 @@ export function moduleDirectories(manifest: ExportManifest): readonly string[] {
     .map(([subpath]) => subpath.slice(2))
     .filter((directory) => !directory.includes('/'))
 }
+
+/** The test helpers are documented for contributors in their own README. */
+export function isDocumentedModule(specifier: string): boolean {
+  return specifier !== 'knotkit/testing'
+}

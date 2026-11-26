@@ -141,6 +141,8 @@ and why breaking one is more expensive than it looks.
 - Keep `packages/LICENSE` a copy of the root LICENSE and `packages/THIRD-PARTY-NOTICES.md` current with what the build
   inlines. Both are listed in `files`, so the npm tarball carries them. In `problems/*`, link the root LICENSE from the
   README instead of duplicating the file.
+- The contributor module `knotkit/testing` keeps its own README and capability record. Omit it from consumer module
+  lists, routing guides, and the documentation site.
 - A module's canonical one-liner is the `oneLiner` of its capability record. Reuse it verbatim as the module's bullet in
   the root README and in `packages/README.md`, which `check:capabilities` compares, and let the module README's opening
   paragraph expand it rather than restate it differently.

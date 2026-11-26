@@ -50,7 +50,11 @@
         "PARAMETERS_TOO_LARGE",
         "INVALID_WEIGHT",
         "INVALID_CLOCK_READING"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/fixedWindowRateLimiter.ts",
+        "expected": [{ "outcome": "allowed" }, { "outcome": "allowed" }]
+      }
     },
     {
       "name": "slidingWindowLogRateLimiter",
@@ -70,7 +74,11 @@
         "PARAMETERS_TOO_LARGE",
         "INVALID_WEIGHT",
         "INVALID_CLOCK_READING"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/slidingWindowLogRateLimiter.ts",
+        "expected": [{ "outcome": "allowed" }, { "outcome": "denied", "retryAfter": 999 }]
+      }
     },
     {
       "name": "slidingWindowCounterRateLimiter",
@@ -90,7 +98,11 @@
         "PARAMETERS_TOO_LARGE",
         "INVALID_WEIGHT",
         "INVALID_CLOCK_READING"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/slidingWindowCounterRateLimiter.ts",
+        "expected": [{ "outcome": "allowed" }, { "outcome": "denied", "retryAfter": 500 }]
+      }
     },
     {
       "name": "tokenBucketRateLimiter",
@@ -111,7 +123,11 @@
         "PARAMETERS_TOO_LARGE",
         "INVALID_WEIGHT",
         "INVALID_CLOCK_READING"
-      ]
+      ],
+      "example": {
+        "file": "__tests__/examples/tokenBucketRateLimiter.ts",
+        "expected": [{ "outcome": "allowed" }, { "outcome": "denied", "retryAfter": 499 }]
+      }
     },
     {
       "name": "keyedRateLimitTable",
@@ -124,7 +140,15 @@
         "size": "O(1)"
       },
       "mutates": true,
-      "throws": ["INVALID_MAX_KEY_COUNT", "INVALID_WHEN_FULL", "INVALID_WEIGHT", "INVALID_CLOCK_READING"]
+      "throws": ["INVALID_MAX_KEY_COUNT", "INVALID_WHEN_FULL", "INVALID_WEIGHT", "INVALID_CLOCK_READING"],
+      "example": {
+        "file": "__tests__/examples/keyedRateLimitTable.ts",
+        "expected": [
+          { "outcome": "allowed", "untracked": false },
+          { "outcome": "refused" },
+          { "outcome": "allowed", "untracked": false }
+        ]
+      }
     }
   ],
   "kinds": [

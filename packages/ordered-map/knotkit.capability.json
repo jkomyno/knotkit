@@ -106,7 +106,11 @@
   ],
   "injects": [
     { "what": "key order", "as": "Order<K>", "from": "knotkit/heap" },
-    { "what": "tower heights for indexed-skip-list", "as": "RandomSource", "from": "knotkit/prng" }
+    {
+      "what": "tower heights for indexed-skip-list (defaults to splitmix32(0))",
+      "as": "RandomSource",
+      "from": "knotkit/prng"
+    }
   ],
   "serialization": null,
   "errors": {

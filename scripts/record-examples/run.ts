@@ -30,13 +30,17 @@ const REQUIRED_MODULES: readonly string[] = Object.freeze([
   'bitset',
   'cache',
   'deque',
+  'disjoint-set',
+  'frequency-table',
   'graph',
   'heap',
   'interval-index',
   'key-encoding',
   'ordered-map',
+  'rate-limit',
   'scalar-sketch',
   'sorted-block',
+  'sorted-merge',
   'static-filter',
   'trie',
 ])
@@ -131,8 +135,12 @@ for (const recordPath of recordPaths) {
 
     try {
       const run = await loadExample(join(packagesRoot, directory, example.file))
-      const actual = run()
-      assert.deepStrictEqual(run(), actual, 'two calls returned different values; an example must be deterministic')
+      const actual = await run()
+      assert.deepStrictEqual(
+        await run(),
+        actual,
+        'two calls returned different values; an example must be deterministic',
+      )
       assert.deepStrictEqual(actual, example.expected)
       withExample += 1
       covered += 1

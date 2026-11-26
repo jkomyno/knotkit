@@ -29,6 +29,8 @@ filter.mightContain('omega') // almost always false
 filter.blockCount // 512 — a power of two, chosen by the model
 ```
 
+<GuideRunner slug="modules/scalar-sketch" />
+
 ```ts twoslash
 import { stringSplitBlockBloomFilter } from 'knotkit/scalar-sketch'
 import { deserializeScalarSketch, serializeScalarSketch } from 'knotkit/scalar-sketch/wire'
@@ -47,8 +49,6 @@ if (restored.kind === 'split-block-bloom-filter' && restored.scalarKind === 'str
   restored.mightContain('alpha') // true
 }
 ```
-
-<GuideRunner slug="modules/scalar-sketch" />
 
 ## What it solves
 

@@ -35,7 +35,7 @@ function modulePrompt(name: string): { label: string; body: string } {
   const injects =
     record.injects.length === 0
       ? ''
-      : `\n\nPass these in explicitly:\n${record.injects
+      : `\n\nInputs and their sources:\n${record.injects
           .map((entry) => `- ${entry.what}: \`${entry.as}\` from \`${entry.from}\``)
           .join('\n')}`
   const notFor =

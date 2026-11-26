@@ -32,6 +32,8 @@ for (const row of rows) {
 seen.size // 2, exact and O(1)
 ```
 
+<GuideRunner slug="modules/bitset" />
+
 ```ts twoslash
 import { denseBitset } from 'knotkit/bitset'
 
@@ -95,8 +97,6 @@ const b = roaringBitset({ items: [2, 3] })
 const union = __BITSET_LAYOUTS[a.kind]({ items: a })
 union.addAll(b) // a ∪ b; a and b are untouched
 ```
-
-<GuideRunner slug="modules/bitset" />
 
 ## What it solves
 

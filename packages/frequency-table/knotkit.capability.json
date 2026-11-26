@@ -50,7 +50,8 @@
         "INVALID_DELTA",
         "COUNT_UNDERFLOW",
         "COUNT_OVERFLOW"
-      ]
+      ],
+      "example": { "file": "__tests__/examples/fenwickFrequencyTable.ts", "expected": [3, 2, 6, 6] }
     },
     {
       "name": "flatFrequencyTable",
@@ -75,7 +76,8 @@
         "INVALID_DELTA",
         "COUNT_UNDERFLOW",
         "COUNT_OVERFLOW"
-      ]
+      ],
+      "example": { "file": "__tests__/examples/flatFrequencyTable.ts", "expected": ["COUNT_UNDERFLOW", 1] }
     }
   ],
   "kinds": [

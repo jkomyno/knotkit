@@ -177,7 +177,7 @@ The gallery also records the panels where native JavaScript wins.
 - [`knotkit/evolution`](./packages/evolution): Runs deterministic population evolution with index-based parent selection
   and immutable permutation operators
 
-### Serialization, errors, and contributor tooling
+### Serialization and errors
 
 Supporting modules, separate from the domain modules above.
 
@@ -186,8 +186,6 @@ Supporting modules, separate from the domain modules above.
 - [`knotkit/wire`](./packages/wire): Encodes bounded binary envelopes and element codecs for Knotkit structures
 - [`knotkit/cas`](./packages/cas): Addresses wire-envelope artifacts by content hash and stores them through an injected
   backend
-- [`knotkit/testing`](./packages/testing): Provides the layout sweeps, model oracles, and scripted sources that keep
-  Knotkit's Vitest and fast-check suites uniform
 
 ## Verification & Research
 

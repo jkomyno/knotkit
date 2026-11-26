@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { isDocumentedModule } from '../../../scripts/package-modules'
 import manifest from '../../../packages/package.json'
 import catalog from '../src/data/catalog.json'
 import { guides, guideVariants, variantFile } from '../src/guides/catalog'
@@ -38,9 +39,31 @@ for (const { slug, title } of guides) {
   }
 }
 
+for (const module of catalog.modules) {
+  if (module.errors.codes.length === 0) {
+    continue
+  }
+  const twin = `modules/${module.name}.md`
+  const page = readFileSync(path.join(dist, twin), 'utf8')
+  const heading = `\n# ${module.module}\n`
+  const surfaces = [
+    { name: twin, text: page },
+    ...bundles.map(({ name, text }) => ({
+      name,
+      text: text.split(heading)[1]?.split('\n# ')[0] ?? '',
+    })),
+  ]
+  for (const { name, text } of surfaces) {
+    const section = /(?:^|\s)## Errors\s+([\s\S]*?)(?=\s## |$)/.exec(text)?.[1] ?? ''
+    for (const code of module.errors.codes) {
+      assert.ok(section.includes('`' + code + '`'), `${name}: missing individual error code ${module.module}/${code}`)
+    }
+  }
+}
+
 const entries: { name: string; stub: string }[] = await Bun.file(path.join(docsRoot, 'typedoc.entries.json')).json()
 const expectedEntries = Object.entries(manifest.exports).flatMap(([subpath, target]) =>
-  typeof target !== 'string' && '@knotkit/source' in target
+  typeof target !== 'string' && '@knotkit/source' in target && isDocumentedModule(`knotkit/${subpath.slice(2)}`)
     ? [{ name: `knotkit/${subpath.slice(2)}`, source: target['@knotkit/source'] }]
     : [],
 )
