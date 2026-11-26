@@ -1,6 +1,14 @@
 {
   "extends": "../tsconfig.test.json",
-  "include": ["*/src", "__tests__", "*/__tests__", "*/__tests__/**/*.json", "scalar-sketch/evaluation", "package.json"],
+  "include": [
+    "*/src",
+    "__internal__",
+    "__tests__",
+    "*/__tests__",
+    "*/__tests__/**/*.json",
+    "scalar-sketch/evaluation",
+    "package.json"
+  ],
   "compilerOptions": {
     "outDir": "build",
     "emitDeclarationOnly": true,

@@ -1,3 +1,4 @@
+import { CloseableIterator } from '../../__internal__/closeable-iterator'
 import { InvertedIndexInvalidInputError } from './errors'
 
 /** Immutable association from exact keys to the zero-based IDs of records that contained them. */
@@ -23,6 +24,31 @@ export interface InvertedIndex<K> {
 }
 
 type PackedIntegers = Uint16Array | Uint32Array
+
+class PostingsIterator extends CloseableIterator<number> {
+  #ids: PackedIntegers | undefined
+  #position: number
+  readonly #end: number
+
+  constructor(ids: PackedIntegers, start: number, end: number) {
+    super()
+    this.#ids = ids
+    this.#position = start
+    this.#end = end
+  }
+
+  next(): IteratorResult<number> {
+    if (this.#ids !== undefined && this.#position < this.#end) {
+      return { done: false, value: this.#ids[this.#position++] }
+    }
+    this.close()
+    return { done: true, value: undefined }
+  }
+
+  protected close(): void {
+    this.#ids = undefined
+  }
+}
 
 const MAX_UINT32 = 0xffff_ffff
 
@@ -166,15 +192,10 @@ export function invertedIndex<R, K>(
     }
   }
 
-  function* row(ordinal: number | undefined): IterableIterator<number> {
-    if (ordinal === undefined) {
-      return
-    }
-
-    const end = offsets[ordinal + 1]
-    for (let i = offsets[ordinal]; i < end; i += 1) {
-      yield ids[i]
-    }
+  function row(ordinal: number | undefined): IterableIterator<number> {
+    return ordinal === undefined
+      ? new PostingsIterator(ids, 0, 0)
+      : new PostingsIterator(ids, offsets[ordinal], offsets[ordinal + 1])
   }
 
   function* entries(): IterableIterator<readonly [K, IterableIterator<number>]> {

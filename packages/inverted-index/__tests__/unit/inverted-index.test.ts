@@ -51,6 +51,16 @@ describe('invertedIndex', () => {
     expect([...first]).toEqual([1])
   })
 
+  it('closes a postings iterator on early exit and allows a fresh traversal', () => {
+    const index = invertedIndex([['x'], ['x']], (keys) => keys)
+    const postings = index.postings('x')
+    const [first] = postings
+
+    expect(first).toBe(0)
+    expect(postings.next()).toEqual({ done: true, value: undefined })
+    expect([...index.postings('x')]).toEqual([0, 1])
+  })
+
   it('preserves the outer union cursor when a visitor starts another union', () => {
     const index = invertedIndex([['a'], ['b', 'a'], ['b'], [], ['a']], (keys) => keys)
     const outer: number[] = []
