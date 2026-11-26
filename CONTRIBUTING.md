@@ -12,6 +12,9 @@ mirror it; every convention below is already implemented somewhere in the tree.
 - `bun --bun run build`: build every package. `build:watch` rebuilds packages as their sources change.
 - `bun --bun run typecheck`: typecheck every package.
 - `bun --bun run lint:ci`: check formatting and lint rules without changing files. `lint` formats and applies fixes.
+- `bun run check:relative-links`: run the Oxlint rule for repository links in Markdown and MDX. Targets must exist in
+  the checkout and be included in Git. Stage a new target together with the document that links to it. The docs build
+  checks site-root routes.
 - `bun --bun run test`: run all package tests. `test:unit` and `test:integration` run one project each.
 - `bun run test:node`: run the test suite with the ambient Node.js runtime instead of Bun (CI runs it on the Node.js
   versions pinned in `.mise.toml`).

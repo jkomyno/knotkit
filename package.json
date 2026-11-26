@@ -20,7 +20,8 @@
     "lint:ci": "bun run format:ci && oxlint .",
     "lint": "bun run format && oxlint . --fix --fix-dangerously",
     "lint:fix": "bun run lint",
-    "test": "bun run --parallel test:packages test:problems",
+    "test": "bun run --parallel test:packages test:problems test:lint-rules",
+    "test:lint-rules": "bun test oxlint-plugins/*.test.mjs",
     "test:packages": "cd packages && bun --bun run test --maxWorkers=2",
     "test:problems": "bun test --only-failures --parallel=4 --conditions=@knotkit/source --preload ./scripts/problem-test-preload.ts ./problems",
     "ci:local": "bun run --parallel verify docs:verify",
@@ -93,6 +94,7 @@
     "check:packed": "bun scripts/verify-packed-package.mjs",
     "capabilities:build": "bun scripts/capabilities.mjs build",
     "check:capabilities": "bun scripts/capabilities.mjs check",
+    "check:relative-links": "oxlint oxlint-plugins/relative-links.mjs",
     "check:vocabulary": "bun scripts/verify-vocabulary-rules.mjs",
     "check:proofs": "dafny verify --standard-libraries verification/proofs/*.dfy",
     "check:structures": "bun --conditions=@knotkit/source verification/check.mjs",
@@ -108,6 +110,9 @@
     "knotkit": "workspace:*",
     "lefthook": "catalog:",
     "lint-staged": "catalog:",
+    "mdast-util-from-markdown": "2.0.3",
+    "mdast-util-mdx-jsx": "3.2.0",
+    "micromark-extension-mdx-jsx": "3.0.2",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "pkg-pr-new": "catalog:",
@@ -121,6 +126,7 @@
     "zod": "catalog:"
   },
   "lint-staged": {
+    "*.{md,mdx}": "bun run check:relative-links",
     "*.{js,jsx,ts,tsx,cjs,mjs,cts,mts,json,jsonc,md,yml,yaml}": "oxfmt --check --no-error-on-unmatched-pattern",
     "*.{js,jsx,ts,tsx,cjs,mjs,cts,mts}": "oxlint --no-error-on-unmatched-pattern"
   },
