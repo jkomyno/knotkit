@@ -20,7 +20,10 @@ Replay the same key-value workload through size-tiered and full-level compaction
 - [`knotkit/heap`](/modules/heap/): Provides binary and k-ary min/max heaps plus indexed priority queues, ordered by caller-supplied comparators
 - [`knotkit/ordered-map`](/modules/ordered-map/): Stores keys in comparator order with insertion, deletion, rank, selection, ceiling, floor, and range scans in either direction, as a B-tree or an indexed skip list
 - [`knotkit/prng`](/modules/prng/): Generates seeded pseudorandom numbers and unbiased integers for reproducible simulations and tests
+- [`knotkit/scalar-sketch`](/modules/scalar-sketch/): Provides reducible Bloom filter, HyperLogLog, Count-Min Sketch, and MinHash sketches over four scalar domains
+- [`knotkit/sorted-block`](/modules/sorted-block/): Packs byte-keyed entries, given in ascending key order, into one immutable prefix-compressed block with point reads, seeks, and range scans
 - [`knotkit/sorted-merge`](/modules/sorted-merge/): Lazily merges sorted iterables in comparator order, preserving duplicates and source order on ties
+- [`knotkit/static-filter`](/modules/static-filter/): Builds immutable Binary Fuse membership filters over a known set of byte keys, with no false negatives and fewer bytes than a Bloom filter at the same false-positive rate
 
 ## Figures
 

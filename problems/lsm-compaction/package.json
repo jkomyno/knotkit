@@ -18,6 +18,7 @@
     "knotkit": "workspace:*"
   },
   "scripts": {
+    "demo:reads": "bun --conditions=@knotkit/source read-demo.ts",
     "clean": "rimraf build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",

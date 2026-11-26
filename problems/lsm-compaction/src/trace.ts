@@ -1,6 +1,6 @@
 import { splitmix32 } from 'knotkit/prng'
 import workloads from '../fixtures/workloads.json' with { type: 'json' }
-import { compactionStore } from './compaction-store'
+import { type CompactionStore, compactionStore } from './compaction-store'
 import type { CompactionGeometry, CompactionPolicy } from './injection'
 import { type RunEntry, recordBytes } from './sorted-run'
 
@@ -61,6 +61,33 @@ export interface TraceResult {
   readonly ranges: readonly (readonly RunEntry[])[]
 }
 
+/** Replay a batch of writes, then drain every eligible compaction before querying. */
+export function flushBatch(
+  store: CompactionStore,
+  updates: readonly RunEntry[],
+): Pick<TraceStats, 'inputBytes' | 'flushedBytes' | 'compactedBytes'> {
+  let inputBytes = 0
+  let compactedBytes = 0
+
+  for (const [key, value] of updates) {
+    inputBytes += recordBytes(value)
+
+    if (value === null) {
+      store.delete(key)
+    } else {
+      store.set(key, value)
+    }
+  }
+
+  const flushedBytes = store.flush()
+
+  for (let written = store.compact(); written > 0; written = store.compact()) {
+    compactedBytes += written
+  }
+
+  return { inputBytes, flushedBytes, compactedBytes }
+}
+
 /** Flush each batch, drain eligible work, then issue reads. Counters accumulate across batches. */
 export function replayTrace(
   policy: CompactionPolicy,
@@ -78,21 +105,11 @@ export function replayTrace(
   let rangeRunProbes = 0
 
   for (const batch of trace) {
-    for (const [key, value] of batch.updates) {
-      inputBytes += recordBytes(value)
+    const work = flushBatch(store, batch.updates)
 
-      if (value === null) {
-        store.delete(key)
-      } else {
-        store.set(key, value)
-      }
-    }
-
-    flushedBytes += store.flush()
-
-    for (let written = store.compact(); written > 0; written = store.compact()) {
-      compactedBytes += written
-    }
+    inputBytes += work.inputBytes
+    flushedBytes += work.flushedBytes
+    compactedBytes += work.compactedBytes
 
     for (const key of batch.points) {
       const read = store.get(key)
