@@ -117,46 +117,53 @@ export function densityGreedyContextSelection<A extends ContextItem>(
   options: ContextSelectionOptions<A>,
 ): ContextSelection<A> {
   const { budget, windowWidth, marginalGain, sampling, prefixCache } = options
+
   if (!Number.isSafeInteger(budget) || budget < 0) {
     throw new ContextSelectionInvalidInputError('INVALID_BUDGET', 'budget must be a nonnegative safe integer')
   }
+
   if (!Number.isSafeInteger(windowWidth) || windowWidth < 1 || windowWidth > DEQUE_MAX_CAPACITY) {
     throw new ContextSelectionInvalidInputError('INVALID_OPTIONS', 'windowWidth must be in [1, DEQUE_MAX_CAPACITY]')
   }
+
   if (sampling && (!Number.isSafeInteger(sampling.sampleSize) || sampling.sampleSize < 1)) {
     throw new ContextSelectionInvalidInputError('INVALID_OPTIONS', 'sampleSize must be a positive safe integer')
   }
+
   const cachedTokenPrice = prefixCache?.cachedTokenPrice ?? 1
+
   if (!(cachedTokenPrice >= 0 && cachedTokenPrice <= 1)) {
     throw new ContextSelectionInvalidInputError('INVALID_OPTIONS', 'cachedTokenPrice must be in [0, 1]')
   }
 
   const window = arrivalWindow<Arrival>(windowWidth)
   const candidates = new Map<ContextItem['id'], Candidate<A>>()
+
   let selected: Selection<A> = { entries: new Set(), remaining: budget }
 
   const gain = (entry: Candidate<A>, selection: Selection<A>): number => {
     const value = marginalGain(entry.item, items(selection.entries, entry))
+
     if (!Number.isFinite(value) || value < 0) {
       throw new ContextSelectionInvalidInputError(
         'INVALID_GAIN',
         'marginalGain must return a finite nonnegative number',
       )
     }
+
     return value
   }
-
   const density = (entry: Candidate<A>, selection: Selection<A>): number => {
     const value = gain(entry, selection)
+
     return value === 0 ? 0 : value / entry.effectiveTokens
   }
-
   const without = (entry: Candidate<A>): Selection<A> => {
     const next = { entries: new Set(selected.entries), remaining: selected.remaining }
+
     drop(next, entry)
     return next
   }
-
   const exchange = (entry: Candidate<A>, selection: Selection<A>): Selection<A> | undefined => {
     const next = { entries: new Set(selection.entries), remaining: selection.remaining }
     const weakest = lazyDensity(
@@ -165,35 +172,44 @@ export function densityGreedyContextSelection<A extends ContextItem>(
       () => next.entries.size,
       'lowest',
     )
+
     let highestLossDensity = 0
+
     while (entry.item.tokens > next.remaining) {
       const victim = weakest()
+
       if (!victim) {
         return undefined
       }
+
       highestLossDensity = Math.max(highestLossDensity, victim.density)
       drop(next, victim.item)
     }
+
     if (density(entry, next) <= highestLossDensity) {
       return undefined
     }
+
     admit(next, entry)
     return next
   }
-
   const refill = (selection: Selection<A>, excluded: Candidate<A> | undefined, arrival?: Candidate<A>): void => {
     if (selection.remaining === 0) {
       return
     }
+
     const fitting: Candidate<A>[] = []
+
     for (const entry of candidates.values()) {
       if (entry !== excluded && entry.item.tokens <= selection.remaining && !selection.entries.has(entry)) {
         fitting.push(entry)
       }
     }
+
     if (arrival && arrival.item.tokens <= selection.remaining && !selection.entries.has(arrival)) {
       fitting.push(arrival)
     }
+
     const sample =
       sampling && sampling.sampleSize < fitting.length
         ? sampleIndices(sampling.random, fitting.length, sampling.sampleSize).map((index) => fitting[index])
@@ -204,14 +220,15 @@ export function densityGreedyContextSelection<A extends ContextItem>(
       () => selection.entries.size,
       'highest',
     )
+
     for (let pick = strongest(); pick && pick.density > 0; pick = strongest()) {
       admit(selection, pick.item)
+
       if (selection.remaining === 0) {
         break
       }
     }
   }
-
   const values = (): IterableIterator<A> => items([...selected.entries])
 
   return {
@@ -224,65 +241,84 @@ export function densityGreedyContextSelection<A extends ContextItem>(
     // oxlint-disable-next-line knotkit/banned-member -- Implements the context-selection streaming API.
     insert: (item) => {
       const { id, tokens } = item
+
       if (candidates.has(id)) {
         throw new ContextSelectionInvalidInputError('DUPLICATE_ID', 'the ID is already in the candidate window')
       }
+
       if (!Number.isSafeInteger(tokens) || tokens < 1) {
         throw new ContextSelectionInvalidInputError('INVALID_TOKENS', 'tokens must be a positive safe integer')
       }
+
       const probability = prefixCache ? prefixCache.hitProbability(item) : 0
+
       if (!(probability >= 0 && probability <= 1)) {
         throw new ContextSelectionInvalidInputError(
           'INVALID_CACHE_PROBABILITY',
           'hitProbability must return a value in [0, 1]',
         )
       }
+
       const arrival = { id }
       const entry = { arrival, item, effectiveTokens: tokens * (1 - probability + probability * cachedTokenPrice) }
       const oldest = window.size === windowWidth ? window.peekFront() : undefined
       const oldestCandidate = oldest && candidates.get(oldest.id)
       const expired = oldestCandidate?.arrival === oldest ? oldestCandidate : undefined
+
       let next = expired && selected.entries.has(expired) ? without(expired) : selected
 
       if (tokens > next.remaining && tokens <= budget) {
         next = exchange(entry, next) ?? next
       }
+
       // Run callbacks against a draft before publishing window or selection changes.
       if (next !== selected) {
         refill(next, expired, entry)
       }
+
       const admitDirectly = next === selected && tokens <= next.remaining && density(entry, next) > 0
+
       window.pushBack(arrival)
+
       if (expired) {
         candidates.delete(expired.arrival.id)
       }
+
       candidates.set(id, entry)
+
       if (admitDirectly) {
         admit(next, entry)
       }
+
       selected = next
       return selected.entries.has(entry)
     },
     // oxlint-disable-next-line knotkit/banned-member -- Implements the context-selection streaming API.
     remove: (id) => {
       const entry = candidates.get(id)
+
       if (!entry) {
         return false
       }
+
       if (selected.entries.has(entry)) {
         const next = without(entry)
+
         refill(next, entry)
         selected = next
       }
+
       candidates.delete(id)
       return true
     },
     marginalGain: (id) => {
       const entry = candidates.get(id)
+
       return entry && gain(entry, selected)
     },
     density: (id) => {
       const entry = candidates.get(id)
+
       return entry && density(entry, selected)
     },
     values,

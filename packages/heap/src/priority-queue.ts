@@ -364,6 +364,7 @@ function createPqMethods<K, V>(
 
     if (nodes.length > 1) {
       const last = nodes[nodes.length - 1]
+
       nodes.length -= 1
       nodes[0] = last
       valueToIndex?.set(last.value, 0)
@@ -520,7 +521,6 @@ function buildBinaryPriorityQueue<K, V>(
   state: InternalState<PQEntry<K, V>>,
 ): BinaryPriorityQueue<K, V> {
   const { nodes } = state
-
   const queue: BinaryPriorityQueue<K, V> = {
     kind,
     ...createPqMethods(nodes, keyOrder, direction, values, valueToIndex, undefined),
@@ -550,7 +550,6 @@ function buildKPriorityQueue<K, V>(
   state: InternalState<PQEntry<K, V>>,
 ): KPriorityQueue<K, V> {
   const { nodes } = state
-
   const queue: KPriorityQueue<K, V> = {
     kind,
     arity: k,

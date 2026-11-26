@@ -21,15 +21,19 @@ export const rescanMinima: MinimumScan = (values, width, compare, visit) => {
   }
 
   let minimum = 0
+
   for (let i = 1; i < width; i++) {
     if (compare(values[i], values[minimum]) < 0) {
       minimum = i
     }
   }
+
   visit(values[minimum], minimum)
+
   for (let end = width; end < values.length; end++) {
     if (minimum === end - width) {
       minimum = end - width + 1
+
       for (let i = minimum + 1; i <= end; i++) {
         if (compare(values[i], values[minimum]) < 0) {
           minimum = i
@@ -40,6 +44,7 @@ export const rescanMinima: MinimumScan = (values, width, compare, visit) => {
     } else {
       continue
     }
+
     visit(values[minimum], minimum)
   }
 }
@@ -52,19 +57,26 @@ export function monotonicDequeMinima(createDeque: PositionDequeFactory): Minimum
     }
 
     const candidates = createDeque()
+
     let previous = -1
+
     for (let i = 0; i < values.length; i++) {
       if (candidates.size && candidates.peekFront() === i - width) {
         candidates.popFront()
       }
+
       while (candidates.size && compare(values[i], values[candidates.peekBack()]) < 0) {
         candidates.popBack()
       }
+
       candidates.pushBack(i)
+
       if (i < width - 1) {
         continue
       }
+
       const minimum = candidates.peekFront()
+
       if (minimum !== previous) {
         visit(values[minimum], minimum)
         previous = minimum

@@ -15,6 +15,7 @@ export function shuffled<T>(random: RandomSource, values: readonly T[]): readonl
   for (let index = result.length - 1; index > 0; index -= 1) {
     const otherIndex = uniformInt(random, index + 1)
     const value = result[index]
+
     result[index] = result[otherIndex]
     result[otherIndex] = value
   }

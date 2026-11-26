@@ -22,9 +22,11 @@ const exact = branchAndBoundAllocation()
 
 function broadAndNarrow(half: number): BudgetAllocationSpec {
   const edges: [number, number, number][] = []
+
   for (let customer = 0; customer < 2 * half; customer += 1) {
     edges.push([0, customer, 0.5], [customer < half ? 1 : 2, customer, 0.9])
   }
+
   return { channelCount: 3, customerCount: 2 * half, bounds: [2, 1, 1], edges }
 }
 
@@ -51,6 +53,7 @@ describe('relaxationBound', () => {
         fc.integer({ min: 1, max: 40 }).map(IterationLimit.make),
         (spec, budget, iterations) => {
           const bound = relaxationBound(budgetAllocationInstance(spec, createGraph), budget, { iterations })
+
           expect(bound.upperBound).toBeGreaterThanOrEqual(referenceOptimum(spec, budget) * (1 - 1e-12))
           expect(bound.value).toBeLessThanOrEqual(bound.upperBound + 1e-9)
           expect(bound.point.reduce((total, units) => total + units, 0)).toBeLessThanOrEqual(budget + 1e-9)
@@ -72,6 +75,7 @@ describe('relaxationBound', () => {
       ],
     }
     const bound = relaxationBound(budgetAllocationInstance(spec, csr), Budget.make(3))
+
     expect(bound.upperBound).toBeGreaterThanOrEqual(referenceOptimum(spec, 3) - 1e-9)
     expect(bound.upperBound).toBeLessThanOrEqual(2)
   })
@@ -88,6 +92,7 @@ describe('relaxationBound', () => {
       ],
     }
     const instance = budgetAllocationInstance(spec, csr)
+
     expect(relaxationBound(instance, Budget.make(3)).upperBound).toBeGreaterThanOrEqual(
       allocationValue(instance, [1, 1, 1]),
     )
@@ -103,6 +108,7 @@ describe('relaxationBound', () => {
         [0, 1, 0.5],
       ],
     }
+
     expect(relaxationBound(budgetAllocationInstance(spec, csr), Budget.make(3)).upperBound).toBeCloseTo(
       referenceValue(spec, [3]),
       9,
@@ -116,6 +122,7 @@ describe('branchAndBoundAllocation', () => {
       fc.property(tinySpec, fc.integer({ min: 0, max: 6 }).map(Budget.make), (spec, budget) => {
         const result = exact(budgetAllocationInstance(spec, createGraph), budget)
         const optimum = referenceOptimum(spec, budget)
+
         expect(result.optimal).toBe(true)
         expect(result.value).toBeCloseTo(optimum, 9)
         expect(result.upperBound).toBeGreaterThanOrEqual(optimum * (1 - 1e-12))
@@ -131,8 +138,10 @@ describe('branchAndBoundAllocation', () => {
   it('finds the two narrow channels that greedy passes over for the broad one', () => {
     const budget = Budget.make(2)
     const instance = budgetAllocationInstance(broadAndNarrow(10), csr)
+
     expect(greedyAllocation(instance, budget).value).toBeCloseTo(15, 12)
     const result = exact(instance, budget)
+
     expect([result.optimal, Array.from(result.units)]).toEqual([true, [0, 1, 1]])
     expect(result.value).toBeCloseTo(18, 12)
   })
@@ -153,6 +162,7 @@ describe('branchAndBoundAllocation', () => {
       budgetAllocationInstance(spec, csr),
       Budget.make(2),
     )
+
     expect(result.value).toBeGreaterThanOrEqual(referenceOptimum(spec, 2) / 1.02)
     expect(result.upperBound).toBeLessThanOrEqual(result.value * 1.02)
   })
@@ -175,6 +185,7 @@ describe('branchAndBoundAllocation', () => {
       (limit) =>
         branchAndBoundAllocation({ nodeLimit: NodeLimit.make(limit), iterations })(instance, budget).upperBound,
     )
+
     expect(bounds).toEqual(bounds.toSorted((a, b) => b - a))
     expect(bounds.at(-1)).toBeGreaterThanOrEqual(referenceOptimum(spec, 4) - 1e-12)
   })
@@ -191,6 +202,7 @@ describe('branchAndBoundAllocation', () => {
     }
     const budget = Budget.make(2)
     const instance = budgetAllocationInstance(spec, csr)
+
     expect(Array.from(exact(instance, budget).picks)).toEqual(Array.from(greedyAllocation(instance, budget).picks))
   })
 
@@ -199,6 +211,7 @@ describe('branchAndBoundAllocation', () => {
       fc.property(separableSpec, fc.integer({ min: 0, max: 20 }).map(Budget.make), (spec, budget) => {
         const instance = budgetAllocationInstance(spec, csr)
         const result = exact(instance, budget)
+
         expect(result.optimal).toBe(true)
         expect(result.value).toBeCloseTo(greedyAllocation(instance, budget).value, 9)
       }),
@@ -216,6 +229,7 @@ describe('branchAndBoundAllocation', () => {
     const instance = budgetAllocationInstance(spec, csr)
     const limited = branchAndBoundAllocation({ nodeLimit: NodeLimit.make(3) })(instance, budget)
     const full = exact(instance, budget)
+
     expect([limited.optimal, limited.nodes, full.optimal]).toEqual([false, 3, true])
     expect(limited.value).toBeGreaterThanOrEqual(greedyAllocation(instance, budget).value)
     expect(limited.upperBound).toBeGreaterThanOrEqual(full.value)

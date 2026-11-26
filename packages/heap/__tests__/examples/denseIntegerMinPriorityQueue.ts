@@ -7,6 +7,7 @@ export default function example(): number[] {
     [2, 1],
     [5, 2],
   ])
+
   queue.updateKey(1, 2)
   return [queue.pop(), queue.pop(), queue.pop()]
 }

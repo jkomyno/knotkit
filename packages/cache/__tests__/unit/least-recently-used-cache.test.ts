@@ -11,6 +11,7 @@ describe('leastRecentlyUsedCache', () => {
   describe('get and peek', () => {
     it('evicts an entry that was only peeked at, since peek is not a use', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
 
@@ -22,6 +23,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('protects an entry that was read with get, evicting the next least recently used', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
 
@@ -32,6 +34,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('does not count has as a use', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
 
@@ -51,6 +54,7 @@ describe('leastRecentlyUsedCache', () => {
   describe('set', () => {
     it('evicts several entries for one heavy write and returns them in eviction order', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 10, weigh: weighValue })
+
       cache.set('a', 4)
       cache.set('b', 4)
 
@@ -74,6 +78,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('replaces the value of a live key without changing size or evicting', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
 
@@ -84,6 +89,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('counts a replacement as a use', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('a', 10)
@@ -93,6 +99,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('evicts others, never the key itself, when a replacement makes the key heavier', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 10, weigh: weighValue })
+
       cache.set('a', 3)
       cache.set('b', 3)
       cache.set('c', 3)
@@ -108,6 +115,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('rejects undefined as a value and leaves the cache unchanged', () => {
       const cache = leastRecentlyUsedCache<string, number | undefined>({ capacity: 2 })
+
       cache.set('a', 1)
 
       expect(() => cache.set('a', undefined)).toThrowError(invalidInput('INVALID_VALUE'))
@@ -116,6 +124,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('throws ENTRY_TOO_HEAVY and keeps the previous value when a replacement outweighs capacity', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 10, weigh: weighValue })
+
       cache.set('a', 4)
       cache.set('b', 5)
 
@@ -143,9 +152,11 @@ describe('leastRecentlyUsedCache', () => {
           if (key === 'poison') {
             throw failure
           }
+
           return 1
         },
       })
+
       cache.set('a', 1)
       cache.set('b', 2)
 
@@ -186,6 +197,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('returns true for a present key and frees its weight', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 10, weigh: weighValue })
+
       cache.set('a', 4)
       cache.set('b', 5)
 
@@ -200,6 +212,7 @@ describe('leastRecentlyUsedCache', () => {
     it('hides an expired entry from every read and does not report it when its room is taken', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
       cache.set('a', 1)
       setTime(50)
       cache.set('b', 2)
@@ -216,6 +229,7 @@ describe('leastRecentlyUsedCache', () => {
     it('drops an expired eviction candidate without reporting it', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
       cache.set('a', 1)
       setTime(50)
       cache.set('b', 2)
@@ -230,6 +244,7 @@ describe('leastRecentlyUsedCache', () => {
     it('drops an expired least recently used entry before a live one, even one read before it expired', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
       cache.set('a', 1)
       setTime(50)
       cache.set('b', 2)
@@ -245,6 +260,7 @@ describe('leastRecentlyUsedCache', () => {
     it('keeps an entry readable until its age reaches timeToLive', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
       cache.set('a', 1)
       setTime(99)
 
@@ -254,6 +270,7 @@ describe('leastRecentlyUsedCache', () => {
     it('restarts the lifetime of a key when it is set again', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
       cache.set('a', 1)
       setTime(60)
       cache.set('a', 2)
@@ -265,6 +282,7 @@ describe('leastRecentlyUsedCache', () => {
     it('returns false from delete on an expired key and frees its weight', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 10, weigh: weighValue, timeToLive: 100, clock })
+
       cache.set('a', 4)
       setTime(100)
 
@@ -277,6 +295,7 @@ describe('leastRecentlyUsedCache', () => {
     it('removes every expired entry with deleteExpired and counts them', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 4, timeToLive: 100, clock })
+
       cache.set('a', 1)
       cache.set('b', 2)
       setTime(50)
@@ -291,6 +310,7 @@ describe('leastRecentlyUsedCache', () => {
 
     it('returns 0 from deleteExpired without timeToLive', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
 
       expect(cache.deleteExpired()).toBe(0)
@@ -300,6 +320,7 @@ describe('leastRecentlyUsedCache', () => {
     it('does not expire anything early or throw when the clock moves backwards', () => {
       const { clock, setTime } = manualClock(1000)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
       cache.set('a', 1)
       setTime(500)
 
@@ -314,6 +335,7 @@ describe('leastRecentlyUsedCache', () => {
     it('throws INVALID_CLOCK_READING on a non-finite reading and leaves the cache unchanged', () => {
       const { clock, setTime } = manualClock(0)
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 100, clock })
+
       cache.set('a', 1)
       setTime(Number.NaN)
 
@@ -328,6 +350,7 @@ describe('leastRecentlyUsedCache', () => {
   describe('clear', () => {
     it('empties the cache and leaves it reusable', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.clear()
@@ -346,12 +369,15 @@ describe('leastRecentlyUsedCache', () => {
   describe('entries', () => {
     it('does not visit entries written after the walk starts', () => {
       const cache = leastRecentlyUsedCache<number, number>({ capacity: 64 })
+
       for (let key = 0; key < 4; key += 1) {
         cache.set(key, key)
       }
 
       const visited: number[] = []
+
       let next = 100
+
       for (const { key } of cache.entries()) {
         visited.push(key)
         cache.set(next, next)
@@ -363,12 +389,15 @@ describe('leastRecentlyUsedCache', () => {
 
     it('does not visit an entry written into a slot freed after the walk started', () => {
       const cache = leastRecentlyUsedCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
 
       const visited: string[] = []
+
       for (const key of cache.keys()) {
         visited.push(key)
+
         if (visited.length === 1) {
           cache.delete(key === 'a' ? 'b' : 'a')
           cache.set('z', 26)
@@ -382,14 +411,17 @@ describe('leastRecentlyUsedCache', () => {
 
   it('preserves every entry when it grows past its initial slot allocation', () => {
     const cache = leastRecentlyUsedCache<number, string>({ capacity: 1000 })
+
     for (let key = 0; key < 1000; key += 1) {
       cache.set(key, `v${key}`)
     }
 
     expect(cache.size).toBe(1000)
+
     for (let key = 0; key < 1000; key += 1) {
       expect(cache.peek(key)).toBe(`v${key}`)
     }
+
     expect(new Set(cache.keys()).size).toBe(1000)
   })
 })

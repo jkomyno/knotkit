@@ -16,6 +16,7 @@ async function bundledPage(): Promise<string> {
   if (output === undefined) {
     throw new Error('Bun did not produce the WebView runtime entrypoint')
   }
+
   return output.text()
 }
 
@@ -30,6 +31,7 @@ function deferred<T>(): {
     settle = resolve
     fail = reject
   })
+
   return { completed, resolve: (value) => settle?.(value), reject: (reason) => fail?.(reason) }
 }
 
@@ -42,13 +44,14 @@ test(
       port: 0,
       fetch(request) {
         const { pathname } = new URL(request.url)
+
         if (pathname === '/runtime.js') {
           return new Response(script, { headers: { 'content-type': 'text/javascript' } })
         }
+
         return new Response(shell, { headers: { 'content-type': 'text/html' } })
       },
     })
-
     const view = new Bun.WebView({
       width: 800,
       height: 600,
@@ -56,6 +59,7 @@ test(
         if (args[0] === 'knotkit-runtime-complete' && typeof args[1] === 'string') {
           completion.resolve(args[1])
         }
+
         if (args[0] === 'knotkit-runtime-error' && typeof args[1] === 'string') {
           completion.reject(new Error(`The scalar-sketch WebView runtime failed: ${args[1]}`))
         }
@@ -69,6 +73,7 @@ test(
     window.addEventListener('unhandledrejection', (event) => console.info('knotkit-runtime-error', String(event.reason)))
   </script>
   <script type="module" src="/runtime.js"></script>`
+
     try {
       await view.navigate(server.url.toString())
       expect(await completion.completed).toBe('[]')

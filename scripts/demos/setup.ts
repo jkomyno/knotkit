@@ -8,7 +8,9 @@ async function rendererIsPinned(): Promise<boolean> {
   if (!(await entry.exists()) || !(await installedLock.exists())) {
     return false
   }
+
   const installed = await installedLock.json()
+
   return installed.packages?.['node_modules/mpl']?.resolved === lock.packages['node_modules/mpl'].resolved
 }
 
@@ -22,8 +24,10 @@ export async function setupRenderer(): Promise<void> {
   if (await rendererIsPinned()) {
     return
   }
+
   console.error('Setting up the pinned mpl renderer (requires Node.js 24+ and npm).')
   const install = Bun.spawn(['npm', 'ci', '--no-audit', '--no-fund'], { cwd: directory, stdout: 2, stderr: 'inherit' })
+
   if ((await install.exited) !== 0 || !(await entry.exists())) {
     throw new Error('Could not build mpl. Check Node.js and npm, then retry with bun run demo:setup.')
   }

@@ -32,13 +32,16 @@ export function inverseNormal(probability: number): number {
   if (probability === 0) {
     return -Infinity
   }
+
   if (probability === 1) {
     return Infinity
   }
 
   const centered = probability - 0.5
+
   if (Math.abs(centered) <= 0.425) {
     const x = 0.180625 - centered * centered
+
     return (centered * polynomial(CENTRAL_NUMERATOR, x)) / polynomial(CENTRAL_DENOMINATOR, x)
   }
 
@@ -47,5 +50,6 @@ export function inverseNormal(probability: number): number {
     radius <= 5
       ? polynomial(MIDDLE_NUMERATOR, radius - 1.6) / polynomial(MIDDLE_DENOMINATOR, radius - 1.6)
       : polynomial(TAIL_NUMERATOR, radius - 5) / polynomial(TAIL_DENOMINATOR, radius - 5)
+
   return centered < 0 ? -value : value
 }

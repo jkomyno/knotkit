@@ -16,12 +16,16 @@ const levels = [-0.75, -0.25, 0.25, 0.75] as const
  */
 export function packWeights(weights: Float32Array): PackedWeights {
   const codes = new Uint8Array(Math.ceil(weights.length / 4))
+
   for (let i = 0; i < weights.length; i++) {
     const weight = weights[i]
+
     if (!Number.isFinite(weight)) {
       throw new QuantizedDotProductInvalidInputError('NON_FINITE_WEIGHT', 'Weights must be finite.')
     }
+
     let code = 0
+
     if (weight > 0.5) {
       code = 3
     } else if (weight >= 0) {
@@ -29,8 +33,10 @@ export function packWeights(weights: Float32Array): PackedWeights {
     } else if (weight > -0.5) {
       code = 1
     }
+
     codes[Math.floor(i / 4)] |= code << (2 * (i % 4))
   }
+
   return { codes, length: weights.length }
 }
 
@@ -51,13 +57,17 @@ function levelAt(codes: Uint8Array, i: number): number {
 export function expandedDot(weights: PackedWeights, input: Float32Array): number {
   checkDimensions(weights, input)
   const expanded = new Float32Array(input.length)
+
   for (let i = 0; i < expanded.length; i++) {
     expanded[i] = levelAt(weights.codes, i)
   }
+
   let sum = 0
+
   for (let i = 0; i < expanded.length; i++) {
     sum += expanded[i] * input[i]
   }
+
   return sum
 }
 
@@ -68,9 +78,11 @@ export function expandedDot(weights: PackedWeights, input: Float32Array): number
 export function scalarDot(weights: PackedWeights, input: Float32Array): number {
   checkDimensions(weights, input)
   let sum = 0
+
   for (let i = 0; i < input.length; i++) {
     sum += levelAt(weights.codes, i) * input[i]
   }
+
   return sum
 }
 
@@ -82,15 +94,19 @@ export function groupedDot(weights: PackedWeights, input: Float32Array): number 
   checkDimensions(weights, input)
   let sum = 0
   let i = 0
+
   for (let byte = 0; i + 4 <= input.length; byte++) {
     const codes = weights.codes[byte]
+
     sum += levels[codes & 3] * input[i++]
     sum += levels[(codes >> 2) & 3] * input[i++]
     sum += levels[(codes >> 4) & 3] * input[i++]
     sum += levels[codes >> 6] * input[i++]
   }
+
   for (; i < input.length; i++) {
     sum += levelAt(weights.codes, i) * input[i]
   }
+
   return sum
 }

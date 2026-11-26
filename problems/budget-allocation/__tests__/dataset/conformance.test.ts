@@ -21,6 +21,7 @@ it('replays the pinned instance inventory', async () => {
       fixtures.map(async (fixture) => {
         const spec = fixture.spec()
         const edges = [...spec.edges]
+
         return [
           fixture.name,
           edges.length,
@@ -56,14 +57,18 @@ describe.each(fixtures)('$name', (fixture) => {
     'lazy greedy over every heap spends exactly greedy’s units, at the pinned cost (%s)',
     (layout) => {
       const instance = fixture.load(layout)
+
       budgets.forEach((budget, i) => {
         const eager = greedyAllocation(instance, budget)
         const [value, evaluations, lazyEvaluations] = pinned[fixture.name][i]
+
         expect(eager.evaluations).toBe(evaluations)
         expect(eager.value).toBeCloseTo(value, 9)
         expect(eager.value).toBeCloseTo(referenceValue(spec, eager.units), 9)
+
         for (const createHeap of Object.values(GAIN_HEAP_PRESETS)) {
           const lazy = lazyGreedyAllocation(createHeap)(instance, budget)
+
           expect(Array.from(lazy.picks)).toEqual(Array.from(eager.picks))
           expect(lazy.evaluations).toBe(lazyEvaluations)
         }
@@ -73,12 +78,14 @@ describe.each(fixtures)('$name', (fixture) => {
 
   it('keeps stochastic greedy within 1% of greedy on every one of 10 seeds', () => {
     const instance = fixture.load()
+
     for (const budget of budgets) {
       const greedy = greedyAllocation(instance, budget).value
       const ratios = Array.from(
         { length: 10 },
         (_, seed) => stochasticGreedyAllocation(splitmix32(seed))(instance, budget).value / greedy,
       )
+
       expect(Math.min(...ratios)).toBeGreaterThan(0.99)
     }
   })
@@ -92,8 +99,10 @@ const relaxationBounds: Record<string, readonly number[]> = {
 describe.each(fixtures)('$name relaxation bound', (fixture) => {
   it('certifies greedy within 0.7% of the optimum at every budget', () => {
     const instance = fixture.load()
+
     budgets.forEach((budget, i) => {
       const { upperBound, iterations } = relaxationBound(instance, budget, { iterations: IterationLimit.make(2000) })
+
       expect([iterations, upperBound]).toEqual([2000, expect.closeTo(relaxationBounds[fixture.name][i], 6)])
       expect(greedyAllocation(instance, budget).value / upperBound).toBeGreaterThan(0.993)
     })
@@ -102,11 +111,14 @@ describe.each(fixtures)('$name relaxation bound', (fixture) => {
 
 describe('saturating family', () => {
   const exactFixtures = loadExactFixtures()
+
   it('replays the pinned instance inventory', async () => {
     const specs = exactFixtures.map((fixture) => {
       const spec = fixture.spec()
+
       return { ...spec, edges: [...spec.edges] }
     })
+
     expect(await sha256Hex(JSON.stringify(specs))).toBe(
       '44833a9cb1c1515a4832ef57c22e0c43f9b275af35457e8e93402c9dd0363b30',
     )
@@ -115,9 +127,11 @@ describe('saturating family', () => {
 
   it.each(exactBudgets)('proves greedy optimal on every instance at budget %i', (budget) => {
     const solve = branchAndBoundAllocation()
+
     for (const fixture of exactFixtures) {
       const instance = fixture.load()
       const result = solve(instance, budget)
+
       expect(result.optimal).toBe(true)
       expect(result.value).toBeCloseTo(greedyAllocation(instance, budget).value, 9)
       expect(result.upperBound).toBeLessThanOrEqual(result.value * (1 + 1e-9) + 1e-9)

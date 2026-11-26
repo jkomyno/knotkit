@@ -35,9 +35,11 @@ export function milliseconds(value: number): string {
 
 export function measurement(graph: GraphResults, row: string): Measurement {
   const value = graph.rows[row]
+
   if (value === undefined) {
     throw new Error(`${graph.name} has no ${row} measurement`)
   }
+
   return value
 }
 
@@ -45,6 +47,7 @@ function markdownTable(header: readonly string[], body: readonly (readonly strin
   const widths = header.map((cell, column) => Math.max(cell.length, ...body.map((row) => row[column].length), 3))
   const line = (cells: readonly string[]): string =>
     `| ${cells.map((cell, column) => cell.padStart(widths[column])).join(' | ')} |`
+
   return [
     line(header),
     `| ${widths.map((width) => `${'-'.repeat(width - 1)}:`).join(' | ')} |`,
@@ -63,6 +66,7 @@ function layoutTable(
     graphs.map((graph) => {
       const medians = columns.map((column) => measurement(graph, `${prefix}${column}`).median)
       const fastest = Math.min(...medians)
+
       return [
         count(graph.vertexCount),
         count(graph.edgeCount),
@@ -80,6 +84,7 @@ export function fixtureGraphs(results: BenchmarkResults): readonly GraphResults[
 export function benchmarkTables(results: BenchmarkResults): readonly string[] {
   const fixtures = fixtureGraphs(results)
   const naive = fixtures.filter((graph) => graph.rows.naive !== undefined)
+
   return [
     layoutTable(fixtures, 'prim/', PRIM_COLUMNS, (column) => `\`${column}\``),
     layoutTable(fixtures, 'kruskal/', KRUSKAL_COLUMNS, (column) => `\`${column}\``),

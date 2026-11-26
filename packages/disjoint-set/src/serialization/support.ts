@@ -26,6 +26,7 @@ export function capturePartition<T>(set: GrowableDisjointSet<T> | IndexedDisjoin
 
   for (const element of elements) {
     const representative = source.find(element)
+
     let label = labelByRepresentative.get(representative)
 
     if (label === undefined) {

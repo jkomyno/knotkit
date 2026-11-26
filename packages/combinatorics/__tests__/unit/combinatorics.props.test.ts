@@ -32,12 +32,16 @@ it('inverts the second-kind triangle with the signed first-kind triangle', () =>
     fc.property(fc.integer({ min: 0, max: 30 }), (n) => {
       const first = stirlingFirstKindRow(n)
       const second = Array.from({ length: n + 1 }, (_, k) => stirlingSecondKindRow(k))
+
       for (let j = 0; j <= n; j += 1) {
         let sum = 0n
+
         for (let k = j; k <= n; k += 1) {
           const value = first[k] * second[k][j]
+
           sum += (n - k) % 2 === 0 ? value : -value
         }
+
         expect(sum).toBe(j === n ? 1n : 0n)
       }
     }),
@@ -52,6 +56,7 @@ it('satisfies each Stirling recurrence over the bounded domain', () => {
       fc.integer({ min: 1, max: 25 }),
       (n, groups) => {
         const k = Math.min(n + 1, groups)
+
         expect(stirlingFirstKind(n + 1, k)).toBe(stirlingFirstKind(n, k - 1) + BigInt(n) * stirlingFirstKind(n, k))
         expect(stirlingSecondKind(n + 1, k)).toBe(stirlingSecondKind(n, k - 1) + BigInt(k) * stirlingSecondKind(n, k))
       },

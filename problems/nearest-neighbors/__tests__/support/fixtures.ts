@@ -16,8 +16,10 @@ export const FIXTURES_DIRECTORY: URL = new URL('../../fixtures/', import.meta.ur
 
 function sample(centers: readonly number[][], count: number, seed: number): number[][] {
   const random = splitmix32(seed)
+
   return Array.from({ length: count }, () => {
     const center = centers[uniformInt(random, centers.length)]
+
     return center.map((coordinate) => coordinate + uniformInt(random, 49) - 24)
   })
 }
@@ -31,11 +33,13 @@ function readCenters(name: string): number[][] {
 
 export function loadFixtures(): readonly Fixture[] {
   const name = 'mixture-centers.csv'
+
   return [
     {
       name,
       load: (querySeed = 20_261_120) => {
         const centers = readCenters(name)
+
         return {
           vectors: sample(centers, 2_048, 20_261_119),
           queries: sample(centers, 64, querySeed),

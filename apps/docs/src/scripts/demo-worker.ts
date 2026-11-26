@@ -19,6 +19,7 @@ function reply(message: unknown): void {
 
 self.addEventListener('message', (event: MessageEvent<Request>) => {
   const { id, module, values, choice } = event.data
+
   renderDemo(module, values, choice).then(
     (rendered) => reply({ id, rendered }),
     (error: unknown) => reply({ id, error: String(error) }),

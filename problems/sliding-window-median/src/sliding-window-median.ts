@@ -18,8 +18,10 @@ function ascending(a: number, b: number): number {
 export const sortWindowMedians: MedianScan = (values, width, visit) => {
   assertOrderedValues(values)
   const rank = Math.floor((width - 1) / 2)
+
   for (let end = width; end <= values.length; end++) {
     const window = values.slice(end - width, end)
+
     window.sort(ascending)
     visit(window[rank])
   }
@@ -28,14 +30,17 @@ export const sortWindowMedians: MedianScan = (values, width, visit) => {
 function bound(sorted: readonly number[], value: number, afterEqual: boolean): number {
   let lo = 0
   let hi = sorted.length
+
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2)
+
     if (sorted[mid] < value || (afterEqual && sorted[mid] === value)) {
       lo = mid + 1
     } else {
       hi = mid
     }
   }
+
   return lo
 }
 
@@ -45,18 +50,24 @@ function bound(sorted: readonly number[], value: number, afterEqual: boolean): n
  */
 export const sortedArrayMedians: MedianScan = (values, width, visit) => {
   assertOrderedValues(values)
+
   if (width > values.length) {
     return
   }
 
   const sorted = values.slice(0, width)
+
   sorted.sort(ascending)
   const rank = Math.floor((width - 1) / 2)
+
   visit(sorted[rank])
+
   for (let end = width; end < values.length; end++) {
     const expired = bound(sorted, values[end - width], false)
+
     sorted.splice(expired, 1)
     const incoming = bound(sorted, values[end], true)
+
     sorted.splice(incoming, 0, values[end])
     visit(sorted[rank])
   }
@@ -68,16 +79,21 @@ export const sortedArrayMedians: MedianScan = (values, width, visit) => {
 export function orderedMapMedians(createMap: PositionMapFactory): MedianScan {
   return (values, width, visit) => {
     assertOrderedValues(values)
+
     if (width > values.length) {
       return
     }
+
     const active = createMap((a, b) => values[a] - values[b] || a - b)
     const rank = Math.floor((width - 1) / 2)
+
     for (let i = 0; i < values.length; i++) {
       if (i >= width) {
         active.delete(i - width)
       }
+
       active.set(i, values[i])
+
       if (i >= width - 1) {
         visit(active.at(rank)[1])
       }

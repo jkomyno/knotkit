@@ -12,6 +12,7 @@ export default function example(): { edgeCount: number; neighborsOf0: number[]; 
       [2, 3],
     ],
   })
+
   return {
     edgeCount: graph.edgeCount,
     neighborsOf0: Array.from(graph.neighbors(0)),

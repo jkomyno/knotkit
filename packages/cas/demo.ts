@@ -22,7 +22,9 @@ export const demo: Demo = {
     })
     const values = [0, 0, 1, 0, 2, 1, 2, 0, 1, 2, 0, 1]
     const storedCounts = [0]
+
     let address = ''
+
     for (const value of values) {
       address = await store.add({
         payloadVersion: 1,
@@ -31,11 +33,13 @@ export const demo: Demo = {
       })
       storedCounts.push(blobs.size)
     }
+
     const loaded = await store.get(address)
     const x = storedCounts.map((_, count) => count)
     const firstWrites = x.filter((count) => count > 0 && storedCounts[count] > storedCounts[count - 1])
     const requests = values.length
     const stored = blobs.size
+
     return {
       summary: [
         `${values.length} writes requested, ${blobs.size} distinct blobs stored.`,

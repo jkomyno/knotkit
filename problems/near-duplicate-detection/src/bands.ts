@@ -14,26 +14,31 @@ import type { CandidatePairs } from './verify'
 export function bandCandidates(signatures: DocumentSignatures, options: BandingOptions): CandidatePairs {
   const { documentCount, signatureSize, words } = signatures
   const { bandCount, rowsPerBand } = options
+
   assertBanding(options, signatureSize)
   const bandWords = 2 * rowsPerBand
   const keys = new Map<string, number>()
   const ordinals = new Uint32Array(documentCount * bandCount)
   const documents = Array.from({ length: documentCount }, (_, document) => document)
   const rowOf = (document: number): Uint32Array => ordinals.subarray(document * bandCount, (document + 1) * bandCount)
-
   const index = createBandIndex(documents, (document) => {
     const row = rowOf(document)
     const start = document * 2 * signatureSize
+
     for (let band = 0; band < bandCount; band += 1) {
       const offset = start + band * bandWords
       const key = `${band}:${words.subarray(offset, offset + bandWords).join(',')}`
+
       let ordinal = keys.get(key)
+
       if (ordinal === undefined) {
         ordinal = keys.size
         keys.set(key, ordinal)
       }
+
       row[band] = ordinal
     }
+
     return row
   })
 

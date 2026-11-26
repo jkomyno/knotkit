@@ -62,6 +62,7 @@ export function contractTo(
 
   while (components.setCount > targetVertexCount) {
     const edge = uniformInt(random, graph.edgeU.length)
+
     components.unite(graph.edgeU[edge], graph.edgeV[edge])
   }
 
@@ -74,6 +75,7 @@ export function contractTo(
 
   for (let vertex = 0; vertex < graph.vertexCount; vertex += 1) {
     const root = components.find(vertex)
+
     let contractedVertex = rootToVertex.get(root)
 
     if (contractedVertex === undefined) {
@@ -88,6 +90,7 @@ export function contractTo(
 
   const edgeU = new Int32Array(graph.edgeU.length)
   const edgeV = new Int32Array(graph.edgeV.length)
+
   let survivingEdges = 0
 
   for (let edge = 0; edge < graph.edgeU.length; edge += 1) {

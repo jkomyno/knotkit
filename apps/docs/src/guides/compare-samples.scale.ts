@@ -15,6 +15,7 @@ const result = mannWhitneyUTest(beforeSamples, afterSamples)
 
 const median = (samples: readonly number[]): number => {
   const sorted = samples.toSorted((left, right) => left - right)
+
   return (sorted[sorted.length / 2 - 1]! + sorted[sorted.length / 2]!) / 2
 }
 

@@ -33,6 +33,7 @@ function searchDocs(): DemoResult {
       `Query “${term}” matches ${index.documentFrequency(term)} of ${index.documentCount} help articles.`,
       ...matches.map(({ id, score }) => {
         const length = index.documentLength(id)
+
         return `${documents[id].title} — ${counts.get(id)} of ${length} words match. BM25 ${score.toFixed(3)}.`
       }),
       'Cache guide wins on repeated matches. Setup beats Operations with the same match count in fewer words.',

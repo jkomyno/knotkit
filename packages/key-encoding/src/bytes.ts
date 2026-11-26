@@ -14,6 +14,7 @@ export function compareBytes(left: Uint8Array, right: Uint8Array): -1 | 0 | 1 {
 
   for (let index = 0; index < length; index += 1) {
     const difference = left[index] - right[index]
+
     if (difference !== 0) {
       return difference < 0 ? -1 : 1
     }
@@ -22,6 +23,7 @@ export function compareBytes(left: Uint8Array, right: Uint8Array): -1 | 0 | 1 {
   if (left.byteLength === right.byteLength) {
     return 0
   }
+
   return left.byteLength < right.byteLength ? -1 : 1
 }
 
@@ -32,11 +34,13 @@ export function compareBytes(left: Uint8Array, right: Uint8Array): -1 | 0 | 1 {
  */
 export function commonPrefixLength(left: Uint8Array, right: Uint8Array): number {
   const length = Math.min(left.byteLength, right.byteLength)
+
   let index = 0
 
   while (index < length && left[index] === right[index]) {
     index += 1
   }
+
   return index
 }
 
@@ -53,14 +57,17 @@ export function bytesPrefixEnd(prefix: Uint8Array): Uint8Array | undefined {
   assertBytes(prefix, 'Prefix')
 
   let end = prefix.byteLength
+
   while (end > 0 && prefix[end - 1] === 0xff) {
     end -= 1
   }
+
   if (end === 0) {
     return undefined
   }
 
   const bound = new Uint8Array(prefix.subarray(0, end))
+
   bound[end - 1] += 1
   return bound
 }

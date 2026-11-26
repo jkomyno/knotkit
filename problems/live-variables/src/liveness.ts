@@ -53,34 +53,45 @@ export interface LivenessResult {
 function analysis(flow: ControlFlow) {
   const liveIn = flow.uses.map(() => flow.bitset())
   const liveOut = flow.uses.map(() => flow.bitset())
+
   let evaluations = 0
+
   function evaluate(block: number): boolean {
     evaluations++
     const out = liveOut[block]
+
     flow.graph.forEachNeighbor(block, (next) => {
       out.addAll(liveIn[next])
     })
     const input = flow.bitset({ items: out })
+
     input.deleteAll(flow.defines[block])
     input.addAll(flow.uses[block])
     const changed = input.size > liveIn[block].size
+
     liveIn[block] = input
     return changed
   }
+
   const result = (): LivenessResult => ({ liveIn, liveOut, evaluations })
+
   return { evaluate, result }
 }
 
 /** Sweep all blocks in descending ID order until one complete pass adds no IN facts. */
 export function fullSweepLiveness(flow: ControlFlow): LivenessResult {
   const { evaluate, result } = analysis(flow)
+
   let changed: boolean
+
   do {
     changed = false
+
     for (let block = flow.graph.vertexCount - 1; block >= 0; block--) {
       changed = evaluate(block) || changed
     }
   } while (changed)
+
   return result()
 }
 
@@ -89,22 +100,28 @@ export function worklistLiveness(flow: ControlFlow): LivenessResult {
   const { evaluate, result } = analysis(flow)
   const queue = flow.deque()
   const pending = new Uint8Array(flow.graph.vertexCount)
+
   function enqueue(block: number): void {
     if (pending[block] === 0) {
       queue.pushBack(block)
       pending[block] = 1
     }
   }
+
   for (let block = flow.graph.vertexCount - 1; block >= 0; block--) {
     enqueue(block)
   }
+
   while (queue.size > 0) {
     const block = queue.popFront()
+
     pending[block] = 0
+
     if (evaluate(block)) {
       flow.graph.forEachPredecessor(block, enqueue)
     }
   }
+
   return result()
 }
 

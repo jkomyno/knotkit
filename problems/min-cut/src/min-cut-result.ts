@@ -1,4 +1,5 @@
 import type { TrialCount } from './trial-count'
+
 /**
  * A bipartition of the original vertices whose first side always contains
  * vertex 0. Both sides are sorted ascending and frozen, so two results with

@@ -15,6 +15,7 @@ describe('__MINIMIZER_INDEX_LAYOUTS', () => {
     'builds the layout it is keyed by: %s',
     (kind, create) => {
       const index = create()
+
       expect(index.kind).toBe(kind)
       expect(Object.isFrozen(index)).toBe(true)
       expect([index.size, index.postingCount]).toEqual([0, 0])

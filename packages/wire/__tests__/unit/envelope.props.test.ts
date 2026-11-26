@@ -16,6 +16,7 @@ test('round-trips canonical envelopes', () => {
       (magic, payloadVersion, packageHeader, sections) => {
         const encoded = serializeEnvelope({ magic, payloadVersion, packageHeader, sections })
         const decoded = deserializeEnvelope(encoded, magic, failureFactories)
+
         return (
           decoded.payloadVersion === payloadVersion &&
           decoded.packageHeader.length === packageHeader.length &&

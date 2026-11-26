@@ -128,6 +128,7 @@ describe('the SGB words graph', () => {
     for (const answer of profiles) {
       expect(answer).toEqual(profile)
     }
+
     expect([...profile.counts]).toEqual([...oracle.counts])
     expect(profile.maxDistance).toBe(oracle.maxDistance)
     expect(profile.unreachable).toBe(oracle.unreachable)

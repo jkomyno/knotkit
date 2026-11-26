@@ -6,8 +6,10 @@ const signed = (value: number, digits = 2): string =>
 
 function reconstruct(weights: Float32Array): number[] {
   const row = packWeights(weights)
+
   return [...weights].map((_, index) => {
     const unit = new Float32Array(weights.length)
+
     unit[index] = 1
     return groupedDot(row, unit)
   })
@@ -26,6 +28,7 @@ export const demo: Demo = {
     const reconstructed = reconstruct(weights)
     const exact = [0]
     const packed = [0]
+
     for (const n of positions) {
       exact.push(exact[n - 1] + weights[n - 1] * input[n - 1])
       packed.push(packed[n - 1] + reconstructed[n - 1] * input[n - 1])
@@ -38,6 +41,7 @@ export const demo: Demo = {
     const thresholds = levels.slice(1).map((level, index) => (level + levels[index]) / 2)
     const exactFinal = exact[weights.length]
     const packedFinal = packed[weights.length]
+
     return {
       summary: [
         `Four Float32 weights (${weights.byteLength} bytes) pack into ${row.codes.byteLength} byte, 0x${byte.toString(16)}.`,

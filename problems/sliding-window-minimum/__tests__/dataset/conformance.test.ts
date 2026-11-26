@@ -9,6 +9,7 @@ it('replays the pinned stream inventory', async () => {
     await Promise.all(
       fixtures.map(async ({ name, load }) => {
         const values = load()
+
         return [name, values.length, await sha256Hex(JSON.stringify(values))]
       }),
     ),
@@ -22,8 +23,10 @@ it('replays the pinned stream inventory', async () => {
 
 for (const { name, load } of fixtures) {
   const values = load()
+
   for (const width of widths) {
     const expected = referenceMinima(values, width)
+
     it.each(scans)(`%s matches every emitted value and position (input = ${name}, width = ${width})`, (_name, scan) => {
       expect(collect(scan, values, width, (a, b) => a - b)).toEqual(expected)
     })

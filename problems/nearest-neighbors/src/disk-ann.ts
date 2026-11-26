@@ -64,6 +64,7 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
     alpha: options.alpha ?? 1.2,
     seed: options.seed ?? 0,
   }
+
   assertVamanaOptions(vamana)
   const subquantizers = options.subquantizers ?? (dimensions % 4 === 0 ? 4 : 1)
   const codes = trainProductCodes(
@@ -74,6 +75,7 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
     iterations,
   )
   const residentBytes = codes.byteLength + ENTRY_ID_BYTES
+
   assertResidentBudget(residentBytes, options.ramBudgetBytes)
   const { graph, entry } = buildVamana(vectors, vamana)
   const file = await writeGraph(vectors, graph, dimensions, degree, options, residentBytes)
@@ -84,6 +86,7 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
   ): Promise<DiskSearchResult> {
     return file.read(async (reader) => {
       assertVector(query, dimensions, 'INVALID_QUERY')
+
       if (
         !Number.isSafeInteger(searchWidth) ||
         searchWidth < minimumSearchWidth(k, size) ||
@@ -93,27 +96,35 @@ export async function diskAnn(vectors: readonly Vector[], options: DiskAnnOption
       ) {
         throw invalidOptions('searchWidth must cover k (up to corpus size), with 1 <= beamWidth <= searchWidth')
       }
+
       const best = topK(k)
+
       let candidates = 0
+
       if (k > 0) {
         const ownedQuery = Float64Array.from(query)
         const queue = frontier(searchWidth, codes.scorer(ownedQuery))
+
         queue.add(entry)
+
         for (let batch = queue.take(beamWidth); batch.length; batch = queue.take(beamWidth)) {
           await reader.visit(batch, (id, bytes, offset) => {
             best.add(id, squaredDistance(ownedQuery, recordCoordinates(bytes, offset, dimensions)))
             candidates += 1
             const links = recordLinks(bytes, offset, dimensions)
             const linkCount = links[0]
+
             for (let i = 0; i < linkCount; i += 1) {
               queue.add(links[i + 1])
             }
           })
         }
       }
+
       return { neighbors: best.neighbors(), pageReads: reader.pageReads, candidates }
     })
   }
+
   return Object.freeze({
     size,
     residentBytes: residentBytes + file.cacheBytes,
@@ -140,6 +151,7 @@ function writeGraph(
 ): Promise<RecordFile> {
   const coordinates = snapshotCoordinates(vectors, dimensions)
   const recordBytes = dimensions * COORDINATE_BYTES + LINK_BYTES * (1 + Math.min(vectors.length - 1, degree))
+
   return recordFile(
     {
       count: vectors.length,
@@ -148,6 +160,7 @@ function writeGraph(
         recordCoordinates(bytes, offset, dimensions).set(coordinates.subarray(id * dimensions, (id + 1) * dimensions))
         const links = graph[id]
         const words = recordLinks(bytes, offset, dimensions, 1 + links.length)
+
         words[0] = links.length
         words.set(links, 1)
       },

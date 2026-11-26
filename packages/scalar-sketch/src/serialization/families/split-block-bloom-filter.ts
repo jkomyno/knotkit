@@ -21,6 +21,7 @@ const UPDATE_COUNT_BYTES = BigUint64Array.BYTES_PER_ELEMENT
 
 export function restoreBloom(state: PersistedSplitBlockBloomState): ScalarSketch {
   const { scalarKind, hash, config } = state.identity
+
   return buildSplitBlockBloomFilter(
     scalarKind,
     { blockCount: config.blockCount, seed: hash.seed },
@@ -35,6 +36,7 @@ export function writeBloomBinaryMetadata(view: DataView, offset: number, state: 
 export function serializeBloomBinaryState(state: PersistedSplitBlockBloomState): Uint8Array {
   const bytes = new Uint8Array(UPDATE_COUNT_BYTES + state.words.byteLength)
   const view = new DataView(bytes.buffer)
+
   view.setBigUint64(0, state.updateCount, true)
   writeUint32Values(view, UPDATE_COUNT_BYTES, state.words)
   return bytes
@@ -50,11 +52,14 @@ export function parseBloomBinaryState(
   if (reservedMetadata !== 0) {
     throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Bloom reserved family metadata must be zero')
   }
+
   const wordCount = requireBloomWordCount(blockCount)
+
   assertStateLength(state, UPDATE_COUNT_BYTES + wordCount * Uint32Array.BYTES_PER_ELEMENT)
   const view = new DataView(state.buffer, state.byteOffset, state.byteLength)
   const updateCount = view.getBigUint64(0, true)
   const wordsView = readUint32ViewOrCopy(state, UPDATE_COUNT_BYTES, wordCount)
+
   validateBloomState(wordsView, updateCount)
   return persistedBloomState(scalarKind, provenance, blockCount, wordsView.slice(), updateCount)
 }
@@ -90,6 +95,7 @@ export function parseBloomJsonState(
   const wordCount = requireBloomWordCount(blockCount)
   const updateCount = parseCanonicalUint64(state.updateCount, 'Bloom updateCount')
   const words = parseUint32Array(state.words, wordCount, 'Bloom words')
+
   validateBloomState(words, updateCount)
   return persistedBloomState(scalarKind, provenance, blockCount, words, updateCount)
 }
@@ -120,6 +126,7 @@ function requireBloomWordCount(blockCount: number): number {
   if (blockCount < 1 || !isPowerOfTwo(blockCount)) {
     throw new ScalarSketchParseError('INVALID_STATE', 'Bloom blockCount must be a positive power of two')
   }
+
   checkedProductStateByteLength(blockCount, BLOOM_WORDS_PER_BLOCK, Uint32Array.BYTES_PER_ELEMENT, 'Bloom state')
   return blockCount * BLOOM_WORDS_PER_BLOCK
 }
@@ -127,12 +134,14 @@ function requireBloomWordCount(blockCount: number): number {
 /** An empty word array and a zero update count must appear together. */
 function validateBloomState(words: Uint32Array, updateCount: bigint): void {
   let allZero = true
+
   for (let index = 0; index < words.length; index += 1) {
     if (words[index] !== 0) {
       allZero = false
       break
     }
   }
+
   if ((updateCount === 0n) !== allZero) {
     throw new ScalarSketchParseError('INVALID_STATE', 'Bloom empty state is not canonical')
   }

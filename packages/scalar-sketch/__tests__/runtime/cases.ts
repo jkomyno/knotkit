@@ -76,6 +76,7 @@ function assertJson(runtime: RuntimeName, caseName: string, actual: unknown, wan
 
 export function assertBinaryHex(runtime: RuntimeName, caseName: string, actual: Uint8Array, wantedHex: string): void {
   const actualHex = toHex(actual)
+
   if (actualHex !== wantedHex) {
     fail(runtime, caseName, `canonical binary mismatch: expected ${wantedHex}, received ${actualHex}`)
   }
@@ -85,9 +86,11 @@ function normalizeObservation(value: unknown): unknown {
   if (typeof value === 'bigint') {
     return value.toString()
   }
+
   if (Array.isArray(value)) {
     return value.map((item) => normalizeObservation(item))
   }
+
   return value
 }
 
@@ -107,6 +110,7 @@ function assertObservation(
     )
     return
   }
+
   assertJson(
     runtime,
     caseName,
@@ -134,25 +138,31 @@ function assertSketchIdentity(
 
 function expectedCandidate(name: string): RuntimeExpected['candidates'][number] {
   const value = expected.candidates.find((candidate) => candidate.name === name)
+
   if (value === undefined) {
     throw new Error(`Missing frozen runtime candidate ${name}`)
   }
+
   return value
 }
 
 function expectedBoundary(name: string): RuntimeExpected['boundaries'][number] {
   const value = expected.boundaries.find((candidate) => candidate.name === name)
+
   if (value === undefined) {
     throw new Error(`Missing frozen runtime boundary ${name}`)
   }
+
   return value
 }
 
 function candidateVector(name: string): CandidateVector {
   const value = reviewedVectors.vectors.find((candidate) => candidate.name.startsWith(`${name}/`))
+
   if (value === undefined) {
     throw new Error(`Missing scalar-sketch candidate ${name}`)
   }
+
   return value
 }
 
@@ -164,9 +174,11 @@ function runCandidateCase(
   const caseName = `candidate/${factoryCase.name}`
   const frozen = expectedCandidate(factoryCase.name)
   const control = factoryCase.create()
+
   assertSketchIdentity(runtime, caseName, control, factoryCase.kind, factoryCase.scalarKind)
   assertBinaryHex(runtime, caseName, serializeScalarSketch(control), frozen.emptyBinaryHex)
   const emptyJson = serializeScalarSketchJson(control)
+
   assertJson(
     runtime,
     caseName,
@@ -178,12 +190,14 @@ function runCandidateCase(
   factoryCase.populate(control)
   const populatedBytes = serializeScalarSketch(control)
   const populatedJson = serializeScalarSketchJson(control)
+
   assertBinaryHex(runtime, caseName, populatedBytes, vector.binaryHex)
   assertJson(runtime, caseName, populatedJson, vector.json, 'candidate JSON identity or typed state mismatch')
   assertObservation(runtime, caseName, factoryCase.kind, factoryCase.observe(control), vector.queryExpectation)
 
   const fromBinary = deserializeScalarSketch(fromHex(vector.binaryHex))
   const fromJson = deserializeScalarSketchJson(vector.json)
+
   for (const restored of [fromBinary, fromJson]) {
     assertSketchIdentity(runtime, caseName, restored, factoryCase.kind, factoryCase.scalarKind)
     assertBinaryHex(runtime, caseName, serializeScalarSketch(restored), vector.binaryHex)
@@ -200,7 +214,9 @@ function runCandidateCase(
   factoryCase.continueTrace(fromBinary)
   factoryCase.continueTrace(fromJson)
   const continuedBytes = serializeScalarSketch(control)
+
   assertBinaryHex(runtime, caseName, continuedBytes, frozen.continuedBinaryHex)
+
   for (const restored of [fromBinary, fromJson]) {
     assertBinaryHex(runtime, caseName, serializeScalarSketch(restored), frozen.continuedBinaryHex)
     assertJson(
@@ -222,16 +238,19 @@ function mutableJson(value: ScalarSketchJson): {
 
 function updateBoundaryValues(sketch: ScalarSketch): void {
   const updater = sketch as unknown as { readonly update: (value: unknown) => void }
+
   switch (sketch.scalarKind) {
     case 'string':
       for (const value of ['', 'IñtërNâtiônàlizætiøn漢字🙂', '\ud800', '\udfff']) {
         updater.update(value)
       }
+
       break
     case 'bytes':
       for (const value of [new Uint8Array(), Uint8Array.of(0), Uint8Array.of(255), Uint8Array.of(0, 127, 255)]) {
         updater.update(value)
       }
+
       break
     case 'uint32':
       updater.update(0)
@@ -247,8 +266,10 @@ function updateBoundaryValues(sketch: ScalarSketch): void {
 
 function createBoundarySketch(factoryCase: (typeof persistenceFactoryCases)[number], seed: bigint): ScalarSketch {
   const json = structuredClone(serializeScalarSketchJson(factoryCase.create()))
+
   mutableJson(json).hash.seed = seed.toString()
   const sketch = deserializeScalarSketchJson(json)
+
   updateBoundaryValues(sketch)
   return sketch
 }
@@ -256,13 +277,16 @@ function createBoundarySketch(factoryCase: (typeof persistenceFactoryCases)[numb
 function runBoundaryCase(runtime: RuntimeName, factoryCase: (typeof persistenceFactoryCases)[number]): void {
   const caseName = `boundary/${factoryCase.name}`
   const frozen = expectedBoundary(factoryCase.name)
+
   for (const [seed, wantedHex] of [
     [0n, frozen.zeroSeedBinaryHex],
     [MAX_UINT64, frozen.maximumSeedBinaryHex],
   ] as const) {
     const sketch = createBoundarySketch(factoryCase, seed)
+
     assertSketchIdentity(runtime, caseName, sketch, factoryCase.kind, factoryCase.scalarKind)
     const bytes = serializeScalarSketch(sketch)
+
     assertBinaryHex(runtime, caseName, bytes, wantedHex)
     assertJson(
       runtime,
@@ -280,10 +304,12 @@ function runDiagnosticCase(runtime: RuntimeName): void {
   const caseName = `diagnostic/${factoryCase.name}`
   const actual = fromHex(vector.binaryHex)
   const altered = `${vector.binaryHex.slice(0, -2)}${vector.binaryHex.endsWith('00') ? '01' : '00'}`
+
   try {
     assertBinaryHex(runtime, caseName, actual, altered)
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
+
     assertCondition(
       runtime,
       caseName,
@@ -292,12 +318,14 @@ function runDiagnosticCase(runtime: RuntimeName): void {
     )
     return
   }
+
   fail(runtime, caseName, 'altered expected byte was silently accepted')
 }
 
 function runManifestCase(runtime: RuntimeName): void {
   const caseName = 'manifest/reviewed'
   const factoryNames = persistenceFactoryCases.map(({ name }) => name)
+
   assertCondition(
     runtime,
     caseName,
@@ -335,6 +363,7 @@ export function captureRuntimeExpected(): RuntimeExpected {
     candidates: persistenceFactoryCases.map((factoryCase) => {
       const empty = factoryCase.create()
       const populated = factoryCase.create()
+
       factoryCase.populate(populated)
       factoryCase.continueTrace(populated)
       return {
@@ -353,6 +382,7 @@ export function captureRuntimeExpected(): RuntimeExpected {
 
 const candidateCases: readonly RuntimeCase[] = persistenceFactoryCases.map((factoryCase) => {
   const vector = candidateVector(factoryCase.name)
+
   return {
     name: `candidate/${factoryCase.name}`,
     run: (runtime) => runCandidateCase(runtime, factoryCase, vector),

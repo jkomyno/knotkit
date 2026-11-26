@@ -7,15 +7,19 @@
  */
 export function subtractProjection(residual: Float64Array, unitDirection: ArrayLike<number>): number {
   let projection = 0
+
   for (let coordinate = 0; coordinate < residual.length; coordinate += 1) {
     projection += residual[coordinate] * unitDirection[coordinate]
   }
 
   let squaredNorm = 0
+
   for (let coordinate = 0; coordinate < residual.length; coordinate += 1) {
     const remaining = residual[coordinate] - projection * unitDirection[coordinate]
+
     residual[coordinate] = remaining
     squaredNorm += remaining * remaining
   }
+
   return squaredNorm
 }

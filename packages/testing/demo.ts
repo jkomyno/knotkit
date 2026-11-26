@@ -8,6 +8,7 @@ const ACCEPTED_DRAW = 7
 function rollAfter(rejections: number): { readonly face: number; readonly draws: number } {
   const scripted = scriptedRandomSource([...Array.from({ length: rejections }, () => REJECTED_DRAW), ACCEPTED_DRAW])
   const face = uniformInt(scripted.source, 6) + 1
+
   return { face, draws: scripted.drawsConsumed() }
 }
 
@@ -19,6 +20,7 @@ export const demo: Demo = {
     const rolls = rejections.map(rollAfter)
     const faces = new Set(rolls.map(({ face }) => face))
     const [ordinary, rejected] = rolls
+
     return {
       summary: [
         `Accept on first draw: die face ${ordinary.face}, ${ordinary.draws} source draw.`,

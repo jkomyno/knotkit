@@ -66,7 +66,6 @@ describe('parseGraph properties', () => {
 
           return row
         })
-
         const take = (vertex: number, target: number, weight: number): boolean => {
           const index = rows[vertex].findIndex(([t, w]) => t === target && w === weight)
 

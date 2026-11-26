@@ -61,37 +61,49 @@ export function logGamma(x: number): number {
   if (x === 0 || x === Infinity) {
     return Infinity
   }
+
   if (x < 2 ** -70) {
     return -Math.log(x)
   }
+
   if (x < 2) {
     // Reduce by the recurrence on the low side, retaining the offset without adding one.
     const reduce = x < 0.9
     const offset = reduce ? -Math.log(x) : 0
     const distanceFromOne = reduce ? x : x - 1
+
     if (distanceFromOne < 0.23164) {
       return offset + nearOne(distanceFromOne)
     }
+
     if (distanceFromOne < 0.73163) {
       const y = reduce ? x - (MINIMUM - 1) : x - MINIMUM
+
       return offset + (VALUE_AT_MINIMUM + y * y * polynomial(AT_MINIMUM, y))
     }
+
     const y = reduce ? 1 - x : 2 - x
     const square = y * y
+
     return offset + (y * (polynomial(NEAR_TWO_EVEN, square) - 0.5) + square * polynomial(NEAR_TWO_ODD, square))
   }
+
   if (x < 8) {
     const integer = Math.floor(x)
     const y = x - integer
     const atTwo = y * (0.5 + polynomial(NEAR_TWO_NUMERATOR, y) / polynomial(NEAR_TWO_DENOMINATOR, y))
+
     let product = 1
+
     for (let n = 2; n < integer; n += 1) {
       product *= y + n
     }
+
     return atTwo + Math.log(product)
   }
 
   const inverse = 1 / x
+
   return (
     (x - 0.5) * (Math.log(x) - 1) + (STIRLING_OFFSET + inverse * polynomial(STIRLING_COEFFICIENTS, inverse * inverse))
   )

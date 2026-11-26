@@ -90,6 +90,7 @@ for (const { size, options } of POPULATIONS) {
         bench(`capacity ${capacity.toLocaleString()}`, () => {
           const random = splitmix32(SEED)
           const sampler = reservoirSampler<number>(random, capacity)
+
           sampler.addAll(payload)
           sink[0] = sampler.snapshot().length
         }),
@@ -116,10 +117,12 @@ for (const { size, options } of POPULATIONS) {
       await bench.compare(
         bench('samplePair (unconstrained)', () => {
           const random = splitmix32(SEED)
+
           let checksum = 0
 
           for (let index = 0; index < DRAW_COUNT; index += 1) {
             const [left, right] = samplePair(random, 0, RANGE)
+
             checksum += right - left
           }
 
@@ -127,10 +130,12 @@ for (const { size, options } of POPULATIONS) {
         }),
         bench('sampleConstrainedPair (gap 2..64)', () => {
           const random = splitmix32(SEED)
+
           let checksum = 0
 
           for (let index = 0; index < DRAW_COUNT; index += 1) {
             const [left, right] = sampleConstrainedPair(random, constrainedOptions)
+
             checksum += right - left
           }
 

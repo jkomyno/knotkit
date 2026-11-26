@@ -15,12 +15,16 @@ export function isUnitTotal(total: number): boolean {
  */
 export function isProbabilityVector(values: ArrayLike<number>): values is ArrayLike<Probability> {
   const add = compensatedSum()
+
   let total = 0
+
   for (let i = 0; i < values.length; i += 1) {
     if (!isProbability(values[i])) {
       return false
     }
+
     total = add(values[i])
   }
+
   return isUnitTotal(total)
 }

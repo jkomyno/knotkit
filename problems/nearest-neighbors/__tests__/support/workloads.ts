@@ -24,8 +24,10 @@ export function buildWorkloads(vectors: readonly Vector[]): Workload[] {
 
   for (const [kind, build] of layoutRows(NEAREST_NEIGHBOR_KINDS, __NEAREST_NEIGHBOR_LAYOUTS)) {
     const index = build(vectors, TRAINING)
+
     for (const probes of PROBES) {
       const options = { probes, k: K }
+
       rows.push({ kind, probes, search: (query) => index.search(query, options) })
     }
   }

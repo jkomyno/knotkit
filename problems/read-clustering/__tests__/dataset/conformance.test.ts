@@ -24,6 +24,7 @@ it('replays the pinned corpus inventory', async () => {
 
 it('pins the reference clustering’s agreement with the true genes', () => {
   const result = agreement(expected, corpus.genes)
+
   expect(result.clusterCount).toBe(910)
   expect(result.largestCluster).toBe(187)
   expect(result.homogeneity).toBeCloseTo(0.99974, 5)
@@ -37,6 +38,7 @@ it.each(layoutRows(MINIMIZER_INDEX_KINDS, __MINIMIZER_INDEX_LAYOUTS))(
   (_kind, create) => {
     const traced = recordIndexCalls(create)
     const result = clusterReads(corpus.reads, traced.createIndex)
+
     expect(Array.from(result.clusters)).toEqual(expected)
     expect([result.index.size, result.index.postingCount, result.representatives.length]).toEqual([
       74_391, 145_064, 910,

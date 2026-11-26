@@ -7,6 +7,7 @@ describe('openUnitUniform', () => {
     [[0xffff_ffff, 0xffff_ffff], 1 - 2 ** -53],
   ] as const)('maps %j inside the open interval using exactly two words', (words, probability) => {
     const random = scriptedRandomSource(words)
+
     expect(openUnitUniform(random.source)).toBe(probability)
     expect(random.drawsConsumed()).toBe(2)
   })

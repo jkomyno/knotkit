@@ -18,6 +18,7 @@ describe('binary disjoint-set serialization', () => {
   for (const kind of GROWABLE_DISJOINT_SET_KINDS) {
     it(`round-trips the ${kind} layout`, () => {
       const source = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](['a', 'b', 'c', 'd'])
+
       source.unite('a', 'c')
       source.unite('b', 'd')
 
@@ -32,6 +33,7 @@ describe('binary disjoint-set serialization', () => {
       expect(restored.size).toBe(source.size)
       expect(restored.setCount).toBe(source.setCount)
       expect([...restored.elements()]).toEqual([...source.elements()])
+
       for (const left of source.elements()) {
         for (const right of source.elements()) {
           expect(restored.areConnected(left, right)).toBe(source.areConnected(left, right))
@@ -42,10 +44,10 @@ describe('binary disjoint-set serialization', () => {
 
   it('round-trips indexed sets and can synthesize their numeric elements into a growable layout', () => {
     const source = indexedDisjointSet(5)
+
     source.unite(0, 4)
     source.unite(1, 3)
     const bytes = serializeDisjointSet(source)
-
     const indexed = deserializeDisjointSet(bytes)
     const growable = deserializeDisjointSet(bytes, { create: __GROWABLE_DISJOINT_SET_LAYOUTS.object })
 
@@ -66,6 +68,7 @@ describe('binary disjoint-set serialization', () => {
 
   it('round-trips a fully united growable set', () => {
     const source = __GROWABLE_DISJOINT_SET_LAYOUTS['struct-of-arrays'](['a', 'b', 'c'])
+
     source.unite('a', 'b')
     source.unite('b', 'c')
 
@@ -186,6 +189,7 @@ describe('binary disjoint-set serialization', () => {
       kind: 'indexed',
       bytes: () => {
         const set = indexedDisjointSet(3)
+
         set.unite(0, 2)
         return serializeDisjointSet(set)
       },
@@ -194,6 +198,7 @@ describe('binary disjoint-set serialization', () => {
       kind,
       bytes: () => {
         const set = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](['alpha', 'beta', 'gamma'])
+
         set.unite('alpha', 'gamma')
         return serializeDisjointSet(set, stringCodec)
       },

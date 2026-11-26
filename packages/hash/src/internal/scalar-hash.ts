@@ -80,6 +80,7 @@ export function createScalarHash<Kind extends string, Output, Seed extends numbe
   const create = (): HashState<Output> => {
     const state = kernel.init()
     const tail = new Uint8Array(kernel.bufferSize)
+
     let tailLength = 0
     let totalLength = 0
     let finalized = false
@@ -89,7 +90,6 @@ export function createScalarHash<Kind extends string, Output, Seed extends numbe
         throw new HashInvalidInputError('STATE_FINALIZED', 'Hash state has already been finalized')
       }
     }
-
     const updateBytes = (bytes: Uint8Array, length: number): void => {
       assertFresh()
 
@@ -107,6 +107,7 @@ export function createScalarHash<Kind extends string, Output, Seed extends numbe
       if (tailLength > 0) {
         const needed = kernel.blockSize - tailLength
         const copied = Math.min(needed, length)
+
         tail.set(bytes.subarray(0, copied), tailLength)
         tailLength += copied
         offset += copied
@@ -119,6 +120,7 @@ export function createScalarHash<Kind extends string, Output, Seed extends numbe
 
       const remaining = length - offset
       const stripeLength = remaining - (remaining % kernel.blockSize)
+
       if (stripeLength > 0) {
         kernel.absorbStripes(state, bytes, offset, stripeLength)
         offset += stripeLength
@@ -129,7 +131,6 @@ export function createScalarHash<Kind extends string, Output, Seed extends numbe
         tailLength = length - offset
       }
     }
-
     const digestInto = (out: Uint32Array): void => {
       assertFresh()
       assertOutput(out, kernel.wordCount)
@@ -144,22 +145,23 @@ export function createScalarHash<Kind extends string, Output, Seed extends numbe
       },
       digest(): Output {
         const words = new Uint32Array(kernel.wordCount)
+
         digestInto(words)
         return projection.fromWords(words)
       },
       digestInto,
     }
   }
-
   const hashInto = (write: (state: HashState<Output>) => void, out: Uint32Array): void => {
     assertOutput(out, kernel.wordCount)
     const state = create()
+
     write(state)
     state.digestInto(out)
   }
-
   const hash = (write: (state: HashState<Output>) => void): Output => {
     const state = create()
+
     write(state)
     return state.digest()
   }

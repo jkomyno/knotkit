@@ -55,6 +55,7 @@ for (const benchGraph of benchGraphs) {
   const priorityQueues = Object.entries(priorityQueuePresets(vertices)).map(([preset, factory]) => {
     const build = () => factory(weightOrder, seedEntries(vertices, 0))
     const empty = factory(weightOrder)
+
     return { preset, kind: empty.kind, arity: 'arity' in empty ? empty.arity : undefined, build }
   })
   const disjointSets = Object.entries(DISJOINT_SET_PRESETS).map(([kind, factory]) => ({
@@ -62,7 +63,6 @@ for (const benchGraph of benchGraphs) {
     kind,
     build: () => factory(vertices),
   }))
-
   const compareStructures = <State extends { readonly size: number }>(
     workload: string,
     rows: ReadonlyArray<{
@@ -78,6 +78,7 @@ for (const benchGraph of benchGraphs) {
       for (const { preset, build } of rows) {
         assert.strictEqual(build().size, vertices, preset)
       }
+
       assert.strictEqual(buildBaseline().size, vertices)
       Object.assign(task.meta, {
         interfaceTax: {
@@ -93,6 +94,7 @@ for (const benchGraph of benchGraphs) {
           name,
           buildBatch(() => build().size, emit),
         )
+
       await bench.compare(
         ...rows.map(({ preset, build }) => buildRow(preset, build)),
         buildRow('baseline', buildBaseline),
@@ -102,9 +104,11 @@ for (const benchGraph of benchGraphs) {
 
     test(`interface tax / ${workload} query (${label})`, async ({ bench, task }) => {
       const expected = query(buildBaseline())
+
       for (const { preset, build } of rows) {
         assert.strictEqual(query(build()), expected, preset)
       }
+
       Object.assign(task.meta, { interfaceTax: { ...shape, phase: 'query', invocationsPerSample: 1, workload } })
       await bench.compare(
         ...rows.map(({ preset, build }) => queryRow(bench, preset, build, query)),
@@ -145,6 +149,7 @@ for (const benchGraph of [...benchGraphs, ...denseBenchGraphs()]) {
   describe(`Comparison-model algorithms: ${describeGraph(benchGraph)}`, () => {
     test(`kruskal, boruvka, certificate (n = ${graph.vertexCount}, m = ${graph.edgeCount})`, async ({ bench }) => {
       const expected = kruskal(graph, { disjointSet: DISJOINT_SET_PRESETS.indexed }).weight
+
       assert.strictEqual(boruvka(graph).weight, expected)
       assert.strictEqual(certificateMst(graph, { random: splitmix32(1) }).weight, expected)
 

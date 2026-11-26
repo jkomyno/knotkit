@@ -54,24 +54,30 @@ function assertBTree(root, leafCapacity, branchCapacity) {
       leaves.push(node)
       return { height: 0, count: node.keys.length, first: node.keys[0] }
     }
+
     assert.ok(node.children.length <= branchCapacity)
     assert.ok(node.children.length >= (isRoot ? 2 : Math.ceil(branchCapacity / 2)))
     assert.equal(node.keys.length, node.children.length - 1)
     const parts = node.children.map((child) => visit(child, false))
+
     for (const [i, part] of parts.entries()) {
       assert.equal(part.height, parts[0].height)
       assert.equal(node.sizes[i], part.count)
+
       if (i > 0) {
         assert.equal(node.keys[i - 1], part.first)
       }
     }
+
     return {
       height: parts[0].height + 1,
       count: parts.reduce((sum, part) => sum + part.count, 0),
       first: parts[0].first,
     }
   }
+
   visit(root, true)
+
   for (const [i, leaf] of leaves.entries()) {
     assert.equal(leaf.prev, leaves[i - 1])
     assert.equal(leaf.next, leaves[i + 1])
@@ -80,6 +86,7 @@ function assertBTree(root, leafCapacity, branchCapacity) {
 
 function orderedMapPlan(kind, factory, keys, depth, scenario, create, check = () => {}) {
   const probes = Array.from({ length: keys + 2 }, (_, i) => i)
+
   return {
     pkg: 'ordered-map',
     kinds: [kind],
@@ -95,7 +102,9 @@ function orderedMapPlan(kind, factory, keys, depth, scenario, create, check = ()
     depth,
     replay(history) {
       const map = create()
+
       assert.equal(map.kind, kind)
+
       for (const op of history) {
         if (op <= keys) {
           map.set(op, op)
@@ -104,9 +113,12 @@ function orderedMapPlan(kind, factory, keys, depth, scenario, create, check = ()
         } else {
           map.delete(op - keys - 1)
         }
+
         check()
       }
+
       const all = [...map.entries()]
+
       return [
         map.size,
         probes.slice(1, -1).map((k) => map.get(k) ?? 0),
@@ -147,6 +159,7 @@ for (const [scenario, draws] of [
 structures.push(
   orderedMapPlan('b-tree', bTreeOrderedMap.name, 3, 4, 'default-capacity', () => bTreeOrderedMap(numberOrder)),
 )
+
 for (const [keys, depth, leafCapacity, branchCapacity] of [
   [3, 4, 2, 3],
   [4, 5, 1, 3],
@@ -179,9 +192,12 @@ register(
   (factory, history) => {
     const table = factory(5)
     const keys = [0, 3, 4]
+
     let rejected = false
+
     for (const op of history) {
       rejected = false
+
       if (op === 7) {
         table.clear()
       } else {
@@ -193,6 +209,7 @@ register(
         }
       }
     }
+
     return [
       rejected,
       table.size,
@@ -207,6 +224,7 @@ register(
 function membership(keys, depth, insertOnly = false) {
   const insert = keys.map((key) => `add(${key})`)
   const actions = insertOnly ? insert : [...insert, ...keys.map((key) => `delete(${key})`)]
+
   return { model: 'Membership', actions, depth, constants: `Width = ${keys.length}` }
 }
 
@@ -224,7 +242,9 @@ register('bitset', __BITSET_LAYOUTS, membership(ids, 4), (factory, history) => {
 
   const bits = ids.map((id) => Number(set.has(id)))
   const members = ids.filter((_, i) => bits[i])
+
   assert.deepEqual([...set.values()], members)
+
   for (const id of ids) {
     assert.equal(set.rank(id), members.filter((member) => member <= id).length)
   }
@@ -243,6 +263,7 @@ structures.push({
     const rows = [[], [0, 0], [1], [1, 0, 1]]
     const index = invertedIndex(history, (op) => rows[op - 1])
     const union = []
+
     index.forEachAny([1, 0, 1], (id) => union.push(id))
     return [index.recordCount, [...index.postings(0)], [...index.postings(1)], union]
   },
@@ -260,6 +281,7 @@ structures.push({
     const index = prefixIndex(history.map((op) => vocabulary[op - 1]))
     const prefixes = ['', 'a', 'aa', 'ac', 'b', 'z']
     const limits = [0, 1, 2, 6]
+
     return [
       index.size,
       [...index.keys()],
@@ -283,8 +305,10 @@ structures.push({
     const terms = ['a', 'b', 'missing']
     const eligibleIds = new Set(documentIds.filter((id) => id % 2 === 1))
     const tokenCount = documents.reduce((sum, tokens) => sum + tokens.length, 0)
+
     assert.equal(index.averageDocumentLength, documentIds.length === 0 ? 0 : tokenCount / documentIds.length)
     assert.deepEqual(index.search(['a', 'b'], { limit: 0 }), [])
+
     for (const [query, limit, eligibility] of [
       [['a'], 2, undefined],
       [['b'], 1, eligibleIds],
@@ -293,14 +317,17 @@ structures.push({
     ]) {
       const actual = index.search(query, { limit, eligibleIds: eligibility })
       const expected = scanBm25(documents, query, limit, eligibility)
+
       assert.deepEqual(
         actual.map(({ id }) => id),
         expected.map(({ id }) => id),
       )
+
       for (const [i, { score }] of actual.entries()) {
         assert.ok(Math.abs(score - expected[i].score) < 1e-12)
       }
     }
+
     return [
       index.size,
       index.documentCount,
@@ -318,6 +345,7 @@ structures.push({
 const keys = [['a', 'b'], ['a', 'c'], ['a']]
 register('trie', __SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, history) => {
   const trie = factory()
+
   for (const op of history) {
     if (op <= 3) {
       trie.set(keys[op - 1], op)
@@ -327,9 +355,11 @@ register('trie', __SEGMENTED_TRIE_LAYOUTS, membership(keys, 4), (factory, histor
   }
 
   const bits = keys.map((key) => Number(trie.has(key)))
+
   for (const [i, key] of keys.entries()) {
     assert.equal(trie.get(key), bits[i] ? i + 1 : undefined)
     const prefix = bits[i] ? i : 2
+
     assert.deepEqual(
       trie.longestPrefix([...key, 'x']),
       bits[prefix] ? { segments: keys[prefix], value: prefix + 1 } : undefined,
@@ -345,23 +375,29 @@ register(
   { model: 'Deque', actions: ['pushFront(1)', 'pushBack(2)', 'popFront', 'popBack'], depth: 5 },
   (factory, history) => {
     const deque = factory({ capacity: 2 })
+
     for (const op of history) {
       const before = [...deque.values()]
+
       if (op === 1) {
         assert.equal(deque.pushFront(1), before.length === 2 ? before.at(-1) : undefined)
       }
+
       if (op === 2) {
         assert.equal(deque.pushBack(2), before.length === 2 ? before[0] : undefined)
       }
+
       if (op === 3 && deque.size) {
         assert.equal(deque.popFront(), before[0])
       }
+
       if (op === 4 && deque.size) {
         assert.equal(deque.popBack(), before.at(-1))
       }
     }
 
     const values = [...deque.values()]
+
     assert.equal(deque.size, values.length)
     return values
   },
@@ -374,13 +410,16 @@ register(
   (factory, history) => {
     const set = factory()
     const snapshots = []
+
     for (const op of history) {
       if (op === 1) {
         set.add('x')
       }
+
       if (op === 2) {
         set.delete('x')
       }
+
       if (op === 3) {
         snapshots.push(set.createSnapshot())
       }
@@ -388,6 +427,7 @@ register(
 
     const present = Number(set.has('x'))
     const past = snapshots.map((id) => Number(set.hasAt(id, 'x')))
+
     assert.equal(set.size, present)
     assert.equal(new Set(snapshots).size, snapshots.length)
     assert.deepEqual(
@@ -409,9 +449,11 @@ register(
   { model: 'Partition', actions: pairs.map((pair) => `unite(${pair})`), depth: 4 },
   (factory, history, kind) => {
     const set = factory(kind === 'indexed' ? 3 : [0, 1, 2])
+
     for (const op of history) {
       set.unite(...pairs[op - 1])
     }
+
     return [set.setCount, pairs.map((pair) => Number(set.areConnected(...pair)))]
   },
 )
@@ -433,12 +475,16 @@ for (const directed of [false, true]) {
             if (a === from) {
               return [b]
             }
+
             if (!directed && b === from) {
               return [a]
             }
+
             return []
           })
+
         assert.deepEqual([...graph.neighbors(from)].toSorted(), targets.toSorted())
+
         for (let to = 0; to < 3; to++) {
           assert.equal(graph.hasEdge(from, to), targets.includes(to))
         }
@@ -456,6 +502,7 @@ for (const directed of [false, true]) {
     { ...membership(pairs, 4), scenario: directed ? 'mutate-directed' : 'mutate-undirected' },
     (factory, history) => {
       const graph = factory({ vertexCount: 3, directed, weighted: false })
+
       for (const op of history) {
         if (op <= 3) {
           graph.addEdge(...pairs[op - 1])
@@ -465,8 +512,10 @@ for (const directed of [false, true]) {
       }
 
       const bits = pairs.map((pair) => Number(graph.hasEdge(...pair)))
+
       for (let vertex = 0; vertex < 3; vertex++) {
         const predecessors = []
+
         graph.forEachPredecessor(vertex, (from) => predecessors.push(from))
         assert.deepEqual(
           predecessors.toSorted(),
@@ -474,6 +523,7 @@ for (const directed of [false, true]) {
         )
         assert.equal(graph.inDegree(vertex), predecessors.length)
       }
+
       return [graph.edgeCount, bits]
     },
   )
@@ -481,10 +531,13 @@ for (const directed of [false, true]) {
 
 register('graph', { gridAdjacency }, membership([0, 1, 2, 3], 4, true), (factory, history) => {
   const bits = [0, 1, 2, 3].map((i) => Number(history.includes(i + 1)))
+
   for (const connectivity of [4, 8]) {
     const grid = factory({ rows: 2, columns: 2, connectivity, open: (i) => Boolean(bits[i]) })
+
     for (let i = 0; i < 4; i++) {
       const seen = []
+
       grid.forEachNeighbor(i, (j) => seen.push(j))
       assert.deepEqual(
         seen,
@@ -498,6 +551,7 @@ register('graph', { gridAdjacency }, membership([0, 1, 2, 3], 4, true), (factory
       )
     }
   }
+
   return [bits.reduce((sum, n) => sum + n, 0), bits]
 })
 
@@ -507,6 +561,7 @@ for (const [layouts, arity] of [
 ]) {
   for (const [kind, factory] of Object.entries(layouts)) {
     const min = kind.endsWith('-min')
+
     register(
       'heap',
       { [kind]: factory },
@@ -518,9 +573,12 @@ for (const [layouts, arity] of [
       },
       (make, history) => {
         const heap = make(...arity, numberOrder)
+
         let removed = 0
+
         for (const op of history) {
           removed = 0
+
           if (op < 4) {
             heap.push(op)
           } else if (op === 4) {
@@ -535,6 +593,7 @@ for (const [layouts, arity] of [
         }
 
         const drained = Array.from({ length: heap.size }, () => heap.pop())
+
         assert.equal(heap.size, 0)
         assert.ok(drained.every((x) => [1, 2, 3].includes(x)))
         assert.deepEqual(
@@ -554,6 +613,7 @@ for (const [layouts, layoutArguments] of [
 ]) {
   for (const [kind, factory] of Object.entries(layouts)) {
     const min = kind.endsWith('-min')
+
     register(
       'heap',
       { [kind]: factory },
@@ -573,12 +633,15 @@ for (const [layouts, layoutArguments] of [
             queue.push(op, op)
             entries.set(op, op)
           }
+
           if (op === 3 && entries.has(1)) {
             queue.updateKey(3, 1)
             entries.set(1, 3)
           }
+
           if (op === 4 && entries.size) {
             const [[value, key]] = ordered()
+
             assert.deepEqual(queue.popEntry(), [key, value])
             entries.delete(value)
           }
@@ -586,12 +649,15 @@ for (const [layouts, layoutArguments] of [
 
         assert.equal(queue.size, entries.size)
         const residentKeys = [1, 2].map((value) => (queue.has(value) ? queue.keyOf(value) : 0))
+
         for (const [value, key] of entries) {
           assert.equal(queue.keyOf(value), key)
         }
+
         for (const [value, key] of ordered()) {
           assert.deepEqual(queue.popEntry(), [key, value])
         }
+
         return residentKeys
       },
     )
@@ -611,6 +677,7 @@ register(
     let retry = false
     const sampler = factory(() => {
       const draw = retry ? 1 : word
+
       retry = true
       return draw / 2 ** 32
     }, 2)
@@ -620,6 +687,7 @@ register(
       retry = false
       sampler.add(i + 1)
     }
+
     return [sampler.seenCount(), sampler.snapshot()]
   },
 )
@@ -632,20 +700,26 @@ register('cas', { contentAddressedStore }, membership([1, 2], 3, true), async (f
     hash: (bytes) => bytes.toHex(),
   })
   const artifacts = [1, 2].map((i) => ({ payloadVersion: 1, packageHeader: Uint8Array.of(i), sections: [] }))
+
   for (const op of history) {
     const artifact = artifacts[op - 1]
+
     assert.equal(await store.add(artifact), store.addressOf(artifact))
   }
 
   const bits = []
+
   for (const [i, artifact] of artifacts.entries()) {
     const key = store.addressOf(artifact)
+
     bits.push(Number(await store.has(key)))
     assert.deepEqual((await store.get(key))?.packageHeader, bits[i] ? artifact.packageHeader : undefined)
+
     if (bits[i]) {
       backend.corrupt(key, Uint8Array.of(0))
       await assert.rejects(store.get(key), { code: 'ADDRESS_MISMATCH' })
     }
   }
+
   return [backend.setCount(), bits]
 })

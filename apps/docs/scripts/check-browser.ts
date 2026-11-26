@@ -11,6 +11,7 @@ const server = Bun.serve({
   async fetch(request) {
     const { pathname } = new URL(request.url)
     const file = Bun.file(path.join(dist, pathname, pathname.endsWith('/') ? 'index.html' : ''))
+
     return (await file.exists()) ? new Response(file) : new Response('Missing', { status: 404 })
   },
 })
@@ -33,6 +34,7 @@ declare global {
 async function checkRenderQueue(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const jobs: RenderJob[] = []
+
     let reply: (id: number, summary: string) => void
     class ControlledWorker extends EventTarget {
       constructor() {
@@ -77,6 +79,7 @@ async function checkRenderQueue(page: Page): Promise<void> {
   }
 
   const initial = await page.evaluate(() => window.renderProbe.jobs)
+
   assert.deepEqual(
     initial.map(({ values }) => values.seed),
     [8],
@@ -85,6 +88,7 @@ async function checkRenderQueue(page: Page): Promise<void> {
   assert.ok(initial[0])
   await page.evaluate((id) => window.renderProbe.reply(id, 'obsolete render'), initial[0].id)
   const queued = await page.evaluate(() => window.renderProbe.jobs)
+
   assert.deepEqual(
     queued.map(({ values }) => values.seed),
     [8, 10],
@@ -99,8 +103,10 @@ async function checkRenderQueue(page: Page): Promise<void> {
 async function checkProblemTooltip(page: Page): Promise<void> {
   await page.goto(new URL('/problems/word-ladder/', server.url).href)
   const chart = page.locator('.kx-mpl__canvas--wide').getByRole('application').first()
+
   await chart.press('ArrowRight')
   const tooltip = page.locator('.mpl-tip').filter({ visible: true }).first()
+
   await tooltip.waitFor()
   assert.match((await tooltip.innerText()).trim(), /\d/, 'The keyboard tooltip must show a plotted value')
 }
@@ -108,6 +114,7 @@ async function checkProblemTooltip(page: Page): Promise<void> {
 async function checkAgentRoutes(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const tools = new Map<string, (input: { path: string }) => Promise<unknown>>()
+
     Object.defineProperty(window, 'registeredTools', { value: tools })
     Object.defineProperty(document, 'modelContext', {
       value: {
@@ -117,6 +124,7 @@ async function checkAgentRoutes(page: Page): Promise<void> {
     })
   })
   const requests: URL[] = []
+
   page.on('request', (request) => requests.push(new URL(request.url())))
   await page.route('https://offsite.invalid/**', (route) => route.abort())
   await page.goto(new URL('/guides/reprioritize/', server.url).href)
@@ -129,6 +137,7 @@ async function checkAgentRoutes(page: Page): Promise<void> {
     )
   const home = await Bun.file(path.join(dist, 'index.md')).text()
   const heap = await Bun.file(path.join(dist, 'modules/heap.md')).text()
+
   assert.deepEqual(await read('/'), { markdown: home })
   assert.deepEqual(await read('/modules/heap/'), { markdown: heap })
   assert.deepEqual(await read('/modules/heap.md'), { markdown: heap })
@@ -144,14 +153,18 @@ async function checkAgentRoutes(page: Page): Promise<void> {
 async function checkGuideDownloads(page: Page): Promise<void> {
   const allRequested = Promise.withResolvers<void>()
   const requested = new Set<string>()
+
   await page.route(/\/run\/(?:guides\/merge-sorted|knotkit\/(?:heap|sorted-merge))\.js$/, async (route) => {
     requested.add(new URL(route.request().url()).pathname)
+
     if (requested.size === 3) {
       allRequested.resolve()
     }
+
     await allRequested.promise
     await route.continue()
   })
+
   try {
     await page.goto(new URL('/guides/merge-sorted/', server.url).href)
     await page.getByRole('button', { name: 'Run', exact: true }).click()
@@ -169,6 +182,7 @@ async function checkModuleExample(page: Page): Promise<void> {
   await page.goto(new URL('/modules/cache/', server.url).href)
   const runner = page.locator('[data-run="modules/cache"]')
   const displayed = await runner.locator('[data-run-pane]').innerText()
+
   assert.ok(displayed.includes('sieveCache'), 'The runner must display the selected cache example')
   await runner.getByRole('button', { name: 'Run', exact: true }).click()
   await runner.locator('[data-run-status][data-state="pass"]').waitFor()
@@ -186,24 +200,31 @@ async function checkBenchmarkLinks(page: Page): Promise<void> {
     'Build and update every key',
     'Construct singleton sets',
   ]
+
   assert.equal(links.length, titles.length)
+
   for (const [index, title] of titles.entries()) {
     const link = links[index]
+
     assert.ok(link)
     const url = new URL(link, server.url)
+
     await page.goto(server.url.href)
     await page.goto(url.href)
     await page.waitForFunction((id) => {
       const selector = document.querySelector<HTMLSelectElement>('[data-benchmark-comparison]')
+
       return selector?.value === id
     }, url.hash.slice(1))
     const workload = await page.locator('[data-benchmark-workload] option:checked').textContent()
+
     assert.equal(workload?.split(' · ')[0], title, `${link} must select the workload cited on the homepage`)
   }
 }
 
 try {
   const browser = await chromium.launch()
+
   try {
     for (const check of [
       checkRenderQueue,
@@ -214,7 +235,9 @@ try {
       checkBenchmarkLinks,
     ]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+
       page.setDefaultTimeout(8_000)
+
       try {
         await check(page)
         console.log(`${check.name} passed`)

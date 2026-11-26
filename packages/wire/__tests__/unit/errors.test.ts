@@ -40,6 +40,7 @@ describe('WIRE_FAILURE_CODES', () => {
     expect(Object.isFrozen(WIRE_FAILURE_CODES)).toBe(true)
     expect(WIRE_FAILURE_CODES['invalid-section-geometry']).toBe('INVALID_SECTION_GEOMETRY')
     expect(WIRE_FAILURE_CODES['invalid-magic']).toBe('INVALID_MAGIC')
+
     for (const reason of WIRE_FAILURE_REASONS) {
       expect(WIRE_FAILURE_CODES[reason]).toBe(reason.toUpperCase().replaceAll('-', '_'))
     }

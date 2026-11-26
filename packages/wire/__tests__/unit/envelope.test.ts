@@ -51,6 +51,7 @@ describe('serializeEnvelope', () => {
       sections: [{ tag: 1, bytes: Uint8Array.of(1, 2, 3) }],
       integrity: true,
     })
+
     bytes[40] ^= 1
 
     expect(() => deserializeEnvelope(bytes, magic, failureFactories)).toThrow(/integrity/i)
@@ -67,6 +68,7 @@ describe('serializeEnvelope', () => {
         { tag: 2, bytes: Uint8Array.of(2) },
       ],
     })
+
     new DataView(bytes.buffer).setUint32(32, 40, true)
 
     expect(() => deserializeEnvelope(bytes, magic, failureFactories)).toThrow(/partition/i)
@@ -104,6 +106,7 @@ describe('serializeEnvelope', () => {
       packageHeader: Uint8Array.of(1),
       sections: [{ tag: 1, bytes: Uint8Array.of(2) }],
     })
+
     mutate(bytes)
 
     expect(() => deserializeEnvelope(bytes, magic, failureFactories)).toThrow(WireInvalidInputError)

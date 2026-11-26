@@ -33,6 +33,7 @@ describe('round trip', () => {
 
   it('matches size, has, values() order, and kind on the restored structure', () => {
     const set = snapshotSet(['a', 'b', 'c'])
+
     set.delete('b')
 
     const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
@@ -48,6 +49,7 @@ describe('round trip', () => {
 
   it('produces the same result through JSON.stringify/JSON.parse as a direct round trip', () => {
     const set = snapshotSet<string>()
+
     set.add('a')
     set.createSnapshot()
     set.delete('a')
@@ -61,6 +63,7 @@ describe('round trip', () => {
 
   it('keeps canonical keys and survives structuredClone', () => {
     const source = snapshotSet(['a', 'b'])
+
     source.createSnapshot()
     const serialized = serializeSnapshotSetJson(source)
     const cloned = structuredClone(serialized)
@@ -72,6 +75,7 @@ describe('round trip', () => {
 
   it('re-serializes a restored structure identically to the original payload', () => {
     const set = snapshotSet<string>()
+
     set.add('a')
     set.createSnapshot()
     set.add('b')
@@ -104,6 +108,7 @@ describe('round trip', () => {
 
   it('does not change the captured payload when the original set is mutated afterward', () => {
     const set = snapshotSet<string>()
+
     set.add('a')
     set.createSnapshot()
 
@@ -119,11 +124,12 @@ describe('round trip', () => {
 
   it('mints an id on a restored structure greater than every restored id', () => {
     const set = snapshotSet<string>()
+
     set.add('a')
     const s1 = set.createSnapshot()
+
     set.add('b')
     const s2 = set.createSnapshot()
-
     const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
     const next = restored.createSnapshot()
 
@@ -136,8 +142,8 @@ describe('duplicate module copies', () => {
   it('serializes a set through a separately re-evaluated copy of the module', async () => {
     vi.resetModules()
     const duplicate: typeof import('../../src/wire') = await import('../../src/wire')
-
     const set = snapshotSet(['a'])
+
     set.createSnapshot()
 
     expect(duplicate.serializeSnapshotSetJson(set)).toEqual({
@@ -155,7 +161,6 @@ describe('untyped input', () => {
   it('returns a working SnapshotSet<unknown> without an isValue guard', () => {
     const serialized = serializeSnapshotSetJson(snapshotSet(['a', 'b']))
     const decoded: unknown = JSON.parse(JSON.stringify(serialized))
-
     const restored: SnapshotSet<unknown> = deserializeSnapshotSetJson(decoded)
 
     expect(restored.has('a')).toBe(true)
@@ -164,7 +169,6 @@ describe('untyped input', () => {
 
   it('narrows the type and accepts a payload whose values all satisfy isValue', () => {
     const decoded: unknown = JSON.parse(JSON.stringify(serializeSnapshotSetJson(snapshotSet(['a', 'b', 'c']))))
-
     const restored = deserializeSnapshotSetJson(decoded, { isValue: isString })
 
     expect(restored.has('a')).toBe(true)

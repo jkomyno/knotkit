@@ -14,6 +14,7 @@ function make(value: number): TrialCount {
       `trials must be a positive safe integer, found ${String(value)}`,
     )
   }
+
   return value as TrialCount
 }
 

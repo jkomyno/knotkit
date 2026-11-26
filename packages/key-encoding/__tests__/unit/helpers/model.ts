@@ -9,11 +9,13 @@ import type { KeyTuplePart } from '../../../src'
 export function referenceCompare(left: Uint8Array, right: Uint8Array): number {
   const a = [...left]
   const b = [...right]
+
   for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
     if (a[index] !== b[index]) {
       return Math.sign(a[index] - b[index])
     }
   }
+
   return Math.sign(a.length - b.length)
 }
 
@@ -22,6 +24,7 @@ export function naturalCompare<T extends number | bigint>(left: T, right: T): nu
   if (left < right) {
     return -1
   }
+
   return left > right ? 1 : 0
 }
 
@@ -29,11 +32,13 @@ export function naturalCompare<T extends number | bigint>(left: T, right: T): nu
 export function codePointCompare(left: string, right: string): number {
   const a = Array.from(left, (character) => character.codePointAt(0) ?? 0)
   const b = Array.from(right, (character) => character.codePointAt(0) ?? 0)
+
   for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
     if (a[index] !== b[index]) {
       return Math.sign(a[index] - b[index])
     }
   }
+
   return Math.sign(a.length - b.length)
 }
 
@@ -56,9 +61,11 @@ function comparePartValue(left: KeyTuplePart, right: KeyTuplePart): number {
 export function referenceTupleCompare(left: readonly KeyTuplePart[], right: readonly KeyTuplePart[]): number {
   for (let index = 0; index < Math.min(left.length, right.length); index += 1) {
     const order = comparePartValue(left[index], right[index])
+
     if (order !== 0) {
       return left[index].direction === 'descending' ? -order : order
     }
   }
+
   return Math.sign(left.length - right.length)
 }

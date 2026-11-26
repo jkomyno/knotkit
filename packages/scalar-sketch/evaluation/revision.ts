@@ -17,6 +17,7 @@ function git(...args: string[]): string {
 
 export function machineEnvironment(): Omit<EvaluationEnvironment, 'runtimeVersion' | 'engine'> {
   const cores = cpus()
+
   return {
     os: `${type()} ${release()} ${arch()}`,
     cpu: cores[0]?.model ?? 'unknown CPU',

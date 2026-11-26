@@ -49,6 +49,7 @@ export function eGraph<Op extends string = string>(): EGraph<Op> {
     if (!handle || handles[handle[slot]] !== handle) {
       throw new EGraphInvalidInputError('FOREIGN_CLASS', 'The e-class handle belongs to a different graph.')
     }
+
     return handle[slot]
   }
 
@@ -58,12 +59,15 @@ export function eGraph<Op extends string = string>(): EGraph<Op> {
 
   function rebuild(): void {
     let changed: boolean
+
     do {
       changed = false
       signatures.clear()
+
       for (const node of nodes) {
         const key = signature(node.operator, node.children)
         const prior = signatures.get(key)
+
         if (prior === undefined) {
           signatures.set(key, node.owner)
         } else if (classes.unite(prior, node.owner)) {
@@ -82,11 +86,14 @@ export function eGraph<Op extends string = string>(): EGraph<Op> {
       const ids = Array.from(children, indexOf)
       const key = signature(operator, ids)
       const existing = signatures.get(key)
+
       if (existing !== undefined) {
         return handles[existing]
       }
+
       const index = nodes.length
       const handle: EClass = { [slot]: index }
+
       classes.add(index)
       nodes.push({ owner: index, operator, children: ids })
       handles.push(handle)
@@ -97,6 +104,7 @@ export function eGraph<Op extends string = string>(): EGraph<Op> {
       if (!classes.unite(indexOf(left), indexOf(right))) {
         return false
       }
+
       rebuild()
       return true
     },
@@ -110,6 +118,7 @@ export function eGraph<Op extends string = string>(): EGraph<Op> {
         operator: node.operator,
         children: node.children.map(classes.find),
       }))
+
       return extractExpression(owner, alternatives, price)
     },
   }

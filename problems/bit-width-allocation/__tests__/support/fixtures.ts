@@ -20,12 +20,14 @@ export function loadFixtures(): readonly Fixture[] {
         ],
       }))
       const baseline = parameters.reduce((sum, n) => sum + 2 * n, fixedBits)
+
       return {
         problem: allocationProblem(layers, BitCount.make(fixedBits)),
         budget: BitCount.make(baseline + extraBits),
       }
     },
   }
+
   return [
     trap,
     ...specs.generated.map((spec) => ({
@@ -35,9 +37,11 @@ export function loadFixtures(): readonly Fixture[] {
         const layers = Array.from({ length: spec.layers }, () => {
           const parameters = 2 + Math.floor(random() * 30)
           const sensitivity = 1 + Math.floor(random() * 100)
+
           return { parameters, options: [2, 3, 4].map((width) => ({ width, loss: sensitivity * 4 ** (4 - width) })) }
         })
         const parameters = layers.reduce((sum, l) => sum + l.parameters, 0)
+
         return {
           problem: allocationProblem(layers, BitCount.make(spec.fixedBits)),
           budget: BitCount.make(spec.fixedBits + Math.floor(parameters * 2.75)),

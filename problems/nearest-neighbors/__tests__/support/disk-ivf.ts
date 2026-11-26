@@ -17,19 +17,23 @@ export async function diskIvfFlat(
   const { centroids, dimensions, ids, offsets } = clusterRows(vectors, options)
   const residentBytes =
     ids.byteLength + offsets.byteLength + centroids.length * dimensions * Float64Array.BYTES_PER_ELEMENT
+
   assertResidentBudget(residentBytes, options.ramBudgetBytes)
   const file = await writeVectorRecords(vectors, dimensions, ids, options, residentBytes)
 
   function search(query: Vector, k: NeighborCount, probes: number): Promise<DiskSearchResult> {
     const clusters = probeClusters(centroids, query, { k, probes })
     const rows: number[] = []
+
     for (const cluster of clusters) {
       for (let row = offsets[cluster]; row < offsets[cluster + 1]; row += 1) {
         rows.push(row)
       }
     }
+
     return file.read(async (reader) => {
       const best = topK(k)
+
       await reader.visit(rows, (row, bytes, offset) => {
         best.add(ids[row], squaredDistance(query, recordCoordinates(bytes, offset, dimensions)))
       })

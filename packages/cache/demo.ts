@@ -15,6 +15,7 @@ const scanInput: RangeInput = {
 
 function fifo(): CacheEvictionPolicy<string> {
   const keys = new Set<string>()
+
   return {
     added: (key) => void keys.add(key),
     used: () => {},
@@ -25,6 +26,7 @@ function fifo(): CacheEvictionPolicy<string> {
           return key
         }
       }
+
       throw new Error('FIFO policy has no resident victim')
     },
     clear: () => keys.clear(),
@@ -53,16 +55,19 @@ function scanTrace(scanLength: number): DemoResult {
     x: capacities,
     y: capacities.map((capacity) => {
       const cache = create({ capacity })
+
       let hits = 0
 
       for (const key of trace) {
         const value = cache.get(key)
+
         if (value === undefined) {
           cache.set(key, 1)
         } else {
           hits += 1
         }
       }
+
       return (hits / trace.length) * 100
     }),
   }))
@@ -72,6 +77,7 @@ function scanTrace(scanLength: number): DemoResult {
   const ceiling = ((trace.length - new Set(trace).size) / trace.length) * 100
   const firstFull = ({ y }: { readonly y: readonly number[] }): string => {
     const at = y.findIndex((rate) => rate >= ceiling - 1e-9)
+
     return at === -1 ? 'never' : `at ${capacities[at]}`
   }
 

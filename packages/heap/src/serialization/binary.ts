@@ -141,6 +141,7 @@ const wireFailures = FORMAT.failures
 export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?: SerializeHeapOptions): Uint8Array {
   const nodeCodec = requireElementCodec(codec, 'heap nodes')
   const captured = captureHeap(heap, 'serializeHeap')
+
   assertSerializeCount(captured.nodes.length)
 
   const nodes = encodeRun(captured.nodes, nodeCodec, 'heap nodes', { equals: sameValueZero })
@@ -166,12 +167,16 @@ export function serializeHeap<A>(heap: Heap<A>, codec: ElementCodec<A>, options?
  * decode-budget violations.
  */
 export function deserializeHeap<A>(value: unknown, order: Order<A>, options: DeserializeHeapOptions<A>): Heap<A>
+
 export function deserializeHeap<A>(value: unknown, order: Order<A>, options?: DeserializeHeapOptions<A>): Heap<A> {
   const artifact = decodeArtifact(value)
+
   if (!isHeapKind(artifact.header.kind)) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A priority-queue artifact cannot be decoded as a heap')
   }
+
   const nodes = readNodes(artifact, artifact.header.kind, order, options)
+
   switch (artifact.header.kind) {
     case 'binary-min':
     case 'binary-max':
@@ -196,9 +201,11 @@ function readNodes<A>(
     wireFailures,
     'Heap binary must carry exactly one nodes section',
   )
+
   rejectSection(artifact.sections, KEYS_SECTION, wireFailures, 'A heap artifact cannot carry a key section')
   rejectSection(artifact.sections, VALUES_SECTION, wireFailures, 'A heap artifact cannot carry a value section')
   const nodes = decodeElements(nodesSection, artifact.header.count, codec, wireFailures, options?.isElement)
+
   assertSerializedHeapInvariant(kind, artifact.header.arity, order, nodes)
   return nodes
 }
@@ -219,8 +226,10 @@ export function serializePriorityQueue<K, V>(
 ): Uint8Array {
   const checkedKeyCodec = requireElementCodec(keyCodec, 'priority-queue keys')
   const checkedValueCodec = requireElementCodec(valueCodec, 'priority-queue values')
+
   if (queue.kind === 'dense-integer-priority-queue-min') {
     const entries = captureDenseQueue(queue)
+
     // The dense discriminant is only available on PriorityQueue<number, number>.
     // TypeScript cannot narrow the codec parameters through that conditional type.
     return serializeEntryRuns(
@@ -234,7 +243,9 @@ export function serializePriorityQueue<K, V>(
       options,
     )
   }
+
   const captured = capturePriorityQueue(queue, 'serializePriorityQueue')
+
   return serializeEntryRuns(
     captured.kind,
     captured.arity,
@@ -293,16 +304,20 @@ export function deserializePriorityQueue<K, V>(
   keyOrder: Order<K>,
   options: DeserializePriorityQueueOptions<K, V>,
 ): PriorityQueue<K, V>
+
 export function deserializePriorityQueue<K, V>(
   value: unknown,
   keyOrder: Order<K>,
   options?: DeserializePriorityQueueOptions<K, V>,
 ): PriorityQueue<K, V> | DenseIntegerPriorityQueue {
   const artifact = decodeArtifact(value)
+
   if (!isPriorityQueueKind(artifact.header.kind)) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'A heap artifact cannot be decoded as a priority queue')
   }
+
   const entries = readEntries(artifact, artifact.header.kind, keyOrder, options)
+
   switch (artifact.header.kind) {
     case 'dense-integer-priority-queue-min':
       // A dense artifact requires matching numeric codecs and order. readEntries
@@ -330,6 +345,7 @@ function readEntries<K, V>(
 ): PQEntry<K, V>[] {
   const keyCodec = requireElementCodec(options?.keyCodec, 'priority-queue keys')
   const valueCodec = requireElementCodec(options?.valueCodec, 'priority-queue values')
+
   rejectSection(artifact.sections, NODES_SECTION, wireFailures, 'A priority-queue artifact cannot carry a node section')
   const keys = decodeElements(
     requireSection(artifact.sections, KEYS_SECTION, wireFailures, 'Heap binary must carry exactly one keys section'),
@@ -350,10 +366,13 @@ function readEntries<K, V>(
     wireFailures,
     options?.isValue,
   )
+
   validateUniqueValues(values)
+
   if (kind !== 'dense-integer-priority-queue-min') {
     assertSerializedEntryInvariant(kind, artifact.header.arity, keyOrder, keys)
   }
+
   return keys.map((key, index) => ({ key, value: values[index] }))
 }
 
@@ -372,6 +391,7 @@ interface DecodedArtifact {
 function decodeArtifact(value: unknown): DecodedArtifact {
   const { packageHeader, sections } = FORMAT.deserialize(value)
   const header = decodeHeader(packageHeader)
+
   assertDecodeBudget(header.count, HEAP_MAX_DECODE_ELEMENTS, wireFailures)
   return { header, sections }
 }
@@ -379,6 +399,7 @@ function decodeArtifact(value: unknown): DecodedArtifact {
 function encodeHeader(kind: HeapArtifactKind, arity: number, count: number, capacity = 0): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
+
   view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint32(4, count, true)
   view.setFloat64(8, arity, true)
@@ -391,11 +412,14 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary package header length is invalid')
   }
+
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const kind = FORMAT.kindOf(view.getUint8(0))
   const dense = kind === 'dense-integer-priority-queue-min'
+
   assertReservedHeaderBytes(bytes, dense)
   const arity = view.getFloat64(8, true)
+
   if (ARITY_BY_KIND[kind] === 'k') {
     if (!isSafeArity(arity)) {
       throw new HeapParseError('INVALID_ARITY', 'Heap binary k-ary arity must be a safe integer of at least 2')
@@ -403,11 +427,14 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   } else if (arity !== 2) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Heap binary arity must be 2 for a binary kind')
   }
+
   const capacity = dense ? parseDenseCapacity(view.getUint32(DENSE_CAPACITY_OFFSET, true)) : 0
   const count = view.getUint32(4, true)
+
   if (dense && count > capacity) {
     throw new HeapParseError('INVALID_PACKAGE_HEADER', 'Dense queue entry count exceeds its capacity')
   }
+
   return { kind, count, arity, capacity }
 }
 
@@ -418,10 +445,12 @@ function assertReservedHeaderBytes(bytes: Uint8Array, dense: boolean): void {
       throw reservedHeaderByteError()
     }
   }
+
   for (let index = PRODUCER_VERSION_OFFSET + SEMVER_BYTES; index < HEADER_BYTES; index += 1) {
     if (dense && index >= DENSE_CAPACITY_OFFSET && index < DENSE_CAPACITY_OFFSET + DENSE_CAPACITY_BYTES) {
       continue
     }
+
     if (bytes[index] !== 0) {
       throw reservedHeaderByteError()
     }
@@ -440,6 +469,7 @@ function requireElementCodec<A>(codec: ElementCodec<A> | undefined, values: stri
   if (!isElementCodec(codec)) {
     throw new HeapInvalidInputError('MISSING_ELEMENT_CODEC', `Binary ${values} require the matching element codec`)
   }
+
   return codec
 }
 
@@ -468,6 +498,7 @@ function encodeRun<A>(
 
 function validateUniqueValues<V>(values: readonly V[]): void {
   const seen = new Set<V>()
+
   for (let index = 0; index < values.length; index += 1) {
     if (seen.has(values[index])) {
       throw new HeapParseError(
@@ -475,6 +506,7 @@ function validateUniqueValues<V>(values: readonly V[]): void {
         `Decoded priority queue contains a duplicate value at entry index ${index}`,
       )
     }
+
     seen.add(values[index])
   }
 }

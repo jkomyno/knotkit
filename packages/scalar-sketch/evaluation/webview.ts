@@ -28,9 +28,11 @@ const build = await Bun.build({
   },
 })
 const output = build.outputs.find((candidate) => candidate.kind === 'entry-point')
+
 if (output === undefined) {
   throw new Error('Bun did not produce the WebView evaluation entrypoint')
 }
+
 const script = await output.text()
 
 let settle: ((value: string) => void) | undefined
@@ -41,9 +43,11 @@ const server = Bun.serve({
   port: 0,
   fetch(request) {
     const { pathname } = new URL(request.url)
+
     if (pathname === '/evaluation.js') {
       return new Response(script, { headers: { 'content-type': 'text/javascript' } })
     }
+
     return new Response('<script type="module" src="/evaluation.js"></script>', {
       headers: { 'content-type': 'text/html' },
     })
@@ -63,6 +67,7 @@ const view = new Bun.WebView({
 try {
   await view.navigate(server.url.toString())
   const value = JSON.parse(await completed) as { readonly repeat: boolean; readonly records: EvaluationRawRecord[] }
+
   await $`mkdir -p ${rawRoot}`
   await Bun.write(
     `${rawRoot}/${value.repeat ? 'repeat-webview.json' : 'webview.json'}`,

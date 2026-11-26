@@ -12,10 +12,13 @@ describe('prefixIndex', () => {
       fc.property(fc.array(key, { maxLength: 48 }), fc.array(query, { maxLength: 12 }), (input, queries) => {
         const expected = [...new Set(input)].toSorted()
         const index = prefixIndex(input.values())
+
         expect(index.size).toBe(expected.length)
         expect([...index.keys()]).toEqual(expected)
+
         for (const [sample, length, limit] of queries) {
           const prefix = sample.slice(0, length)
+
           expect([...index.keysWithPrefix(prefix, limit)]).toEqual(
             expected.filter((term) => term.startsWith(prefix)).slice(0, limit),
           )

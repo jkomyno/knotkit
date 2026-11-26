@@ -51,6 +51,7 @@ const cases = [
 for (const [name, distribution] of cases) {
   test(`${name}`, async ({ bench }) => {
     const random = splitmix32(20261119)
+
     await bench(distribution.kind, () => {
       sink[0] = distribution.draw(random)
     }).run({ iterations: 10_000, time: 0, warmupIterations: 1_000, warmupTime: 0 })

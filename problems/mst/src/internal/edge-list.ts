@@ -12,6 +12,7 @@ export function inducedEdgeList(graph: EdgeList, edges: ArrayLike<number>): Edge
   const u = new Int32Array(edges.length)
   const v = new Int32Array(edges.length)
   const id = new Int32Array(edges.length)
+
   let vertexCount = 0
 
   for (let index = 0; index < edges.length; index += 1) {
@@ -40,6 +41,7 @@ export function inducedEdgeList(graph: EdgeList, edges: ArrayLike<number>): Edge
 /** The number of vertices with at least one incident edge. */
 export function touchedVertexCount(graph: EdgeList): number {
   const touched = new Uint8Array(graph.vertexCount)
+
   let count = 0
 
   for (let edge = 0; edge < graph.u.length; edge += 1) {

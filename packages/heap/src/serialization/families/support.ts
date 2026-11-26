@@ -30,25 +30,33 @@ export function preallocateArray<T>(length: number): T[] {
 export function copyAndValidateNodes<A>(nodes: readonly unknown[], isElement?: (value: unknown) => value is A): A[] {
   if (nodes[Symbol.iterator] !== Array.prototype[Symbol.iterator]) {
     const copied: A[] = []
+
     let index = 0
+
     for (const element of nodes) {
       if (isElement !== undefined && !isElement(element)) {
         throw new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${index} failed validation`)
       }
+
       copied.push(element as A)
       index += 1
     }
+
     return copied
   }
 
   const copied = preallocateArray<A>(nodes.length)
+
   for (let index = 0; index < nodes.length; index += 1) {
     const element = nodes[index]
+
     if (isElement !== undefined && !isElement(element)) {
       throw new HeapParseError('INVALID_ELEMENT', `Serialized node at index ${index} failed validation`)
     }
+
     copied[index] = element as A
   }
+
   return copied
 }
 

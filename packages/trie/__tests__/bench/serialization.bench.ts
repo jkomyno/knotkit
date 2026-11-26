@@ -67,6 +67,7 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
     const binaryInputs = inputs.map((input) => serializeSegmentedTrie(input, uint32Codec))
     const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / utf8.encode(jsonInputs[index]).byteLength)
     const maximumSizeRatio = Math.max(...sizeRatios)
+
     assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
@@ -74,11 +75,13 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
       await bench.compare(
         bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
           const json = JSON.stringify(serializeSegmentedTrieJson(inputs[inputIndex]))
+
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
           sink[0] = json.length
         }),
         bench(`serialize binary (kind = ${kind}, N = ${size})`, () => {
           const bytes = serializeSegmentedTrie(inputs[inputIndex], uint32Codec)
+
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
           sink[0] = bytes.byteLength
         }),
@@ -91,11 +94,13 @@ for (const kind of SEGMENTED_TRIE_KINDS) {
         bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
           const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
           const restored = deserializeSegmentedTrieJson(parsed)
+
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
           sink[0] = restored.size
         }),
         bench(`deserialize binary (kind = ${kind}, N = ${size})`, () => {
           const restored = deserializeSegmentedTrie(binaryInputs[inputIndex], { codec: uint32Codec })
+
           inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
           sink[0] = restored.size
         }),

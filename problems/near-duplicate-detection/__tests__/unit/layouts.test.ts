@@ -14,6 +14,7 @@ test('constructs each kind through its frozen layout table', () => {
     bandCount: 4,
     rowsPerBand: 4,
   }
+
   for (const [kind, createDetector] of layoutRows(CANDIDATE_GENERATION_KINDS, __CANDIDATE_GENERATION_LAYOUTS)) {
     expect(createDetector(options).kind).toBe(kind)
   }

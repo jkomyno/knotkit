@@ -67,6 +67,7 @@ export function resolveSplitBlockBloomFilterOptions(
     'targetFalsePositiveProbability',
   )
   const blockCount = blockCountFor(expectedEntries, targetFalsePositiveProbability)
+
   checkedStateByteLength(blockCount, BYTES_PER_BLOCK, 'split-block Bloom filter')
 
   return { blockCount, seed: options.seed ?? DEFAULT_HASH_SEED }
@@ -84,6 +85,7 @@ export function buildSplitBlockBloomFilter<Kind extends ScalarKind>(
   options: ResolvedSplitBlockBloomFilterOptions,
   initialData?: SplitBlockBloomFilterData,
 ): SplitBlockBloomFilterByScalarKind[Kind]
+
 export function buildSplitBlockBloomFilter(
   scalarKind: ScalarKind,
   { blockCount, seed }: ResolvedSplitBlockBloomFilterOptions,
@@ -118,7 +120,6 @@ function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
     updateAttempts: 0n,
   }
   const digest = new Uint32Array(2)
-
   const filter: InternalSplitBlockBloomFilter<Value, Kind> = {
     kind: 'split-block-bloom-filter',
     scalarKind: hash.scalarKind,
@@ -136,6 +137,7 @@ function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
 
     update(value): void {
       hash.hashInto(value, digest)
+
       if (data.updateAttempts >= UINT64_MAX) {
         throw new ScalarSketchInvalidInputError(
           'CAPACITY_EXCEEDED',
@@ -157,11 +159,13 @@ function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
         other,
         'split-block-bloom-filter',
       )
+
       assertSketchesCompatible(identity, otherState.identity)
 
       if (other === filter) {
         return
       }
+
       if (otherState.data.updateAttempts > UINT64_MAX - data.updateAttempts) {
         throw new ScalarSketchInvalidInputError(
           'CAPACITY_EXCEEDED',
@@ -172,6 +176,7 @@ function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
       for (let index = 0; index < data.words.length; index += 1) {
         data.words[index] |= otherState.data.words[index]
       }
+
       data.updateAttempts += otherState.data.updateAttempts
     },
 
@@ -180,6 +185,7 @@ function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
 
       const targetWords = new Uint32Array(targetBlockCount * WORDS_PER_BLOCK)
       const sourceBlocksPerTarget = blockCount / targetBlockCount
+
       for (let sourceBlock = 0; sourceBlock < blockCount; sourceBlock += 1) {
         const sourceOffset = sourceBlock * WORDS_PER_BLOCK
         const destinationOffset = Math.floor(sourceBlock / sourceBlocksPerTarget) * WORDS_PER_BLOCK
@@ -202,6 +208,7 @@ function createSplitBlockBloomFilter<Value, Kind extends ScalarKind>(
 
 function blockCountFor(expectedEntries: number, targetFalsePositiveProbability: number): number {
   let blockCount = 1
+
   while (
     blockCount < MAX_BLOCK_COUNT &&
     estimateFalsePositiveProbabilityForCount(expectedEntries, blockCount) > targetFalsePositiveProbability
@@ -237,6 +244,7 @@ function estimateFalsePositiveProbability(updateAttempts: bigint, blockCount: nu
   if (updateAttempts === 0n) {
     return 0
   }
+
   if (updateAttempts > BigInt(Number.MAX_SAFE_INTEGER)) {
     return 1
   }
@@ -255,12 +263,14 @@ function estimateFalsePositiveProbabilityForCount(updateAttempts: number, blockC
 
   let estimate = 0
   let compensation = 0
+
   for (let selectedLanes = 0; selectedLanes <= WORDS_PER_BLOCK; selectedLanes += 1) {
     const missedLaneProbability = 1 - Math.pow((BITS_PER_LANE - 1) / BITS_PER_LANE, selectedLanes)
     const blockMoment = Math.exp(updateAttempts * Math.log1p(-missedLaneProbability / blockCount))
     const signedTerm = (selectedLanes % 2 === 0 ? 1 : -1) * BINOMIAL_COEFFICIENTS_FOR_EIGHT[selectedLanes] * blockMoment
     const correctedTerm = signedTerm - compensation
     const nextEstimate = estimate + correctedTerm
+
     compensation = nextEstimate - estimate - correctedTerm
     estimate = nextEstimate
   }
@@ -278,6 +288,7 @@ function laneMask(low: number, salt: number): number {
 
 function insertDigest(words: Uint32Array, blockCount: number, low: number, high: number): void {
   const offset = blockOffset(high, blockCount)
+
   words[offset] |= laneMask(low, SALT_0)
   words[offset + 1] |= laneMask(low, SALT_1)
   words[offset + 2] |= laneMask(low, SALT_2)
@@ -290,6 +301,7 @@ function insertDigest(words: Uint32Array, blockCount: number, low: number, high:
 
 function containsDigest(words: Uint32Array, blockCount: number, low: number, high: number): boolean {
   const offset = blockOffset(high, blockCount)
+
   return (
     (words[offset] & laneMask(low, SALT_0)) !== 0 &&
     (words[offset + 1] & laneMask(low, SALT_1)) !== 0 &&

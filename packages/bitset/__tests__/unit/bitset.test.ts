@@ -97,6 +97,7 @@ describe.each(factories)('%s Bitset', (kind, create) => {
   it('invalidates an iterator mutated before its first step', () => {
     const bitset = create({ items: [1, 2, 3] })
     const iterator = bitset.values()
+
     bitset.add(9)
 
     expect(captureError(() => iterator.next())).toStrictEqual(invalidInput('MODIFIED_DURING_ITERATION'))
@@ -106,6 +107,7 @@ describe.each(factories)('%s Bitset', (kind, create) => {
     for (const mutate of [(b: Bitset) => b.delete(3), (b: Bitset) => b.clear(), (b: Bitset) => b.add(1_000)]) {
       const bitset = create({ items: [1, 2, 3] })
       const iterator = bitset.values()
+
       expect([iterator.next().value, iterator.next().value, iterator.next().value]).toStrictEqual([1, 2, 3])
       mutate(bitset)
 
@@ -116,6 +118,7 @@ describe.each(factories)('%s Bitset', (kind, create) => {
   it('invalidates an iterator over an empty bitset', () => {
     const bitset = create()
     const iterator = bitset.values()
+
     bitset.add(1)
 
     expect(captureError(() => iterator.next())).toStrictEqual(invalidInput('MODIFIED_DURING_ITERATION'))
@@ -167,6 +170,7 @@ describe.each(factories)('%s Bitset', (kind, create) => {
 
     for (const value of rejected) {
       const codes: BitsetInvalidInputErrorCode[] = []
+
       for (const probe of [
         () => bitset.add(value as number),
         () => bitset.delete(value as number),
@@ -174,6 +178,7 @@ describe.each(factories)('%s Bitset', (kind, create) => {
         () => bitset.addAll([value as number]),
       ]) {
         const error = captureError(probe) as { readonly code: BitsetInvalidInputErrorCode }
+
         codes.push(error.code)
       }
 

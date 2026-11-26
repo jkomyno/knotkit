@@ -88,6 +88,7 @@ export function rotateLeft64(out: Uint32Array, low: number, high: number, distan
   }
 
   const shift = distance - 32
+
   out[0] = ((high << shift) | (low >>> (32 - shift))) >>> 0
   out[1] = ((low << shift) | (high >>> (32 - shift))) >>> 0
 }

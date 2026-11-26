@@ -60,9 +60,11 @@ export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
   if (input.magic.byteLength !== MAGIC_BYTES) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope magic must be exactly four bytes')
   }
+
   const sections = input.integrity
     ? [...input.sections, { tag: INTEGRITY_SECTION_TAG, bytes: new Uint8Array(4) }]
     : input.sections
+
   if (
     !isByte(input.payloadVersion) ||
     input.packageHeader.byteLength > 0xffff ||
@@ -79,16 +81,20 @@ export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
     if (!isByte(section.tag)) {
       throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope section tags must be bytes')
     }
+
     bodyLength = checkedAlignedLength(bodyLength + section.bytes.byteLength)
   }
 
   let bytes: Uint8Array
+
   try {
     bytes = new Uint8Array(PREFIX_BYTES + bodyLength)
   } catch {
     throw new WireInvalidInputError('INVALID_ARGUMENT', "Wire envelope exceeds this runtime's allocation limit")
   }
+
   const view = new DataView(bytes.buffer)
+
   bytes.set(input.magic, 0)
   view.setUint8(ENVELOPE_VERSION_OFFSET, ENVELOPE_VERSION)
   view.setUint8(PAYLOAD_VERSION_OFFSET, input.payloadVersion)
@@ -99,18 +105,23 @@ export function serializeEnvelope(input: WireEnvelopeInput): Uint8Array {
   bytes.set(input.packageHeader, PREFIX_BYTES)
 
   const directoryStart = PREFIX_BYTES + input.packageHeader.byteLength
+
   let sectionOffset = PREFIX_BYTES + align(input.packageHeader.byteLength + sections.length * DIRECTORY_ENTRY_BYTES)
   let integrityOffset = -1
+
   for (let index = 0; index < sections.length; index += 1) {
     const section = sections[index]
     const directoryOffset = directoryStart + index * DIRECTORY_ENTRY_BYTES
+
     view.setUint8(directoryOffset, section.tag)
     view.setUint32(directoryOffset + DIRECTORY_SECTION_OFFSET, sectionOffset, true)
     view.setUint32(directoryOffset + DIRECTORY_SECTION_LENGTH, section.bytes.byteLength, true)
     bytes.set(section.bytes, sectionOffset)
+
     if (section.tag === INTEGRITY_SECTION_TAG) {
       integrityOffset = sectionOffset
     }
+
     sectionOffset += section.bytes.byteLength
     sectionOffset = align(sectionOffset)
   }
@@ -135,6 +146,7 @@ export function deserializeEnvelope<E extends KnotkitError>(
   options?: WireEnvelopeDecodeOptions,
 ): WireEnvelope {
   const { payloadVersion, packageHeader, sections } = decodeEnvelope(bytes, magic, factories, options)
+
   return { payloadVersion, packageHeader, sections }
 }
 
@@ -149,19 +161,23 @@ function decodeEnvelope<E extends KnotkitError>(
   options?: WireEnvelopeDecodeOptions,
 ): DecodedEnvelope {
   assertStableBuffer(bytes, factories)
+
   if (magic.byteLength !== MAGIC_BYTES || bytes.byteLength < PREFIX_BYTES) {
     return invalid(factories, 'truncated-payload', 'Binary envelope is truncated')
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
   for (let index = 0; index < magic.byteLength; index += 1) {
     if (bytes[index] !== magic[index]) {
       return invalid(factories, 'invalid-magic', 'Binary envelope has foreign magic bytes')
     }
   }
+
   if (view.getUint8(ENVELOPE_VERSION_OFFSET) !== ENVELOPE_VERSION) {
     return invalid(factories, 'unsupported-envelope-version', 'Binary envelope version is not supported')
   }
+
   if (view.getUint16(RESERVED_OFFSET, true) !== 0) {
     return invalid(factories, 'nonzero-padding', 'Binary envelope reserved bytes must be zero')
   }
@@ -169,57 +185,75 @@ function decodeEnvelope<E extends KnotkitError>(
   const sectionCount = view.getUint16(SECTION_COUNT_OFFSET, true)
   const packageHeaderLength = view.getUint16(HEADER_LENGTH_OFFSET, true)
   const payloadLength = view.getUint32(BODY_LENGTH_OFFSET, true)
+
   if (payloadLength !== bytes.byteLength - PREFIX_BYTES) {
     return invalid(factories, 'truncated-payload', 'Binary envelope payload length does not match its buffer')
   }
 
   const directoryLength = sectionCount * DIRECTORY_ENTRY_BYTES
   const directoryEnd = PREFIX_BYTES + packageHeaderLength + directoryLength
+
   if (directoryEnd > bytes.byteLength) {
     return invalid(factories, 'invalid-section-geometry', 'Binary envelope directory exceeds its payload')
   }
+
   const firstSectionOffset = PREFIX_BYTES + align(packageHeaderLength + directoryLength)
+
   if (!zero(bytes, directoryEnd, firstSectionOffset)) {
     return invalid(factories, 'nonzero-padding', 'Binary envelope directory padding must be zero')
   }
 
   const sections: WireSection[] = []
+
   let integrityOffset = -1
   let integrityValue = -1
   let expectedOffset = firstSectionOffset
+
   for (let index = 0; index < sectionCount; index += 1) {
     const directoryOffset = PREFIX_BYTES + packageHeaderLength + index * DIRECTORY_ENTRY_BYTES
+
     if (bytes[directoryOffset + 1] !== 0 || bytes[directoryOffset + 2] !== 0 || bytes[directoryOffset + 3] !== 0) {
       return invalid(factories, 'nonzero-padding', 'Binary envelope directory reserved bytes must be zero')
     }
+
     const offset = view.getUint32(directoryOffset + DIRECTORY_SECTION_OFFSET, true)
     const length = view.getUint32(directoryOffset + DIRECTORY_SECTION_LENGTH, true)
+
     if (offset % ALIGNMENT !== 0) {
       return invalid(factories, 'misaligned-section', 'Binary envelope section offset is not eight-byte aligned')
     }
+
     if (offset !== expectedOffset || length > bytes.byteLength - offset) {
       return invalid(factories, 'invalid-section-geometry', 'Binary envelope sections must partition the payload')
     }
+
     const end = offset + length
     const alignedEnd = align(end)
+
     if (alignedEnd > bytes.byteLength || !zero(bytes, end, alignedEnd)) {
       return invalid(factories, 'nonzero-padding', 'Binary envelope section padding must be zero')
     }
+
     const tag = bytes[directoryOffset]
+
     if (tag === INTEGRITY_SECTION_TAG) {
       if (length !== 4 || integrityOffset !== -1) {
         return invalid(factories, 'invalid-section-geometry', 'Binary envelope integrity section is invalid')
       }
+
       integrityOffset = offset
       integrityValue = view.getUint32(offset, true)
     } else if (options?.retainSection?.(tag) ?? true) {
       sections.push({ tag, bytes: new Uint8Array(bytes.subarray(offset, end)) })
     }
+
     expectedOffset = alignedEnd
   }
+
   if (expectedOffset !== bytes.byteLength) {
     return invalid(factories, 'invalid-section-geometry', 'Binary envelope has an unaccounted payload gap')
   }
+
   if (integrityOffset !== -1) {
     if (crc32WithZeroedRange(bytes, integrityOffset, 4) !== integrityValue) {
       return invalid(factories, 'integrity-mismatch', 'Binary envelope integrity checksum does not match')
@@ -256,6 +290,7 @@ export function inspectEnvelope(bytes: Uint8Array): WireEnvelopeParts {
   )
   const magic = bytes.subarray(0, MAGIC_BYTES)
   const decoded = decodeEnvelope(bytes, magic, inspectFailures)
+
   return { magic: new Uint8Array(magic), ...decoded }
 }
 
@@ -288,17 +323,21 @@ export type WireTamperReason = (typeof WIRE_TAMPER_REASONS)[number]
  */
 export function tamperEnvelope(bytes: Uint8Array, reason: WireTamperReason): Uint8Array {
   const parts = inspectEnvelope(bytes)
+
   if (reason === 'unsupported-payload-version') {
     return serializeEnvelope({ ...parts, payloadVersion: parts.payloadVersion ^ 0xff })
   }
+
   if (reason === 'integrity-mismatch') {
     const checked = serializeEnvelope({ ...parts, integrity: true })
+
     checked[PAYLOAD_VERSION_OFFSET] ^= 0xff
     return checked
   }
 
   const damaged = serializeEnvelope(parts)
   const view = new DataView(damaged.buffer)
+
   switch (reason) {
     case 'invalid-magic':
       damaged[0] ^= 0xff
@@ -318,12 +357,15 @@ export function tamperEnvelope(bytes: Uint8Array, reason: WireTamperReason): Uin
           'tamperEnvelope backs its unstable-buffer copy with a SharedArrayBuffer, which this runtime does not expose',
         )
       }
+
       const shared = new Uint8Array(new SharedArrayBuffer(damaged.byteLength))
+
       shared.set(damaged)
       return shared
     }
     case 'misaligned-section': {
       const entry = firstDirectoryEntry(view, reason) + DIRECTORY_SECTION_OFFSET
+
       view.setUint32(entry, view.getUint32(entry, true) + 1, true)
       return damaged
     }
@@ -340,6 +382,7 @@ function firstDirectoryEntry(view: DataView, reason: WireTamperReason): number {
       `tamperEnvelope damages a section directory entry to provoke ${reason}, but the envelope has no sections`,
     )
   }
+
   return PREFIX_BYTES + view.getUint16(HEADER_LENGTH_OFFSET, true)
 }
 
@@ -351,22 +394,29 @@ export function crc32(bytes: Uint8Array): number {
 function crc32WithZeroedRange(bytes: Uint8Array, zeroOffset: number, zeroLength: number): number {
   let crc = 0xffff_ffff
   const zeroEnd = zeroOffset + zeroLength
+
   for (let index = 0; index < bytes.length; index += 1) {
     const byte = index >= zeroOffset && index < zeroEnd ? 0 : bytes[index]
+
     crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ byte) & 0xff]
   }
+
   return (crc ^ 0xffff_ffff) >>> 0
 }
 
 function createCrc32Table(): Uint32Array {
   const table = new Uint32Array(256)
+
   for (let byte = 0; byte < table.length; byte += 1) {
     let crc = byte
+
     for (let bit = 0; bit < 8; bit += 1) {
       crc = (crc >>> 1) ^ (CRC32_POLYNOMIAL & -(crc & 1))
     }
+
     table[byte] = crc >>> 0
   }
+
   return table
 }
 
@@ -384,9 +434,11 @@ function align(value: number): number {
 
 function checkedAlignedLength(value: number): number {
   const aligned = align(value)
+
   if (!Number.isSafeInteger(aligned) || aligned > MAX_PAYLOAD_BYTES) {
     throw new WireInvalidInputError('INVALID_ARGUMENT', 'Wire envelope exceeds its unsigned 32-bit payload limit')
   }
+
   return aligned
 }
 
@@ -400,5 +452,6 @@ function zero(bytes: Uint8Array, start: number, end: number): boolean {
       return false
     }
   }
+
   return true
 }

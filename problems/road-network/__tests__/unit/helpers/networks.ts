@@ -24,6 +24,7 @@ export function networkOf(spec: NetworkSpec): RoadNetwork {
 
   for (let edge = 0; edge < edgeCount; edge += 1) {
     const [source, target, weight] = spec.edges[edge]
+
     sources[edge] = source
     targets[edge] = target
     weights[edge] = weight

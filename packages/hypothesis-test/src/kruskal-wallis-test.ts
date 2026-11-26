@@ -26,42 +26,58 @@ export interface KruskalWallisTestResult extends HypothesisTestResult {
  */
 export function kruskalWallisTest(groups: ArrayLike<ArrayLike<number>>): KruskalWallisTestResult {
   const k = groups.length
+
   if (!Number.isSafeInteger(k) || k < 2) {
     throw new HypothesisTestInvalidInputError('TOO_FEW_GROUPS', `groups must hold at least two groups, received ${k}`)
   }
+
   let total = 0
+
   for (let i = 0; i < k; i += 1) {
     assertSample(groups[i], `groups[${i}]`, 1)
     total += groups[i].length
   }
+
   const pooled = new Float64Array(total)
+
   let offset = 0
+
   for (let i = 0; i < k; i += 1) {
     const group = groups[i]
+
     for (let j = 0; j < group.length; j += 1) {
       pooled[offset + j] = group[j]
     }
+
     offset += group.length
   }
+
   const { ranks, tieTerm } = averageRanks(pooled)
   const correction = 1 - tieTerm / (total ** 3 - total)
+
   if (!(correction > 0)) {
     throw zeroVarianceError('kruskalWallisTest')
   }
 
   let weighted = 0
   offset = 0
+
   for (let i = 0; i < k; i += 1) {
     const size = groups[i].length
+
     let rankSum = 0
+
     for (let j = 0; j < size; j += 1) {
       rankSum += ranks[offset + j]
     }
+
     weighted += (rankSum * rankSum) / size
     offset += size
   }
+
   const statistic = ((12 / (total * (total + 1))) * weighted - 3 * (total + 1)) / correction
   const degreesOfFreedom = k - 1
+
   return {
     statistic,
     degreesOfFreedom,

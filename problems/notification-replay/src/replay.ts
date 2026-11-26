@@ -20,9 +20,11 @@ export interface ReplayResult {
 
 function countMatches(events: ReplaySource, subscriptions: ReplaySource): bigint {
   let total = 0n
+
   for (let topic = 0; topic < events.summary.scope.topicCount; topic += 1) {
     total += BigInt(events.count(topic)) * BigInt(subscriptions.count(topic))
   }
+
   return total
 }
 
@@ -45,6 +47,7 @@ export function countDeliveries(events: ReplaySource, subscriptions: ReplaySourc
 export function replay(events: ReplaySource, subscriptions: ReplaySource, cap: bigint): ReplayResult {
   const plan = planReplay(events.summary, subscriptions.summary, cap)
   const exactCount = plan.certified ? undefined : countMatches(events, subscriptions)
+
   if (exactCount !== undefined && exactCount > cap) {
     return { plan, exactCount, deliveries: undefined }
   }
@@ -52,6 +55,7 @@ export function replay(events: ReplaySource, subscriptions: ReplaySource, cap: b
   const deliveries: Iterable<Delivery> = {
     *[Symbol.iterator]() {
       const index = createSubscriptionIndex(subscriptions.topics, (topic) => [topic])
+
       for (let eventId = 0; eventId < events.topics.length; eventId += 1) {
         for (const subscriptionId of index.postings(events.topics[eventId])) {
           yield { eventId, subscriptionId }
@@ -59,5 +63,6 @@ export function replay(events: ReplaySource, subscriptions: ReplaySource, cap: b
       }
     },
   }
+
   return { plan, exactCount, deliveries }
 }

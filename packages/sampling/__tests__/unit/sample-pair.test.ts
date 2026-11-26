@@ -46,7 +46,6 @@ describe('sampleConstrainedPair', () => {
       [11, 14],
     ]
     const options = { lowerBound: 10, upperExclusive: 15, minimumGap: 1, maximumGap: 3 }
-
     const actual = expected.map((_, rank) => sampleConstrainedPair(sourceFromDraws([rank]), options))
 
     expect(actual).toEqual(expected)

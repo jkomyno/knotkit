@@ -45,6 +45,7 @@ describe('slidingWindowCounterRateLimiter', () => {
     }
 
     const admitted: number[] = []
+
     let deniedAt1099: RateLimitDecision | undefined
 
     for (let reading = 1_000; reading <= 1_900; reading += 1) {
@@ -93,7 +94,6 @@ describe('slidingWindowCounterRateLimiter', () => {
   it('admits the whole capacity at once and reports a weight above it as never fitting', () => {
     const time = scriptedClock(1_500)
     const meter = slidingWindowCounterRateLimiter({ capacity: 5, windowDuration: 1_000, clock: time.clock })
-
     const neverFits = meter.take(6)
 
     expect(neverFits).toEqual({ outcome: 'never-fits' })
@@ -174,6 +174,7 @@ describe('slidingWindowCounterRateLimiter', () => {
     fc.assert(
       fc.property(traffic, ([capacity, windowDuration, steps]) => {
         const history: Take[] = []
+
         let reading = 0
 
         for (const [gap, weight] of steps) {

@@ -68,6 +68,7 @@ export interface DeserializeDisjointSetJsonOptions<T> {
  */
 export function serializeDisjointSetJson(set: IndexedDisjointSet): SerializedIndexedDisjointSet
 export function serializeDisjointSetJson<T>(set: GrowableDisjointSet<T>): SerializedGrowableDisjointSet<T>
+
 export function serializeDisjointSetJson<T>(
   set: GrowableDisjointSet<T> | IndexedDisjointSet,
 ): SerializedGrowableDisjointSet<T> | SerializedIndexedDisjointSet {
@@ -122,35 +123,44 @@ function parseSerialized(value: unknown): ValidatedSerializedDisjointSet {
 
   const schemas = (serializedSchemas ??= serializedSchemasOf())
   const shapeResult = schemas.shape.safeParse(value)
+
   if (!shapeResult.success) {
     throw new DisjointSetParseError(
       'INVALID_SHAPE',
       `A serialized disjoint set must be an object: ${summarize(shapeResult.error)}`,
     )
   }
+
   const shape = shapeResult.data
   const schemaVersion = schemas.schemaVersion.safeParse(shape.schemaVersion)
+
   if (!schemaVersion.success) {
     throw new DisjointSetParseError(
       'UNSUPPORTED_SCHEMA_VERSION',
       `Unsupported disjoint-set schema version: ${safeString(shape.schemaVersion)} (${summarize(schemaVersion.error)})`,
     )
   }
+
   const kind = schemas.kind.safeParse(shape.kind)
+
   if (!kind.success) {
     throw new DisjointSetParseError(
       'UNKNOWN_KIND',
       `Unknown disjoint-set kind: ${safeString(shape.kind)} (${summarize(kind.error)})`,
     )
   }
+
   const elements = schemas.elements.safeParse(shape.elements)
+
   if (!elements.success) {
     throw new DisjointSetParseError(
       'MISSING_ELEMENTS',
       `A serialized disjoint set must carry an elements array: ${summarize(elements.error)}`,
     )
   }
+
   const labels = schemas.labels.safeParse(shape.labels)
+
   if (!labels.success) {
     throw new DisjointSetParseError(
       'INVALID_LABELS',
@@ -245,6 +255,7 @@ export function deserializeDisjointSetJson<T>(
   options: DeserializeDisjointSetJsonOptions<T>,
 ): DeserializedDisjointSet<T>
 export function deserializeDisjointSetJson(serialized: unknown): DeserializedDisjointSet<unknown>
+
 export function deserializeDisjointSetJson<T>(
   serialized: unknown,
   createOrOptions?: GrowableDisjointSetFactory | DeserializeDisjointSetJsonOptions<T>,
@@ -253,6 +264,7 @@ export function deserializeDisjointSetJson<T>(
 
   if (typeof createOrOptions === 'object' && createOrOptions !== null) {
     const elements = parsed.elements
+
     assertElements(
       elements,
       createOrOptions.isElement,

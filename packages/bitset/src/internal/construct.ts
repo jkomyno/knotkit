@@ -17,9 +17,12 @@ import { bitsetState } from './state'
  */
 export function constructBitset(kernel: BitsetKernel, label: string, items?: Iterable<number>): Bitset {
   const bitset = createBitset(kernel)
+
   bitsetState.attach(bitset, { kernel })
+
   if (items !== undefined) {
     const other = fieldKernel(items)
+
     if (other === undefined) {
       kernel.addIds(stageIds(items, `${label} items`))
     } else {

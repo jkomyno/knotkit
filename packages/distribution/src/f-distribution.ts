@@ -30,6 +30,7 @@ export interface FDistribution extends ContinuousDistribution<'f', FDistribution
  */
 export function fDistribution(parameters: FDistributionParameters): FDistribution {
   const { numeratorDegreesOfFreedom: d1, denominatorDegreesOfFreedom: d2 } = parameters
+
   assertFiniteRange(
     'fDistribution',
     'numeratorDegreesOfFreedom',
@@ -54,9 +55,11 @@ export function fDistribution(parameters: FDistributionParameters): FDistributio
     if (x === 0) {
       return Math.log(zeroDensity)
     }
+
     const prefix = complementIsExact(x)
       ? logBetaPrefix(b, a, complement(x))
       : logBetaPrefix(a, b, (d1 * x) / (d1 * x + d2))
+
     return prefix - Math.log(x)
   }
   const lowerTail = (x: number): number =>
@@ -67,7 +70,6 @@ export function fDistribution(parameters: FDistributionParameters): FDistributio
     complementIsExact(x)
       ? regularizedBetaLower(b, a, complement(x))
       : regularizedBetaUpper(a, b, (d1 * x) / (d1 * x + d2))
-
   const mean = d2 > 2 ? d2 / (d2 - 2) : Infinity
   const variance =
     d2 > 4 ? (2 * d2 * d2 * (d1 + d2 - 2)) / (d1 * (d2 - 2) * (d2 - 2) * (d2 - 4)) : d2 > 2 ? Infinity : NaN
@@ -88,6 +90,7 @@ export function fDistribution(parameters: FDistributionParameters): FDistributio
     },
     draw: (random) => {
       const ratio = drawGamma(a, 1, random) / a / (drawGamma(b, 1, random) / b)
+
       return Math.max(Number.MIN_VALUE, Math.min(Number.MAX_VALUE, ratio))
     },
     moments: {
@@ -97,10 +100,13 @@ export function fDistribution(parameters: FDistributionParameters): FDistributio
         if (order >= b) {
           return Infinity
         }
+
         let moment = 1
+
         for (let i = 0; i < order; i += 1) {
           moment *= ((d2 / d1) * (a + i)) / (b - 1 - i)
         }
+
         return moment
       },
     },

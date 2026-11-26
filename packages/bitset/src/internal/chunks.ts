@@ -67,9 +67,11 @@ export function popcount32(word: number): number {
 /** The population count of a word run. */
 export function countWords(words: Uint32Array): number {
   let total = 0
+
   for (let index = 0; index < words.length; index += 1) {
     total += popcount32(words[index])
   }
+
   return total
 }
 
@@ -85,6 +87,7 @@ export function countView(view: ChunkView): number {
 export function nextChunk(source: ChunkSource, from: number): ChunkCursor | undefined {
   for (let index = from; index < source.chunkCount; index += 1) {
     const view = source.viewAt(index)
+
     if (view.cardinality !== 0) {
       return { index, key: source.keyAt(index), view }
     }
@@ -98,12 +101,15 @@ export function viewHasLow(view: ChunkView, low: number): boolean {
   if (view.form === 'array') {
     let lo = 0
     let hi = view.cardinality - 1
+
     while (lo <= hi) {
       const mid = (lo + hi) >>> 1
       const value = view.lows[mid]
+
       if (value === low) {
         return true
       }
+
       if (value < low) {
         lo = mid + 1
       } else {
@@ -115,6 +121,7 @@ export function viewHasLow(view: ChunkView, low: number): boolean {
   }
 
   const word = low >>> 5
+
   return word < view.words.length && (view.words[word] & (1 << (low & 31))) !== 0
 }
 
@@ -125,11 +132,14 @@ export function viewLowAt(view: ChunkView, rank: number): number {
   }
 
   let remaining = rank
+
   for (let word = 0; word < view.words.length; word += 1) {
     const bits = popcount32(view.words[word])
+
     if (remaining < bits) {
       return (word << 5) + selectBit(view.words[word], remaining)
     }
+
     remaining -= bits
   }
 
@@ -141,8 +151,10 @@ export function viewRank(view: ChunkView, low: number): number {
   if (view.form === 'array') {
     let lo = 0
     let hi = view.cardinality
+
     while (lo < hi) {
       const mid = (lo + hi) >>> 1
+
       if (view.lows[mid] <= low) {
         lo = mid + 1
       } else {
@@ -155,10 +167,13 @@ export function viewRank(view: ChunkView, low: number): number {
 
   const word = low >>> 5
   const bounded = Math.min(word, view.words.length)
+
   let total = 0
+
   for (let index = 0; index < bounded; index += 1) {
     total += popcount32(view.words[index])
   }
+
   if (word >= view.words.length) {
     return total
   }
@@ -171,8 +186,10 @@ export function viewCeiling(view: ChunkView, low: number): number | undefined {
   if (view.form === 'array') {
     let lo = 0
     let hi = view.cardinality
+
     while (lo < hi) {
       const mid = (lo + hi) >>> 1
+
       if (view.lows[mid] < low) {
         lo = mid + 1
       } else {
@@ -184,16 +201,22 @@ export function viewCeiling(view: ChunkView, low: number): number | undefined {
   }
 
   let word = low >>> 5
+
   if (word >= view.words.length) {
     return undefined
   }
+
   const startBit = low & 31
+
   let bits = view.words[word] & (0xffff_ffff << startBit)
+
   while (bits === 0) {
     word += 1
+
     if (word >= view.words.length) {
       return undefined
     }
+
     bits = view.words[word]
   }
 
@@ -206,11 +229,13 @@ export function forEachViewLow(view: ChunkView, visit: (low: number) => void): v
     for (let index = 0; index < view.cardinality; index += 1) {
       visit(view.lows[index])
     }
+
     return
   }
 
   for (let word = 0; word < view.words.length; word += 1) {
     let bits = view.words[word]
+
     while (bits !== 0) {
       visit((word << 5) + trailingZeros(bits))
       bits &= bits - 1
@@ -222,19 +247,24 @@ export function forEachViewLow(view: ChunkView, visit: (low: number) => void): v
 export function viewsIntersectionSize(left: ChunkView, right: ChunkView): number {
   if (left.form === 'bitmap' && right.form === 'bitmap') {
     const shared = Math.min(left.words.length, right.words.length)
+
     let total = 0
+
     for (let index = 0; index < shared; index += 1) {
       total += popcount32(left.words[index] & right.words[index])
     }
+
     return total
   }
 
   if (left.form === 'array' && right.form === 'array') {
     return arraysIntersectionSize(left, right)
   }
+
   if (left.form === 'bitmap' && right.form === 'array') {
     return countArrayInBitmap(right, left)
   }
+
   if (left.form === 'array' && right.form === 'bitmap') {
     return countArrayInBitmap(left, right)
   }
@@ -246,6 +276,7 @@ export function viewsIntersectionSize(left: ChunkView, right: ChunkView): number
 export function viewsIntersect(left: ChunkView, right: ChunkView): boolean {
   if (left.form === 'bitmap' && right.form === 'bitmap') {
     const shared = Math.min(left.words.length, right.words.length)
+
     for (let index = 0; index < shared; index += 1) {
       if ((left.words[index] & right.words[index]) !== 0) {
         return true
@@ -258,12 +289,15 @@ export function viewsIntersect(left: ChunkView, right: ChunkView): boolean {
   if (left.form === 'array' && right.form === 'array') {
     let a = 0
     let b = 0
+
     while (a < left.cardinality && b < right.cardinality) {
       const leftLow = left.lows[a]
       const rightLow = right.lows[b]
+
       if (leftLow === rightLow) {
         return true
       }
+
       if (leftLow < rightLow) {
         a += 1
       } else {
@@ -277,6 +311,7 @@ export function viewsIntersect(left: ChunkView, right: ChunkView): boolean {
   if (left.form === 'array' && right.form === 'bitmap') {
     return arrayIntersectsBitmap(left, right)
   }
+
   if (left.form === 'bitmap' && right.form === 'array') {
     return arrayIntersectsBitmap(right, left)
   }
@@ -289,12 +324,14 @@ export function viewIsSubsetOf(view: ChunkView, superset: ChunkView): boolean {
   if (view.cardinality > superset.cardinality) {
     return false
   }
+
   if (view.cardinality === 0) {
     return true
   }
 
   if (view.form === 'bitmap' && superset.form === 'bitmap') {
     const shared = Math.min(view.words.length, superset.words.length)
+
     for (let index = 0; index < shared; index += 1) {
       if ((view.words[index] & ~superset.words[index]) !== 0) {
         return false
@@ -313,12 +350,15 @@ export function viewIsSubsetOf(view: ChunkView, superset: ChunkView): boolean {
   if (view.form === 'array' && superset.form === 'array') {
     let a = 0
     let b = 0
+
     while (a < view.cardinality) {
       if (b >= superset.cardinality) {
         return false
       }
+
       const leftLow = view.lows[a]
       const rightLow = superset.lows[b]
+
       if (leftLow === rightLow) {
         a += 1
         b += 1
@@ -348,7 +388,9 @@ export function viewIsSubsetOf(view: ChunkView, superset: ChunkView): boolean {
   if (superset.form !== 'array') {
     return false
   }
+
   let found = 0
+
   for (let index = 0; index < superset.cardinality; index += 1) {
     if (viewHasLow(view, superset.lows[index])) {
       found += 1
@@ -366,6 +408,7 @@ export function viewsEqual(left: ChunkView, right: ChunkView): boolean {
 
   if (left.form === 'bitmap' && right.form === 'bitmap') {
     const shared = Math.min(left.words.length, right.words.length)
+
     for (let index = 0; index < shared; index += 1) {
       if (left.words[index] !== right.words[index]) {
         return false
@@ -435,6 +478,7 @@ export function sourcesAreDisjoint(left: ChunkSource, right: ChunkSource): boole
       if (viewsIntersect(a.view, b.view)) {
         return false
       }
+
       a = nextChunk(left, a.index + 1)
       b = nextChunk(right, b.index + 1)
     } else if (a.key < b.key) {
@@ -456,9 +500,11 @@ export function sourceIsSubsetOf(subset: ChunkSource, superset: ChunkSource): bo
     while (b !== undefined && b.key < a.key) {
       b = nextChunk(superset, b.index + 1)
     }
+
     if (b === undefined || b.key !== a.key || !viewIsSubsetOf(a.view, b.view)) {
       return false
     }
+
     a = nextChunk(subset, a.index + 1)
     b = nextChunk(superset, b.index + 1)
   }
@@ -475,6 +521,7 @@ export function sourcesEqual(left: ChunkSource, right: ChunkSource): boolean {
     if (a.key !== b.key || !viewsEqual(a.view, b.view)) {
       return false
     }
+
     a = nextChunk(left, a.index + 1)
     b = nextChunk(right, b.index + 1)
   }
@@ -491,11 +538,14 @@ export function canonicalChunk(view: ChunkView): ChunkView {
   if (view.cardinality === 0) {
     return view
   }
+
   if (view.cardinality <= ARRAY_CONTAINER_MAX) {
     if (view.form === 'array') {
       return view
     }
+
     const lows = new Uint16Array(view.cardinality)
+
     let next = 0
     forEachViewLow(view, (low) => {
       lows[next] = low
@@ -506,13 +556,16 @@ export function canonicalChunk(view: ChunkView): ChunkView {
 
   if (view.form === 'bitmap') {
     const words = new Uint32Array(CHUNK_WORDS)
+
     words.set(view.words)
     return { form: 'bitmap', words, cardinality: view.cardinality }
   }
 
   const words = new Uint32Array(CHUNK_WORDS)
+
   for (let index = 0; index < view.cardinality; index += 1) {
     const low = view.lows[index]
+
     words[low >>> 5] |= 1 << (low & 31)
   }
 
@@ -523,6 +576,7 @@ export function canonicalChunk(view: ChunkView): ChunkView {
 export function selectBit(word: number, rank: number): number {
   let remaining = rank
   let bits = word
+
   while (remaining > 0) {
     bits &= bits - 1
     remaining -= 1
@@ -575,13 +629,17 @@ export function highestBit(bits: number): number {
 export function idRunSource(ids: Uint32Array): ChunkSource {
   // Ascending input, the common case for ids read from storage, skips the sort.
   let ascending = true
+
   for (let index = 1; index < ids.length && ascending; index += 1) {
     ascending = ids[index - 1] <= ids[index]
   }
+
   if (!ascending) {
     ids.sort()
   }
+
   let length = 0
+
   for (let index = 0; index < ids.length; index += 1) {
     if (length === 0 || ids[index] !== ids[length - 1]) {
       ids[length] = ids[index]
@@ -592,9 +650,12 @@ export function idRunSource(ids: Uint32Array): ChunkSource {
   const lows = new Uint16Array(length)
   const keys: number[] = []
   const starts: number[] = []
+
   for (let index = 0; index < length; index += 1) {
     const key = idKey(ids[index])
+
     lows[index] = idLow(ids[index])
+
     if (keys.length === 0 || keys[keys.length - 1] !== key) {
       keys.push(key)
       starts.push(index)
@@ -609,6 +670,7 @@ export function idRunSource(ids: Uint32Array): ChunkSource {
     viewAt: (index: number): ChunkView => {
       const start = starts[index]
       const end = starts[index + 1]
+
       return { form: 'array', lows: lows.subarray(start, end), cardinality: end - start }
     },
   }
@@ -622,6 +684,7 @@ export function idRunSource(ids: Uint32Array): ChunkSource {
 export function foldChunks(source: ChunkSource, visit: (key: number, view: ChunkView) => number): number {
   let total = 0
   let cursor = nextChunk(source, 0)
+
   while (cursor !== undefined) {
     total += visit(cursor.key, cursor.view)
     cursor = nextChunk(source, cursor.index + 1)
@@ -644,9 +707,11 @@ function arraysIntersectionSize(left: ArrayChunk, right: ArrayChunk): number {
   let total = 0
   let a = 0
   let b = 0
+
   while (a < left.cardinality && b < right.cardinality) {
     const leftLow = left.lows[a]
     const rightLow = right.lows[b]
+
     if (leftLow === rightLow) {
       total += 1
       a += 1
@@ -663,6 +728,7 @@ function arraysIntersectionSize(left: ArrayChunk, right: ArrayChunk): number {
 
 function countArrayInBitmap(array: ArrayChunk, bitmap: BitmapChunk): number {
   let total = 0
+
   for (let index = 0; index < array.cardinality; index += 1) {
     if (viewHasLow(bitmap, array.lows[index])) {
       total += 1

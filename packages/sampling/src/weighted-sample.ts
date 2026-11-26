@@ -24,6 +24,7 @@ export function weightedSample(
   sampleSize: number,
 ): readonly number[] {
   const { positiveCount } = validateWeights(weights)
+
   assertWeightedSampleSize(sampleSize, weights.length, positiveCount, 'weights')
 
   return retainLargestKeys(

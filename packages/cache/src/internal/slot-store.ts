@@ -47,9 +47,11 @@ function sizedColumn<A extends Int32Array | Uint8Array | Float64Array>(
   from: A | undefined,
 ): A {
   const column = new Column(slots)
+
   if (from !== undefined) {
     column.set(from)
   }
+
   return column
 }
 
@@ -125,6 +127,7 @@ export interface SlotStore<K, V> {
 /** Create an empty {@link SlotStore}. */
 export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
   const slotByKey = new Map<K, number>()
+
   let keys: (K | undefined)[] = []
   let values: (V | undefined)[] = []
   let next: Int32Array
@@ -178,6 +181,7 @@ export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
   function takeSlot(): number {
     if (freeHead !== 0) {
       const slot = freeHead
+
       freeHead = next[slot]
       return slot
     }
@@ -187,6 +191,7 @@ export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
     }
 
     const slot = extent
+
     extent += 1
     keys.push(undefined)
     values.push(undefined)
@@ -205,6 +210,7 @@ export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
     slotOf: (key) => slotByKey.get(key) ?? 0,
     allocate: (key, value, slotWeight, slotWrittenAt, slotState) => {
       const slot = takeSlot()
+
       keys[slot] = key
       next[slot] = 0
       prev[slot] = 0
@@ -268,27 +274,32 @@ export function createSlotStore<K, V>(timeToLive?: number): SlotStore<K, V> {
         pushHead: (slot) => {
           prev[slot] = 0
           next[slot] = head
+
           if (head === 0) {
             tail = slot
           } else {
             prev[head] = slot
           }
+
           head = slot
           size += 1
         },
         remove: (slot) => {
           const before = prev[slot]
           const after = next[slot]
+
           if (before === 0) {
             head = after
           } else {
             next[before] = after
           }
+
           if (after === 0) {
             tail = before
           } else {
             prev[after] = before
           }
+
           prev[slot] = 0
           next[slot] = 0
           size -= 1

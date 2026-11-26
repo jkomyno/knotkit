@@ -16,19 +16,24 @@ export function poolExpectedCounts(
   minimumExpectedCount: number,
 ): readonly CountCategory[] {
   const pooled = categories.slice()
+
   let left = 0
   let right = pooled.length - 1
+
   while (left < right && pooled[left].expected < minimumExpectedCount) {
     pooled[left + 1] = merge(pooled[left], pooled[left + 1])
     left += 1
   }
+
   while (left < right && pooled[right].expected < minimumExpectedCount) {
     pooled[right - 1] = merge(pooled[right - 1], pooled[right])
     right -= 1
   }
 
   const result: CountCategory[] = []
+
   let pending = pooled[left]
+
   for (let i = left + 1; i <= right; i += 1) {
     if (pending.expected < minimumExpectedCount) {
       pending = merge(pending, pooled[i])
@@ -37,6 +42,7 @@ export function poolExpectedCounts(
       pending = pooled[i]
     }
   }
+
   result.push(pending)
   return result
 }

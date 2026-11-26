@@ -24,6 +24,7 @@ const projection: DigestProjection<bigint> = {
     if (typeof output !== 'bigint' || output < 0n || output > (1n << 64n) - 1n) {
       throw new HashInvalidInputError('INVALID_DIGEST', 'XXH64 digests must be unsigned 64-bit bigints')
     }
+
     out[0] = Number(output & 0xffff_ffffn)
     out[1] = Number((output >> 32n) & 0xffff_ffffn)
   },
@@ -31,6 +32,7 @@ const projection: DigestProjection<bigint> = {
     if (typeof output !== 'bigint' || output < 0n || output > (1n << 64n) - 1n) {
       throw new HashInvalidInputError('INVALID_DIGEST', 'XXH64 digests must be unsigned 64-bit bigints')
     }
+
     return Uint8Array.of(
       Number((output >> 56n) & 0xffn),
       Number((output >> 48n) & 0xffn),
@@ -116,11 +118,13 @@ function createKernel(seedLow: number, seedHigh: number): ScalarKernel<Xxh64Stat
 
       const lengthLow = totalLength >>> 0
       const lengthHigh = Math.floor(totalLength / 0x1_0000_0000)
+
       add64At(state, 8, low, high, lengthLow, lengthHigh)
       low = state[8]
       high = state[9]
 
       let offset = 0
+
       while (offset + 8 <= tailLength) {
         roundFromZero(state, 10, read32(tail, offset), read32(tail, offset + 4))
         xor64At(state, 8, low, high, state[10], state[11])

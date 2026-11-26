@@ -64,6 +64,7 @@ describe.each(factories)('%s', (_name, create) => {
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const trie = create(entries)
         const model = referenceTrie(entries)
+
         applyOperations(trie, model, operations)
 
         return (
@@ -82,6 +83,7 @@ describe.each(factories)('%s', (_name, create) => {
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const trie = create(entries)
         const model = referenceTrie(entries)
+
         applyOperations(trie, model, operations)
 
         return queries.every((query) => sameEntry(trie.longestPrefix(query), model.longestPrefix(query)))
@@ -93,6 +95,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
 
         return queries.every((query) => {
@@ -113,6 +116,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
         const storedKeys = [...trie.keys()]
 
@@ -133,6 +137,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, (entries, operations) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
         const keys = [...trie.keys()]
         const size = trie.size
@@ -142,6 +147,7 @@ describe.each(factories)('%s', (_name, create) => {
         }
 
         const target = keys[0]
+
         trie.set(target, -1)
 
         return trie.size === size && trie.get(target) === -1 && sameKeySet(trie.keys(), keys)
@@ -153,6 +159,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, keyArb, (entries, operations, key) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
 
         const wasStored = trie.has(key)
@@ -194,6 +201,7 @@ describe.each(factories)('%s', (_name, create) => {
       fc.property(entriesArb, operationsArb, (entries, operations) => {
         const trie = create(entries)
         const model = referenceTrie(entries)
+
         applyOperations(trie, model, operations)
 
         const canonical = [...trie.keys()].map((key) => JSON.stringify(key))
@@ -207,6 +215,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, (entries, operations) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
 
         return (
@@ -221,6 +230,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, (entries, operations) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
 
         const entriesList = [...trie.entries()]
@@ -241,9 +251,9 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
         const before = [...trie.entries()]
-
         const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(trie), create)
 
         return (
@@ -262,6 +272,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, (entries, operations) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
 
         const serialized = serializeSegmentedTrieJson(trie)
@@ -278,6 +289,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, (entries, operations) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
 
         const serialized = serializeSegmentedTrieJson(trie)
@@ -296,6 +308,7 @@ describe.each(factories)('%s', (_name, create) => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const trie = create(entries)
+
         applyOperations(trie, referenceTrie(entries), operations)
 
         const restored = deserializeSegmentedTrieJson(throughJson(serializeSegmentedTrieJson(trie)), create)
@@ -316,6 +329,7 @@ describe('cross-implementation equivalence', () => {
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const plain = uncompressedSegmentedTrie(entries)
         const compressed = compressedSegmentedTrie(entries)
+
         applyOperations(plain, referenceTrie(entries), operations)
         applyOperations(compressed, referenceTrie(entries), operations)
 
@@ -359,6 +373,7 @@ describe('cross-implementation equivalence', () => {
       fc.property(entriesArb, operationsArb, (entries, operations) => {
         const plain = uncompressedSegmentedTrie(entries)
         const compressed = compressedSegmentedTrie(entries)
+
         applyOperations(plain, referenceTrie(entries), operations)
         applyOperations(compressed, referenceTrie(entries), operations)
 
@@ -378,6 +393,7 @@ describe('cross-implementation equivalence', () => {
     fc.assert(
       fc.property(entriesArb, operationsArb, queriesArb, (entries, operations, queries) => {
         const source = uncompressedSegmentedTrie(entries)
+
         applyOperations(source, referenceTrie(entries), operations)
 
         const serialized = serializeSegmentedTrieJson(source)

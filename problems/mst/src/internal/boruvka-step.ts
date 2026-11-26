@@ -55,6 +55,7 @@ export function boruvkaStep(graph: EdgeList, order: EdgeOrder, forest: number[])
   }
 
   const label = new Int32Array(vertexCount).fill(-1)
+
   let components = 0
 
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {

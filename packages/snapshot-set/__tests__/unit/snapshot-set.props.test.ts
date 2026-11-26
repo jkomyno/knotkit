@@ -43,14 +43,12 @@ describe('agrees with the reference model', () => {
       fc.property(operationsArb, (operations) => {
         const set = snapshotSet<number>()
         const model = referenceSnapshotSet<number>()
-
         const returnsAgree = operations.every((operation) => {
           const real = operation.kind === 'add' ? set.add(operation.value) : set.delete(operation.value)
           const expected = operation.kind === 'add' ? model.add(operation.value) : model.delete(operation.value)
 
           return real === expected
         })
-
         const hasAgrees = Array.from({ length: 17 }, (_, value) => value).every(
           (value) => set.has(value) === model.has(value),
         )
@@ -83,7 +81,6 @@ describe('size tracks toggle-history parity', () => {
       fc.property(operationsArb, (operations) => {
         const set = snapshotSet<number>()
         const toggles = new Map<number, number>()
-
         const changesAgree = operations.every((operation) => {
           const before = toggles.get(operation.value) ?? 0
           const wasPresent = before % 2 === 1
@@ -106,7 +103,6 @@ describe('size tracks toggle-history parity', () => {
 
           return changed === wasPresent
         })
-
         const expectedSize = [...toggles.values()].filter((count) => count % 2 === 1).length
 
         return changesAgree && set.size === expectedSize
@@ -195,7 +191,6 @@ describe('snapshot reads agree with the reference model', () => {
         }
 
         const id = set.createSnapshot()
-
         const hasAtAgrees = domain.every((value) => set.hasAt(id, value) === set.has(value))
         const valuesAgree = JSON.stringify([...set.valuesAt(id)]) === JSON.stringify([...set.values()])
 
@@ -242,11 +237,9 @@ describe('serialization round trip', () => {
         }
 
         const restored = deserializeSnapshotSetJson(serializeSnapshotSetJson(set))
-
         const sizeAgrees = restored.size === set.size
         const hasAgrees = domain.every((value) => restored.has(value) === set.has(value))
         const valuesAgree = JSON.stringify([...restored.values()]) === JSON.stringify([...set.values()])
-
         const mintedAgree = mintedIds.every((id) => {
           const hasAtAgrees = domain.every((value) => restored.hasAt(id, value) === set.hasAt(id, value))
           const valuesAtAgree = JSON.stringify([...restored.valuesAt(id)]) === JSON.stringify([...set.valuesAt(id)])
@@ -406,10 +399,12 @@ const deserializeRoundTripCommand = (): fc.Command<RunModel, Real> => ({
     invariant(restored.size === real.size, `restored size ${restored.size} !== ${real.size}`)
 
     const hasAgrees = domain.every((value) => restored.has(value) === real.has(value))
+
     invariant(hasAgrees, 'deserializeSnapshotSetJson(serializeSnapshotSetJson()) diverged from the original on has()')
 
     const restoredValues = [...restored.values()]
     const realValues = [...real.values()]
+
     invariant(
       JSON.stringify(restoredValues) === JSON.stringify(realValues),
       `deserializeSnapshotSetJson(serializeSnapshotSetJson()) diverged from the original on values(): got ${JSON.stringify(restoredValues)}, expected ${JSON.stringify(realValues)}`,

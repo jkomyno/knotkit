@@ -32,14 +32,17 @@ describe(`string split-block Bloom (${VALUES_PER_SAMPLE.toLocaleString()} operat
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
           updateFilter.update(values[(updateOffset + index) & 0xff])
         }
+
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
         sink[0] = Number(updateFilter.updateCount & 0xffff_ffffn)
       }),
       bench('membership query', () => {
         let positives = 0
+
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
           positives += queryFilter.mightContain(values[(queryOffset + index) & 0xff]) ? 1 : 0
         }
+
         queryOffset = (queryOffset + VALUES_PER_SAMPLE) & 0xff
         sink[0] = positives
       }),

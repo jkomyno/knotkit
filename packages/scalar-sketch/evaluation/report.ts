@@ -55,9 +55,11 @@ const WORKLOAD_SCOPE = {
 
 function resolve(root: string, ...segments: string[]): string {
   let url = pathToFileURL(`${root}/`)
+
   for (const segment of segments) {
     url = new URL(segment, url)
   }
+
   return fileURLToPath(url)
 }
 
@@ -75,11 +77,13 @@ async function writeFile(path: string, value: string): Promise<void> {
 
 async function jsonFileNames(path: string): Promise<string[]> {
   const names: string[] = []
+
   for (const name of await readdir(path)) {
     if (name.endsWith('.json')) {
       names.push(name)
     }
   }
+
   return names
 }
 
@@ -155,6 +159,7 @@ function repeatable(primary: EvaluationRawRecord, repeated: EvaluationRawRecord)
     primary.uncertainty.value / Math.max(1, primary.median),
     repeated.uncertainty.value / Math.max(1, repeated.median),
   )
+
   return relativeChange <= Math.max(EVALUATION_REPEATABILITY_FLOOR, observedNoise * 4) + 0.01
 }
 
@@ -167,9 +172,11 @@ function materialWinner(
     knotkit.uncertainty.value / Math.max(1, knotkit.median),
     competitor.uncertainty.value / Math.max(1, competitor.median),
   )
+
   if (advantage < Math.max(EVALUATION_MATERIALITY_FLOOR, noise * 2)) {
     return undefined
   }
+
   return competitor.median < knotkit.median ? 'bloom-filters' : 'knotkit'
 }
 
@@ -179,6 +186,7 @@ export function generateClaims(
 ): EvaluationClaim[] {
   const claims: EvaluationClaim[] = []
   const admitted = records.filter((record) => record.admitted)
+
   for (const knotkit of admitted.filter((record) => record.implementation === 'knotkit')) {
     const competitor = admitted.find(
       (record) =>
@@ -187,11 +195,14 @@ export function generateClaims(
         record.runtime === knotkit.runtime &&
         record.operation === knotkit.operation,
     )
+
     if (competitor === undefined) {
       continue
     }
+
     const repeatedKnotkit = matchingRecord(rerunRecords, knotkit)
     const repeatedCompetitor = matchingRecord(rerunRecords, competitor)
+
     if (
       repeatedKnotkit === undefined ||
       repeatedCompetitor === undefined ||
@@ -202,12 +213,16 @@ export function generateClaims(
     ) {
       continue
     }
+
     const primaryWinner = materialWinner(knotkit, competitor)
     const repeatedWinner = materialWinner(repeatedKnotkit, repeatedCompetitor)
+
     if (primaryWinner === undefined || repeatedWinner !== primaryWinner) {
       continue
     }
+
     const competitorWon = primaryWinner === 'bloom-filters'
+
     claims.push({
       id: `${knotkit.caseId}/${knotkit.runtime}/${knotkit.operation}/material-result`,
       scope: 'material-result',
@@ -232,6 +247,7 @@ export function generateClaims(
         : `Knotkit win: knotkit/scalar-sketch was materially faster for this pinned ${knotkit.operation} case.`,
     })
   }
+
   return claims.toSorted((left, right) => left.id.localeCompare(right.id))
 }
 
@@ -242,8 +258,10 @@ export function generateAccuracyClaims(records: readonly EvaluationRawRecord[]):
     ),
     ({ runtime, family }) => `${runtime}/${family}`,
   )
+
   return [...groups.values()].map((group) => {
     const worst = group.reduce((left, right) => (left.accuracy.observed >= right.accuracy.observed ? left : right))
+
     return {
       family: worst.family,
       runtime: worst.runtime,
@@ -271,11 +289,13 @@ export function renderEvaluationReport(
   const primary = sortedRecords(records)
   const environments = new Map(primary.map(({ runtime, environment }) => [runtime, environment]))
   const accuracyMilliseconds = new Map<EvaluationRuntime, number>()
+
   for (const { runtime, accuracy: observation, operation } of records) {
     if (operation === 'query') {
       accuracyMilliseconds.set(runtime, (accuracyMilliseconds.get(runtime) ?? 0) + observation.elapsedMilliseconds)
     }
   }
+
   const lines = [
     `# \`knotkit/scalar-sketch\` ${EVALUATION_PACKAGE_VERSION} evaluation`,
     '',
@@ -300,29 +320,36 @@ export function renderEvaluationReport(
     '| Family | Runtime | Metric | Target maximum | Maximum | Median | Worst repetition (kind, index, offset, overlap) | False positives / absent queries | Sample size per scalar case | Configuration | Target result |',
     '| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |',
   ]
+
   for (const claim of accuracy) {
     const counts = claim.absentQueries === undefined ? '—' : `${claim.falsePositives} / ${claim.absentQueries}`
     const { scalarKind, index, offset, overlap } = claim.worstRepetition
     const worst = `${scalarKind}, ${index}, ${offset}, ${overlap ?? '—'}`
+
     lines.push(
       `| ${claim.family} | ${claim.runtime} | ${claim.metric} | ${claim.targetMaximum} | ${claim.measured} | ${claim.median} | ${worst} | ${counts} | ${claim.sampleSize} | \`${claim.configuration}\` | ${claim.measured > claim.targetMaximum ? '**MISSED TARGET**' : 'Met'} |`,
     )
   }
+
   const baselineMisses = primary.filter(
     (record) =>
       record.implementation === 'bloom-filters' &&
       record.operation === 'query' &&
       record.accuracy.observed > record.accuracy.targetMaximum,
   )
+
   if (baselineMisses.length > 0) {
     lines.push('', '### Baseline accuracy target misses', '')
+
     for (const record of baselineMisses) {
       const observation = record.accuracy
+
       lines.push(
         `- **MISSED TARGET** \`${record.implementationRevision}\`, \`${record.caseId}\` on ${record.runtime}: measured ${observation.metric} ${observation.observed} against ${observation.targetMaximum} with sample size ${observation.sampleSize}. See \`${recordReference(record)}\`.`,
       )
     }
   }
+
   lines.push(
     '',
     'Accuracy values apply to the workloads and environments above. The targets are acceptance criteria for these cases.',
@@ -345,12 +372,15 @@ export function renderEvaluationReport(
     '| Case | Runtime | Implementation | Operation | Median ns/op | MAD | Accuracy | State bytes | Serialized bytes | Bundle bytes |',
     '| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
   )
+
   for (const record of primary.filter((candidate) => candidate.admitted)) {
     lines.push(
       `| ${record.caseId} | ${record.runtime} | ${record.implementation} | ${record.operation} | ${record.median.toFixed(2)} | ${record.uncertainty.value.toFixed(2)} | ${record.accuracy.observed} | ${record.memory.typedStateBytes} | ${record.memory.serializedBytes} | ${record.memory.bundleBytes} |`,
     )
   }
+
   lines.push('', '## Material results', '')
+
   if (claims.length === 0) {
     lines.push('No comparison cleared the materiality, within-run noise, and controlled-rerun gates.')
   } else {
@@ -360,15 +390,20 @@ export function renderEvaluationReport(
   }
 
   const grouped = new Map<string, Set<string>>()
+
   for (const claim of claims) {
     const key = `${claim.family}/${claim.scalarKind}/${claim.runtime}`
     const directions = grouped.get(key) ?? new Set<string>()
+
     directions.add(claim.statement.startsWith('competitor win') ? 'competitor' : 'knotkit')
     grouped.set(key, directions)
   }
+
   const crossovers = [...grouped.entries()].filter(([, directions]) => directions.size > 1)
+
   lines.push('', '## Retained counterevidence', '')
   const competitorWins = claims.filter((claim) => claim.statement.startsWith('competitor win'))
+
   if (competitorWins.length === 0) {
     lines.push('- No material competitor win appeared in this run; raw competitor samples remain retained.')
   } else {
@@ -376,6 +411,7 @@ export function renderEvaluationReport(
       lines.push(`- ${claim.statement} (${claim.id})`)
     }
   }
+
   if (crossovers.length === 0) {
     lines.push('- No material crossover appeared in this run; operation-level raw samples remain retained.')
   } else {
@@ -412,6 +448,7 @@ export function renderEvaluationReport(
 async function sha256(value: string | Uint8Array): Promise<string> {
   const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : Uint8Array.from(value)
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
@@ -421,19 +458,23 @@ async function readRaw(name: string): Promise<EvaluationRawRecord[]> {
 
 async function treeDigest(files: readonly string[]): Promise<string> {
   const entries: string[] = []
+
   for (const file of files.toSorted()) {
     entries.push(relative(REPOSITORY_ROOT, file), '\0', await sha256(await readFile(file)), '\0')
   }
+
   return sha256(entries.join(''))
 }
 
 async function recursiveTypeScriptFiles(root: string): Promise<string[]> {
   const files: string[] = []
+
   for (const name of await readdir(root, { recursive: true })) {
     if (name.endsWith('.ts')) {
       files.push(resolve(root, name))
     }
   }
+
   return files
 }
 
@@ -446,14 +487,17 @@ async function moduleDependencyClosure(packagesRoot: string, moduleName: string)
 
   while (pending.length > 0) {
     const name = pending.pop()
+
     if (name === undefined || visited.has(name)) {
       continue
     }
+
     visited.add(name)
 
     for (const file of await recursiveTypeScriptFiles(resolve(packagesRoot, `${name}/src`))) {
       for (const match of (await readFile(file)).matchAll(SIBLING_MODULE_IMPORT)) {
         const sibling = match[1]
+
         if (sibling !== undefined) {
           pending.push(sibling)
         }
@@ -473,6 +517,7 @@ export async function sourceConfigFiles(): Promise<string[]> {
   const dependencySources = await Promise.all(
     dependencies.map((dependency) => recursiveTypeScriptFiles(resolve(packagesRoot, `${dependency}/src`))),
   )
+
   return [
     ...source,
     ...dependencySources.flat(),
@@ -495,27 +540,35 @@ async function harnessFiles(): Promise<string[]> {
   const evaluationRoot = resolve(packageRoot, 'evaluation')
   const evaluation = await recursiveTypeScriptFiles(evaluationRoot)
   const benches = await recursiveTypeScriptFiles(resolve(packageRoot, '__tests__/bench'))
+
   return [...evaluation, ...benches, resolve(packageRoot, '__tests__/unit/evaluation.test.ts')]
 }
 
 function validateRawRecords(records: readonly EvaluationRawRecord[], runtimes: readonly EvaluationRuntime[]): void {
   const seen = new Set<string>()
+
   for (const record of records) {
     const key = `${record.caseId}/${record.runtime}/${record.implementation}/${record.operation}`
+
     if (seen.has(key)) {
       throw new Error(`Duplicate raw evaluation record for ${key}`)
     }
+
     seen.add(key)
+
     if (record.schemaVersion !== EVALUATION_SCHEMA_VERSION) {
       throw new Error('Unsupported raw evaluation schema')
     }
+
     if (
       record.samples.length !== EVALUATION_MEASURED_REPETITIONS ||
       record.samples.some((sample) => !Number.isFinite(sample) || sample < 0)
     ) {
       throw new Error(`Invalid timing samples for ${record.caseId}/${record.runtime}/${record.operation}`)
     }
+
     const evaluationCase = EVALUATION_CASES.find(({ id }) => id === record.caseId)
+
     if (
       evaluationCase === undefined ||
       record.family !== evaluationCase.family ||
@@ -524,11 +577,14 @@ function validateRawRecords(records: readonly EvaluationRawRecord[], runtimes: r
     ) {
       throw new Error(`Unexpected evaluation case metadata for ${key}`)
     }
+
     if (record.implementation === 'knotkit' && record.implementationRevision !== KNOTKIT_EVALUATION_REVISION) {
       throw new Error(`Unexpected Knotkit revision for ${record.caseId}/${record.runtime}/${record.operation}`)
     }
+
     const { metric, targetMaximum, admitted, elapsedMilliseconds, drawErrors, ...summary } = record.accuracy
     const drawsPerRepetition = evaluationCase.family === 'minhash' ? MINHASH_ACCURACY_OVERLAPS.length : 1
+
     if (
       metric !== evaluationCase.accuracy.metric ||
       targetMaximum !== evaluationCase.accuracy.targetMaximum ||
@@ -540,12 +596,14 @@ function validateRawRecords(records: readonly EvaluationRawRecord[], runtimes: r
     ) {
       throw new Error(`Invalid accuracy data for ${key}`)
     }
+
     if (
       metric === 'false-positive-rate' &&
       drawErrors.some((rate) => rate > 1 || !Number.isInteger(rate * BLOOM_ACCURACY_ABSENT_QUERIES))
     ) {
       throw new Error(`Invalid Bloom draw rates for ${key}`)
     }
+
     if (
       !isDeepStrictEqual(summary, summarizeAccuracy(evaluationCase, drawErrors)) ||
       admitted !== summary.observed <= targetMaximum
@@ -553,6 +611,7 @@ function validateRawRecords(records: readonly EvaluationRawRecord[], runtimes: r
       throw new Error(`Accuracy summary or admission disagrees with the repeated draws for ${key}`)
     }
   }
+
   for (const evaluationCase of EVALUATION_CASES) {
     for (const runtime of evaluationCase.runtimeCoverage.filter((candidate) => runtimes.includes(candidate))) {
       for (const operation of ['construction', 'update', 'query', 'merge', 'reduce', 'serialize', 'restore'] as const) {
@@ -578,9 +637,11 @@ async function readRuntimeRecords(runtimes: readonly EvaluationRuntime[], prefix
       runtimes.map(async (runtime) => {
         const name = `${prefix}${runtime}.json`
         const records = await readRaw(name)
+
         if (records.some((record) => record.runtime !== runtime)) {
           throw new Error(`Unexpected runtime in ${name}`)
         }
+
         return records
       }),
     )
@@ -594,6 +655,7 @@ async function repeatedRecords(runtimes: readonly EvaluationRuntime[]): Promise<
     if ((error as { readonly code?: unknown }).code === 'ENOENT') {
       return []
     }
+
     throw error
   }
 }
@@ -607,6 +669,7 @@ async function createManifest(
     ...new Map(records.map(({ runtime, environment }) => [runtime, { runtime, environment }])).values(),
   ]
   const sourceConfigSha256 = await treeDigest(await sourceConfigFiles())
+
   return {
     schemaVersion: EVALUATION_SCHEMA_VERSION,
     package: 'knotkit/scalar-sketch',
@@ -673,25 +736,33 @@ export async function writeEvaluationReport(gaps: readonly EvaluationRuntimeGap[
   const runtimes = RUNTIMES.filter((runtime) => !gaps.some((gap) => gap.runtime === runtime))
   const rawNames = (await jsonFileNames(RAW_ROOT)).toSorted()
   const allowed = runtimes.flatMap((runtime) => [`${runtime}.json`, `repeat-${runtime}.json`])
+
   for (const name of rawNames) {
     if (!allowed.includes(name)) {
       throw new Error(`Unexpected raw evaluation file for the declared runtime scope: ${name}`)
     }
   }
+
   const records = await readRuntimeRecords(runtimes)
   const repeated = await repeatedRecords(runtimes)
+
   validateRawRecords(records, runtimes)
+
   if (repeated.length > 0) {
     validateRawRecords(repeated, runtimes)
   }
+
   const claims = { accuracy: generateAccuracyClaims(records), timing: generateClaims(records, repeated) }
   const report = renderEvaluationReport(records, claims, gaps)
+
   await writeFile(resolve(OUTPUT_ROOT, 'claims.json'), stableJson(claims))
   await writeFile(resolve(OUTPUT_ROOT, 'report.md'), report)
   const files: Record<string, string> = {}
+
   for (const name of rawNames) {
     files[`raw/${name}`] = await sha256(await readFile(resolve(RAW_ROOT, name)))
   }
+
   files['claims.json'] = await sha256(stableJson(claims))
   files['report.md'] = await sha256(report)
   await writeFile(resolve(OUTPUT_ROOT, 'manifest.json'), stableJson(await createManifest(files, records, gaps)))
@@ -700,28 +771,38 @@ export async function writeEvaluationReport(gaps: readonly EvaluationRuntimeGap[
 export async function verifyEvaluationReport(): Promise<void> {
   const records = await readRuntimeRecords(RUNTIMES)
   const repeated = await repeatedRecords(RUNTIMES)
+
   validateRawRecords(records, RUNTIMES)
+
   if (repeated.length > 0) {
     validateRawRecords(repeated, RUNTIMES)
   }
+
   const claims = { accuracy: generateAccuracyClaims(records), timing: generateClaims(records, repeated) }
   const report = renderEvaluationReport(records, claims)
   const retainedClaims = await readFile(resolve(OUTPUT_ROOT, 'claims.json'))
   const retainedReport = await readFile(resolve(OUTPUT_ROOT, 'report.md'))
+
   if (retainedClaims !== stableJson(claims)) {
     throw new Error('claims.json does not regenerate from admitted raw records')
   }
+
   if (retainedReport !== report) {
     throw new Error('report.md does not regenerate from admitted raw records')
   }
+
   const manifest = JSON.parse(await readFile(resolve(OUTPUT_ROOT, 'manifest.json'))) as EvaluationManifest
+
   assertRawEvaluationFileInventory(manifest.files, await jsonFileNames(RAW_ROOT))
+
   for (const [name, digest] of Object.entries(manifest.files)) {
     if ((await sha256(await readFile(resolve(OUTPUT_ROOT, name)))) !== digest) {
       throw new Error(`Digest mismatch for ${name}`)
     }
   }
+
   const expectedManifest = await createManifest(manifest.files, records, [])
+
   if (stableJson(manifest) !== stableJson(expectedManifest)) {
     throw new Error('manifest.json does not regenerate exactly')
   }
@@ -738,10 +819,13 @@ export function assertRawEvaluationFileInventory(
   )
   const actual = new Set(rawNames.filter((name) => name.endsWith('.json')))
   const unexpected = [...actual].filter((name) => !expected.has(name)).toSorted()
+
   if (unexpected.length > 0) {
     throw new Error(`Unexpected raw evaluation files: ${unexpected.join(', ')}`)
   }
+
   const missing = [...expected].filter((name) => !actual.has(name)).toSorted()
+
   if (missing.length > 0) {
     throw new Error(`Missing raw evaluation files: ${missing.join(', ')}`)
   }
@@ -752,15 +836,18 @@ async function main(): Promise<void> {
     options: { verify: { type: 'boolean' }, 'webview-unavailable': { type: 'string' } },
   })
   const reason = values['webview-unavailable']?.trim()
+
   if (values.verify) {
     if (reason !== undefined) {
       throw new Error('Evaluation verification requires both Bun and Bun.WebView')
     }
+
     await verifyEvaluationReport()
   } else {
     if (reason === '') {
       throw new Error('Provide a reason why Bun.WebView is unavailable')
     }
+
     await writeEvaluationReport(reason === undefined ? [] : [{ runtime: 'webview', reason }])
   }
 }

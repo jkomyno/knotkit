@@ -105,6 +105,7 @@ export interface Uint64CountMinSketch
  */
 export function stringCountMinSketch(options: CountMinSketchOptions = {}): StringCountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
+
   return buildCountMinSketch((seed) => bindScalarHash('string', seed), resolved)
 }
 
@@ -116,6 +117,7 @@ export function stringCountMinSketch(options: CountMinSketchOptions = {}): Strin
  */
 export function bytesCountMinSketch(options: CountMinSketchOptions = {}): BytesCountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
+
   return buildCountMinSketch((seed) => bindScalarHash('bytes', seed), resolved)
 }
 
@@ -127,6 +129,7 @@ export function bytesCountMinSketch(options: CountMinSketchOptions = {}): BytesC
  */
 export function uint32CountMinSketch(options: CountMinSketchOptions = {}): Uint32CountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
+
   return buildCountMinSketch((seed) => bindScalarHash('uint32', seed), resolved)
 }
 
@@ -138,5 +141,6 @@ export function uint32CountMinSketch(options: CountMinSketchOptions = {}): Uint3
  */
 export function uint64CountMinSketch(options: CountMinSketchOptions = {}): Uint64CountMinSketch {
   const resolved = resolveCountMinSketchOptions(options)
+
   return buildCountMinSketch((seed) => bindScalarHash('uint64', seed), resolved)
 }

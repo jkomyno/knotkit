@@ -14,6 +14,7 @@ function makeEpsilon(value: number): Epsilon {
       `epsilon must be a number in the open interval (0, 1), received ${String(value)}`,
     )
   }
+
   return value as Epsilon
 }
 
@@ -31,6 +32,7 @@ function makeTolerance(value: number): RelativeTolerance {
       `tolerance must be a number in [0, 1), received ${String(value)}`,
     )
   }
+
   return value as RelativeTolerance
 }
 
@@ -43,6 +45,7 @@ function positiveLimit(name: string, value: number): number {
       `${name} must be a positive integer, received ${String(value)}`,
     )
   }
+
   return value
 }
 

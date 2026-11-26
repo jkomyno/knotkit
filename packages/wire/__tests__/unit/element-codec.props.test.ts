@@ -19,6 +19,7 @@ test('round-trips string codec runs', () => {
   fc.assert(
     fc.property(fc.array(fc.string()), (values) => {
       const decoded = decodeElements(encodeElements(values, stringCodec), values.length, stringCodec, failureFactories)
+
       return JSON.stringify(decoded) === JSON.stringify(values)
     }),
   )
@@ -29,6 +30,7 @@ test('round-trips uint32 values', () => {
     fc.property(fc.integer({ min: 0, max: 0xffff_ffff }), (value) => {
       const encoded = uint32Codec.encode(value)
       const decoded = uint32Codec.decode(encoded)
+
       return decoded.value === value && decoded.bytesRead === encoded.byteLength
     }),
   )
@@ -39,6 +41,7 @@ test('round-trips uint64 values', () => {
     fc.property(fc.bigInt({ min: 0n, max: 0xffff_ffff_ffff_ffffn }), (value) => {
       const encoded = uint64Codec.encode(value)
       const decoded = uint64Codec.decode(encoded)
+
       return decoded.value === value && decoded.bytesRead === encoded.byteLength
     }),
   )
@@ -49,6 +52,7 @@ test('round-trips canonicalized float64 values', () => {
     fc.property(fc.double(), (value) => {
       const encoded = float64Codec.encode(value)
       const decoded = float64Codec.decode(encoded)
+
       return sameValueZero(decoded.value, value === 0 ? 0 : value) && decoded.bytesRead === encoded.byteLength
     }),
   )

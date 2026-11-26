@@ -11,6 +11,7 @@ const goals = [1, 2, 3]
 const has = (mask, index) => (mask & (1 << index)) !== 0
 const actions = Array.from({ length: 255 }, (_, index) => {
   const scenario = index + 1
+
   return `use road mask ${scenario % 32} and goal mask ${scenario >> 5}`
 })
 
@@ -35,6 +36,7 @@ export const dijkstraTargets = GRAPH_KINDS.map((kind) => ({
         return weight
       },
     })
+
     return [Array.from(distance, (value) => (value === Infinity ? -1 : value)), [...parent], [...expanded].toSorted()]
   },
 }))

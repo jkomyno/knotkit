@@ -16,25 +16,30 @@ export function recordBytes(value: RunEntry[1]): number {
 /** The source yields unique keys in ascending order. Tuples are shared as read-only values. */
 export function sortedRun(source: Iterable<RunEntry>): SortedRun {
   const entries = Array.from(source)
+
   return { entries, bytes: entries.reduce((total, [, value]) => total + recordBytes(value), 0) }
 }
 
 function seek(entries: readonly RunEntry[], key: number): number {
   let left = 0
   let right = entries.length
+
   while (left < right) {
     const middle = Math.floor((left + right) / 2)
+
     if (entries[middle][0] < key) {
       left = middle + 1
     } else {
       right = middle
     }
   }
+
   return left
 }
 
 export function entryInRun(run: SortedRun, key: number): RunEntry | undefined {
   const entry = run.entries[seek(run.entries, key)]
+
   return entry?.[0] === key ? entry : undefined
 }
 
@@ -47,6 +52,7 @@ export function* entriesInRun(run: SortedRun, start: number, end: number): Gener
 /** Earlier sources win on key equality, including tombstones. */
 export function* mergeEntries(sources: readonly Iterable<RunEntry>[]): Generator<RunEntry> {
   let previous: number | undefined
+
   for (const entry of mergeSorted((left, right) => left[0] - right[0], sources)) {
     if (entry[0] !== previous) {
       yield entry

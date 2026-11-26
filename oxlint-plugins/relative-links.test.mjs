@@ -7,6 +7,7 @@ import { brokenRelativeLinks } from './relative-links.mjs'
 
 test('checks rendered repository links against both Git and the working tree', () => {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'knotkit-links-')))
+
   try {
     execFileSync('git', ['init', '--quiet'], { cwd: root })
     writeFileSync(path.join(root, 'file with spaces.md'), '')

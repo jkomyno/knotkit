@@ -12,11 +12,14 @@ export function checkedProbabilityTotal(values: NumericVector): number {
 
   let sum = 0
   let lost = 0
+
   for (let index = 0; index < values.length; index += 1) {
     const corrected = values[index] - lost
     const next = sum + corrected
+
     lost = next - sum - corrected
     sum = next
   }
+
   return sum
 }

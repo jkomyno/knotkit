@@ -31,12 +31,15 @@ export function kolmogorovSmirnovTest(
   const sorted = copySortedSample(sample, 'sample')
   const alternative = normalizeAlternative(options?.alternative)
   const n = sorted.length
+
   let greater = 0
   let less = 0
   let hasRepeatedValues = false
+
   for (let i = 0; i < n; i += 1) {
     const value = sorted[i]
     const cumulative = distribution.cumulativeProbability(value)
+
     greater = Math.max(greater, (i + 1) / n - cumulative)
     less = Math.max(less, cumulative - i / n)
     hasRepeatedValues ||= i > 0 && value === sorted[i - 1]
@@ -44,5 +47,6 @@ export function kolmogorovSmirnovTest(
 
   const statistic = selectStatistic(greater, less, alternative)
   const { pValue, method } = oneSampleKolmogorovPValue(n, statistic, alternative, hasRepeatedValues)
+
   return { statistic, pValue, method, alternative }
 }

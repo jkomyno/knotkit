@@ -3,6 +3,7 @@ import { type CacheEntry, type CacheEvictionPolicy, customCache } from 'knotkit/
 /** Evict in insertion order, ignoring reads: first in, first out. */
 function firstInFirstOut<K>(): CacheEvictionPolicy<K> {
   const order = new Set<K>()
+
   return {
     added: (key) => {
       order.add(key)
@@ -21,6 +22,7 @@ function firstInFirstOut<K>(): CacheEvictionPolicy<K> {
 /** Plug a caller-written eviction order into the cache; the read of 'a' does not save it. */
 export default function example(): readonly CacheEntry<string, number>[] {
   const cache = customCache<string, number>({ capacity: 2, policy: firstInFirstOut })
+
   cache.set('a', 1)
   cache.set('b', 2)
   cache.get('a')

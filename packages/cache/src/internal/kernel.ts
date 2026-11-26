@@ -80,6 +80,7 @@ export function createCache<K, V>(
   const trace = options.trace
   const store = createSlotStore<K, V>(expiry?.timeToLive)
   const policy = createPolicy(store, capacity)
+
   let size = 0
   const totalWeight = createWeightSum()
 
@@ -117,7 +118,6 @@ export function createCache<K, V>(
 
   /** The live slot holding the key, 0 when absent, dropping it first when it has expired. */
   const liveSlotOf = (key: K, at: number): number => liveSlot(store.slotOf(key), at)
-
   // The epoch is read here, outside the generator, so the cutoff is the call to
   // keys(), values(), or entries() rather than the first step. A slot allocated
   // after that carries a later epoch, which is how a reused slot is told apart
@@ -156,6 +156,7 @@ export function createCache<K, V>(
     },
     peek: (key) => {
       const slot = liveSlotOf(key, now())
+
       return slot === 0 ? undefined : store.valueAt(slot)
     },
     has: (key) => liveSlotOf(key, now()) !== 0,
@@ -164,11 +165,11 @@ export function createCache<K, V>(
       assertValue(value)
       const weight = weigh === undefined ? 1 : assertEntryWeight(weigh(key, value), capacity)
       const at = now()
-
       const found = store.slotOf(key)
       const protect = liveSlot(found, at)
       const previousWeight = protect === 0 ? 0 : store.weightAt(protect)
       const othersLive = protect === 0 ? 0 : 1
+
       let evicted: CacheEntry<K, V>[] | undefined
       let evictedAny = false
 
@@ -179,6 +180,7 @@ export function createCache<K, V>(
         evictedAny = true
         const victim = policy.evict(protect, at)
         const expired = store.isExpired(victim, at)
+
         releaseWeight(victim)
         trace?.push({ kind: expired ? 'expire' : 'evict', key: store.keyAt(victim) })
 
@@ -231,6 +233,7 @@ export function createCache<K, V>(
       }
 
       const expired = store.isExpired(slot, now())
+
       drop(slot, expired ? 'expire' : 'delete')
       return !expired
     },
@@ -246,6 +249,7 @@ export function createCache<K, V>(
       }
 
       const at = now()
+
       let removed = 0
 
       for (let slot = 1; slot < store.extent; slot += 1) {

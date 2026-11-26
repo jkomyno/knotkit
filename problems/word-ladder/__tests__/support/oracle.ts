@@ -75,6 +75,7 @@ function scanNeighbors(dictionary: WordDictionary, word: string): number[] {
 
 function scanEdges(dictionary: WordDictionary, visit?: (left: number, right: number) => void): number {
   const words = requireWords(dictionary)
+
   let edgeCount = 0
 
   for (let left = 0; left < words.length; left += 1) {
@@ -104,6 +105,7 @@ function breadthFirstSearch(dictionary: WordDictionary, source: number): OracleS
 
   while (frontier.length > 0) {
     const next: number[] = []
+
     depth += 1
 
     for (const vertex of frontier) {
@@ -157,7 +159,6 @@ function scanComponents(dictionary: WordDictionary): { readonly edgeCount: numbe
       current = parent
     }
   }
-
   const edgeCount = scanEdges(dictionary, (left, right) => {
     const leftRoot = root(left)
     const rightRoot = root(right)
@@ -172,7 +173,6 @@ function scanComponents(dictionary: WordDictionary): { readonly edgeCount: numbe
     parents[smaller] = larger
     sizes[larger] = sizes[larger]! + sizes[smaller]!
   })
-
   const componentSizes: number[] = []
 
   for (let vertex = 0; vertex < words.length; vertex += 1) {
@@ -216,6 +216,7 @@ export function oracleLadder(dictionary: WordDictionary, from: string, to: strin
   }
 
   const ladder: string[] = []
+
   let vertex = target
 
   while (vertex !== source) {
@@ -240,6 +241,7 @@ export function oracleDistribution(
 ): { readonly counts: Int32Array; readonly unreachable: number; readonly maxDistance: number } {
   const { distances } = breadthFirstSearch(dictionary, requireWord(dictionary, source))
   const tally: number[] = []
+
   let unreachable = 0
 
   for (let vertex = 0; vertex < distances.length; vertex += 1) {

@@ -35,6 +35,7 @@ export function continuousMembers<K extends string, P extends object>(
 export function continuousMembers<K extends string, P extends object>(
   spec: ContinuousMembersSpec<K, P>,
 ): ContinuousDistribution<K, P>
+
 export function continuousMembers<K extends string, P extends object>(
   spec: ContinuousMembersSpec<K, P>,
 ): ContinuousDistribution<K, P> {
@@ -43,7 +44,6 @@ export function continuousMembers<K extends string, P extends object>(
   const densityAt = spec.density ?? ((x: number): number => Math.exp(logDensityAt(x)))
   const upperTail = spec.upperTail ?? ((x: number): number => 1 - lowerTail(x))
   const outsideDensitySupport = (x: number): boolean => !Number.isFinite(x) || x < lowerBound || x > upperBound
-
   const density = (x: number): number => {
     assertEvaluationPoint(kind, 'density', x)
     return outsideDensitySupport(x) ? 0 : densityAt(x)
@@ -56,7 +56,6 @@ export function continuousMembers<K extends string, P extends object>(
     assertEvaluationPoint(kind, 'survivalProbability', x)
     return clampProbability(x <= lowerBound ? 1 : x >= upperBound ? 0 : upperTail(x))
   }
-
   const quantileSpec = spec.quantile
   const interiorQuantile =
     'inverse' in quantileSpec
@@ -87,9 +86,11 @@ export function continuousMembers<K extends string, P extends object>(
     survivalProbability,
     quantile: (p) => {
       assertQuantileProbability(kind, p)
+
       if (p === 0) {
         return lowerBound
       }
+
       return p === 1 ? upperBound : interiorQuantile(p)
     },
     draw: spec.draw ?? ((random) => interiorQuantile(openUnitUniform(random))),

@@ -24,6 +24,7 @@ const massTicks = (values: readonly number[]): { value: number; label: string }[
   const top = Math.max(...values)
   const step = top > 0.3 ? 0.1 : 0.05
   const below = Array.from({ length: Math.ceil(top / step - 0.5) }, (_, index) => index * step)
+
   return [...below, top].map((value) => ({ value, label: String(Number(value.toFixed(3))) }))
 }
 const percent = (value: number): string => `${Math.round(100 * value)}%`
@@ -52,6 +53,7 @@ function finiteDraws(): DemoResult {
   const successCount = 6
   const hypergeometric = hypergeometricDistribution({ populationSize: 20, successCount, sampleSize: 10 })
   const outcomes = integers(10)
+
   return {
     summary: [
       'Draw 10 times from a population containing 6 successes out of 20.',
@@ -98,6 +100,7 @@ function eventCounts(): Figure {
   const outcomes = integers(14)
   const poissonMass = outcomes.map(poisson.probability)
   const geometricMass = outcomes.map(geometric.probability)
+
   return {
     id: 'event-counts',
     plots: [
@@ -137,6 +140,7 @@ function waitingTimes(): DemoResult {
   const x = grid(0, 8)
   const firstMedian = exponential.quantile(Probability.make(0.5))
   const thirdMedian = gamma.quantile(Probability.make(0.5))
+
   return {
     summary: [
       'At one arrival per minute, compare the time to the first and third arrival.',
@@ -184,6 +188,7 @@ function measurements(): Figure {
     y: [0, chiSquared.density(at)],
     colorIndex: 5,
   })
+
   return {
     id: 'measurement-models',
     plots: [
@@ -227,6 +232,7 @@ function boundedValues(): Figure {
   const betaBelow = beta.cumulativeProbability(half)
   const uniformBelow = uniform.cumulativeProbability(half)
   const straight = Array.from({ length: 21 }, (_, index) => index / 20)
+
   return {
     id: 'bounded-values',
     plots: [
@@ -280,6 +286,7 @@ function customModels(): Figure {
   const payoutMasses = payouts.map(table.probability)
   const x = grid(0, 1)
   const median = continuous.quantile(Probability.make(0.5))
+
   return {
     id: 'custom-models',
     plots: [
@@ -327,6 +334,7 @@ export const demo: Demo = {
   context: 'A probability distribution describes the outcomes you expect under a specific set of assumptions.',
   build: () => {
     const finite = finiteDraws()
+
     return {
       summary: finite.summary,
       figures: [

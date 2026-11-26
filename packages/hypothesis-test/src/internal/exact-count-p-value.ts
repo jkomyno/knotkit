@@ -18,26 +18,33 @@ export function exactCountPValue(
 
   let maximum = -Infinity
   let included = 0
+
   for (let count = first; count <= last; count += 1) {
     const logMass = logProbability(count)
+
     if (logMass <= cutoff) {
       maximum = Math.max(maximum, logMass)
       included += 1
     }
   }
+
   if (maximum === -Infinity) {
     return Probability.make(0)
   }
+
   if (included === upperBound - lowerBound + 1) {
     return Probability.make(1)
   }
 
   const mass = kahanSum()
+
   for (let count = first; count <= last; count += 1) {
     const logMass = logProbability(count)
+
     if (logMass <= cutoff) {
       mass.add(Math.exp(logMass - maximum))
     }
   }
+
   return clampPValue(Math.exp(maximum + Math.log(mass.total())))
 }

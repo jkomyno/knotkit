@@ -19,9 +19,9 @@ export function twoNumberBucket(capacity: number, windowDuration: number, refill
 
     return Math.min(full, held + (now - lastMs) * refillAmount)
   }
-
   const leastRetryAfter = (available: number, weight: number): number => {
     const needed = weight * windowDuration
+
     let low = 1
     let high = capacity * windowDuration
 
@@ -40,7 +40,6 @@ export function twoNumberBucket(capacity: number, windowDuration: number, refill
 
     return low
   }
-
   const decide = (now: number, weight: number, spend: boolean): RateLimitDecision => {
     const available = availableAt(now)
 

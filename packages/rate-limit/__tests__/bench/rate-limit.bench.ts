@@ -81,10 +81,8 @@ describe(`take (kind = fixed-window, clients = ${CAPACITY.toLocaleString()}, dec
       clock: tableTime.clock,
       meter: (clock) => fixedWindowRateLimiter({ capacity: CAPACITY, windowDuration: WINDOW_DURATION, clock }),
     })
-
     const naiveTime = scriptedClock()
     const counters = new Map<number, { windowIndex: number; used: number }>()
-
     const naiveTake = (client: number, weight: number): boolean => {
       const windowIndex = Math.floor(naiveTime.clock() / WINDOW_DURATION)
       const counter = counters.get(client)
@@ -103,7 +101,6 @@ describe(`take (kind = fixed-window, clients = ${CAPACITY.toLocaleString()}, dec
 
       return true
     }
-
     const runTable = risingSchedule(tableTime.set)
     const runNaive = risingSchedule(naiveTime.set)
     const decideTable = (index: number): boolean => table.take(index % CAPACITY, WEIGHTS[index]!).outcome === 'allowed'

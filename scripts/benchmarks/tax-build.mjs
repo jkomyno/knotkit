@@ -9,9 +9,11 @@ export const BUILD_INVOCATIONS_PER_SAMPLE = Number(process.env['KNOTKIT_TAX_BUIL
 export function buildBatch(build, emit) {
   return () => {
     let checksum = 0
+
     for (let index = 0; index < BUILD_INVOCATIONS_PER_SAMPLE; index++) {
       checksum += build()
     }
+
     emit(checksum)
   }
 }

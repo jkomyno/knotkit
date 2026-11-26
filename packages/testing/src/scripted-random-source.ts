@@ -43,6 +43,7 @@ export function scriptedRandomSource(draws: readonly number[]): ScriptedRandomSo
   return {
     source: (): number => {
       const draw = draws[index] ?? 0
+
       index += 1
 
       return draw / UINT32_RANGE

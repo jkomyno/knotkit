@@ -45,11 +45,13 @@ describe('HyperLogLog', () => {
     }
 
     let thrown: unknown
+
     try {
       stringHyperLogLog({ seed: -1n })
     } catch (error) {
       thrown = error
     }
+
     expect(thrown).toBeInstanceOf(HashInvalidInputError)
     expect(thrown).toMatchObject({ moduleName: 'knotkit/hash', code: 'INVALID_SEED' })
   })
@@ -87,6 +89,7 @@ describe('HyperLogLog', () => {
       'uint32',
       'uint64',
     ])
+
     for (const sketch of [strings, bytes, uint32, uint64]) {
       expect(registers(sketch).filter((rank) => rank > 0)).toHaveLength(1)
       expect(sketch.estimate()).toBeGreaterThan(0)
@@ -102,6 +105,7 @@ describe('HyperLogLog', () => {
 
     expect(left.estimate()).toBe(0)
     expect(left.estimate()).toBe(0)
+
     for (let value = 0; value < 128; value += 1) {
       left.update(value)
       hash.uint32Into(value, digest)
@@ -109,13 +113,17 @@ describe('HyperLogLog', () => {
       expect(left.estimate()).toBe(modelHyperLogLogEstimate(model))
       expect(left.estimate()).toBe(modelHyperLogLogEstimate(model))
     }
+
     const beforeMerge = left.estimate()
+
     for (let value = 128; value < 1024; value += 1) {
       right.update(value)
       hash.uint32Into(value, digest)
       modelHyperLogLogDigest(model, digest[0], digest[1])
     }
+
     const sourceEstimate = right.estimate()
+
     left.merge(right)
     expect(left.estimate()).toBe(modelHyperLogLogEstimate(model))
     expect(left.estimate()).toBeGreaterThan(beforeMerge)
@@ -134,7 +142,9 @@ describe('HyperLogLog', () => {
 
     for (const [sketch, invalid] of cases) {
       const before = snapshot(sketch)
+
       let thrown: unknown
+
       try {
         ;(sketch.update as (value: unknown) => void)(invalid)
       } catch (error) {
@@ -156,18 +166,21 @@ describe('HyperLogLog', () => {
       left.update(value)
       union.update(value)
     }
+
     for (const value of ['c', 'd', 'e']) {
       right.update(value)
       union.update(value)
     }
 
     const rightBefore = snapshot(right)
+
     left.merge(right)
 
     expect(registers(left)).toEqual(registers(union))
     expect(snapshot(right)).toEqual(rightBefore)
 
     const selfBefore = snapshot(left)
+
     left.merge(left)
     expect(snapshot(left)).toEqual(selfBefore)
   })
@@ -176,6 +189,7 @@ describe('HyperLogLog', () => {
     const source = uint32HyperLogLog({ precision: 12, seed: 13n })
     const freshTarget = uint32HyperLogLog({ precision: 8, seed: 13n })
     const values = Array.from({ length: 20_000 }, (_, index) => index)
+
     for (const value of values) {
       source.update(value)
       freshTarget.update(value)
@@ -183,14 +197,18 @@ describe('HyperLogLog', () => {
 
     const sourceBefore = snapshot(source)
     const reduced = source.reduce(8)
+
     expect(registers(reduced)).toEqual(registers(freshTarget))
 
     const independentTarget = uint32HyperLogLog({ precision: 8, seed: 13n })
+
     for (let value = 20_000; value < 21_000; value += 1) {
       independentTarget.update(value)
       freshTarget.update(value)
     }
+
     const independentBefore = snapshot(independentTarget)
+
     reduced.merge(independentTarget)
 
     expect(snapshot(source)).toEqual(sourceBefore)
@@ -212,6 +230,7 @@ describe('HyperLogLog', () => {
     ({ suffixValue, sourceRank, expectedRank }) => {
       const source = uint32HyperLogLog({ precision: 8 })
       const sourceIndex = (3 << 4) | suffixValue
+
       registers(source)[sourceIndex] = sourceRank
 
       const reduced = source.reduce(4)
@@ -223,12 +242,14 @@ describe('HyperLogLog', () => {
 
   it('returns a new exact copy at the same precision and rejects growth or invalid reductions', () => {
     const source = stringHyperLogLog({ precision: 8 })
+
     source.update('value')
     const before = snapshot(source)
     const copy = source.reduce(8)
 
     expect(copy).not.toBe(source)
     expect(registers(copy)).toEqual(before)
+
     for (const targetPrecision of [3, 9, 4.5]) {
       expect(() => source.reduce(targetPrecision)).toThrow(expect.objectContaining({ code: 'INVALID_REDUCTION' }))
       expect(snapshot(source)).toEqual(before)
@@ -237,6 +258,7 @@ describe('HyperLogLog', () => {
 
   it('rejects foreign, wrong-family, scalar, precision, and seed merge mismatches atomically', () => {
     const receiver = stringHyperLogLog({ precision: 8, seed: 1n })
+
     receiver.update('receiver')
     const before = snapshot(receiver)
     const candidates = [
@@ -253,13 +275,16 @@ describe('HyperLogLog', () => {
     expect(() => receiver.merge(candidates[1] as unknown as typeof receiver)).toThrow(
       expect.objectContaining({ code: 'WRONG_FAMILY' }),
     )
+
     for (const candidate of candidates.slice(2)) {
       const candidateBefore = snapshot(candidate)
+
       expect(() => receiver.merge(candidate as typeof receiver)).toThrow(
         expect.objectContaining({ code: 'INCOMPATIBLE_SKETCH' }),
       )
       expect(snapshot(candidate)).toEqual(candidateBefore)
     }
+
     expect(snapshot(receiver)).toEqual(before)
   })
 
@@ -278,11 +303,13 @@ describe('HyperLogLog', () => {
 
   it.each([100, 4_096, 100_000])('admits the deterministic estimator trial at cardinality %i', (cardinality) => {
     const sketch = uint32HyperLogLog({ precision: 12 })
+
     for (let value = 0; value < cardinality; value += 1) {
       sketch.update(value)
     }
 
     const relativeError = Math.abs(sketch.estimate() - cardinality) / cardinality
+
     expect(relativeError).toBeLessThanOrEqual(5 * sketch.relativeStandardError)
   })
 })

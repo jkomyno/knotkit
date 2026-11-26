@@ -18,11 +18,14 @@ export interface RawPayload {
 
 export function varint(value: number): number[] {
   const bytes: number[] = []
+
   let rest = value
+
   while (rest >= 0x80) {
     bytes.push((rest & 0x7f) | 0x80)
     rest = Math.floor(rest / 0x80)
   }
+
   bytes.push(rest)
   return bytes
 }
@@ -31,6 +34,7 @@ export function varint(value: number): number[] {
 export function rawPayload(input: RawPayload): Uint8Array {
   const body: number[] = []
   const offsets: number[] = []
+
   input.entries.forEach((entry, index) => {
     offsets[index] = body.length
     body.push(...varint(entry.shared), ...varint(entry.suffix.length), ...varint(entry.value.length))
@@ -39,10 +43,11 @@ export function rawPayload(input: RawPayload): Uint8Array {
   const restarts =
     input.restartOffsets ??
     (input.restartEntries ?? input.entries.map((_, index) => index)).map((index) => offsets[index])
-
   const payload = new Uint8Array(body.length + restarts.length * 4 + 8)
+
   payload.set(body)
   const view = new DataView(payload.buffer)
+
   restarts.forEach((offset, index) => view.setUint32(body.length + index * 4, offset, true))
   view.setUint32(payload.length - 8, input.restartCount ?? restarts.length, true)
   view.setUint32(payload.length - 4, input.entryCount ?? input.entries.length, true)

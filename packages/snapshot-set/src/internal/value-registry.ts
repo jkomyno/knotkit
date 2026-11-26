@@ -58,6 +58,7 @@ export function createValueRegistry<T>(): ValueRegistry<T> {
 
     register(value: T): number {
       const index = values.length
+
       indexByValue.set(value, index)
       values.push(value)
 

@@ -13,6 +13,7 @@ describe('connectedComponents', () => {
         [2, 3],
       ],
     })
+
     expect(connectedComponents(graph)).toStrictEqual({ count: 3, component: Int32Array.of(0, 0, 1, 1, 2) })
   })
 
@@ -32,6 +33,7 @@ describe('connectedComponents', () => {
 
   it('rejects a directed graph', () => {
     const graph = compressedSparseRowGraph({ vertexCount: 2, directed: true, weighted: false })
+
     expect(captureError(() => connectedComponents(graph))).toEqual(invalidInput('UNDIRECTED_GRAPH_REQUIRED'))
   })
 })

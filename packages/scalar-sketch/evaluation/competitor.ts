@@ -5,6 +5,7 @@ import type { RuntimeEvaluationOptions } from './runner.ts'
 
 function defaultExport(module: { readonly default?: unknown }): unknown {
   const value = module.default ?? module
+
   return typeof value === 'object' && value !== null && 'default' in value
     ? (value as { readonly default: unknown }).default
     : value

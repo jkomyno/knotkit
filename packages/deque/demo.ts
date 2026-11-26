@@ -16,6 +16,7 @@ const windowInput: RangeInput = {
 
 function rollingMeans(capacity: number): DemoResult {
   const window = __DEQUE_LAYOUTS['float64-array']({ capacity })
+
   let sum = 0
   const averages = readings.map((value) => {
     sum += value - (window.pushBack(value) ?? 0)

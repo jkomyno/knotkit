@@ -55,10 +55,12 @@ describe('sampleSpeculative', () => {
       draftLength,
       random: scripted.source,
     })
+
     expect(actual).toEqual({ tokens, rounds })
     expect(scripted.drawsConsumed()).toBe(draws.length)
 
     let prefix: readonly number[] = []
+
     for (const [index, round] of rounds.entries()) {
       const transitions = exactRoundTransitions(model, prefix, draftLength, 'residual')
       const matches = [...transitions].filter(
@@ -67,10 +69,12 @@ describe('sampleSpeculative', () => {
           transition.targetToken === ('targetToken' in round ? round.targetToken : undefined) &&
           sequenceKey(transition.proposedTokens) === sequenceKey(round.proposedTokens),
       )
+
       expect(matches).toHaveLength(1)
       expect(matches[0].probability).toEqual(roundProbabilities[index])
       prefix = [...prefix, ...matches[0].committedTokens]
     }
+
     expect(prefix).toEqual(tokens)
   })
 })

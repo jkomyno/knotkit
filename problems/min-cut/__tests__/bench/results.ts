@@ -44,22 +44,27 @@ function markdownTable(header: readonly string[], body: readonly (readonly strin
   const line = (cells: readonly string[]): string =>
     `| ${cells.map((cell, column) => (column === 0 ? cell.padEnd(widths[column]) : cell.padStart(widths[column]))).join(' | ')} |`
   const rule = widths.map((width, column) => (column === 0 ? '-'.repeat(width) : `${'-'.repeat(width - 1)}:`))
+
   return [line(header), `| ${rule.join(' | ')} |`, ...body.map(line)].join('\n')
 }
 
 export function layoutSize(results: BenchmarkResults): SizeResults {
   const size = results.sizes.find(({ fixture }) => fixture === results.layouts.fixture)
+
   if (size === undefined) {
     throw new Error(`${results.layouts.fixture} has no size measurement`)
   }
+
   return size
 }
 
 export function layoutMeasurement(results: BenchmarkResults, layout: string): Measurement {
   const value = results.layouts.rows[layout]
+
   if (value === undefined) {
     throw new Error(`no ${layout} layout measurement`)
   }
+
   return value
 }
 
@@ -67,6 +72,7 @@ export function layoutMeasurement(results: BenchmarkResults, layout: string): Me
 export function benchmarkTables(results: BenchmarkResults): readonly string[] {
   const { karger, kargerStein } = layoutSize(results)
   const fastest = Math.min(...LAYOUT_COLUMNS.map((layout) => layoutMeasurement(results, layout).median))
+
   return [
     markdownTable(
       ['Algorithm unit', 'Median (ms)', 'Round range (ms)'],
@@ -80,6 +86,7 @@ export function benchmarkTables(results: BenchmarkResults): readonly string[] {
       LAYOUT_COLUMNS.map((layout) => {
         const value = layoutMeasurement(results, layout)
         const cell = milliseconds(value.median)
+
         return [`\`${layout}\``, value.median === fastest ? `**${cell}**` : cell, spread(value)]
       }),
     ),

@@ -12,16 +12,21 @@ import { assertBoundedCount } from './internal/validation'
 export function bellNumber(n: number): bigint {
   assertBoundedCount(n)
   const row = Array<bigint>(n + 1).fill(0n)
+
   row[0] = 1n
+
   for (let items = 1; items <= n; items += 1) {
     let previous = row[0]
     row[0] = row[items - 1]
+
     for (let column = 1; column <= items; column += 1) {
       const next = row[column]
+
       row[column] = row[column - 1] + previous
       previous = next
     }
   }
+
   return row[0]
 }
 

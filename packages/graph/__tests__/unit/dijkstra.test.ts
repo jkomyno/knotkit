@@ -22,6 +22,7 @@ describe('dijkstra', () => {
       ],
     })
     const trace: DijkstraStep[] = []
+
     dijkstra(graph, { sources: [0], trace })
 
     expect(trace).toStrictEqual([
@@ -64,6 +65,7 @@ describe('dijkstra', () => {
       ],
     })
     const result = dijkstra(graph, { sources: [0], cost: (from, to) => (from === 0 && to === 2 ? 5 : 1) })
+
     expect(result.distance).toStrictEqual(Float64Array.of(0, 1, 2))
   })
 
@@ -118,6 +120,7 @@ describe('dijkstra', () => {
 
   it('rejects a negative or non-numeric cost', () => {
     const graph = adjacencyListGraph({ vertexCount: 2, directed: true, weighted: true, edges: [[0, 1, -1]] })
+
     expect(captureError(() => dijkstra(graph, { sources: [0] }))).toEqual(invalidInput('NEGATIVE_WEIGHT'))
     expect(captureError(() => dijkstra(graph, { sources: [0], cost: () => Number.NaN }))).toEqual(
       invalidInput('INVALID_WEIGHT'),
@@ -136,6 +139,7 @@ describe('dijkstra', () => {
         [2, 1, -5],
       ],
     })
+
     expect(captureError(() => dijkstra(graph, { sources: [0] }))).toEqual(invalidInput('NEGATIVE_WEIGHT'))
   })
 
@@ -152,6 +156,7 @@ describe('dijkstra', () => {
     })
     const probe = (): unknown =>
       dijkstra(graph, { sources: [0], cost: (from, to, weight) => (from === 2 && to === 1 ? -5 : weight) })
+
     expect(captureError(probe)).toEqual(invalidInput('NEGATIVE_WEIGHT'))
   })
 
@@ -166,6 +171,7 @@ describe('dijkstra', () => {
           }
         },
       }
+
       expect(captureError(() => dijkstra(adjacency, { sources: [0] }))).toEqual(invalidInput('INVALID_WEIGHT'))
     }
   })
@@ -176,6 +182,7 @@ describe('dijkstra', () => {
       graph.deleteEdge(0, 1)
       return 2
     }
+
     expect(captureError(() => dijkstra(graph, { sources: [0], target: 1, cost }))).toEqual(
       invalidInput('MODIFIED_DURING_ITERATION'),
     )
@@ -195,6 +202,7 @@ describe('dijkstra', () => {
       graph.addEdge(2, 0)
       return 1
     }
+
     expect(captureError(() => dijkstra(graph, { sources: [0], cost: mutate }))).toEqual(
       invalidInput('MODIFIED_DURING_ITERATION'),
     )

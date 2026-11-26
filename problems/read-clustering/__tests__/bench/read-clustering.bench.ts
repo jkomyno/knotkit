@@ -8,6 +8,7 @@ const sink = benchmarkSink()
 const { reads } = loadFixtures()[0].load()
 const { calls } = (() => {
   const traced = recordIndexCalls(__MINIMIZER_INDEX_LAYOUTS['map-of-arrays'])
+
   clusterReads(reads, traced.createIndex)
   return traced
 })()
@@ -20,6 +21,7 @@ test('clusterReads (corpus = simulated-transcriptome, options = nanopore)', asyn
       sink[0] = clusterReads(reads, create).representatives.length
     }),
   )
+
   await bench.compare(...rows, iterations)
 })
 
@@ -29,5 +31,6 @@ test('minimizer index replay (corpus = simulated-transcriptome, options = nanopo
       sink[0] = replayIndexCalls(create, calls)
     }),
   )
+
   await bench.compare(...rows, iterations)
 })

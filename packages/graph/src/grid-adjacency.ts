@@ -90,28 +90,37 @@ export function gridAdjacency(options: GridAdjacencyOptions): GridAdjacency {
       if (!isVertex(row, rows) || !isVertex(column, columns)) {
         failCell(row, column, rows, columns)
       }
+
       return row * columns + column
     },
     forEachNeighbor: (vertex: number, visit: (neighbor: number, weight: number) => void): void => {
       assertVertex(vertex, vertexCount, 'forEachNeighbor')
+
       if (open !== undefined && !open(vertex)) {
         return
       }
+
       const row = Math.floor(vertex / columns)
       const column = vertex - row * columns
+
       for (let move = 0; move < rowSteps.length; move += 1) {
         const nextRow = row + rowSteps[move]
         const nextColumn = column + columnSteps[move]
+
         if (nextRow < 0 || nextRow >= rows || nextColumn < 0 || nextColumn >= columns) {
           continue
         }
+
         const neighbor = nextRow * columns + nextColumn
+
         if (open !== undefined && !open(neighbor)) {
           continue
         }
+
         if (passable !== undefined && !passable(vertex, neighbor)) {
           continue
         }
+
         visit(neighbor, 1)
       }
     },

@@ -19,6 +19,7 @@ describe('throughJson', () => {
 
   it('reports an unserializable value as a harness error', () => {
     const circular: Record<string, unknown> = {}
+
     circular.self = circular
 
     expect(() => throughJson(circular)).toThrowError(

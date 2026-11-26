@@ -12,6 +12,7 @@ describe('finite-pool probability study', () => {
 
   it('checks the uniform cross-topic baseline and the determinant target law', () => {
     const overlap = hypergeometricDistribution({ populationSize: 4, successCount: 2, sampleSize: 2 })
+
     expect(overlap.probability(1)).toBeCloseTo(2 / 3, 14)
     expect(enumeratePoolLaw(pairs, PAIR_PROPOSAL, 4).target).toEqual([0, 8 / 21, 4 / 21, 6 / 21, 3 / 21, 0])
   })
@@ -22,6 +23,7 @@ describe('finite-pool probability study', () => {
     { poolSize: 32, corrected: 0.0010984335, uncorrected: 0.0551761248 },
   ])('recovers the pooled law by enumeration (pool size = $poolSize)', ({ poolSize, corrected, uncorrected }) => {
     const law = enumeratePoolLaw(pairs, PAIR_PROPOSAL, poolSize)
+
     expect(law.meanNormalizer).toBeCloseTo(21, 10)
     expect(law.rankFailure).toBeCloseTo(0.75 ** poolSize + 0.25 ** poolSize, 14)
     expect(kullbackLeiblerDivergence(law.target, law.corrected)).toBeCloseTo(corrected, 9)
@@ -55,9 +57,11 @@ describe('finite-pool probability study', () => {
     function fit(probabilities: readonly number[], draw: (random: ReturnType<typeof splitmix32>) => number): number {
       const random = splitmix32(seed)
       const counts = pairs.map(() => 0)
+
       for (let trial = 0; trial < trials; trial += 1) {
         counts[draw(random)] += 1
       }
+
       expect(counts[0] + counts[5], `zero-volume draws, seed ${seed}`).toBe(0)
       return chiSquaredGoodnessOfFitTest(
         positiveIndices.map((index) => counts[index]),
@@ -66,6 +70,7 @@ describe('finite-pool probability study', () => {
     }
 
     const weights = pairs.map(({ weight }) => weight)
+
     expect(
       fit(law.target, (random) => weightedChoice(random, weights)),
       `full pool, seed ${seed}`,

@@ -7,12 +7,15 @@ export interface JaccardOverlap {
 
 function overlap(first: ReadonlySet<unknown>, second: ReadonlySet<unknown>): readonly [number, number] {
   const [smaller, larger] = first.size <= second.size ? [first, second] : [second, first]
+
   let intersection = 0
+
   for (const item of smaller) {
     if (larger.has(item)) {
       intersection += 1
     }
   }
+
   return [intersection, first.size + second.size - intersection]
 }
 
@@ -22,6 +25,7 @@ function overlap(first: ReadonlySet<unknown>, second: ReadonlySet<unknown>): rea
  */
 export function jaccardOverlap(first: ReadonlySet<unknown>, second: ReadonlySet<unknown>): JaccardOverlap {
   const [intersection, union] = overlap(first, second)
+
   return { intersection, union, similarity: union === 0 ? 1 : intersection / union }
 }
 
@@ -39,5 +43,6 @@ export function jaccardSimilarity(first: ReadonlySet<unknown>, second: ReadonlyS
  */
 export function jaccardDistance(first: ReadonlySet<unknown>, second: ReadonlySet<unknown>): number {
   const [intersection, union] = overlap(first, second)
+
   return union === 0 ? 0 : (union - intersection) / union
 }

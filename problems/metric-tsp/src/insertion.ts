@@ -59,6 +59,7 @@ function insertionTour(instance: MetricTspInstance, options: InsertionOptions, f
   }
 
   const inTour = new Uint8Array(vertexCount)
+
   let second = start === 0 ? 1 : 0
 
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {

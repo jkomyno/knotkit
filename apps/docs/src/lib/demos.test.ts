@@ -28,8 +28,8 @@ describe('measureMergedPrefix', () => {
 
   test('emits in order, keeping source order on ties', () => {
     const { emitted } = measureMergedPrefix(4, 64, 20, 14)
-
     const sorted = emitted.toSorted((left, right) => left.value - right.value || left.source - right.source)
+
     expect(emitted).toEqual(sorted)
     expect(emitted.filter(({ value }) => value === 59_449).map(({ source }) => source)).toEqual([1, 2])
   })
@@ -43,6 +43,7 @@ describe('measureMergedPrefix', () => {
 
   test('an explicit seed reproduces the prefix and a different seed changes it', () => {
     const first = measureMergedPrefix(2, 16, 8, 14).emitted
+
     expect(first).toHaveLength(8)
     expect(measureMergedPrefix(2, 16, 8, 14).emitted).toEqual(first)
     expect(measureMergedPrefix(2, 16, 8, 15).emitted).not.toEqual(first)

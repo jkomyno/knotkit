@@ -14,6 +14,7 @@ describe('fisherExactTest', () => {
       ],
       { alternative: row.alternative as HypothesisTestAlternative },
     )
+
     expect(referencePValueError(result.pValue, row.pValue)).toBeLessThanOrEqual(1e-10)
   })
 
@@ -25,6 +26,7 @@ describe('fisherExactTest', () => {
       ],
       { alternative: 'greater' },
     )
+
     expect(result).toMatchObject({ statistic: 3, method: 'exact', alternative: 'greater' })
     expect(result.pValue).toBeCloseTo(0.2429, 4)
     expectTypeOf(result.pValue).toEqualTypeOf<Probability>()
@@ -35,6 +37,7 @@ describe('fisherExactTest', () => {
       [3, 1],
       [1, 3],
     ] as const
+
     expect(fisherExactTest(table, { alternative: 'less' }).pValue).toBeCloseTo(69 / 70, 14)
     expect(fisherExactTest(table, { alternative: 'greater' }).pValue).toBeCloseTo(17 / 70, 14)
     expect(fisherExactTest(table).pValue).toBeCloseTo(34 / 70, 14)

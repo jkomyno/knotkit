@@ -21,6 +21,7 @@ describe('compareBytes', () => {
 
   it('reads a subarray view from its own offset', () => {
     const backing = bytes(9, 1, 2, 9)
+
     expect(compareBytes(backing.subarray(1, 3), bytes(1, 2))).toBe(0)
   })
 })
@@ -50,6 +51,7 @@ describe('bytesPrefixEnd', () => {
 
   it('leaves the prefix unchanged when its slice returns a view', () => {
     const prefix = ViewBytes.of(9, 1, 2, 0xff).subarray(1)
+
     expect(bytesPrefixEnd(prefix)).toEqual(bytes(1, 3))
     expect([...prefix]).toEqual([1, 2, 0xff])
   })

@@ -30,9 +30,11 @@ describe('serialization properties', () => {
     fc.assert(
       fc.property(traces, fc.integer({ min: 0, max: 0xffff_ffff }), (values, continuation) => {
         const control = uint32SplitBlockBloomFilter({ expectedEntries: 1_000, seed: 19n })
+
         for (const value of values) {
           control.update(value)
         }
+
         const reduced = control.reduce(control.blockCount / 2)
         const restored = restoreBoth(reduced) as Uint32SplitBlockBloomFilter[]
 
@@ -40,10 +42,13 @@ describe('serialization properties', () => {
           if (!values.every((value) => candidate.mightContain(value))) {
             return false
           }
+
           candidate.update(continuation)
         }
+
         reduced.update(continuation)
         const expected = serializeScalarSketch(reduced)
+
         return restored.every(
           (candidate) =>
             serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
@@ -58,16 +63,21 @@ describe('serialization properties', () => {
     fc.assert(
       fc.property(traces, fc.integer({ min: 0, max: 0xffff_ffff }), (values, continuation) => {
         const control = uint32HyperLogLog({ precision: 8, seed: 19n })
+
         for (const value of values) {
           control.update(value)
         }
+
         const reduced = control.reduce(6)
         const restored = restoreBoth(reduced) as Uint32HyperLogLog[]
+
         for (const candidate of restored) {
           candidate.update(continuation)
         }
+
         reduced.update(continuation)
         const expected = serializeScalarSketch(reduced)
+
         return restored.every(
           (candidate) =>
             serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
@@ -88,16 +98,21 @@ describe('serialization properties', () => {
         fc.integer({ min: 0, max: 0xffff_ffff }),
         (trace, continuation) => {
           const control = uint32CountMinSketch({ epsilon: 0.05, confidence: 0.99, seed: 19n })
+
           for (const { value, weight } of trace) {
             control.update(value, weight)
           }
+
           const reduced = control.reduce(16, 3)
           const restored = restoreBoth(reduced) as Uint32CountMinSketch[]
+
           for (const candidate of restored) {
             candidate.update(continuation, 7)
           }
+
           reduced.update(continuation, 7)
           const expected = serializeScalarSketch(reduced)
+
           return restored.every(
             (candidate) =>
               serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
@@ -113,16 +128,21 @@ describe('serialization properties', () => {
     fc.assert(
       fc.property(traces, fc.integer({ min: 0, max: 0xffff_ffff }), (values, continuation) => {
         const control = uint32MinHash({ signatureSize: 32, seed: 19n })
+
         for (const value of values) {
           control.update(value)
         }
+
         const reduced = control.reduce(16)
         const restored = restoreBoth(reduced) as Uint32MinHash[]
+
         for (const candidate of restored) {
           candidate.update(continuation)
         }
+
         reduced.update(continuation)
         const expected = serializeScalarSketch(reduced)
+
         return restored.every(
           (candidate) =>
             serializeScalarSketch(candidate).every((byte, index) => byte === expected[index]) &&
@@ -140,8 +160,10 @@ describe('serialization properties', () => {
         (invalidWeight) => {
           fc.pre(!Number.isInteger(invalidWeight))
           const sketch = uint32CountMinSketch({ epsilon: 0.2, confidence: 0.9, seed: 23n })
+
           sketch.update(7, 3)
           const before = serializeScalarSketch(sketch)
+
           try {
             sketch.update(7, invalidWeight)
             return false
@@ -161,6 +183,7 @@ describe('serialization properties', () => {
         const hll = uint32HyperLogLog({ precision: 6, seed: 29n })
         const cms = uint32CountMinSketch({ epsilon: 0.2, confidence: 0.9, seed: 29n })
         const minhash = uint32MinHash({ signatureSize: 16, seed: 29n })
+
         bloom.update(1)
         hll.update(1)
         cms.update(1, 2)
@@ -174,6 +197,7 @@ describe('serialization properties', () => {
 
         return cases.every(([sketch, reject]) => {
           const before = serializeScalarSketch(sketch)
+
           try {
             reject()
             return false

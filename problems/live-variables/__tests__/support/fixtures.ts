@@ -15,5 +15,6 @@ export function prefixedLoop(length: number): readonly BasicBlock[] {
     ...block,
     successors: block.successors.map((successor) => successor + length),
   }))
+
   return [...prefix, ...loop]
 }

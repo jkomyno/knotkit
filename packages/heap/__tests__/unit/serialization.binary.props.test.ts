@@ -58,11 +58,13 @@ describe.each(heapFactories)('%s binary heap properties', (_kind, create) => {
         if (!equalBytes(serializedAgain, bytes)) {
           return false
         }
+
         while (source.size > 0) {
           if (source.pop() !== restored.pop()) {
             return false
           }
         }
+
         return restored.size === 0
       }),
     )
@@ -84,11 +86,13 @@ describe.each(priorityQueueFactories)('%s binary priority-queue properties', (_k
         if (!equalBytes(serializedAgain, bytes)) {
           return false
         }
+
         while (source.size > 0) {
           if (JSON.stringify(source.popEntry()) !== JSON.stringify(restored.popEntry())) {
             return false
           }
         }
+
         return restored.size === 0
       }),
     )

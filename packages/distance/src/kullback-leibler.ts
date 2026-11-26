@@ -7,15 +7,20 @@ function term(p: number, q: number): number {
   }
 
   const difference = p - q
+
   if (Math.abs(difference) <= q / 2) {
     const relative = difference / q
+
     if (Math.abs(relative) < 1e-4) {
       // Taylor expansion of (1 + x) log(1 + x) - x avoids subtracting its linear term.
       const polynomial = 1 / 2 + relative * (-1 / 6 + relative * (1 / 12 + relative * (-1 / 20 + relative / 30)))
+
       return q * (relative ** 2 * polynomial)
     }
+
     return q * ((1 + relative) * Math.log1p(relative) - relative)
   }
+
   return p * (Math.log(p) - Math.log(q)) - difference
 }
 
@@ -30,11 +35,14 @@ export function kullbackLeiblerDivergence(first: NumericVector, second: NumericV
   assertSameDimension(first, second)
   const firstTotal = checkedProbabilityTotal(first)
   const secondTotal = checkedProbabilityTotal(second)
+
   let divergence = 0
   let lost = 0
+
   for (let index = 0; index < first.length; index += 1) {
     const p = first[index] / firstTotal
     const q = second[index] / secondTotal
+
     if (p > 0 && q === 0) {
       return Infinity
     }
@@ -42,8 +50,10 @@ export function kullbackLeiblerDivergence(first: NumericVector, second: NumericV
     // The linear corrections cancel for normalized masses and give nonnegative terms.
     const corrected = term(p, q) - lost
     const next = divergence + corrected
+
     lost = next - divergence - corrected
     divergence = next
   }
+
   return divergence
 }

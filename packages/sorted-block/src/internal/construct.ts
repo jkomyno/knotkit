@@ -26,12 +26,9 @@ export function constructSortedBlock(kind: SortedBlockKind, layout: BlockLayout)
   // Point reads are synchronous and call nothing the caller supplies, so they share one cursor; an iterator owns its
   // own because it suspends between steps.
   const probe = createCursor(layout)
-
   const valueAt = (cursor: BlockCursor): Uint8Array =>
     payload.slice(cursor.valueStart, cursor.valueStart + cursor.valueLength)
-
   const entryAt = (cursor: BlockCursor): SortedBlockEntry => [cursorKey(cursor).slice(), valueAt(cursor)]
-
   const findExact = (key: Uint8Array, label: string): boolean => {
     assertKey(key, label)
     return seek(layout, probe, key) && compareCursorKey(probe, key) === 0
@@ -43,13 +40,16 @@ export function constructSortedBlock(kind: SortedBlockKind, layout: BlockLayout)
     end: Uint8Array | undefined,
   ): Generator<SortedBlockEntry, undefined, undefined> {
     let present = positioned
+
     while (present) {
       if (end !== undefined && compareCursorKey(cursor, end) >= 0) {
         return undefined
       }
+
       yield entryAt(cursor)
       present = advance(layout, cursor)
     }
+
     return undefined
   }
 
@@ -57,21 +57,25 @@ export function constructSortedBlock(kind: SortedBlockKind, layout: BlockLayout)
     ...bounds: [] | [start: Uint8Array] | [start: Uint8Array, end: Uint8Array]
   ): IterableIterator<SortedBlockEntry> => {
     const cursor = createCursor(layout)
+
     if (bounds.length === 0) {
       return walk(cursor, advance(layout, cursor), undefined)
     }
 
     const [start, end] = bounds
+
     assertKey(start, 'entries start')
+
     if (bounds.length === 2) {
       assertKey(end, 'entries end')
+
       if (compareBytes(start, end) > 0) {
         throw new SortedBlockInvalidInputError('INVALID_RANGE', 'entries end sorts before its start')
       }
     }
+
     return walk(cursor, seek(layout, cursor, start), end)
   }
-
   const block: SortedBlock = {
     kind,
     size: entryCount,

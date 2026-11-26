@@ -21,6 +21,7 @@ const addCommand = ([start, end]: readonly [number, number], value: number): fc.
   check: () => true,
   run(model, real) {
     const id = real.add(start, end, value)
+
     expect(id).toBe(model.nextId)
     model.entries.set(id, { id, start, end, value })
     model.nextId++
@@ -35,6 +36,7 @@ const deleteCommand = (pick: number): fc.Command<Model, Real> => ({
     // Pick a live id most of the time and a dead or never-issued one otherwise.
     const live = [...model.entries.keys()]
     const id = live.length > 0 && pick % 4 !== 0 ? live[pick % live.length] : pick % (model.nextId + 2)
+
     expect(real.delete(id)).toBe(model.entries.delete(id))
     expect(real.has(id)).toBe(false)
     expect(real.get(id)).toBeUndefined()
@@ -63,6 +65,7 @@ const lookupCommand = (pick: number): fc.Command<Model, Real> => ({
   check: () => true,
   run(model, real) {
     const id = pick % (model.nextId + 1)
+
     expect(real.has(id)).toBe(model.entries.has(id))
     expect(real.get(id)).toEqual(model.entries.get(id))
   },
@@ -101,10 +104,12 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
           initial.map(([[start, end], value]) => [start, end, value] as const),
         )
         const model = referenceIntervalIndex<number, number>(numberOrder)
+
         for (const [[start, end], value] of initial) {
           model.entries.set(model.nextId, { id: model.nextId, start, end, value })
           model.nextId++
         }
+
         expectSameState(model, real)
         fc.modelRun(() => ({ model, real }), sequence)
       }),
@@ -120,10 +125,12 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
           initial.map(([[start, end], value]) => [end, start, value] as const),
         )
         const model = referenceIntervalIndex<number, number>(reversed)
+
         for (const [[start, end], value] of initial) {
           model.entries.set(model.nextId, { id: model.nextId, start: end, end: start, value })
           model.nextId++
         }
+
         expect([...real]).toEqual(model.sorted())
         expect([...real.overlapping(high, low)]).toEqual(model.overlapping(high, low))
       }),

@@ -26,6 +26,7 @@ function rowStorage(vertexCount: number): Figure {
   const matrixKiB = (4 * vertexCount * Math.ceil(vertexCount / 32)) / 1024
   const rowsCrossover = Math.round((matrixKiB - rowsKiB(0)) / (rowsKiB(1) - rowsKiB(0)))
   const listCrossover = Math.round((matrixKiB - listKiB(0)) / (listKiB(1) - listKiB(0)))
+
   return {
     id: 'layout-storage',
     plots: [
@@ -76,6 +77,7 @@ function routes(values?: DemoValues): DemoResult {
         [2, 3, 5],
       ],
     })
+
     return dijkstra(roads, { sources: [0] }).distance[3]
   })
   const grid = gridAdjacency({ rows: 5, columns: 5, open: (cell) => cell !== 6 && cell !== 11 && cell !== 16 })

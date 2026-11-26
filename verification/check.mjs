@@ -151,9 +151,11 @@ function checkInventory(records, models, utilities, stateless) {
   for (const [pkg, { kinds, factories }] of records) {
     const covered = models.filter((plan) => plan.pkg === pkg)
     const isStateless = stateless.has(pkg)
+
     assert.ok(covered.length || Object.hasOwn(utilities, pkg) || isStateless, `Classify new package ${pkg}`)
 
     const modeled = new Set(covered.flatMap((plan) => plan.kinds))
+
     if (!isStateless) {
       for (const { value } of kinds) {
         assert.ok(modeled.has(value), `Missing ${pkg}/${value}`)
@@ -163,6 +165,7 @@ function checkInventory(records, models, utilities, stateless) {
     const enrolled = isStateless ? kinds.map(({ factory }) => factory) : covered.map((plan) => plan.factory)
     const classified = [...new Set(enrolled), ...(utilities[pkg] ?? [])].toSorted()
     const declared = factories.map((factory) => factory.name).toSorted()
+
     assert.deepEqual(classified, declared, `Factory inventory drift in ${pkg}`)
   }
 
@@ -186,10 +189,13 @@ function selfTest() {
 
 selfTest()
 const records = new Map()
+
 for (const pkg of moduleDirectories(manifest)) {
   const record = new URL(`../packages/${pkg}/knotkit.capability.json`, import.meta.url)
+
   records.set(pkg, await Bun.file(record).json())
 }
+
 // A targeted run classifies only the requested packages; the complete run classifies all of them.
 const requested = process.argv.slice(2)
 const inventory = requested.length ? new Map([...records].filter(([pkg]) => requested.includes(pkg))) : records
@@ -204,8 +210,10 @@ async function observations(plan) {
 
   async function visit(history) {
     const path = JSON.stringify(history)
+
     try {
       const observation = JSON.stringify(await plan.replay(history))
+
       assert.ok(observation, 'Replay returned no observation')
       table.set(path, `[true,${observation}]`)
     } catch (cause) {
@@ -232,13 +240,13 @@ for (const pkg of requested) {
 }
 
 const selected = plans.filter((plan) => !requested.length || requested.includes(plan.pkg))
+
 for (const plan of selected) {
   const { pkg, kinds, model, depth, actions, constants = '' } = plan
   const label = [pkg, ...kinds, plan.scenario].filter(Boolean).join('/')
   const source = await modelText(model)
   const { table, errors } = await observations(plan)
   const checked = new Set()
-
   const result = await check({
     source: explorer,
     loadModule: (name) => (name === 'Spec' ? source.replace('MODULE ' + model, 'MODULE Spec') : undefined),
@@ -260,6 +268,7 @@ for (const plan of selected) {
     const path = JSON.parse(formatValue(last.history).replace('<<', '[').replace('>>', ']'))
     const key = JSON.stringify(path)
     const calls = path.map((op) => actions[op - 1]).join(' → ') || '(initial state)'
+
     throw new Error(
       `${label} failed after ${calls}. Model state ${formatValue(last.model)}, observed ${table.get(key)}`,
       { cause: errors.get(key) },
@@ -268,6 +277,7 @@ for (const plan of selected) {
 
   assert.equal(result.status, 'success', `${label} ${JSON.stringify(result.failure)}`)
   const count = (actions.length ** (depth + 1) - 1) / (actions.length - 1)
+
   assert.equal(result.distinctStates, count, label)
   assert.equal(checked.size, count, label)
   console.log(`${label} passed ${count} histories through depth ${depth}`)

@@ -100,14 +100,17 @@ function factoryName(evaluationCase: EvaluationCase): string {
         : evaluationCase.family === 'count-min-sketch'
           ? 'CountMinSketch'
           : 'MinHash'
+
   return `${scalar}${family}`
 }
 
 function createKnotkit(api: Readonly<Record<string, unknown>>, evaluationCase: EvaluationCase): GenericSketch {
   const candidate = api[factoryName(evaluationCase)]
+
   if (typeof candidate !== 'function') {
     throw new Error(`Missing Knotkit factory ${factoryName(evaluationCase)}`)
   }
+
   const options =
     evaluationCase.family === 'split-block-bloom-filter'
       ? { expectedEntries: evaluationCase.inputSize, targetFalsePositiveProbability: 0.01, seed: 7n }
@@ -116,6 +119,7 @@ function createKnotkit(api: Readonly<Record<string, unknown>>, evaluationCase: E
         : evaluationCase.family === 'count-min-sketch'
           ? { epsilon: 0.01, confidence: 0.99, seed: 7n }
           : { signatureSize: 128, seed: 7n }
+
   return candidate(options) as GenericSketch
 }
 
@@ -123,20 +127,25 @@ function competitorValue(value: EvaluationScalarValue, scalarKind: EvaluationSca
   if (scalarKind === 'string') {
     return value as string
   }
+
   if (scalarKind === 'bytes') {
     const bytes = value as Uint8Array
     const buffer = new ArrayBuffer(bytes.byteLength)
+
     new Uint8Array(buffer).set(bytes)
     return buffer
   }
+
   const byteLength = scalarKind === 'uint32' ? 4 : 8
   const buffer = new ArrayBuffer(byteLength)
   const view = new DataView(buffer)
+
   if (scalarKind === 'uint32') {
     view.setUint32(0, value as number, true)
   } else {
     view.setBigUint64(0, value as bigint, true)
   }
+
   return buffer
 }
 
@@ -147,6 +156,7 @@ function createCompetitor(api: BloomFiltersApi, evaluationCase: EvaluationCase):
       : evaluationCase.family === 'hyperloglog'
         ? new api.HyperLogLog(1 << 10)
         : new api.CountMinSketch(512, 5)
+
   assertCompetitorMethods(sketch, evaluationCase.family)
   sketch.seed = 7
   return sketch
@@ -156,6 +166,7 @@ export function assertCompetitorMethods(value: unknown, family: EvaluationFamily
   if (value === null || typeof value !== 'object') {
     throw new Error(`bloom-filters ${family} constructor returned a non-object value`)
   }
+
   const sketch = value as Partial<CompetitorSketch>
   const methods =
     family === 'split-block-bloom-filter'
@@ -163,6 +174,7 @@ export function assertCompetitorMethods(value: unknown, family: EvaluationFamily
       : family === 'hyperloglog' || family === 'count-min-sketch'
         ? (['update', 'count'] as const)
         : ([] as const)
+
   for (const method of methods) {
     if (typeof sketch[method] !== 'function') {
       throw new Error(`bloom-filters ${family} adapter is missing ${method}()`)
@@ -184,15 +196,18 @@ function competitorUpdate(
   evaluationCase: EvaluationCase,
 ): void {
   const adapted = competitorValue(value, evaluationCase.scalarKind)
+
   if (evaluationCase.family === 'split-block-bloom-filter') {
     if (typeof sketch.add !== 'function') {
       throw new Error('bloom-filters Bloom adapter is missing add()')
     }
+
     sketch.add(adapted as never)
   } else {
     if (typeof sketch.update !== 'function') {
       throw new Error(`bloom-filters ${evaluationCase.family} adapter is missing update()`)
     }
+
     sketch.update(adapted as never, 1)
   }
 }
@@ -201,12 +216,15 @@ function knotkitQuery(sketch: GenericSketch, value: EvaluationScalarValue, other
   if (sketch.mightContain !== undefined) {
     return sketch.mightContain(value as never) ? 1 : 0
   }
+
   if (sketch.similarity !== undefined && other !== undefined) {
     return sketch.similarity(other)
   }
+
   if (sketch.estimate !== undefined) {
     return sketch.estimate.length === 0 ? sketch.estimate() : sketch.estimate(value as never)
   }
+
   return 0
 }
 
@@ -216,18 +234,23 @@ function competitorQuery(
   evaluationCase: EvaluationCase,
 ): number {
   const adapted = competitorValue(value, evaluationCase.scalarKind)
+
   if (evaluationCase.family === 'split-block-bloom-filter') {
     if (typeof sketch.has !== 'function') {
       throw new Error('bloom-filters Bloom adapter is missing has()')
     }
+
     return sketch.has(adapted as never) ? 1 : 0
   }
+
   if (typeof sketch.count !== 'function') {
     throw new Error(`bloom-filters ${evaluationCase.family} adapter is missing count()`)
   }
+
   if (evaluationCase.family === 'hyperloglog') {
     return sketch.count(false as never)
   }
+
   return sketch.count(adapted as never)
 }
 
@@ -247,6 +270,7 @@ export function evaluationMeasurementMetadata(
         return { hashCost: 'not-applicable', timedBoundary: 'similarity query over precomputed compatible sketches' }
     }
   }
+
   switch (operation) {
     case 'construction':
       return {
@@ -264,6 +288,7 @@ export function evaluationMeasurementMetadata(
     case 'restore':
       return { hashCost: 'not-applicable', timedBoundary: 'binary restoration including validation and allocation' }
   }
+
   throw new Error(`Unsupported evaluation operation ${operation}`)
 }
 
@@ -273,15 +298,20 @@ function timeOperation(operation: () => void, operationsPerSample: number, invoc
       operation()
     }
   }
+
   for (let index = 0; index < EVALUATION_WARMUP_REPETITIONS; index += 1) {
     invokeSample()
   }
+
   const samples: number[] = []
+
   for (let index = 0; index < EVALUATION_MEASURED_REPETITIONS; index += 1) {
     const started = performance.now()
+
     invokeSample()
     samples.push(((performance.now() - started) * 1_000_000) / (operationsPerSample * invocationsPerSample))
   }
+
   return samples
 }
 
@@ -289,9 +319,11 @@ function timingInvocations(evaluationCase: EvaluationCase, operation: Evaluation
   if (operation === 'update' || operation === 'query') {
     return EVALUATION_BATCH_INVOCATIONS_PER_SAMPLE
   }
+
   if (operation === 'construction' && evaluationCase.family === 'minhash') {
     return EVALUATION_MINHASH_CONSTRUCTION_INVOCATIONS_PER_SAMPLE
   }
+
   return EVALUATION_SCALAR_INVOCATIONS_PER_SAMPLE
 }
 
@@ -307,6 +339,7 @@ function accuracyResult(
 ): EvaluationAccuracy {
   const { metric, targetMaximum } = evaluationCase.accuracy
   const summary = summarizeAccuracy(evaluationCase, drawErrors)
+
   return {
     metric,
     ...summary,
@@ -323,27 +356,36 @@ function measureStreamAccuracy(evaluationCase: EvaluationCase, create: () => Acc
   const drawErrors = Array.from({ length: EVALUATION_ACCURACY_REPETITIONS }, (_, index) => {
     const stream = createScalarStream(scalarKind, inputSize, accuracyRepetitionOffset(index))
     const { update, query } = create()
+
     if (family === 'count-min-sketch') {
       const queries = stream.slice(0, batchSize)
+
       for (let updateIndex = 0; updateIndex < stream.length; updateIndex += 1) {
         update(queries[updateIndex % batchSize] as EvaluationScalarValue)
       }
+
       const expected = stream.length / batchSize
+
       return queries.reduce<number>((error, value) => Math.max(error, (query(value) - expected) / stream.length), 0)
     }
+
     for (const value of stream) {
       update(value)
     }
+
     if (family === 'split-block-bloom-filter') {
       const absent = createScalarStream(
         scalarKind,
         BLOOM_ACCURACY_ABSENT_QUERIES,
         BLOOM_ACCURACY_ABSENT_OFFSET + index * BLOOM_ACCURACY_ABSENT_QUERIES,
       )
+
       return absent.reduce<number>((count, value) => count + query(value), 0) / absent.length
     }
+
     return Math.abs(query(stream[0] as EvaluationScalarValue) - stream.length) / stream.length
   })
+
   return accuracyResult(evaluationCase, started, drawErrors)
 }
 
@@ -352,9 +394,11 @@ export function measureAccuracy(
   evaluationCase: EvaluationCase,
 ): EvaluationAccuracy {
   const { family, scalarKind } = evaluationCase
+
   if (family !== 'minhash') {
     return measureStreamAccuracy(evaluationCase, () => {
       const sketch = createKnotkit(api, evaluationCase)
+
       return { update: (value) => knotkitUpdate(sketch, value, family), query: (value) => knotkitQuery(sketch, value) }
     })
   }
@@ -362,32 +406,41 @@ export function measureAccuracy(
   const started = performance.now()
   const template = createKnotkit(api, evaluationCase)
   const { signatureSize } = template
+
   if (signatureSize === undefined) {
     throw new Error('Missing MinHash signature size')
   }
+
   const drawErrors: number[] = []
+
   for (let index = 0; index < EVALUATION_ACCURACY_REPETITIONS; index += 1) {
     const offset = accuracyRepetitionOffset(index)
     // Copy the empty signature while sharing its seeded hash schedule.
     const left = template.reduce(signatureSize)
     const right = template.reduce(signatureSize)
     const window = createScalarStream(scalarKind, evaluationCase.inputSize, offset)
+
     let leftEnd = 0
     let rightStart = window.length
+
     for (const { leftSize, shared, jaccard } of MINHASH_ACCURACY_OVERLAPS) {
       // The left prefix and right suffix both grow as their overlap increases.
       const nextRightStart = leftSize - shared
+
       for (const value of window.slice(leftEnd, leftSize)) {
         knotkitUpdate(left, value, family)
       }
+
       for (const value of window.slice(nextRightStart, rightStart)) {
         knotkitUpdate(right, value, family)
       }
+
       drawErrors.push(Math.abs(knotkitQuery(left, window[0] as EvaluationScalarValue, right) - jaccard))
       leftEnd = leftSize
       rightStart = nextRightStart
     }
   }
+
   return accuracyResult(evaluationCase, started, drawErrors)
 }
 
@@ -402,6 +455,7 @@ function reductionArguments(sketch: GenericSketch, family: EvaluationFamily): nu
     case 'minhash':
       return [(sketch.signatureSize ?? 128) >>> 1]
   }
+
   throw new Error(`Unsupported evaluation family ${family}`)
 }
 
@@ -414,7 +468,9 @@ function browserBudget(
   if (runtime !== 'webview' || (operation !== 'update' && operation !== 'query')) {
     return null
   }
+
   const observedMilliseconds = (medianNanoseconds * evaluationCase.batchSize) / 1_000_000
+
   return {
     milliseconds: evaluationCase.browserWorkload.budgetMilliseconds,
     observedMilliseconds,
@@ -460,6 +516,7 @@ function rawRecord(
     admitted: false,
     invalidReason: null,
   }
+
   return admitEvaluationRecord(record)
 }
 
@@ -471,19 +528,25 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
   const querySketch = createKnotkit(knotkit, evaluationCase)
   const mergeLeft = createKnotkit(knotkit, evaluationCase)
   const mergeRight = createKnotkit(knotkit, evaluationCase)
+
   for (const value of stream) {
     knotkitUpdate(querySketch, value, evaluationCase.family)
   }
+
   for (const value of stream.slice(0, stream.length / 2)) {
     knotkitUpdate(mergeLeft, value, evaluationCase.family)
   }
+
   for (const value of stream.slice(stream.length / 2)) {
     knotkitUpdate(mergeRight, value, evaluationCase.family)
   }
+
   const comparison = createKnotkit(knotkit, evaluationCase)
+
   for (const value of createScalarStream(evaluationCase.scalarKind, 192, 64)) {
     knotkitUpdate(comparison, value, evaluationCase.family)
   }
+
   const updateSketch = createKnotkit(knotkit, evaluationCase)
   const serialized = knotkit.serializeScalarSketch(querySketch as never)
   const memory = {
@@ -509,9 +572,11 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
       'query',
       () => {
         let sink = 0
+
         for (const value of batch) {
           sink += knotkitQuery(querySketch, value, comparison)
         }
+
         if (sink === Number.NEGATIVE_INFINITY) {
           throw new Error('unreachable evaluation sink')
         }
@@ -523,6 +588,7 @@ function collectKnotkitCase(options: RuntimeEvaluationOptions, evaluationCase: E
     ['serialize', () => void knotkit.serializeScalarSketch(querySketch as never), 1],
     ['restore', () => void knotkit.deserializeScalarSketch(serialized), 1],
   ]
+
   return operations.map(([operation, invoke, count]) =>
     rawRecord(
       options,
@@ -542,18 +608,22 @@ function competitorStateBytes(sketch: CompetitorSketch): number {
   if (sketch['_filter'] !== undefined) {
     return Math.ceil(sketch['_filter'].size / 8)
   }
+
   if (sketch['_registers'] !== undefined) {
     return sketch['_registers'].length * 8
   }
+
   if (sketch['_matrix'] !== undefined) {
     return sketch['_matrix'].reduce((bytes, row) => bytes + row.length * 8, 0)
   }
+
   return 0
 }
 
 export function measureCompetitorAccuracy(api: BloomFiltersApi, evaluationCase: EvaluationCase): EvaluationAccuracy {
   return measureStreamAccuracy(evaluationCase, () => {
     const sketch = createCompetitor(api, evaluationCase)
+
     return {
       update: (value) => competitorUpdate(sketch, value, evaluationCase),
       query: (value) => competitorQuery(sketch, value, evaluationCase),
@@ -568,13 +638,16 @@ function collectCompetitorCase(
   if (evaluationCase.baseline.classification !== 'qualifying-pure-javascript') {
     return []
   }
+
   const stream = createScalarStream(evaluationCase.scalarKind, evaluationCase.inputSize)
   const batch = stream.slice(0, evaluationCase.batchSize)
   const accuracy = measureCompetitorAccuracy(options.bloomFilters, evaluationCase)
   const querySketch = createCompetitor(options.bloomFilters, evaluationCase)
+
   for (const value of stream) {
     competitorUpdate(querySketch, value, evaluationCase)
   }
+
   const updateSketch = createCompetitor(options.bloomFilters, evaluationCase)
   const serializedBytes = new TextEncoder().encode(JSON.stringify(querySketch.saveAsJSON())).byteLength
   const memory = {
@@ -599,9 +672,11 @@ function collectCompetitorCase(
       'query',
       () => {
         let sink = 0
+
         for (const value of batch) {
           sink += competitorQuery(querySketch, value, evaluationCase)
         }
+
         if (sink === Number.NEGATIVE_INFINITY) {
           throw new Error('unreachable evaluation sink')
         }
@@ -609,6 +684,7 @@ function collectCompetitorCase(
       batch.length,
     ],
   ]
+
   return operations.map(([operation, invoke, count]) =>
     rawRecord(
       options,

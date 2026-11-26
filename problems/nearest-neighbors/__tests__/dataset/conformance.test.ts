@@ -29,6 +29,7 @@ describe('nearest-neighbor conformance', () => {
     const exactRows = rows.filter(
       (row) => row.probes === null || (row.probes === TRAINING.clusters && row.kind.startsWith('inverted-file-flat')),
     )
+
     for (const row of exactRows) {
       expect(row.results.map((result) => result.neighbors)).toEqual(truth)
       expect(row.results.every((result) => result.candidates === vectors.length)).toBe(true)
@@ -39,11 +40,14 @@ describe('nearest-neighbor conformance', () => {
     const matching = rows.filter((row) => row.probes === probes)
     const postings = matching.find((row) => row.kind === 'inverted-file-flat')!
     const clustered = matching.find((row) => row.kind === 'inverted-file-flat-clustered')!
+
     expect(clustered.results).toEqual(postings.results)
     const counts = postings.results.map((result) => result.candidates)
+
     for (const row of matching) {
       expect(row.results.map((result) => result.candidates)).toEqual(counts)
     }
+
     expect(
       counts.every((count) => (probes === TRAINING.clusters ? count === vectors.length : count < vectors.length)),
     ).toBe(true)
@@ -53,12 +57,16 @@ describe('nearest-neighbor conformance', () => {
     const pq = rows.find(
       (row) => row.kind === 'inverted-file-product-quantization' && row.probes === TRAINING.clusters,
     )!
+
     let hits = 0
+
     for (const [i, result] of pq.results.entries()) {
       const expectedIds = new Set(truth[i].map((hit) => hit.id))
+
       expect(new Set(result.neighbors.map((hit) => hit.id)).size).toBe(K)
       hits += result.neighbors.filter((hit) => expectedIds.has(hit.id)).length
     }
+
     expect(hits / (K * queries.length)).toBeGreaterThan(MIN_PQ_RECALL)
   })
 })

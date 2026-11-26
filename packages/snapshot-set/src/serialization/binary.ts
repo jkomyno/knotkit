@@ -96,20 +96,26 @@ export function serializeSnapshotSet<T>(
   requireSerializeCodec(codec)
   const captured = captureSnapshotSet(set)
   const historyCount = captured.history.reduce((count, entries) => count + entries.length, 0)
+
   assertSerializeCounts(captured.values.length, historyCount, captured.snapshots.length)
 
   const historyWidth = chooseIntegerWidth(captured.version)
   const maximumHistoryLength = captured.history.reduce((maximum, entries) => Math.max(maximum, entries.length), 0)
   const lengthWidth = chooseIntegerWidth(maximumHistoryLength)
   const historyDeltas = Array.from<number>({ length: historyCount }).fill(0)
+
   let deltaOffset = 0
+
   for (const entries of captured.history) {
     let previous = 0
+
     for (let index = 0; index < entries.length; index += 1) {
       const entry = entries[index]
+
       historyDeltas[deltaOffset + index] = entry - previous
       previous = entry
     }
+
     deltaOffset += entries.length
   }
 
@@ -152,6 +158,7 @@ export function serializeSnapshotSet<T>(
  * invalid histories, duplicate values, or decode-budget violations.
  */
 export function deserializeSnapshotSet<T>(value: unknown, options: DeserializeSnapshotSetOptions<T>): SnapshotSet<T>
+
 export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeSnapshotSetOptions<T>): SnapshotSet<T> {
   const artifact = decodeArtifact(value)
   const codec = requireDecodeCodec(options?.codec)
@@ -170,6 +177,7 @@ export function deserializeSnapshotSet<T>(value: unknown, options?: DeserializeS
     wireFailures,
     options?.isValue,
   )
+
   return restoreValidatedSnapshotSetState({ values, history, snapshots, version: artifact.header.version, size })
 }
 
@@ -182,12 +190,15 @@ interface DecodedArtifact {
 function decodeArtifact(value: unknown): DecodedArtifact {
   const { packageHeader, sections } = FORMAT.deserialize(value)
   const header = decodeHeader(packageHeader)
+
   assertDecodeBudget(header.valueCount, SNAPSHOT_SET_MAX_DECODE_VALUES, wireFailures)
   assertDecodeBudget(header.historyCount, SNAPSHOT_SET_MAX_DECODE_TOGGLES, wireFailures)
   assertDecodeBudget(header.snapshotCount, SNAPSHOT_SET_MAX_DECODE_SNAPSHOTS, wireFailures)
+
   if (header.historyCount < header.valueCount || header.historyWidth !== chooseIntegerWidth(header.version)) {
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary counts or history width are invalid')
   }
+
   return { header, sections }
 }
 
@@ -205,18 +216,23 @@ function readHistoryLengths(artifact: DecodedArtifact): number[] {
     header.valueCount,
     wireFailures,
   )
+
   let historyLengthSum = 0
   let maximumHistoryLength = 0
+
   for (const length of lengths) {
     if (length === 0 || length > header.historyCount - historyLengthSum) {
       throwHistoryLengthMismatch()
     }
+
     historyLengthSum += length
     maximumHistoryLength = Math.max(maximumHistoryLength, length)
   }
+
   if (historyLengthSum !== header.historyCount || header.lengthWidth !== chooseIntegerWidth(maximumHistoryLength)) {
     throwHistoryLengthMismatch()
   }
+
   return lengths
 }
 
@@ -235,6 +251,7 @@ function readHistories(
     artifact.header.historyCount,
     wireFailures,
   )
+
   return materializeHistories(lengths, deltas, artifact.header.version)
 }
 
@@ -250,6 +267,7 @@ function readSnapshots(artifact: DecodedArtifact): number[] {
     artifact.header.snapshotCount,
     wireFailures,
   )
+
   assertCanonicalSnapshots(snapshots, artifact.header.version)
   return snapshots
 }
@@ -282,6 +300,7 @@ function encodeHeader(
 ): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
+
   view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint8(1, historyWidth)
   view.setUint8(2, lengthWidth)
@@ -297,14 +316,17 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary package header length is invalid')
   }
+
   if (bytes[3] !== 0 || bytes[30] !== 0 || bytes[31] !== 0) {
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary reserved header bytes must be zero')
   }
+
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const kind = FORMAT.kindOf(view.getUint8(0))
   const historyWidth = view.getUint8(1)
   const lengthWidth = view.getUint8(2)
   const version = view.getFloat64(16, true)
+
   if (
     !isIntegerWidth(historyWidth) ||
     !isIntegerWidth(lengthWidth) ||
@@ -314,6 +336,7 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   ) {
     throw new SnapshotSetParseError('INVALID_PACKAGE_HEADER', 'Snapshot-set binary header values are invalid')
   }
+
   return {
     kind,
     historyWidth,
@@ -342,43 +365,54 @@ function materializeHistories(
   version: number,
 ): { readonly history: number[][]; readonly size: number } {
   const history = Array.from<number[]>({ length: lengths.length })
+
   let offset = 0
   let size = 0
   let previousFirstToggle = -1
+
   for (let index = 0; index < lengths.length; index += 1) {
     const length = lengths[index]
     const entries = Array.from<number>({ length }).fill(0)
+
     let entry = deltas[offset]
+
     for (let entryIndex = 0; entryIndex < length; entryIndex += 1) {
       if (entryIndex > 0) {
         const delta = deltas[offset + entryIndex]
+
         if (delta === 0) {
           throw new SnapshotSetParseError(
             'HISTORY_NOT_STRICTLY_INCREASING',
             `Serialized history for value at index ${index} is not strictly increasing`,
           )
         }
+
         entry += delta
       }
+
       if (entry > version) {
         throw new SnapshotSetParseError(
           'HISTORY_EXCEEDS_VERSION',
           `Serialized history for value at index ${index} contains toggle version ${entry}, greater than the serialized version ${version}`,
         )
       }
+
       entries[entryIndex] = entry
     }
+
     if (entries[0] <= previousFirstToggle) {
       throw new SnapshotSetParseError(
         'HISTORY_ORDER_VIOLATION',
         `Serialized history for value at index ${index} starts at toggle version ${entries[0]}, which is not greater than the previous value's first toggle version ${previousFirstToggle}`,
       )
     }
+
     previousFirstToggle = entries[0]
     history[index] = entries
     size += length % 2
     offset += length
   }
+
   return { history, size }
 }
 
@@ -390,6 +424,7 @@ function assertCanonicalSnapshots(snapshots: readonly number[], version: number)
         'Snapshot-set binary snapshot identities must be strictly increasing',
       )
     }
+
     if (snapshots[index] > version) {
       throw new SnapshotSetParseError(
         'SNAPSHOT_EXCEEDS_VERSION',
@@ -428,6 +463,7 @@ function requireDecodeCodec<T>(codec: ElementCodec<T> | undefined): ElementCodec
       'Binary snapshot-set deserialization requires the matching element codec',
     )
   }
+
   return codec
 }
 

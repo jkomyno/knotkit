@@ -80,7 +80,6 @@ const INT32_MAX = 2_147_483_647
  */
 export function parseGraph(text: string): Graph {
   const scanner = integerScanner(text)
-
   const vertexCount = scanner.next()
   const edgeCount = scanner.next()
 
@@ -149,13 +148,14 @@ export function graphFromEdges(vertexCount: number, edgeU: Int32Array, edgeV: In
     const u = edgeU[edge]
     const v = edgeV[edge]
     const weight = edgeW[edge]
-
     const uSlot = cursors[u]
+
     cursors[u] = uSlot + 1
     targets[uSlot] = v
     weights[uSlot] = weight
 
     const vSlot = cursors[v]
+
     cursors[v] = vSlot + 1
     targets[vSlot] = u
     weights[vSlot] = weight

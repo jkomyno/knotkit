@@ -78,6 +78,7 @@ export function trialId(promptId: string, seed: number, draftLength: number): st
 
 function controlsFor(expected: TraceExpectation): GenerationControls {
   const assisted = expected.draftLength > 0
+
   return {
     temperature: expected.temperature,
     continuationLimit: expected.continuationLimit,
@@ -121,16 +122,20 @@ function timingFields(limit: number) {
 function accountsForBudget(counters: GenerationCounters, limit: number, draftLength: number): boolean {
   let remaining = limit
   let proposedTotal = 0
+
   for (const { proposed, accepted, emitted } of counters.rounds) {
     if (remaining <= 0 || proposed !== Math.min(draftLength, remaining - 1) || accepted > proposed) {
       return false
     }
+
     if (emitted !== accepted + 1) {
       return false
     }
+
     remaining -= emitted
     proposedTotal += proposed
   }
+
   return (
     remaining === 0 &&
     counters.targetForwardCalls === counters.rounds.length &&
@@ -150,6 +155,7 @@ function countersSchema(limit: number, draftLength: number) {
       draftDecodeMs: z.literal(0),
     })
   }
+
   return z
     .object({
       targetForwardCalls: count,
@@ -199,8 +205,10 @@ export function parseTrace(value: unknown, expected: TraceExpectation): Generati
       ),
     )
   const parsed = trace.safeParse(value)
+
   if (!parsed.success) {
     throw new SpeculativeDecodingInvalidInputError('INVALID_TRACE', `Trial ${id}: ${summarizeIssues(parsed.error)}`)
   }
+
   return { ...identity, id, controls, primary: parsed.data.primary, diagnostic: parsed.data.diagnostic }
 }

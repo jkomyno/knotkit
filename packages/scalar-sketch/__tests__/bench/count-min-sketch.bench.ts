@@ -15,7 +15,9 @@ const sink = benchmarkSink()
 
 for (let index = 0; index < values.length; index += 1) {
   const value = values[index]
+
   querySketch.update(value)
+
   if ((index & 1) === 0) {
     mergeReceiver.update(value)
   } else {
@@ -40,14 +42,17 @@ describe(`uint32 Count-Min (${VALUES_PER_SAMPLE.toLocaleString()} operations per
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
           updateSketch.update(values[(updateOffset + index) & 0xff])
         }
+
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
         sink[0] = updateSketch.totalWeight
       }),
       bench('estimate', () => {
         let sum = 0
+
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
           sum += querySketch.estimate(values[(estimateOffset + index) & 0xff])
         }
+
         estimateOffset = (estimateOffset + VALUES_PER_SAMPLE) & 0xff
         sink[0] = sum
       }),

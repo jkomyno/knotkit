@@ -130,8 +130,8 @@ describe('values', () => {
 describe('construction', () => {
   it('pre-populates the same state as adding values one at a time', () => {
     const fromIterable = snapshotSet(['a', 'b', 'c'])
-
     const fromCalls = snapshotSet<string>()
+
     fromCalls.add('a')
     fromCalls.add('b')
     fromCalls.add('c')
@@ -169,6 +169,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     const s1 = set.createSnapshot()
+
     set.delete('a')
 
     expect(set.has('a')).toBe(false)
@@ -180,6 +181,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     const s1 = set.createSnapshot()
+
     set.add('a')
     const s2 = set.createSnapshot()
 
@@ -191,8 +193,10 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     const s1 = set.createSnapshot()
+
     set.delete('a')
     const s2 = set.createSnapshot()
+
     set.add('a')
     const s3 = set.createSnapshot()
 
@@ -206,6 +210,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('a')
     const s1 = set.createSnapshot()
+
     set.add('b')
     set.add('c')
     set.add('d')
@@ -223,6 +228,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
   it('a negative id throws', () => {
     const set = snapshotSet<string>()
+
     set.createSnapshot()
 
     expect(() => set.hasAt(-1, 'a')).toThrow(/was never returned by createSnapshot/)
@@ -231,6 +237,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
   it('a non-integer id throws', () => {
     const set = snapshotSet<string>()
+
     set.createSnapshot()
 
     expect(() => set.hasAt(0.5, 'a')).toThrow(/was never returned by createSnapshot/)
@@ -278,6 +285,7 @@ describe('snapshot / hasAt / valuesAt', () => {
   it('reports false for a value first added after the snapshot was minted', () => {
     const set = snapshotSet<string>()
     const s1 = set.createSnapshot()
+
     set.add('a')
 
     expect(set.hasAt(s1, 'a')).toBe(false)
@@ -291,6 +299,7 @@ describe('snapshot / hasAt / valuesAt', () => {
     set.delete('b')
     set.add('c')
     const s1 = set.createSnapshot()
+
     set.add('d')
 
     expect([...set.valuesAt(s1)]).toEqual(['a', 'c'])
@@ -301,6 +310,7 @@ describe('snapshot / hasAt / valuesAt', () => {
 
     set.add('before')
     const s1 = set.createSnapshot()
+
     set.add('after')
 
     expect([...set.valuesAt(s1)]).toEqual(['before'])
@@ -312,7 +322,6 @@ describe('snapshot / hasAt / valuesAt', () => {
     set.add('a')
     set.add('b')
     const s1 = set.createSnapshot()
-
     const seen: string[] = []
 
     for (const value of set.valuesAt(s1)) {

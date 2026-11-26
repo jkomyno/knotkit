@@ -50,18 +50,22 @@ async function measure(row: Row, queries: readonly Vector[], expected: readonly 
   let pages = 0
   let candidates = 0
   const ms: number[] = []
+
   for (const [i, q] of queries.entries()) {
     const start = performance.now()
     const result = await row.search(q)
+
     ms.push(performance.now() - start)
     pages += result.pageReads
     candidates += result.candidates
     hits += countHits(result.neighbors, expected[i])
   }
+
   return { recall: hits / (K * queries.length), pages: pages / queries.length, exact: candidates / queries.length, ms }
 }
 
 const presets: Row[] = []
+
 for (const searchWidth of sift ? [12, 20, 32, 48, 64, 96, 128, 192, 256] : [12, 20, 32, 48, 64, 96, 128]) {
   presets.push({
     name: 'DiskANN',
@@ -70,6 +74,7 @@ for (const searchWidth of sift ? [12, 20, 32, 48, 64, 96, 128, 192, 256] : [12, 
     search: (q) => graph.search(q, { k: K, searchWidth, beamWidth: 4 }),
   })
 }
+
 for (const probes of sift ? [1, 2, 4, 8, 16, 32] : [1, 2, 4, 8, 16]) {
   presets.push({
     name: 'IVF-Flat',
@@ -77,6 +82,7 @@ for (const probes of sift ? [1, 2, 4, 8, 16, 32] : [1, 2, 4, 8, 16]) {
     settings: `probes=${probes}`,
     search: (q) => flat.search(q, K, probes),
   })
+
   for (const rerank of sift ? [16, 32, 64, 100, 256] : [16, 32, 64, 100]) {
     presets.push({
       name: 'IVF-PQ',
@@ -88,17 +94,23 @@ for (const probes of sift ? [1, 2, 4, 8, 16, 32] : [1, 2, 4, 8, 16]) {
 }
 
 const selected: Row[] = []
+
 for (const name of new Set(presets.map((p) => p.name))) {
   const scores = []
+
   for (const row of presets.filter((p) => p.name === name)) {
     for (const q of calibration.slice(-8)) {
       await row.search(q)
     }
+
     const { recall, pages } = await measure(row, calibration, calibrationTruth)
+
     scores.push({ row, recall, pages })
   }
+
   const feasible = scores.filter((s) => s.recall >= RECALL_TARGET).toSorted((a, b) => a.pages - b.pages)
   const winner = feasible[0] ?? scores.toSorted((a, b) => b.recall - a.recall || a.pages - b.pages)[0]
+
   console.log(
     `${name} calibration: ${winner.row.settings}, recall=${winner.recall.toFixed(4)}, pages=${winner.pages.toFixed(2)}`,
   )
@@ -112,22 +124,27 @@ const totals = selected.map((row) => ({
   pages: 0,
   exact: 0,
 }))
+
 for (const row of selected) {
   for (const q of calibration.slice(-8)) {
     await row.search(q)
   }
 }
+
 const repetitions = 3
+
 for (let pass = 0; pass < repetitions; pass += 1) {
   for (let j = 0; j < totals.length; j += 1) {
     const sample = totals[(j + pass) % totals.length]
     const observed = await measure(sample.row, heldOut, heldOutTruth)
+
     sample.ms.push(...observed.ms)
     sample.pages += observed.pages
     sample.recall += observed.recall
     sample.exact += observed.exact
   }
 }
+
 console.table(
   totals.map(({ row, ms, recall, pages, exact }) => ({
     layout: row.name,

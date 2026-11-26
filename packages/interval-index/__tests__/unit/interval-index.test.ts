@@ -9,6 +9,7 @@ const ids = (entries: Iterable<{ readonly id: number }>): number[] => Array.from
 describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', (kind, create) => {
   it('reports its kind and starts empty', () => {
     const index = create<number, string>(numberOrder)
+
     expect(index.kind).toBe(kind)
     expect(index.size).toBe(0)
     expect([...index]).toEqual([])
@@ -21,6 +22,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
       [5, 6, 'a'],
       [1, 2, 'b'],
     ])
+
     expect(index.add(0, 1, 'c')).toBe(2)
     expect(index.delete(2)).toBe(true)
     expect(index.add(0, 1, 'd')).toBe(3)
@@ -33,6 +35,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
   it('matches a point interval only at its point', () => {
     const index = create<number, string>(numberOrder)
     const id = index.add(3, 3, 'point')
+
     expect(ids(index.atPoint(3))).toEqual([id])
     expect(ids(index.atPoint(2))).toEqual([])
     expect(ids(index.atPoint(4))).toEqual([])
@@ -46,6 +49,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
     const first = index.add(1, 4, 'x')
     const second = index.add(1, 4, 'x')
     const third = index.add(1, 4, 'y')
+
     expect(index.size).toBe(3)
     expect(ids(index.atPoint(2))).toEqual([first, second, third])
     expect(index.delete(second)).toBe(true)
@@ -58,6 +62,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
     const index = create<number, string>(numberOrder)
     const left = index.add(1, 5, 'left')
     const right = index.add(5, 10, 'right')
+
     expect(ids(index.atPoint(5))).toEqual([left, right])
     expect(ids(index.overlapping(5, 5))).toEqual([left, right])
     expect(ids(index.overlapping(10, 12))).toEqual([right])
@@ -66,6 +71,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
 
   it('yields entries in ascending (start, id) order regardless of insertion order', () => {
     const index = create<number, string>(numberOrder)
+
     index.add(7, 9, 'a')
     index.add(2, 20, 'b')
     index.add(7, 8, 'c')
@@ -84,6 +90,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
     const index = create<number, string>(numberOrder, [[1, 2, 'a']])
     const iterator = index.entries()
     const error = captureError(() => index.add(5, 4, 'inverted'))
+
     expect(error).toBeInstanceOf(IntervalIndexInvalidInputError)
     expect(error).toMatchObject({ code: 'INVALID_INTERVAL' })
     expect(captureError(() => index.overlapping(2, 1))).toMatchObject({ code: 'INVALID_INTERVAL' })
@@ -100,25 +107,29 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
       [1, 2, 'a'],
       [3, 4, 'b'],
     ])
-
     const afterAdd = index.entries()
+
     expect(afterAdd.next().value?.id).toBe(0)
     index.add(0, 9, 'c')
     expect(captureError(() => afterAdd.next())).toMatchObject({ code: 'MODIFIED_DURING_ITERATION' })
 
     const afterDelete = index.overlapping(0, 9)
+
     index.delete(1)
     expect(captureError(() => afterDelete.next())).toMatchObject({ code: 'MODIFIED_DURING_ITERATION' })
 
     const afterMissedDelete = index.atPoint(1)
+
     expect(index.delete(99)).toBe(false)
     expect(ids(afterMissedDelete)).toEqual([2, 0])
 
     const afterClear = index[Symbol.iterator]()
+
     index.clear()
     expect(captureError(() => afterClear.next())).toMatchObject({ code: 'MODIFIED_DURING_ITERATION' })
 
     const afterEmptyClear = index.entries()
+
     index.clear()
     expect([...afterEmptyClear]).toEqual([])
   })
@@ -127,6 +138,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
     const index = create<number, { label: string }>(numberOrder)
     const id = index.add(1, 2, { label: 'a' })
     const entry = index.get(id)
+
     expect(Object.isFrozen(entry)).toBe(true)
     expect([...index.atPoint(1)][0]).toBe(entry)
   })
@@ -137,6 +149,7 @@ describe.each(layoutRows(INTERVAL_INDEX_KINDS, __INTERVAL_INDEX_LAYOUTS))('%s', 
       [key('banana'), key('date'), 'sst-2'],
       [key('fig'), key('grape'), 'sst-3'],
     ])
+
     expect([...tables.atPoint(key('blueberry'))].map((entry) => entry.value)).toEqual(['sst-1', 'sst-2'])
     expect([...tables.atPoint(key('cherry'))].map((entry) => entry.value)).toEqual(['sst-1', 'sst-2'])
     expect([...tables.atPoint(key('eggplant'))]).toEqual([])

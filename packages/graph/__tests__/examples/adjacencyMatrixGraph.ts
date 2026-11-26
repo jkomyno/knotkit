@@ -11,5 +11,6 @@ export default function example(): boolean[] {
       [1, 2],
     ],
   })
+
   return [friends.hasEdge(1, 0), friends.hasEdge(0, 2)]
 }

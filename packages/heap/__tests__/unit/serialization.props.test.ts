@@ -14,6 +14,7 @@ const valuesArb = fc.array(fc.integer({ min: -1_000, max: 1_000 }), { maxLength:
 const entriesArb = fc
   .array(fc.integer({ min: -500, max: 500 }), { maxLength: 60 })
   .map((keys) => keys.map((key, index) => [key, `v${index}`] as const))
+
 function sameNumberMultiset(left: readonly number[], right: readonly number[]): boolean {
   return JSON.stringify(left.toSorted((a, b) => a - b)) === JSON.stringify(right.toSorted((a, b) => a - b))
 }
@@ -51,7 +52,6 @@ describe.each(factories)('%s serialization', (_name, make, effective) => {
         const heap = make(values)
         const payload = serializeHeapJson(heap)
         const restored = deserializeHeapJson(throughJson(payload), numberOrder)
-
         const originalDrain: number[] = []
 
         while (heap.size > 0) {
@@ -89,7 +89,6 @@ describe.each(pqFactories)('%s serialization', (_name, make, effective) => {
         const queue = make(entries)
         const payload = serializePriorityQueueJson(queue)
         const restored = deserializePriorityQueueJson<number, string>(throughJson(payload), numberOrder)
-
         const originalDrain: (readonly [number, string])[] = []
 
         while (queue.size > 0) {

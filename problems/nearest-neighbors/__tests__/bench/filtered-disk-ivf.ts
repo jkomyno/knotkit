@@ -24,6 +24,7 @@ const codes = trainProductCodes(
   (id) => centroids[assignments[id]],
 )
 const rowsById = new Uint32Array(ids.length)
+
 for (const [row, id] of ids.entries()) {
   rowsById[id] = row
 }
@@ -49,6 +50,7 @@ assert.equal(index.cacheBytes, 0)
 const seed = 20_261_121
 const scattered = shuffled(splitmix32(seed), Array.from(ids))
 const members = centroids.map((): number[] => [])
+
 for (const id of scattered) {
   members[assignments[id]].push(id)
 }
@@ -97,31 +99,40 @@ function candidates(
   const clusterOrder = plan.eligibleClustersOnly ? ordered.filter((cluster) => eligible.includes(cluster)) : ordered
   const limit = plan.oversample ? Math.min(ids.length, Math.ceil((rerank * ids.length) / mask.size)) : rerank
   const shortlist = topK(limit)
+
   let postingRows = 0
   let pqScores = 0
+
   for (const cluster of clusterOrder.slice(0, plan.probes)) {
     let score: ReturnType<typeof codes.scorer> | undefined
+
     for (let row = offsets[cluster]; row < offsets[cluster + 1]; row += 1) {
       const id = ids[row]
+
       postingRows += 1
+
       if (plan.filterBeforeScoring && !mask.has(id)) {
         continue
       }
+
       score ??= codes.scorer(query, centroids[cluster])
       pqScores += 1
       shortlist.add(id, score(id))
     }
   }
+
   const rows = shortlist
     .neighbors()
     .filter(({ id }) => mask.has(id))
     .map(({ id }) => rowsById[id])
+
   return { rows, postingRows, pqScores }
 }
 
 async function scoreExact(query: Vector, rows: readonly number[]) {
   return baseline.file.read(async (reader) => {
     const best = topK(K)
+
     await reader.visit(rows, (row, bytes, offset) => {
       best.add(ids[row], squaredDistance(query, recordCoordinates(bytes, offset, dimensions)))
     })
@@ -134,15 +145,18 @@ function emptyTotals(name: string) {
 }
 
 const results = []
+
 for (const fraction of fractions) {
   const matches = Math.max(1, Math.floor(vectors.length * fraction))
   const expectedCount = Math.min(K, matches)
+
   for (const scenario of scenarios) {
     const totals = [
       ...plans.map(({ name }) => emptyTotals(name)),
       ...locatedBudgets.map((budget) => emptyTotals(`located-PQ/${budget}`)),
       emptyTotals('exact-matches'),
     ]
+
     for (const query of heldOut.queries) {
       const ordered = probeClusters(centroids, query, { k: K, probes: centroids.length })
       const matchingIds = (
@@ -157,8 +171,10 @@ for (const fraction of fractions) {
         .toSorted((a, b) => a.squaredDistance - b.squaredDistance || a.id - b.id)
         .slice(0, K)
       const truthIds = new Set(reference.map(({ id }) => id))
+
       assert.equal(truthIds.size, expectedCount)
       let allClusterNeighbors
+
       for (const [i, total] of totals.entries()) {
         const plan = plans[i]
         const locatedBudget = locatedBudgets[i - plans.length]
@@ -167,7 +183,9 @@ for (const fraction of fractions) {
           ? await scoreExact(query, selection.rows)
           : await index.search(query, { k: K, eligibleIds: mask, rerank: locatedBudget ?? matches })
         const { neighbors, pageReads } = result
+
         assert.ok(neighbors.every(({ id }) => mask.has(id)))
+
         if (plan?.name === 'pre-PQ/all') {
           allClusterNeighbors = neighbors
         } else if (locatedBudget === rerank) {
@@ -175,6 +193,7 @@ for (const fraction of fractions) {
         } else if (!plan && !locatedBudget) {
           assert.deepEqual(neighbors, reference)
         }
+
         total.found += neighbors.length
         total.hits += countHits(neighbors, truthIds)
         total.postingRows += selection?.postingRows ?? 0
@@ -183,7 +202,9 @@ for (const fraction of fractions) {
         total.pages += pageReads
       }
     }
+
     const queries = heldOut.queries.length
+
     for (const total of totals) {
       results.push({
         scenario,

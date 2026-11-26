@@ -30,6 +30,7 @@ const distances = fc.integer({ min: 0, max: 63 })
 
 function result64(write: (out: Uint32Array) => void): bigint {
   const out = new Uint32Array(2)
+
   write(out)
   return wordsToUint64(out[0], out[1])
 }
@@ -92,6 +93,7 @@ describe('u64 primitives', () => {
     fc.assert(
       fc.property(uint32, uint32, (left, right) => {
         const actual = result64((out) => multiply32x32To64(out, left, right))
+
         return actual === BigInt(left) * BigInt(right)
       }),
       { numRuns: 10_000 },
@@ -119,6 +121,7 @@ describe('u64 primitives', () => {
         const [leftLow, leftHigh] = uint64ToWords(left)
         const [rightLow, rightHigh] = uint64ToWords(right)
         const out = new Uint32Array(4)
+
         multiply64To128(out, leftLow, leftHigh, rightLow, rightHigh)
 
         return wordsToUint128(out) === multiply64To128Reference(left, right)
@@ -131,6 +134,7 @@ describe('u64 primitives', () => {
     expect(result64((out) => add64(out, 0xffff_ffff, 0, 1, 0))).toBe(0x1_0000_0000n)
 
     const out = new Uint32Array(4)
+
     multiply64To128(out, 0xffff_ffff, 0xffff_ffff, 0xffff_ffff, 0xffff_ffff)
     expect(wordsToUint128(out)).toBe((1n << 128n) - (1n << 65n) + 1n)
   })

@@ -23,12 +23,14 @@ export const demo: Demo = {
       const exact = result.exactCount ?? countDeliveries(events, subscriptions)
       const decision = result.deliveries === undefined ? 'rejected' : 'approved'
       const evidence = result.exactCount === undefined ? 'from topic summaries' : 'after counting'
+
       summary.push(`${title} gives ${exact} deliveries, ${decision} ${evidence}.`)
 
       const global = Number(result.plan.l2Bound)
       const topic = Number(result.plan.upperBound)
       const counted = result.exactCount === undefined ? undefined : Number(result.exactCount)
       const deciding = counted ?? topic
+
       plots.push({
         title:
           counted === undefined

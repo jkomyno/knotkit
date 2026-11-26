@@ -16,6 +16,7 @@ describe('kolmogorovSmirnovTest', () => {
     const alternative = row.alternative as HypothesisTestAlternative
     const result = kolmogorovSmirnovTest(row.sample, uniform, { alternative })
     const expected = Number(row.pValue)
+
     expect(result).toMatchObject({ method: row.method, alternative })
     expect(result.statistic).toBeCloseTo(Number(row.statistic), 15)
     expect(Math.abs(result.pValue - expected)).toBeLessThanOrEqual(
@@ -25,6 +26,7 @@ describe('kolmogorovSmirnovTest', () => {
 
   it('treats null options as the two-sided default', () => {
     const sample = [0.25, 0.125]
+
     expect(kolmogorovSmirnovTest(sample, uniform, null as never)).toEqual(kolmogorovSmirnovTest(sample, uniform))
     expect(twoSampleKolmogorovSmirnovTest(sample, [0.5], null as never)).toEqual(
       twoSampleKolmogorovSmirnovTest(sample, [0.5]),
@@ -34,6 +36,7 @@ describe('kolmogorovSmirnovTest', () => {
   it('computes the exact two-sided tail and leaves the supplied sample in order', () => {
     const sample = new Float64Array([0.25, 0.125])
     const result = kolmogorovSmirnovTest(sample, uniform)
+
     expect(result).toMatchObject({ statistic: 0.75, method: 'exact', alternative: 'two-sided' })
     expect(result.pValue).toBeCloseTo(0.125, 14)
     expect(Array.from(sample)).toEqual([0.25, 0.125])
@@ -46,6 +49,7 @@ describe('kolmogorovSmirnovTest', () => {
     ['less', 0.125, 0.859375],
   ] as const)('uses the %s cumulative difference', (alternative, statistic, pValue) => {
     const result = kolmogorovSmirnovTest([0.125, 0.25], uniform, { alternative })
+
     expect(result.statistic).toBe(statistic)
     expect(result.pValue).toBeCloseTo(pValue, 14)
   })
@@ -56,6 +60,7 @@ describe('kolmogorovSmirnovTest', () => {
     [[Infinity], 'NON_FINITE_SAMPLE'],
   ] as const)('rejects sample %j with %s', (sample, code) => {
     const error = captureError(() => kolmogorovSmirnovTest(sample, uniform))
+
     expect(error).toBeInstanceOf(HypothesisTestInvalidInputError)
     expect(error).toMatchObject({ code })
   })
@@ -64,6 +69,7 @@ describe('kolmogorovSmirnovTest', () => {
     const error = captureError(() =>
       kolmogorovSmirnovTest([0.5], uniform, { alternative: 'unknown' as HypothesisTestAlternative }),
     )
+
     expect(error).toMatchObject({ code: 'INVALID_OPTION' })
   })
 })

@@ -25,6 +25,7 @@ export interface ChiSquaredDistribution
  */
 export function chiSquaredDistribution(parameters: ChiSquaredDistributionParameters): ChiSquaredDistribution {
   const { degreesOfFreedom } = parameters
+
   assertFiniteRange(
     'chiSquaredDistribution',
     'degreesOfFreedom',

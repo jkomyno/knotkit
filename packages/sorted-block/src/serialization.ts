@@ -63,6 +63,7 @@ export interface SerializeSortedBlockOptions {
  */
 export function serializeSortedBlock(block: SortedBlock, options?: SerializeSortedBlockOptions): Uint8Array {
   const state = sortedBlockState.stateOf(block)
+
   if (state === undefined) {
     throw new SortedBlockInvalidInputError(
       'FOREIGN_SORTED_BLOCK',
@@ -72,6 +73,7 @@ export function serializeSortedBlock(block: SortedBlock, options?: SerializeSort
 
   return FORMAT.serialize(() => {
     const header = new Uint8Array(HEADER_BYTES)
+
     header[0] = FORMAT.kindTag(block.kind)
     writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
     return { packageHeader: header, sections: [{ tag: BLOCK_SECTION, bytes: state.layout.payload }] }
@@ -92,12 +94,14 @@ export function serializeSortedBlock(block: SortedBlock, options?: SerializeSort
  */
 export function deserializeSortedBlock(bytes: Uint8Array): SortedBlock {
   const { packageHeader, sections } = FORMAT.deserialize(bytes)
+
   if (packageHeader.byteLength !== HEADER_BYTES || packageHeader[1] !== 0) {
     throw new SortedBlockParseError(
       'INVALID_PACKAGE_HEADER',
       'Sorted-block artifact header is not eight bytes with zero reserved',
     )
   }
+
   const kind = FORMAT.kindOf(packageHeader[0])
   const section = requireSection(
     sections,
@@ -105,9 +109,9 @@ export function deserializeSortedBlock(bytes: Uint8Array): SortedBlock {
     FORMAT.failures,
     'Sorted-block artifact needs one block section',
   )
-
   const layout = parseBlock(section, (detail) => {
     throw new SortedBlockParseError('CORRUPT_BLOCK_PAYLOAD', detail)
   })
+
   return constructSortedBlock(kind, layout)
 }

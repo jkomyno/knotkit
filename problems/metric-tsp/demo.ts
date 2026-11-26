@@ -15,11 +15,14 @@ import {
 
 function medianTime(name: string): number {
   const row = results.rows.find((candidate) => candidate.name === name)
+
   if (row === undefined) {
     throw new Error(`No recorded benchmark row is named ${name}`)
   }
+
   const sorted = row.p50.toSorted((left, right) => left - right)
   const middle = Math.floor(sorted.length / 2)
+
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
@@ -72,11 +75,14 @@ export const demo: Demo = {
     const row = (index: number): number => methods.length - 1 - index
     const ticks = methods.flatMap(({ method, extra, colorIndex }, index) => {
       const tallies = new Map<number, number>()
+
       for (const value of extra) {
         tallies.set(value, (tallies.get(value) ?? 0) + 1)
       }
+
       return [...tallies].map(([value, tally]) => {
         const half = ((tally / SEEDS) * COLUMN_HEIGHT) / 2
+
         return {
           label: `${method} ${value}`,
           x: [value, value],

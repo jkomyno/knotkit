@@ -78,6 +78,7 @@ function isDigit(code: number): boolean {
 /** Create a {@link DimacsScanner} over `text`. */
 export function dimacsScanner(text: string): DimacsScanner {
   const length = text.length
+
   let position = 0
   let lineEnd = 0
   let nextStart = 0
@@ -108,9 +109,11 @@ export function dimacsScanner(text: string): DimacsScanner {
       while (nextStart < length) {
         const candidateEnd = text.indexOf('\n', nextStart)
         const end = candidateEnd === -1 ? length : candidateEnd
+
         line += 1
 
         let start = nextStart
+
         while (start < end && isWhitespace(text.charCodeAt(start))) {
           start += 1
         }
@@ -176,6 +179,7 @@ export function dimacsScanner(text: string): DimacsScanner {
       }
 
       const digitsStart = position
+
       let magnitude = 0
 
       while (position < lineEnd && isDigit(text.charCodeAt(position))) {

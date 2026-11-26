@@ -62,6 +62,7 @@ for (const { label, trace } of WORKLOADS) {
 
   test(`read-through replay (trace = ${label}, capacity = ${CAPACITY.toLocaleString()})`, async ({ bench }) => {
     const expectedHits = runMapLru()
+
     assert.strictEqual(runBuiltIn('least-recently-used'), expectedHits, 'least-recently-used')
     assert.strictEqual(runCustomLru(), expectedHits, 'custom least-recently-used policy')
     assert.strictEqual(runLibraryLru(), expectedHits, 'lru-cache')

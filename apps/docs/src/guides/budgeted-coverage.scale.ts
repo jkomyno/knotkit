@@ -7,6 +7,7 @@ const k = 20
 // 5,000 candidates over 2,000 users. Each candidate reaches between 1 and 60 seeded users, so audiences overlap.
 const audiences = Array.from({ length: 5_000 }, () => {
   const size = 1 + uniformInt(random, 60)
+
   return new Set(Array.from({ length: size }, () => uniformInt(random, 2_000)))
 })
 
@@ -15,11 +16,13 @@ let evaluations = 0
 const gainOf = (index: number): number => {
   evaluations += 1
   let gain = 0
+
   for (const user of audiences[index] ?? []) {
     if (!reached.has(user)) {
       gain += 1
     }
   }
+
   return gain
 }
 
@@ -36,15 +39,19 @@ const frontier = maxBinaryHeap(
 )
 
 const picks: number[] = []
+
 while (picks.length < k) {
   const top = frontier.peek()
   const fresh = gainOf(top.index)
+
   if (fresh < top.gain) {
     frontier.replaceRoot({ ...top, gain: fresh }) // stale bound: lower it and look again
     continue
   }
+
   frontier.pop()
   picks.push(top.index)
+
   for (const user of audiences[top.index] ?? []) {
     reached.add(user)
   }

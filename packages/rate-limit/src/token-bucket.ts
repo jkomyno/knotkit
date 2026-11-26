@@ -108,10 +108,10 @@ export function tokenBucketRateLimiter(options: TokenBucketOptions): RateMeter {
   const capacity = assertCapacity(options.capacity)
   const windowDuration = assertWindowDuration(options.windowDuration)
   const refillAmount = assertRefillAmount(options.refillAmount)
+
   assertExactProducts(capacity, windowDuration)
 
   const read = clampClock(options.clock)
-
   /** The furthest an arrival time may lead the reading, `capacity × windowDuration`. */
   const capacityProduct = capacity * windowDuration
 

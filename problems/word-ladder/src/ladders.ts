@@ -116,6 +116,7 @@ export function ladderDistribution(graph: WordGraph, source: string): LadderDist
   const { dictionary, adjacency } = graph
   const from = requireWord(dictionary, source, 'ladderDistribution')
   const { distance } = breadthFirstSearch(adjacency, { sources: [from] })
+
   let maxDistance = 0
   let unreachable = 0
 
@@ -207,6 +208,7 @@ export function edgeCount(adjacency: Adjacency): number {
   let loops = 0
   const count = (neighbor: number): void => {
     arrivals += 1
+
     if (neighbor === row) {
       loops += 1
     }

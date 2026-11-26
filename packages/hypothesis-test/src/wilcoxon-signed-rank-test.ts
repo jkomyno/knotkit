@@ -33,20 +33,25 @@ const EXACT_LIMIT = 500
 function nullProbabilities(n: number): Float64Array {
   const top = (n * (n + 1)) / 2
   const probabilities = new Float64Array(top + 1)
+
   probabilities[0] = 1
+
   for (let rank = 1; rank <= n; rank += 1) {
     for (let sum = top; sum >= 0; sum -= 1) {
       probabilities[sum] = 0.5 * (probabilities[sum] + (sum >= rank ? probabilities[sum - rank] : 0))
     }
   }
+
   return probabilities
 }
 
 function sumRange(probabilities: Float64Array, from: number, to: number): number {
   const mass = kahanSum()
+
   for (let sum = Math.max(0, from); sum <= Math.min(probabilities.length - 1, to); sum += 1) {
     mass.add(probabilities[sum])
   }
+
   return mass.total()
 }
 
@@ -75,41 +80,51 @@ export function wilcoxonSignedRankTest(
   const continuity = normalizeContinuityCorrection(options?.continuityCorrection, false)
 
   let nonzero = 0
+
   for (let i = 0; i < differences.length; i += 1) {
     if (differences[i] !== 0) {
       nonzero += 1
     }
   }
+
   if (nonzero === 0) {
     throw new HypothesisTestInvalidInputError('ZERO_VARIANCE', 'wilcoxonSignedRankTest requires a nonzero difference')
   }
+
   const magnitudes = new Float64Array(nonzero)
   const positive = new Uint8Array(nonzero)
+
   let cursor = 0
+
   for (let i = 0; i < differences.length; i += 1) {
     const difference = differences[i]
+
     if (difference !== 0) {
       magnitudes[cursor] = Math.abs(difference)
       positive[cursor] = difference > 0 ? 1 : 0
       cursor += 1
     }
   }
+
   const { ranks, tieTerm } = averageRanks(magnitudes)
+
   let positiveSum = 0
+
   for (let i = 0; i < nonzero; i += 1) {
     if (positive[i] === 1) {
       positiveSum += ranks[i]
     }
   }
+
   const total = (nonzero * (nonzero + 1)) / 2
   const negativeSum = total - positiveSum
   const statistic = alternative === 'two-sided' ? Math.min(positiveSum, negativeSum) : positiveSum
-
   const clean = tieTerm === 0 && nonzero === differences.length
   const method =
     requested === 'auto' ? (clean && differences.length <= AUTO_EXACT_LIMIT ? 'exact' : 'asymptotic') : requested
 
   let pValue: number
+
   if (method === 'exact') {
     if (nonzero > EXACT_LIMIT) {
       throw new HypothesisTestInvalidInputError(
@@ -117,19 +132,26 @@ export function wilcoxonSignedRankTest(
         `the exact method supports at most ${EXACT_LIMIT} nonzero differences, received ${nonzero}`,
       )
     }
+
     const probabilities = nullProbabilities(nonzero)
     const lower = sumRange(probabilities, 0, Math.ceil(positiveSum))
     const upper = sumRange(probabilities, Math.floor(positiveSum), total)
+
     pValue = alternative === 'less' ? lower : alternative === 'greater' ? upper : 2 * Math.min(lower, upper)
   } else {
     const mean = (nonzero * (nonzero + 1)) / 4
     const scale = Math.sqrt((nonzero * (nonzero + 1) * (2 * nonzero + 1) - tieTerm / 2) / 24)
+
     let z = (positiveSum - mean) / scale
+
     if (continuity) {
       const sign = alternative === 'greater' ? 1 : alternative === 'less' ? -1 : Math.sign(z)
+
       z -= (sign * 0.5) / scale
     }
+
     const normal = normalDistribution({ mean: 0, standardDeviation: 1 })
+
     pValue =
       alternative === 'less'
         ? normal.cumulativeProbability(z)
@@ -137,5 +159,6 @@ export function wilcoxonSignedRankTest(
           ? normal.survivalProbability(z)
           : 2 * normal.survivalProbability(Math.abs(z))
   }
+
   return { statistic, nonzeroCount: nonzero, pValue: clampPValue(pValue), method, alternative }
 }

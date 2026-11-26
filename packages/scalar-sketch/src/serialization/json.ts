@@ -68,6 +68,7 @@ export type ScalarSketchJson = SplitBlockBloomJson | HyperLogLogJson | CountMinJ
  */
 export function serializeScalarSketchJson(sketch: ScalarSketch): ScalarSketchJson {
   const captured = captureScalarSketchState(sketch)
+
   switch (captured.kind) {
     case 'split-block-bloom-filter':
       return Object.assign(jsonHeader(captured.kind, captured.identity), serializeBloomJsonState(captured))
@@ -134,6 +135,7 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
       'deserializeScalarSketchJson accepts JSON projections; use deserializeScalarSketch for binary artifacts',
     )
   }
+
   const json = (jsonSchemas ??= jsonSchemasOf())
   const envelope = parseRecord(json.envelope, value, 'Scalar-sketch JSON envelope')
   const kind = parseSketchKind(envelope.kind)
@@ -146,6 +148,7 @@ export function deserializeScalarSketchJson(value: unknown): ScalarSketch {
     hashIdentity: hash,
     seedSchedule: schedule,
   })
+
   assertFamilySchedule(kind, provenance.seedSchedule)
 
   switch (kind) {

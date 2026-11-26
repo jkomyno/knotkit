@@ -13,5 +13,6 @@ export default function example(): string[] {
     { name: 'page', priority: 1 },
     { name: 'review', priority: 2 },
   ])
+
   return [tasks.pop().name, tasks.pop().name, tasks.pop().name]
 }

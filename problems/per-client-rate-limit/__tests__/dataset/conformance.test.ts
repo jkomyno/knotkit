@@ -11,6 +11,7 @@ const fixtures = loadFixtures()
 function floodPeakClients(preset: ClientDeciderFactory): number {
   const time = scriptedClock()
   const decider = preset(parameters, time.clock)
+
   let peak = 0
 
   for (const arrival of loadTrace()) {
@@ -30,6 +31,7 @@ it('replays the pinned trace inventory', async () => {
     await Promise.all(
       fixtures.map(async ({ name, load }) => {
         const trace = load()
+
         return [name, trace.length, await sha256Hex(JSON.stringify(trace))]
       }),
     ),

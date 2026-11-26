@@ -15,6 +15,7 @@ describe('adjacencyMatrixGraph', () => {
 
   it('checks its storage against GRAPH_MAX_MATRIX_BYTES before allocating', () => {
     const largestWeighted = Math.floor(Math.sqrt(GRAPH_MAX_MATRIX_BYTES / 8))
+
     expect(
       captureError(() => adjacencyMatrixGraph({ vertexCount: largestWeighted + 1, directed: true, weighted: true })),
     ).toEqual(invalidInput('MAX_CAPACITY_EXCEEDED'))

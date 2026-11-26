@@ -25,6 +25,7 @@ const otherColor = 5
 
 function containsPassage(context: string, passage: string): boolean {
   const normalizedContext = ` ${evidenceTerms(context).join(' ')} `
+
   return normalizedContext.includes(` ${evidenceTerms(passage).join(' ')} `)
 }
 
@@ -41,11 +42,13 @@ interface Segment {
 
 function segmentsOf(context: string, candidates: readonly Snippet[], truncated: boolean): Segment[] {
   let segments: Segment[]
+
   if (truncated) {
     let room = evidenceWordCount(context)
     segments = candidates.flatMap((candidate) => {
       const words = evidenceWordCount(rendered(candidate))
       const kept = Math.min(words, room)
+
       room -= kept
       return [
         ...(kept > 0 ? [{ source: candidate.source, words: kept, inContext: true }] : []),
@@ -55,11 +58,14 @@ function segmentsOf(context: string, candidates: readonly Snippet[], truncated: 
   } else {
     const kept = (context === '' ? [] : context.split('\n')).map((line) => {
       const candidate = candidates.find((snippet) => rendered(snippet) === line)
+
       if (candidate === undefined) {
         throw new Error(`Packed line ${line} matches no candidate.`)
       }
+
       return candidate
     })
+
     segments = [
       ...kept.map((candidate) => ({
         source: candidate.source,
@@ -75,10 +81,13 @@ function segmentsOf(context: string, candidates: readonly Snippet[], truncated: 
         })),
     ]
   }
+
   const placed = segments.filter(({ inContext }) => inContext).reduce((total, { words }) => total + words, 0)
+
   if (placed !== evidenceWordCount(context)) {
     throw new Error(`Placed ${placed} words for a ${evidenceWordCount(context)}-word context.`)
   }
+
   return segments
 }
 
@@ -105,6 +114,7 @@ export function evidencePackingComparison(limit = snippets.length): Scenario {
     { method: densityMethod, context: density, truncated: false },
   ].map(({ method, context, truncated }) => {
     const kept = supportingPassages.filter(({ text }) => containsPassage(context, text))
+
     return {
       method,
       kept,
@@ -115,23 +125,27 @@ export function evidencePackingComparison(limit = snippets.length): Scenario {
   })
   const required = supportingPassages.length
   const top = limit === 2 ? 'two' : String(limit)
-
   const series: Series[] = []
   const notes: Note[] = []
+
   for (const [row, { method, kept, segments }] of methods.entries()) {
     const y = methods.length - 1 - row
     const points = new Map<number, number[]>()
+
     let inside = 1
     let outside = budget + 1
+
     for (const { source, words, inContext } of segments) {
       const passage = supportingPassages.find((candidate) => candidate.source === source)
       const counted = inContext && passage !== undefined && kept.includes(passage)
       const colorIndex = counted ? passage.colorIndex : otherColor
       const start = inContext ? inside : outside
       const xs = points.get(colorIndex) ?? []
+
       xs.push(...Array.from({ length: words }, (_, offset) => start + offset))
       points.set(colorIndex, xs)
       const name = passage?.name ?? source.toLowerCase()
+
       notes.push({
         x: start + (words - 1) / 2,
         y,
@@ -140,12 +154,14 @@ export function evidencePackingComparison(limit = snippets.length): Scenario {
         leader: false,
         colorIndex: passage?.colorIndex ?? otherColor,
       })
+
       if (inContext) {
         inside += words
       } else {
         outside += words
       }
     }
+
     for (const [colorIndex, x] of points) {
       series.push({ label: `${method} ${colorIndex}`, x, y: x.map(() => y), kind: 'scatter', colorIndex })
     }
@@ -153,7 +169,9 @@ export function evidencePackingComparison(limit = snippets.length): Scenario {
 
   const winners = methods.filter(({ kept }) => kept.length === required)
   const best = Math.max(...methods.map(({ kept }) => kept.length))
+
   let title = `${winners.length} of ${methods.length} policies keep every required passage in ${budget} words`
+
   if (missing.length > 0) {
     title = `With the top ${top} hits, ${joinNames(missing.map(({ name }) => name))} is gone before packing starts`
   } else if (winners.length === 1) {

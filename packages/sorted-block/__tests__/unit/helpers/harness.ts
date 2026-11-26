@@ -50,6 +50,7 @@ export function plain(entries: Iterable<SortedBlockEntry>): number[][][] {
 /** The reference model: entries sorted by key and deduplicated, keeping the first value for a key. */
 export function normalize(entries: readonly SortedBlockEntry[]): SortedBlockEntry[] {
   const sorted = entries.toSorted((left, right) => compareBytes(left[0], right[0]))
+
   return sorted.filter((entry, index) => index === 0 || compareBytes(sorted[index - 1][0], entry[0]) !== 0)
 }
 

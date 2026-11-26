@@ -12,6 +12,7 @@ import { scaledLogMassError } from '../support/accuracy'
 describe('stirlingError', () => {
   it.each(fixtures.kernel.loader.stirlingError)('matches the log-Gamma remainder at %s', (x, expected) => {
     const reference = Number(expected)
+
     expect(Math.abs(stirlingError(Number(x)) - reference)).toBeLessThanOrEqual(1e-13 * Math.abs(reference))
   })
 })
@@ -19,6 +20,7 @@ describe('stirlingError', () => {
 describe('deviancePart', () => {
   it.each(fixtures.kernel.loader.deviancePart)('preserves the deviance at %s around %s', (x, mean, expected) => {
     const reference = Number(expected)
+
     expect(Math.abs(deviancePart(Number(x), Number(mean)) - reference)).toBeLessThanOrEqual(1e-13 * Math.abs(reference))
   })
 })

@@ -4,6 +4,7 @@ import { uint32CountMinSketch } from 'knotkit/scalar-sketch'
 export default function example(): number[] {
   const first = uint32CountMinSketch({ seed: 7n })
   const second = uint32CountMinSketch({ seed: 7n })
+
   first.update(443, 10)
   second.update(443, 5)
   second.update(80, 2)

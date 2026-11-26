@@ -43,6 +43,7 @@ describe('binary layout enrollment', () => {
     const results = DISJOINT_SET_KINDS.map((kind) => {
       if (kind === 'indexed') {
         const source = indexedDisjointSet(3)
+
         source.unite(0, 2)
         const bytes = serializeDisjointSet(source)
         const restored = deserializeDisjointSet(bytes)
@@ -51,6 +52,7 @@ describe('binary layout enrollment', () => {
       }
 
       const source = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](['alpha', 'beta', 'gamma'])
+
       source.unite('alpha', 'gamma')
       const bytes = serializeDisjointSet(source, stringCodec)
       const restored = deserializeDisjointSet(bytes, {
@@ -69,6 +71,7 @@ describe('binary layout enrollment', () => {
 
     for (const { kind, bytes, restoredKind, observation, expected } of results) {
       const fixture = new Uint8Array(await readFile(new URL(`../fixtures/golden/${kind}.bin`, import.meta.url)))
+
       expect(restoredKind).toBe(kind)
       expect(observation).toEqual(expected)
       expect(bytes).toEqual(withCurrentProducerVersion(fixture))

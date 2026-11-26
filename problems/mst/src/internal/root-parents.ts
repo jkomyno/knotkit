@@ -52,6 +52,7 @@ export function rootParents(vertexCount: number, treeU: Int32Array, treeV: Int32
   // back along the edge it arrived on. The root has no parent to compare against.
   const visited = new Uint8Array(vertexCount)
   const queue = new Int32Array(vertexCount)
+
   let head = 0
   let tail = 0
 
@@ -61,6 +62,7 @@ export function rootParents(vertexCount: number, treeU: Int32Array, treeV: Int32
 
   while (head < tail) {
     const vertex = queue[head]
+
     head += 1
 
     for (let slot = offsets[vertex]; slot < offsets[vertex + 1]; slot += 1) {

@@ -24,6 +24,7 @@ interface ModelEntry<K, V> {
 
 export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): ReferenceSieveCache<K, V> {
   const { capacity, weigh, timeToLive, clock } = options
+
   let queue: ModelEntry<K, V>[] = []
   let hand: ModelEntry<K, V> | undefined
 
@@ -32,16 +33,14 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
   const totalWeight = (): number => queue.reduce((total, entry) => total + entry.weight, 0)
   const find = (key: K): ModelEntry<K, V> | undefined =>
     queue.find((entry) => Object.is(entry.key, key) || entry.key === key)
-
   const before = (entry: ModelEntry<K, V>): ModelEntry<K, V> | undefined => queue[queue.indexOf(entry) - 1]
-
   const remove = (entry: ModelEntry<K, V>): void => {
     if (hand === entry) {
       hand = before(entry)
     }
+
     queue = queue.filter((candidate) => candidate !== entry)
   }
-
   const live = (key: K): ModelEntry<K, V> | undefined => {
     const entry = find(key)
 
@@ -52,7 +51,6 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
 
     return entry
   }
-
   const evict = (protect: ModelEntry<K, V> | undefined, at: number): ModelEntry<K, V> => {
     let candidate = hand ?? queue.at(-1)!
 
@@ -127,13 +125,16 @@ export function referenceSieveCache<K, V>(options: CacheOptions<K, V>): Referenc
     deleteExpired: () => {
       const at = now()
       const expired = queue.filter((entry) => isExpired(entry, at))
+
       for (const entry of expired) {
         remove(entry)
       }
+
       return expired.length
     },
     entries: () => {
       const at = now()
+
       return queue.filter((entry) => !isExpired(entry, at)).map(({ key, value }) => ({ key, value }))
     },
   }

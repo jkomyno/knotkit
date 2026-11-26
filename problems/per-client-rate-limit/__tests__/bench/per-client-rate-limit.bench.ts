@@ -26,6 +26,7 @@ const roomy: PresetParameters = PresetParameters.make({
 function replay(rowParameters: PresetParameters, preset: ClientDeciderFactory): number {
   const time = scriptedClock()
   const decider = preset(rowParameters, time.clock)
+
   let allowed = 0
 
   for (const arrival of trace) {

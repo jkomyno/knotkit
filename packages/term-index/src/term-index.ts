@@ -75,6 +75,7 @@ function packedColumn(length: number): Uint32Array {
     if (error instanceof RangeError) {
       throw capacityError(error.message)
     }
+
     throw error
   }
 }
@@ -87,47 +88,61 @@ function pack<R>(records: Iterable<R>, termsOf: (record: R, id: number) => reado
   const postingIds: number[] = []
   const postingCounts: number[] = []
   const documentLengths: number[] = []
+
   let tokenCount = 0
 
   function intern(term: string): number {
     const known = ordinals.get(term)
+
     if (known !== undefined) {
       return known
     }
+
     const ordinal = ordinals.size
+
     try {
       ordinals.set(term, ordinal)
     } catch (error) {
       if (error instanceof RangeError) {
         throw capacityError(error.message)
       }
+
       throw error
     }
+
     return ordinal
   }
 
   for (const record of records) {
     const id = documentLengths.length
+
     if (id === MAX_UINT32) {
       throw capacityError('The document count exceeds the 32-bit limit.')
     }
+
     const terms = termsOf(record, id)
+
     assertTermArray(terms)
     let length = 0
+
     for (const term of terms) {
       assertTerm(term)
+
       if (length === MAX_UINT32) {
         throw capacityError('A document length exceeds the 32-bit limit.')
       }
+
       length += 1
       const ordinal = intern(term)
       const previous = latest[ordinal]
+
       if (previous !== undefined && postingIds[previous] === id) {
         postingCounts[previous] += 1
       } else {
         if (postingIds.length === MAX_UINT32) {
           throw capacityError('The posting count exceeds the 32-bit offset limit.')
         }
+
         latest[ordinal] = postingIds.length
         sizes[ordinal] = (sizes[ordinal] ?? 0) + 1
         postingTerms.push(ordinal)
@@ -135,9 +150,11 @@ function pack<R>(records: Iterable<R>, termsOf: (record: R, id: number) => reado
         postingCounts.push(1)
       }
     }
+
     if (tokenCount > Number.MAX_SAFE_INTEGER - length) {
       throw capacityError('The corpus token count exceeds the safe integer limit.')
     }
+
     tokenCount += length
     documentLengths.push(length)
   }
@@ -146,22 +163,27 @@ function pack<R>(records: Iterable<R>, termsOf: (record: R, id: number) => reado
   const ids = packedColumn(postingIds.length)
   const counts = packedColumn(postingIds.length)
   const lengths = packedColumn(documentLengths.length)
+
   lengths.set(documentLengths)
   let end = 0
+
   for (let ordinal = 0; ordinal < sizes.length; ordinal += 1) {
     end += sizes[ordinal]
     offsets[ordinal] = end
   }
+
   offsets[ordinals.size] = end
 
   // Fill each term's row backward so its document IDs retain input order.
   for (let i = postingIds.length - 1; i >= 0; i -= 1) {
     const ordinal = postingTerms[i]
     const position = offsets[ordinal] - 1
+
     offsets[ordinal] = position
     ids[position] = postingIds[i]
     counts[position] = postingCounts[i]
   }
+
   return { ordinals, offsets, ids, counts, lengths, tokenCount }
 }
 
@@ -187,8 +209,10 @@ export function termIndex<R>(records: Iterable<R>, termsOf: (record: R, id: numb
 
   function* postings(term: string): IterableIterator<TermPosting> {
     const ordinal = ordinals.get(term)
+
     if (ordinal !== undefined) {
       const end = offsets[ordinal + 1]
+
       for (let i = offsets[ordinal]; i < end; i += 1) {
         yield { id: ids[i], count: counts[i] }
       }
@@ -198,56 +222,70 @@ export function termIndex<R>(records: Iterable<R>, termsOf: (record: R, id: numb
   function search(terms: readonly string[], options?: TermSearchOptions): readonly TermHit[] {
     const requestedLimit = options?.limit
     const limit = requestedLimit === undefined ? DEFAULT_LIMIT : requestedLimit
+
     if (!Number.isSafeInteger(limit) || limit < 0) {
       throw new TermIndexInvalidInputError('INVALID_LIMIT', 'The hit limit must be a nonnegative safe integer.')
     }
 
     assertTermArray(terms)
     const query = new Set<number>()
+
     for (const term of terms) {
       assertTerm(term)
       const ordinal = ordinals.get(term)
+
       if (ordinal !== undefined) {
         query.add(ordinal)
       }
     }
+
     if (limit === 0 || query.size === 0) {
       return []
     }
 
     const eligibleIds = options?.eligibleIds
     const scores = new Map<number, number>()
+
     // Accumulate in index order so query permutations give the same floating-point scores.
     for (const ordinal of [...query].toSorted((left, right) => left - right)) {
       const start = offsets[ordinal]
       const end = offsets[ordinal + 1]
       const frequency = end - start
       const weight = Math.log1p((documentCount - frequency + 0.5) / (frequency + 0.5)) * (K1 + 1)
+
       for (let position = start; position < end; position += 1) {
         const id = ids[position]
+
         if (eligibleIds !== undefined && !eligibleIds.has(id)) {
           continue
         }
+
         const count = counts[position]
         const normalization = K1 * (1 - B + (B * lengths[id]) / averageDocumentLength)
         const score = (weight * count) / (count + normalization)
+
         scores.set(id, (scores.get(id) ?? 0) + score)
       }
     }
 
     const top = minBinaryHeap(compareWorstFirst)
+
     for (const [id, score] of scores) {
       const hit = { id, score }
+
       if (top.size < limit) {
         top.push(hit)
       } else if (compareWorstFirst(hit, top.peek()) > 0) {
         top.replaceRoot(hit)
       }
     }
+
     const hits: TermHit[] = []
+
     for (let i = top.size - 1; i >= 0; i -= 1) {
       hits[i] = top.pop()
     }
+
     return hits
   }
 
@@ -260,6 +298,7 @@ export function termIndex<R>(records: Iterable<R>, termsOf: (record: R, id: numb
     documentLength: (id) => lengths[id],
     documentFrequency: (term) => {
       const ordinal = ordinals.get(term)
+
       return ordinal === undefined ? 0 : offsets[ordinal + 1] - offsets[ordinal]
     },
     postings,

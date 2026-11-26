@@ -13,8 +13,10 @@ export default function example(): string[] {
       { kind: 'uint64', value: sequence, direction: 'descending' },
     ]),
   )
+
   return keys.toSorted(compareBytes).map((key) => {
     const [userKey, sequence] = decodeKeyTuple(key)
+
     return `${String(userKey.value)}@${String(sequence.value)}`
   })
 }

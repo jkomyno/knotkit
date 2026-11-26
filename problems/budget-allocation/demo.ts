@@ -18,28 +18,35 @@ const count = new Intl.NumberFormat('en-US').format
 function median(values: readonly number[]): number {
   const sorted = values.toSorted((left, right) => left - right)
   const middle = Math.floor(sorted.length / 2)
+
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
 function medianTime(group: string, solver: string): number {
   const row = results.rows.find(({ name }) => name.startsWith(`${group} > ${solver} (`))
+
   if (row === undefined) {
     throw new Error(`No recorded benchmark row for ${solver} in ${group}`)
   }
+
   return median(row.p50)
 }
 
 function countAllocations(bounds: Int32Array, budget: number): number {
   let ways = Array.from({ length: budget + 1 }, (_, units) => Number(units === 0))
+
   for (const bound of bounds) {
     ways = ways.map((_, units) => {
       let total = 0
+
       for (let used = 0; used <= Math.min(units, bound); used++) {
         total += ways[units - used]
       }
+
       return total
     })
   }
+
   return ways[budget]
 }
 
@@ -55,9 +62,11 @@ export const demo: Demo = {
     const solveLazy = lazyGreedyAllocation(GAIN_HEAP_PRESETS.binary)
     const exact = budgets.map((units) => {
       const result = solveExact(instance, units)
+
       if (!result.optimal) {
         throw new Error(`Branch and bound did not certify the optimum at budget ${units}.`)
       }
+
       return result.value
     })
     const group = `exact search (instance = ${fixture.name}, budget = ${budget})`
@@ -177,6 +186,7 @@ export const demo: Demo = {
           ],
           rows: methods.map(({ method, reach, ms }) => {
             const value = reach[budgets.length - 1]
+
             return { method, values: [{ value, label: value.toFixed(2) }, solveTime(ms)] }
           }),
         },

@@ -18,7 +18,9 @@ function previousFloat(value: number): number {
   if (value === 0) {
     return -Number.MIN_VALUE
   }
+
   const bytes = new DataView(new ArrayBuffer(8))
+
   bytes.setFloat64(0, value)
   bytes.setBigUint64(0, bytes.getBigUint64(0) + (value < 0 ? 1n : -1n))
   return bytes.getFloat64(0)
@@ -30,6 +32,7 @@ function previousFloat(value: number): number {
  */
 export function uniformDistribution(parameters: UniformDistributionParameters): UniformDistribution {
   const { lowerBound, upperBound } = parameters
+
   assertParameter('uniformDistribution', 'lowerBound', lowerBound, Number.isFinite(lowerBound), 'a finite number')
   assertParameter(
     'uniformDistribution',
@@ -49,6 +52,7 @@ export function uniformDistribution(parameters: UniformDistributionParameters): 
     if (wide) {
       return lowerBound * (1 - p) + upperBound * p
     }
+
     return p <= 0.5 ? lowerBound + width * p : upperBound - width * (1 - p)
   }
   const lastIncluded = previousFloat(upperBound)
@@ -72,15 +76,21 @@ export function uniformDistribution(parameters: UniformDistributionParameters): 
         const scale = Math.max(Math.abs(lowerBound), Math.abs(upperBound))
         const lower = lowerBound / scale
         const upper = upperBound / scale
+
         let normalizedSum = 0
+
         for (let i = 0; i <= order; i += 1) {
           normalizedSum += lower ** i * upper ** (order - i)
         }
+
         const normalizedMoment = normalizedSum / (order + 1)
+
         if (normalizedMoment === 0) {
           return 0
         }
+
         const poweredScale = scale ** order
+
         return Number.isFinite(poweredScale)
           ? poweredScale * normalizedMoment
           : Math.sign(normalizedMoment) * Math.exp(order * Math.log(scale) + Math.log(Math.abs(normalizedMoment)))

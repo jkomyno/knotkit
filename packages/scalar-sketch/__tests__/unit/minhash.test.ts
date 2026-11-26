@@ -30,6 +30,7 @@ function minHashData(sketch: object): MinHashData {
 
 function snapshot(sketch: object): { readonly signatureWords: Uint32Array; readonly observed: boolean } {
   const data = minHashData(sketch)
+
   return { signatureWords: data.signatureWords.slice(), observed: data.observed }
 }
 
@@ -43,6 +44,7 @@ function exactJaccard(left: readonly number[], right: readonly number[]): number
   const leftSet = new Set(left)
   const rightSet = new Set(right)
   const intersectionSize = [...leftSet].filter((value) => rightSet.has(value)).length
+
   return intersectionSize / new Set([...leftSet, ...rightSet]).size
 }
 
@@ -64,11 +66,13 @@ describe('MinHash', () => {
 
     expect(stringMinHash({ signatureSize: 16 }).stateByteLength).toBe(128)
     expect(stringMinHash({ signatureSize: 4_096 }).stateByteLength).toBe(32_768)
+
     for (const signatureSize of [0, 15, 17, 4_097, 16.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() => stringMinHash({ signatureSize })).toThrow(
         expect.objectContaining({ code: 'INVALID_SIGNATURE_SIZE' }),
       )
     }
+
     expect(() => stringMinHash(null as unknown as Record<string, never>)).toThrow(
       expect.objectContaining({ code: 'INVALID_SIGNATURE_SIZE' }),
     )
@@ -90,14 +94,17 @@ describe('MinHash', () => {
       strings.update(value)
       modelUpdateString(stringModel, value, seed)
     }
+
     for (const value of [Uint8Array.of(0, 127, 255), Uint8Array.of(1, 2, 3)]) {
       bytes.update(value)
       modelUpdateBytes(bytesModel, value, seed)
     }
+
     for (const value of [0, 7, 0xffff_ffff]) {
       uint32.update(value)
       modelUpdateUint32(uint32Model, value, seed)
     }
+
     for (const value of [0n, 7n, 0xffff_ffff_ffff_ffffn]) {
       uint64.update(value)
       modelUpdateUint64(uint64Model, value, seed)
@@ -111,6 +118,7 @@ describe('MinHash', () => {
 
   it('copies signature words in wire order and exposes them after deserialization', () => {
     const sketch = uint32MinHash({ signatureSize: 16, seed: 7n })
+
     updateAll(sketch, [1, 2, 3])
 
     const json = serializeScalarSketchJson(sketch)
@@ -118,11 +126,13 @@ describe('MinHash', () => {
     const fromBinary = deserializeScalarSketch(serializeScalarSketch(sketch))
     const words = sketch.snapshot()
     const expected = words.slice()
+
     expect(json.kind === 'minhash' && json.state.signatureWords).toEqual([...expected])
     expect(fromJson.kind === 'minhash' && fromJson.snapshot()).toEqual(expected)
     expect(fromBinary.kind === 'minhash' && fromBinary.snapshot()).toEqual(expected)
 
     const peer = uint32MinHash({ signatureSize: 16, seed: 7n })
+
     updateAll(peer, [1, 2, 3])
     words.fill(0)
     expect(sketch.snapshot()).toEqual(expected)
@@ -158,6 +168,7 @@ describe('MinHash', () => {
 
     const identicalLeft = uint32MinHash()
     const identicalRight = uint32MinHash()
+
     updateAll(identicalLeft, [1, 2, 3, 3, 2])
     updateAll(identicalRight, [3, 1, 2])
     expect(identicalLeft.similarity(identicalRight)).toBe(1)
@@ -176,12 +187,15 @@ describe('MinHash', () => {
 
     for (const [sketch, invalid] of cases) {
       const before = snapshot(sketch)
+
       let thrown: unknown
+
       try {
         ;(sketch.update as (value: unknown) => void)(invalid)
       } catch (error) {
         thrown = error
       }
+
       expect(thrown).toBeInstanceOf(HashInvalidInputError)
       expect(thrown).toMatchObject({ moduleName: 'knotkit/hash' })
       expect(snapshot(sketch)).toEqual(before)
@@ -192,16 +206,19 @@ describe('MinHash', () => {
     const left = uint32MinHash({ signatureSize: 64, seed: 11n })
     const right = uint32MinHash({ signatureSize: 64, seed: 11n })
     const directUnion = uint32MinHash({ signatureSize: 64, seed: 11n })
+
     updateAll(left, [1, 2, 3, 5])
     updateAll(right, [3, 4, 5, 6])
     updateAll(directUnion, [1, 2, 3, 4, 5, 6])
 
     const rightBefore = snapshot(right)
+
     left.merge(right)
     expect(snapshot(left)).toEqual(snapshot(directUnion))
     expect(snapshot(right)).toEqual(rightBefore)
 
     const beforeSelfMerge = snapshot(left)
+
     left.merge(left)
     expect(snapshot(left)).toEqual(beforeSelfMerge)
   })
@@ -211,6 +228,7 @@ describe('MinHash', () => {
     const source = uint32MinHash({ signatureSize: 128, seed })
     const freshTarget = uint32MinHash({ signatureSize: 64, seed })
     const values = Array.from({ length: 300 }, (_, index) => (index * 65_537) >>> 0)
+
     updateAll(source, values)
     updateAll(freshTarget, values)
 
@@ -224,6 +242,7 @@ describe('MinHash', () => {
     expect(() => reduced.merge(freshTarget)).not.toThrow()
 
     const sameSizeCopy = source.reduce(source.signatureSize)
+
     expect(sameSizeCopy).not.toBe(source)
     expect(snapshot(sameSizeCopy)).toEqual(snapshot(source))
   })
@@ -231,6 +250,7 @@ describe('MinHash', () => {
   it('compares explicitly reduced compatible prefixes and rejects unequal lengths', () => {
     const left = uint32MinHash({ signatureSize: 128, seed: 17n })
     const right = uint32MinHash({ signatureSize: 128, seed: 17n })
+
     updateAll(
       left,
       Array.from({ length: 200 }, (_, index) => index),
@@ -242,6 +262,7 @@ describe('MinHash', () => {
 
     const leftPrefix = left.reduce(32)
     const rightPrefix = right.reduce(32)
+
     expect(leftPrefix.similarity(rightPrefix)).toBeGreaterThanOrEqual(0)
     expect(leftPrefix.similarity(rightPrefix)).toBeLessThanOrEqual(1)
     expect(() => left.similarity(rightPrefix as unknown as typeof left)).toThrow(
@@ -256,16 +277,18 @@ describe('MinHash', () => {
     const targetUnion = uint32MinHash({ signatureSize: 32, seed })
     const leftValues = Array.from({ length: 200 }, (_, index) => index)
     const rightValues = Array.from({ length: 200 }, (_, index) => index + 100)
+
     updateAll(left, leftValues)
     updateAll(right, rightValues)
     updateAll(targetUnion, [...leftValues, ...rightValues])
 
     const mergeThenReduce = uint32MinHash({ signatureSize: 128, seed })
+
     updateAll(mergeThenReduce, leftValues)
     mergeThenReduce.merge(right)
     const reducedUnion = mergeThenReduce.reduce(32)
-
     const reduceThenMerge = left.reduce(32)
+
     reduceThenMerge.merge(right.reduce(32))
 
     expect(snapshot(reducedUnion)).toEqual(snapshot(targetUnion))
@@ -274,10 +297,12 @@ describe('MinHash', () => {
 
   it('rejects reduction and compatibility mismatches without mutating either signature', () => {
     const receiver = stringMinHash({ signatureSize: 64, seed: 1n })
+
     receiver.update('receiver')
     const before = snapshot(receiver)
     const scheduleMismatch = stringMinHash({ signatureSize: 64, seed: 1n })
     const scheduleMismatchState = readInternalState(scheduleMismatch, 'minhash')
+
     ;(scheduleMismatchState as { identity: typeof scheduleMismatchState.identity }).identity = Object.freeze({
       ...scheduleMismatchState.identity,
       seedSchedule: Object.freeze({ kind: 'single', version: 1 }),
@@ -303,8 +328,10 @@ describe('MinHash', () => {
     expect(() => receiver.merge(candidates[1] as unknown as typeof receiver)).toThrow(
       expect.objectContaining({ code: 'WRONG_FAMILY' }),
     )
+
     for (const candidate of candidates.slice(2)) {
       const candidateBefore = snapshot(candidate)
+
       expect(() => receiver.merge(candidate as typeof receiver)).toThrow(
         expect.objectContaining({ code: 'INCOMPATIBLE_SKETCH' }),
       )
@@ -313,6 +340,7 @@ describe('MinHash', () => {
       )
       expect(snapshot(candidate)).toEqual(candidateBefore)
     }
+
     expect(snapshot(receiver)).toEqual(before)
   })
 
@@ -322,8 +350,10 @@ describe('MinHash', () => {
     const inheritedState = Object.create({
       [internalStateKey]: readInternalState(receiver, 'minhash'),
     })
+
     let accessorCalls = 0
     const accessorState = {}
+
     Object.defineProperty(accessorState, internalStateKey, {
       get(): unknown {
         accessorCalls += 1
@@ -340,14 +370,17 @@ describe('MinHash', () => {
       )
       expect(() => receiver.merge(candidate as unknown as typeof receiver)).toThrow(ScalarSketchInvalidInputError)
     }
+
     expect(accessorCalls).toBe(0)
   })
 
   it('rejects a family tag stored behind an accessor without invoking it', () => {
     const receiver = stringMinHash({ signatureSize: 16 })
     const state = readInternalState(receiver, 'minhash')
+
     let accessorCalls = 0
     const accessorBackedState = { identity: state.identity, data: state.data }
+
     Object.defineProperty(accessorBackedState, 'family', {
       get(): string {
         accessorCalls += 1
@@ -355,6 +388,7 @@ describe('MinHash', () => {
       },
     })
     const structure = {}
+
     Object.defineProperty(structure, Symbol.for('knotkit/scalar-sketch/internal-state@1'), {
       value: accessorBackedState,
       enumerable: false,
@@ -408,6 +442,7 @@ describe('MinHash', () => {
   ])('admits the fixed $name Jaccard trial', ({ left: leftValues, right: rightValues }) => {
     const left = uint32MinHash({ signatureSize: 256, seed: 0x0123_4567_89ab_cdefn })
     const right = uint32MinHash({ signatureSize: 256, seed: 0x0123_4567_89ab_cdefn })
+
     updateAll(left, leftValues)
     updateAll(right, rightValues)
 

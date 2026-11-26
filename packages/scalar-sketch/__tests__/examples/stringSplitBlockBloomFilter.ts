@@ -7,6 +7,7 @@ export default function example(): { blockCount: number; seen: boolean; unseen: 
     targetFalsePositiveProbability: 0.01,
     seed: 7n,
   })
+
   filter.update('alpha')
   return { blockCount: filter.blockCount, seen: filter.mightContain('alpha'), unseen: filter.mightContain('omega') }
 }

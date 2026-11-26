@@ -26,13 +26,17 @@ export function simulateCorpus(spec: CorpusSpec): string {
     const { substitutions, deletions } = spec.editLevels[level]
     const words = drawWords()
     const edited = shuffled(random, positions)
+
     record(`cluster-${cluster}-level-${level}-base`, words)
 
     for (const position of edited.slice(0, substitutions)) {
       const offset = 1 + uniformInt(random, spec.vocabularySize - 1)
+
       words[position] = (words[position] + offset) % spec.vocabularySize
     }
+
     const removed = new Set(edited.slice(substitutions, substitutions + deletions))
+
     record(
       `cluster-${cluster}-level-${level}-copy`,
       words.filter((_, position) => !removed.has(position)),
@@ -42,5 +46,6 @@ export function simulateCorpus(spec: CorpusSpec): string {
   for (let background = 0; background < spec.backgroundCount; background += 1) {
     record(`background-${background}`, drawWords())
   }
+
   return records.join('')
 }

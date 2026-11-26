@@ -17,6 +17,7 @@ export const liveVariables = Object.entries(LIVENESS_SOLVERS).map(([scenario, so
       successors: [0, 1].filter((j) => mask & (1 << (2 * i + j))),
     }))
     const { liveIn, liveOut } = solve(prepareControlFlow(blocks))
+
     return [liveIn.map((s) => s.has(0)), liveOut.map((s) => s.has(0))]
   },
 }))

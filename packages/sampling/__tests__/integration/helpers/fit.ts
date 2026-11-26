@@ -16,9 +16,11 @@ export const REJECT_P_VALUE = 1e-9
 
 export function countsOf(trials: number, categories: number, draw: () => number): Uint32Array {
   const counts = new Uint32Array(categories)
+
   for (let trial = 0; trial < trials; trial += 1) {
     counts[draw()] += 1
   }
+
   return counts
 }
 

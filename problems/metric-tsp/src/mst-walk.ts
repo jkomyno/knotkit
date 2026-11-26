@@ -88,6 +88,7 @@ export function mstWalk(instance: MetricTspInstance): MstWalkResult {
 
   const order: number[] = []
   const stack = new Int32Array(vertexCount)
+
   let top = 0
 
   stack[top] = 0
@@ -96,6 +97,7 @@ export function mstWalk(instance: MetricTspInstance): MstWalkResult {
   while (top > 0) {
     top -= 1
     const vertex = stack[top]
+
     order.push(vertex)
 
     const vertexChildren = children[vertex]

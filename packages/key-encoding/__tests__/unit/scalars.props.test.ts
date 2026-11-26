@@ -49,6 +49,7 @@ function fixedCodecProperties<T extends number | bigint>(codec: FixedCodec<T>): 
     fc.assert(
       fc.property(codec.values, (value) => {
         const bytes = codec.encode(value)
+
         expect(bytes.byteLength).toBe(codec.width)
         expect(codec.decode(bytes)).toBe(value === 0 ? 0 : value)
       }),
@@ -62,6 +63,7 @@ function fixedCodecProperties<T extends number | bigint>(codec: FixedCodec<T>): 
         const offset = Math.min(shift, bytes.byteLength)
         const window = bytes.subarray(offset, offset + codec.width)
         const outcome = attempt(() => codec.decode(bytes, offset))
+
         expect(rejectsOrAccepts(outcome, (value) => sameBytes(codec.encode(value), window))).toBe(true)
       }),
       options,
@@ -144,6 +146,7 @@ function escapedCodecProperties<T extends Uint8Array | string>(codec: EscapedCod
         const joined = Uint8Array.from([...head, ...codec.encode(second)])
         const [decodedFirst, next] = codec.decode(joined, 0)
         const [decodedSecond, end] = codec.decode(joined, next)
+
         expect(next).toBe(head.byteLength)
         expect(end).toBe(joined.byteLength)
         expect(codec.same(decodedFirst, first) && codec.same(decodedSecond, second)).toBe(true)
@@ -156,6 +159,7 @@ function escapedCodecProperties<T extends Uint8Array | string>(codec: EscapedCod
     fc.assert(
       fc.property(fc.uint8Array({ maxLength: 12 }), (bytes) => {
         const outcome = attempt(() => codec.decode(bytes, 0))
+
         expect(
           rejectsOrAccepts(outcome, ([value, next]) => sameBytes(codec.encode(value), bytes.subarray(0, next))),
         ).toBe(true)
@@ -200,6 +204,7 @@ describe('invertKeyBytes', () => {
     fc.assert(
       fc.property(fc.nat({ max: 6 }), (length) => {
         const same = fc.uint8Array({ minLength: length, maxLength: length })
+
         fc.assert(
           fc.property(same, same, (left, right) => {
             expect(compareBytes(invertKeyBytes(left), invertKeyBytes(right))).toBe(compareBytes(right, left))

@@ -24,19 +24,23 @@ export function collect<T>(
   compare: (a: T, b: T) => number,
 ): [T, number][] {
   const output: [T, number][] = []
+
   scan(values, width, compare, (value, position) => output.push([value, position]))
   return output
 }
 
 export function referenceMinima(values: readonly number[], width: number): [number, number][] {
   const output: [number, number][] = []
+
   for (let start = 0; start + width <= values.length; start++) {
     const window = values.slice(start, start + width)
     const value = Math.min(...window)
     const position = start + window.indexOf(value)
+
     if (position !== output.at(-1)?.[1]) {
       output.push([value, position])
     }
   }
+
   return output
 }

@@ -125,6 +125,7 @@ export function deserializeHeapJson<A>(
   options: DeserializeHeapJsonOptions<A>,
 ): Heap<A>
 export function deserializeHeapJson(payload: unknown, order: Order<unknown>): Heap<unknown>
+
 export function deserializeHeapJson<A>(
   payload: unknown,
   order: Order<A>,

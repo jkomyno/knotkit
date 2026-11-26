@@ -9,12 +9,14 @@ const geometry = { fanout: 2, flushEntries: 1 }
 describe('compactionStore', () => {
   it('rejects invalid geometry with a problem-scoped code', () => {
     const invalid = captureError(() => compactionStore(COMPACTION_PRESETS.leveled, { flushEntries: 1, fanout: 1 }))
+
     expect(invalid).toBeInstanceOf(LsmCompactionInvalidInputError)
     expect(invalid).toMatchObject({ code: 'INVALID_GEOMETRY', moduleName: '@knotkit/problem-lsm-compaction' })
   })
 
   it('retains a newer tombstone when an older value remains in another run', () => {
     const store = compactionStore(COMPACTION_PRESETS['size-tiered'], geometry)
+
     store.set(1, 7)
     expect(store.flush()).toBe(9)
     store.set(2, 8)
@@ -37,13 +39,16 @@ describe('compactionStore', () => {
   it('merges the destination in leveling and keeps it separate in tiering', () => {
     const runSizes = layouts.map(([, policy]) => {
       const store = compactionStore(policy, { flushEntries: 4, fanout: 2 })
+
       for (const key of [1, 2, 3, 4]) {
         store.set(key, key)
         store.flush()
         store.compact()
       }
+
       return store.snapshot().levelRunSizes
     })
+
     expect(runSizes).toEqual([
       [[], [2, 2]],
       [[], [4]],
@@ -63,6 +68,7 @@ describe('compactionStore', () => {
       fc.property(fc.integer({ min: 2, max: 5 }), fc.array(operation, { maxLength: 120 }), (fanout, history) => {
         const store = compactionStore(policy, { ...geometry, fanout })
         const reference = new Map<number, number>()
+
         for (const op of history) {
           switch (op[0]) {
             case 'set':
@@ -80,6 +86,7 @@ describe('compactionStore', () => {
               store.compact()
               break
           }
+
           for (let start = 0; start < 8; start++) {
             expect(store.get(start).value).toBe(reference.get(start))
             expect(store.scan(start, start + 3).entries).toEqual(

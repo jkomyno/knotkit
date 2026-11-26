@@ -75,7 +75,6 @@ describe('One-generation policy cost on sim-grid-B-050, including population con
         })
       }),
     )
-
     const mutationBenchmarks = Object.entries(MUTATION_PRESETS).map(([preset, mutation]) =>
       bench(`mutation / ${preset}`, () => {
         recordRun(medium, {

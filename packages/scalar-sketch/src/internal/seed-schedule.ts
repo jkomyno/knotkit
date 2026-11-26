@@ -11,6 +11,7 @@ const SPLITMIX64_INCREMENT = 0x9e37_79b9_7f4a_7c15n
  */
 export function deriveSplitMix64Seeds(seed: bigint, domain: bigint, count: number): bigint[] {
   const seeds: bigint[] = []
+
   let state = (seed ^ domain) & UINT64_MASK
 
   for (let index = 0; index < count; index += 1) {

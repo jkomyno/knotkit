@@ -24,6 +24,7 @@ describe('__SEGMENTED_TRIE_LAYOUTS', () => {
     expectTypeOf(__SEGMENTED_TRIE_LAYOUTS.compressed).toEqualTypeOf<typeof compressedSegmentedTrie>()
 
     const kind = 'compressed' as const
+
     expectTypeOf(__SEGMENTED_TRIE_LAYOUTS[kind]).toEqualTypeOf<typeof compressedSegmentedTrie>()
   })
 

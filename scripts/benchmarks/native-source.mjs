@@ -17,21 +17,29 @@ export async function resolve(specifier, context, nextResolve) {
   if (!isWorkspaceSource(context.parentURL)) {
     return nextResolve(specifier, context)
   }
+
   if (specifier.startsWith('knotkit/')) {
     const resolved = await nextResolve(specifier, context)
+
     if (!resolved.url.startsWith(`${root}packages/`) || !resolved.url.endsWith('.ts')) {
       throw new Error(`Expected the @knotkit/source export for ${specifier}, got ${resolved.url}`)
     }
+
     return resolved
   }
+
   if (specifier === 'src' || specifier.startsWith('src/')) {
     const entry = specifier === 'src' ? 'index' : specifier.slice(4)
+
     return nextResolve(new URL(`${entry}.ts`, problemSource).href, context)
   }
+
   if (specifier.startsWith('.') && specifier.endsWith('.json')) {
     const importAttributes = { type: 'json', ...context.importAttributes }
+
     return { ...(await nextResolve(specifier, { ...context, importAttributes })), importAttributes }
   }
+
   try {
     return await nextResolve(specifier, context)
   } catch (error) {
@@ -41,7 +49,9 @@ export async function resolve(specifier, context, nextResolve) {
     ) {
       throw error
     }
+
     const suffix = error.code === 'ERR_UNSUPPORTED_DIR_IMPORT' ? '/index.ts' : '.ts'
+
     return nextResolve(specifier + suffix, context)
   }
 }
@@ -50,8 +60,10 @@ export async function load(url, context, nextLoad) {
   if (!isWorkspaceSource(url) || !url.endsWith('.ts')) {
     return nextLoad(url, context)
   }
+
   const filename = fileURLToPath(url)
   const source = await readFile(filename, 'utf8')
   const { code } = await transformWithOxc(source, filename, { target: 'esnext' })
+
   return { format: 'module', source: code, shortCircuit: true }
 }

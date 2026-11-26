@@ -38,9 +38,11 @@ describe('uniformInt', () => {
 
   it('rejects the incomplete high end before taking the remainder', () => {
     const values = [(0x1_0000_0000 - 1) / 0x1_0000_0000, 2 / 0x1_0000_0000]
+
     let calls = 0
     const random = (): number => {
       const value = values[calls]
+
       calls += 1
       return value
     }
@@ -80,6 +82,7 @@ describe('uniformInt', () => {
 
   it('validates every consumed source value', () => {
     const values = [(0x1_0000_0000 - 1) / 0x1_0000_0000, 1]
+
     let calls = 0
 
     expect(() => uniformInt(() => values[calls++] ?? 0, 3)).toThrowError(

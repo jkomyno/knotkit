@@ -42,6 +42,7 @@ describe('allocationValue', () => {
       },
       csr,
     )
+
     expect(allocationValue(instance, [2, 1])).toBeCloseTo(1 - 0.25 + 1 - 0.5625 * 0.5, 12)
     expect(allocationValue(instance, [0, 0])).toBe(0)
   })
@@ -51,6 +52,7 @@ describe('allocationValue', () => {
       { channelCount: 1, customerCount: 1, bounds: [1], edges: [[0, 0, 2 ** -55]] },
       csr,
     )
+
     expect(allocationValue(instance, [1])).toBe(2 ** -55)
   })
 
@@ -82,6 +84,7 @@ describe('greedyAllocation', () => {
       },
       csr,
     )
+
     expect(Array.from(greedyAllocation(instance, Budget.make(2)).picks)).toEqual([0, 0])
   })
 
@@ -90,6 +93,7 @@ describe('greedyAllocation', () => {
       fc.property(tinySpec, fc.integer({ min: 0, max: 6 }).map(Budget.make), (spec, budget) => {
         const result = greedyAllocation(budgetAllocationInstance(spec, createGraph), budget)
         const capacity = spec.bounds.reduce((sum, bound) => sum + bound, 0)
+
         expect(result.picks.length).toBe(Math.min(budget, capacity))
         expect(Array.from(result.units).every((count, channel) => count <= spec.bounds[channel])).toBe(true)
         expect(result.value).toBeGreaterThanOrEqual(greedyGuarantee(budget) * referenceOptimum(spec, budget) - 1e-9)
@@ -108,6 +112,7 @@ describe.each(heaps)('lazyGreedyAllocation (%s)', (_name, createHeap) => {
         const instance = budgetAllocationInstance(spec, createGraph)
         const eager = greedyAllocation(instance, budget)
         const result = lazy(instance, budget)
+
         expect(Array.from(result.picks)).toEqual(Array.from(eager.picks))
         expect(result.value).toBe(eager.value)
         expect(result.evaluations).toBeLessThanOrEqual(eager.evaluations + spec.channelCount)
@@ -132,6 +137,7 @@ describe('stochasticGreedyAllocation', () => {
         (spec, budget, seed) => {
           const result = stochasticGreedyAllocation(splitmix32(seed))(budgetAllocationInstance(spec, csr), budget)
           const capacity = spec.bounds.reduce((sum, bound) => sum + bound, 0)
+
           expect(result.picks.length).toBe(Math.min(budget, capacity))
           expect(Array.from(result.units).every((count, channel) => count <= spec.bounds[channel])).toBe(true)
           expect(result.value).toBeCloseTo(referenceValue(spec, result.units), 12)
@@ -152,12 +158,14 @@ describe('stochasticGreedyAllocation', () => {
           fc.integer({ min: 0, max: 0xffff_ffff }),
           (spec, budget, batch, seed) => {
             const epsilon = Epsilon.make(Math.exp((-(batch + 0.5) * budget) / spec.channelCount))
+
             expect(stochasticGreedySampleSize(spec.channelCount, budget, epsilon)).toBe(batch)
             const result = stochasticGreedyAllocation(splitmix32(seed), epsilon)(
               budgetAllocationInstance(spec, createGraph),
               budget,
             )
             const expected = referenceStochasticGreedy(spec, budget, batch, splitmix32(seed))
+
             expect([Array.from(result.picks), result.evaluations]).toEqual([expected.picks, expected.evaluations])
           },
         ),
@@ -177,6 +185,7 @@ describe('stochasticGreedyAllocation', () => {
     const instance = budgetAllocationInstance(spec, csr)
     const first = stochasticGreedyAllocation(splitmix32(7))(instance, budget)
     const second = stochasticGreedyAllocation(splitmix32(7))(instance, budget)
+
     expect(Array.from(second.picks)).toEqual(Array.from(first.picks))
   })
 })

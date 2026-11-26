@@ -14,6 +14,7 @@ const HYPERLOGLOG_BIT_LAYOUT_TAG = 1
 
 export function restoreHyperLogLog(state: PersistedHyperLogLogState): ScalarSketch {
   const { scalarKind, hash, config } = state.identity
+
   return buildHyperLogLog(scalarKind, { precision: config.precision, seed: hash.seed }, { registers: state.registers })
 }
 
@@ -36,7 +37,9 @@ export function parseHyperLogLogBinaryState(
   if (bitLayoutTag !== HYPERLOGLOG_BIT_LAYOUT_TAG) {
     throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog bit allocation is invalid')
   }
+
   const registerCount = requireHyperLogLogRegisterCount(precision)
+
   assertStateLength(state, registerCount)
   validateHyperLogLogState(state, precision)
   return persistedHyperLogLogState(scalarKind, provenance, precision, state.slice())
@@ -46,6 +49,7 @@ export function serializeHyperLogLogJsonState(
   state: PersistedHyperLogLogState,
 ): Pick<HyperLogLogJson, 'config' | 'state'> {
   const { precision, indexBits, rankBits } = state.identity.config
+
   return {
     config: { precision, indexBits, rankBits },
     state: { registers: copyNumbers(state.registers) },
@@ -73,8 +77,10 @@ export function parseHyperLogLogJsonState(
   const state = parseRecord(schemas.state, stateValue, 'HyperLogLog state')
   const precision = parseUint32(config.precision, 'HyperLogLog precision')
   const registerCount = requireHyperLogLogRegisterCount(precision)
+
   parseAs(schemas.bitAllocation, config, 'INVALID_STATE', 'HyperLogLog bit allocation')
   const registers = parseUint8Array(state.registers, registerCount, 'HyperLogLog registers')
+
   validateHyperLogLogState(registers, precision)
   return persistedHyperLogLogState(scalarKind, provenance, precision, registers)
 }
@@ -106,7 +112,9 @@ function requireHyperLogLogRegisterCount(precision: number): number {
       `HyperLogLog precision must be ${HYPERLOGLOG_MIN_PRECISION} through ${HYPERLOGLOG_MAX_PRECISION}`,
     )
   }
+
   const registerCount = 2 ** precision
+
   checkedStateByteLength(registerCount, Uint8Array.BYTES_PER_ELEMENT, 'HyperLogLog state')
   return registerCount
 }
@@ -114,6 +122,7 @@ function requireHyperLogLogRegisterCount(precision: number): number {
 /** No register may exceed the largest rank a 64-bit digest leaves after `precision` index bits. */
 function validateHyperLogLogState(registers: Uint8Array, precision: number): void {
   const maximumRank = 65 - precision
+
   for (let index = 0; index < registers.length; index += 1) {
     if (registers[index] > maximumRank) {
       throw new ScalarSketchParseError('INVALID_STATE', 'HyperLogLog register exceeds the precision-specific rank')

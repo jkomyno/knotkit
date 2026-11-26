@@ -15,8 +15,10 @@ describe('diskInvertedFileProductQuantization', () => {
     const q = [3, 12]
     const k = NeighborCount.make(10)
     const exact = exhaustiveFlat(vectors).search(q, k)
+
     await using flat = await diskIvfFlat(vectors, options)
     const scanned = await flat.search(q, k, 4)
+
     expect(scanned).toEqual({ neighbors: exact.neighbors, pageReads: 1, candidates: 160 })
     await using pq = await diskInvertedFileProductQuantization(vectors, options)
     const shortlisted = invertedFileProductQuantization(vectors, options).search(q, {
@@ -27,6 +29,7 @@ describe('diskInvertedFileProductQuantization', () => {
     const reranked = exactNeighbors(vectors, q)
       .filter(({ id }) => shortlistIds.has(id))
       .slice(0, 10)
+
     expect(await pq.search(q, { k, probes: 2, rerank: 24 })).toMatchObject({
       neighbors: reranked,
       pageReads: 1,
@@ -38,16 +41,20 @@ describe('diskInvertedFileProductQuantization', () => {
     const vectors = [[0], [2], [100], [102]]
     const options = { clusters: 2, subquantizers: 1, codewords: 1, ramBudgetBytes: 4096 }
     const pending = diskInvertedFileProductQuantization(vectors, options)
+
     vectors[2][0] = 10
     await using index = await pending
     const k = NeighborCount.make(3)
     const query = [0]
     const local = await index.search(query, { k, probes: 1 })
+
     expect(local.neighbors.map(({ id }) => id)).toEqual([0, 1])
 
     const result = index.search(query, { k, eligibleIds: [3, 2, 3], rerank: 2 })
+
     query[0] = 102
     const closing = index.close()
+
     await expect(result).resolves.toMatchObject({
       neighbors: [
         { id: 2, squaredDistance: 10_000 },
@@ -79,6 +86,7 @@ describe('diskInvertedFileProductQuantization', () => {
     const expected = exactNeighbors(vectors, query)
       .filter(({ id }) => shortlisted.has(id))
       .slice(0, k)
+
     await using index = await diskInvertedFileProductQuantization(vectors, options)
     expect(await index.search(query, { k, eligibleIds, rerank: 3 })).toMatchObject({
       neighbors: expected,
@@ -89,10 +97,12 @@ describe('diskInvertedFileProductQuantization', () => {
 
   it('returns no work for empty requests and rejects invalid IDs or an undersized rerank', async () => {
     const options = { clusters: 1, subquantizers: 1, codewords: 1, ramBudgetBytes: 4096 }
+
     await using index = await diskInvertedFileProductQuantization([[0], [2]], options)
     const zero = NeighborCount.make(0)
     const k = NeighborCount.make(2)
     const empty = { neighbors: [], pageReads: 0, candidates: 0, quantizedCandidates: 0 }
+
     expect(await index.search([0], { k, eligibleIds: [] })).toEqual(empty)
     expect(await index.search([0], { k: zero, eligibleIds: [1] })).toEqual(empty)
     await expect(index.search([0], { k, eligibleIds: [2] })).rejects.toMatchObject({ code: 'INVALID_OPTIONS' })

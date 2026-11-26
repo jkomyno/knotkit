@@ -20,6 +20,7 @@ function permutation(n: number, seed: number): number[] {
   for (let i = values.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng() * (i + 1))
     const tmp = values[i]
+
     values[i] = values[j]
     values[j] = tmp
   }
@@ -171,10 +172,12 @@ describe('push and interleaved operations', () => {
     const heap = minKHeap(4, numberOrder)
     const mirror: number[] = []
     const values = permutation(30, 5)
+
     let next = 0
 
     for (let step = 0; step < 60; step += 1) {
       const shouldPush = next < values.length && (mirror.length === 0 || step % 3 !== 0)
+
       let popped: number | undefined
       let expected: number | undefined
 
@@ -229,7 +232,6 @@ describe('custom orders', () => {
 describe('NaN under numberOrder', () => {
   it('drains NaN last from a min k-heap', () => {
     const heap = minKHeap(4, numberOrder, [3, Number.NaN, 1])
-
     const drained = drain(heap)
 
     expect(drained[0]).toBe(1)
@@ -239,7 +241,6 @@ describe('NaN under numberOrder', () => {
 
   it('drains NaN first from a max k-heap', () => {
     const heap = maxKHeap(4, numberOrder, [3, Number.NaN, 1])
-
     const drained = drain(heap)
 
     expect(Number.isNaN(drained[0])).toBe(true)
@@ -301,10 +302,12 @@ describe('invariant smoke loop', () => {
     const rng = splitmix32(99)
     const heap = minKHeap(4, numberOrder)
     const mirror: number[] = []
+
     let counter = 0
 
     for (let step = 0; step < 200; step += 1) {
       const value = Math.floor(rng() * 40)
+
       let popped: number | undefined
       let expected: number | undefined
 

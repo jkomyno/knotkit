@@ -21,6 +21,7 @@ describe('stateBridge', () => {
 
   it('keeps attached state out of enumeration, spread, and JSON', () => {
     const structure = { visible: 1 }
+
     bridge.attach(structure, { count: 1 })
 
     expect(Object.keys(structure)).toEqual(['visible'])
@@ -52,6 +53,7 @@ describe('stateBridge', () => {
 
     let accessorCalls = 0
     const accessor = {}
+
     Object.defineProperty(accessor, Symbol.for('knotkit/wire/internal-state@1'), {
       get(): BenchState {
         accessorCalls += 1
@@ -80,6 +82,7 @@ describe('stateBridge', () => {
     fc.assert(
       fc.property(fc.record({ count: fc.integer() }), (state) => {
         const structure = {}
+
         bridge.attach(structure, state)
 
         return bridge.stateOf(structure) === state

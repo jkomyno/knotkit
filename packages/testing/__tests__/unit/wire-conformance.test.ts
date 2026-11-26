@@ -39,6 +39,7 @@ const sample = format.serialize(() => ({
 function deserialize(value: unknown): string {
   const { packageHeader } = format.deserialize(value)
   const kind = format.kindOf(packageHeader[0])
+
   assertDecodeBudget(packageHeader[1], 3, format.failures)
   return kind
 }

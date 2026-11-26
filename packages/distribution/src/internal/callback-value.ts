@@ -16,6 +16,7 @@ export function callbackValue(
       `${kind}: the ${callback} callback must return ${expected}, received ${safeString(value)} at ${safeString(argument)}`,
     )
   }
+
   return value
 }
 

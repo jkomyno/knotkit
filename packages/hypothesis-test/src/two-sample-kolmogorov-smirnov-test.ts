@@ -30,23 +30,29 @@ export function twoSampleKolmogorovSmirnovTest(
   const alternative = normalizeAlternative(options?.alternative)
   const firstSize = sortedFirst.length
   const secondSize = sortedSecond.length
+
   let i = 0
   let j = 0
   let greater = 0
   let less = 0
   let hasRepeatedValues = false
+
   while (i < firstSize || j < secondSize) {
     const value = Math.min(sortedFirst[i] ?? Infinity, sortedSecond[j] ?? Infinity)
     const previousI = i
     const previousJ = j
+
     while (sortedFirst[i] === value) {
       i += 1
     }
+
     while (sortedSecond[j] === value) {
       j += 1
     }
+
     hasRepeatedValues ||= i - previousI + j - previousJ > 1
     const difference = i * secondSize - j * firstSize
+
     greater = Math.max(greater, difference)
     less = Math.max(less, -difference)
   }
@@ -60,5 +66,6 @@ export function twoSampleKolmogorovSmirnovTest(
     alternative,
     hasRepeatedValues,
   )
+
   return { statistic, pValue, method, alternative }
 }

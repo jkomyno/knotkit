@@ -45,6 +45,7 @@ let provenanceSchemas: ReturnType<typeof provenanceSchemasOf> | undefined
  */
 export function requireEnvelopeProvenance(input: EnvelopeProvenanceInput): EnvelopeProvenance {
   const schemas = (provenanceSchemas ??= provenanceSchemasOf())
+
   parseAs(
     schemas.wireVersion,
     input.wireVersion,
@@ -57,9 +58,11 @@ export function requireEnvelopeProvenance(input: EnvelopeProvenanceInput): Envel
     'UNSUPPORTED_PRODUCER_VERSION',
     'Scalar-sketch envelope producer package version',
   )
+
   if (schemas.oversizedHashSeed.safeParse(input.hashIdentity).success) {
     throw new HashParseError('INVALID_SEED', 'Hash identity seed is outside the unsigned 64-bit domain')
   }
+
   const hashIdentity = deserializeHashIdentity(input.hashIdentity)
   const seedSchedule = parseAs(
     schemas.seedSchedule,
@@ -67,6 +70,7 @@ export function requireEnvelopeProvenance(input: EnvelopeProvenanceInput): Envel
     'UNSUPPORTED_SCHEDULE',
     'Seed schedule identity is unsupported',
   )
+
   return {
     producerVersion,
     hashIdentity,

@@ -23,14 +23,17 @@ for (const { slug, title } of guides) {
   )
   const twin = `guides/${slug}.md`
   const page = readFileSync(path.join(dist, twin), 'utf8')
+
   assert.deepEqual(typeScriptFences(page), sources, `${twin}: exported TypeScript differs from the guide sources`)
 
   for (const { name, text } of bundles) {
     const heading = `\n# ${title}\n`
     const start = text.indexOf(heading)
+
     assert.ok(start >= 0, `${name}: missing guide ${slug}`)
     const end = text.indexOf('\n# ', start + heading.length)
     const section = text.slice(start, end < 0 ? undefined : end)
+
     assert.deepEqual(
       typeScriptFences(section),
       sources,
@@ -43,6 +46,7 @@ for (const module of catalog.modules) {
   if (module.errors.codes.length === 0) {
     continue
   }
+
   const twin = `modules/${module.name}.md`
   const page = readFileSync(path.join(dist, twin), 'utf8')
   const heading = `\n# ${module.module}\n`
@@ -53,8 +57,10 @@ for (const module of catalog.modules) {
       text: text.split(heading)[1]?.split('\n# ')[0] ?? '',
     })),
   ]
+
   for (const { name, text } of surfaces) {
     const section = /(?:^|\s)## Errors\s+([\s\S]*?)(?=\s## |$)/.exec(text)?.[1] ?? ''
+
     for (const code of module.errors.codes) {
       assert.ok(section.includes('`' + code + '`'), `${name}: missing individual error code ${module.module}/${code}`)
     }
@@ -69,12 +75,16 @@ const expectedEntries = Object.entries(manifest.exports).flatMap(([subpath, targ
 )
 
 assert.deepEqual(entries.map(({ name }) => name).toSorted(), expectedEntries.map(({ name }) => name).toSorted())
+
 for (const { name, source } of expectedEntries) {
   const expected = path.join(packagesRoot, source).split(path.sep).join('/')
+
   assert.ok(existsSync(expected), `${name}: missing manifest source ${source}`)
   const entry = entries.find((candidate) => candidate.name === name)
+
   assert.ok(entry, `Missing TypeDoc entry for ${name}`)
   const stub = readFileSync(path.join(docsRoot, entry.stub), 'utf8')
+
   assert.ok(
     stub.includes(`\nexport * from ${JSON.stringify(expected)}\n`),
     `${name}: TypeDoc points outside its manifest source`,
@@ -82,10 +92,12 @@ for (const { name, source } of expectedEntries) {
 }
 
 let figures = 0
+
 for (const item of [...catalog.modules, ...catalog.problems]) {
   for (const figure of item.figures) {
     const original = readFileSync(path.join(repoRoot, figure.source, path.basename(figure.src)))
     const published = readFileSync(path.join(dist, figure.src))
+
     assert.ok(published.equals(original), `${figure.src}: built figure differs from the repository PNG`)
     figures += 1
   }

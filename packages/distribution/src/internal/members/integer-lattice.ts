@@ -24,16 +24,21 @@ export interface IntegerLatticeMembersSpec<K extends string, P extends object> {
 
 function rawMomentFromFactorialMoments(order: number, factorialMomentRatio: (k: number) => number): number {
   const row = stirlingSecondKindRow(order)
+
   let factorialMoment = 1
   let result = 0
+
   for (let k = 1; k <= order; k += 1) {
     const factor = factorialMomentRatio(k)
+
     if (factor === 0) {
       break
     }
+
     factorialMoment *= factor
     result += Number(row[k]) * factorialMoment
   }
+
   return result
 }
 
@@ -42,6 +47,7 @@ export function integerLatticeMembers<K extends string, P extends object>(
 ): DiscreteDistribution<K, P> & DistributionMoments {
   const { kind, parameters, support, logMass, lowerTail, upperTail, moments } = spec
   const singleOutcome = support.lowerBound === support.upperBound
+
   return discreteMembers({
     kind,
     parameters,
@@ -51,6 +57,7 @@ export function integerLatticeMembers<K extends string, P extends object>(
         if (!Number.isInteger(x)) {
           return -Infinity
         }
+
         return singleOutcome ? 0 : logMass(x)
       },
     },

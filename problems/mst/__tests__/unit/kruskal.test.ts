@@ -145,6 +145,7 @@ describe('kruskal across disjoint-set layouts', () => {
       [1, 4, 60],
       [2, 4, 70],
     ])
+
     let uniteCalls = 0
 
     const counting: DisjointSetFactory = (vertexCount) => {

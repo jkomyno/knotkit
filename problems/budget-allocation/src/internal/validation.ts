@@ -17,15 +17,19 @@ export function assertShape(channelCount: number, customerCount: number, bounds:
   if (!isCount(channelCount, 1)) {
     throw invalidInstance(`channelCount must be a positive integer, received ${String(channelCount)}`)
   }
+
   if (!isCount(customerCount, 0)) {
     throw invalidInstance(`customerCount must be a nonnegative integer, received ${String(customerCount)}`)
   }
+
   if (channelCount + customerCount > GRAPH_MAX_VERTEX_COUNT) {
     throw invalidInstance(`channelCount + customerCount must be at most ${GRAPH_MAX_VERTEX_COUNT}`)
   }
+
   if (bounds.length !== channelCount) {
     throw invalidInstance(`Expected ${channelCount} bounds, received ${bounds.length}`)
   }
+
   for (let channel = 0; channel < channelCount; channel += 1) {
     if (!isCount(bounds[channel], 0) || bounds[channel] > MAX_BOUND) {
       throw invalidInstance(
@@ -42,16 +46,20 @@ export function graphEdge(
   customerCount: number,
 ): GraphEdgeTuple {
   const [channel, customer, probability] = edge
+
   if (!Number.isInteger(channel) || channel < 0 || channel >= channelCount) {
     throw invalidInstance(`An edge names channel ${String(channel)}, outside 0 … ${channelCount - 1}`)
   }
+
   if (!Number.isInteger(customer) || customer < 0 || customer >= customerCount) {
     throw invalidInstance(`An edge names customer ${String(customer)}, outside the ${customerCount} customers`)
   }
+
   if (typeof probability !== 'number' || !(probability > 0 && probability <= 1)) {
     throw invalidInstance(
       `The edge from channel ${channel} to customer ${customer} needs a probability in (0, 1], received ${String(probability)}`,
     )
   }
+
   return [channel, channelCount + customer, probability]
 }

@@ -30,6 +30,7 @@ export interface NormalDistribution
  */
 export function normalDistribution(parameters: NormalDistributionParameters): NormalDistribution {
   const { mean, standardDeviation } = parameters
+
   assertFiniteRange('normalDistribution', 'mean', mean, -NORMAL_MAX_ABSOLUTE_MEAN, NORMAL_MAX_ABSOLUTE_MEAN)
   assertParameter(
     'normalDistribution',
@@ -55,17 +56,21 @@ export function normalDistribution(parameters: NormalDistributionParameters): No
       variance,
       rawMomentFromOrderTwo: (order) => {
         const oddOrder = order % 2 === 1
+
         if (oddOrder && mean === 0) {
           return 0
         }
+
         // Keep the recurrence dimensionless and factor the mean out of every
         // odd moment. An even intermediate can overflow even when a tiny mean
         // keeps the requested odd moment representable.
         const scale = Math.max(Math.abs(mean), standardDeviation)
         const squaredLocation = (mean / scale) ** 2
         const scaledVariance = (standardDeviation / scale) ** 2
+
         let even = 1
         let odd = 1
+
         for (let i = 2; i <= order; i += 1) {
           if (i % 2 === 0) {
             even = squaredLocation * odd + (i - 1) * scaledVariance * even
@@ -73,6 +78,7 @@ export function normalDistribution(parameters: NormalDistributionParameters): No
             odd = even + (i - 1) * scaledVariance * odd
           }
         }
+
         const factor = oddOrder ? Math.abs(mean) * odd : even
         const power = oddOrder ? order - 1 : order
         const scalePower = scale ** power
@@ -80,6 +86,7 @@ export function normalDistribution(parameters: NormalDistributionParameters): No
           scalePower >= MIN_NORMAL && Number.isFinite(scalePower)
             ? factor * scalePower
             : Math.exp(Math.log(factor) + power * Math.log(scale))
+
         return oddOrder && mean < 0 ? -magnitude : magnitude
       },
     },

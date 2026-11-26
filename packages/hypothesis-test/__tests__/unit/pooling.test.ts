@@ -19,6 +19,7 @@ describe('poolExpectedCounts', () => {
 
   it('merges adjacent low interior counts before absorbing a valid bin', () => {
     const categories = [6, 2, 3, 1, 7].map((expected) => ({ observed: expected, expected }))
+
     expect(poolExpectedCounts(categories, 5)).toEqual([6, 5, 8].map((expected) => ({ observed: expected, expected })))
   })
 })

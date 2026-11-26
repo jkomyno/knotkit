@@ -4,6 +4,7 @@ import { captureError, invalidInput } from './helpers/harness'
 describe('arrayDeque', () => {
   it('holds elements of any type', () => {
     const deque = arrayDeque<string | null>({ items: ['a', null] })
+
     deque.pushFront('z')
 
     expect([...deque]).toEqual(['z', 'a', null])
@@ -29,6 +30,7 @@ describe('arrayDeque', () => {
   it('leaves an iterator usable after a rejected push', () => {
     const deque = arrayDeque<number>({ items: [1, 2] })
     const iterator = deque.values()
+
     captureError(() => (deque as unknown as { pushBack: (value: unknown) => unknown }).pushBack(undefined))
 
     expect([...iterator]).toEqual([1, 2])

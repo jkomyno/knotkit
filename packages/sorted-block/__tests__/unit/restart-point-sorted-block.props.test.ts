@@ -24,14 +24,18 @@ describe.each(factories)('%s', (_kind, create) => {
         expect(plain(block)).toStrictEqual(plain(model))
         expect(block.firstKey).toStrictEqual(model.at(0)?.[0])
         expect(block.lastKey).toStrictEqual(model.at(-1)?.[0])
+
         for (const [key, value] of model) {
           expect(block.get(key)).toStrictEqual(value)
         }
+
         for (const probe of probes) {
           const exact = model.find(([key]) => compareBytes(key, probe) === 0)
+
           expect(block.has(probe)).toBe(exact !== undefined)
           expect(block.get(probe)).toStrictEqual(exact?.[1])
           const ceiling = modelCeiling(model, probe)
+
           expect(block.ceiling(probe)).toStrictEqual(ceiling === undefined ? undefined : [ceiling[0], ceiling[1]])
           expect(plain(block.entries(probe))).toStrictEqual(plain(modelRange(model, probe)))
         }
@@ -73,6 +77,7 @@ describe.each(factories)('%s', (_kind, create) => {
         for (const block of blocks) {
           expect(plain(block)).toStrictEqual(plain(model))
         }
+
         for (let index = 1; index < blocks.length; index += 1) {
           expect(blocks[index].byteLength).toBeLessThanOrEqual(blocks[index - 1].byteLength)
         }
@@ -86,19 +91,24 @@ describe.each(factories)('%s', (_kind, create) => {
       fc.property(sortedEntries, restartInterval, (model, interval) => {
         const input = model.map(([key, value]) => [key.slice(), value.slice()] as const)
         const block = create(input, { restartInterval: interval })
+
         for (const [key, value] of input) {
           key.fill(0xaa)
           value.fill(0xaa)
         }
+
         for (const [key, value] of block) {
           key.fill(0x55)
           value.fill(0x55)
         }
+
         block.firstKey?.fill(0x55)
         block.lastKey?.fill(0x55)
+
         for (const [key] of model) {
           block.get(key)?.fill(0x55)
           const ceiling = block.ceiling(key)
+
           ceiling?.[0].fill(0x55)
           ceiling?.[1].fill(0x55)
         }
@@ -115,6 +125,7 @@ describe.each(factories)('%s', (_kind, create) => {
         fc.pre(model.length >= 2)
         const index = 1 + (seed % (model.length - 1))
         const swapped = [...model]
+
         ;[swapped[index - 1], swapped[index]] = [swapped[index], swapped[index - 1]]
         const repeated = [...model.slice(0, index), model[index - 1], ...model.slice(index)]
 

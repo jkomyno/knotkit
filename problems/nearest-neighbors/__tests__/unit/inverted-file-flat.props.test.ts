@@ -7,6 +7,7 @@ describe('invertedFileFlatClustered', () => {
   it('matches the input-order layout at every probe count and exhaustive scoring at full coverage', () => {
     const coordinate = fc.integer({ min: -8, max: 8 })
     const vector = fc.tuple(coordinate, coordinate, coordinate)
+
     fc.assert(
       fc.property(
         fc.array(vector, { minLength: 1, maxLength: 24 }),
@@ -17,9 +18,12 @@ describe('invertedFileFlatClustered', () => {
           const clusters = Math.min(requestedClusters, vectors.length)
           const flat = invertedFileFlat(vectors, { clusters })
           const clustered = invertedFileFlatClustered(vectors, { clusters })
+
           let previousCount = 0
+
           for (let probes = 1; probes <= clusters; probes += 1) {
             const result = clustered.search(query, { probes, k })
+
             expect(result).toEqual(flat.search(query, { probes, k }))
             expect(result.candidates).toBeGreaterThanOrEqual(previousCount)
             previousCount = result.candidates

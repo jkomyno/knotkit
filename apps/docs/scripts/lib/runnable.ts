@@ -65,17 +65,22 @@ function walk(node: unknown, visit: (node: Node) => void): void {
   if (node === null || typeof node !== 'object') {
     return
   }
+
   if (Array.isArray(node)) {
     for (const child of node) {
       walk(child, visit)
     }
+
     return
   }
+
   visit(node as Node)
+
   for (const [key, value] of Object.entries(node)) {
     if (key === 'loc' || key === 'start' || key === 'end') {
       continue
     }
+
     walk(value, visit)
   }
 }
@@ -90,22 +95,27 @@ function walk(node: unknown, visit: (node: Node) => void): void {
 function policyClean(entrypoint: string, code: string): string {
   const starts: number[] = []
   const violations: string[] = []
+
   walk(parse(code, { ecmaVersion: 2023, sourceType: 'module', allowHashBang: true }), (node) => {
     if (node.type === 'VariableDeclaration' && node.kind === 'var' && node.start !== undefined) {
       starts.push(node.start)
     }
+
     if (node.type === 'Identifier' && (node.name === 'eval' || node.name === 'Function')) {
       violations.push(`${node.name} on line ${code.slice(0, node.start ?? 0).split('\n').length}`)
     }
   })
+
   if (violations.length > 0) {
     throw new Error(`${entrypoint} cannot run under esmwell's policy: ${violations.join(', ')}`)
   }
 
   let rewritten = code
+
   for (const start of starts.toSorted((left, right) => right - left)) {
     rewritten = `${rewritten.slice(0, start)}let${rewritten.slice(start + 3)}`
   }
+
   return rewritten
 }
 
@@ -121,9 +131,11 @@ async function bundle(entrypoint: string, root: string): Promise<string> {
     ...(knotkit ? { conditions: ['@knotkit/source'] } : {}),
   })
   const [output] = result.outputs
+
   if (!result.success || output === undefined) {
     throw new Error(`could not bundle ${entrypoint}:\n${result.logs.join('\n')}`)
   }
+
   return output.text()
 }
 
@@ -140,10 +152,12 @@ export async function buildRunnableAssets(
       const snippet = readFileSync(path.join(docsRoot, 'src/guides', variantFile(guide.slug, variant)), 'utf8')
       const key = variantRunKey(guide.slug, variant)
       const modules: Record<string, string> = { main: `guides/${key}.js` }
+
       for (const specifier of specifiersOf(snippet)) {
         specifiers.add(specifier)
         modules[specifier] = `${specifier}.js`
       }
+
       assets.push({ path: `${assetDirectory}/guides/${key}.js`, contents: runnable(snippet).source })
       index[key] = { entry: 'main', modules, source: snippet.trimEnd() }
     }
@@ -151,21 +165,26 @@ export async function buildRunnableAssets(
 
   for (const module of catalogModules) {
     const example = module.examples[module.runnableExampleIndex]?.code
+
     if (example === undefined) {
       continue
     }
+
     const slug = `modules/${module.name}`
     const modules: Record<string, string> = { main: `${slug}.js` }
+
     for (const specifier of specifiersOf(example)) {
       specifiers.add(specifier)
       modules[specifier] = `${specifier}.js`
     }
+
     assets.push({ path: `${assetDirectory}/${slug}.js`, contents: runnableModule(example).source })
     index[slug] = { entry: 'main', modules, source: example.trimEnd() }
   }
 
   for (const specifier of [...specifiers].toSorted()) {
     const code = await bundle(specifier, repoRoot)
+
     assets.push({ path: `${assetDirectory}/${specifier}.js`, contents: policyClean(specifier, code) })
   }
 

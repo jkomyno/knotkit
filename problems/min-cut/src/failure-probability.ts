@@ -14,6 +14,7 @@ function make(value: number): FailureProbability {
       `targetFailureProbability must be a finite number strictly between 0 and 1, found ${String(value)}`,
     )
   }
+
   return value as FailureProbability
 }
 

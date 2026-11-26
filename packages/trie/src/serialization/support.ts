@@ -24,21 +24,25 @@ export function captureSegmentedTrie<V>(trie: SegmentedTrie<V>): CapturedSegment
   if (!isSegmentedTrieKind(trie.kind)) {
     throw new TrieInvalidInputError('FOREIGN_STRUCTURE', 'serializeSegmentedTrie accepts only a known trie layout')
   }
+
   return { kind: trie.kind, entries: Array.from(trie.entries()) }
 }
 
 /** Reject repeated resolved segment paths, returning their canonical keys. */
 export function assertUniqueSegmentedKeys(keys: readonly (readonly string[])[]): void {
   const firstIndexOfKey = new Map<string, number>()
+
   for (let index = 0; index < keys.length; index += 1) {
     const canonicalKey = JSON.stringify(keys[index])
     const firstIndex = firstIndexOfKey.get(canonicalKey)
+
     if (firstIndex !== undefined) {
       throw new TrieParseError(
         'DUPLICATE_KEY',
         `Serialized entry at index ${index} repeats the key first stored at index ${firstIndex}`,
       )
     }
+
     firstIndexOfKey.set(canonicalKey, index)
   }
 }
@@ -52,14 +56,19 @@ export function rebuildSegmentedTrie<V>(
 ): SegmentedTrie<V> {
   if (!keysAreUnique) {
     const keys = preallocateArray<readonly string[]>(entries.length)
+
     for (let index = 0; index < entries.length; index += 1) {
       keys[index] = entries[index].segments
     }
+
     assertUniqueSegmentedKeys(keys)
   }
+
   const trie = create !== undefined ? create<V>() : __SEGMENTED_TRIE_LAYOUTS[kind]<V>()
+
   for (const entry of entries) {
     trie.set(entry.segments, entry.value)
   }
+
   return trie
 }

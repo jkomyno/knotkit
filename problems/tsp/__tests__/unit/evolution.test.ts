@@ -61,12 +61,14 @@ function expectGeneration(instance: TspInstance, generation: TspGeneration): voi
 
 function countedLocalSearch(): readonly [LocalSearch, () => readonly number[]] {
   const attemptsSeen: number[] = []
+
   let calls = 0
   const localSearch: LocalSearch = (_instance, tour, _random, attempts) => {
     calls += 1
     attemptsSeen.push(attempts)
     return { tour, improvements: 0 }
   }
+
   return [localSearch, () => [calls, ...attemptsSeen]]
 }
 
@@ -90,6 +92,7 @@ describe('tspEvolution', () => {
 
   it('uses raw crossover and per-offspring mutation decisions from an exact draw script', () => {
     const draws = [0, 0, 0.25, 0, 0, 0.25, 0, 0, 0.75, 0, 0]
+
     let drawIndex = 0
     const mutationPairs: Array<readonly [number, number]> = []
     const mutation: TourMutation = (tour, first, second) => {
@@ -107,6 +110,7 @@ describe('tspEvolution', () => {
       options(
         () => {
           const draw = draws[drawIndex]
+
           drawIndex += 1
 
           if (draw === undefined) {
@@ -130,7 +134,6 @@ describe('tspEvolution', () => {
         },
       ),
     )
-
     const generation = solver.step()
 
     expect(generation.crossovers).toBe(1)
@@ -193,6 +196,7 @@ describe('tspEvolution', () => {
         localSearch: everyGeneration,
       }),
     )
+
     everySolver.step()
     expect(everyCounts()).toEqual([4, 3, 3, 3, 3])
 
@@ -208,6 +212,7 @@ describe('tspEvolution', () => {
         localSearch: regular,
       }),
     )
+
     regularSolver.step()
     expect(regularCounts()).toEqual([0])
     regularSolver.step()
@@ -228,6 +233,7 @@ describe('tspEvolution', () => {
         localSearch: disabled,
       }),
     )
+
     disabledSolver.step()
     disabledSolver.step()
     expect(disabledCalls).toBe(0)
@@ -245,6 +251,7 @@ describe('tspEvolution', () => {
         parentSelection: sequentialParents,
       }),
     )
+
     expect(byGeneration.run().generation).toBe(3)
     expect(byGeneration.isComplete()).toBe(true)
     expect(() => byGeneration.step()).toThrowError(
@@ -263,6 +270,7 @@ describe('tspEvolution', () => {
         parentSelection: sequentialParents,
       }),
     )
+
     expect(byStagnation.run()).toMatchObject({ generation: 1, generationsWithoutImprovement: 1 })
   })
 
@@ -321,6 +329,7 @@ describe('tspEvolution', () => {
             baseInstance,
             options(splitmix32(seed), { maxGenerations: 8, maxGenerationsWithoutImprovement: 8 }),
           )
+
           let expectedGeneration = 0
           let bestSoFar = Number.POSITIVE_INFINITY
 
@@ -355,6 +364,7 @@ describe('tspEvolution', () => {
             }
 
             const generation = solver.step()
+
             expectedGeneration += 1
 
             if (generation.generation !== expectedGeneration || generation.bestCost > bestSoFar) {
@@ -445,6 +455,7 @@ describe('tspEvolution', () => {
           const observedPopulationSizes: number[] = []
           const parents: ParentSelectionFactory = (tournamentSize) => {
             const select = sequentialParents(tournamentSize)
+
             return (random, costs, selectionSize) => {
               observedPopulationSizes.push(costs.length)
               return select(random, costs, selectionSize)
@@ -463,10 +474,12 @@ describe('tspEvolution', () => {
             )
           const left = makeSolver()
           const right = makeSolver()
+
           let previousBest = left.snapshot().bestCost
 
           while (!left.isComplete()) {
             const generation = left.step()
+
             expectGeneration(instance, generation)
 
             if (generation.bestCost > previousBest) {
@@ -477,6 +490,7 @@ describe('tspEvolution', () => {
           }
 
           const rightResult = right.run()
+
           return (
             JSON.stringify(left.snapshot()) === JSON.stringify(rightResult) &&
             observedPopulationSizes.every((size) => size === 4)

@@ -40,17 +40,21 @@ export function budgetAllocationInstance(
   createGraph: InstanceGraphFactory,
 ): BudgetAllocationInstance {
   const { channelCount, customerCount, bounds } = spec
+
   assertShape(channelCount, customerCount, bounds)
   const edges: GraphEdgeTuple[] = []
+
   for (const edge of spec.edges) {
     edges.push(graphEdge(edge, channelCount, customerCount))
   }
+
   const graph = createGraph({
     vertexCount: channelCount + customerCount,
     directed: true,
     weighted: true,
     edges,
   })
+
   return Object.freeze({ channelCount, customerCount, bounds: Int32Array.from(bounds), graph })
 }
 
@@ -64,17 +68,22 @@ export function budgetAllocationInstance(
 export function allocationValue(instance: BudgetAllocationInstance, units: ArrayLike<number>): number {
   const { channelCount, customerCount, graph } = instance
   const logInactive = new Float64Array(customerCount)
+
   for (let channel = 0; channel < channelCount; channel += 1) {
     const count = units[channel]
+
     if (count > 0) {
       graph.forEachNeighbor(channel, (customer, probability) => {
         logInactive[customer - channelCount] += count * Math.log1p(-probability)
       })
     }
   }
+
   let value = 0
+
   for (let customer = 0; customer < customerCount; customer += 1) {
     value -= Math.expm1(logInactive[customer])
   }
+
   return value
 }

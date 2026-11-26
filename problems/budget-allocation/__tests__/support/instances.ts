@@ -34,11 +34,13 @@ export function simulateInstance(
     range.min + uniformInt(random, range.max - range.min + 1)
   const bounds = Array.from({ length: parameters.channelCount }, () => between(parameters.bound))
   const edges: [number, number, number][] = []
+
   for (let channel = 0; channel < parameters.channelCount; channel += 1) {
     for (const customer of sampleIndices(random, parameters.customerCount, between(parameters.degree))) {
       edges.push([channel, customer, (1 + uniformInt(random, probability.steps)) / probability.denominator])
     }
   }
+
   return { channelCount: parameters.channelCount, customerCount: parameters.customerCount, bounds, edges }
 }
 
@@ -54,8 +56,10 @@ export const exactBudgets: readonly Budget[] = spec.exact.budgets.map(Budget.mak
 
 export function loadExactFixtures(): readonly Fixture[] {
   const { name, seed, count, instance, probability } = spec.exact
+
   return Array.from({ length: count }, (_, index) => {
     const description = (): BudgetAllocationSpec => simulateInstance({ name, ...instance }, probability, seed + index)
+
     return {
       name: `${name}-${index}`,
       spec: description,
@@ -68,6 +72,7 @@ export function loadExactFixtures(): readonly Fixture[] {
 export function loadFixtures(): readonly Fixture[] {
   return spec.instances.map((parameters, index) => {
     const description = (): BudgetAllocationSpec => simulateInstance(parameters, spec.probability, spec.seed + index)
+
     return {
       name: parameters.name,
       spec: description,

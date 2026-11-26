@@ -133,6 +133,7 @@ describe('HyperLogLog properties', () => {
             hash.uint32Into(value, digest)
             modelHyperLogLogDigest(leftModel, digest[0], digest[1])
           }
+
           for (const value of rightValues) {
             right.update(value)
             fresh.update(value)
@@ -141,6 +142,7 @@ describe('HyperLogLog properties', () => {
           }
 
           const rightBefore = registers(right).slice()
+
           modelMergeHyperLogLog(leftModel, rightModel)
           left.merge(right)
 
@@ -177,6 +179,7 @@ describe('HyperLogLog properties', () => {
               sketch = sketch.reduce(operation.precision)
               model = modelReduceHyperLogLog(model, operation.precision)
             }
+
             continue
           }
 
@@ -186,16 +189,19 @@ describe('HyperLogLog properties', () => {
               hash.uint32Into(value, digest)
               modelHyperLogLogDigest(model, digest[0], digest[1])
             }
+
             continue
           }
 
           const source = uint32HyperLogLog({ precision: sketch.precision, seed })
           const sourceModel = hyperLogLogModel(sketch.precision)
+
           for (const value of operation.values) {
             source.update(value)
             hash.uint32Into(value, digest)
             modelHyperLogLogDigest(sourceModel, digest[0], digest[1])
           }
+
           sketch.merge(source)
           modelMergeHyperLogLog(model, sourceModel)
         }

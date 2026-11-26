@@ -21,28 +21,34 @@ function invalidTable(message: string): DistributionInvalidInputError {
 function firstAtLeast(values: ArrayLike<number>, target: number): number {
   let lower = 0
   let upper = values.length
+
   while (lower < upper) {
     const middle = lower + Math.floor((upper - lower) / 2)
+
     if (values[middle] < target) {
       lower = middle + 1
     } else {
       upper = middle
     }
   }
+
   return lower
 }
 
 function firstAbove(values: ArrayLike<number>, target: number): number {
   let lower = 0
   let upper = values.length
+
   while (lower < upper) {
     const middle = lower + Math.floor((upper - lower) / 2)
+
     if (values[middle] <= target) {
       lower = middle + 1
     } else {
       upper = middle
     }
   }
+
   return lower
 }
 
@@ -56,13 +62,17 @@ function weightedMoment(
   if (!Number.isFinite((2 * scale) ** order)) {
     return exactWeightedMoment(values, probabilities, order, center)
   }
+
   const add = compensatedSum()
+
   let result = 0
+
   for (let i = 0; i < values.length; i += 1) {
     if (probabilities[i] > 0) {
       result = add(probabilities[i] * (values[i] - center) ** order)
     }
   }
+
   return result
 }
 
@@ -93,37 +103,49 @@ export function probabilityTableDistribution({
   const cumulative = new Float64Array(values.length)
   const survival = new Float64Array(values.length)
   const add = compensatedSum()
+
   let first = -1
   let last = -1
   let total = 0
+
   for (let i = 0; i < values.length; i += 1) {
     if (!Number.isFinite(values[i]) || (i > 0 && values[i] <= values[i - 1])) {
       throw invalidTable(`values must be finite and strictly increasing, received ${values[i]} at index ${i}`)
     }
+
     const mass = probabilities[i]
+
     if (!isProbability(mass)) {
       throw invalidTable(`probabilities must belong to [0, 1], received ${mass} at index ${i}`)
     }
+
     if (mass > 0) {
       if (first === -1) {
         first = i
       }
+
       last = i
     }
+
     total = add(mass)
     cumulative[i] = total
   }
+
   if (!isUnitTotal(total)) {
     throw invalidTable(
       `probabilities must sum to one within ${PROBABILITY_TABLE_SUM_TOLERANCE}, received a total of ${total}`,
     )
   }
+
   cumulative.fill(1, last)
+
   // Keep search ordering when accepted rounding puts a prefix just above one.
   for (let i = last - 1; i >= first && cumulative[i] > 1; i -= 1) {
     cumulative[i] = 1
   }
+
   const addSurvival = compensatedSum()
+
   for (let i = values.length - 1; i >= 0; i -= 1) {
     survival[i] = addSurvival(probabilities[i])
   }
@@ -140,6 +162,7 @@ export function probabilityTableDistribution({
     mass: {
       linear: (x) => {
         const index = firstAtLeast(values, x)
+
         return values[index] === x ? probabilities[index] : 0
       },
     },

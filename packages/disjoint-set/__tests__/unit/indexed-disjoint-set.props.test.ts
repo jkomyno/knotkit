@@ -14,6 +14,7 @@ const appendCommand = (): fc.Command<Model, Real> => ({
   check: () => true,
   run: (model, real) => {
     const next = model.size
+
     model.add(next)
     const appended = real.append()
 
@@ -70,10 +71,10 @@ describe('indexedDisjointSet properties', () => {
         const elements = Array.from({ length: size }, (_, index) => index)
         const set = indexedDisjointSet(size)
         const model = referenceDisjointSet(elements)
-
         const mergesAgree = requests.every(([left, right]) => {
           const x = left % size
           const y = right % size
+
           return set.unite(x, y) === model.unite(x, y)
         })
 

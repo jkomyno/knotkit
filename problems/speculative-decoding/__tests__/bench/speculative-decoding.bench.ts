@@ -29,9 +29,11 @@ test('sampling (vocabulary = 3, continuation = 64)', async ({ bench }) => {
   })
   const speculative = draftLengths.map((draftLength) => {
     const options = { ...targetOptions, draft, draftLength, random: splitmix32(seed) }
+
     return bench(`draft length ${draftLength}`, () => {
       sink[0] = sampleSpeculative(options).tokens[continuationLimit - 1]
     })
   })
+
   await bench.compare(baseline, ...speculative, iterations)
 })

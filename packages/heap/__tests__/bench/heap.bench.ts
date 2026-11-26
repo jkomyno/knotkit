@@ -24,19 +24,23 @@ for (const N of [1_000, 10_000]) {
     await bench.compare(
       bench('closure BinaryHeap (Floyd)', () => {
         const heap = minBinaryHeap(numberOrder, data)
+
         sink[0] = heap.size
       }),
       bench('closure KHeap(4) (Floyd)', () => {
         const heap = minKHeap(4, numberOrder, data)
+
         sink[0] = heap.size
       }),
       bench('heap-js reference (Floyd)', () => {
         const heap = new Heap(numberComparator)
+
         heap.init(data)
         sink[0] = heap.length
       }),
       bench('copy-and-sort baseline', () => {
         const sorted = data.toSorted(numberComparator)
+
         sink[0] = sorted.length
       }),
       options,
@@ -47,23 +51,29 @@ for (const N of [1_000, 10_000]) {
     await bench.compare(
       bench('closure BinaryHeap', () => {
         const heap = minBinaryHeap(numberOrder)
+
         for (let i = 0; i < N; i++) {
           heap.push(data[i])
         }
+
         sink[0] = heap.size
       }),
       bench('closure KHeap(4)', () => {
         const heap = minKHeap(4, numberOrder)
+
         for (let i = 0; i < N; i++) {
           heap.push(data[i])
         }
+
         sink[0] = heap.size
       }),
       bench('heap-js reference', () => {
         const heap = new Heap(numberComparator)
+
         for (let i = 0; i < N; i++) {
           heap.push(data[i])
         }
+
         sink[0] = heap.length
       }),
       options,
@@ -76,35 +86,47 @@ for (const N of [1_000, 10_000]) {
     await bench.compare(
       bench('closure BinaryHeap', () => {
         const heap = minBinaryHeap(numberOrder, data)
+
         let checksum = 0
+
         while (heap.size > 0) {
           checksum += heap.pop()
         }
+
         sink[0] = checksum
       }),
       bench('closure KHeap(4)', () => {
         const heap = minKHeap(4, numberOrder, data)
+
         let checksum = 0
+
         while (heap.size > 0) {
           checksum += heap.pop()
         }
+
         sink[0] = checksum
       }),
       bench('heap-js reference', () => {
         const heap = new Heap(numberComparator)
+
         heap.init(data)
         let checksum = 0
+
         while (!heap.isEmpty()) {
           checksum += heap.pop() as number
         }
+
         sink[0] = checksum
       }),
       bench('copy-and-sort baseline (sort, then index-walk)', () => {
         const sorted = data.toSorted(numberComparator)
+
         let checksum = 0
+
         for (let i = 0; i < sorted.length; i++) {
           checksum += sorted[i]
         }
+
         sink[0] = checksum
       }),
       options,
@@ -117,6 +139,7 @@ for (const N of [1_000, 10_000]) {
   const data = randomArray(N)
   const closureHeap = minBinaryHeap(numberOrder, data)
   const referenceHeap = new Heap(numberComparator)
+
   referenceHeap.init(data)
 
   test(`single-instance drain and refill (N = ${N.toLocaleString()}, one instance, stable call sites)`, async ({
@@ -127,6 +150,7 @@ for (const N of [1_000, 10_000]) {
         while (closureHeap.size > 0) {
           closureHeap.pop()
         }
+
         for (let i = 0; i < N; i++) {
           closureHeap.push(data[i])
         }
@@ -135,6 +159,7 @@ for (const N of [1_000, 10_000]) {
         while (!referenceHeap.isEmpty()) {
           referenceHeap.pop()
         }
+
         for (let i = 0; i < N; i++) {
           referenceHeap.push(data[i])
         }
@@ -147,22 +172,29 @@ for (const N of [1_000, 10_000]) {
 test('top-k admitted replacements (k = 32, replacements = 4096)', async ({ bench }) => {
   const initial = Array.from({ length: 32 }, (_, i) => i)
   const stream = Array.from({ length: 4096 }, (_, i) => initial.length + i)
+
   await bench.compare(
     bench('pop then push', () => {
       const heap = minBinaryHeap(numberOrder, initial)
+
       let sum = 0
+
       for (const value of stream) {
         sum += heap.pop()
         heap.push(value)
       }
+
       sink[0] = sum
     }),
     bench('replaceRoot', () => {
       const heap = minBinaryHeap(numberOrder, initial)
+
       let sum = 0
+
       for (const value of stream) {
         sum += heap.replaceRoot(value)
       }
+
       sink[0] = sum
     }),
     BENCH_OPTIONS,
@@ -183,18 +215,24 @@ test('decrease and drain an indexed queue (dense domain = 1,000)', async ({ benc
   const expected = keys.reduce((sum, key) => sum + key - 1, 0)
   const run = (make: () => PriorityQueue<number, number>): number => {
     const queue = make()
+
     for (let id = 0; id < count; id++) {
       queue.updateKey(keys[id] - 1, id)
     }
+
     let sum = 0
+
     while (queue.size > 0) {
       sum += queue.popEntry()[0]
     }
+
     return sum
   }
+
   for (const [kind, make] of rows) {
     assert.closeTo(run(make), expected, 1e-6, kind)
   }
+
   await bench.compare(
     ...rows.map(([kind, make]) =>
       bench(kind, () => {

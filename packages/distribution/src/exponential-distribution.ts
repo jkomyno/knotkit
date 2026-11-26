@@ -23,6 +23,7 @@ export interface ExponentialDistribution
  */
 export function exponentialDistribution(parameters: ExponentialDistributionParameters): ExponentialDistribution {
   const { rate } = parameters
+
   assertRate('exponentialDistribution', rate)
   const logRate = Math.log(rate)
   const mean = 1 / rate
@@ -41,9 +42,11 @@ export function exponentialDistribution(parameters: ExponentialDistributionParam
       variance: mean * mean,
       rawMomentFromOrderTwo: (order) => {
         let moment = 1
+
         for (let i = 1; i <= order; i += 1) {
           moment *= i / rate
         }
+
         return moment
       },
     },

@@ -58,6 +58,7 @@ describe('weightedChoice', () => {
 
         for (const draw of [0, 1, Math.floor(UINT32_RANGE / 2), UINT32_RANGE - 1]) {
           const target = (draw / UINT32_RANGE) * total
+
           let cumulative = 0
           let expected = weights.length - 1
 

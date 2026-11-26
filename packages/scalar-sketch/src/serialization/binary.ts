@@ -102,9 +102,11 @@ const wireFailures = FORMAT.failures
  */
 export function serializeScalarSketch(sketch: ScalarSketch, options?: SerializeScalarSketchOptions): Uint8Array {
   const captured = captureScalarSketchState(sketch)
+
   return FORMAT.serialize(() => {
     const packageHeader = new Uint8Array(HEADER_BYTES)
     const header = new DataView(packageHeader.buffer)
+
     writeCommonHeader(header, captured.identity)
     return { packageHeader, sections: [{ tag: STATE_SECTION, bytes: encodeFamilyPayload(header, captured) }] }
   }, options)
@@ -191,7 +193,9 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new ScalarSketchParseError('INVALID_PACKAGE_HEADER', 'Scalar-sketch binary package header length is invalid')
   }
+
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
   if (bytes[5] !== 0 || bytes[6] !== 0 || bytes[7] !== 0 || view.getUint32(20, true) !== 0) {
     throw new ScalarSketchParseError(
       'INVALID_PACKAGE_HEADER',
@@ -215,6 +219,7 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
     },
     seedSchedule: { kind: scheduleKind, version: view.getUint8(4) },
   })
+
   assertFamilySchedule(kind, provenance.seedSchedule)
 
   return {
@@ -262,8 +267,10 @@ function scheduleKindFromTag(tag: number): unknown {
   if (tag === 1) {
     return 'single'
   }
+
   if (tag === 2) {
     return 'splitmix64'
   }
+
   return `unknown-${tag}`
 }

@@ -43,21 +43,26 @@ export type TopologicalOrderResult =
 export function topologicalOrder(adjacency: Adjacency): TopologicalOrderResult {
   const operation = 'topologicalOrder'
   const { vertexCount, directed, reader } = viewOf(adjacency, operation)
+
   if (!directed) {
     failDirection('directed', operation)
   }
 
   const pending = new Int32Array(vertexCount)
+
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {
     reader.load(vertex)
     const { targets, end } = reader
+
     for (let index = reader.start; index < end; index += 1) {
       pending[targets[index]] += 1
     }
   }
 
   const order = new Int32Array(vertexCount)
+
   let tail = 0
+
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {
     if (pending[vertex] === 0) {
       order[tail] = vertex
@@ -68,9 +73,12 @@ export function topologicalOrder(adjacency: Adjacency): TopologicalOrderResult {
   for (let head = 0; head < tail; head += 1) {
     reader.load(order[head])
     const { targets, end } = reader
+
     for (let index = reader.start; index < end; index += 1) {
       const neighbor = targets[index]
+
       pending[neighbor] -= 1
+
       if (pending[neighbor] === 0) {
         order[tail] = neighbor
         tail += 1
@@ -101,7 +109,6 @@ function findCycle(reader: RowReader, vertexCount: number, pending: Int32Array):
   const path: number[] = []
   const rows: Int32Array[] = []
   const positions: number[] = []
-
   const enter = (vertex: number): void => {
     state[vertex] = ON_PATH
     reader.load(vertex)
@@ -114,10 +121,13 @@ function findCycle(reader: RowReader, vertexCount: number, pending: Int32Array):
     if (pending[root] === 0 || state[root] !== UNSEEN) {
       continue
     }
+
     enter(root)
+
     while (path.length > 0) {
       const depth = path.length - 1
       const row = rows[depth]
+
       if (positions[depth] === row.length) {
         state[path[depth]] = DONE
         path.pop()
@@ -127,13 +137,17 @@ function findCycle(reader: RowReader, vertexCount: number, pending: Int32Array):
       }
 
       const neighbor = row[positions[depth]]
+
       positions[depth] += 1
+
       if (pending[neighbor] === 0 || state[neighbor] === DONE) {
         continue
       }
+
       if (state[neighbor] === ON_PATH) {
         return Int32Array.from(path.slice(path.lastIndexOf(neighbor)))
       }
+
       enter(neighbor)
     }
   }

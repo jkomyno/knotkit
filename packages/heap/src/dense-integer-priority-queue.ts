@@ -43,9 +43,11 @@ const denseState = stateBridge<() => IterableIterator<readonly [number, number]>
 
 export function denseQueueEntries(queue: object): IterableIterator<readonly [number, number]> {
   const entries = denseState.stateOf(queue)
+
   if (entries === undefined) {
     throw new HeapInvalidInputError('FOREIGN_STRUCTURE', 'The queue was not produced by knotkit/heap')
   }
+
   return entries()
 }
 
@@ -92,6 +94,7 @@ function buildDenseQueue(
   const values = new Int32Array(capacity)
   // Zero represents absence. Occupied positions are stored one higher than their heap slot.
   const positions = new Int32Array(capacity)
+
   let size = 0
 
   function place(slot: number, value: number): void {
@@ -101,32 +104,42 @@ function buildDenseQueue(
 
   function siftUp(slot: number, value: number): void {
     const key = keys[value]
+
     while (slot > 0) {
       const parentSlot = (slot - 1) >>> 1
       const parent = values[parentSlot]
+
       if (keyOrder(keys[parent], key) <= 0) {
         break
       }
+
       place(slot, parent)
       slot = parentSlot
     }
+
     place(slot, value)
   }
 
   function siftDown(slot: number, value: number): void {
     const key = keys[value]
+
     for (let child = slot * 2 + 1; child < size; child = slot * 2 + 1) {
       const right = child + 1
+
       if (right < size && keyOrder(keys[values[right]], keys[values[child]]) < 0) {
         child = right
       }
+
       const next = values[child]
+
       if (keyOrder(key, keys[next]) <= 0) {
         break
       }
+
       place(slot, next)
       slot = child
     }
+
     place(slot, value)
   }
 
@@ -134,10 +147,13 @@ function buildDenseQueue(
     if (!isDenseQueueValue(value, capacity)) {
       throw new HeapInvalidInputError('INVALID_VALUE', `Value must be an integer in [0, ${capacity})`)
     }
+
     if (positions[value] !== 0) {
       throw new HeapInvalidInputError('DUPLICATE_VALUE', 'Value already present in the priority queue')
     }
+
     const slot = size++
+
     keys[value] = key
     place(slot, value)
     return slot
@@ -145,9 +161,11 @@ function buildDenseQueue(
 
   function slotOf(value: number): number {
     const position = positions[value]
+
     if (!(position > 0)) {
       throw new HeapInvalidInputError('VALUE_NOT_FOUND', 'Value is not present in the priority queue')
     }
+
     return position - 1
   }
 
@@ -155,16 +173,20 @@ function buildDenseQueue(
     if (size === 0) {
       throw new HeapInvalidInputError('EMPTY', 'Priority queue is empty')
     }
+
     return values[0]
   }
 
   function pop(): number {
     const value = root()
+
     size--
     positions[value] = 0
+
     if (size > 0) {
       siftDown(0, values[size])
     }
+
     return value
   }
 
@@ -173,6 +195,7 @@ function buildDenseQueue(
       append(key, value)
     }
   }
+
   if (heapify) {
     for (let slot = (size >>> 1) - 1; slot >= 0; slot--) {
       siftDown(slot, values[slot])
@@ -201,18 +224,22 @@ function buildDenseQueue(
     peek: root,
     peekEntry: () => {
       const value = root()
+
       return [keys[value], value]
     },
     push: (key, value) => siftUp(append(key, value), value),
     pop,
     popEntry: () => {
       const value = pop()
+
       return [keys[value], value]
     },
     updateKey: (key, value) => {
       const slot = slotOf(value)
       const direction = keyOrder(keys[value], key)
+
       keys[value] = key
+
       if (direction > 0) {
         siftUp(slot, value)
       } else if (direction < 0) {
@@ -223,11 +250,13 @@ function buildDenseQueue(
       for (let slot = 0; slot < size; slot++) {
         positions[values[slot]] = 0
       }
+
       size = 0
     },
     entries: heapOrderEntries,
     [Symbol.iterator]: heapOrderEntries,
   }
+
   denseState.attach(queue, heapOrderEntries)
   return queue
 }

@@ -18,6 +18,7 @@ function make(value: number): Probability {
       `probability must be a number in [0, 1], received ${String(value)}`,
     )
   }
+
   return value
 }
 

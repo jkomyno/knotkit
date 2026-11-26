@@ -29,14 +29,18 @@ export interface OneWayAnovaResult extends HypothesisTestResult {
  */
 export function oneWayAnova(groups: ArrayLike<ArrayLike<number>>): OneWayAnovaResult {
   const k = groups.length
+
   if (!Number.isSafeInteger(k) || k < 2) {
     throw new HypothesisTestInvalidInputError('TOO_FEW_GROUPS', `groups must hold at least two groups, received ${k}`)
   }
+
   let total = 0
+
   for (let i = 0; i < k; i += 1) {
     assertSample(groups[i], `groups[${i}]`, 1)
     total += groups[i].length
   }
+
   if (total <= k) {
     throw new HypothesisTestInvalidInputError(
       'TOO_SMALL_SAMPLE',
@@ -48,18 +52,24 @@ export function oneWayAnova(groups: ArrayLike<ArrayLike<number>>): OneWayAnovaRe
   let grandMean = 0
   let seen = 0
   const means = new Float64Array(k)
+
   let within = 0
+
   for (let i = 0; i < k; i += 1) {
     const group = groups[i]
+
     means[i] = sampleMean(group)
     seen += group.length
     grandMean += ((means[i] - grandMean) * group.length) / seen
     within += sumOfSquares(group)
   }
+
   let between = 0
+
   for (let i = 0; i < k; i += 1) {
     between += groups[i].length * (means[i] - grandMean) ** 2
   }
+
   if (!(within > 0)) {
     throw zeroVarianceError('oneWayAnova')
   }
@@ -68,6 +78,7 @@ export function oneWayAnova(groups: ArrayLike<ArrayLike<number>>): OneWayAnovaRe
   const denominatorDegreesOfFreedom = total - k
   const statistic = between / numeratorDegreesOfFreedom / (within / denominatorDegreesOfFreedom)
   const distribution = fDistribution({ numeratorDegreesOfFreedom, denominatorDegreesOfFreedom })
+
   return {
     statistic,
     numeratorDegreesOfFreedom,

@@ -5,11 +5,13 @@ import { continuousEvaluationError, continuousQuantileError } from '../support/c
 describe('normalDistribution', () => {
   it.each(fixtures.families.normal.evaluation)('matches independent density and tail references at $x', (row) => {
     const distribution = normalDistribution(row.parameters)
+
     expect(continuousEvaluationError(distribution, row, 1e-14)).toBeLessThanOrEqual(1)
   })
 
   it.each(fixtures.families.normal.quantiles)('inverts the cumulative probability $probability', (row) => {
     const distribution = normalDistribution(row.parameters)
+
     expect(continuousQuantileError(distribution, row)).toBeLessThanOrEqual(1)
   })
 
@@ -26,6 +28,7 @@ describe('normalDistribution', () => {
   it('preserves an odd moment when the preceding even moment overflows', () => {
     const distribution = normalDistribution({ mean: 1e-200, standardDeviation: 1e6 })
     const expected = 1.1227557528557138e216
+
     expect(Math.abs(distribution.rawMoment(63) / expected - 1)).toBeLessThan(1e-12)
   })
 })

@@ -19,7 +19,6 @@ function windowReference(
 ): WindowReference {
   const admissions: Admission[] = []
   const maxWait = capacity * windowDuration
-
   const leastWait = (now: number, weight: number): number => {
     for (let wait = 1; wait <= maxWait; wait++) {
       if (fits(admissions, now + wait, weight)) {
@@ -29,7 +28,6 @@ function windowReference(
 
     throw new Error(`no wait within ${maxWait} admits ${weight} at ${now}`)
   }
-
   const decide = (now: number, weight: number, spend: boolean): RateLimitDecision => {
     if (weight > capacity) {
       return { outcome: 'never-fits' }

@@ -17,11 +17,13 @@ type WeightedPValue = { readonly pValue: Probability; readonly weight: bigint }
 
 function rejectionRates(outcomes: readonly WeightedPValue[]) {
   const total = outcomes.reduce((sum, { weight }) => sum + weight, 0n)
+
   return SIGNIFICANCE_PERCENTAGES.map((significance) => {
     const rejectionWeight = outcomes.reduce(
       (sum, { pValue, weight }) => (pValue <= significance / 100 ? sum + weight : sum),
       0n,
     )
+
     return { significance, rejectionWeight, total }
   })
 }
@@ -42,10 +44,11 @@ describe('kolmogorovSmirnovTest', () => {
     const random = splitmix32(seed)
     const pValues = Array.from({ length: CALIBRATION_REPLICATES }, () => {
       const sample = Array.from({ length: 32 }, () => UNIFORM.draw(random))
+
       return kolmogorovSmirnovTest(sample, UNIFORM).pValue
     })
-
     const { nullPValue, biasedPValue } = uniformityPValues(pValues)
+
     expect(nullPValue, `null calibration seed ${seed}`).toBeGreaterThan(ACCEPT_P_VALUE)
     expect(biasedPValue, `negative control seed ${seed}`).toBeLessThan(REJECT_P_VALUE)
   })
@@ -60,13 +63,15 @@ describe('chiSquaredGoodnessOfFitTest', () => {
     const probabilities = Array<Probability>(categories).fill(Probability.make(1 / categories))
     const pValues = Array.from({ length: CALIBRATION_REPLICATES }, () => {
       const counts = new Uint32Array(categories)
+
       for (let i = 0; i < observations; i += 1) {
         counts[uniformInt(random, categories)] += 1
       }
+
       return chiSquaredGoodnessOfFitTest(counts, probabilities).pValue
     })
-
     const { nullPValue, biasedPValue } = uniformityPValues(pValues)
+
     expect(nullPValue, `null calibration seed ${seed}`).toBeGreaterThan(ACCEPT_P_VALUE)
     expect(biasedPValue, `negative control seed ${seed}`).toBeLessThan(REJECT_P_VALUE)
   })
@@ -80,6 +85,7 @@ describe('binomialTest', () => {
     [22, 3, 8],
   ])('controls exact size at n=%i and probability=%i/%i', (trials, numerator, denominator) => {
     const successProbability = Probability.make(numerator / denominator)
+
     for (const alternative of HYPOTHESIS_TEST_ALTERNATIVES) {
       const outcomes = Array.from({ length: trials + 1 }, (_, successes): WeightedPValue => ({
         pValue: binomialTest(successes, trials, { successProbability, alternative }).pValue,
@@ -88,6 +94,7 @@ describe('binomialTest', () => {
           BigInt(numerator) ** BigInt(successes) *
           BigInt(denominator - numerator) ** BigInt(trials - successes),
       }))
+
       for (const { significance, rejectionWeight, total } of rejectionRates(outcomes)) {
         expect(total).toBe(BigInt(denominator) ** BigInt(trials))
         expect(rejectionWeight * 100n, `${alternative} at ${significance}%`).toBeLessThanOrEqual(
@@ -106,12 +113,14 @@ describe('fisherExactTest', () => {
   ])('controls exact size with population=%i, successes=%i and sample=%i', (population, successes, sample) => {
     const lower = Math.max(0, sample - (population - successes))
     const upper = Math.min(sample, successes)
+
     for (const alternative of HYPOTHESIS_TEST_ALTERNATIVES) {
       const outcomes = Array.from({ length: upper - lower + 1 }, (_, offset): WeightedPValue => {
         const a = lower + offset
         const b = sample - a
         const c = successes - a
         const d = population - sample - c
+
         return {
           pValue: fisherExactTest(
             [
@@ -123,6 +132,7 @@ describe('fisherExactTest', () => {
           weight: binomialCoefficient(successes, a) * binomialCoefficient(population - successes, b),
         }
       })
+
       for (const { significance, rejectionWeight, total } of rejectionRates(outcomes)) {
         expect(total).toBe(binomialCoefficient(population, sample))
         expect(rejectionWeight * 100n, `${alternative} at ${significance}%`).toBeLessThanOrEqual(
@@ -136,17 +146,22 @@ describe('fisherExactTest', () => {
 function rankAllocations(firstLength: number, secondLength: number): [number[], number[]][] {
   const pooledLength = firstLength + secondLength
   const allocations: [number[], number[]][] = []
+
   for (let mask = 0; mask < 2 ** pooledLength; mask += 1) {
     const first: number[] = []
     const second: number[] = []
+
     for (let rank = 0; rank < pooledLength; rank += 1) {
       const sample = (mask & (1 << rank)) === 0 ? first : second
+
       sample.push(rank)
     }
+
     if (first.length === firstLength) {
       allocations.push([first, second])
     }
   }
+
   return allocations
 }
 
@@ -158,11 +173,13 @@ describe('twoSampleKolmogorovSmirnovTest', () => {
     [7, 7],
   ])('controls exact size over every rank allocation at sample lengths %i and %i', (firstLength, secondLength) => {
     const allocations = rankAllocations(firstLength, secondLength)
+
     for (const alternative of HYPOTHESIS_TEST_ALTERNATIVES) {
       const outcomes = allocations.map(([first, second]): WeightedPValue => ({
         pValue: twoSampleKolmogorovSmirnovTest(first, second, { alternative }).pValue,
         weight: 1n,
       }))
+
       for (const { significance, rejectionWeight, total } of rejectionRates(outcomes)) {
         expect(total).toBe(binomialCoefficient(firstLength + secondLength, firstLength))
         expect(rejectionWeight * 100n, `${alternative} at ${significance}%`).toBeLessThanOrEqual(

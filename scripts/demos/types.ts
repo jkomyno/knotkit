@@ -133,20 +133,26 @@ export type DemoValues = Readonly<Record<string, number | string>>
 /** The value of a range input, snapped to its step and clamped to its bounds. */
 export function readRange(input: RangeInput, values?: DemoValues): number {
   const raw = Number(values?.[input.id] ?? input.value)
+
   if (!Number.isFinite(raw)) {
     return input.value
   }
+
   if (input.scale === 'power-of-two') {
     const exponent = Math.round(Math.log2(Math.max(raw, input.min)))
+
     return Math.min(input.max, Math.max(input.min, 2 ** exponent))
   }
+
   const stepped = input.min + Math.round((raw - input.min) / input.step) * input.step
+
   return Math.min(input.max, Math.max(input.min, Number(stepped.toPrecision(12))))
 }
 
 /** The value of a select input, or its default when the value is not one of its options. */
 export function readSelect(input: SelectInput, values?: DemoValues): string {
   const raw = String(values?.[input.id] ?? input.value)
+
   return input.options.some(({ value }) => value === raw) ? raw : input.value
 }
 

@@ -8,6 +8,7 @@ export interface InMemoryBackend extends ArtifactBackend {
 
 export function inMemoryBackend(seed?: ReadonlyMap<string, Uint8Array>): InMemoryBackend {
   const storage = new Map<string, Uint8Array>(seed)
+
   let writes = 0
 
   return {

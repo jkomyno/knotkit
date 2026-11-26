@@ -23,22 +23,27 @@ function bloom(seed: bigint): Figure {
   const loads = Array.from({ length: 13 }, (_, step) => 512 + 128 * step)
   const probes = 32_768
   const filter = uint32SplitBlockBloomFilter({ expectedEntries, targetFalsePositiveProbability: 0.01, seed })
+
   let inserted = 0
   const rates = loads.map((load) => {
     for (; inserted < load; inserted += 1) {
       filter.update(inserted)
     }
+
     let falsePositives = 0
+
     for (let index = 0; index < probes; index += 1) {
       if (filter.mightContain(65_536 + index)) {
         falsePositives += 1
       }
     }
+
     return { load, model: filter.estimatedFalsePositiveProbability * 100, observed: (falsePositives / probes) * 100 }
   })
   const detected = rates.filter((rate) => rate.observed > 0)
   const atDesign = rates.find(({ load }) => load === expectedEntries)
   const pastTarget = rates.find((rate) => rate.observed >= 1)
+
   return {
     id: 'bloom-filter',
     plots: [
@@ -73,25 +78,33 @@ function hyperloglog(seed: bigint): Figure {
   const runs = 32
   const panels = [8, 12].map((precision) => {
     const errors: { x: number; y: number }[] = []
+
     let registers = 0
+
     for (let run = 0; run < runs; run += 1) {
       const sketch = uint32HyperLogLog({ precision, seed: seed + BigInt(run) })
+
       registers = sketch.registerCount
       let inserted = 0
+
       for (const cardinality of cardinalities) {
         for (; inserted < cardinality; inserted += 1) {
           sketch.update(inserted)
           sketch.update(inserted)
         }
+
         errors.push({ x: cardinality, y: ((sketch.estimate() - cardinality) / cardinality) * 100 })
       }
     }
+
     const standardError = 104 / Math.sqrt(registers)
     const inside = errors.filter(({ y }) => Math.abs(y) <= standardError).length / errors.length
+
     return { registers, errors, standardError, inside }
   })
   const reach = Math.max(...panels.flatMap(({ errors }) => errors.map(({ y }) => Math.abs(y))))
   const outer = Math.floor(reach / 5) * 5
+
   return {
     id: 'hyperloglog',
     plots: panels.map(({ registers, errors, standardError, inside }): Plot => ({
@@ -123,10 +136,13 @@ function countMin(seed: bigint): Figure {
   const total = keys.reduce((sum, key) => sum + countMinWeight(key), 0)
   const rows = errors.map((epsilon) => {
     const sketch = uint32CountMinSketch({ epsilon, confidence: 0.99, seed })
+
     for (const key of keys) {
       sketch.update(key, countMinWeight(key))
     }
+
     const overcounts = keys.map((key) => sketch.estimate(key) - countMinWeight(key))
+
     return {
       epsilon,
       bytes: sketch.stateByteLength,
@@ -137,6 +153,7 @@ function countMin(seed: bigint): Figure {
   })
   const headroom = rows.map(({ bound, maximum }) => bound / maximum)
   const bytes = rows.map((row) => row.bytes)
+
   return {
     id: 'count-min',
     plots: [
@@ -166,26 +183,34 @@ function minhash(seed: bigint): Figure {
   const exact = shared.map((intersection) => intersection / (2 * size - intersection))
   const panels = [32, 256].map((signatureSize) => {
     const errors: { x: number; y: number }[] = []
+
     for (let run = 0; run < runs; run += 1) {
       const reference = uint32MinHash({ signatureSize, seed: seed + BigInt(run) })
+
       for (let key = 0; key < size; key += 1) {
         reference.update(key)
       }
+
       for (const [at, intersection] of shared.entries()) {
         const candidate = uint32MinHash({ signatureSize, seed: seed + BigInt(run) })
+
         for (let key = size - intersection; key < 2 * size - intersection; key += 1) {
           candidate.update(key)
         }
+
         errors.push({ x: exact[at], y: reference.similarity(candidate) - exact[at] })
       }
     }
+
     const envelope = exact.map((jaccard) => 2 * Math.sqrt((jaccard * (1 - jaccard)) / signatureSize))
     const inside = errors.filter(({ y }, index) => Math.abs(y) <= envelope[index % shared.length]).length
+
     return { signatureSize, errors, envelope, inside, worst: Math.max(...errors.map(({ y }) => Math.abs(y))) }
   })
   const reach = Math.max(
     ...panels.flatMap(({ errors, envelope }) => [...envelope, ...errors.map(({ y }) => Math.abs(y))]),
   )
+
   return {
     id: 'minhash',
     plots: panels.map(({ signatureSize, errors, envelope, inside, worst }): Plot => ({
@@ -236,6 +261,7 @@ const scenarios = [
 
 function runAll(values?: DemoValues): DemoResult {
   const seed = BigInt(readRange(seedInput, values))
+
   return {
     summary: [
       scenarios[0].takeaway,

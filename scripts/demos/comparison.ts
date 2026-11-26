@@ -15,6 +15,7 @@ export function comparisonTable({ metrics, rows }: ComparisonFigure, columns: nu
   const methodWidth = Math.max('Method'.length, ...rows.map(({ method }) => method.length))
   const leftWidth = Math.max(left.title.length, ...rows.map(({ values }) => values[0].label.length))
   const rightWidth = Math.max(right.title.length, ...rows.map(({ values }) => values[1].label.length))
+
   if (methodWidth + leftWidth + rightWidth + 4 > columns) {
     return rows.flatMap(({ method, values }) => [
       method,
@@ -22,6 +23,7 @@ export function comparisonTable({ metrics, rows }: ComparisonFigure, columns: nu
       `  ${right.title}  ${values[1].label}`,
     ])
   }
+
   return [
     `${'Method'.padEnd(methodWidth)}  ${left.title.padStart(leftWidth)}  ${right.title.padStart(rightWidth)}`,
     ...rows.map(

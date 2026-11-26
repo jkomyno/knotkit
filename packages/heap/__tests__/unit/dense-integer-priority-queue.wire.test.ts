@@ -25,6 +25,7 @@ describe('dense integer priority queue wire', () => {
       deserializePriorityQueue(binary, numberOrder, codecs),
       deserializePriorityQueueJson(throughJson(json), numberOrder),
     ]
+
     for (const decoded of restored) {
       expect(serializePriorityQueueJson(decoded)).toEqual(json)
       decoded.push(-2, 6)
@@ -43,6 +44,7 @@ describe('dense integer priority queue wire', () => {
       editArtifact(bytes, {
         header: (header) => header.setUint32(offset, value, true),
       })
+
     expect(() => deserializePriorityQueue(edit(0, 255), numberOrder, codecs)).toThrow(
       expect.objectContaining({ code: 'UNKNOWN_KIND' }),
     )
@@ -56,6 +58,7 @@ describe('dense integer priority queue wire', () => {
 
   it('rejects out-of-domain entries and a violated heap order before restoring', () => {
     const snapshot = serializePriorityQueueJson(denseIntegerMinPriorityQueue(2, numberOrder))
+
     expect(() => deserializePriorityQueueJson({ ...snapshot, entries: [[1, 2]] }, numberOrder)).toThrow(
       expect.objectContaining({ code: 'INVALID_VALUE' }),
     )

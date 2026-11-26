@@ -84,6 +84,7 @@ describe('karger', () => {
       [2, 3],
     ])
     const edgeDraws = [3, 0, 0, 1, 2, 1]
+
     let drawIndex = 0
     const random = (): number => edgeDraws[drawIndex++] / 0x1_0000_0000
     const result = karger(graph, { trials: TrialCount.make(3), random })

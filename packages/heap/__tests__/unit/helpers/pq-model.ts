@@ -18,10 +18,8 @@ export interface ReferencePriorityQueue<K, V> {
 
 export function referencePriorityQueue<K, V>(order: Order<K>): ReferencePriorityQueue<K, V> {
   const entryByValue = new Map<V, K>()
-
   const sortedEntries = (): ReferenceEntry<K, V>[] =>
     [...entryByValue].map(([value, key]) => ({ key, value })).toSorted((self, that) => order(self.key, that.key))
-
   const residentEntryOf = (value: V): ReferenceEntry<K, V> => {
     const key = entryByValue.get(value)
 

@@ -30,6 +30,7 @@ export function bindScalarHash(scalarKind: 'string', seed?: bigint): BoundString
 export function bindScalarHash(scalarKind: 'bytes', seed?: bigint): BoundBytesHash
 export function bindScalarHash(scalarKind: 'uint32', seed?: bigint): BoundUint32Hash
 export function bindScalarHash(scalarKind: 'uint64', seed?: bigint): BoundUint64Hash
+
 export function bindScalarHash(scalarKind: ScalarKind, seed: bigint = DEFAULT_HASH_SEED): BoundScalarHash {
   const hash = xxh64(seed)
   const identity: AnyHashIdentity = Object.freeze({ kind: hash.kind, version: hash.version, seed: hash.seed })

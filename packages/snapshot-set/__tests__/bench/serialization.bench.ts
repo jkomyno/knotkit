@@ -53,13 +53,16 @@ function makeInputs(size: number): readonly SnapshotSet<number>[] {
     const random = splitmix32(0x5a90_0000 + size + inputIndex)
 
     set.createSnapshot()
+
     for (let round = 0; round < 3; round += 1) {
       for (let mutation = 0; mutation < Math.max(1, size >>> 3); mutation += 1) {
         const value = Math.floor(random() * size)
+
         if (!set.delete(value)) {
           set.add(value)
         }
       }
+
       set.createSnapshot()
     }
 
@@ -75,13 +78,16 @@ function makeBinaryInputs(size: number): readonly SnapshotSet<number>[] {
     const random = splitmix32(0x5a90_0000 + size + inputIndex)
 
     set.createSnapshot()
+
     for (let round = 0; round < 3; round += 1) {
       for (let mutation = 0; mutation < Math.max(1, size >>> 3); mutation += 1) {
         const value = values[Math.floor(random() * size)]
+
         if (!set.delete(value)) {
           set.add(value)
         }
       }
+
       set.createSnapshot()
     }
 
@@ -102,12 +108,14 @@ for (const kind of SNAPSHOT_SET_KINDS) {
     )
     const sizeRatios = binaryInputs.map((bytes, index) => bytes.byteLength / jsonByteLengths[index])
     const maximumSizeRatio = Math.max(...sizeRatios)
+
     assert.isAtMost(maximumSizeRatio, 0.5)
     let inputIndex = 0
 
     test(`serialize JSON (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize JSON (kind = ${kind}, N = ${size})`, () => {
         const json = JSON.stringify(serializeSnapshotSetJson(inputs[inputIndex]))
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = json.length
       }).run(options)
@@ -117,6 +125,7 @@ for (const kind of SNAPSHOT_SET_KINDS) {
       await bench(`deserialize JSON (kind = ${kind}, N = ${size})`, () => {
         const parsed: unknown = JSON.parse(jsonInputs[inputIndex])
         const restored = deserializeSnapshotSetJson(parsed)
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size
       }).run(deserializeOptions)
@@ -125,6 +134,7 @@ for (const kind of SNAPSHOT_SET_KINDS) {
     test(`serialize binary (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench(`serialize binary (kind = ${kind}, N = ${size})`, () => {
         const bytes = serializeSnapshotSet(binaryStructures[inputIndex], uint32Codec)
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = bytes.byteLength
       }).run(options)
@@ -133,6 +143,7 @@ for (const kind of SNAPSHOT_SET_KINDS) {
     test(`deserialize binary (kind = ${kind}, N = ${size})`, async ({ bench }) => {
       await bench(`deserialize binary (kind = ${kind}, N = ${size})`, () => {
         const restored = deserializeSnapshotSet(binaryInputs[inputIndex], { codec: uint32Codec })
+
         inputIndex = (inputIndex + 1) & (INPUT_COUNT - 1)
         sink[0] = restored.size
       }).run(deserializeOptions)

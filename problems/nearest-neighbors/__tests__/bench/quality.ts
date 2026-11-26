@@ -10,11 +10,14 @@ console.table(
   [exact, ...approximate].map(({ kind, probes, search }) => {
     let hits = 0
     let candidates = 0
+
     for (const [i, query] of queries.entries()) {
       const result = search(query)
+
       candidates += result.candidates
       hits += countHits(result.neighbors, truth[i])
     }
+
     return {
       kind,
       probes: probes ?? 'all',

@@ -602,6 +602,7 @@ describe('heap invariant validation', () => {
 
   it('rejects a string payload restored under a disagreeing projection order', () => {
     const byLength = mapInputOrder(numberOrder, (value: string) => value.length)
+
     expectParseError(
       () => deserializeHeapJson({ schemaVersion: 1, kind: 'binary-min', nodes: ['aa', 'b', 'ab'] }, byLength),
       'HEAP_INVARIANT_VIOLATION',
@@ -623,7 +624,6 @@ describe('hostile payloads: validation and adoption read one array', () => {
 
   it('restores the iterator-yielded values when the index reads disagree, not the index reads', () => {
     const nodes = disagreeingProxy([3, 2, 1], [1, 2, 3])
-
     const restored = decodeNumberHeap({ schemaVersion: 1, kind: 'binary-min', nodes })
 
     expect(serializeHeapJson(restored).nodes).toEqual([1, 2, 3])
@@ -674,7 +674,6 @@ describe('hostile payloads: throwing stringification cannot escape the validatio
   it('reports an invariant violation over throwing-toString elements without escaping', () => {
     const alwaysGreater = makeOrder<object>(() => 1)
     const payload = { schemaVersion: 1, kind: 'binary-min', nodes: [unstringifiable(), unstringifiable()] }
-
     const error = captureError(() =>
       deserializeHeapJson(payload, alwaysGreater, {
         isElement: (value): value is object => typeof value === 'object' && value !== null,
@@ -710,7 +709,6 @@ describe('direction lives in the payload kind', () => {
 describe('wrong-order acceptance is the documented limitation', () => {
   it('accepts a payload whose invariant happens to hold under a different order, then follows the supplied order', () => {
     const payload = serializeHeapJson(minBinaryHeap(numberOrder, [30, 1, 50, 20]))
-
     const constant = makeOrder<number>(() => 0)
     const restored = deserializeHeapJson(payload, constant)
 
@@ -737,8 +735,8 @@ describe('defensive copies', () => {
   it('does not change a restored heap when the payload mutates afterward', () => {
     const payload = serializeHeapJson(minBinaryHeap(numberOrder, [2, 1]))
     const restored = deserializeHeapJson(payload, numberOrder)
-
     const mutableNodes = payload.nodes as number[]
+
     mutableNodes.push(77)
     mutableNodes[0] = 42
 
@@ -770,8 +768,8 @@ describe('defensive copies', () => {
       ]),
     )
     const restored = deserializePriorityQueueJson(payload, numberOrder)
-
     const mutableEntries = payload.entries as [number, string][]
+
     mutableEntries.push([7, 'z'])
 
     expect(restored.size).toBe(2)
@@ -840,7 +838,6 @@ describe('untyped input', () => {
 
   it('narrows through guards when decoding an unknown heap payload', () => {
     const decoded: unknown = throughJson(serializeHeapJson(minBinaryHeap(numberOrder, [2, 1])))
-
     const restored = deserializeHeapJson(decoded, numberOrder, { isElement: isNumber })
 
     expect(restored.size).toBe(2)
@@ -856,7 +853,6 @@ describe('untyped input', () => {
         ]),
       ),
     )
-
     const restored = deserializePriorityQueueJson(decoded, numberOrder, numberStringPriorityQueueOptions)
 
     expectTypeOf(restored).toEqualTypeOf<PriorityQueue<number, string>>()
@@ -895,7 +891,6 @@ describe('guards run before the supplied order is ever invoked', () => {
 
   it('rejects a failing heap element guard without invoking the order', () => {
     const payload = throughJson(serializeHeapJson(minBinaryHeap(numberOrder, [2, 1])))
-
     const error = captureError(() =>
       deserializeHeapJson(payload, throwingOrder, { isElement: (value): value is number => typeof value === 'string' }),
     )
@@ -913,7 +908,6 @@ describe('guards run before the supplied order is ever invoked', () => {
         ]),
       ),
     )
-
     const error = captureError(() =>
       deserializePriorityQueueJson(payload, throwingOrder, {
         isKey: (value): value is number => typeof value === 'string',
@@ -934,7 +928,6 @@ describe('guards run before the supplied order is ever invoked', () => {
         ]),
       ),
     )
-
     const error = captureError(() =>
       deserializePriorityQueueJson(payload, throwingOrder, {
         isKey: (value): value is number => typeof value === 'number',
@@ -954,7 +947,6 @@ describe('guards run before the supplied order is ever invoked', () => {
       invocations += 1
       return numberOrder(self, that)
     }
-
     const restored = deserializeHeapJson(payload, countingOrder, { isElement: isNumber })
 
     expect(restored.size).toBe(2)

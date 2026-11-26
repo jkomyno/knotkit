@@ -37,12 +37,15 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
 
   function refresh(node: IntervalNode<K, V>): void {
     let max = node.entry.end
+
     if (node.left) {
       max = maxKey(order, node.left.maxEnd, max)
     }
+
     if (node.right) {
       max = maxKey(order, node.right.maxEnd, max)
     }
+
     node.maxEnd = max
   }
 
@@ -64,6 +67,7 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
     } else {
       parent.right = next
     }
+
     if (next) {
       next.parent = parent
     }
@@ -73,10 +77,13 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
   // every maxEnd.
   function rotateLeft(node: IntervalNode<K, V>): void {
     const pivot = node.right!
+
     node.right = pivot.left
+
     if (pivot.left) {
       pivot.left.parent = node
     }
+
     replaceChild(node.parent, node, pivot)
     pivot.left = node
     node.parent = pivot
@@ -86,10 +93,13 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
 
   function rotateRight(node: IntervalNode<K, V>): void {
     const pivot = node.left!
+
     node.left = pivot.right
+
     if (pivot.right) {
       pivot.right.parent = node
     }
+
     replaceChild(node.parent, node, pivot)
     pivot.right = node
     node.parent = pivot
@@ -106,16 +116,20 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
       right: null,
       parent: null,
     }
+
     let parent: IntervalNode<K, V> | null = null
     let cursor = root
     let goesLeft = false
+
     while (cursor) {
       parent = cursor
       // A new id is larger than every stored one, so an equal start descends right and keeps (start, id) order.
       goesLeft = order(entry.start, cursor.entry.start) < 0
       cursor = goesLeft ? cursor.left : cursor.right
     }
+
     node.parent = parent
+
     if (!parent) {
       root = node
     } else if (goesLeft) {
@@ -123,6 +137,7 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
     } else {
       parent.right = node
     }
+
     refreshUpward(parent)
     fixAfterAdd(node)
     return node
@@ -130,11 +145,14 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
 
   function fixAfterAdd(added: IntervalNode<K, V>): void {
     let node = added
+
     while (isRed(node.parent)) {
       const parent = node.parent!
       const grandparent = parent.parent!
+
       if (parent === grandparent.left) {
         const uncle = grandparent.right
+
         if (uncle && uncle.red) {
           parent.red = false
           uncle.red = false
@@ -145,12 +163,14 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
             node = parent
             rotateLeft(node)
           }
+
           node.parent!.red = false
           grandparent.red = true
           rotateRight(grandparent)
         }
       } else {
         const uncle = grandparent.left
+
         if (uncle && uncle.red) {
           parent.red = false
           uncle.red = false
@@ -161,12 +181,14 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
             node = parent
             rotateRight(node)
           }
+
           node.parent!.red = false
           grandparent.red = true
           rotateLeft(grandparent)
         }
       }
     }
+
     root!.red = false
   }
 
@@ -174,6 +196,7 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
     let removedRed = target.red
     let child: IntervalNode<K, V> | null
     let childParent: IntervalNode<K, V> | null
+
     if (!target.left) {
       child = target.right
       childParent = target.parent
@@ -184,11 +207,14 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
       replaceChild(target.parent, target, target.left)
     } else {
       let successor = target.right
+
       while (successor.left) {
         successor = successor.left
       }
+
       removedRed = successor.red
       child = successor.right
+
       if (successor.parent === target) {
         childParent = successor
       } else {
@@ -197,16 +223,19 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
         successor.right = target.right
         successor.right.parent = successor
       }
+
       replaceChild(target.parent, target, successor)
       successor.left = target.left
       successor.left.parent = successor
       successor.red = target.red
     }
+
     target.left = null
     target.right = null
     target.parent = null
     // Every subtree whose entry set changed lies on the path from childParent to the root.
     refreshUpward(childParent)
+
     if (!removedRed) {
       fixAfterDelete(child, childParent)
     }
@@ -215,15 +244,18 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
   function fixAfterDelete(start: IntervalNode<K, V> | null, startParent: IntervalNode<K, V> | null): void {
     let node = start
     let parent = startParent
+
     while (node !== root && !isRed(node) && parent) {
       if (node === parent.left) {
         let sibling = parent.right!
+
         if (sibling.red) {
           sibling.red = false
           parent.red = true
           rotateLeft(parent)
           sibling = parent.right!
         }
+
         if (!isRed(sibling.left) && !isRed(sibling.right)) {
           sibling.red = true
           node = parent
@@ -235,6 +267,7 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
             rotateRight(sibling)
             sibling = parent.right!
           }
+
           sibling.red = parent.red
           parent.red = false
           sibling.right!.red = false
@@ -244,12 +277,14 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
         }
       } else {
         let sibling = parent.left!
+
         if (sibling.red) {
           sibling.red = false
           parent.red = true
           rotateRight(parent)
           sibling = parent.left!
         }
+
         if (!isRed(sibling.left) && !isRed(sibling.right)) {
           sibling.red = true
           node = parent
@@ -261,6 +296,7 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
             rotateLeft(sibling)
             sibling = parent.left!
           }
+
           sibling.red = parent.red
           parent.red = false
           sibling.left!.red = false
@@ -270,6 +306,7 @@ export function augmentedRedBlackTree<K, V>(order: Order<K>): AugmentedRedBlackT
         }
       }
     }
+
     if (node) {
       node.red = false
     }

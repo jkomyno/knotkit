@@ -26,6 +26,7 @@ export function extractExpression<Op extends string>(
   price: (operator: Op) => number,
 ): EGraphExpression<Op> {
   const groups: number[][] = []
+
   for (const [index, node] of alternatives.entries()) {
     ;(groups[node.owner] ??= []).push(index)
   }
@@ -40,25 +41,31 @@ export function extractExpression<Op extends string>(
     const node = alternatives[index]
     const children = node.children.map((id) => settled.get(id)!)
     const cost = children.reduce((sum, child) => sum + child.cost, weights[index])
+
     if (Number.isFinite(cost)) {
       frontier.push({ node: index, expression: { operator: node.operator, children, cost } })
     }
   }
 
   const reachable = new Set([root])
+
   for (const owner of reachable) {
     for (const index of groups[owner]) {
       const { operator, children } = alternatives[index]
       const weight = price(operator)
+
       if (!Number.isFinite(weight) || weight < 0) {
         throw new EGraphInvalidInputError('INVALID_COST', 'Operator cost must be finite and nonnegative.')
       }
+
       weights[index] = weight
       pending[index] = children.length
+
       for (const child of children) {
         reachable.add(child)
         ;(waiting[child] ??= []).push(index)
       }
+
       if (children.length === 0) {
         enqueue(index)
       }
@@ -68,20 +75,26 @@ export function extractExpression<Op extends string>(
   while (frontier.size > 0) {
     const { node, expression } = frontier.pop()
     const { owner } = alternatives[node]
+
     if (settled.has(owner)) {
       continue
     }
+
     if (owner === root) {
       return expression
     }
+
     settled.set(owner, expression)
+
     for (const parent of waiting[owner] ?? []) {
       pending[parent] -= 1
+
       if (pending[parent] === 0) {
         enqueue(parent)
       }
     }
   }
+
   throw new EGraphInvalidInputError(
     'COST_OVERFLOW',
     'Every represented tree for this class exceeds the finite cost range.',

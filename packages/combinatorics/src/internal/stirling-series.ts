@@ -10,9 +10,12 @@ const STIRLING_COEFFICIENTS = [1 / 156, -691 / 360360, 1 / 1188, -1 / 1680, 1 / 
 
 export function stirlingCorrection(n: number): number {
   const inverseSquared = 1 / (n * n)
+
   let correction = 0
+
   for (const coefficient of STIRLING_COEFFICIENTS) {
     correction = correction * inverseSquared + coefficient
   }
+
   return correction / n
 }

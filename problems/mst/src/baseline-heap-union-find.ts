@@ -11,7 +11,9 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
     if (positions.has(vertex)) {
       throw new HeapInvalidInputError('DUPLICATE_VALUE', 'Vertex already in the queue')
     }
+
     const slot = heap.length
+
     positions.set(vertex, slot)
     heap.push([key, vertex])
     return slot
@@ -19,14 +21,17 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
 
   function slotOf(vertex: number): number {
     const slot = positions.get(vertex)
+
     if (slot === undefined) {
       throw new HeapInvalidInputError('VALUE_NOT_FOUND', 'Vertex absent from the queue')
     }
+
     return slot
   }
 
   function swap(left: number, right: number): void {
     const entry = heap[left]
+
     heap[left] = heap[right]
     heap[right] = entry
     positions.set(heap[left][1], left)
@@ -36,9 +41,11 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
   function siftUp(slot: number): void {
     while (slot > 0) {
       const parent = (slot - 1) >> 1
+
       if (compare(heap[parent][0], heap[slot][0]) <= 0) {
         break
       }
+
       swap(slot, parent)
       slot = parent
     }
@@ -49,9 +56,11 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
       if (child + 1 < heap.length && compare(heap[child + 1][0], heap[child][0]) < 0) {
         child++
       }
+
       if (compare(heap[slot][0], heap[child][0]) <= 0) {
         break
       }
+
       swap(slot, child)
       slot = child
     }
@@ -61,24 +70,29 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
     if (heap.length === 0) {
       throw new HeapInvalidInputError('EMPTY', 'Priority queue is empty')
     }
+
     return heap[0]
   }
 
   function popEntry(): readonly [number, number] {
     const first = root()
     const last = heap.pop()!
+
     positions.delete(first[1])
+
     if (heap.length > 0) {
       heap[0] = last
       positions.set(last[1], 0)
       siftDown(0)
     }
+
     return first
   }
 
   for (const [key, vertex] of entries ?? []) {
     append(key, vertex)
   }
+
   for (let slot = (heap.length >> 1) - 1; slot >= 0; slot--) {
     siftDown(slot)
   }
@@ -99,6 +113,7 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
     peek: () => root()[1],
     peekEntry: () => {
       const [key, vertex] = root()
+
       return [key, vertex]
     },
     push: (key, vertex) => {
@@ -108,7 +123,9 @@ export const baselineHeap: PriorityQueueFactory = (compare, entries) => {
       const slot = slotOf(vertex)
       const entry = heap[slot]
       const direction = compare(key, entry[0])
+
       entry[0] = key
+
       if (direction < 0) {
         siftUp(slot)
       } else if (direction > 0) {
@@ -131,9 +148,12 @@ export function baselineUnionFind(size: number): DisjointSet<number> {
   if (!Number.isSafeInteger(size) || size < 0 || size > 0x7fffffff) {
     throw new DisjointSetInvalidInputError('SIZE_OUT_OF_RANGE', 'Invalid dense disjoint-set size')
   }
+
   const parent = new Int32Array(size)
   const sizes = new Int32Array(size).fill(1)
+
   let setCount = size
+
   for (let id = 0; id < size; id++) {
     parent[id] = id
   }
@@ -144,10 +164,12 @@ export function baselineUnionFind(size: number): DisjointSet<number> {
     if (!has(id)) {
       throw new DisjointSetInvalidInputError('ELEMENT_NOT_FOUND', 'Vertex absent from the disjoint set')
     }
+
     while (id !== parent[id]) {
       parent[id] = parent[parent[id]]
       id = parent[id]
     }
+
     return id
   }
 
@@ -169,28 +191,35 @@ export function baselineUnionFind(size: number): DisjointSet<number> {
     areConnected: (left, right) => find(left) === find(right),
     sets: () => {
       const groups = new Map<number, number[]>()
+
       for (const id of elements()) {
         const root = find(id)
         const members = groups.get(root)
+
         if (members === undefined) {
           groups.set(root, [id])
         } else {
           members.push(id)
         }
       }
+
       return groups
     },
     unite: (left, right) => {
       let a = find(left)
       let b = find(right)
+
       if (a === b) {
         return false
       }
+
       if (sizes[a] < sizes[b]) {
         const smaller = a
+
         a = b
         b = smaller
       }
+
       parent[b] = a
       sizes[a] += sizes[b]
       setCount--

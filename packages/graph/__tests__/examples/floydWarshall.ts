@@ -13,5 +13,6 @@ export default function example(): (number | null)[] | null {
     ],
   })
   const result = floydWarshall(graph)
+
   return result.negativeCycle ? null : Array.from(result.distance, (value) => (value === Infinity ? null : value))
 }

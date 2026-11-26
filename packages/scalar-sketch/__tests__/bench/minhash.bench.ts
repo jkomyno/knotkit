@@ -40,6 +40,7 @@ describe(`uint32 MinHash (${VALUES_PER_SAMPLE.toLocaleString()} updates per samp
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
           updateSketch.update(values[(updateOffset + index) & 0xff])
         }
+
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
         sink[0] = updateOffset + updateSketch.signatureSize
       }),

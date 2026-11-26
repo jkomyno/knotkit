@@ -103,5 +103,6 @@ export function checkedStateByteLength(elementCount: number, bytesPerElement: nu
 
 function isPowerOfTwo(value: number): boolean {
   const exponent = Math.log2(value)
+
   return Number.isInteger(exponent)
 }

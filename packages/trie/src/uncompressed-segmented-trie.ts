@@ -234,6 +234,7 @@ function* walkTrie<T, V>(root: TrieNode<V>, project: (segments: readonly string[
     }
 
     const [segment, child] = next.value
+
     path.push(segment)
 
     if (child.hasEntry) {
@@ -265,6 +266,7 @@ function* walkTrie<T, V>(root: TrieNode<V>, project: (segments: readonly string[
  */
 export function uncompressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {
   const root = createNode<V>()
+
   let count = 0
 
   /** Descend to the node at the key, or `undefined` when the path breaks. A non-array query misses. */
@@ -297,6 +299,7 @@ export function uncompressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEnt
 
     for (let index = 0; index < segments.length; index += 1) {
       const segment = segments[index]
+
       let child = node.children.get(segment)
 
       if (child === undefined) {
@@ -347,6 +350,7 @@ export function uncompressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEnt
 
       // The walked path, so empty branches can be pruned on the way back up.
       const path: { node: TrieNode<V>; segment: string }[] = []
+
       let node = root
 
       for (let index = 0; index < segments.length; index += 1) {
@@ -377,6 +381,7 @@ export function uncompressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEnt
         }
 
         const step = path[index]
+
         step.node.children.delete(step.segment)
         node = step.node
       }

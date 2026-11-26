@@ -10,9 +10,11 @@ function checkedCost(weight: unknown, from: number, to: number): number {
   if (typeof weight !== 'number' || Number.isNaN(weight)) {
     throw new GraphInvalidInputError('INVALID_WEIGHT', `Invalid cost on edge ${from} -> ${to}`)
   }
+
   if (weight < 0) {
     throw new GraphInvalidInputError('NEGATIVE_WEIGHT', `Negative cost on edge ${from} -> ${to}`)
   }
+
   return weight
 }
 
@@ -32,6 +34,7 @@ export function frontierDijkstra(
 ): BaselineDijkstraResult {
   const { vertexCount, offsets, targets, weights } = graph
   const target = options.target ?? -1
+
   if (options.target !== undefined) {
     assertNetworkVertex(target, vertexCount)
   }
@@ -40,8 +43,10 @@ export function frontierDijkstra(
   const parent = new Int32Array(vertexCount).fill(-1)
   const settled = new Uint8Array(vertexCount)
   const frontier = createFrontier(vertexCount)
+
   for (const source of options.sources) {
     assertNetworkVertex(source, vertexCount)
+
     if (distance[source] !== 0) {
       distance[source] = 0
       frontier.push(0, source)
@@ -50,25 +55,35 @@ export function frontierDijkstra(
 
   while (frontier.size > 0) {
     const vertex = frontier.pop()
+
     settled[vertex] = 1
+
     if (vertex === target) {
       break
     }
+
     const base = distance[vertex]
+
     for (let slot = offsets[vertex]; slot < offsets[vertex + 1]; slot++) {
       const neighbor = targets[slot]
       const weight = weights[slot]
       const cost = checkCosts ? checkedCost(weight, vertex, neighbor) : weight
+
       if (settled[neighbor] === 1) {
         continue
       }
+
       const candidate = base + cost
+
       if (candidate >= distance[neighbor]) {
         continue
       }
+
       const queued = distance[neighbor] !== Infinity
+
       distance[neighbor] = candidate
       parent[neighbor] = vertex
+
       if (queued) {
         frontier.updateKey(candidate, neighbor)
       } else {
@@ -85,5 +100,6 @@ export function frontierDijkstra(
       }
     }
   }
+
   return { distance, parent }
 }

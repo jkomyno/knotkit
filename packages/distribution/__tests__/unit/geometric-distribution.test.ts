@@ -11,8 +11,10 @@ describe('geometricDistribution', () => {
         successProbability: Probability.make(row.parameters.successProbability),
       })
       const tolerance = 1e-12
+
       expect(scaledLogMassError(distribution.logProbability(row.x), Number(row.logValue))).toBeLessThanOrEqual(1)
       const expectedMass = Number(row.value)
+
       expect(tailError(distribution.probability(row.x), expectedMass)).toBeLessThanOrEqual(
         expectedMass < 1e-100 ? 1e-12 : 1e-13,
       )
@@ -33,6 +35,7 @@ describe('geometricDistribution', () => {
       })
       const probability = Probability.make(row.probability)
       const outcome = distribution.quantile(probability)
+
       expect(outcome).toBe(Number(row.value))
       expect(distribution.cumulativeProbability(outcome)).toBeGreaterThanOrEqual(probability)
       expect(distribution.cumulativeProbability(outcome - 1)).toBeLessThan(probability)
@@ -43,6 +46,7 @@ describe('geometricDistribution', () => {
     const distribution = geometricDistribution({ successProbability: Probability.make(1e-8) })
     const cutoff = distribution.cumulativeProbability(3_200_000_000)
     const first = distribution.quantile(cutoff)
+
     expect(first).toBeLessThan(3_200_000_000)
     expect(distribution.cumulativeProbability(first)).toBe(cutoff)
     expect(distribution.cumulativeProbability(first - 1)).toBeLessThan(cutoff)

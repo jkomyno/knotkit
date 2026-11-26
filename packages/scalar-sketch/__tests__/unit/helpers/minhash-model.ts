@@ -21,6 +21,7 @@ export function minHashModel(signatureSize: number): MinHashModel {
 
 export function modelMinHashCoordinateSeeds(seed: bigint, signatureSize: number): bigint[] {
   const seeds: bigint[] = []
+
   let state = (seed ^ MINHASH_DOMAIN) & UINT64_MASK
 
   for (let coordinate = 0; coordinate < signatureSize; coordinate += 1) {
@@ -63,6 +64,7 @@ export function modelMergeMinHash(target: MinHashModel, source: MinHashModel): v
       target.signatureWords[offset + 1] = sourceHigh
     }
   }
+
   target.observed ||= source.observed
 }
 
@@ -80,8 +82,10 @@ export function modelMinHashSimilarity(left: MinHashModel, right: MinHashModel):
   }
 
   let equalCoordinates = 0
+
   for (let coordinate = 0; coordinate < left.signatureSize; coordinate += 1) {
     const offset = coordinate * 2
+
     if (
       left.signatureWords[offset] === right.signatureWords[offset] &&
       left.signatureWords[offset + 1] === right.signatureWords[offset + 1]
@@ -89,6 +93,7 @@ export function modelMinHashSimilarity(left: MinHashModel, right: MinHashModel):
       equalCoordinates += 1
     }
   }
+
   return equalCoordinates / left.signatureSize
 }
 
@@ -108,5 +113,6 @@ function modelUpdate(model: MinHashModel, seed: bigint, digest: (coordinateSeed:
       model.signatureWords[offset + 1] = high
     }
   }
+
   model.observed = true
 }

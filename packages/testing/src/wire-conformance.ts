@@ -59,11 +59,14 @@ export type WireConformanceRow = readonly [code: WireFailureCode, probe: () => u
 export function wireConformanceRows(input: WireConformanceInput): readonly WireConformanceRow[] {
   const { sample, deserialize, probes } = input
   const rows: WireConformanceRow[] = []
+
   for (const reason of WIRE_FAILURE_REASONS) {
     const code = WIRE_FAILURE_CODES[reason]
+
     if (reason === 'unstable-buffer' && typeof SharedArrayBuffer === 'undefined') {
       continue
     }
+
     if (isTamperReason(reason)) {
       const tampered = mapWireSerializationError(
         artifactCodes,
@@ -71,16 +74,19 @@ export function wireConformanceRows(input: WireConformanceInput): readonly WireC
         'conformance sample',
         () => tamperEnvelope(sample, reason),
       )
+
       rows.push([code, () => deserialize(tampered)])
     } else if (reason === 'wrong-format') {
       rows.push([code, () => deserialize(Array.from(sample))])
     } else {
       const probe = probes[reason]
+
       if (probe !== 'unreachable') {
         rows.push([code, probe])
       }
     }
   }
+
   return rows
 }
 

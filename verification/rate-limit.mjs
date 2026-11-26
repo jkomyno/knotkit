@@ -96,7 +96,6 @@ function replayMeter(factory, makeReference, kind, history) {
 
   const outcomes = []
   const retries = []
-
   const record = (actual, expected) => {
     assert.deepEqual(actual, expected)
     outcomes.push(codeOf(actual))
@@ -142,7 +141,6 @@ function replayTable(history) {
     })
   const table = build('refuse')
   const permissive = build('allow-untracked')
-
   const unbounded = new Map()
   const referenceMeter = (key) => {
     let meter = unbounded.get(key)
@@ -154,6 +152,7 @@ function replayTable(history) {
 
     return meter
   }
+
   let held = 0
 
   const expectTake = (key, weight) => {
@@ -169,7 +168,6 @@ function replayTable(history) {
 
     return { outcome: 'refused' }
   }
-
   const expectPeek = (key, weight) => {
     if (key === held) {
       return referenceMeter(key).peek(weight)
@@ -177,7 +175,6 @@ function replayTable(history) {
 
     return weight > CAPACITY ? { outcome: 'never-fits' } : { outcome: 'allowed' }
   }
-
   const outcomes = []
   const retries = []
 

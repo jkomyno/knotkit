@@ -12,6 +12,7 @@ export interface ReferenceIntervalIndex<K, V> {
 export function referenceIntervalIndex<K, V>(order: Order<K>): ReferenceIntervalIndex<K, V> {
   const entries = new Map<number, IntervalEntry<K, V>>()
   const sorted = () => [...entries.values()].toSorted((a, b) => order(a.start, b.start) || a.id - b.id)
+
   return {
     entries,
     nextId: 0,

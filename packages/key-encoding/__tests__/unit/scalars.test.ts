@@ -138,6 +138,7 @@ describe('encodeFloat64Key', () => {
   it('orders the infinities and subnormals around zero', () => {
     const values = [-Infinity, -Number.MAX_VALUE, -1, -Number.MIN_VALUE, 0, Number.MIN_VALUE, 1, Infinity]
     const keys = values.map(encodeFloat64Key)
+
     for (let index = 1; index < keys.length; index += 1) {
       expect(referenceCompare(keys[index - 1], keys[index])).toBe(-1)
     }
@@ -152,6 +153,7 @@ describe('decodeFloat64Key', () => {
   it('preserves the encoded key when its slice returns a view', () => {
     const encoded = encodeFloat64Key(1)
     const key = ViewBytes.from(encoded)
+
     expect(decodeFloat64Key(key)).toBe(1)
     expect([...key]).toEqual([...encoded])
   })
@@ -193,6 +195,7 @@ describe('encodeBytesKey', () => {
 describe('decodeBytesKey', () => {
   it('returns the value and the offset after the terminator', () => {
     const [value, nextOffset] = decodeBytesKey(bytes(7, 1, 0, 0xff, 0, 0, 9), 1)
+
     expect(value).toEqual(bytes(1, 0))
     expect(nextOffset).toBe(6)
   })
@@ -243,6 +246,7 @@ describe('invertKeyBytes', () => {
   it('complements every byte into a new array', () => {
     const input = bytes(0, 0x0f, 0xff)
     const inverted = invertKeyBytes(input)
+
     expect(inverted).toEqual(bytes(0xff, 0xf0, 0))
     expect(input).toEqual(bytes(0, 0x0f, 0xff))
   })
@@ -261,6 +265,7 @@ describe('encodeDescendingBytesKey', () => {
 describe('decodeDescendingBytesKey', () => {
   it('returns the value and the offset after the terminator', () => {
     const [value, nextOffset] = decodeDescendingBytesKey(encodeDescendingBytesKey(bytes(0, 0, 3)))
+
     expect(value).toEqual(bytes(0, 0, 3))
     expect(nextOffset).toBe(7)
   })

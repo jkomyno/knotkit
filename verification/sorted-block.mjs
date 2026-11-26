@@ -13,6 +13,7 @@ function lexicographic(left, right) {
       return left[i] - right[i]
     }
   }
+
   return left.length - right.length
 }
 
@@ -50,8 +51,8 @@ for (const restartInterval of [1, 2, 3]) {
         const raw = attempt(() => factory(history.map(entry), { restartInterval }))
         const distinct = [...new Set(history)].map(entry).toSorted(([a], [b]) => lexicographic(a, b))
         const block = factory(distinct, { restartInterval })
-
         const all = [...block.entries()].map(pair)
+
         assert.deepEqual([...block].map(pair), all)
         assert.equal(block.kind, kind)
 
@@ -67,6 +68,7 @@ for (const restartInterval of [1, 2, 3]) {
               assert.throws(() => block.entries(start, end), { code: 'INVALID_RANGE' })
               return [false, []]
             }
+
             return [true, [...block.entries(start, end)].map(pair)]
           }),
         )

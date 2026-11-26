@@ -29,6 +29,7 @@ const options = { clusters: 2, subquantizers: 2, codewords: 2 }
 describe('invertedFileProductQuantization', () => {
   it('matches direct distances to independently reconstructed vectors across both coarse clusters', () => {
     const index = invertedFileProductQuantization(vectors, options)
+
     fc.assert(
       fc.property(
         fc.integer({ min: -50, max: 150 }),
@@ -47,9 +48,11 @@ describe('invertedFileProductQuantization', () => {
   it('scores only the probed list and keeps the training-time codes after input mutation', () => {
     const input = vectors.map((v) => Float64Array.from(v))
     const index = invertedFileProductQuantization(input, options)
+
     for (const v of input) {
       v.fill(0)
     }
+
     expect(index.search([92, 196], { k: NeighborCount.make(2), probes: 1 })).toEqual({
       neighbors: [
         { id: 4, squaredDistance: 0 },
@@ -71,6 +74,7 @@ describe('invertedFileProductQuantization', () => {
         codewords: 1,
       },
     )
+
     expect(index.search([1, 4, 5, 5], { k: NeighborCount.make(2), probes: 1 })).toEqual({
       neighbors: [
         { id: 0, squaredDistance: 9 },
@@ -97,6 +101,7 @@ describe('invertedFileProductQuantization', () => {
     const training = Array.from({ length: 257 }, (_, i) => [i % 256])
     const quantizer = { clusters: 1, subquantizers: 1, codewords: 256 }
     const index = invertedFileProductQuantization(training, quantizer)
+
     expect(index.search([255], { probes: 1, k: NeighborCount.make(1) }).neighbors).toEqual([
       { id: 255, squaredDistance: 0 },
     ])

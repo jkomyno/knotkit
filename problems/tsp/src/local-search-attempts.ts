@@ -14,6 +14,7 @@ function make(value: number): LocalSearchAttempts {
       'localSearchAttempts must be a non-negative safe integer',
     )
   }
+
   return value as LocalSearchAttempts
 }
 

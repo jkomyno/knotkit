@@ -5,6 +5,7 @@ function distance(instance: TspInstance, first: number, second: number): number 
   const right = instance.points[second]
   const deltaX = left.x - right.x
   const deltaY = left.y - right.y
+
   return Math.round(Math.sqrt(deltaX * deltaX + deltaY * deltaY))
 }
 
@@ -37,6 +38,7 @@ export function bruteForceOptimalCost(instance: TspInstance): number {
   }
 
   const suffix = Array.from({ length: instance.points.length - 1 }, (_unused, index) => index + 1)
+
   let best = Number.POSITIVE_INFINITY
 
   function visit(position: number): void {
@@ -47,6 +49,7 @@ export function bruteForceOptimalCost(instance: TspInstance): number {
 
     for (let candidate = position; candidate < suffix.length; candidate += 1) {
       const current = suffix[position]
+
       suffix[position] = suffix[candidate]
       suffix[candidate] = current
       visit(position + 1)
@@ -67,6 +70,7 @@ export function heldKarpOptimalCost(instance: TspInstance): number {
   const suffixSize = instance.points.length - 1
   const subsetCount = 2 ** suffixSize
   const costs = new Float64Array(subsetCount * suffixSize)
+
   costs.fill(Number.POSITIVE_INFINITY)
 
   function offset(mask: number, last: number): number {
@@ -104,6 +108,7 @@ export function heldKarpOptimalCost(instance: TspInstance): number {
   }
 
   const fullMask = subsetCount - 1
+
   let optimum = Number.POSITIVE_INFINITY
 
   for (let last = 0; last < suffixSize; last += 1) {

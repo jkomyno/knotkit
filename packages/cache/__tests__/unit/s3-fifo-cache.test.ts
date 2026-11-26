@@ -27,21 +27,26 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
   const store = observed!
   const queueAt = (slot: number): Queue | undefined => {
     const state = store.stateAt(slot)
+
     if (state === SLOT_GHOST) {
       return 'ghost'
     }
+
     if (state === SLOT_LIVE) {
       return 'small'
     }
+
     return state > SLOT_LIVE ? 'main' : undefined
   }
   const countIn = (queue: Queue): number => {
     let count = 0
+
     for (let slot = 1; slot < store.extent; slot += 1) {
       if (queueAt(slot) === queue) {
         count += 1
       }
     }
+
     return count
   }
 
@@ -49,6 +54,7 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
     cache,
     queueOf: (key) => {
       const slot = store.slotOf(key)
+
       return slot === 0 ? undefined : queueAt(slot)
     },
     hitsOf: (key) => store.hitsAt(store.slotOf(key)),
@@ -57,14 +63,17 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
     ghostAndMainCounts: () => {
       let ghosts = 0
       let main = 0
+
       for (let slot = 1; slot < store.extent; slot += 1) {
         const queue = queueAt(slot)
+
         if (queue === 'ghost') {
           ghosts += 1
         } else if (queue === 'main') {
           main += 1
         }
       }
+
       return { ghosts, main }
     },
   }
@@ -73,11 +82,14 @@ function observedS3FifoCache<K, V>(options: CacheOptions<K, V>): ObservedCache<K
 function withTwoInMain(): ObservedCache<string, number> {
   const observed = observedS3FifoCache<string, number>({ capacity: 4 })
   const { cache } = observed
+
   cache.set('a', 1)
   cache.set('b', 2)
+
   for (const key of ['a', 'a', 'b', 'b']) {
     cache.get(key)
   }
+
   cache.set('c', 3)
   cache.set('d', 4)
   cache.set('e', 5)
@@ -88,6 +100,7 @@ describe('s3FifoCache', () => {
   describe('small queue', () => {
     it('promotes an entry read twice to main and evicts one read once, leaving its key as a ghost', () => {
       const { cache, queueOf } = observedS3FifoCache<string, number>({ capacity: 3 })
+
       cache.set('a', 1)
       cache.set('b', 2)
       cache.set('c', 3)
@@ -115,6 +128,7 @@ describe('s3FifoCache', () => {
 
     it('forgets a ghost rather than keep one when main is empty', () => {
       const { cache, queueOf, ghostCount } = observedS3FifoCache<string, number>({ capacity: 2 })
+
       cache.set('a', 1)
       cache.set('b', 2)
 
@@ -125,11 +139,14 @@ describe('s3FifoCache', () => {
 
     it('evicts from main when small holds only the key being set', () => {
       const { cache, queueOf } = observedS3FifoCache<string, number>({ capacity: 10, weigh: weighValue })
+
       cache.set('a', 3)
       cache.set('b', 3)
+
       for (const key of ['a', 'a', 'b', 'b']) {
         cache.get(key)
       }
+
       cache.set('c', 3)
       cache.set('d', 3)
 
@@ -143,9 +160,11 @@ describe('s3FifoCache', () => {
     it('keeps a hot set read twice resident through a long scan of keys read once', () => {
       const cache = s3FifoCache<string, number>({ capacity: 10 })
       const hot = ['h0', 'h1', 'h2', 'h3', 'h4']
+
       for (const key of hot) {
         cache.set(key, 0)
       }
+
       for (const key of [...hot, ...hot]) {
         cache.get(key)
       }
@@ -163,14 +182,18 @@ describe('s3FifoCache', () => {
   describe('main queue', () => {
     it('caps the use counter at 3 and reinserts an entry with banked uses, spending one', () => {
       const { cache, hitsOf } = observedS3FifoCache<string, number>({ capacity: 10, weigh: weighValue })
+
       cache.set('a', 2)
       cache.set('b', 2)
+
       for (const key of ['a', 'a', 'b', 'b']) {
         cache.get(key)
       }
+
       cache.set('c', 2)
       cache.set('d', 2)
       cache.set('e', 3)
+
       for (let read = 0; read < 5; read += 1) {
         cache.get('a')
       }
@@ -198,6 +221,7 @@ describe('s3FifoCache', () => {
           ...(weighed ? { weigh: (_key: number, value: number) => value } : {}),
         })
         const keySpace = weighed ? 8000 : 400
+
         let mostGhosts = 0
 
         for (let step = 0; step < 20_000; step += 1) {
@@ -210,6 +234,7 @@ describe('s3FifoCache', () => {
           }
 
           const { ghosts, main } = observed.ghostAndMainCounts()
+
           expect(ghosts).toBeLessThanOrEqual(main)
           mostGhosts = Math.max(mostGhosts, ghosts)
         }
@@ -223,6 +248,7 @@ describe('s3FifoCache', () => {
 
   it('removes ghosts on clear, so a former ghost key enters small again', () => {
     const { cache, queueOf, ghostCount } = withTwoInMain()
+
     cache.clear()
 
     expect(ghostCount()).toBe(0)
@@ -235,6 +261,7 @@ describe('s3FifoCache', () => {
   describe('weighted capacity', () => {
     it('evicts an entry heavier than the small queue share that was promoted, rather than cycling it', () => {
       const cache = s3FifoCache<string, number>({ capacity: 10, weigh: weighValue })
+
       cache.set('a', 6)
       cache.get('a')
       cache.get('a')
@@ -255,6 +282,7 @@ describe('s3FifoCache', () => {
 
             for (const [key, value, reads] of writes) {
               const evicted = cache.set(key, value)
+
               for (let read = 0; read < reads; read += 1) {
                 cache.get(key)
               }
@@ -273,6 +301,7 @@ describe('s3FifoCache', () => {
     it('drops an expired entry leaving small, read twice, before a live one, and keeps no ghost for it', () => {
       const { clock, setTime } = manualClock(0)
       const { cache, queueOf } = observedS3FifoCache<string, number>({ capacity: 3, timeToLive: 100, clock })
+
       cache.set('a', 1)
       cache.get('a')
       cache.get('a')
@@ -294,12 +323,15 @@ describe('s3FifoCache', () => {
         timeToLive: 100,
         clock,
       })
+
       cache.set('a', 3)
       cache.set('b', 3)
       cache.set('c', 3)
+
       for (const key of ['a', 'a', 'b', 'b']) {
         cache.get(key)
       }
+
       setTime(50)
       cache.set('b', 3)
 

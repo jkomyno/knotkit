@@ -9,6 +9,7 @@ function tagged(recordCount: number, every: number): { readonly entries: number;
     ...(id % (3 * every) === 0 ? ['review'] : []),
   ])
   const index = invertedIndex(issues, (labels) => labels)
+
   let matches = 0
   index.forEachAny(['urgent', 'review'], () => {
     matches += 1
@@ -25,6 +26,7 @@ function query(seriesSize: number): DemoResult {
   const urgent = [...index.postings('urgent')]
   const review = [...index.postings('review')]
   const matched: number[] = []
+
   index.forEachAny(['urgent', 'review'], (id) => matched.push(id))
   const periods = [512, 256, 128, 64, 32, 16, 8, 4, 2]
   const sweep = periods.map((every) => tagged(seriesSize, every))

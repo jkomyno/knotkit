@@ -18,6 +18,7 @@ describe.each(layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRI
         fc.property(fc.integer({ min: 0, max: 8 }), actions, (capacity, operations) => {
           const queue = create(capacity, numberOrder)
           const model = referencePriorityQueue<number, number>(numberOrder)
+
           for (const [action, value, key] of operations) {
             if (action === 'push') {
               if (value < 0 || value >= capacity) {
@@ -32,6 +33,7 @@ describe.each(layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRI
               if (model.has(value)) {
                 const amount = action === 'lower' ? -Math.abs(key) : Math.abs(key)
                 const updated = model.keyOf(value) + amount
+
                 queue.updateKey(updated, value)
                 model.updateKey(updated, value)
               } else {
@@ -42,6 +44,7 @@ describe.each(layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRI
               model.drain()
             } else if (model.size > 0) {
               const [removedKey, removedValue] = queue.popEntry()
+
               assert.equal(removedKey, model.peekEntry().key)
               assert.equal(model.removeExact(removedValue).key, removedKey)
             } else {
@@ -49,12 +52,15 @@ describe.each(layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRI
             }
 
             assert.equal(queue.size, model.size)
+
             for (let id = 0; id < capacity; id++) {
               assert.equal(queue.has(id), model.has(id))
+
               if (model.has(id)) {
                 assert.equal(queue.keyOf(id), model.keyOf(id))
               }
             }
+
             if (model.size > 0) {
               assert.equal(queue.peekEntry()[0], model.peekEntry().key)
             }
@@ -71,6 +77,7 @@ describe.each(layoutRows(DENSE_INTEGER_PRIORITY_QUEUE_KINDS, __DENSE_INTEGER_PRI
         [-Infinity, 2],
         [-0, 0],
       ])
+
       expect(Array.from({ length: queue.size }, () => queue.pop())).toEqual([2, 0, 3, 1, 5])
       expect(() => create(-1, numberOrder)).toThrow(expect.objectContaining({ code: 'INVALID_CAPACITY' }))
       expect(() =>

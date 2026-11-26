@@ -34,36 +34,42 @@ function percent(from: number, to: number): string {
 function run(values?: DemoValues): DemoResult {
   const arity = readRange(arityInput, values)
   const sizes: number[] = []
+
   for (let size = 32; size <= readRange(largestInput, values); size *= 2) {
     sizes.push(size)
   }
+
   const rows = sizes.map((size) => {
     const random = splitmix32(42)
     const keys = Array.from({ length: size }, () => uniformInt(random, 1_000_000))
     const entries = keys.map((key, id) => [key, id] as const)
+
     let comparisons = 0
     const order = (left: number, right: number): number => {
       comparisons += 1
       return numberOrder(left, right)
     }
-
     const heaps = [minBinaryHeap(order, keys), minKHeap(arity, order, keys)]
     const extractCounts = heaps.map((heap) => {
       comparisons = 0
+
       while (heap.size > 0) {
         heap.pop()
       }
+
       return comparisons / size
     })
-
     const queues = [minPriorityQueue(order, entries), minKPriorityQueue(arity, order, entries)]
     const updateCounts = queues.map((queue) => {
       comparisons = 0
+
       for (let id = 0; id < size; id += 1) {
         queue.updateKey(-id - 1, id)
       }
+
       return comparisons / size
     })
+
     return { extractCounts, updateCounts, head: queues[0]?.peekEntry() }
   })
   const largest = rows.at(-1)
@@ -80,6 +86,7 @@ function run(values?: DemoValues): DemoResult {
   const series = (pick: (row: (typeof rows)[number]) => readonly number[]): Plot['series'] =>
     ['Binary', wide].map((name, index) => {
       const y = rows.map((row) => pick(row)[index] ?? 0)
+
       return { label: `${name}: ${y.at(-1)?.toFixed(1)}`, x: sizes, y }
     })
 

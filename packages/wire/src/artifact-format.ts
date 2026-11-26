@@ -86,6 +86,7 @@ export function artifactFormat<Kind extends string, Failure extends KnotkitError
 ): ArtifactFormat<Kind, Failure> {
   const { name, payloadVersion, serializationCodes, invalidInputError } = definition
   const magic = new Uint8Array(definition.magic)
+
   if (magic.byteLength !== MAGIC_BYTES || !isByte(payloadVersion)) {
     throw new WireInvalidInputError(
       'INVALID_ARGUMENT',
@@ -95,18 +96,21 @@ export function artifactFormat<Kind extends string, Failure extends KnotkitError
 
   const kindTags = { ...definition.kindTags }
   const kindByTag = new Map<number, Kind>()
+
   for (const kind of Object.keys(kindTags) as Kind[]) {
     const tag = kindTags[kind]
+
     if (!isByte(tag) || kindByTag.has(tag)) {
       throw new WireInvalidInputError(
         'INVALID_ARGUMENT',
         `The ${name} artifact format needs a distinct byte per kind, received tag ${tag} for ${kind}`,
       )
     }
+
     kindByTag.set(tag, kind)
   }
-  const knownKinds = [...kindByTag].map(([tag, kind]) => `${tag} (${kind})`).join(', ')
 
+  const knownKinds = [...kindByTag].map(([tag, kind]) => `${tag} (${kind})`).join(', ')
   const sectionTags = new Set(definition.sectionTags)
   const failures = wireFailureFactories(definition.parseError)
   const wrongFormatHint = definition.wrongFormatHint === undefined ? '' : `; ${definition.wrongFormatHint}`
@@ -125,7 +129,9 @@ export function artifactFormat<Kind extends string, Failure extends KnotkitError
           `Binary ${name} input must be a Uint8Array, received ${value === null ? 'null' : typeof value}${wrongFormatHint}`,
         )
       }
+
       const envelope = deserializeEnvelope(value, magic, failures, { retainSection: (tag) => sectionTags.has(tag) })
+
       if (envelope.payloadVersion !== payloadVersion) {
         failWire(
           failures,
@@ -133,11 +139,13 @@ export function artifactFormat<Kind extends string, Failure extends KnotkitError
           `Binary ${name} artifact has payload version ${envelope.payloadVersion}, and this release reads version ${payloadVersion}`,
         )
       }
+
       return { packageHeader: envelope.packageHeader, sections: envelope.sections }
     },
     kindTag: (kind) => kindTags[kind],
     kindOf: (tag) => {
       const kind = kindByTag.get(tag)
+
       if (kind === undefined) {
         failWire(
           failures,
@@ -145,6 +153,7 @@ export function artifactFormat<Kind extends string, Failure extends KnotkitError
           `Binary ${name} artifact declares kind tag ${tag}, and this release reads ${knownKinds}`,
         )
       }
+
       return kind
     },
   }

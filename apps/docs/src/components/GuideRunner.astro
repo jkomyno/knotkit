@@ -127,14 +127,19 @@ const runKeys =
 
   async function sourceOf(sourceUrl: URL, cache: Map<string, string>): Promise<string> {
     const cached = cache.get(sourceUrl.href)
+
     if (cached !== undefined) {
       return cached
     }
+
     const response = await fetch(sourceUrl)
+
     if (!response.ok) {
       throw new Error(`could not load ${sourceUrl.pathname} (${response.status})`)
     }
+
     const text = await response.text()
+
     cache.set(sourceUrl.href, text)
     return text
   }
@@ -144,6 +149,7 @@ const runKeys =
       const [index, esmwell] = await Promise.all([fetchGuidesIndex(), import('esmwell')])
       const workerUrl = new URL('esmwell/project-worker-entry.js', dataUrl)
       const serviceWorkerUrl = new URL('esmwell/module-service-worker.js', dataUrl)
+
       return {
         guides: index,
         url: dataUrl,
@@ -164,6 +170,7 @@ const runKeys =
 
   function summary(result: ModuleProjectResult): string {
     const duration = `${Math.round(result.durationMs)} ms`
+
     return result.error === undefined
       ? `${result.status} · ${duration}`
       : `${result.error.name}: ${result.error.message} · ${duration}`
@@ -180,6 +187,7 @@ const runKeys =
     const editorHost = root.querySelector<HTMLElement>('[data-run-editor]')
     const output = root.querySelector<HTMLElement>('[data-run-output]')
     const slug = root.dataset['run']
+
     if (button === null || output === null || pane === null || editorHost === null || slug === undefined) {
       continue
     }
@@ -187,18 +195,20 @@ const runKeys =
     const tabButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-run-tab]')]
     const variants = [...root.querySelectorAll<HTMLElement>('[data-run-variant]')]
     const keys = JSON.parse(root.dataset['runKeys'] ?? '[]') as string[]
-
     // A module page passes no variants: adopt the Expressive Code block the generated page put above us.
     const previous = root.previousElementSibling
     const adopted =
       variants.length === 0 && previous instanceof HTMLElement && previous.classList.contains('expressive-code')
         ? previous
         : null
+
     if (adopted !== null) {
       const titleText = adopted.querySelector('.title')?.textContent?.trim()
+
       if (titleText && fileLabel !== null) {
         fileLabel.textContent = titleText
       }
+
       adopted.classList.add('kx-run__static')
       pane.prepend(adopted)
     }
@@ -212,46 +222,51 @@ const runKeys =
 
     const key = (): string => keys[active] ?? slug
     const editing = (): boolean => editor !== null && !editorHost.hidden
-
     const line = (text: string): void => {
       output.textContent = output.textContent === '' ? text : `${output.textContent}\n${text}`
     }
-
     const pulseOutput = (): void => {
       output.removeAttribute('data-flash')
       void output.offsetWidth
       output.setAttribute('data-flash', 'true')
     }
-
     const setModified = (modified: boolean): void => {
       isModified = modified
+
       if (resetButton !== null) {
         resetButton.hidden = !modified
       }
+
       if (dirtyDot !== null) {
         dirtyDot.hidden = !modified
       }
     }
-
     /** Shows one variant's code, and points the editor and the Run button at that variant. */
     const select = async (next: number): Promise<void> => {
       if (next === active) {
         return
       }
+
       active = next
+
       for (const [index, tab] of tabButtons.entries()) {
         tab.setAttribute('aria-selected', index === active ? 'true' : 'false')
       }
+
       for (const [index, variant] of variants.entries()) {
         variant.hidden = editing() || index !== active
       }
+
       output.hidden = true
       output.textContent = ''
+
       if (status !== null) {
         status.hidden = true
       }
+
       if (editor !== null && editorModule !== null) {
         const guide = (await fetchGuidesIndex())[key()]
+
         if (guide !== undefined) {
           initialSource = guide.source
           editor.replace(guide.source)
@@ -259,25 +274,27 @@ const runKeys =
         }
       }
     }
-
     const showEditor = (open: boolean): void => {
       for (const [index, variant] of variants.entries()) {
         variant.hidden = open || index !== active
       }
+
       if (adopted !== null) {
         adopted.hidden = open
       }
+
       editorHost.hidden = !open
+
       if (editButton !== null) {
         editButton.setAttribute('aria-expanded', open ? 'true' : 'false')
         editButton.textContent = open ? 'Done' : 'Edit'
       }
     }
-
     const run = async (): Promise<void> => {
       if (running) {
         return
       }
+
       running = true
       button.disabled = true
       root.setAttribute('aria-busy', 'true')
@@ -291,6 +308,7 @@ const runKeys =
       try {
         const connected = await connect()
         const guide = connected.guides[key()]
+
         if (guide === undefined) {
           line(`no runnable snippet for ${key()} — run \`bun run generate\` in apps/docs`)
           return
@@ -300,6 +318,7 @@ const runKeys =
 
         if (editor !== null && isModified && editorModule !== null) {
           const compiled = editorModule.compileEditedSnippet(editor.value())
+
           modules[guide.entry] = compiled.code
           const reads = compiled.specifiers.map((specifier) =>
             sourceOf(new URL(`${specifier}.js`, connected.url), connected.sources).then(
@@ -307,11 +326,14 @@ const runKeys =
               (error: unknown) => ({ error }),
             ),
           )
+
           for (const read of reads) {
             const entry = await read
+
             if ('error' in entry) {
               throw entry.error
             }
+
             modules[entry.id] = entry.source
           }
         } else {
@@ -321,11 +343,14 @@ const runKeys =
               (error: unknown) => ({ error }),
             ),
           )
+
           for (const read of reads) {
             const entry = await read
+
             if ('error' in entry) {
               throw entry.error
             }
+
             modules[entry.id] = entry.source
           }
         }
@@ -335,21 +360,27 @@ const runKeys =
           { onConsoleChunk: (chunk) => line(chunk.parts.join(' ')) },
         )
         const text = summary(result)
+
         line(text)
+
         if (status !== null) {
           status.hidden = false
           status.textContent = text
           status.dataset['state'] = result.error === undefined ? 'pass' : 'error'
         }
+
         pulseOutput()
       } catch (error) {
         const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+
         line(message)
+
         if (status !== null) {
           status.hidden = false
           status.textContent = 'error'
           status.dataset['state'] = 'error'
         }
+
         pulseOutput()
       } finally {
         window.clearTimeout(busyTimer)
@@ -378,13 +409,16 @@ const runKeys =
         }
 
         editButton.disabled = true
+
         try {
           if (editor === null) {
             const [index, mod] = await Promise.all([fetchGuidesIndex(), import('../scripts/playground-editor')])
             const guide = index[key()]
+
             if (guide === undefined) {
               return
             }
+
             editorModule = mod
             initialSource = guide.source
             showEditor(true)
@@ -396,13 +430,16 @@ const runKeys =
             })
           } else {
             const guide = (await fetchGuidesIndex())[key()]
+
             if (guide !== undefined && initialSource !== guide.source) {
               initialSource = guide.source
               editor.replace(guide.source)
               setModified(false)
             }
+
             showEditor(true)
           }
+
           editor.focus()
         } finally {
           editButton.disabled = false

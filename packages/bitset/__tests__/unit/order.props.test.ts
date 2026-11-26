@@ -15,6 +15,7 @@ describe.each(factories)('%s order statistics', (_, create) => {
         const expected = sortedIds(new Set(ids))
 
         expect(bitset.size).toBe(expected.length)
+
         for (let index = 0; index < expected.length; index += 1) {
           expect(bitset.at(index)).toBe(expected[index])
           expect(bitset.at(index - expected.length)).toBe(expected[index])
@@ -25,6 +26,7 @@ describe.each(factories)('%s order statistics', (_, create) => {
 
         for (const id of ids) {
           const below = expected.filter((value) => value <= id).length
+
           expect(bitset.rank(id)).toBe(below)
         }
 
@@ -73,6 +75,7 @@ describe.each(factories)('%s order statistics', (_, create) => {
 
         for (const bound of bounds) {
           const found = expected.find((id) => id >= bound)
+
           expect(bitset.ceiling(bound)).toStrictEqual(found)
         }
 

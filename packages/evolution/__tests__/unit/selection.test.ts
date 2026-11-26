@@ -167,6 +167,7 @@ describe('exponentialRankLogWeights', () => {
 describe('rankSelection', () => {
   it('uses weighted choice repeatedly with replacement', () => {
     const selected = rankSelection(sourceFromDraws([0xffff_ffff, 0xffff_ffff, 0xffff_ffff]), [2, 1], 3, 'minimize')
+
     expect(selected).toEqual([1, 1, 1])
   })
 

@@ -2,6 +2,7 @@ import { FailureProbability, estimateKargerSteinTrials, estimateKargerTrials } f
 
 describe('trial estimators', () => {
   const target = FailureProbability.make(0.05)
+
   it('uses the classic Karger success lower bound', () => {
     expect(estimateKargerTrials(2, target)).toBe(1)
     expect(estimateKargerTrials(4, target)).toBe(17)

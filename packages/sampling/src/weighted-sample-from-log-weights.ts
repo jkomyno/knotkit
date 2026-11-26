@@ -33,6 +33,7 @@ export function weightedSampleFromLogWeights(
   sampleSize: number,
 ): readonly number[] {
   const finiteCount = validateLogWeights(logWeights)
+
   assertWeightedSampleSize(sampleSize, logWeights.length, finiteCount, 'log-weights')
 
   return retainLargestKeys(

@@ -7,20 +7,26 @@ let exactLogFactorials: Float64Array | undefined
 
 function exactFactorial(n: number): bigint {
   const limit = BigInt(n)
+
   let product = 1n
+
   for (let value = 2n; value <= limit; value += 1n) {
     product *= value
   }
+
   return product
 }
 
 function buildExactLogFactorials(): Float64Array {
   const logs = new Float64Array(FINITE_FACTORIAL_LIMIT + 1)
+
   let product = 1n
+
   for (let value = 1; value <= FINITE_FACTORIAL_LIMIT; value += 1) {
     product *= BigInt(value)
     logs[value] = Math.log(Number(product))
   }
+
   return logs
 }
 
@@ -46,9 +52,11 @@ export function factorial(n: number): bigint {
  */
 export function logFactorial(n: number): number {
   assertCount(n, 'n')
+
   if (n <= FINITE_FACTORIAL_LIMIT) {
     exactLogFactorials ??= buildExactLogFactorials()
     return exactLogFactorials[n]
   }
+
   return (n + 0.5) * Math.log(n) - n + HALF_LOG_TWO_PI + stirlingCorrection(n)
 }

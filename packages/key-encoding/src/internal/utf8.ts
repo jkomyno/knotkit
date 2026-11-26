@@ -32,13 +32,16 @@ export function encodeUtf8Strict(value: unknown): Uint8Array {
   if (typeof value !== 'string') {
     throw new KeyEncodingInvalidInputError('INVALID_KEY_VALUE', 'String key must be a string')
   }
+
   const index = unpairedSurrogateIndex(value)
+
   if (index !== -1) {
     throw new KeyEncodingInvalidInputError(
       'INVALID_KEY_VALUE',
       `String key has an unpaired UTF-16 surrogate at index ${index}, which has no UTF-8 encoding`,
     )
   }
+
   return encoder.encode(value)
 }
 
@@ -54,15 +57,19 @@ export function decodeUtf8Strict(bytes: Uint8Array): string {
 function unpairedSurrogateIndex(value: string): number {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index)
+
     if (code >= 0xd800 && code <= 0xdbff) {
       const next = value.charCodeAt(index + 1)
+
       if (!(next >= 0xdc00 && next <= 0xdfff)) {
         return index
       }
+
       index += 1
     } else if (code >= 0xdc00 && code <= 0xdfff) {
       return index
     }
   }
+
   return -1
 }

@@ -8,6 +8,7 @@ import { loadFixtures } from '../support/fixtures'
 import { recordIndexCalls } from '../support/index-trace'
 
 const kind = process.argv[2] as MinimizerIndexKind
+
 if (!MINIMIZER_INDEX_KINDS.includes(kind)) {
   console.error(`Pass one of: ${MINIMIZER_INDEX_KINDS.join(', ')}`)
   process.exit(1)
@@ -26,9 +27,11 @@ function heapUsed(): number {
 const before = heapUsed()
 const indexes = Array.from({ length: copies }, () => {
   const index = __MINIMIZER_INDEX_LAYOUTS[kind]()
+
   for (const keys of additions) {
     index.add(keys)
   }
+
   return index
 })
 const after = heapUsed()

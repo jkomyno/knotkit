@@ -14,6 +14,7 @@ describe('totalVariationDistance', () => {
 
   it('normalizes each accepted vector and handles disjoint support', () => {
     const offset = 2 ** -41
+
     expect(totalVariationDistance([0.5 + offset, 0.5 + offset], [0.5, 0.5])).toBe(0)
     expect(totalVariationDistance([1, 0], [0, 1 - offset])).toBe(1)
   })
@@ -56,10 +57,12 @@ describe('totalVariationDistance', () => {
           ...events.map((event) => {
             const firstMass = event.reduce((mass, index) => mass + first[index], 0)
             const secondMass = event.reduce((mass, index) => mass + second[index], 0)
+
             return Math.abs(firstMass - secondMass)
           }),
         )
         const distance = totalVariationDistance(first, second)
+
         expect(distance).toBe(eventGap)
         expect(totalVariationDistance(first, third)).toBeLessThanOrEqual(
           distance + totalVariationDistance(second, third),

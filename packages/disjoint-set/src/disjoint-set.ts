@@ -167,10 +167,12 @@ interface Node {
 export function objectDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
   const registry = createElementRegistry<T>()
   const nodes: Node[] = []
+
   let setCount = 0
 
   function addNode(element: T): void {
     const index = registry.register(element)
+
     nodes.push({ parent: index, rank: 0 })
     setCount += 1
   }
@@ -185,6 +187,7 @@ export function objectDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSe
 
     while (index !== parent) {
       const grandparent = nodes[parent].parent
+
       node.parent = grandparent
       index = grandparent
       node = nodes[index]

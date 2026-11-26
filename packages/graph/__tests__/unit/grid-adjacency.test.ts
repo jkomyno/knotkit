@@ -4,6 +4,7 @@ import { captureError, invalidInput } from './helpers/harness'
 
 function neighborsOf(board: ReturnType<typeof gridAdjacency>, cell: number): number[] {
   const seen: number[] = []
+
   board.forEachNeighbor(cell, (neighbor, weight) => {
     expect(weight).toBe(1)
     seen.push(neighbor)
@@ -26,6 +27,7 @@ describe('gridAdjacency', () => {
 
   it('removes closed cells entirely', () => {
     const board = gridAdjacency({ rows: 1, columns: 3, open: (cell) => cell !== 1 })
+
     expect(neighborsOf(board, 0)).toStrictEqual([])
     expect(neighborsOf(board, 1)).toStrictEqual([])
   })
@@ -40,6 +42,7 @@ describe('gridAdjacency', () => {
     const board = gridAdjacency({ rows: 3, columns: 3, open })
     const { count, component } = connectedComponents(board)
     const islands = new Set<number>()
+
     for (let cell = 0; cell < board.vertexCount; cell += 1) {
       if (open(cell)) {
         islands.add(component[cell])
@@ -52,6 +55,7 @@ describe('gridAdjacency', () => {
 
   it('becomes directed when passable refuses a move one way only', () => {
     const board = gridAdjacency({ rows: 1, columns: 3, passable: (from, to) => to > from })
+
     expect(board.directed).toBe(true)
     expect(neighborsOf(board, 1)).toStrictEqual([2])
     expect(breadthFirstSearch(board, { sources: [2] }).distance).toStrictEqual(Int32Array.of(-1, -1, 0))
@@ -72,6 +76,7 @@ describe('gridAdjacency', () => {
 
   it('rejects a cell off the board', () => {
     const board = gridAdjacency({ rows: 2, columns: 2 })
+
     expect(captureError(() => board.cell(2, 0))).toEqual(invalidInput('INVALID_VERTEX'))
     expect(captureError(() => board.forEachNeighbor(4, () => {}))).toEqual(invalidInput('INVALID_VERTEX'))
   })

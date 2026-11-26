@@ -58,12 +58,13 @@ import type { RateLimitDecision, RateLimiterOptions, RateMeter } from './rate-li
 export function slidingWindowLogRateLimiter(options: RateLimiterOptions): RateMeter {
   const capacity = assertCapacity(options.capacity)
   const windowDuration = assertWindowDuration(options.windowDuration)
+
   assertExactProducts(capacity, windowDuration)
 
   const read = clampClock(options.clock)
-
   const instants = float64ArrayDeque()
   const weights = float64ArrayDeque()
+
   let totalWeight = 0
 
   /** Drop every request at or before the window's excluded edge. */
@@ -75,7 +76,6 @@ export function slidingWindowLogRateLimiter(options: RateLimiterOptions): RateMe
       totalWeight -= weights.popFront()
     }
   }
-
   const decide = (weight: number, now: number): RateLimitDecision => {
     prune(now)
 
@@ -88,6 +88,7 @@ export function slidingWindowLogRateLimiter(options: RateLimiterOptions): RateMe
     }
 
     const overflow = totalWeight + weight - capacity
+
     let freed = 0
     let coveringCount = 0
 

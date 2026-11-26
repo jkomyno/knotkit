@@ -38,20 +38,25 @@ export function compressHomopolymers(read: Pick<SequencingRead, 'sequence' | 'qu
   readonly quality: string
 } {
   const { sequence, quality } = read
+
   let bases = ''
   let qualities = ''
   let start = 0
+
   while (start < sequence.length) {
     let end = start + 1
     let best = quality.charCodeAt(start)
+
     while (end < sequence.length && sequence[end] === sequence[start]) {
       best = Math.max(best, quality.charCodeAt(end))
       end += 1
     }
+
     bases += sequence[start]
     qualities += String.fromCharCode(best)
     start = end
   }
+
   return { sequence: bases, quality: qualities }
 }
 
@@ -65,15 +70,19 @@ export function minimizerScan(createDeque: PositionDequeFactory): MinimizerScan 
     const keys: number[] = []
     const positions: number[] = []
     const kmerCount = sequence.length - kmerLength + 1
+
     if (kmerCount < 1) {
       return { keys, positions }
     }
 
     const mask = 4 ** kmerLength - 1
     const codes = new Uint32Array(kmerCount)
+
     let code = 0
+
     for (let i = 0; i < sequence.length; i += 1) {
       code = ((code << 2) | BASE_CODES[sequence.charCodeAt(i)]) & mask
+
       if (i >= kmerLength - 1) {
         codes[i - kmerLength + 1] = code
       }
@@ -81,25 +90,33 @@ export function minimizerScan(createDeque: PositionDequeFactory): MinimizerScan 
 
     const kmersPerWindow = Math.min(windowLength - kmerLength + 1, kmerCount)
     const candidates = createDeque()
+
     let previous = -1
+
     for (let i = 0; i < kmerCount; i += 1) {
       if (candidates.size && candidates.peekFront() === i - kmersPerWindow) {
         candidates.popFront()
       }
+
       while (candidates.size && codes[i] < codes[candidates.peekBack()]) {
         candidates.popBack()
       }
+
       candidates.pushBack(i)
+
       if (i < kmersPerWindow - 1) {
         continue
       }
+
       const minimum = candidates.peekFront()
+
       if (minimum !== previous) {
         keys.push(codes[minimum])
         positions.push(minimum)
         previous = minimum
       }
     }
+
     return { keys, positions }
   }
 }

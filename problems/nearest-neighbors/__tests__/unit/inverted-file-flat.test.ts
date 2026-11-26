@@ -25,6 +25,7 @@ describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) =>
   it('keeps the original coordinates and original IDs after the caller edits its vectors', () => {
     const vectors = [new Float64Array([0]), new Float64Array([10]), new Float64Array([1])]
     const index = build(vectors, { clusters: 2 })
+
     vectors[0][0] = 200
     vectors.reverse()
 
@@ -36,6 +37,7 @@ describe.each([invertedFileFlat, invertedFileFlatClustered])('$name', (build) =>
 
   it('scores zero candidates when k is zero', () => {
     const index = build([[0, 0]], { clusters: 1 })
+
     expect(index.search([0, 0], { k: NeighborCount.make(0), probes: 1 })).toEqual({ neighbors: [], candidates: 0 })
   })
 })

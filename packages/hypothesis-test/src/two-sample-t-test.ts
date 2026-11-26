@@ -30,15 +30,20 @@ export function twoSampleTTest(
   const alternative = normalizeAlternative(options?.alternative)
   const m = first.length
   const n = second.length
+
   if (m + n < 3) {
     throw new HypothesisTestInvalidInputError('TOO_SMALL_SAMPLE', 'first and second must hold at least three values')
   }
+
   const degreesOfFreedom = m + n - 2
   const pooledVariance = (sumOfSquares(first) + sumOfSquares(second)) / degreesOfFreedom
+
   if (!(pooledVariance > 0)) {
     throw zeroVarianceError('twoSampleTTest')
   }
+
   const statistic = (sampleMean(first) - sampleMean(second)) / Math.sqrt(pooledVariance * (1 / m + 1 / n))
+
   return {
     statistic,
     degreesOfFreedom,

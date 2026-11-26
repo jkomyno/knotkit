@@ -16,6 +16,7 @@ describe.each(GROWABLE_DISJOINT_SET_KINDS)('binary properties of %s', (kind) => 
     fc.assert(
       fc.property(caseArbitrary, ({ elements, unions }) => {
         const source = __GROWABLE_DISJOINT_SET_LAYOUTS[kind](elements)
+
         for (const [left, right] of unions) {
           if (elements.length > 0) {
             source.unite(elements[left % elements.length], elements[right % elements.length])

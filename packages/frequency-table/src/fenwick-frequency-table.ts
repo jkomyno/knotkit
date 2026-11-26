@@ -7,9 +7,11 @@ function fenwickStorage(capacity: number): FrequencyStorage {
 
   function prefix(end: number): number {
     let sum = 0
+
     for (let i = end; i > 0; i &= i - 1) {
       sum += counts[i]
     }
+
     return sum
   }
 
@@ -17,10 +19,13 @@ function fenwickStorage(capacity: number): FrequencyStorage {
     count(key) {
       const end = key + 1
       const start = end & (end - 1)
+
       let count = counts[end]
+
       for (let i = key; i > start; i &= i - 1) {
         count -= counts[i]
       }
+
       return count
     },
     add(key, delta) {
@@ -33,13 +38,16 @@ function fenwickStorage(capacity: number): FrequencyStorage {
     },
     at(rank) {
       let key = 0
+
       for (let step = topBit; step > 0; step >>>= 1) {
         const next = key + step
+
         if (next <= capacity && counts[next] <= rank) {
           rank -= counts[next]
           key = next
         }
       }
+
       return key
     },
     clear() {

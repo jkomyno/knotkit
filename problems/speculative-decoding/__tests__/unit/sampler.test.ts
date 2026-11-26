@@ -21,12 +21,14 @@ function rowsFromWeights(weights: readonly (readonly number[])[]): ProbabilityRo
     const hash = prefix.reduce((sum, token) => sum * 3 + token, 0)
     const row = weights[hash % weights.length]
     const total = row.reduce((sum, weight) => sum + weight, 0)
+
     return row.map((weight) => weight / total)
   }
 }
 
 function assertInputError(probe: () => unknown, code: SpeculativeDecodingInvalidInputErrorCode): void {
   const error = captureError(probe)
+
   expect(error).toBeInstanceOf(SpeculativeDecodingInvalidInputError)
   expect(error).toMatchObject({ code })
 }
@@ -78,6 +80,7 @@ describe('sampleTarget', () => {
 
   it.each([NaN, Infinity, -0.25, 1])('rejects invalid source draws (%s)', (value) => {
     const random = scriptedRandomSource([0])
+
     assertInputError(
       () =>
         sampleTarget({
@@ -125,7 +128,6 @@ describe('sampleSpeculative', () => {
 
   it('keeps accepted proposals and rejects when the next acceptance draw equals its threshold', () => {
     const random = scriptedRandomSource([0, 0, 0x4000_0000, 0, 0x4000_0000, 0x8000_0000, 0, 0])
-
     const result = sampleSpeculative({
       vocabulary,
       continuationLimit: 2,
@@ -162,6 +164,7 @@ describe('sampleSpeculative', () => {
 
   it('clips proposals to the remaining budget and consumes no bonus draw when they fill it', () => {
     const random = scriptedRandomSource([0, 0, 0])
+
     expect(
       sampleSpeculative({
         vocabulary,
@@ -177,6 +180,7 @@ describe('sampleSpeculative', () => {
 
   it('rejects an invalid target row at verification before the acceptance draw', () => {
     const random = scriptedRandomSource([0, 0])
+
     assertInputError(
       () =>
         sampleSpeculative({
@@ -194,6 +198,7 @@ describe('sampleSpeculative', () => {
 
   it('rejects a reached correction with zero positive residual mass', () => {
     const proposals = scriptedRandomSource([0, 0])
+
     assertInputError(
       () =>
         sampleSpeculative({
@@ -211,6 +216,7 @@ describe('sampleSpeculative', () => {
   it('uses no rows or draws for a zero continuation limit', () => {
     const random = scriptedRandomSource([])
     const rows = vi.fn<ProbabilityRows>(() => first)
+
     expect(
       sampleSpeculative({
         vocabulary,
@@ -239,6 +245,7 @@ describe('sampleSpeculative', () => {
 
   it('rejects an invalid draft row before drawing a proposal', () => {
     const random = scriptedRandomSource([])
+
     assertInputError(
       () =>
         sampleSpeculative({
@@ -256,6 +263,7 @@ describe('sampleSpeculative', () => {
 
   it('validates the acceptance draw after the two proposal draws', () => {
     const random = scriptedRandomSource([0, 0, 0x1_0000_0000])
+
     assertInputError(
       () =>
         sampleSpeculative({
@@ -280,6 +288,7 @@ describe('sampleSpeculative', () => {
         maxLength: 4,
       },
     )
+
     fc.assert(
       fc.property(
         rows,
@@ -297,6 +306,7 @@ describe('sampleSpeculative', () => {
             target,
             draft: rowsFromWeights(draftRows),
           })
+
           expect(result.tokens).toHaveLength(continuationLimit)
           expect(
             result.tokens.every((token, index) => target(result.tokens.slice(0, index))[vocabulary.indexOf(token)] > 0),

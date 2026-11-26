@@ -20,6 +20,7 @@ function data(sketch: object): MinHashData {
 
 function matchesModel(sketch: Uint32MinHash, model: ReturnType<typeof minHashModel>): boolean {
   const words = sketch.snapshot()
+
   return (
     data(sketch).observed === model.observed &&
     words.length === model.signatureWords.length &&
@@ -53,10 +54,12 @@ describe('MinHash properties', () => {
             case 'merge': {
               const source = uint32MinHash({ signatureSize: sketch.signatureSize, seed })
               const sourceModel = minHashModel(model.signatureSize)
+
               for (const value of current.values) {
                 source.update(value)
                 modelUpdateUint32(sourceModel, value, seed)
               }
+
               sketch.merge(source)
               modelMergeMinHash(model, sourceModel)
               break
@@ -66,6 +69,7 @@ describe('MinHash properties', () => {
                 sketch = sketch.reduce(sketch.signatureSize / 2)
                 model = modelReduceMinHash(model, model.signatureSize / 2)
               }
+
               break
           }
 
@@ -73,6 +77,7 @@ describe('MinHash properties', () => {
             return false
           }
         }
+
         return true
       }),
       testOptions,
@@ -92,6 +97,7 @@ describe('MinHash properties', () => {
 
         const sourceBefore = data(source).signatureWords.slice()
         const reduced = source.reduce(32)
+
         return (
           data(source).signatureWords.every((word, index) => word === sourceBefore[index]) &&
           data(reduced).signatureWords.every((word, index) => word === data(fresh).signatureWords[index]) &&
@@ -114,6 +120,7 @@ describe('MinHash properties', () => {
           left.update(value)
           modelUpdateUint32(leftModel, value, seed)
         }
+
         for (const value of rightTrace) {
           right.update(value)
           modelUpdateUint32(rightModel, value, seed)
@@ -121,11 +128,14 @@ describe('MinHash properties', () => {
 
         const directSimilarity = left.similarity(right)
         const mergeThenReduce = left.reduce(64)
+
         mergeThenReduce.merge(right)
         const mergedModel = modelReduceMinHash(leftModel, 64)
+
         modelMergeMinHash(mergedModel, rightModel)
         const reducedUnion = mergeThenReduce.reduce(16)
         const reduceThenMerge = left.reduce(16)
+
         reduceThenMerge.merge(right.reduce(16))
 
         return (

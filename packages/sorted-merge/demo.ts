@@ -20,14 +20,15 @@ function countReads(limit: number): number {
       yield id
     }
   }
-
   const merged = mergeSorted(
     numberOrder,
     keys.map((key) => count(index.postings(key))),
   )
+
   for (let emitted = 0; emitted < limit; emitted += 1) {
     merged.next()
   }
+
   merged.return()
   return read
 }
@@ -35,6 +36,7 @@ function countReads(limit: number): number {
 function build(): DemoResult {
   const reads = limits.map(countReads)
   const prefixReads = countReads(prefix)
+
   return {
     summary: [
       'Read the smallest record IDs across four sorted posting lists.',

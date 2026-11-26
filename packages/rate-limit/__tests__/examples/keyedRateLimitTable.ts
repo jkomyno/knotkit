@@ -10,6 +10,7 @@ export default function example(): unknown[] {
   })
   const first = clients.take('alpha', 1)
   const full = clients.take('beta', 1)
+
   now = 1_000
   return [first, full, clients.take('beta', 1)]
 }

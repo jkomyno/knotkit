@@ -11,6 +11,7 @@ export interface WeightSum {
 /** Round a nonnegative sum in Number.MIN_VALUE units back to binary64. */
 function roundedWeight(value: bigint): number {
   const shift = Math.max(0, value.toString(2).length - 53)
+
   if (shift === 0) {
     return Number(value) * Number.MIN_VALUE
   }
@@ -18,10 +19,12 @@ function roundedWeight(value: bigint): number {
   let significand = value >> BigInt(shift)
   const remainder = value - (significand << BigInt(shift))
   const halfway = 1n << BigInt(shift - 1)
+
   // Round once, to nearest with ties to even, before scaling by a power of two.
   if (remainder > halfway || (remainder === halfway && (significand & 1n) !== 0n)) {
     significand += 1n
   }
+
   return Number(significand) * 2 ** (shift - 1074)
 }
 
@@ -44,6 +47,7 @@ export function createWeightSum(): WeightSum {
     const exponent = Number(representation >> 52n)
     const fraction = representation & fractionMask
     const magnitude = exponent === 0 ? fraction : (fraction | (1n << 52n)) << BigInt(exponent - 1)
+
     return value < 0 ? -magnitude : magnitude
   }
 
@@ -68,10 +72,12 @@ export function createWeightSum(): WeightSum {
         // Subtract on each side, so an oversized proposed sum cannot round.
         const remaining = integer - removed
         const available = bound - added
+
         return remaining < available ? -1 : remaining > available ? 1 : 0
       }
 
       const difference = (exact ?? units(integer)) - units(removed) + units(added) - units(bound)
+
       return difference < 0n ? -1 : difference > 0n ? 1 : 0
     },
     clear: () => {

@@ -84,7 +84,6 @@ describe('known optima', () => {
   it.each(fixtures)('never beats the known optimum of $name with an insertion heuristic', (fixture) => {
     const instance = fixture.load('compressed-sparse-row')
     const seed = fixture.index + 1
-
     const closest = closestInsertion(instance, { random: splitmix32(seed) })
     const farthest = farthestInsertion(instance, { random: splitmix32(seed) })
 

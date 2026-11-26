@@ -9,6 +9,7 @@ export function recordIndexCalls(create: MinimizerIndexFactory): {
   const calls: IndexCall[] = []
   const createIndex: MinimizerIndexFactory = () => {
     const inner = create()
+
     let queried: number[] = []
     const flush = (): void => {
       if (queried.length > 0) {
@@ -34,17 +35,21 @@ export function recordIndexCalls(create: MinimizerIndexFactory): {
         inner.forEachPosting(key, visit)
       },
     }
+
     return traced
   }
+
   return { createIndex, calls }
 }
 
 export function replayIndexCalls(create: MinimizerIndexFactory, calls: readonly IndexCall[]): number {
   const index = create()
+
   let checksum = 0
   const visit = (representative: number): void => {
     checksum += representative
   }
+
   for (const [operation, keys] of calls) {
     if (operation === 'add') {
       checksum += index.add(keys)
@@ -54,6 +59,7 @@ export function replayIndexCalls(create: MinimizerIndexFactory, calls: readonly 
       }
     }
   }
+
   return checksum
 }
 
@@ -63,6 +69,7 @@ export function postingLengths(calls: readonly IndexCall[]): {
   readonly withTwoPostings: number
 } {
   const lengths = new Map<number, number>()
+
   for (const [operation, keys] of calls) {
     if (operation === 'add') {
       for (const key of new Set(keys)) {
@@ -70,11 +77,14 @@ export function postingLengths(calls: readonly IndexCall[]): {
       }
     }
   }
+
   let withOnePosting = 0
   let withTwoPostings = 0
+
   for (const length of lengths.values()) {
     withOnePosting += length === 1 ? 1 : 0
     withTwoPostings += length === 2 ? 1 : 0
   }
+
   return { minimizers: lengths.size, withOnePosting, withTwoPostings }
 }

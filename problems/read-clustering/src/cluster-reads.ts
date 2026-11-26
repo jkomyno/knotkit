@@ -54,6 +54,7 @@ const MAX_ERROR_RATE = 0.15
 
 const ERROR_PROBABILITY = new Float64Array(LAST_PHRED + 1)
 const LOG_CORRECT_PROBABILITY = new Float64Array(LAST_PHRED + 1)
+
 for (let code = FIRST_PHRED; code <= LAST_PHRED; code += 1) {
   ERROR_PROBABILITY[code] = Math.min(10 ** (-(code - FIRST_PHRED) / 10), MAX_ERROR_PROBABILITY)
   LOG_CORRECT_PROBABILITY[code] = Math.log1p(-ERROR_PROBABILITY[code])
@@ -69,25 +70,32 @@ export function expectedErrorFreeKmers(quality: string, kmerLength: number): num
   if (quality.length < kmerLength) {
     return 0
   }
+
   let kmerLogCorrect = 0
+
   for (let i = 0; i < kmerLength; i += 1) {
     kmerLogCorrect += LOG_CORRECT_PROBABILITY[quality.charCodeAt(i)]
   }
+
   let total = Math.exp(kmerLogCorrect)
+
   for (let i = kmerLength; i < quality.length; i += 1) {
     kmerLogCorrect +=
       LOG_CORRECT_PROBABILITY[quality.charCodeAt(i)] - LOG_CORRECT_PROBABILITY[quality.charCodeAt(i - kmerLength)]
     total += Math.exp(kmerLogCorrect)
   }
+
   return total
 }
 
 /** The mean per-base error probability of a non-empty quality string, clamped as isONclust clamps its table lookup. */
 function readErrorRate(quality: string): number {
   let total = 0
+
   for (let i = 0; i < quality.length; i += 1) {
     total += ERROR_PROBABILITY[quality.charCodeAt(i)]
   }
+
   return Math.min(MAX_ERROR_RATE, Math.max(MIN_ERROR_RATE, total / quality.length))
 }
 
@@ -120,16 +128,13 @@ export function clusterReads(
     mappedFraction,
     minimumGapProbability,
   } = options
-
   const scores = Float64Array.from(reads, (read) => expectedErrorFreeKmers(read.quality, kmerLength))
   const order = Uint32Array.from(reads.keys()).toSorted((a, b) => scores[b] - scores[a] || a - b)
-
   const scan = minimizerScan(positionDeque)
   const index = createIndex()
   const clusters = new Uint32Array(reads.length)
   const representatives: number[] = []
   const representativeErrorRates: number[] = []
-
   const sharedCounts = new Int32Array(reads.length)
   const sharedPositionSums = new Float64Array(reads.length)
   const slots = new Int32Array(reads.length)
@@ -147,22 +152,25 @@ export function clusterReads(
     if (sharedCounts[representative] === 0) {
       touched.push(representative)
     }
+
     sharedCounts[representative] += 1
     sharedPositionSums[representative] += currentPosition
+
     if (matchCount === matchRepresentatives.length) {
       const nextRepresentatives = new Int32Array(matchCount * 2)
       const nextOrdinals = new Int32Array(matchCount * 2)
+
       nextRepresentatives.set(matchRepresentatives)
       nextOrdinals.set(matchOrdinals)
       matchRepresentatives = nextRepresentatives
       matchOrdinals = nextOrdinals
       groupedOrdinals = new Int32Array(matchCount * 2)
     }
+
     matchRepresentatives[matchCount] = representative
     matchOrdinals[matchCount] = currentOrdinal
     matchCount += 1
   }
-
   const byStrength = (a: number, b: number): number =>
     sharedCounts[b] - sharedCounts[a] || sharedPositionSums[b] - sharedPositionSums[a] || a - b
 
@@ -172,6 +180,7 @@ export function clusterReads(
     const errorRate = readErrorRate(compressed.quality)
 
     matchCount = 0
+
     for (let i = 0; i < keys.length; i += 1) {
       currentOrdinal = i
       currentPosition = positions[i]
@@ -179,23 +188,28 @@ export function clusterReads(
     }
 
     let best = 0
+
     for (const representative of touched) {
       best = Math.max(best, sharedCounts[representative])
     }
 
     let assigned = -1
+
     if (best >= minimumSharedMinimizers) {
       const floor = Math.max(minimumSharedMinimizers, minimumSharedFraction * best)
       const candidates = touched.filter((representative) => sharedCounts[representative] >= floor).toSorted(byStrength)
 
       // Counting sort: each candidate's ordinals land contiguously, still ascending, at slots[candidate].
       let offset = 0
+
       for (const representative of candidates) {
         slots[representative] = offset
         offset += sharedCounts[representative]
       }
+
       for (let match = 0; match < matchCount; match += 1) {
         const representative = matchRepresentatives[match]
+
         if (sharedCounts[representative] >= floor) {
           groupedOrdinals[slots[representative]] = matchOrdinals[match]
           slots[representative] += 1
@@ -203,25 +217,32 @@ export function clusterReads(
       }
 
       const length = compressed.sequence.length
+
       for (const representative of candidates) {
         const end = slots[representative]
         const start = end - sharedCounts[representative]
         const bothCorrect = (1 - errorRate) * (1 - representativeErrorRates[representative])
         const missProbability = 1 - bothCorrect ** kmerLength
+
         let mapped = 0
         let previousOrdinal = -1
         let previousPosition = 0
+
         for (let i = start; i < end; i += 1) {
           const ordinal = groupedOrdinals[i]
+
           if (missProbability ** (ordinal - previousOrdinal - 1) >= minimumGapProbability) {
             mapped += positions[ordinal] - previousPosition
           }
+
           previousOrdinal = ordinal
           previousPosition = positions[ordinal]
         }
+
         if (missProbability ** (keys.length - 1 - previousOrdinal) >= minimumGapProbability) {
           mapped += length - previousPosition
         }
+
         if (mapped / length > mappedFraction) {
           assigned = representative
           break
@@ -233,6 +254,7 @@ export function clusterReads(
       sharedCounts[representative] = 0
       sharedPositionSums[representative] = 0
     }
+
     touched.length = 0
 
     if (assigned < 0) {
@@ -240,6 +262,7 @@ export function clusterReads(
       representatives.push(readIndex)
       representativeErrorRates.push(errorRate)
     }
+
     clusters[readIndex] = assigned
   }
 

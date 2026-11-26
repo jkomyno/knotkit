@@ -95,12 +95,14 @@ export function serializeDisjointSet<T>(
   codec: ElementCodec<T>,
   options?: SerializeDisjointSetOptions,
 ): Uint8Array
+
 export function serializeDisjointSet<T>(
   set: GrowableDisjointSet<T> | IndexedDisjointSet,
   codecOrOptions?: ElementCodec<T> | SerializeDisjointSetOptions,
   maybeOptions?: SerializeDisjointSetOptions,
 ): Uint8Array {
   const captured = capturePartition(set)
+
   if (captured.elements.length > DISJOINT_SET_MAX_DECODE_ELEMENTS) {
     throw new DisjointSetInvalidInputError(
       'SERIALIZATION_LIMIT_EXCEEDED',
@@ -111,6 +113,7 @@ export function serializeDisjointSet<T>(
   const hasCodec = isElementCodec<T>(codecOrOptions)
   const codec = hasCodec ? codecOrOptions : undefined
   const options = hasCodec ? maybeOptions : codecOrOptions
+
   if (captured.kind !== 'indexed' && codec === undefined) {
     throw new DisjointSetInvalidInputError(
       'MISSING_ELEMENT_CODEC',
@@ -127,6 +130,7 @@ export function serializeDisjointSet<T>(
             { tag: ELEMENTS_SECTION, bytes: encodeInjectiveElements(captured.elements, codec as ElementCodec<T>) },
             { tag: LABELS_SECTION, bytes: writeIntegerRun(captured.labels, width) },
           ]
+
     return {
       packageHeader: encodeHeader(captured.kind, width, captured.elements.length, captured.setCount),
       sections,
@@ -162,12 +166,14 @@ export function deserializeDisjointSet(
   value: unknown,
   options?: DeserializeDisjointSetOptions<number>,
 ): GrowableDisjointSet<number> | IndexedDisjointSet
+
 export function deserializeDisjointSet<T>(
   value: unknown,
   options?: DeserializeDisjointSetOptions<T>,
 ): GrowableDisjointSet<T> | GrowableDisjointSet<number> | IndexedDisjointSet {
   const artifact = decodeArtifact(value)
   const labels = readLabels(artifact)
+
   return artifact.header.kind === 'indexed'
     ? restoreIndexed(artifact, labels, options)
     : restoreGrowable(artifact, artifact.header.kind, labels, options)
@@ -182,6 +188,7 @@ interface DecodedArtifact {
 function decodeArtifact(value: unknown): DecodedArtifact {
   const { packageHeader, sections } = FORMAT.deserialize(value)
   const header = decodeHeader(packageHeader)
+
   assertDecodeBudget(header.elementCount, DISJOINT_SET_MAX_DECODE_ELEMENTS, wireFailures)
   return { header, sections }
 }
@@ -196,10 +203,13 @@ function readLabels(artifact: DecodedArtifact): number[] {
     'Disjoint-set binary must carry exactly one labels section',
   )
   const expectedWidth = chooseIntegerWidth(Math.max(0, header.setCount - 1))
+
   if (header.width !== expectedWidth || header.setCount > header.elementCount) {
     throw new DisjointSetParseError('INVALID_PACKAGE_HEADER', 'Disjoint-set binary counts or label width are invalid')
   }
+
   const labels = readIntegerRun(labelsSection, header.width, header.elementCount, wireFailures)
+
   validateCanonicalLabels(labels, header.setCount)
   return labels
 }
@@ -217,6 +227,7 @@ function restoreIndexed<T>(
   )
   const elements = denseElements(artifact.header.elementCount)
   const set = options?.create?.(elements) ?? indexedDisjointSet(artifact.header.elementCount)
+
   return restorePartition(set, elements, labels)
 }
 
@@ -227,12 +238,14 @@ function restoreGrowable<T>(
   options: DeserializeDisjointSetOptions<T> | undefined,
 ): GrowableDisjointSet<T> {
   const codec = options?.codec
+
   if (codec === undefined) {
     throw new DisjointSetInvalidInputError(
       'MISSING_ELEMENT_CODEC',
       'A growable disjoint-set artifact requires its element codec',
     )
   }
+
   const elementSection = requireSection(
     artifact.sections,
     ELEMENTS_SECTION,
@@ -240,14 +253,17 @@ function restoreGrowable<T>(
     'Disjoint-set binary must carry exactly one elements section',
   )
   const elements = decodeElements(elementSection, artifact.header.elementCount, codec, wireFailures, options?.isElement)
+
   validateUniqueElements(elements)
   const create = options?.create ?? __GROWABLE_DISJOINT_SET_LAYOUTS[kind]
+
   return restorePartition(create(elements), elements, labels)
 }
 
 function encodeHeader(kind: DisjointSetKind, width: IntegerWidth, elementCount: number, setCount: number): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
+
   view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint8(1, width)
   view.setUint32(4, elementCount, true)
@@ -267,18 +283,23 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new DisjointSetParseError('INVALID_PACKAGE_HEADER', 'Disjoint-set binary package header length is invalid')
   }
+
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
   if (view.getUint16(2, true) !== 0 || view.getUint16(18, true) !== 0) {
     throw new DisjointSetParseError('INVALID_PACKAGE_HEADER', 'Disjoint-set binary reserved header bytes must be zero')
   }
+
   const kind = FORMAT.kindOf(view.getUint8(0))
   const width = view.getUint8(1)
+
   if (!isIntegerWidth(width)) {
     throw new DisjointSetParseError(
       'INVALID_PACKAGE_HEADER',
       `Disjoint-set binary label width must be 1, 2, or 4 bytes, received ${width}`,
     )
   }
+
   return {
     kind,
     width,
@@ -289,18 +310,22 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
 
 function validateCanonicalLabels(labels: readonly number[], setCount: number): void {
   let nextLabel = 0
+
   for (let index = 0; index < labels.length; index += 1) {
     const label = labels[index]
+
     if (label > nextLabel || label >= setCount) {
       throw new DisjointSetParseError(
         'INVALID_LABELS',
         `Disjoint-set binary label at index ${index} is not in canonical first-appearance order`,
       )
     }
+
     if (label === nextLabel) {
       nextLabel += 1
     }
   }
+
   if (nextLabel !== setCount) {
     throw new DisjointSetParseError('INVALID_LABELS', 'Disjoint-set binary label count does not match its header')
   }
@@ -308,10 +333,12 @@ function validateCanonicalLabels(labels: readonly number[], setCount: number): v
 
 function validateUniqueElements<T>(elements: readonly T[]): void {
   const seen = new Set<T>()
+
   for (let index = 0; index < elements.length; index += 1) {
     if (seen.has(elements[index])) {
       throw new DisjointSetParseError('DUPLICATE_ELEMENT', `Decoded element at index ${index} occurs more than once`)
     }
+
     seen.add(elements[index])
   }
 }

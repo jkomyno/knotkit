@@ -13,7 +13,11 @@
   // `oxlint-plugins/__fixtures__` holds deliberate violations that prove each
   // rule fires; `bun run check:vocabulary` lints them against their own config.
   "ignorePatterns": ["**/node_modules", "**/build", "**/dist", "**/.turbo", "public", "oxlint-plugins/__fixtures__"],
-  "jsPlugins": ["./oxlint-plugins/knotkit-vocabulary.mjs", "./oxlint-plugins/relative-links.mjs"],
+  "jsPlugins": [
+    "./oxlint-plugins/knotkit-vocabulary.mjs",
+    "./oxlint-plugins/relative-links.mjs",
+    { "name": "stylistic", "specifier": "@stylistic/eslint-plugin" },
+  ],
   "overrides": [
     {
       "files": ["oxlint-plugins/relative-links.mjs"],
@@ -87,6 +91,54 @@
     "suspicious": "error",
   },
   "rules": {
+    "stylistic/no-multiple-empty-lines": ["error", { "max": 1 }],
+    "stylistic/padding-line-between-statements": [
+      "error",
+      { "blankLine": "always", "prev": "import", "next": "*" },
+      { "blankLine": "any", "prev": "import", "next": "import" },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": [
+          "if",
+          "for",
+          "while",
+          "do",
+          "switch",
+          "try",
+          "function",
+          {
+            "selector": ":matches(ExportNamedDeclaration, ExportDefaultDeclaration)[declaration.type='FunctionDeclaration']",
+          },
+        ],
+      },
+      {
+        "blankLine": "always",
+        "prev": [
+          "if",
+          "for",
+          "while",
+          "do",
+          "switch",
+          "try",
+          "function",
+          {
+            "selector": ":matches(ExportNamedDeclaration, ExportDefaultDeclaration)[declaration.type='FunctionDeclaration']",
+          },
+        ],
+        "next": "*",
+      },
+      {
+        "blankLine": "always",
+        "prev": { "selector": "BlockStatement > VariableDeclaration[kind='const']" },
+        "next": "*",
+      },
+      {
+        "blankLine": "never",
+        "prev": { "selector": "BlockStatement > VariableDeclaration[kind='const']" },
+        "next": "const",
+      },
+    ],
     "vitest/expect-expect": [
       "error",
       {

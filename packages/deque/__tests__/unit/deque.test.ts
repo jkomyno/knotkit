@@ -46,6 +46,7 @@ describe.each(factories)('%s', (kind, create) => {
 
     for (let value = 0; value < 30; value += 1) {
       const op = value % 2 === 0 ? 'pushBack' : 'pushFront'
+
       expect({ value: deque[op](value) }).toEqual(applyToModel(model, { op, value }))
     }
 
@@ -59,15 +60,19 @@ describe.each(factories)('%s', (kind, create) => {
 
   it('keeps its order while it grows across the wrap point', () => {
     const deque = create()
+
     for (let value = 0; value < 5; value += 1) {
       deque.pushBack(value)
     }
+
     for (let pops = 0; pops < 3; pops += 1) {
       deque.popFront()
     }
+
     for (let value = 5; value < 15; value += 1) {
       deque.pushBack(value)
     }
+
     deque.pushFront(-1)
 
     expect([...deque]).toEqual([-1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
@@ -77,6 +82,7 @@ describe.each(factories)('%s', (kind, create) => {
 
   it('pops at the back what was pushed at the front of an empty deque', () => {
     const deque = create()
+
     deque.pushFront(7)
 
     expect(deque.popBack()).toBe(7)
@@ -125,9 +131,11 @@ describe.each(factories)('%s', (kind, create) => {
 
   it('keeps order when it grows while the ring is wrapped', () => {
     const deque = create()
+
     for (let value = 1; value <= 6; value += 1) {
       deque.pushBack(value)
     }
+
     deque.popFront()
     deque.popFront()
     deque.pushBack(7)
@@ -150,6 +158,7 @@ describe.each(factories)('%s', (kind, create) => {
 
   it('accepts the maximum capacity without allocating storage for it', () => {
     const deque = create({ capacity: DEQUE_MAX_CAPACITY })
+
     deque.pushBack(1)
 
     expect(deque.capacity).toBe(DEQUE_MAX_CAPACITY)
@@ -158,6 +167,7 @@ describe.each(factories)('%s', (kind, create) => {
 
   it('empties on clear and behaves as a fresh deque afterwards, keeping its capacity', () => {
     const deque = create({ capacity: 3, items: [1, 2, 3] })
+
     deque.clear()
 
     expect(deque.size).toBe(0)
@@ -181,6 +191,7 @@ describe.each(factories)('%s', (kind, create) => {
   ] as const)('throws MODIFIED_DURING_ITERATION from an iterator stepped after %s', (_member, mutate) => {
     const deque = create({ items: [1, 2, 3] })
     const iterator = deque.values()
+
     iterator.next()
     mutate(deque)
 
@@ -190,6 +201,7 @@ describe.each(factories)('%s', (kind, create) => {
   it('throws MODIFIED_DURING_ITERATION after an eviction, even before the first step', () => {
     const deque = create({ capacity: 2, items: [1, 2] })
     const iterator = deque.values()
+
     deque.pushBack(3)
 
     expect(captureError(() => iterator.next())).toEqual(invalidInput('MODIFIED_DURING_ITERATION'))
@@ -198,6 +210,7 @@ describe.each(factories)('%s', (kind, create) => {
   it('detects mutation after yielding the last value and closes after the error', () => {
     const deque = create({ items: [1] })
     const iterator = deque.values()
+
     expect(iterator.next()).toEqual({ done: false, value: 1 })
     deque.popFront()
 
@@ -209,6 +222,7 @@ describe.each(factories)('%s', (kind, create) => {
     const deque = create({ items: [1, 2] })
     const iterator = deque.values()
     const [first] = iterator
+
     deque.pushBack(3)
 
     expect(first).toBe(1)
@@ -218,6 +232,7 @@ describe.each(factories)('%s', (kind, create) => {
   it('keeps iterating through reads, and leaves a finished iterator finished', () => {
     const deque = create({ items: [1, 2] })
     const iterator = deque.values()
+
     deque.at(0)
     deque.peekFront()
     deque.peekBack()
@@ -231,6 +246,7 @@ describe.each(factories)('%s', (kind, create) => {
   it('freezes the deque and keeps its members working when destructured', () => {
     const deque = create()
     const { pushBack, popFront } = deque
+
     pushBack(1)
 
     expect(Object.isFrozen(deque)).toBe(true)

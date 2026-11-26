@@ -111,6 +111,7 @@ export function serializeSegmentedTrie<V>(
   requireSerializeCodec(codec)
   const captured = captureSegmentedTrie(trie)
   const table = buildNodeTable(captured.entries)
+
   if (table.rows.length > TRIE_MAX_DECODE_NODES || table.keySegmentCount > TRIE_MAX_DECODE_KEY_SEGMENTS) {
     throw new TrieInvalidInputError(
       'SERIALIZATION_LIMIT_EXCEEDED',
@@ -120,6 +121,7 @@ export function serializeSegmentedTrie<V>(
 
   return FORMAT.serialize(() => {
     const stringBytes = encodeStringTable(table.strings)
+
     if (stringBytes.byteLength > TRIE_MAX_DECODE_STRING_TABLE_BYTES) {
       throw new TrieInvalidInputError(
         'SERIALIZATION_LIMIT_EXCEEDED',
@@ -163,6 +165,7 @@ export function deserializeSegmentedTrie<V>(
   value: unknown,
   options: DeserializeSegmentedTrieOptions<V>,
 ): SegmentedTrie<V>
+
 export function deserializeSegmentedTrie<V>(
   value: unknown,
   options?: DeserializeSegmentedTrieOptions<V>,
@@ -171,6 +174,7 @@ export function deserializeSegmentedTrie<V>(
   const keys = readTerminalKeys(artifact)
   const values = readTerminalValues(artifact, options)
   const entries: SegmentedTrieEntry<V>[] = keys.map((segments, index) => ({ segments, value: values[index] }))
+
   return rebuildSegmentedTrie(artifact.header.kind, entries, options?.create, true)
 }
 
@@ -183,16 +187,20 @@ interface DecodedArtifact {
 function decodeArtifact(value: unknown): DecodedArtifact {
   const { packageHeader, sections } = FORMAT.deserialize(value)
   const header = decodeHeader(packageHeader)
+
   assertDecodeBudget(header.nodeCount, TRIE_MAX_DECODE_NODES, wireFailures)
+
   if (header.nodeCount === 0 || header.entryCount > header.nodeCount || header.stringCount > header.nodeCount - 1) {
     throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary counts are invalid')
   }
+
   if (
     header.parentWidth !== chooseTableWidth(Math.max(0, header.nodeCount - 1)) ||
     header.segmentWidth !== chooseTableWidth(Math.max(0, header.stringCount - 1))
   ) {
     throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary integer widths are not canonical')
   }
+
   return { header, sections }
 }
 
@@ -205,6 +213,7 @@ function readTerminalKeys(artifact: DecodedArtifact): readonly (readonly string[
     wireFailures,
     'Segmented-trie binary must carry exactly one strings section',
   )
+
   assertDecodeBudget(stringsSection.byteLength, TRIE_MAX_DECODE_STRING_TABLE_BYTES, wireFailures)
   const nodeRows = decodeNodeRows(
     requireSection(sections, NODES_SECTION, wireFailures, 'Segmented-trie binary must carry exactly one nodes section'),
@@ -214,6 +223,7 @@ function readTerminalKeys(artifact: DecodedArtifact): readonly (readonly string[
     header.segmentWidth,
   )
   const strings = decodeStringTable(stringsSection, wireFailures, header.stringCount)
+
   assertCanonicalNodeTable(nodeRows, strings)
   return resolveTerminalKeys(nodeRows, strings)
 }
@@ -223,6 +233,7 @@ function readTerminalValues<V>(
   options: DeserializeSegmentedTrieOptions<V> | undefined,
 ): V[] {
   const codec = requireDecodeCodec(options?.codec)
+
   return decodeElements(
     requireSection(
       artifact.sections,
@@ -268,25 +279,32 @@ function buildNodeTable<V>(entries: readonly SegmentedTrieEntry<V>[]): EncodedNo
   }
   const strings: string[] = []
   const stringIndices = new Map<string, number>()
+
   let keySegmentCount = 0
 
   for (const entry of entries) {
     let node = root
     keySegmentCount += entry.segments.length
+
     for (const segment of entry.segments) {
       let segmentIndex = stringIndices.get(segment)
+
       if (segmentIndex === undefined) {
         segmentIndex = strings.length
         stringIndices.set(segment, segmentIndex)
         strings.push(segment)
       }
+
       let child = node.children.get(segment)
+
       if (child === undefined) {
         child = { children: new Map(), segmentIndex, hasValue: false, value: undefined }
         node.children.set(segment, child)
       }
+
       node = child
     }
+
     node.hasValue = true
     node.value = entry.value
   }
@@ -296,20 +314,26 @@ function buildNodeTable<V>(entries: readonly SegmentedTrieEntry<V>[]): EncodedNo
   const pending: { readonly node: CaptureNode<V>; readonly parent: number; readonly segment: number }[] = [
     { node: root, parent: ROOT_SENTINEL, segment: ROOT_SENTINEL },
   ]
+
   while (pending.length > 0) {
     const current = pending.pop() as (typeof pending)[number]
     const index = rows.length
+
     rows.push({ parent: current.parent, segment: current.segment, hasValue: current.node.hasValue })
+
     if (current.node.hasValue) {
       values.push(current.node.value as V)
     }
 
     const children = Array.from(current.node.children.entries())
+
     for (let childIndex = children.length - 1; childIndex >= 0; childIndex -= 1) {
       const child = children[childIndex][1]
+
       pending.push({ node: child, parent: index, segment: child.segmentIndex })
     }
   }
+
   return {
     strings,
     rows,
@@ -324,8 +348,10 @@ function encodeNodeRows(rows: readonly NodeRow[], parentWidth: TableWidth, segme
   const rowBytes = parentWidth + segmentWidth + 1
   const bytes = new Uint8Array(rows.length * rowBytes)
   const view = new DataView(bytes.buffer)
+
   for (let index = 0; index < rows.length; index += 1) {
     const offset = index * rowBytes
+
     writeUnsigned(view, offset, parentWidth, index === 0 ? integerWidthMaximum(parentWidth) : rows[index].parent)
     writeUnsigned(
       view,
@@ -335,6 +361,7 @@ function encodeNodeRows(rows: readonly NodeRow[], parentWidth: TableWidth, segme
     )
     view.setUint8(offset + parentWidth + segmentWidth, rows[index].hasValue ? 1 : 0)
   }
+
   return bytes
 }
 
@@ -346,12 +373,16 @@ function decodeNodeRows(
   segmentWidth: TableWidth,
 ): readonly NodeRow[] {
   const rowBytes = parentWidth + segmentWidth + 1
+
   if (bytes.byteLength !== nodeCount * rowBytes) {
     throw new TrieParseError('INVALID_SECTION_GEOMETRY', 'Segmented-trie node count does not match its section')
   }
+
   const rows: NodeRow[] = []
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
   let terminalCount = 0
+
   for (let index = 0; index < nodeCount; index += 1) {
     const offset = index * rowBytes
     const encodedParent = readUnsigned(view, offset, parentWidth)
@@ -359,6 +390,7 @@ function decodeNodeRows(
     const parent = index === 0 ? ROOT_SENTINEL : encodedParent
     const segment = index === 0 ? ROOT_SENTINEL : encodedSegment
     const hasValue = view.getUint8(offset + parentWidth + segmentWidth)
+
     if (
       (index === 0 &&
         (encodedParent !== integerWidthMaximum(parentWidth) || encodedSegment !== integerWidthMaximum(segmentWidth))) ||
@@ -367,47 +399,62 @@ function decodeNodeRows(
     ) {
       throw new TrieParseError('INVALID_SECTION_GEOMETRY', `Segmented-trie node row ${index} is invalid`)
     }
+
     if (hasValue === 1) {
       terminalCount += 1
     }
+
     rows.push({ parent, segment, hasValue: hasValue === 1 })
   }
+
   if (terminalCount !== entryCount) {
     throw new TrieParseError(
       'INVALID_SECTION_GEOMETRY',
       'Segmented-trie terminal-node count does not match its package header',
     )
   }
+
   return rows
 }
 
 function resolveTerminalKeys(rows: readonly NodeRow[], strings: readonly string[]): readonly (readonly string[])[] {
   const depths = Array.from<number>({ length: rows.length }).fill(0)
+
   let totalSegments = 0
+
   for (let index = 1; index < rows.length; index += 1) {
     const row = rows[index]
+
     depths[index] = depths[row.parent] + 1
+
     if (row.hasValue) {
       if (depths[index] > TRIE_MAX_DECODE_KEY_SEGMENTS - totalSegments) {
         throw wireFailures['decode-budget-exceeded']('Segmented-trie resolved keys exceed the decode budget')
       }
+
       totalSegments += depths[index]
     }
   }
 
   const keys: string[][] = []
+
   for (let index = 0; index < rows.length; index += 1) {
     if (!rows[index].hasValue) {
       continue
     }
+
     const key = Array.from<string>({ length: depths[index] }).fill('')
+
     let cursor = index
+
     for (let segmentIndex = key.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
       key[segmentIndex] = strings[rows[cursor].segment]
       cursor = rows[cursor].parent
     }
+
     keys.push(key)
   }
+
   return keys
 }
 
@@ -424,42 +471,53 @@ function assertCanonicalNodeTable(rows: readonly NodeRow[], strings: readonly st
   if (new Set(strings).size !== strings.length) {
     throw new TrieParseError('INVALID_SECTION_GEOMETRY', 'Segmented-trie string table repeats a segment')
   }
+
   const stackRow: number[] = [0]
   const stackChildCount: number[] = [0]
   const stackFirstSegment: number[] = [0]
   const stackSegments: (Set<number> | undefined)[] = [undefined]
+
   let depth = 0
   let distinctSegments = 0
 
   for (let index = 1; index < rows.length; index += 1) {
     const row = rows[index]
+
     while (depth >= 0 && stackRow[depth] !== row.parent) {
       closeCanonicalFrame(rows, stackRow[depth], stackChildCount[depth], depth)
       depth -= 1
     }
+
     if (depth < 0) {
       throw noncanonicalNodeTable(index)
     }
+
     if (stackChildCount[depth] === 0) {
       stackFirstSegment[depth] = row.segment
     } else {
       const segments = stackSegments[depth]
+
       if (segments === undefined) {
         if (stackFirstSegment[depth] === row.segment) {
           throw noncanonicalNodeTable(index)
         }
+
         stackSegments[depth] = new Set([stackFirstSegment[depth], row.segment])
       } else {
         if (segments.has(row.segment)) {
           throw noncanonicalNodeTable(index)
         }
+
         segments.add(row.segment)
       }
     }
+
     stackChildCount[depth] += 1
+
     if (row.segment > distinctSegments) {
       throw noncanonicalNodeTable(index)
     }
+
     if (row.segment === distinctSegments) {
       distinctSegments += 1
     }
@@ -475,6 +533,7 @@ function assertCanonicalNodeTable(rows: readonly NodeRow[], strings: readonly st
     closeCanonicalFrame(rows, stackRow[depth], stackChildCount[depth], depth)
     depth -= 1
   }
+
   if (distinctSegments !== strings.length) {
     throw new TrieParseError('INVALID_SECTION_GEOMETRY', 'Segmented-trie string table carries an unreferenced segment')
   }
@@ -512,6 +571,7 @@ function encodeHeader(
 ): Uint8Array {
   const bytes = new Uint8Array(HEADER_BYTES)
   const view = new DataView(bytes.buffer)
+
   view.setUint8(0, FORMAT.kindTag(kind))
   view.setUint8(1, parentWidth)
   view.setUint8(2, segmentWidth)
@@ -526,21 +586,25 @@ function decodeHeader(bytes: Uint8Array): DecodedHeader {
   if (bytes.byteLength !== HEADER_BYTES) {
     throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary package header length is invalid')
   }
+
   for (const index of [3, 22, 23]) {
     if (bytes[index] !== 0) {
       throw new TrieParseError('INVALID_PACKAGE_HEADER', 'Segmented-trie binary reserved header bytes must be zero')
     }
   }
+
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const kind = FORMAT.kindOf(view.getUint8(0))
   const parentWidth = view.getUint8(1)
   const segmentWidth = view.getUint8(2)
+
   if (!isTableWidth(parentWidth) || !isTableWidth(segmentWidth)) {
     throw new TrieParseError(
       'INVALID_PACKAGE_HEADER',
       `Segmented-trie binary table widths must be 1, 2, or 4 bytes, received ${parentWidth} and ${segmentWidth}`,
     )
   }
+
   return {
     kind,
     parentWidth,
@@ -557,12 +621,14 @@ function isTableWidth(value: number): value is TableWidth {
 
 function chooseTableWidth(maximum: number): TableWidth {
   const width = chooseIntegerWidth(maximum)
+
   if (width === 8) {
     throw new TrieInvalidInputError(
       'SERIALIZATION_LIMIT_EXCEEDED',
       'Segmented-trie table indices exceed the binary serialization limit',
     )
   }
+
   return width
 }
 
@@ -582,6 +648,7 @@ function requireDecodeCodec<V>(codec: ElementCodec<V> | undefined): ElementCodec
       'Binary segmented-trie deserialization requires the matching value codec',
     )
   }
+
   return codec
 }
 

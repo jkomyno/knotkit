@@ -10,9 +10,7 @@ export interface ReferenceHeap<T> {
 
 export function referenceHeap<T>(order: Order<T>): ReferenceHeap<T> {
   const values: T[] = []
-
   const sortedCopy = (): T[] => [...values].toSorted((self, that) => order(self, that))
-
   const pop = (): T => {
     const sorted = sortedCopy()
 
@@ -50,6 +48,7 @@ export function referenceHeap<T>(order: Order<T>): ReferenceHeap<T> {
 
     drain(): T[] {
       const drained = sortedCopy()
+
       values.length = 0
 
       return drained

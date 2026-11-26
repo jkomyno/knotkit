@@ -27,6 +27,7 @@ export const demo: Demo = {
     const checksummedShare = share(checksummed)
     const kibibyte = sizes.indexOf(1024)
     const decoded = inspectEnvelope(envelope(16, true))
+
     return {
       summary: [
         `A 16-byte payload adds ${framingOnly[0]} bytes of framing or ${checksummed[0]} bytes with a checksum.`,

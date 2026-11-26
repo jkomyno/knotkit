@@ -178,7 +178,6 @@ export function readExportAliases(): Record<string, string> {
   const manifest = JSON.parse(readFileSync(path.join(packagesRoot, 'package.json'), 'utf8')) as {
     exports: Record<string, string | Record<string, string>>
   }
-
   const aliases: Record<string, string> = {}
 
   for (const [subpath, target] of Object.entries(manifest.exports)) {
@@ -187,6 +186,7 @@ export function readExportAliases(): Record<string, string> {
     }
 
     const specifier = subpath === '.' ? 'knotkit' : `knotkit/${subpath.slice(2)}`
+
     aliases[specifier] = path.join(packagesRoot, target['@knotkit/source'])
   }
 
@@ -234,6 +234,7 @@ export function readBenchmarks(): BenchmarkRecord {
         detail: workload.detail,
         rows: workload.rows.map((row) => {
           const sorted = row.milliseconds.toSorted((left, right) => left - right)
+
           return {
             label: row.label,
             baseline: row.baseline,
@@ -254,6 +255,7 @@ export function readBenchmarks(): BenchmarkRecord {
  */
 function readPngSize(file: string): { width: number; height: number } {
   const header = readFileSync(file).subarray(0, 24)
+
   return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) }
 }
 
@@ -330,6 +332,7 @@ function readProblemIndex(): Map<
     }
 
     const links: { label: string; url: string }[] = []
+
     for (const match of resultsCell.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)) {
       links.push({ label: match[1] ?? '', url: match[2] ?? '' })
     }
@@ -355,6 +358,7 @@ function readLeadingParagraph(readmePath: string): { title: string; summary: str
   const lines = readme.split('\n')
   const titleLine = lines.find((line) => line.startsWith('# '))
   const body: string[] = []
+
   let started = false
 
   for (const line of lines) {
@@ -430,17 +434,22 @@ function isRunnableModuleExample(example: string | null): boolean {
   if (example === null) {
     return false
   }
+
   const specifiers = [...example.matchAll(importSpecifier)].map((match) => match[1] ?? '')
+
   if (specifiers.length === 0 || specifiers.some((specifier) => !specifier.startsWith('knotkit/'))) {
     return false
   }
+
   if (/\b(?:eval|Function|process|require|import\.meta)\b/.test(example)) {
     return false
   }
+
   // Skip snippets that intentionally demonstrate an uncaught error or placeholder `...`.
   if (/\b(?:describe|it|expect|test)\s*\(/.test(example) || /^\s*\.\.\./m.test(example)) {
     return false
   }
+
   return true
 }
 
@@ -450,7 +459,6 @@ export function buildCatalog(aliases: Readonly<Record<string, string>>): Catalog
   const problems = readProblems()
   const benchmarkIds = new Set(benchmarks.comparisons.map((comparison) => comparison.id))
   const modules: CatalogModule[] = []
-
   const moduleNames = Object.keys(aliases)
     .filter(isDocumentedModule)
     .filter((specifier) => specifier.startsWith('knotkit/'))

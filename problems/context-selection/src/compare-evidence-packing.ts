@@ -27,6 +27,7 @@ interface Candidate {
 function pack(candidates: readonly Candidate[], budget: number, byDensity: boolean): string {
   const selected = new Set<Candidate>()
   const covered = new Set<string>()
+
   let remaining = budget
   let value = 0
 
@@ -34,30 +35,38 @@ function pack(candidates: readonly Candidate[], budget: number, byDensity: boole
     let best: Candidate | undefined
     let bestScore = Number.NEGATIVE_INFINITY
     let bestGain = 0
+
     for (const candidate of candidates) {
       if (candidate.cost > remaining || selected.has(candidate)) {
         continue
       }
+
       let newTerms = 0
+
       for (const term of candidate.terms) {
         if (!covered.has(term)) {
           newTerms += 1
         }
       }
+
       const gain = candidate.relevance + newTerms
       const score = byDensity ? gain / candidate.cost : newTerms
+
       if (score > bestScore) {
         best = candidate
         bestScore = score
         bestGain = gain
       }
     }
+
     if (best === undefined) {
       break
     }
+
     selected.add(best)
     remaining -= best.cost
     value += bestGain
+
     for (const term of best.terms) {
       covered.add(term)
     }
@@ -65,17 +74,21 @@ function pack(candidates: readonly Candidate[], budget: number, byDensity: boole
 
   if (byDensity) {
     let singleton: Candidate | undefined
+
     for (const candidate of candidates) {
       const gain = candidate.relevance + candidate.terms.size
+
       if (candidate.cost <= budget && gain > value) {
         singleton = candidate
         value = gain
       }
     }
+
     if (singleton !== undefined) {
       return singleton.rendered
     }
   }
+
   return Array.from(selected, ({ rendered }) => rendered).join('\n')
 }
 
@@ -87,6 +100,7 @@ export function compareEvidencePacking(
 ): { readonly ranked: string; readonly coverage: string; readonly density: string } {
   const candidates = snippets.map(({ source, text, relevance }): Candidate => {
     const rendered = `[${source}] ${text}`
+
     return {
       rendered,
       cost: evidenceWordCount(rendered),
@@ -95,6 +109,7 @@ export function compareEvidencePacking(
     }
   })
   const rankedWords = candidates.flatMap(({ rendered }) => words(rendered))
+
   return {
     ranked: rankedWords.slice(0, budget).join(' '),
     coverage: pack(candidates, budget, false),

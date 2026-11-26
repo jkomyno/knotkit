@@ -35,8 +35,10 @@ for (const { scenario, stride, width, depth, key } of scenarios) {
         const keys = history.flatMap((op) => group(op - 1))
         const filters = seeds.map((seed) => factory(keys, { seed }))
         const [filter] = filters
+
         assert.equal(filter.kind, kind)
         assert.equal(filter.fingerprintBits, kind === 'binary-fuse-8' ? 8 : 16)
+
         for (const built of filters) {
           assert.equal(built.size, filter.size)
         }

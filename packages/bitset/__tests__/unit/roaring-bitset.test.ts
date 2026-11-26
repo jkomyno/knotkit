@@ -5,9 +5,11 @@ import { bitsetState } from '../../src/internal/state'
 
 function containerForms(bitset: ReturnType<typeof roaringBitset>): string[] {
   const source = bitsetState.stateOf(bitset)?.kernel.source()
+
   if (source === undefined) {
     return []
   }
+
   return Array.from({ length: source.chunkCount }, (_, index) => source.viewAt(index).form)
 }
 
@@ -40,6 +42,7 @@ describe('roaringBitset', () => {
     const sparse = denseBitset({ items: Array.from({ length: 200 }, (_, index) => index * 65_536 + 7) })
     const copy = roaringBitset({ items: sparse })
     const merged = roaringBitset({ items: [8, 65_543] })
+
     merged.addAll(sparse)
 
     expect(copy.size).toBe(200)
@@ -50,6 +53,7 @@ describe('roaringBitset', () => {
 
   it('promotes only when a union can pass the crossover', () => {
     const bitset = roaringBitset({ items: Array.from({ length: 3000 }, (_, index) => index * 2) })
+
     bitset.addAll(denseBitset({ items: Array.from({ length: 3000 }, (_, index) => index * 2 + 1) }))
 
     expect(bitset.size).toBe(6000)
@@ -58,6 +62,7 @@ describe('roaringBitset', () => {
 
   it('looks ids up through its key table once it is dense enough to build one', () => {
     const bitset = roaringBitset()
+
     bitset.addRange(0, 20 * 65_536)
     bitset.add(BITSET_MAX_ID)
     bitset.deleteRange(5 * 65_536, 6 * 65_536)
@@ -88,6 +93,7 @@ describe('roaringBitset', () => {
 
           for (const [add, id] of operations) {
             expect(add ? bitset.add(id) : bitset.delete(id)).toBe(add ? !model.has(id) : model.has(id))
+
             if (add) {
               model.add(id)
             } else {
@@ -98,9 +104,11 @@ describe('roaringBitset', () => {
           for (const id of model) {
             expect(bitset.has(id)).toBe(true)
           }
+
           for (const [, id] of operations) {
             expect(bitset.has(id)).toBe(model.has(id))
           }
+
           expect(bitset.size).toBe(model.size)
         },
       ),

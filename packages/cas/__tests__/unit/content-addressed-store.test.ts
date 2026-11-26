@@ -96,7 +96,6 @@ describe('add', () => {
 
   it('does not rewrite an address that is already present', async () => {
     const { backend, store } = storeWith()
-
     const first = await store.add(artifact)
     const second = await store.add({ ...artifact, sections: SECTIONS.map((section) => ({ ...section })) })
 
@@ -109,6 +108,7 @@ describe('add', () => {
     const { backend, store } = storeWith()
     const address = await store.add(artifact)
     const corrupted = Uint8Array.from(await backend.get(address).then((bytes) => bytes ?? new Uint8Array()))
+
     corrupted[corrupted.length - 1] ^= 0xff
     backend.corrupt(address, corrupted)
 
@@ -150,6 +150,7 @@ describe('get', () => {
     const { backend, store } = storeWith()
     const address = await store.add(artifact)
     const tampered = Uint8Array.from(await backend.get(address).then((bytes) => bytes ?? new Uint8Array()))
+
     tampered[tampered.length - 1] ^= 0xff
     backend.corrupt(address, tampered)
 
@@ -205,9 +206,11 @@ describe('get', () => {
       backend: inMemoryBackend(),
       hash: (bytes) => {
         calls += 1
+
         if (calls > 1) {
           throw new Error('stateful hash')
         }
+
         return hash(bytes)
       },
       magic: MAGIC,
@@ -232,6 +235,7 @@ describe('get', () => {
     const backend = inMemoryBackend()
     const store = contentAddressedStore({ backend, hash, magic: MAGIC })
     const address = await store.add(artifact)
+
     backend.corrupt(address, 'not bytes' as unknown as Uint8Array)
 
     await expect(store.get(address)).rejects.toMatchObject({ code: 'BACKEND_FAILURE' })

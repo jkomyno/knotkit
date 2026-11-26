@@ -15,6 +15,7 @@ const sink = benchmarkSink()
 
 for (const value of values) {
   querySketch.update(value)
+
   if ((value & 1) === 0) {
     mergeReceiver.update(value)
   } else {
@@ -38,6 +39,7 @@ describe(`uint32 HyperLogLog (${VALUES_PER_SAMPLE.toLocaleString()} updates per 
         for (let index = 0; index < VALUES_PER_SAMPLE; index += 1) {
           updateSketch.update(values[(updateOffset + index) & 0xff])
         }
+
         updateOffset = (updateOffset + VALUES_PER_SAMPLE) & 0xff
         sink[0] = updateOffset + updateSketch.precision
       }),

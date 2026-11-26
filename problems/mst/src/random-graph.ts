@@ -39,6 +39,7 @@ export function randomGraph(vertexCount: number, edgeCount: number, random: Rand
 
   for (let edge = 0; edge < edgeCount; edge += 1) {
     const isTreeEdge = edge < vertexCount - 1
+
     edgeU[edge] = isTreeEdge ? uniformInt(random, edge + 1) : uniformInt(random, vertexCount)
     edgeV[edge] = isTreeEdge ? edge + 1 : uniformInt(random, vertexCount)
     edgeW[edge] = uniformInt(random, WEIGHT_RANGE)

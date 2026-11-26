@@ -73,10 +73,12 @@ export function indexedDisjointSet(size: number): IndexedDisjointSet {
     }
 
     const grownParents = new Int32Array(nextCapacity)
+
     grownParents.set(parents)
     parents = grownParents
 
     const grownRanks = new Uint8Array(nextCapacity)
+
     grownRanks.set(ranks)
     ranks = grownRanks
   }
@@ -86,6 +88,7 @@ export function indexedDisjointSet(size: number): IndexedDisjointSet {
 
     while (index !== parent) {
       const grandparent = parents[parent]
+
       parents[index] = grandparent
       index = grandparent
       parent = parents[index]
@@ -113,6 +116,7 @@ export function indexedDisjointSet(size: number): IndexedDisjointSet {
       }
 
       const element = elementCount
+
       parents[elementCount] = elementCount
       elementCount += 1
       setCount += 1

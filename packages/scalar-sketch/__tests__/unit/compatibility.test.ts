@@ -81,6 +81,7 @@ describe('package-global internal state', () => {
       identity: bloomIdentity(),
       data: new Uint32Array([1, 2, 3]),
     }
+
     attachInternalState(structure, state)
 
     expect(() => readInternalState({}, 'split-block-bloom-filter')).toThrow(
@@ -97,6 +98,7 @@ describe('bound public hash operations', () => {
     const output = new Uint32Array(2)
 
     let thrown: unknown
+
     try {
       bound.hashInto(-1, output)
     } catch (error) {

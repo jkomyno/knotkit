@@ -56,6 +56,7 @@ const INITIAL_CAPACITY = 16
  */
 export function structOfArraysDisjointSet<T>(elements?: Iterable<T>): GrowableDisjointSet<T> {
   const registry = createElementRegistry<T>()
+
   // parents[i] is the index of i's parent. A root is its own parent.
   let parents = new Int32Array(INITIAL_CAPACITY)
   // ranks[i] is an upper bound on the height of the subtree rooted at i.
@@ -68,10 +69,12 @@ export function structOfArraysDisjointSet<T>(elements?: Iterable<T>): GrowableDi
     if (index === parents.length) {
       const capacity = parents.length * 2
       const grownParents = new Int32Array(capacity)
+
       grownParents.set(parents)
       parents = grownParents
 
       const grownRanks = new Uint8Array(capacity)
+
       grownRanks.set(ranks)
       ranks = grownRanks
     }
@@ -89,6 +92,7 @@ export function structOfArraysDisjointSet<T>(elements?: Iterable<T>): GrowableDi
 
     while (index !== parent) {
       const grandparent = parents[parent]
+
       parents[index] = grandparent
       index = grandparent
       parent = parents[index]

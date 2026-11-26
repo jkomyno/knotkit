@@ -124,6 +124,7 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
   }
 
   const vertexCount = graph.vertexCount
+
   if (vertexCount > GRAPH_MAX_DECODE_VERTICES) {
     throw new GraphInvalidInputError(
       'SERIALIZATION_LIMIT_EXCEEDED',
@@ -134,7 +135,9 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
   const { sources, targets, weights } = graph.edges()
   const edgeCount = sources.length
   const deltas: number[] = Array.from({ length: edgeCount }, () => 0)
+
   let largestDelta = 0
+
   for (let index = 0; index < edgeCount; index += 1) {
     deltas[index] = sources[index] - (index === 0 ? 0 : sources[index - 1])
     largestDelta = Math.max(largestDelta, deltas[index])
@@ -151,12 +154,14 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
     const targetWidth = chooseIntegerWidth(Math.max(vertexCount - 1, 0))
     const counts = new Uint8Array(COUNT_BYTES)
     const countView = new DataView(counts.buffer)
+
     countView.setUint32(0, vertexCount, true)
     countView.setUint32(4, edgeCount, true)
     counts[8] = sourceWidth
     counts[9] = targetWidth
 
     const header = new Uint8Array(HEADER_BYTES)
+
     header[0] = FORMAT.kindTag(graph.kind)
     header[1] = flags
     writeSemver(new DataView(header.buffer), 2, KNOTKIT_PACKAGE_VERSION)
@@ -166,12 +171,15 @@ export function serializeGraph(graph: Graph, options?: SerializeGraphOptions): U
       { tag: SOURCE_SECTION, bytes: writeIntegerRun(deltas, sourceWidth) },
       { tag: TARGET_SECTION, bytes: writeIntegerRun(Array.from(targets), targetWidth) },
     ]
+
     if (weights !== undefined) {
       const weightBytes = new Uint8Array(edgeCount * 8)
       const weightView = new DataView(weightBytes.buffer)
+
       for (let index = 0; index < edgeCount; index += 1) {
         weightView.setFloat64(index * 8, weights[index], true)
       }
+
       sections.push({ tag: WEIGHT_SECTION, bytes: weightBytes })
     }
 
@@ -200,11 +208,13 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
   const weighted = (flags & WEIGHTED) !== 0
   const parallelEdges = (flags & PARALLEL_EDGES) !== 0
   const selfLoops = (flags & SELF_LOOPS) !== 0
+
   if (kind === 'adjacency-matrix' && parallelEdges) {
     throw new GraphParseError('INVALID_GRAPH_FLAGS', 'An adjacency-matrix graph artifact cannot declare parallel edges')
   }
 
   const counts = requireSection(sections, COUNT_SECTION, wireFailures, 'Graph artifact needs one count section')
+
   if (counts.byteLength !== COUNT_BYTES) {
     throw new GraphParseError('INVALID_SECTION_GEOMETRY', `Graph count section must be ${COUNT_BYTES} bytes`)
   }
@@ -212,7 +222,9 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
   const countView = new DataView(counts.buffer, counts.byteOffset, counts.byteLength)
   const vertexCount = countView.getUint32(0, true)
   const edgeCount = countView.getUint32(4, true)
+
   assertDecodeBudget(vertexCount, GRAPH_MAX_DECODE_VERTICES, wireFailures)
+
   if (kind === 'adjacency-matrix' && matrixBytes(vertexCount, weighted) > GRAPH_MAX_MATRIX_BYTES) {
     throw new GraphParseError(
       'DECODE_BUDGET_EXCEEDED',
@@ -234,6 +246,7 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
   )
 
   let weights: Float64Array | undefined
+
   if (weighted) {
     const weightBytes = requireSection(
       sections,
@@ -241,6 +254,7 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
       wireFailures,
       'Weighted graph artifact needs one weight section',
     )
+
     if (weightBytes.byteLength !== edgeCount * 8) {
       throw new GraphParseError(
         'INVALID_SECTION_GEOMETRY',
@@ -249,7 +263,9 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
     }
 
     const weightView = new DataView(weightBytes.buffer, weightBytes.byteOffset, weightBytes.byteLength)
+
     weights = new Float64Array(edgeCount)
+
     for (let index = 0; index < edgeCount; index += 1) {
       weights[index] = weightView.getFloat64(index * 8, true)
     }
@@ -259,10 +275,13 @@ export function deserializeGraph(bytes: Uint8Array): Graph {
 
   const sources = new Int32Array(edgeCount)
   const targets = new Int32Array(edgeCount)
+
   let source = 0
+
   for (let index = 0; index < edgeCount; index += 1) {
     source += deltas[index]
     const target = targetRun[index]
+
     if (source >= vertexCount || target >= vertexCount) {
       throw new GraphParseError(
         'INVALID_EDGE_SEQUENCE',
@@ -322,6 +341,7 @@ function readWidth(value: number): IntegerWidth {
   if (value === 1 || value === 2 || value === 4 || value === 8) {
     return value
   }
+
   throw new GraphParseError(
     'INVALID_SECTION_GEOMETRY',
     `Graph integer runs must be 1, 2, 4, or 8 bytes wide, received ${value}`,

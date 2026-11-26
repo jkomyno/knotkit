@@ -22,6 +22,7 @@ describe('isProbabilityVector', () => {
 
   it('accepts small masses that a naive running total would drop', () => {
     const values = [1 - 2 * PROBABILITY_TABLE_SUM_TOLERANCE, ...Array<number>(40_000).fill(0.5e-16)]
+
     expect(isProbabilityVector(values)).toBe(true)
   })
 

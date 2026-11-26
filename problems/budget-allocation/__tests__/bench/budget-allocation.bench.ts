@@ -18,6 +18,7 @@ const fixtures = loadFixtures()
 
 for (const fixture of fixtures) {
   const instance = fixture.load()
+
   for (const budget of budgets) {
     test(`solvers (instance = ${fixture.name}, budget = ${budget})`, async ({ bench }) => {
       const solvers: [string, () => AllocationSolver][] = [
@@ -27,10 +28,12 @@ for (const fixture of fixtures) {
       ]
       const rows = solvers.map(([name, create]) => {
         const { evaluations } = create()(instance, budget)
+
         return bench(`${name} (${evaluations} evaluations)`, () => {
           sink[0] = create()(instance, budget).value
         })
       })
+
       await bench.compare(...rows, iterations)
     })
   }
@@ -39,10 +42,12 @@ for (const fixture of fixtures) {
     const budget = Budget.make(300)
     const rows = Object.entries(GAIN_HEAP_PRESETS).map(([name, createHeap]) => {
       const solve = lazyGreedyAllocation(createHeap)
+
       return bench(name, () => {
         sink[0] = solve(instance, budget).value
       })
     })
+
     await bench.compare(...rows, iterations)
   })
 
@@ -50,10 +55,12 @@ for (const fixture of fixtures) {
     const budget = Budget.make(75)
     const rows = (['compressed-sparse-row', 'adjacency-list'] as const).map((layout) => {
       const stored = fixture.load(layout)
+
       return bench(layout, () => {
         sink[0] = greedyAllocation(stored, budget).value
       })
     })
+
     await bench.compare(...rows, iterations)
   })
 }
@@ -72,10 +79,12 @@ for (const budget of exactBudgets) {
     ]
     const rows = solvers.map(([name, solve]) => {
       const { evaluations } = solve(exactInstance, budget)
+
       return bench(`${name} (${evaluations} evaluations)`, () => {
         sink[0] = solve(exactInstance, budget).value
       })
     })
+
     await bench.compare(...rows, searchIterations)
   })
 }

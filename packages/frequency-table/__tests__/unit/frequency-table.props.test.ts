@@ -18,19 +18,24 @@ describe.each(layoutRows(FREQUENCY_TABLE_KINDS, __FREQUENCY_TABLE_LAYOUTS))('%s'
         (capacity, operations) => {
           const table = create(capacity)
           const counts = Array<number>(capacity).fill(0)
+
           for (const op of operations) {
             const key = op.key % capacity
+
             if (op.clear === 0) {
               table.clear()
               counts.fill(0)
             } else {
               const delta = Math.max(-counts[key], op.delta)
+
               table.add(key, delta)
               counts[key] += delta
             }
+
             const ordered = counts.flatMap((count, k) => Array<number>(count).fill(k))
             const end = op.key % (capacity + 1)
             const start = Math.min(key, end)
+
             expect(counts.map((_, k) => table.count(k))).toEqual(counts)
             expect(table.size).toBe(ordered.length)
             expect(table.prefixSum(end)).toBe(ordered.filter((k) => k < end).length)

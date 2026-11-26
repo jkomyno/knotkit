@@ -30,6 +30,7 @@ type PayloadFamily = 'heap' | 'priority queue'
 function jsonObjectOf<Output extends object>() {
   return z.custom<Output>().check((ctx) => {
     const value = ctx.value
+
     if (typeof value !== 'object' || value === null) {
       ctx.issues.push({ code: 'custom', message: 'must be a JSON object', input: value })
     }
@@ -76,18 +77,23 @@ function schemas() {
  */
 export function parsePayloadFields(value: unknown, family: PayloadFamily): PayloadFields {
   const { bytes, shape, schemaVersion } = schemas()
+
   if (bytes.safeParse(value).success) {
     throw new HeapParseError(
       'WRONG_FORMAT',
       `The ${family} JSON deserializer accepts object projections; use the canonical binary deserializer for Uint8Array artifacts`,
     )
   }
+
   const shaped = shape.safeParse(value)
+
   if (!shaped.success) {
     throw new HeapParseError('INVALID_SHAPE', `A serialized ${family} must be an object: ${summaryOf(shaped.error)}`)
   }
+
   const fields = shaped.data
   const version = fields.schemaVersion
+
   if (!schemaVersion.safeParse(version).success) {
     throw new HeapParseError(
       'UNSUPPORTED_SCHEMA_VERSION',
@@ -104,6 +110,7 @@ export function parsePayloadFields(value: unknown, family: PayloadFamily): Paylo
  */
 export function parseHeapKind(kind: unknown): BinaryHeapKind | KHeapKind {
   const parsed = schemas().heapKind.safeParse(kind)
+
   if (!parsed.success) {
     throw new HeapParseError('UNKNOWN_KIND', `Unknown heap kind: ${safeString(kind)}`)
   }
@@ -119,6 +126,7 @@ export function parsePriorityQueueKind(
   kind: unknown,
 ): BinaryPriorityQueueKind | KPriorityQueueKind | DenseIntegerPriorityQueueKind {
   const parsed = schemas().priorityQueueKind.safeParse(kind)
+
   if (!parsed.success) {
     throw new HeapParseError('UNKNOWN_KIND', `Unknown priority-queue kind: ${safeString(kind)}`)
   }
@@ -131,6 +139,7 @@ export function parsePriorityQueueKind(
  */
 export function parseNodes(nodes: unknown, kind: string): readonly unknown[] {
   const parsed = schemas().array.safeParse(nodes)
+
   if (!parsed.success) {
     throw new HeapParseError(
       'MISSING_NODES',
@@ -147,6 +156,7 @@ export function parseNodes(nodes: unknown, kind: string): readonly unknown[] {
  */
 export function parseEntries(entries: unknown, kind: string): readonly unknown[] {
   const parsed = schemas().array.safeParse(entries)
+
   if (!parsed.success) {
     throw new HeapParseError(
       'MISSING_ENTRIES',
@@ -163,6 +173,7 @@ export function parseEntries(entries: unknown, kind: string): readonly unknown[]
  */
 export function parseArity(arity: unknown, structure: string): number {
   const parsed = schemas().arity.safeParse(arity)
+
   if (!parsed.success) {
     throw new HeapParseError(
       'INVALID_ARITY',
@@ -179,6 +190,7 @@ export function parseArity(arity: unknown, structure: string): number {
  */
 export function parseEntryPair(entry: unknown, index: number): readonly [unknown, unknown] {
   const parsed = schemas().pair.safeParse(entry)
+
   if (!parsed.success) {
     throw new HeapParseError(
       'INVALID_SHAPE',
@@ -191,25 +203,30 @@ export function parseEntryPair(entry: unknown, index: number): readonly [unknown
 
 export function parseDenseCapacity(value: unknown): number {
   const parsed = schemas().denseCapacity.safeParse(value)
+
   if (!parsed.success) {
     throw new HeapParseError(
       'INVALID_PACKAGE_HEADER',
       'Dense queue capacity must be a nonnegative signed 32-bit integer',
     )
   }
+
   if (parsed.data > HEAP_MAX_DECODE_ELEMENTS) {
     throw new HeapParseError('DECODE_BUDGET_EXCEEDED', 'Dense queue capacity exceeds the heap decode budget')
   }
+
   return parsed.data
 }
 
 export function parseDenseNumber(value: unknown, code: 'INVALID_KEY' | 'INVALID_VALUE', index: number): number {
   const parsed = schemas().denseKey.safeParse(value)
+
   if (!parsed.success) {
     throw new HeapParseError(
       code,
       `Dense queue entry ${index} requires a numeric ${code === 'INVALID_KEY' ? 'key' : 'value'}`,
     )
   }
+
   return parsed.data
 }

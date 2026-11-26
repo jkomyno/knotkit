@@ -20,11 +20,13 @@ export function applyToModel(model: DequeModel, command: DequeCommand): Outcome 
   switch (command.op) {
     case 'pushBack': {
       const evicted = items.length === capacity ? items.shift() : undefined
+
       items.push(command.value)
       return { value: evicted }
     }
     case 'pushFront': {
       const evicted = items.length === capacity ? items.pop() : undefined
+
       items.unshift(command.value)
       return { value: evicted }
     }
@@ -39,6 +41,7 @@ export function applyToModel(model: DequeModel, command: DequeCommand): Outcome 
     case 'at': {
       const { index } = command
       const inRange = Number.isInteger(index) && index >= -items.length && index < items.length
+
       return inRange ? { value: items.at(index) } : { code: 'INVALID_INDEX' }
     }
     case 'clear':

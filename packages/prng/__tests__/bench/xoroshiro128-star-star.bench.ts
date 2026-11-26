@@ -19,6 +19,7 @@ function createAndDrawGenerators(count: number): bigint {
 
   for (let index = 0; index < count; index += 1) {
     const random = xoroshiro128StarStar([BigInt(index) + 1n, INITIAL_STATE[1]])
+
     checksum ^= random.next()
   }
 

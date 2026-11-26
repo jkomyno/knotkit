@@ -49,6 +49,7 @@ export function relaxationBound(
     tolerance,
     stopAt: Number.NEGATIVE_INFINITY,
   })
+
   return Object.freeze({
     upperBound: relaxed.upperBound,
     value: relaxed.value,

@@ -23,7 +23,6 @@ describe('distanceViolations', () => {
         [2, 3, 4],
       ],
     })
-
     const violations = distanceViolations(chain, [1], Float64Array.of(Infinity, 0, 0, 4), Int32Array.of(-1, -1, -1, 2))
 
     expect(violations.some((violation) => /not a source/.test(violation))).toBe(true)

@@ -102,9 +102,11 @@ describe('__K_PRIORITY_QUEUE_LAYOUTS', () => {
 describe('__DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS', () => {
   it('holds one frozen factory entry per dense queue kind', () => {
     const table = __DENSE_INTEGER_PRIORITY_QUEUE_LAYOUTS
+
     expect(Object.keys(table)).toEqual([...DENSE_INTEGER_PRIORITY_QUEUE_KINDS])
     expect(Object.isFrozen(DENSE_INTEGER_PRIORITY_QUEUE_KINDS)).toBe(true)
     expect(Object.isFrozen(table)).toBe(true)
+
     for (const [kind, make] of Object.entries(table)) {
       expect(make(0, numberOrder).kind).toBe(kind)
     }

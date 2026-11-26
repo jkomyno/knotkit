@@ -15,6 +15,7 @@ export function hypergeometricMassRatio(
   sampleSize: number,
 ): HypergeometricMassRatio {
   const outsideBoth = populationSize - successCount - sampleSize
+
   return (k, direction) =>
     direction === -1
       ? (k * (outsideBoth + k)) / ((successCount - k + 1) * (sampleSize - k + 1))
@@ -30,23 +31,32 @@ export function hypergeometricInversionDraw(
 ): (random: RandomSource) => number {
   const weights = new Float64Array(upper - lower + 1)
   const modeIndex = mode - lower
+
   weights[modeIndex] = 1
+
   for (let i = modeIndex; i > 0; i -= 1) {
     weights[i - 1] = weights[i] * ratio(lower + i, -1)
   }
+
   for (let i = modeIndex; i < weights.length - 1; i += 1) {
     weights[i + 1] = weights[i] * ratio(lower + i, 1)
   }
+
   for (let i = 1; i < weights.length; i += 1) {
     weights[i] += weights[i - 1]
   }
+
   const total = weights[weights.length - 1]
+
   return (random) => {
     const target = openUnitUniform(random) * total
+
     let index = 0
+
     while (weights[index] < target) {
       index += 1
     }
+
     return lower + index
   }
 }
@@ -76,13 +86,17 @@ export function hypergeometricRejectionDraw(
       const height = openUnitUniform(random)
       const offset = openUnitUniform(random) - 0.5
       const k = Math.floor(center + (width * offset) / height)
+
       if (k < 0 || k > upper) {
         continue
       }
+
       const logRatio = logHypergeometricMass(k, populationSize, fewerSuccesses, smallerSample) - logModeMass
       const squeeze = height * (4 - height) - 3
+
       if (squeeze <= logRatio || (height * (height - logRatio) < 1 && 2 * Math.log(height) <= logRatio)) {
         const successes = fewerSuccesses < successCount ? smallerSample - k : k
+
         return smallerSample < sampleSize ? successCount - successes : successes
       }
     }

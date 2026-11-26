@@ -9,9 +9,11 @@ const options = { iterations: 100, time: 0, warmupIterations: 10, warmupTime: 0 
 
 function buildMap(): Map<number, number[]> {
   const index = new Map<number, number[]>()
+
   for (const [id, keys] of records.entries()) {
     for (const key of keys) {
       const row = index.get(key)
+
       if (row === undefined) {
         index.set(key, [id])
       } else if (row.at(-1) !== id) {
@@ -19,6 +21,7 @@ function buildMap(): Map<number, number[]> {
       }
     }
   }
+
   return index
 }
 
@@ -42,16 +45,20 @@ describe('invertedIndex', () => {
     await bench.compare(
       bench('packed', () => {
         let sum = 0
+
         for (const id of index.postings(1)) {
           sum += id
         }
+
         sink[0] = sum
       }),
       bench('Map of arrays', () => {
         let sum = 0
+
         for (const id of map.get(1) ?? []) {
           sum += id
         }
+
         sink[0] = sum
       }),
       options,
@@ -69,16 +76,20 @@ describe('invertedIndex', () => {
       }),
       bench('Map of arrays + Set + sort', () => {
         const union = new Set<number>()
+
         for (const key of query) {
           for (const id of map.get(key) ?? []) {
             union.add(id)
           }
         }
+
         let sum = 0
+
         // eslint-disable-next-line unicorn/no-array-sort -- This fresh array is the baseline sorting buffer.
         for (const id of Array.from(union).sort((left, right) => left - right)) {
           sum += id
         }
+
         sink[0] = sum
       }),
       options,

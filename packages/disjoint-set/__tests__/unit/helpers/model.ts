@@ -12,6 +12,7 @@ export interface ReferenceDisjointSet<T> {
 export function referenceDisjointSet<T>(elements?: Iterable<T>): ReferenceDisjointSet<T> {
   const componentByElement = new Map<T, number>()
   const insertionOrder: T[] = []
+
   let nextComponent = 0
 
   const componentOf = (element: T): number => {
@@ -23,7 +24,6 @@ export function referenceDisjointSet<T>(elements?: Iterable<T>): ReferenceDisjoi
 
     return component
   }
-
   const add = (element: T): void => {
     if (componentByElement.has(element)) {
       throw new Error('Element is already part of the disjoint set')

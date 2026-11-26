@@ -19,18 +19,23 @@ function compareToUniform(name: string, sample: readonly number[], labelLines = 
   const ordered = sample.toSorted((a, b) => a - b)
   const x = [0, ...ordered.flatMap((point) => [point, point]), 1]
   const y = [0, ...ordered.flatMap((_, index) => [index / ordered.length, (index + 1) / ordered.length]), 1]
+
   let largestGapAt = 0
   let largestGap = 0
+
   for (const [index, point] of x.entries()) {
     const gap = Math.abs(y[index] - reference.cumulativeProbability(point))
+
     if (gap > largestGap) {
       largestGapAt = index
       largestGap = gap
     }
   }
+
   const gapX = x[largestGapAt]
   const nullX = Array.from({ length: 21 }, (_, index) => index / 20)
   const verdict = pValue < SIGNIFICANCE ? 'reject uniform' : 'consistent with uniform'
+
   return {
     summary: [
       `Compare ${sample.length} ${name} observations against Uniform(0, 1).`,

@@ -66,6 +66,7 @@ const tools: readonly Tool[] = [
             score: query.filter((word) => line.toLowerCase().includes(word)).length,
           }))
           const best = scored.toSorted((left, right) => right.score - left.score).slice(0, 2)
+
           return {
             module: entry.module,
             score: best[0]?.score ?? 0,
@@ -76,6 +77,7 @@ const tools: readonly Tool[] = [
         .filter(({ score }) => score > 0)
         .toSorted((left, right) => right.score - left.score)
         .slice(0, 5)
+
       return { modules: ranked }
     },
   },
@@ -92,11 +94,13 @@ const tools: readonly Tool[] = [
     annotations: readOnly,
     execute: async (input) => {
       const path = field(input, 'path')
+
       if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
         return { error: 'Pass a site path that starts with a single /.' }
       }
 
       const url = URL.parse(path, location.origin)
+
       if (url === null || url.origin !== location.origin) {
         return { error: 'Pass a path on this site.' }
       }
@@ -105,6 +109,7 @@ const tools: readonly Tool[] = [
       url.search = ''
       url.hash = ''
       const response = await fetch(url, { redirect: 'error' })
+
       return response.ok ? { markdown: await response.text() } : { error: `No page at ${path}` }
     },
   },
@@ -112,11 +117,15 @@ const tools: readonly Tool[] = [
 
 export function registerAgentTools(): void {
   const context = (document as Document & { modelContext?: ModelContext }).modelContext
+
   if (context?.registerTool === undefined) {
     return
   }
+
   const lifetime = new AbortController()
+
   addEventListener('pagehide', () => lifetime.abort(), { once: true })
+
   for (const tool of tools) {
     void Promise.resolve(context.registerTool(tool, { signal: lifetime.signal })).catch(() => {})
   }

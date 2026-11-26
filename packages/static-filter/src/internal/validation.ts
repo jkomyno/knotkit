@@ -11,12 +11,14 @@ export function resolveSeed(seed: unknown): bigint {
   if (seed === undefined) {
     return 0n
   }
+
   if (typeof seed !== 'bigint' || seed < 0n || seed > UINT64_MAX) {
     throw new StaticFilterInvalidInputError(
       'INVALID_SEED',
       `seed must be an unsigned 64-bit bigint, received ${describe(seed)}`,
     )
   }
+
   return seed
 }
 
@@ -28,6 +30,7 @@ export function resolveSeed(seed: unknown): bigint {
 export function assertKey(key: unknown, label: string | number): asserts key is Uint8Array {
   if (!(key instanceof Uint8Array)) {
     const name = typeof label === 'number' ? `Key ${label}` : label
+
     throw new StaticFilterInvalidInputError('INVALID_KEY', `${name} must be a Uint8Array, received ${describe(key)}`)
   }
 }
@@ -50,11 +53,14 @@ function describe(value: unknown): string {
   if (value === null) {
     return 'null'
   }
+
   if (typeof value === 'bigint') {
     return `${value}n`
   }
+
   if (typeof value === 'number') {
     return String(value)
   }
+
   return typeof value === 'object' ? (value.constructor?.name ?? 'an object') : typeof value
 }

@@ -46,10 +46,8 @@ export function referenceXoroshiro128StarStar(state0: bigint, state1: bigint): R
     scratch[0] = value
     return scratch[0]
   }
-
   const rotateLeft = (value: bigint, distance: bigint): bigint =>
     wrap(wrap(value << distance) | (value >> (64n - distance)))
-
   const next = (): bigint => {
     const s0 = state[0]
     const s1 = state[1]
@@ -61,7 +59,6 @@ export function referenceXoroshiro128StarStar(state0: bigint, state1: bigint): R
 
     return result
   }
-
   const applyJump = (polynomial: readonly bigint[]): void => {
     let jumped0 = 0n
     let jumped1 = 0n

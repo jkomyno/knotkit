@@ -22,9 +22,11 @@ interface Generator {
 
 function counts(roll: () => number, draws: number): number[] {
   const tally = FACES.map(() => 0)
+
   for (let index = 0; index < draws; index += 1) {
     tally[roll()] += 1
   }
+
   return tally
 }
 
@@ -37,6 +39,7 @@ function dice({ name, seeds: [seed, other], roller }: Generator, draws = drawsIn
   const sigma = Math.sqrt(draws * (1 / FACES.length) * (1 - 1 / FACES.length))
   const inside = [...first, ...second].filter((count) => Math.abs(count - expected) <= 2 * sigma).length
   const label = `${name}, ${seed}`
+
   return {
     summary: [
       `${label}: ${draws.toLocaleString('en-US')} six-sided die rolls.`,
@@ -97,6 +100,7 @@ const rolls32 = (start = seedInput.value, draws = drawsInput.value): DemoResult 
       seeds: [`seed ${start}`, `seed ${start + 1}`],
       roller: (seed) => {
         const random = splitmix32(Number(seed.slice('seed '.length)))
+
         return () => uniformInt(random, FACES.length)
       },
     },
@@ -110,6 +114,7 @@ const rolls64 = (): DemoResult =>
     roller: (seed) => {
       const [high, low] = seed.slice('state ['.length, -1).split(', ').map(BigInt)
       const random = xoroshiro128StarStar([high, low])
+
       return () => Number(uniformInt64(random.next, BigInt(FACES.length)))
     },
   })

@@ -5,12 +5,14 @@ import { eGraph } from 'knotkit/e-graph'
 function witness(expression) {
   let term = expression
   let depth = 0
+
   while (term.operator === 'f') {
     assert.equal(term.children.length, 1)
     assert.ok(depth < 4, 'A minimum positive-cost tree cannot repeat a class on a path')
     term = term.children[0]
     depth += 1
   }
+
   assert.equal(term.children.length, 0)
   assert.ok(term.operator === 'a' || term.operator === 'b')
   return [term.operator === 'a' ? 1 : 2, depth, expression.cost]
@@ -36,10 +38,13 @@ export const eGraphClosure = {
       [a, fa],
       [b, fa],
     ]
+
     for (const op of history) {
       graph.unite(...pairs[op - 1])
     }
+
     const costs = { a: 1, b: 5, f: 1 }
+
     return [
       graph.size,
       handles.map((left) => handles.map((right) => graph.equivalent(left, right))),

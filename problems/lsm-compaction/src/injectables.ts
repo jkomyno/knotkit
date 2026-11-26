@@ -8,6 +8,7 @@ export { mergeSorted } from 'knotkit/sorted-merge'
 /** Merge a group of one generation into the next size class. */
 export const sizeTieredCompaction: CompactionPolicy = (levels, { fanout }) => {
   const level = levels.findIndex((runs) => runs.length >= fanout)
+
   return level < 0 ? undefined : { level, count: fanout, mergeDestination: false }
 }
 
@@ -16,6 +17,7 @@ export const leveledCompaction: CompactionPolicy = (levels, { fanout, flushEntri
   const level = levels.findIndex((runs, index) =>
     index === 0 ? runs.length >= fanout : (runs[0]?.entries.length ?? 0) > flushEntries * fanout ** index,
   )
+
   return level < 0 ? undefined : { level, count: levels[level].length, mergeDestination: true }
 }
 

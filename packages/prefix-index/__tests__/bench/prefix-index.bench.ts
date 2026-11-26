@@ -18,23 +18,28 @@ describe('prefixIndex', () => {
     await bench.compare(
       bench('binary search and bounded walk', () => {
         let total = 0
+
         for (const key of index.keysWithPrefix(prefix, limit)) {
           total += key.length
         }
+
         sink[0] = total
       }),
       bench('sorted scan with early exit', () => {
         let count = 0
         let total = 0
+
         for (const key of sorted) {
           if (key.startsWith(prefix)) {
             total += key.length
             count += 1
+
             if (count === limit) {
               break
             }
           }
         }
+
         sink[0] = total
       }),
       options,

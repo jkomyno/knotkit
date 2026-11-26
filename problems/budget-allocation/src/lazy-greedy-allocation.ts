@@ -21,6 +21,7 @@ export function lazyGreedyAllocation(createHeap: GainHeapFactory): AllocationSol
     const units = new Int32Array(channelCount)
     const picks: number[] = []
     const seeds: GainBound[] = []
+
     if (budget > 0) {
       for (let channel = 0; channel < channelCount; channel += 1) {
         if (bounds[channel] > 0) {
@@ -28,22 +29,28 @@ export function lazyGreedyAllocation(createHeap: GainHeapFactory): AllocationSol
         }
       }
     }
+
     const heap = createHeap(GAIN_ORDER, seeds)
+
     while (picks.length < budget && heap.size > 0) {
       const { channel, round } = heap.peek()
+
       if (round !== picks.length) {
         heap.replaceRoot({ channel, bound: state.gain(channel), round: picks.length })
         continue
       }
+
       state.spend(channel)
       units[channel] += 1
       picks.push(channel)
+
       if (units[channel] === bounds[channel]) {
         heap.pop()
       } else if (picks.length < budget) {
         heap.replaceRoot({ channel, bound: state.gain(channel), round: picks.length })
       }
     }
+
     return finishAllocation(instance, units, picks, state.evaluations())
   }
 }

@@ -73,6 +73,7 @@ describe('mapWireSerializationError', () => {
   it('requires a translation for every wire code', () => {
     // @ts-expect-error - a partial map would leave a wire failure untranslated.
     const incomplete: WireSerializationCodeMap<'RANGE'> = { INVALID_ARGUMENT: 'RANGE' }
+
     expect(Object.keys(incomplete)).toEqual(['INVALID_ARGUMENT'])
   })
 

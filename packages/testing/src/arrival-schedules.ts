@@ -92,6 +92,7 @@ function smoothArrivals(windowDuration: number, count: number): Arrival[] {
 function poissonArrivals(source: () => number, capacity: number, windowDuration: number, count: number): Arrival[] {
   const meanGap = windowDuration / capacity
   const arrivals: Arrival[] = []
+
   let at = 0
 
   for (let index = 0; index < count; index += 1) {

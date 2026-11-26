@@ -14,6 +14,7 @@ describe('__CACHE_LAYOUTS', () => {
 
     for (const kind of CACHE_KINDS) {
       const cache = __CACHE_LAYOUTS[kind](options)
+
       cache.set('a', 4)
 
       expect(cache.kind).toBe(kind)
@@ -38,6 +39,7 @@ describe('__CUSTOM_CACHE_LAYOUTS', () => {
 
     for (const kind of CUSTOM_CACHE_KINDS) {
       const cache = __CUSTOM_CACHE_LAYOUTS[kind]<string, number>({ ...options, policy: leastRecentlyUsedPolicy })
+
       cache.set('a', 4)
 
       expect(cache.kind).toBe(kind)

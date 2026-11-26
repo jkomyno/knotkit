@@ -16,9 +16,11 @@ const count = (value: number): string => value.toLocaleString('en-US')
 
 function plots(largest: number): readonly [Plot, Plot] {
   const capacities: number[] = []
+
   for (let capacity = 8; capacity <= largest; capacity *= 2) {
     capacities.push(capacity)
   }
+
   const ticks = (values: readonly number[]): readonly Tick[] =>
     [...values.filter((value) => value < largest), largest].map((value) => ({ value, label: count(value) }))
   const sharedScale = {
@@ -29,7 +31,6 @@ function plots(largest: number): readonly [Plot, Plot] {
     xTicks: ticks([8, 64, 512]),
     yTicks: ticks([1, 10, 100, 1000]),
   } as const
-
   const flatReads = capacities.map((capacity) => capacity - 1)
   const fenwickReads = capacities.map(Math.log2)
   const prefixReads: Plot = {
@@ -41,7 +42,6 @@ function plots(largest: number): readonly [Plot, Plot] {
       { label: `Fenwick: ${fenwickReads.at(-1)}`, x: capacities, y: fenwickReads, colorIndex: 0 },
     ],
   }
-
   const fenwickWrites = capacities.map((capacity) => 1 + Math.log2(capacity))
   const pointWrites: Plot = {
     ...sharedScale,
@@ -52,12 +52,14 @@ function plots(largest: number): readonly [Plot, Plot] {
       { label: `Fenwick: ${fenwickWrites.at(-1)}`, x: capacities, y: fenwickWrites, colorIndex: 0 },
     ],
   }
+
   return [prefixReads, pointWrites]
 }
 
 function run(pointFirst: boolean, largest: number): DemoResult {
   const output = [fenwickFrequencyTable, flatFrequencyTable].map((create) => {
     const table = create(largest)
+
     table.add(0, 3)
     table.add(largest / 2, 2)
     table.add(largest - 1, 1)

@@ -47,19 +47,24 @@ export function groupPairs(
   createDisjointSet: DisjointSetFactory,
 ): readonly (readonly number[])[] {
   const sets = createDisjointSet(documentCount)
+
   for (const { left, right } of pairs) {
     sets.unite(left, right)
   }
+
   const groups = new Map<number, number[]>()
+
   for (let document = 0; document < documentCount; document += 1) {
     const representative = sets.find(document)
     const group = groups.get(representative)
+
     if (group === undefined) {
       groups.set(representative, [document])
     } else {
       group.push(document)
     }
   }
+
   return [...groups.values()].filter((group) => group.length > 1)
 }
 
@@ -71,6 +76,7 @@ function detect(
 ): NearDuplicateDetectionResult {
   const windowIds = wordWindowIds(documents, wordWindowLength)
   const verified = verifyCandidates(windowIds, candidatesFor(windowIds), similarityThreshold)
+
   return {
     ...verified,
     groups: groupPairs(documents.length, verified.pairs, createDisjointSet),
@@ -88,6 +94,7 @@ export function exhaustive(
   createDisjointSet: DisjointSetFactory = DISJOINT_SET_PRESETS.indexed,
 ): CandidateGeneration<'exhaustive'> {
   const options = { wordWindowLength, similarityThreshold }
+
   assertDetectionOptions(options)
   return {
     kind: 'exhaustive',
@@ -116,8 +123,10 @@ export function localitySensitiveHashing(
 ): CandidateGeneration<'locality-sensitive-hashing'> {
   const options = { wordWindowLength, similarityThreshold }
   const banding = { bandCount, rowsPerBand }
+
   assertDetectionOptions(options)
   const emptySignature = createSignature({ signatureSize, seed })
+
   assertBanding(banding, emptySignature.signatureSize)
   return {
     kind: 'locality-sensitive-hashing',
@@ -150,5 +159,6 @@ export function detectNearDuplicates(
     options.kind === 'exhaustive'
       ? exhaustive(options, createDisjointSet)
       : localitySensitiveHashing(options, createDisjointSet)
+
   return detector.detect(documents)
 }

@@ -34,6 +34,7 @@ const { pairs } = verify()
 test('pinned retrieval corpus end to end', async ({ bench }) => {
   const exhaustiveDetector = exhaustive(PINNED_OPTIONS)
   const bandedDetector = localitySensitiveHashing(PINNED_OPTIONS)
+
   await bench.compare(
     bench('exhaustive', () => {
       sink[0] = exhaustiveDetector.detect(documents).pairs.length
@@ -76,5 +77,6 @@ test('group verified pairs', async ({ bench }) => {
       sink[0] = groupPairs(documents.length, pairs, createDisjointSet).length
     }),
   )
+
   await bench.compare(...rows, iterations)
 })

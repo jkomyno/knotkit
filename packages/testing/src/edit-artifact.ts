@@ -50,14 +50,17 @@ export function editArtifact(bytes: Uint8Array, edits: ArtifactEdits): Uint8Arra
     'artifact under edit',
     () => {
       const parts = inspectEnvelope(bytes)
+
       edits.header?.(new DataView(parts.packageHeader.buffer))
 
       const pending = new Map(Object.entries(edits.sections ?? {}))
       const sections = parts.sections.map((section) => {
         const edit = pending.get(String(section.tag))
+
         pending.delete(String(section.tag))
         return edit === undefined ? section : { tag: section.tag, bytes: edit(section.bytes) ?? section.bytes }
       })
+
       if (pending.size > 0) {
         throw new TestingInvalidInputError(
           'INVALID_ARTIFACT',

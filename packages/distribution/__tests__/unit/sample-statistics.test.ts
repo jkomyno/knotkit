@@ -72,6 +72,7 @@ describe('median', () => {
   it('does not mutate its input', () => {
     const values = [3, 1, 2]
     const typed = new Float64Array([3, 1, 2])
+
     median(values)
     median(typed)
     expect(values).toEqual([3, 1, 2])
@@ -91,6 +92,7 @@ describe('median', () => {
 describe('sampleQuantile', () => {
   it('matches NumPy type 7 interpolation', () => {
     const values = [15, 20, 35, 40, 50]
+
     expect(sampleQuantile(values, 0)).toBe(15)
     expect(sampleQuantile(values, 0.25)).toBe(20)
     expect(sampleQuantile(values, 0.4)).toBe(29)
@@ -100,6 +102,7 @@ describe('sampleQuantile', () => {
 
   it('does not mutate its input', () => {
     const values = [5, 1, 3]
+
     sampleQuantile(values, 0.3)
     expect(values).toEqual([5, 1, 3])
   })
@@ -142,6 +145,7 @@ describe('histogram', () => {
   it('does not mutate its input', () => {
     const values = [3, 1, 2]
     const edges = [0, 2, 4]
+
     histogram(values, { edges })
     histogram(values, { bins: 2 })
     expect(values).toEqual([3, 1, 2])
@@ -152,6 +156,7 @@ describe('histogram', () => {
     for (const bins of [0, -1, 1.5, Number.NaN]) {
       expect(() => histogram([1, 2], { bins })).toThrow(invalidInput('INVALID_PARAMETER'))
     }
+
     for (const edges of [[1], [], [0, 0], [2, 1], [0, Number.NaN], [0, Infinity]]) {
       expect(() => histogram([1], { edges })).toThrow(invalidInput('INVALID_PARAMETER'))
     }
@@ -199,6 +204,7 @@ describe('pearsonCorrelation', () => {
 
   it('stays within [-1, 1] for extreme magnitudes', () => {
     const r = pearsonCorrelation([1e150, 2e150, 3e150], [1e-150, 2e-150, 3.0000001e-150])
+
     expect(Math.abs(r)).toBeLessThanOrEqual(1)
   })
 

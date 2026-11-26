@@ -78,6 +78,7 @@ describe('preset tables', () => {
   it('constructs a usable structure for every table entry', () => {
     const queuePeeks = Object.entries(PRIORITY_QUEUE_PRESETS).map(([label, factory]) => {
       const queue: PriorityQueueFactory = factory
+
       return [label, queue(numberOrder, [[7, 0]]).peek()]
     })
 
@@ -85,6 +86,7 @@ describe('preset tables', () => {
 
     const setUnions = Object.entries(DISJOINT_SET_PRESETS).map(([label, factory]) => {
       const set: DisjointSetFactory = factory
+
       return [label, set(3).unite(0, 1)]
     })
 

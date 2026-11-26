@@ -14,9 +14,11 @@ interface PairOptions {
 
 function countersFor(draftLength: number) {
   const { counters } = assistedTrace.diagnostic
+
   if (draftLength <= 2) {
     return counters
   }
+
   return { ...counters, rounds: [{ proposed: 3, accepted: 1, emitted: 2 }, counters.rounds[1]], draftForwardCalls: 4 }
 }
 
@@ -31,6 +33,7 @@ function pair({ promptId, stratum, seed, baselineMs, ratio, draftLength = 2 }: P
     },
   ].map(({ fixtureRow, length, elapsedMs, counters }, order) => {
     const expected = traceExpectation({ ...fixtureRow, promptId, stratum, seed, order, draftLength: length })
+
     return parseTrace(
       {
         ...fixtureRow,
@@ -55,6 +58,7 @@ describe('selectDraftLength', () => {
       ...pair({ promptId: 'e', stratum: 'code', seed: 1729, baselineMs: 32, ratio: 0.75, draftLength: 6 }),
       ...pair({ promptId: 'f', stratum: 'prose', seed: 1729, baselineMs: 64, ratio: 1, draftLength: 6 }),
     ]
+
     expect(selectDraftLength(rows, [6, 4, 2])).toBe(2)
   })
 })
@@ -67,6 +71,7 @@ describe('pairedInterval', () => {
       ...pair({ promptId: 'c', stratum: 'math', seed: 1729, baselineMs: 64, ratio: 1.875 }),
       ...pair({ promptId: 'c', stratum: 'math', seed: 2718, baselineMs: 128, ratio: 1.375 }),
     ]
+
     expect(pairedInterval(rows, 2, 94219, 512)).toEqual({
       improvement: -0.3125,
       lower95: -0.3125,
@@ -92,6 +97,7 @@ describe('summarizeLatency', () => {
       ...pair({ promptId: 'b', stratum: 'math', seed: 1729, baselineMs: 16, ratio: 0.75 }),
     ]
     const [, assisted] = summarizeLatency(rows, [2])
+
     expect(assisted).toMatchObject({
       draftLength: 2,
       trials: 2,

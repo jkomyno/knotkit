@@ -5,10 +5,12 @@ import { scriptedClock } from 'knotkit/testing'
 export default function example(): unknown[] {
   const time = scriptedClock()
   const cache = leastRecentlyUsedCache<string, number>({ capacity: 2, timeToLive: 1_000, clock: time.clock })
+
   cache.set('a', 1)
   cache.set('b', 2)
   cache.get('a')
   const evicted = cache.set('c', 3)
+
   time.advance(1_000)
   return [evicted, cache.get('a') ?? null]
 }

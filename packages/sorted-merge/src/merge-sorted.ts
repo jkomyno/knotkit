@@ -10,6 +10,7 @@ interface Cursor<A> {
 
 function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: boolean): void {
   let cleanupFailure: { readonly error: unknown } | undefined
+
   for (const iterator of active) {
     try {
       iterator.return?.()
@@ -17,6 +18,7 @@ function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: boolean
       cleanupFailure ??= { error }
     }
   }
+
   if (!failed && cleanupFailure !== undefined) {
     throw cleanupFailure.error
   }
@@ -37,20 +39,26 @@ function closeSources<A>(active: ReadonlySet<SourceIterator<A>>, failed: boolean
  */
 export function* mergeSorted<A>(order: Order<A>, sources: Iterable<Iterable<A>>): Generator<A, void, unknown> {
   const active = new Set<SourceIterator<A>>()
+
   let failed = false
 
   try {
     const cursors: Cursor<A>[] = []
+
     let sourceIndex = 0
+
     for (const source of sources) {
       const iterator: SourceIterator<A> = source[Symbol.iterator]()
+
       active.add(iterator)
       const first = iterator.next()
+
       if (first.done) {
         active.delete(iterator)
       } else {
         cursors.push({ value: first.value, source: sourceIndex, iterator })
       }
+
       sourceIndex += 1
     }
 
@@ -58,11 +66,14 @@ export function* mergeSorted<A>(order: Order<A>, sources: Iterable<Iterable<A>>)
       (left: Cursor<A>, right: Cursor<A>) => order(left.value, right.value) || left.source - right.source,
       cursors,
     )
+
     while (frontier.size > 0) {
       const { value, source, iterator } = frontier.peek()
+
       yield value
 
       const next = iterator.next()
+
       if (next.done) {
         active.delete(iterator)
         frontier.pop()

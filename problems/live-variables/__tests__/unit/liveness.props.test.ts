@@ -7,20 +7,26 @@ import { type BasicBlock, LIVENESS_SOLVERS, prepareControlFlow } from '../../src
 function canReachUse(blocks: readonly BasicBlock[], starts: readonly number[], variable: number): boolean {
   const pending = [...starts]
   const visited = new Set<number>()
+
   while (pending.length) {
     const block = pending.pop()!
+
     if (visited.has(block)) {
       continue
     }
+
     visited.add(block)
     const { uses, defines, successors } = blocks[block]
+
     if (uses.includes(variable)) {
       return true
     }
+
     if (!defines.includes(variable)) {
       pending.push(...successors)
     }
   }
+
   return false
 }
 
@@ -36,6 +42,7 @@ describe.each(Object.entries(LIVENESS_SOLVERS))('%s', (_name, solve) => {
       fc.property(fc.array(block, { maxLength: 8 }), (rows) => {
         const blocks = rows.map((row) => ({ ...row, successors: row.successors.filter((id) => id < rows.length) }))
         const result = solve(prepareControlFlow(blocks))
+
         expect(result.liveIn.map((set) => [...set])).toEqual(
           blocks.map((_, i) => variables.filter((v) => canReachUse(blocks, [i], v))),
         )

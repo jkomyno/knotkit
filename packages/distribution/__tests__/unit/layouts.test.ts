@@ -42,6 +42,7 @@ function observe(law: (DiscreteDistribution | ContinuousDistribution) & Distribu
 
 function drawSequence(law: DiscreteDistribution | ContinuousDistribution): number[] {
   const random = splitmix32(namedSeeds)
+
   return Array.from({ length: 16 }, () => law.draw(random))
 }
 
@@ -82,6 +83,7 @@ describe('distribution layouts', () => {
 
   it('classifies each kind once and retains specific factory signatures', () => {
     const kinds = [...DISCRETE_DISTRIBUTION_KINDS, ...CONTINUOUS_DISTRIBUTION_KINDS, ...CUSTOM_DISTRIBUTION_KINDS]
+
     expect(new Set(kinds).size).toBe(kinds.length)
     expectTypeOf(__DISCRETE_DISTRIBUTION_LAYOUTS.poisson).returns.toEqualTypeOf<PoissonDistribution>()
     expectTypeOf(__CONTINUOUS_DISTRIBUTION_LAYOUTS.normal).returns.toEqualTypeOf<NormalDistribution>()
@@ -92,6 +94,7 @@ describe('distribution layouts', () => {
     (kind) => {
       const original = discretePreset(kind)
       const rebuilt = rebuildDiscrete(original)
+
       expect(original.kind).toBe(kind)
       expect(rebuilt.parameters).toEqual(original.parameters)
       expect(observe(rebuilt)).toEqual(observe(original))
@@ -104,6 +107,7 @@ describe('distribution layouts', () => {
     (kind) => {
       const original = continuousPreset(kind)
       const rebuilt = rebuildContinuous(original)
+
       expect(original.kind).toBe(kind)
       expect(rebuilt.parameters).toEqual(original.parameters)
       expect(observe(rebuilt)).toEqual(observe(original))
@@ -115,6 +119,7 @@ describe('distribution layouts', () => {
     '%s uses the support limits at both infinities',
     (kind) => {
       const law = continuousPreset(kind)
+
       for (const [x, cumulative] of [
         [-Infinity, 0],
         [Infinity, 1],
@@ -131,6 +136,7 @@ describe('distribution layouts', () => {
     const random = scriptedRandomSource([0x8000_0000, 0x8000_0000])
     const law = continuousPreset(kind)
     const value = law.draw(random.source)
+
     expect(value).toBeGreaterThanOrEqual(law.support.lowerBound)
     expect(value).toBeLessThan(law.support.upperBound)
     expect(random.drawsConsumed()).toBe(2)

@@ -25,16 +25,20 @@ export function pairedTTest(
 ): PairedTTestResult {
   assertSample(first, 'first', 1)
   assertSample(second, 'second', 1)
+
   if (first.length !== second.length) {
     throw new HypothesisTestInvalidInputError(
       'LENGTH_MISMATCH',
       `first and second must have equal length, received ${first.length} and ${second.length}`,
     )
   }
+
   const differences = new Float64Array(first.length)
+
   for (let i = 0; i < differences.length; i += 1) {
     differences[i] = first[i] - second[i]
   }
+
   assertSample(differences, 'differences', 2)
   return oneSampleTTest(differences, 0, options)
 }

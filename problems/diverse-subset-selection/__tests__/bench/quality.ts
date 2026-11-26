@@ -14,6 +14,7 @@ function probabilityOfIncludingLastCandidate(probabilities: readonly number[]): 
 
 const pooled = [4, 16, 32].map((poolSize) => {
   const law = enumeratePoolLaw(rows, PAIR_PROPOSAL, poolSize)
+
   return {
     poolSize,
     rankFailure: law.rankFailure,

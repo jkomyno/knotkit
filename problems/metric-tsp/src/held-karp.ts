@@ -81,6 +81,7 @@ export function heldKarp(instance: MetricTspInstance): TourResult {
 
   const full = subsets - 1
   const fullRow = full * width
+
   let end = 1
   let cycle = best[fullRow] + distances[vertexCount]
 
@@ -94,6 +95,7 @@ export function heldKarp(instance: MetricTspInstance): TourResult {
   }
 
   const tour: number[] = []
+
   let mask = full
   let last = end
 

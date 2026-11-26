@@ -13,11 +13,13 @@ describe('multi-goal routing on real roads', () => {
     const baseline = baselineGraph(network)
     const expected = stops.flatMap((source) => {
       const { distance } = baselineDijkstra(baseline, { sources: [source] })
+
       return stops.map((target) => distance[target])
     })
 
     for (const mode of STOP_SEARCH_MODES) {
       const table = stopDistanceTable(graph, stops, mode)
+
       expect([...table.distances]).toEqual(expected)
       expect(shortestStopTour(table)?.distance).toBe(tourDistance)
     }

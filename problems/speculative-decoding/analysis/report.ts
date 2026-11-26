@@ -32,9 +32,11 @@ const nonEmptyString = () => z.string().check(z.minLength(1))
 async function preflightMetadata(bytes: Uint8Array): Promise<Record<string, unknown>> {
   const json = readJson(bytes)
   const recorded = z.looseObject({ metadata: z.record(z.string(), z.unknown()) }).safeParse(json)
+
   if (!recorded.success) {
     throw new Error(`Preflight receipt has no metadata record: ${summarizeIssues(recorded.error)}`)
   }
+
   const receipt = z
     .looseObject({
       schemaVersion: z.literal(1),
@@ -83,18 +85,22 @@ async function preflightMetadata(bytes: Uint8Array): Promise<Record<string, unkn
         ),
     })
     .safeParse(json)
+
   if (!receipt.success) {
     throw new Error(`Preflight receipt differs from the pinned study: ${summarizeIssues(receipt.error)}`)
   }
+
   return recorded.data.metadata
 }
 
 async function frozenCorpusDigest(): Promise<string> {
   const corpusSha256 = await projectDigest('../configs/corpus.json')
   const frozenHash = readFileSync(new URL('../configs/corpus.sha256', import.meta.url), 'utf8').trim()
+
   if (corpusSha256 !== frozenHash) {
     throw new Error('Corpus bytes differ from the frozen inventory.')
   }
+
   return corpusSha256
 }
 
@@ -125,6 +131,7 @@ function usage(): never {
 
 async function main(args: readonly string[]): Promise<void> {
   const [command, preflightPath, developmentPath, selectionPath, holdoutPath] = args
+
   if (
     (command !== 'freeze' && command !== 'replay') ||
     (command === 'freeze' && args.length !== 4) ||
@@ -132,6 +139,7 @@ async function main(args: readonly string[]): Promise<void> {
   ) {
     usage()
   }
+
   const preflightBytes = readFileSync(preflightPath)
   const metadata = await preflightMetadata(preflightBytes)
   const configurationId = await sha256Hex(preflightBytes)
@@ -148,6 +156,7 @@ async function main(args: readonly string[]): Promise<void> {
     developmentSha256: await sha256Hex(developmentBytes),
     draftLength: selectDraftLength(development.rows, settings.draftLengths),
   }
+
   if (command === 'freeze') {
     writeFileSync(selectionPath, JSON.stringify(selection, null, 2) + '\n', { flag: 'wx' })
     console.log(`Froze draft length ${selection.draftLength} in ${selectionPath}`)
@@ -164,9 +173,11 @@ async function main(args: readonly string[]): Promise<void> {
       draftLength: z.literal(selection.draftLength),
     })
     .safeParse(readJson(selectionBytes))
+
   if (!recordedSelection.success) {
     throw new Error(`Frozen selection differs from development replay: ${summarizeIssues(recordedSelection.error)}`)
   }
+
   const holdoutBytes = readFileSync(holdoutPath)
   const holdout = await parseMeasurement(
     readJson(holdoutBytes),
@@ -178,6 +189,7 @@ async function main(args: readonly string[]): Promise<void> {
     settings.bootstrapSeed,
     settings.bootstrapReplicates,
   )
+
   console.log(
     JSON.stringify(
       {

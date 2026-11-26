@@ -8,12 +8,14 @@ type Edge = readonly [number, number]
 function edgesOf(tour: Tour): Edge[] {
   return tour.map((city, index) => {
     const next = tour[(index + 1) % tour.length]
+
     return city < next ? [city, next] : [next, city]
   })
 }
 
 function missingFrom(edges: readonly Edge[], other: readonly Edge[]): Edge[] {
   const present = new Set(other.map(([left, right]) => `${left}-${right}`))
+
   return edges.filter(([left, right]) => !present.has(`${left}-${right}`))
 }
 
@@ -36,9 +38,11 @@ export const demo: Demo = {
       localSearchAttempts: LocalSearchAttempts.make(8),
     })
     const history = [solver.snapshot()]
+
     while (!solver.isComplete()) {
       history.push(solver.step())
     }
+
     const first = history[0]
     const last = history[history.length - 1]
     const generations = history.map(({ generation }) => generation)
@@ -49,7 +53,6 @@ export const demo: Demo = {
     const yLimits = [last.bestCost - 1.5 * (first.bestCost - last.bestCost), last.bestCost * 1.12] as const
     const entering = history.find(({ meanCost }) => meanCost <= yLimits[1]) ?? last
     const gain = (100 * (first.bestCost - last.bestCost)) / first.bestCost
-
     const { points } = instance
     const segment = ([from, to]: Edge, label: string, colorIndex: number): Series => ({
       label,

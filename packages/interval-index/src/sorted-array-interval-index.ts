@@ -6,14 +6,17 @@ import type { IntervalEntry, IntervalIndex, IntervalInput } from './interval-ind
 function firstIndex(low: number, high: number, satisfied: (index: number) => boolean): number {
   let lo = low
   let hi = high
+
   while (lo < hi) {
     const middle = (lo + hi) >>> 1
+
     if (satisfied(middle)) {
       hi = middle
     } else {
       lo = middle + 1
     }
   }
+
   return lo
 }
 
@@ -36,6 +39,7 @@ export function sortedArrayIntervalIndex<K, V>(
   initialEntries?: Iterable<IntervalInput<K, V>>,
 ): IntervalIndex<K, V> {
   const byId = new Map<number, IntervalEntry<K, V>>()
+
   let sorted: IntervalEntry<K, V>[] = []
   let prefixMaxEnd: K[] = []
   let unsorted = false
@@ -50,11 +54,13 @@ export function sortedArrayIntervalIndex<K, V>(
 
   function pushPrefixMaxEnd(end: K): void {
     const length = prefixMaxEnd.length
+
     prefixMaxEnd.push(length === 0 ? end : maxKey(order, prefixMaxEnd[length - 1], end))
   }
 
   function rebuildPrefixMaxEnd(): void {
     prefixMaxEnd = []
+
     for (const entry of sorted) {
       pushPrefixMaxEnd(entry.end)
     }
@@ -64,12 +70,15 @@ export function sortedArrayIntervalIndex<K, V>(
     if (!unsorted && !needsRebuild) {
       return
     }
+
     if (sorted.length > byId.size) {
       sorted = sorted.filter((entry) => byId.has(entry.id))
     }
+
     if (unsorted) {
       sorted.sort(compareEntries)
     }
+
     rebuildPrefixMaxEnd()
     needsRebuild = false
     unsorted = false
@@ -78,10 +87,13 @@ export function sortedArrayIntervalIndex<K, V>(
   function append(entry: IntervalEntry<K, V>): void {
     byId.set(entry.id, entry)
     const last = sorted.at(-1)
+
     sorted.push(entry)
+
     if (last && order(last.start, entry.start) > 0) {
       unsorted = true
     }
+
     if (!unsorted && !needsRebuild) {
       pushPrefixMaxEnd(entry.end)
     }
@@ -89,6 +101,7 @@ export function sortedArrayIntervalIndex<K, V>(
 
   function add(start: K, end: K, value: V): number {
     const entry = createEntry(order, nextId, start, end, value)
+
     nextId++
     append(entry)
     revision++
@@ -99,7 +112,9 @@ export function sortedArrayIntervalIndex<K, V>(
     if (!byId.delete(id)) {
       return false
     }
+
     needsRebuild = byId.size > 0
+
     if (byId.size === 0) {
       sorted = []
       prefixMaxEnd = []
@@ -109,6 +124,7 @@ export function sortedArrayIntervalIndex<K, V>(
       sorted = sorted.filter((entry) => byId.has(entry.id))
       prefixMaxEnd = []
     }
+
     revision++
     return true
   }
@@ -119,26 +135,35 @@ export function sortedArrayIntervalIndex<K, V>(
     settle()
     const expected = revision
     const items = sorted
+
     let stop = items.length
     let index = 0
+
     if (bounds) {
       const maxEnds = prefixMaxEnd
+
       stop = firstIndex(0, items.length, (at) => order(items[at].start, bounds[1]) > 0)
       index = firstIndex(0, stop, (at) => order(maxEnds[at], bounds[0]) >= 0)
     }
+
     function* steps(): IterableIterator<IntervalEntry<K, V>> {
       while (true) {
         assertUnmodified(expected, revision)
+
         if (index >= stop) {
           return
         }
+
         const entry = items[index]
+
         index++
+
         if (!bounds || order(bounds[0], entry.end) <= 0) {
           yield entry
         }
       }
     }
+
     return steps()
   }
 
@@ -149,10 +174,12 @@ export function sortedArrayIntervalIndex<K, V>(
   if (initialEntries) {
     for (const [start, end, value] of initialEntries) {
       const entry = createEntry(order, nextId, start, end, value)
+
       nextId++
       byId.set(entry.id, entry)
       sorted.push(entry)
     }
+
     unsorted = true
     settle()
   }
@@ -177,6 +204,7 @@ export function sortedArrayIntervalIndex<K, V>(
       if (byId.size === 0) {
         return
       }
+
       byId.clear()
       sorted = []
       prefixMaxEnd = []

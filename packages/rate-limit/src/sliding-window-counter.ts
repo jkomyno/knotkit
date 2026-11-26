@@ -65,6 +65,7 @@ import type { RateLimitDecision, RateLimiterOptions, RateMeter } from './rate-li
 export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): RateMeter {
   const capacity = assertCapacity(options.capacity)
   const windowDuration = assertWindowDuration(options.windowDuration)
+
   assertExactProducts(capacity, windowDuration)
 
   const read = clampClock(options.clock)
@@ -88,7 +89,6 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
 
     windowIndex = index
   }
-
   /**
    * The least wait, in whole milliseconds, after which `weight` fits again with no
    * other traffic: inside the current window while the previous window's decay
@@ -113,11 +113,11 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
 
     return (windowIndex + 2) * windowDuration - now
   }
-
   /** Answer for `weight` in the current window, spending it only when `spend` is set. */
   const decide = (weight: number, spend: boolean): RateLimitDecision => {
     const validated = assertWeight(weight)
     const now = read()
+
     refresh(now)
 
     if (validated > capacity) {
@@ -145,6 +145,7 @@ export function slidingWindowCounterRateLimiter(options: RateLimiterOptions): Ra
     peek: (weight: number): RateLimitDecision => decide(weight, false),
     freshAt: (): number => {
       const now = read()
+
       refresh(now)
 
       if (current === 0 && previous === 0) {

@@ -158,6 +158,7 @@ const replaceRootCommand = (value: number): fc.Command<Model, Real> => ({
       model.push(value)
       expect(real.peek()).toBe(model.peek())
     }
+
     expect(real.size).toBe(model.size)
   },
   toString: () => `replaceRoot(${value})`,

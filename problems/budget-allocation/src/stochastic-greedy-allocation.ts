@@ -34,32 +34,41 @@ export function stochasticGreedyAllocation(random: RandomSource, epsilon?: Epsil
       budget === 0
         ? 1
         : stochasticGreedySampleSize(channelCount, budget, epsilon ?? Epsilon.make(1 / (4 * channelCount)))
+
     while (picks.length < budget) {
       const open: number[] = []
+
       for (let channel = 0; channel < channelCount; channel += 1) {
         if (units[channel] < bounds[channel]) {
           open.push(channel)
         }
       }
+
       if (open.length === 0) {
         break
       }
+
       const order = shuffled(random, open)
+
       for (let start = 0; start < order.length && picks.length < budget; start += batch) {
         let best = order[start]
         let bestGain = state.gain(best)
+
         for (let i = start + 1; i < Math.min(start + batch, order.length); i += 1) {
           const gain = state.gain(order[i])
+
           if (gain > bestGain) {
             best = order[i]
             bestGain = gain
           }
         }
+
         state.spend(best)
         units[best] += 1
         picks.push(best)
       }
     }
+
     return finishAllocation(instance, units, picks, state.evaluations())
   }
 }

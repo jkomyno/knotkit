@@ -22,9 +22,11 @@ function count(value: number): string {
 function rankedQueries(values?: DemoValues): DemoResult {
   const seed = readRange(seedInput, values)
   const sizes: number[] = []
+
   for (let size = 16; size <= readRange(largestInput, values); size *= 2) {
     sizes.push(size)
   }
+
   let comparisons = 0
   const counts = sizes.map((size) => {
     const random = splitmix32(seed)
@@ -33,30 +35,38 @@ function rankedQueries(values?: DemoValues): DemoResult {
       return left - right
     }
     const index = indexedSkipListOrderedMap<number, number>(order, random)
+
     for (let score = 0; score < size; score += 1) {
       index.set(score * 2, score)
     }
 
     const scores = [...index.entries()].map(([score]) => score)
+
     let linear = 0
     comparisons = 0
+
     for (let query = 0; query < 128; query += 1) {
       const bound = uniformInt(random, size * 2)
+
       let rank = 0
+
       for (const score of scores) {
         linear += 1
+
         if (score > bound) {
           break
         }
+
         rank += 1
       }
+
       if (index.rank(bound) !== rank) {
         throw new Error(`Rank mismatch for bound ${bound}`)
       }
     }
+
     return { comparisons: comparisons / 128, linear: linear / 128 }
   })
-
   const largest = sizes.at(-1) ?? 0
   const indexed = counts.at(-1)?.comparisons ?? 0
   const scanned = counts.at(-1)?.linear ?? 0

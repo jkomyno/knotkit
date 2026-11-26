@@ -5,7 +5,6 @@ import { captureError, entry, factories, throughJson } from './helpers/harness'
 describe.each(factories)('serialization of %s', (_name, create) => {
   it('round-trips size, values, and iteration order', () => {
     const trie = create([entry('a', 1), entry('b_c', 2), entry('b', 3), { segments: [], value: 4 }])
-
     const restored = deserializeSegmentedTrieJson(serializeSegmentedTrieJson(trie), create)
 
     expect(restored.size).toBe(trie.size)
@@ -95,7 +94,6 @@ describe.each(factories)('serialization of %s', (_name, create) => {
 
   it('re-serializes a restored trie identically', () => {
     const trie = create([entry('b_c', 1), entry('a', 2), entry('b', 3)])
-
     const serialized = serializeSegmentedTrieJson(trie)
 
     expect(serializeSegmentedTrieJson(deserializeSegmentedTrieJson(serialized, create))).toEqual(serialized)
@@ -144,7 +142,6 @@ describe('serialization determinism', () => {
 describe('transport safety', () => {
   it('survives JSON round-tripping', () => {
     const trie = uncompressedSegmentedTrie([entry('a_b', 1), { segments: [], value: 2 }])
-
     const serialized = serializeSegmentedTrieJson(trie)
     const parsed = throughJson(serialized)
     const restored = deserializeSegmentedTrieJson(parsed)
@@ -155,7 +152,6 @@ describe('transport safety', () => {
 
   it('survives JSON round-tripping for object values', () => {
     const trie = uncompressedSegmentedTrie<{ readonly id: number }>([{ segments: ['k'], value: { id: 1 } }])
-
     const restored = deserializeSegmentedTrieJson(throughJson(serializeSegmentedTrieJson(trie)))
 
     expect(restored.get(['k'])).toEqual({ id: 1 })
@@ -163,7 +159,6 @@ describe('transport safety', () => {
 
   it('survives structuredClone', () => {
     const trie = uncompressedSegmentedTrie([entry('a', 1)])
-
     const serialized = serializeSegmentedTrieJson(trie)
     const cloned = structuredClone(serialized)
     const restored = deserializeSegmentedTrieJson(cloned)
@@ -299,6 +294,7 @@ describe('deserializeSegmentedTrieJson validation', () => {
 
   it('rejects the holes of a sparse segments array', () => {
     const segments = ['a', 'b']
+
     segments.length = 3
 
     expect(() =>

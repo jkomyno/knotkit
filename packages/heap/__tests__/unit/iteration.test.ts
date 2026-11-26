@@ -83,6 +83,7 @@ describe.each(factories)('%s iteration and clear', (_name, make) => {
             assert.deepEqual(sortedNumbers(walked), sortedNumbers(model))
             assert.equal(heap.size, sizeBefore)
             assert.equal(heap.size, model.length)
+
             if (heap.size > 0) {
               assert.equal(walked[0], heap.peek())
             }

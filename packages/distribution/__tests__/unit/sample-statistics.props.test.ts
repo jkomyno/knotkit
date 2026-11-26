@@ -28,6 +28,7 @@ describe('sample statistics properties', () => {
         (xs, shift, scale) => {
           const variance = sampleVariance(xs)
           const tolerance = 1e-6 * (1 + variance * scale * scale)
+
           expect(Math.abs(sampleVariance(xs.map((x) => x + shift)) - variance)).toBeLessThanOrEqual(
             1e-6 * (1 + variance),
           )
@@ -55,8 +56,10 @@ describe('sample statistics properties', () => {
         fc.integer({ min: -100, max: 100 }),
         (xs, scale, shift) => {
           const ys = xs.map((x, index) => x * x + index)
+
           fc.pre(Math.max(...ys) - Math.min(...ys) > 1e-3)
           const base = pearsonCorrelation(xs, ys)
+
           expect(
             pearsonCorrelation(
               xs.map((x) => scale * x + shift),
@@ -84,6 +87,7 @@ describe('sample statistics properties', () => {
         fc.double({ min: 0, max: 1, noNaN: true }),
         (xs, a, b) => {
           const [low, high] = a <= b ? [a, b] : [b, a]
+
           expect(sampleQuantile(xs, 0)).toBe(Math.min(...xs))
           expect(sampleQuantile(xs, 1)).toBe(Math.max(...xs))
           expect(sampleQuantile(xs, low)).toBeLessThanOrEqual(sampleQuantile(xs, high))
@@ -111,6 +115,7 @@ describe('sample statistics properties', () => {
         fc.integer({ min: -100, max: 100 }),
         (xs, magnitude, negative, offset) => {
           const slope = negative ? -magnitude : magnitude
+
           expect(
             pearsonCorrelation(
               xs,
@@ -124,6 +129,7 @@ describe('sample statistics properties', () => {
 
   it('keeps correlation within [-1, 1] and symmetric', () => {
     const integers = fc.array(fc.integer({ min: -1000, max: 1000 }), { minLength: 2, maxLength: 40 })
+
     fc.assert(
       fc.property(
         integers.chain((xs) =>
@@ -135,6 +141,7 @@ describe('sample statistics properties', () => {
         ([xs, ys]) => {
           fc.pre(Math.max(...xs) > Math.min(...xs) && Math.max(...ys) > Math.min(...ys))
           const r = pearsonCorrelation(xs, ys)
+
           expect(r).toBeGreaterThanOrEqual(-1)
           expect(r).toBeLessThanOrEqual(1)
           expect(pearsonCorrelation(ys, xs)).toBeCloseTo(r, 10)
@@ -147,6 +154,7 @@ describe('sample statistics properties', () => {
     fc.assert(
       fc.property(sample, fc.integer({ min: 1, max: 30 }), (xs, bins) => {
         const { counts, edges } = histogram(xs, { bins })
+
         expect(counts).toHaveLength(bins)
         expect(edges).toHaveLength(bins + 1)
         expect(counts.reduce((total, count) => total + count, 0)).toBe(xs.length)
@@ -160,6 +168,7 @@ describe('sample statistics properties', () => {
         const edges = [-500, -100, 0, 250, 500]
         const { counts } = histogram(xs, { edges })
         const inside = xs.filter((x) => x >= -500 && x <= 500).length
+
         expect(counts.reduce((total, count) => total + count, 0)).toBe(inside)
       }),
     )
@@ -170,6 +179,7 @@ describe('sample statistics properties', () => {
       fc.property(spreadSample, (xs) => {
         const snapshot = [...xs]
         const typed = Float64Array.from(xs)
+
         median(xs)
         sampleQuantile(xs, 0.3)
         histogram(xs, { bins: 3 })

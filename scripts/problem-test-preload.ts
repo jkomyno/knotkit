@@ -10,9 +10,11 @@ const config: { default: ViteUserConfig } = await import(path.join(problems, pro
 const project = config.default.test?.projects?.find(
   (entry) => typeof entry === 'object' && 'test' in entry && entry.test?.name === suite,
 )
+
 if (typeof project !== 'object' || !('test' in project)) {
   throw new Error(`No test project for ${Bun.main}`)
 }
+
 setDefaultTimeout(project.test?.testTimeout ?? 5000)
 
 // Shared test helpers also use the globals configured by Vitest.

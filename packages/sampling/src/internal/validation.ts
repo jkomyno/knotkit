@@ -81,6 +81,7 @@ interface ConstrainedPairInput {
 
 function countPairs(width: bigint, minimumGap: bigint, maximumGap: bigint): bigint {
   const gapCount = maximumGap - minimumGap + 1n
+
   return (gapCount * (2n * width - minimumGap - maximumGap)) / 2n
 }
 

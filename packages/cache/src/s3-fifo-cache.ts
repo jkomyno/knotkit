@@ -58,6 +58,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
   function trimGhosts(): void {
     while (ghost.size > main.size) {
       const oldest = ghost.tail
+
       ghost.remove(oldest)
       store.free(oldest)
     }
@@ -115,6 +116,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
 
       main.remove(slot)
       main.pushHead(slot)
+
       if (slot !== protect) {
         store.setHits(slot, hits - 1)
       }
@@ -140,6 +142,7 @@ export function s3FifoPolicy<K, V>(store: SlotStore<K, V>, capacity: number): Ca
     hit: recordUse,
     replace: (slot: number, previousWeight: number) => {
       recordUse(slot)
+
       if (store.stateAt(slot) === SLOT_SMALL) {
         smallWeight.add(-previousWeight)
         smallWeight.add(store.weightAt(slot))

@@ -22,10 +22,13 @@ const runs = Array.from({ length: PROCESSES }, () => {
     stdout: 'inherit',
     stderr: 'inherit',
   })
+
   if (exitCode !== 0) {
     throw new Error(`The benchmark process exited with code ${exitCode}`)
   }
+
   const { testResults }: VitestReport = JSON.parse(readFileSync(report, 'utf8'))
+
   return new Map(
     testResults.flatMap(({ assertionResults }) =>
       assertionResults.flatMap(({ benchmarks }) =>

@@ -7,6 +7,7 @@ describe('baselineHeap', () => {
       [2, 10],
       [1, 30],
     ])
+
     expect(queue.peek()).toBe(30)
     expect(queue.peekEntry()).not.toBe(queue.peekEntry())
     queue.updateKey(3, 30)
@@ -23,6 +24,7 @@ describe('baselineHeap', () => {
 
   it('reports empty, duplicate and missing inputs through the factory contract', () => {
     const queue = baselineHeap(weightOrder, [[1, 0]])
+
     expect(() => queue.push(2, 0)).toThrowError(expect.objectContaining({ code: 'DUPLICATE_VALUE' }))
     expect(() => queue.keyOf(1)).toThrowError(expect.objectContaining({ code: 'VALUE_NOT_FOUND' }))
     expect(() => queue.updateKey(0, 1)).toThrowError(expect.objectContaining({ code: 'VALUE_NOT_FOUND' }))
@@ -35,6 +37,7 @@ describe('baselineHeap', () => {
 describe('baselineUnionFind', () => {
   it('exposes a dense domain, representatives and groups after unions', () => {
     const sets = baselineUnionFind(4)
+
     expect(Array.from(sets.elements())).toEqual([0, 1, 2, 3])
     expect(sets.has(4)).toBe(false)
     expect(sets.unite(2, 3)).toBe(true)

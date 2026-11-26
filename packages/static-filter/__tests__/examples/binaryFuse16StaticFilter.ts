@@ -8,6 +8,7 @@ export default function example(): unknown[] {
   const keys = Array.from({ length: 1_000 }, (_, index) => encoder.encode(`object/${index}`))
   const filter = binaryFuse16StaticFilter(keys)
   const restored = deserializeStaticFilter(serializeStaticFilter(filter))
+
   return [
     restored.kind,
     restored.size,

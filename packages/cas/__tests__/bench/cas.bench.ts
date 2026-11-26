@@ -41,16 +41,20 @@ describe(`addressOf (framings = ${ADDRESSES.toLocaleString()}, payload = 4 KiB)`
     await bench.compare(
       bench('addressOf', () => {
         let checksum = 0
+
         for (let index = 0; index < ADDRESSES; index += 1) {
           checksum += store.addressOf(artifact).length
         }
+
         sink[0] = checksum
       }),
       bench('serializeEnvelope alone', () => {
         let checksum = 0
+
         for (let index = 0; index < ADDRESSES; index += 1) {
           checksum += serializeEnvelope({ ...artifact, magic: MAGIC, integrity: true }).byteLength
         }
+
         sink[0] = checksum
       }),
       benchOptions,
@@ -62,16 +66,19 @@ describe(`add (writes per iteration = 1, payload = 4 KiB)`, () => {
   test('idempotent re-add versus a first write', async ({ bench }) => {
     const warm = inMemoryBackend()
     const warmStore = contentAddressedStore({ backend: warm, hash, magic: MAGIC })
+
     await warmStore.add(artifact)
 
     await bench.compare(
       bench('re-add an address already present', async () => {
         const address = await warmStore.add(artifact)
+
         sink[0] = address.length
       }),
       bench('first write into a fresh backend', async () => {
         const freshStore = contentAddressedStore({ backend: inMemoryBackend(), hash, magic: MAGIC })
         const address = await freshStore.add(artifact)
+
         sink[0] = address.length
       }),
       benchOptions,
@@ -89,17 +96,22 @@ describe(`get (reads = ${ADDRESSES.toLocaleString()}, payload = 4 KiB)`, () => {
     await bench.compare(
       bench('get (read, re-hash, decode)', async () => {
         let checksum = 0
+
         for (let index = 0; index < ADDRESSES; index += 1) {
           const envelope = await store.get(address)
+
           checksum += envelope?.sections.length ?? 0
         }
+
         sink[0] = checksum
       }),
       bench('backend.get alone, unverified', async () => {
         let checksum = 0
+
         for (let index = 0; index < ADDRESSES; index += 1) {
           checksum += (await backend.get(address))?.byteLength ?? 0
         }
+
         sink[0] = checksum + (framed?.byteLength ?? 0)
       }),
       benchOptions,

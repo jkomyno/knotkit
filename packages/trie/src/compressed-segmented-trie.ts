@@ -69,6 +69,7 @@ function createNode<V>(edge: string[]): CompressedNode<V> {
  */
 function commonLength(edge: readonly string[], segments: readonly string[], offset: number): number {
   const limit = Math.min(edge.length, segments.length - offset)
+
   let matched = 0
 
   while (matched < limit && edge[matched] === segments[offset + matched]) {
@@ -184,6 +185,7 @@ function* walkCompressed<T, V>(
  */
 export function compressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry<V>>): SegmentedTrie<V> {
   const root = createNode<V>([])
+
   let count = 0
 
   function setEntry(segments: SegmentedKey, value: V): void {
@@ -198,6 +200,7 @@ export function compressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry
       if (child === undefined) {
         // The rest of the key becomes one fresh leaf edge.
         const leaf = createNode<V>(segments.slice(offset))
+
         node.children.set(leaf.edge[0], leaf)
         node = leaf
         offset = segments.length
@@ -212,6 +215,7 @@ export function compressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry
         // the shared part: a middle node takes it over, and the child keeps
         // what is left, re-keyed under the middle.
         const middle = createNode<V>(edge.slice(0, matched))
+
         child.edge = edge.slice(matched)
         node.children.set(middle.edge[0], middle)
         middle.children.set(child.edge[0], child)
@@ -264,6 +268,7 @@ export function compressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry
       // The walked path, so emptied branches can be pruned on the way back
       // up. Each step records the parent and the key its child sits under.
       const path: { parent: CompressedNode<V>; key: string }[] = []
+
       let node = root
       let offset = 0
 
@@ -306,6 +311,7 @@ export function compressedSegmentedTrie<V>(entries?: Iterable<SegmentedTrieEntry
         }
 
         const step = path[index]
+
         step.parent.children.delete(step.key)
         node = step.parent
       }

@@ -16,15 +16,15 @@ const spanInput: RangeInput = {
 function rankAndSize(values?: DemoValues): DemoResult {
   const horizon = readRange(spanInput, values)
   const densities: number[] = []
+
   for (let count = 1; count < horizon; count *= 4) {
     densities.push(count)
   }
+
   densities.push(horizon)
   const bitmapBytes = horizon / 8
-
   const recent = denseBitset({ items: [1, 3, 7, 9, 16, 24] })
   const prior = roaringBitset({ items: [0, 3, 9, 24, 31] })
-
   const conversion = 4096
   const roaringBytes = densities.map((count) => Math.min(2 * count, bitmapBytes))
   const ratio = bitmapBytes / roaringBytes[0]

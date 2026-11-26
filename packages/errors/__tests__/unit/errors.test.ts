@@ -92,6 +92,7 @@ describe('structural guards', () => {
 
   it('narrow to the category shape', () => {
     const value: unknown = parse
+
     if (isParseError(value)) {
       expectTypeOf(value._tag).toEqualTypeOf<'ParseError'>()
       expectTypeOf(value.code).toEqualTypeOf<string>()

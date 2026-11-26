@@ -26,18 +26,23 @@ export function discreteQuantile(
   let lower = lowerBound - 1
   let upper = Math.min(upperBound, Number.MAX_SAFE_INTEGER)
   const candidate = Math.max(lowerBound, Math.min(upper, Math.floor(estimate)))
+
   if (cumulativeProbability(candidate) >= probability) {
     upper = candidate
   } else {
     lower = candidate
+
     if (!Number.isFinite(upperBound)) {
       let step = 1
+
       while (lower < upper) {
         const next = Math.min(upper, candidate + step)
+
         if (cumulativeProbability(next) >= probability) {
           upper = next
           break
         }
+
         lower = next
         step *= 2
       }
@@ -47,19 +52,23 @@ export function discreteQuantile(
   if (lower === upper) {
     throw notBracketed(kind, probability, lowerBound, upperBound)
   }
+
   while (lower + 1 < upper) {
     const middle = lower + Math.floor((upper - lower) / 2)
+
     if (cumulativeProbability(middle) >= probability) {
       upper = middle
     } else {
       lower = middle
     }
   }
+
   return upper
 }
 
 function midpoint(lower: number, upper: number): number {
   const width = upper - lower
+
   return Number.isFinite(width) ? lower + width * 0.5 : lower * 0.5 + upper * 0.5
 }
 
@@ -85,6 +94,7 @@ export function continuousQuantile(
 
   let lower = lowerBound
   let upper = upperBound
+
   if (Number.isFinite(lower) && residual(lower) >= 0) {
     return lower
   }
@@ -97,9 +107,11 @@ export function continuousQuantile(
 
   if (residual(origin) >= 0) {
     upper = origin
+
     if (lower === -Infinity) {
       let step = Math.max(1, Math.abs(origin))
       lower = Math.max(-Number.MAX_VALUE, origin - step)
+
       while (residual(lower) >= 0 && lower > -Number.MAX_VALUE) {
         upper = lower
         step *= 2
@@ -108,9 +120,11 @@ export function continuousQuantile(
     }
   } else {
     lower = origin
+
     if (upper === Infinity) {
       let step = Math.max(1, Math.abs(origin))
       upper = Math.min(Number.MAX_VALUE, origin + step)
+
       while (residual(upper) < 0 && upper < Number.MAX_VALUE) {
         lower = upper
         step *= 2
@@ -118,15 +132,18 @@ export function continuousQuantile(
       }
     }
   }
+
   if (residual(lower) >= 0 || residual(upper) < 0) {
     throw notBracketed(kind, probability, lowerBound, upperBound)
   }
 
   let point = midpoint(lower, upper)
+
   // The first 32 iterations can take derivative steps; subsequent bisections
   // cover the full binary64 exponent range even from a maximal bracket.
   for (let i = 0; i < 2200 && lower < point && point < upper; i += 1) {
     const difference = residual(point)
+
     if (difference < 0) {
       lower = point
     } else {
@@ -137,12 +154,15 @@ export function continuousQuantile(
       const step = difference / density(point)
       const correction = logDensityDerivative === undefined ? 1 : 1 - 0.5 * step * logDensityDerivative(point)
       const next = point - step / correction
+
       if (correction > 0 && lower < next && next < upper) {
         point = next
         continue
       }
     }
+
     point = midpoint(lower, upper)
   }
+
   return upper
 }

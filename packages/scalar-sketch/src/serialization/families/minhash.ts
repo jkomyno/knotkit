@@ -25,6 +25,7 @@ export function restoreMinHash(state: PersistedMinHashState): ScalarSketch {
   const { scalarKind, hash, config } = state.identity
   const options = { signatureSize: config.signatureSize, seed: hash.seed }
   const data = { signatureWords: state.signatureWords, observed: state.observed }
+
   switch (scalarKind) {
     case 'string':
       return buildMinHash((seed) => bindScalarHash('string', seed), options, data)
@@ -44,6 +45,7 @@ export function writeMinHashBinaryMetadata(view: DataView, offset: number, state
 
 export function serializeMinHashBinaryState(state: PersistedMinHashState): Uint8Array {
   const bytes = new Uint8Array(state.signatureWords.byteLength)
+
   writeUint32Values(new DataView(bytes.buffer), 0, state.signatureWords)
   return bytes
 }
@@ -58,10 +60,13 @@ export function parseMinHashBinaryState(
   if (observedValue !== 0 && observedValue !== 1) {
     throw new ScalarSketchParseError('INVALID_STATE', 'MinHash observed metadata must be zero or one')
   }
+
   const wordCount = requireMinHashWordCount(signatureSize)
+
   assertStateLength(state, wordCount * Uint32Array.BYTES_PER_ELEMENT)
   const signatureView = readUint32ViewOrCopy(state, 0, wordCount)
   const observed = observedValue === 1
+
   validateMinHashState(signatureView, observed)
   return persistedMinHashState(scalarKind, provenance, signatureSize, signatureView.slice(), observed)
 }
@@ -96,6 +101,7 @@ export function parseMinHashJsonState(
   const wordCount = requireMinHashWordCount(signatureSize)
   const observed = parseAs(schemas.observed, state.observed, 'INVALID_STATE', 'MinHash observed')
   const signatureWords = parseUint32Array(state.signatureWords, wordCount, 'MinHash signatureWords')
+
   validateMinHashState(signatureWords, observed)
   return persistedMinHashState(scalarKind, provenance, signatureSize, signatureWords, observed)
 }
@@ -130,6 +136,7 @@ function requireMinHashWordCount(signatureSize: number): number {
   ) {
     throw new ScalarSketchParseError('INVALID_STATE', 'MinHash signatureSize is invalid')
   }
+
   checkedProductStateByteLength(
     signatureSize,
     MINHASH_WORDS_PER_COORDINATE,
@@ -144,6 +151,7 @@ function validateMinHashState(signatureWords: Uint32Array, observed: boolean): v
   if (observed) {
     return
   }
+
   for (let index = 0; index < signatureWords.length; index += 1) {
     if (signatureWords[index] !== MAX_UINT32) {
       throw new ScalarSketchParseError(

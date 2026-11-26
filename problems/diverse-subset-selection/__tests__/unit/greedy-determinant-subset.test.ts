@@ -26,7 +26,6 @@ describe('greedyDeterminantSubset', () => {
       { features, quality: 4 },
       { features: Float64Array.of(0, 3), quality: 2 },
     ]
-
     const selection = greedyDeterminantSubset(candidates, 2)
 
     expect(selection.indices).toEqual([0, 1])

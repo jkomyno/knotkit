@@ -71,6 +71,7 @@ export function assertSolvableGraph(graph: Graph): void {
   }
 
   const parents = new Int32Array(vertexCount)
+
   let componentCount = vertexCount
 
   for (let vertex = 0; vertex < vertexCount; vertex += 1) {

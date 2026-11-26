@@ -113,6 +113,7 @@ export function siftDownBinary<A>(
   index: number,
 ): void {
   const length = nodes.length
+
   let current = index
   const value = nodes[current]
 
@@ -159,6 +160,7 @@ export function buildBinaryHeap<A>(nodes: A[], order: (self: A, that: A) => numb
 export function settleBinaryRoot<A>(nodes: A[], order: (self: A, that: A) => number, direction: Direction): void {
   const length = nodes.length
   const value = nodes[0]
+
   let current = 0
   let left = 1
 
@@ -166,6 +168,7 @@ export function settleBinaryRoot<A>(nodes: A[], order: (self: A, that: A) => num
   while (left < length) {
     const right = left + 1
     const best = right < length && order(nodes[left], nodes[right]) * direction > 0 ? right : left
+
     nodes[current] = nodes[best]
     current = best
     left = 2 * current + 1
@@ -174,12 +177,15 @@ export function settleBinaryRoot<A>(nodes: A[], order: (self: A, that: A) => num
   // Insert the saved root along that path, stopping at its ordered parent.
   while (current > 0) {
     const parent = (current - 1) >>> 1
+
     if (order(nodes[parent], value) * direction <= 0) {
       break
     }
+
     nodes[current] = nodes[parent]
     current = parent
   }
+
   nodes[current] = value
 }
 
@@ -187,17 +193,21 @@ export function settleBinaryRoot<A>(nodes: A[], order: (self: A, that: A) => num
 export function settleKRoot<A>(nodes: A[], order: (self: A, that: A) => number, direction: Direction, k: number): void {
   const length = nodes.length
   const value = nodes[0]
+
   let current = 0
   let first = 1
 
   while (first < length) {
     const limit = Math.min(first + k, length)
+
     let best = first
+
     for (let child = first + 1; child < limit; child += 1) {
       if (order(nodes[best], nodes[child]) * direction > 0) {
         best = child
       }
     }
+
     nodes[current] = nodes[best]
     current = best
     first = k * current + 1
@@ -205,12 +215,15 @@ export function settleKRoot<A>(nodes: A[], order: (self: A, that: A) => number, 
 
   while (current > 0) {
     const parent = Math.floor((current - 1) / k)
+
     if (order(nodes[parent], value) * direction <= 0) {
       break
     }
+
     nodes[current] = nodes[parent]
     current = parent
   }
+
   nodes[current] = value
 }
 
@@ -248,6 +261,7 @@ export function siftDownK<A>(
   index: number,
 ): void {
   const length = nodes.length
+
   let current = index
   const value = nodes[current]
 
@@ -259,6 +273,7 @@ export function siftDownK<A>(
     }
 
     const limit = Math.min(first + k, length)
+
     let best = first
 
     for (let child = first + 1; child < limit; child += 1) {
@@ -316,6 +331,7 @@ function siftDownEntries<K, V>(
   index: number,
 ): void {
   const length = nodes.length
+
   let current = index
   const entry = nodes[current]
 
@@ -364,6 +380,7 @@ function siftDownKEntries<K, V>(
   index: number,
 ): void {
   const length = nodes.length
+
   let current = index
   const entry = nodes[current]
 
@@ -375,6 +392,7 @@ function siftDownKEntries<K, V>(
     }
 
     const limit = Math.min(first + k, length)
+
     let best = first
 
     for (let child = first + 1; child < limit; child += 1) {
@@ -440,6 +458,7 @@ export function siftDownIndexedBinary<K, V>(
   index: number,
 ): void {
   const length = nodes.length
+
   let current = index
   const entry = nodes[current]
 
@@ -504,6 +523,7 @@ export function siftDownIndexedK<K, V>(
   index: number,
 ): void {
   const length = nodes.length
+
   let current = index
   const entry = nodes[current]
 
@@ -515,6 +535,7 @@ export function siftDownIndexedK<K, V>(
     }
 
     const limit = Math.min(first + k, length)
+
     let best = first
 
     for (let child = first + 1; child < limit; child += 1) {

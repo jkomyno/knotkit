@@ -23,15 +23,19 @@ function workload(size: number) {
   const probes = positions.map((position) => sorted[position])
   const scans = Array.from({ length: SCANS }, () => {
     const first = Math.floor(random() * (sorted.length - SCAN_LENGTH))
+
     return [sorted[first], sorted[first + SCAN_LENGTH]] as const
   })
   const filled = layouts.map(([kind, create]) => {
     const map = create<number, number>(numberOrder)
+
     for (const key of keys) {
       map.set(key, key)
     }
+
     return [kind, map] as const
   })
+
   return { keys, sorted, positions, probes, scans, filled }
 }
 
@@ -60,9 +64,11 @@ for (const [order, input] of [
       ...layouts.map(([kind, create]) =>
         bench(kind, () => {
           const map = create<number, number>(numberOrder)
+
           for (const key of input) {
             map.set(key, key)
           }
+
           sink[0] = map.size
         }),
       ),
@@ -76,12 +82,15 @@ test(`delete (size = ${SIZE.toLocaleString()}, keys = random)`, async ({ bench }
     ...layouts.map(([kind, create]) =>
       bench(kind, () => {
         const map = create<number, number>(numberOrder)
+
         for (const key of keys) {
           map.set(key, key)
         }
+
         for (const key of keys) {
           map.delete(key)
         }
+
         sink[0] = map.size
       }),
     ),
@@ -91,27 +100,34 @@ test(`delete (size = ${SIZE.toLocaleString()}, keys = random)`, async ({ bench }
 
 function sumLookups(map: Pick<OrderedMap<number, number>, 'get'>, queries: readonly number[]): number {
   let sum = 0
+
   for (const key of queries) {
     sum += map.get(key) ?? 0
   }
+
   return sum
 }
 
 function sumArrayRange(entries: readonly (readonly [number, number])[], start: number, end: number): number {
   let low = 0
   let high = entries.length
+
   while (low < high) {
     const middle = (low + high) >>> 1
+
     if (entries[middle][0] < start) {
       low = middle + 1
     } else {
       high = middle
     }
   }
+
   let sum = 0
+
   for (let i = low; i < entries.length && entries[i][0] < end; i++) {
     sum += entries[i][1]
   }
+
   return sum
 }
 
@@ -138,6 +154,7 @@ for (const size of [256, 4096, SIZE]) {
     await bench.compare(
       bench('native Map filter', () => {
         let sum = 0
+
         for (const [start, end] of data.scans) {
           native.forEach((value, key) => {
             if (key >= start && key < end) {
@@ -145,23 +162,28 @@ for (const size of [256, 4096, SIZE]) {
             }
           })
         }
+
         sink[0] = sum
       }),
       bench('sorted pairs', () => {
         let sum = 0
+
         for (const [start, end] of data.scans) {
           sum += sumArrayRange(pairs, start, end)
         }
+
         sink[0] = sum
       }),
       ...data.filled.map(([kind, map]) =>
         bench(kind, () => {
           let sum = 0
+
           for (const [start, end] of data.scans) {
             for (const [, value] of map.entries(start, end)) {
               sum += value
             }
           }
+
           sink[0] = sum
         }),
       ),
@@ -174,11 +196,13 @@ test(
   `entriesReverse (size = ${SIZE.toLocaleString()}, scans = ${SCANS}, length = ${SCAN_LENGTH})`,
   compareFilled((map) => {
     let sum = 0
+
     for (const [start, end] of scans) {
       for (const [key] of map.entriesReverse(start, end)) {
         sum += key
       }
     }
+
     return sum
   }),
 )
@@ -187,9 +211,11 @@ test(
   `rank (size = ${SIZE.toLocaleString()}, reads = ${READS.toLocaleString()})`,
   compareFilled((map) => {
     let sum = 0
+
     for (const key of probes) {
       sum += map.rank(key)
     }
+
     return sum
   }),
 )
@@ -197,19 +223,24 @@ test(
 test(`at (size = ${SIZE}, reads = ${READS})`, async ({ bench }) => {
   const baseline = bench('sorted array', () => {
     let sum = 0
+
     for (const position of positions) {
       sum += sorted[position]
     }
+
     sink[0] = sum
   })
   const rows = filled.map(([kind, map]) =>
     bench(kind, () => {
       let sum = 0
+
       for (const position of positions) {
         sum += map.at(position)[0]
       }
+
       sink[0] = sum
     }),
   )
+
   await bench.compare(baseline, ...rows, benchOptions)
 })

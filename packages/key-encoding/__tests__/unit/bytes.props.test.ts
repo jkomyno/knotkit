@@ -31,6 +31,7 @@ describe('commonPrefixLength', () => {
     fc.assert(
       fc.property(prefixAndKey, ([left, right]) => {
         const length = commonPrefixLength(left, right)
+
         expect(startsWith(left, right.subarray(0, length))).toBe(true)
         expect(length === Math.min(left.byteLength, right.byteLength) || left[length] !== right[length]).toBe(true)
       }),
@@ -45,6 +46,7 @@ describe('bytesPrefixEnd', () => {
       fc.property(prefixAndKey, ([prefix, key]) => {
         const end = bytesPrefixEnd(prefix)
         const inRange = compareBytes(prefix, key) <= 0 && (end === undefined || compareBytes(key, end) < 0)
+
         expect(inRange).toBe(startsWith(key, prefix))
       }),
       options,
@@ -56,6 +58,7 @@ describe('bytesPrefixEnd', () => {
       fc.property(keyBytes, (prefix) => {
         const end = bytesPrefixEnd(prefix)
         const finite = prefix.some((byte) => byte !== 0xff)
+
         expect(end !== undefined).toBe(finite)
         // The bound is the prefix with trailing 0xff dropped and its last byte raised by one: any smaller string is
         // either a prefix-extension of `prefix` or sorts before it.

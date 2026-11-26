@@ -26,14 +26,17 @@ const ONE: Fraction = { numerator: 1n, denominator: 1n }
 function gcd(a: bigint, b: bigint): bigint {
   while (b !== 0n) {
     const remainder = a % b
+
     a = b
     b = remainder
   }
+
   return a
 }
 
 function fraction(numerator: bigint, denominator: bigint): Fraction {
   const divisor = gcd(numerator, denominator)
+
   return { numerator: numerator / divisor, denominator: denominator / divisor }
 }
 
@@ -69,6 +72,7 @@ function* proposalLaw(model: PrefixFixture, prefix: readonly number[], count: nu
     yield { tokens: [], probability: ONE }
     return
   }
+
   for (const [token, probability] of weightedTokens(model.vocabulary, model.weights(prefix).draft, model.denominator)) {
     for (const suffix of proposalLaw(model, [...prefix, token], count - 1)) {
       yield { tokens: [token, ...suffix.tokens], probability: multiply(probability, suffix.probability) }
@@ -84,14 +88,17 @@ export function* exactRoundTransitions(
 ): Iterable<RoundTransition> {
   const remaining = model.continuationLimit - prefix.length
   const proposalCount = Math.min(remaining, draftLength)
+
   for (const proposal of proposalLaw(model, prefix, proposalCount)) {
     let reached = proposal.probability
+
     for (const [acceptedCount, proposed] of proposal.tokens.entries()) {
       const accepted = proposal.tokens.slice(0, acceptedCount)
       const weights = model.weights([...prefix, ...accepted])
       const proposedIndex = model.vocabulary.indexOf(proposed)
       const targetWeight = weights.target[proposedIndex]
       const draftWeight = weights.draft[proposedIndex]
+
       if (targetWeight >= draftWeight) {
         continue
       }
@@ -101,6 +108,7 @@ export function* exactRoundTransitions(
         correction === 'target'
           ? weights.target
           : weights.target.map((target, index) => (target > weights.draft[index] ? target - weights.draft[index] : 0n))
+
       for (const [token, probability] of weightedTokens(
         model.vocabulary,
         correctionWeights,
@@ -114,14 +122,18 @@ export function* exactRoundTransitions(
           probability: multiply(rejection, probability),
         }
       }
+
       reached = multiply(reached, fraction(targetWeight, draftWeight))
+
       if (reached.numerator === 0n) {
         break
       }
     }
+
     if (reached.numerator === 0n) {
       continue
     }
+
     if (proposalCount === remaining) {
       yield {
         proposedTokens: proposal.tokens,
@@ -133,6 +145,7 @@ export function* exactRoundTransitions(
     }
 
     const target = model.weights([...prefix, ...proposal.tokens]).target
+
     for (const [token, probability] of weightedTokens(model.vocabulary, target, model.denominator)) {
       yield {
         proposedTokens: proposal.tokens,
@@ -147,15 +160,18 @@ export function* exactRoundTransitions(
 
 export function targetSequenceLaw(model: PrefixFixture): ReadonlyMap<string, Fraction> {
   const result = new Map<string, Fraction>()
+
   function visit(prefix: readonly number[], probability: Fraction): void {
     if (prefix.length === model.continuationLimit) {
       result.set(sequenceKey(prefix), probability)
       return
     }
+
     for (const [token, mass] of weightedTokens(model.vocabulary, model.weights(prefix).target, model.denominator)) {
       visit([...prefix, token], multiply(probability, mass))
     }
   }
+
   visit([], ONE)
   return result
 }
@@ -166,16 +182,20 @@ export function enumerateSpeculativeLaw(
   correction: Correction,
 ): ReadonlyMap<string, Fraction> {
   const result = new Map<string, Fraction>()
+
   function visit(prefix: readonly number[], probability: Fraction): void {
     if (prefix.length === model.continuationLimit) {
       const key = sequenceKey(prefix)
+
       result.set(key, add(result.get(key) ?? ZERO, probability))
       return
     }
+
     for (const transition of exactRoundTransitions(model, prefix, draftLength, correction)) {
       visit([...prefix, ...transition.committedTokens], multiply(probability, transition.probability))
     }
   }
+
   visit([], ONE)
   return result
 }

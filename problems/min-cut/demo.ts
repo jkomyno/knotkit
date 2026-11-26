@@ -11,12 +11,15 @@ function logTicks(values: readonly number[]): Tick[] {
   const high = Math.max(...values)
   const clearance = 0.22 * Math.max(1, Math.log10(high / low) / 4)
   const decades = []
+
   for (let power = Math.ceil(Math.log10(low)); power <= Math.floor(Math.log10(high)); power += 1) {
     const value = 10 ** power
+
     if (Math.log10(value / low) >= clearance && Math.log10(high / value) >= clearance) {
       decades.push(value)
     }
   }
+
   return [low, ...decades, high].map((value) => ({ value, label: value >= 10_000 ? compact(value) : count(value) }))
 }
 
@@ -30,12 +33,15 @@ function growthExponent(sizes: readonly number[], times: readonly number[]): num
   const ys = times.map(Math.log)
   const meanX = xs.reduce((sum, value) => sum + value, 0) / xs.length
   const meanY = ys.reduce((sum, value) => sum + value, 0) / ys.length
+
   let covariance = 0
   let variance = 0
+
   for (const [index, x] of xs.entries()) {
     covariance += (x - meanX) * (ys[index] - meanY)
     variance += (x - meanX) ** 2
   }
+
   return covariance / variance
 }
 
@@ -59,7 +65,6 @@ export const demo: Demo = {
     const trialRatio = count(Math.round(karger[last] / recursive[last]))
     const increments = recursive.slice(1).map((trials, index) => trials - recursive[index])
     const middle = Math.floor(sizes.length / 2)
-
     const measured = results.sizes
     const measuredSizes = measured.map(({ vertexCount }) => vertexCount)
     const classicTrials = measuredSizes.map((size) => estimateKargerTrials(size, failure))

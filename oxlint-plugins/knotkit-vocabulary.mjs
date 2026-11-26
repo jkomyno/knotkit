@@ -219,9 +219,11 @@ function propertyNameOf(node) {
   if (key === undefined || key === null) {
     return undefined
   }
+
   if (key.type === 'Identifier') {
     return key.name
   }
+
   if (key.type === 'Literal') {
     return typeof key.value === 'string' ? key.value : undefined
   }
@@ -392,6 +394,7 @@ const packageErrorName = {
     return {
       ClassBody(node) {
         const className = node.parent?.id?.name
+
         if (typeof className !== 'string' || !className.endsWith('Error')) {
           return
         }
@@ -404,7 +407,6 @@ const packageErrorName = {
 
         const superName = node.parent?.superClass?.type === 'Identifier' ? node.parent.superClass.name : undefined
         const extendsKnotkit = superName !== undefined && PACKAGE_ERROR_BASES.includes(superName)
-
         const declaration = node.body.find(
           (member) => member.type === 'PropertyDefinition' && propertyNameOf(member) === 'moduleName',
         )
@@ -496,6 +498,7 @@ const scalarConstructor = {
       },
       'ExportNamedDeclaration > TSTypeAliasDeclaration'(node) {
         const type = node.typeAnnotation
+
         if (
           type.type !== 'TSIntersectionType' ||
           !type.types.some((part) => ['TSNumberKeyword', 'TSStringKeyword', 'TSBigIntKeyword'].includes(part.type)) ||
@@ -512,6 +515,7 @@ const scalarConstructor = {
 
         const name = node.id.name
         const object = unwrapExpression(declarations.get(name), declarations)
+
         if (
           object?.type === 'ObjectExpression' &&
           object.properties.every(
@@ -547,14 +551,17 @@ const wireEntrypoint = {
   },
   create(context) {
     const filename = normalizedFilename(context)
+
     if (!filename.endsWith('/src/index.ts') || packageDirectoryOf(filename) === 'wire') {
       return {}
     }
+
     const check = (node, name) => {
       if (typeof name === 'string' && SERIALIZATION_EXPORT.test(name)) {
         context.report({ node, messageId: 'moved', data: { name } })
       }
     }
+
     return {
       ExportSpecifier(node) {
         check(node, node.exported?.name ?? node.exported?.value)
@@ -587,9 +594,11 @@ const parserBoundary = {
   create(context) {
     const filename = normalizedFilename(context)
     const isPackageMain = packageDirectoryOf(filename) !== undefined && !SERIALIZATION_MODULE.test(filename)
+
     return {
       ImportDeclaration(node) {
         const source = node.source?.value
+
         if (BANNED_PARSERS.includes(source)) {
           context.report({ node, messageId: 'library', data: { source } })
         } else if (source === PARSER && isPackageMain) {
@@ -604,7 +613,9 @@ function isTypeofObjectComparison(node) {
   if (!['===', '!==', '==', '!='].includes(node.operator)) {
     return false
   }
+
   const sides = [node.left, node.right]
+
   return (
     sides.some((side) => side?.type === 'UnaryExpression' && side.operator === 'typeof') &&
     sides.some((side) => side?.type === 'Literal' && side.value === 'object')
@@ -615,6 +626,7 @@ const FUNCTION_TYPES = ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunct
 
 function rootIdentifier(node) {
   let current = node
+
   while (
     current?.type === 'MemberExpression' ||
     current?.type === 'TSNonNullExpression' ||
@@ -622,6 +634,7 @@ function rootIdentifier(node) {
   ) {
     current = current.type === 'MemberExpression' ? current.object : current.expression
   }
+
   return current?.type === 'Identifier' ? current.name : undefined
 }
 
@@ -631,13 +644,16 @@ function isUnknownParameter(node, name) {
     if (!FUNCTION_TYPES.includes(current.type)) {
       continue
     }
+
     for (const param of current.params ?? []) {
       const target = param.type === 'AssignmentPattern' ? param.left : param
+
       if (target?.type === 'Identifier' && target.name === name) {
         return target.typeAnnotation?.typeAnnotation?.type === 'TSUnknownKeyword'
       }
     }
   }
+
   return false
 }
 
@@ -654,24 +670,30 @@ const parseUnknown = {
   },
   create(context) {
     const filename = normalizedFilename(context)
+
     if (!SERIALIZATION_MODULE.test(filename) && !PROBLEM_PARSER.test(filename)) {
       return {}
     }
+
     return {
       BinaryExpression(node) {
         let subject
+
         if (isTypeofObjectComparison(node)) {
           const operand = [node.left, node.right].find((side) => side?.type === 'UnaryExpression')
+
           subject = rootIdentifier(operand?.argument)
         } else if (node.operator === 'in' && node.left?.type === 'Literal' && typeof node.left.value === 'string') {
           subject = rootIdentifier(node.right)
         }
+
         if (subject !== undefined && isUnknownParameter(node, subject)) {
           context.report({ node, messageId: 'shape' })
         }
       },
       FunctionDeclaration(node) {
         const name = node.id?.name
+
         if (typeof name === 'string' && RECORD_GUARD.test(name)) {
           context.report({ node, messageId: 'guard', data: { name } })
         }

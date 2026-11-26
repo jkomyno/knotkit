@@ -302,7 +302,6 @@ function twoLimitTable(
         clock: meterClock,
       })
       const tokenLimit = fixedWindowRateLimiter({ capacity: tokens, windowDuration: tokenWindow, clock: meterClock })
-
       const decide = (weight: number, spend: boolean): RateLimitDecision => {
         const billed = requestLimit.peek(weight)
         const spent = tokenLimit.peek(weight)

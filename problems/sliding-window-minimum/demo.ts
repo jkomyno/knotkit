@@ -20,6 +20,7 @@ const grouped = new Intl.NumberFormat('en-US')
 
 function ratio(rescans: readonly number[], dequeCounts: readonly number[]): string {
   const value = rescans[rescans.length - 1] / dequeCounts[dequeCounts.length - 1]
+
   return value.toFixed(value >= 10 ? 0 : 1)
 }
 
@@ -44,7 +45,6 @@ export const demo: Demo = {
     const [worst, typical] = inputs
     const all = inputs.flatMap(({ rescans, dequeCounts }) => [...rescans, ...dequeCounts])
     const yLimits = [Math.min(...all) / 1.4, Math.max(...all) * 1.4] as const
-
     const plot = ({ name, rescans, dequeCounts }: (typeof inputs)[number], title: string): Plot => ({
       title,
       xLabel: `Window width (items), ${grouped.format(length)} ${name.toLowerCase()} values`,

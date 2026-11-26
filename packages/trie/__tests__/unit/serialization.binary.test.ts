@@ -24,7 +24,6 @@ describe('binary segmented-trie serialization', () => {
         { segments: ['a', 'b'], value: 2 },
         { segments: ['c'], value: 3 },
       ])
-
       const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
         codec: uint32Codec,
       })
@@ -43,6 +42,7 @@ describe('binary segmented-trie serialization', () => {
         const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
           codec: uint32Codec,
         })
+
         expect([...restored.entries()]).toEqual([...source.entries()])
       }
     },
@@ -56,7 +56,6 @@ describe('binary segmented-trie serialization', () => {
         { segments: ['caffè', '😀', 'shared', 'beta'], value: 2 },
         { segments: ['東京', '𠮷'], value: 3 },
       ])
-
       const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
         codec: uint32Codec,
       })
@@ -73,7 +72,6 @@ describe('binary segmented-trie serialization', () => {
         { segments: ['a'], value: 2 },
         { segments: ['b'], value: 3 },
       ])
-
       const restored = deserializeSegmentedTrie(serializeSegmentedTrie(source, uint32Codec), {
         codec: uint32Codec,
         create: __SEGMENTED_TRIE_LAYOUTS[targetKind],
@@ -281,6 +279,7 @@ interface ArtifactInput {
 function artifact(input: ArtifactInput): Uint8Array {
   const header = new Uint8Array(24)
   const headerView = new DataView(header.buffer)
+
   headerView.setUint8(0, 1)
   headerView.setUint8(1, 1)
   headerView.setUint8(2, 1)
@@ -291,8 +290,10 @@ function artifact(input: ArtifactInput): Uint8Array {
   headerView.setUint16(18, 1, true)
 
   const nodes = new Uint8Array(input.rows.length * 3)
+
   for (let index = 0; index < input.rows.length; index += 1) {
     const offset = index * 3
+
     nodes[offset] = input.rows[index][0]
     nodes[offset + 1] = input.rows[index][1]
     nodes[offset + 2] = input.rows[index][2] ? 1 : 0
@@ -300,6 +301,7 @@ function artifact(input: ArtifactInput): Uint8Array {
 
   const values = new Uint8Array(input.values.length * 4)
   const valueView = new DataView(values.buffer)
+
   for (let index = 0; index < input.values.length; index += 1) {
     valueView.setUint32(index * 4, input.values[index], true)
   }
